@@ -8,6 +8,8 @@ import { badge, button as componentButton, caption, entryName, letterMark, secti
 import { settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
 import { plugCaption, plugChip, plugHead, plugLab, plugLead, plugName, plugRow, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
+import { mark } from "./commands.js";
+import { showError } from "./shown-errors.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
 import { declaredItemCommands, declaredPage } from "./settings-declared.js";
@@ -21,7 +23,7 @@ import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { APP_UPDATE_PLACE, appUpdateError, heldError, heldPlace } from "./settings-error-places.js";
-import { categoryChips, search as searchField, segmented, select, settingsBrowseCountElement, settingsBrowseHeadElement, settingsBrowseSearchElement,
+import { search as searchField, segmented, select, settingsBrowseCategoryElement, settingsBrowseCountElement, settingsBrowseHeadElement, settingsBrowseSearchElement,
   settingsBrowseSortElement, settingsBrowseSubElement, settingsBrowseTopElement } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 import { dayLabel } from "./day-label.js";
@@ -413,10 +415,17 @@ function browseHead(all, matched, counts, command) {
     key: "browse-sort", options: [["installs", "설치 많은 순"], ["updated", "최근 업데이트 순"], ["name", "이름 순"]], now: state.browse.sort, label: "정렬",
     command, params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
   });
-  const chips = categoryChips({
-    label: "분류", now: category, command, params: (value) => ({ category: value }),
+  // The chips are the radios settingsBrowseCategory: each shows its count, a category without a row is disabled except 전체, and the press of
+  // a chip runs the command with its category (docs/spec/settings.md#browse).
+  const { box: chips, segments: chipSegments } = settingsBrowseCategoryElement(document, {
+    name: "core.settings-tab.browse-categories", choice: "core.settings-tab.browse-category", label: "분류", now: category,
     options: BROWSE_CATEGORIES.map((value) => ({ value, text: value === "all" ? "전체" : categoryLabel(value), count: counts[value], disabled: value !== "all" && counts[value] === 0 })),
+    report: (text) => showError(document, "workbench", text),
   });
+  for (const { value, el } of chipSegments) {
+    el.dataset.value = value;
+    mark(el, command, { category: value });
+  }
   const makers = segmented({
     key: "browse-maker", label: "만든 이", now: maker, command, expose: "core.settings-tab.browse-maker",
     options: [["all", "모두"], ["official", "공식"], ["community", "커뮤니티"]], params: (value) => ({ maker: value }),

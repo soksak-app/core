@@ -15,6 +15,9 @@ type RadioChoice struct {
 	Value, Text, Icon string
 	// Hint is the text that the option of a select shows at its end (F1987-6.27).
 	Hint string
+	// Count is the number that radios with a count show after the text, and Disabled disables the choice on its own (F1987-17.01).
+	Count    int
+	Disabled bool
 }
 
 // partError reports the error text of a part through the error place of the workbench, which shows it and writes its record, once
@@ -160,7 +163,9 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 		for _, option := range options {
 			on := !failed && now != nil && option.Value == *now
 			button := s.binder.Press(c, choice, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)
-			if off {
+			// A choice of its own field Disabled is drawn disabled as the group is (F1987-17.01).
+			dead := off || option.Disabled
+			if dead {
 				button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
 			}
 			color := s.palette.Fg2
@@ -171,7 +176,7 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 					painter.Stroke(box, ring, s.metrics.setRIn, s.palette.BorderWidth)
 				})
 			}
-			if !on && !off && button.Hovered() {
+			if !on && !dead && button.Hovered() {
 				color = s.palette.Fg
 			}
 			size := s.metrics.setTextSm

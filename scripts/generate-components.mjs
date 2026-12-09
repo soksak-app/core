@@ -449,7 +449,7 @@ const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "backgrou
 const SHADOW_METRICS = Object.freeze(["y", "blur", "opacity"]);
 /** The fields of a shadow of steps: its offset below and its blur, steps u- of the scale, and its opacity of black, a chrome alpha (F1987-8.65). */
 const STEP_SHADOW_KEYS = Object.freeze(["y", "blur", "opacity"]);
-const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity"]);
+const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity", "border"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
 const SIZE_KEYS = Object.freeze(["size", "height", "padding", "width", "square"]);
@@ -821,8 +821,20 @@ export function readSpec(spec, declaration) {
         refuse(name, `now ${chosen} is no value of the options`);
       }
       if (item === null || typeof item !== "object") refuse(name, "its radios have no item");
-      onlyKeys(name, "the item", item, ["element", "look", "states", "design"]);
+      onlyKeys(name, "the item", item, ["element", "look", "states", "count", "design"]);
       if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
+      // The count of an item is the number count of its choice after its text, a text of its own look that the state checked recolors,
+      // as the count of a category chip of Browse (.bl-cat span of the design, F1987-17.01).
+      if (item.count !== undefined) {
+        if (item.count === null || typeof item.count !== "object") refuse(name, "the item count is no object");
+        onlyKeys(name, "the item count", item.count, ["look", "states", "design"]);
+        onlyKeys(name, "the item count look", item.count.look ?? {}, ["font", "size", "color"]);
+        for (const state of item.count.states ?? []) {
+          onlyKeys(name, `the item count state ${state.state}`, state, ["state", "look", "design"]);
+          if (state.state !== "checked") refuse(name, `the item count has the state ${state.state}`);
+          onlyKeys(name, "the item count state checked look", state.look, ["color"]);
+        }
+      }
       if (component.role !== "radiogroup") refuse(name, "radios need the role radiogroup");
     } else if (kind === "select") {
       // A select shows the choices of an options parameter and the one of a value parameter in its box, its chevron after it, and lists
@@ -2055,20 +2067,31 @@ export function readSpec(spec, declaration) {
     }
     // The item of radios is a button part: a text look with its padding, its gap before the label and its radius, and the states hover
     // and checked, which draw a color, a weight, a background and an inset ring of the width bw.
+    // An item may also be a pill of its own: its height, an edge of the width bw in the color border and its background, which the
+    // states hover and checked recolor by border (F1987-17.01).
     if (kind === "radios") {
-      const { gap, radius, ...text } = component.parts.item.look ?? {};
+      const { gap, radius, height, border, background, ...text } = component.parts.item.look ?? {};
       look("the item look", text);
       if (gap !== undefined) metric(name, "gap", gap, "the item look");
       if (radius !== undefined) metric(name, "radius", radius, "the item look");
+      if (height !== undefined) metric(name, "height", height, "the item look");
+      if (border !== undefined) color("the item look border", border);
+      if (background !== undefined) color("the item look background", background);
+      const count = component.parts.item.count;
+      if (count !== undefined) {
+        look("the item count", count.look ?? {});
+        for (const state of count.states ?? []) color("the item count state checked", state.look.color);
+      }
       for (const state of component.parts.item.states ?? []) {
         onlyKeys(name, `the item state ${state.state}`, state, ["state", "look", "design"]);
         if (!["hover", "checked", "disabled"].includes(state.state)) refuse(name, `the item has the state ${state.state}`);
-        if (state.state === "disabled" && flagOf(component, "disabled") === undefined) refuse(name, "the item state disabled needs the flag parameter disabled");
+        // A choice is disabled by the flag disabled of the group or by its own field disabled, so the state needs no flag (F1987-17.01).
         if (state.look.opacity !== undefined && !/^\.?\d/.test(chrome[state.look.opacity] ?? "")) refuse(name, `the item state ${state.state} opacity ${state.look.opacity} is no chrome ratio`);
         onlyKeys(name, `the item state ${state.state} look`, state.look, ITEM_STATE_KEYS);
-        const { background, ring, opacity, ...rest } = state.look;
+        const { background, ring, opacity, border, ...rest } = state.look;
         look(`the item state ${state.state}`, rest);
         if (background !== undefined) color(`the item state ${state.state} background`, background);
+        if (border !== undefined) color(`the item state ${state.state} border`, border);
         if (ring !== undefined) color(`the item state ${state.state} ring`, ring);
       }
     }
@@ -2754,6 +2777,8 @@ function pageFactory(component) {
 
 /** The class of the item of radios on the page: the class of the box and __b, as .set-segmented__b. */
 const itemClass = (component) => `${component.targets.page.class}__b`;
+/** The class of the count of an item of radios on the page: the class of the box and __n (F1987-17.01). */
+const countClass = (component) => `${component.targets.page.class}__n`;
 
 /** The error texts of radios, the same words in the three hosts (docs/spec/host-parity.md). */
 const RADIOS_EMPTY = (component) => `${component.name}: the options are empty`;
@@ -2777,7 +2802,7 @@ function pageRadiosFactory(component) {
   const args = [...(kit === undefined ? [element.name, choice.name] : []), ...(label === undefined ? [] : [label.name]), options, now,
     ...(disabled === undefined ? [] : [`${disabled.name} = false`]), "report"];
   const lines = [
-    `/** Creates ${component.summary} in the document doc: a radio per choice {value, text, icon?} of ${options}, ${now} checked. */`,
+    `/** Creates ${component.summary} in the document doc: a radio per choice {value, text, icon?, ${item.count === undefined ? "" : "count, "}disabled?} of ${options}, ${now} checked. */`,
     `export function ${kit ?? `${component.name}Element`}(doc, { ${args.join(", ")} }) {`,
     `  const box = doc.createElement("span");`,
     `  box.className = ${JSON.stringify(component.targets.page.class)};`,
@@ -2792,20 +2817,27 @@ function pageRadiosFactory(component) {
     `    : ${now} !== undefined && !known ? \`${RADIOS_NOW(component)}\${${now}}${RADIOS_NOW_END}\` : null;`,
     "  if (error !== null) report(error);",
     `  const off = ${disabled === undefined ? "" : `${disabled.name} || `}error !== null;`,
-    `  const stop = known && error === null ? ${now} : ${options}[0]?.value;`,
-    `  const segments = ${options}.map(({ value, text, icon }) => {`,
+    "  // A choice of its own field disabled is drawn disabled and takes no stop of the keys (F1987-17.01).",
+    `  const stop = known && error === null ? ${now} : ${options}.find((choice) => choice.disabled !== true)?.value;`,
+    `  const segments = ${options}.map(({ value, text, icon, ${item.count === undefined ? "" : "count, "}disabled }) => {`,
     `    const el = doc.createElement("button");`,
     `    el.type = "button";`,
     `    el.className = ${JSON.stringify(itemClass(component))};`,
     `    el.setAttribute("role", "radio");`,
     `    el.setAttribute("aria-checked", String(error === null && value === ${now}));`,
     "    el.tabIndex = value === stop ? 0 : -1;",
-    "    el.disabled = off;",
+    "    el.disabled = off || disabled === true;",
   );
   if (choice !== undefined) lines.push(`    el.dataset.expose = ${choice.name};`);
   lines.push(
     `    if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);`,
     "    el.append(text);",
+    ...(item.count === undefined ? [] : [
+      `    const number = doc.createElement("span");`,
+      `    number.className = ${JSON.stringify(countClass(component))};`,
+      "    number.textContent = String(count);",
+      "    el.append(number);",
+    ]),
     "    box.append(el);",
     "    return { value, el };",
     "  });",
@@ -2813,11 +2845,12 @@ function pageRadiosFactory(component) {
     "  // moved focus chooses its radio by its press.",
     `  box.addEventListener("keydown", (event) => {`,
     "    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;",
-    "    const at = segments.findIndex(({ el }) => el === event.target);",
-    "    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: segments.length - 1 }[event.key];",
+    "    const live = segments.filter(({ el }) => !el.disabled);",
+    "    const at = live.findIndex(({ el }) => el === event.target);",
+    "    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];",
     "    if (at < 0 || to === undefined) return;",
     "    event.preventDefault();",
-    "    const next = segments[(to + segments.length) % segments.length].el;",
+    "    const next = live[(to + live.length) % live.length].el;",
     "    for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;",
     "    next.focus();",
     `    if (next.getAttribute("aria-checked") !== "true") next.click();`,
@@ -2840,18 +2873,26 @@ const longPadding = (padding) => {
  */
 function pageRadiosRules(component) {
   const look = component.look;
-  const box = ["display:inline-flex", "flex:none", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", `height:var(--${look.height})`,
-    ...longPadding(look.padding),
-    `border:var(--bw) solid ${cssColor(look.border.color)}`, `border-radius:${pageLength(look.radius)}`, `background:${cssColor(look.background)}`];
+  // A box that wraps lays its items in lines of the width of its container, as the chips of Browse (F1987-17.01); the box draws its
+  // height, its padding, its border, its radius and its background only when its look names them.
+  const box = [...(look.wrap === true ? ["display:flex", "flex-wrap:wrap"] : ["display:inline-flex", "flex:none"]), `gap:${pageLength(look.gap)}`,
+    "box-sizing:border-box", ...(look.height === undefined ? [] : [`height:var(--${look.height})`]),
+    ...(look.padding === undefined ? [] : longPadding(look.padding)),
+    ...(look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(look.border.color)}`]),
+    ...(look.radius === undefined ? [] : [`border-radius:${pageLength(look.radius)}`]),
+    ...(look.background === undefined ? [] : [`background:${cssColor(look.background)}`])];
   const { item } = component.parts;
   const button = `.${itemClass(component)}`;
   const text = ["display:inline-flex", "align-items:center", ...(item.look.gap === undefined ? [] : [`gap:${pageLength(item.look.gap)}`]),
-    ...longPadding(item.look.padding ?? ["u-0"]), "border:0", ...(item.look.radius === undefined ? [] : [`border-radius:${pageLength(item.look.radius)}`]),
-    "background:transparent", `color:${cssColor(item.look.color)}`, ...(item.look.font === undefined ? [] : [`font-family:var(--${item.look.font})`]),
+    ...(item.look.height === undefined ? [] : ["box-sizing:border-box", `height:${pageLength(item.look.height)}`]),
+    ...longPadding(item.look.padding ?? ["u-0"]), item.look.border === undefined ? "border:0" : `border:var(--bw) solid ${cssColor(item.look.border)}`,
+    ...(item.look.radius === undefined ? [] : [`border-radius:${pageLength(item.look.radius)}`]),
+    `background:${item.look.background === undefined ? "transparent" : cssColor(item.look.background)}`, `color:${cssColor(item.look.color)}`, ...(item.look.font === undefined ? [] : [`font-family:var(--${item.look.font})`]),
     `font-size:${pageLength(item.look.size)}`, ...(item.look.wrap === "none" ? ["white-space:nowrap"] : []), "cursor:pointer"];
   const over = (state) => {
     const out = [];
     if (state.look.background !== undefined) out.push(`background:${cssColor(state.look.background)}`);
+    if (state.look.border !== undefined) out.push(`border-color:${cssColor(state.look.border)}`);
     if (state.look.ring !== undefined) out.push(`box-shadow:inset 0 0 0 var(--bw) ${cssColor(state.look.ring)}`);
     if (state.look.color !== undefined) out.push(`color:${cssColor(state.look.color)}`);
     if (state.look.weight !== undefined) out.push(`font-weight:${pageWeight(state.look.weight)}`);
@@ -2859,8 +2900,17 @@ function pageRadiosRules(component) {
     return out.join(";");
   };
   const marks = { hover: ":hover:not(:disabled)", checked: '[aria-checked="true"]', disabled: ":disabled" };
-  return [`.${component.targets.page.class}{${box.join(";")}}`, `${button}{${text.join(";")}}`,
-    ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`)].join("\n");
+  const rules = [`.${component.targets.page.class}{${box.join(";")}}`, `${button}{${text.join(";")}}`,
+    ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`)];
+  // The count is a text of its look after the text of the item, in figures of one width, recolored on a checked item (F1987-17.01).
+  if (item.count !== undefined) {
+    const count = item.count.look ?? {};
+    const number = `.${countClass(component)}`;
+    rules.push(`${number}{${[...(count.font === undefined ? [] : [`font-family:var(--${count.font})`]), ...(count.size === undefined ? [] : [`font-size:${pageLength(count.size)}`]),
+      "font-variant-numeric:tabular-nums", ...(count.color === undefined ? [] : [`color:${cssColor(count.color)}`])].join(";")}}`);
+    for (const state of item.count.states ?? []) rules.push(`${button}${marks[state.state]} ${number}{color:${cssColor(state.look.color)}}`);
+  }
+  return rules.join("\n");
 }
 
 /**
@@ -5971,6 +6021,8 @@ function pageRulesOf(component) {
     // A layer covers the window over every other layer of the page at its chrome z-index (F1987-8.64).
     if (look.layer !== undefined) out.push("position:fixed", "inset:0", `z-index:var(--${look.layer})`);
     if (look.direction === "column") out.push("flex-direction:column");
+    // A list resets the margin, the indent and the marks of an ol or a ul that the page gives it (F1987-17.04).
+    if (component.role === "list") out.push("margin:0", ...(look.padding === undefined ? ["padding:0"] : []), "list-style:none");
     if (look.align === "center") out.push("align-items:center");
     if (look.align === "start") out.push("align-items:flex-start");
     if (look.align === "end") out.push("align-items:flex-end");
@@ -6614,7 +6666,9 @@ function goRadios(component) {
     [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
     ["press", "func(value string) map[string]any"]];
   const pad = paddingSides(itemLook.padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side)));
-  const box = paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side)));
+  const box = look.padding === undefined ? undefined : paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side)));
+  const count = item.count;
+  const countChecked = (count?.states ?? []).find((each) => each.state === "checked")?.look;
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}: the box of the role radiogroup under the element name ${component.element} and a radio under the element name ${item.element} per choice of ${options}, the one of ${now} checked; item tells the radios of one group apart, and press gives the params of the command of a radio with its value. The arrows, Home and End move the focus and choose (ui.RadioGroup). A ${now} that is no value and an empty list are reported once, and the group is then disabled with no radio checked.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${goParams(args)}) {`,
@@ -6633,32 +6687,52 @@ function goRadios(component) {
     `\t\tfor _, option := range ${options} {`,
     `\t\t\ton := !failed && ${now} != nil && option.Value == *${now}`,
     `\t\t\tbutton := s.binder.Press(c, ${item.element}, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)`,
+    "\t\t\t// A choice of its own field Disabled is drawn disabled as the group is (F1987-17.01).",
+    "\t\t\tdead := off || option.Disabled",
   ];
   if (dim.opacity !== undefined) {
-    lines.push("\t\t\tif off {", `\t\t\t\tbutton.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`, "\t\t\t}");
-  } else lines.push("\t\t\tbutton.Disabled(off)");
-  lines.push(`\t\t\tcolor := ${goColor(component, itemLook.color)}`, "\t\t\tif on {");
+    lines.push("\t\t\tif dead {", `\t\t\t\tbutton.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`, "\t\t\t}");
+  } else lines.push("\t\t\tbutton.Disabled(dead)");
+  lines.push(`\t\t\tcolor := ${goColor(component, itemLook.color)}`);
+  if (itemLook.border !== undefined) lines.push(`\t\t\tborder := ${goColor(component, itemLook.border)}`);
+  if (itemLook.background !== undefined) lines.push(`\t\t\tbutton.Background(${goColor(component, itemLook.background)})`);
+  if (count !== undefined) lines.push(`\t\t\tcountColor := ${goColor(component, count.look?.color ?? itemLook.color)}`);
+  lines.push("\t\t\tif on {");
   if (checked.color !== undefined) lines.push(`\t\t\t\tcolor = ${goColor(component, checked.color)}`);
+  if (checked.border !== undefined && itemLook.border !== undefined) lines.push(`\t\t\t\tborder = ${goColor(component, checked.border)}`);
+  if (countChecked?.color !== undefined) lines.push(`\t\t\t\tcountColor = ${goColor(component, countChecked.color)}`);
   if (checked.ring !== undefined) {
     lines.push(`\t\t\t\tring := ${goColor(component, checked.ring)}`);
     lines.push(`\t\t\t\tbutton.${checked.background === undefined ? "" : `Background(${goColor(component, checked.background)}).`}DrawOver(func(painter *ui.Painter, box ui.Rect) {`,
       `\t\t\t\t\tpainter.Stroke(box, ring, ${itemLook.radius === undefined ? "0" : goLength(itemLook.radius)}, s.palette.BorderWidth)`, "\t\t\t\t})");
   } else if (checked.background !== undefined) lines.push(`\t\t\t\tbutton.Background(${goColor(component, checked.background)})`);
   lines.push("\t\t\t}");
-  if (hover.color !== undefined) lines.push(`\t\t\tif !on && !off && button.Hovered() {`, `\t\t\t\tcolor = ${goColor(component, hover.color)}`, "\t\t\t}");
+  const hovered = [...(hover.color === undefined ? [] : [`\t\t\t\tcolor = ${goColor(component, hover.color)}`]),
+    ...(hover.border === undefined || itemLook.border === undefined ? [] : [`\t\t\t\tborder = ${goColor(component, hover.border)}`])];
+  if (hovered.length > 0) lines.push(`\t\t\tif !on && !dead && button.Hovered() {`, ...hovered, "\t\t\t}");
   lines.push(
     `\t\t\tsize := ${goLength(itemLook.size)}`,
-    `\t\t\tbutton.Row().Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}.AlignItems(ui.Center).FontSize(size).Children(func() {`,
+    `\t\t\tbutton.Row()${itemLook.height === undefined ? "" : `.Height(${goLength(itemLook.height)})`}.Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.border === undefined ? "" : ".Border(s.palette.BorderWidth, border)"}.AlignItems(ui.Center).FontSize(size).Children(func() {`,
     '\t\t\t\tif option.Icon != "" {',
     "\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)",
     "\t\t\t\t}",
     `\t\t\t\ttext := ui.Text(c, option.Text)${itemLook.wrap === "none" ? ".NoWrap()" : ""}${itemLook.font === undefined ? "" : `.Font(s.options.Declared.ChromeValue(${JSON.stringify(itemLook.font)}))`}.FontSize(size).TextColor(color)`,
   );
   if (checked.weight !== undefined) lines.push("\t\t\t\tif on {", `\t\t\t\t\ttext.FontWeight(${goWeight(checked.weight)})`, "\t\t\t\t}");
+  // The count of the choice follows its text in its own look (F1987-17.01).
+  if (count !== undefined) {
+    const countLook = count.look ?? {};
+    lines.push(`\t\t\t\tui.Text(c, strconv.Itoa(option.Count)).NoWrap()${countLook.font === undefined ? "" : `.Font(s.options.Declared.ChromeValue(${JSON.stringify(countLook.font)}))`}.FontSize(${countLook.size === undefined ? "size" : goLength(countLook.size)}).TextColor(countColor)`);
+  }
+  // A box that wraps lays its radios in lines and draws no box of its own unless its look names one (F1987-17.01).
+  const boxCalls = [...(look.wrap === true ? [".Wrap()"] : [".Shrink(0)"]), ...(look.height === undefined ? [] : [`.Height(${goLength(look.height)})`]), `.Gap(${goLength(look.gap)})`,
+    ...(box === undefined ? [] : [`.Padding(${box.join(", ")})`]), ...(look.wrap === true ? [] : [".AlignItems(ui.Stretch)"]),
+    ...(look.border === undefined ? [] : [`.Border(s.palette.BorderWidth, ${goColor(component, look.border.color)})`]),
+    ...(look.radius === undefined ? [] : [`.Radius(${goLength(look.radius)})`]), ...(look.background === undefined ? [] : [`.Background(${goColor(component, look.background)})`])];
   lines.push(
     "\t\t\t})",
     "\t\t}",
-    `\t}).Row().Shrink(0).Height(${goLength(look.height)}).Gap(${goLength(look.gap)}).Padding(${box.join(", ")}).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, ${goColor(component, look.border.color)}).Radius(${goLength(look.radius)}).Background(${goColor(component, look.background)})`,
+    `\t}).Row()${boxCalls.join("")}`,
   );
   if (label !== undefined) lines.push(`\tif ${label.name} != "" {`, `\t\tgroup.Label(${label.name})`, "\t}");
   else lines.push("\t_ = group");
@@ -8195,6 +8269,55 @@ function rustRange(component) {
   return lines.join("\n");
 }
 
+/** The arguments of a call text at its top level: f(a, g(b, c)) gives a and g(b, c). */
+function rustCallArgs(call) {
+  const inner = call.slice(call.indexOf("(") + 1, -1);
+  const args = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at < inner.length; at += 1) {
+    if ("([{".includes(inner[at])) depth += 1;
+    else if (")]}".includes(inner[at])) depth -= 1;
+    else if (inner[at] === "," && depth === 0) {
+      args.push(inner.slice(start, at).trim());
+      start = at + 1;
+    }
+  }
+  args.push(inner.slice(start).trim());
+  return args;
+}
+
+/** The lines of an expression at indent in the form of rustfmt: one line when it fits in the 100 columns, else a call with an argument a line. */
+function rustExprLines(expr, indent) {
+  const pad = " ".repeat(indent);
+  if (indent + expr.length <= 100 || !/^[\w:.]+\(.*\)$/.test(expr)) return [`${pad}${expr}`];
+  return [`${pad}${expr.slice(0, expr.indexOf("(") + 1)}`, ...rustCallArgs(expr).flatMap((arg) => rustExprLines(arg, indent + 4).map((line, at, all) => (at === all.length - 1 ? `${line},` : line))), `${pad})`];
+}
+
+/** The lines of let name = if on { yes } else { no }; at indent in the form of rustfmt. */
+function rustChoiceLines(name, yes, no, indent) {
+  const pad = " ".repeat(indent);
+  const line = `${pad}let ${name} = if on { ${yes} } else { ${no} };`;
+  if (line.length <= 100) return [line];
+  return [`${pad}let ${name} = if on {`, ...rustExprLines(yes, indent + 4), `${pad}} else {`, ...rustExprLines(no, indent + 4), `${pad}};`];
+}
+
+/** The lines of radio.hover(move |style| style<calls>) at indent in the form of rustfmt (F1987-17.01). */
+function rustHoverLines(calls, indent) {
+  const pad = " ".repeat(indent);
+  const line = `${pad}radio.hover(move |style| style${calls.join("")})`;
+  if (line.length <= 100) return [line];
+  const inner = indent + 4;
+  const chain = `style${calls.join("")}`;
+  if (inner + chain.length <= 100) return [`${pad}radio.hover(move |style| {`, `${" ".repeat(inner)}${chain}`, `${pad}})`];
+  // The last call overflows: its argument, a call, takes an argument a line, as rustfmt breaks the last argument of a chain.
+  const last = calls[calls.length - 1];
+  const head = `style${calls.slice(0, -1).join("")}${last.slice(0, last.indexOf("(") + 1)}`;
+  const arg = last.slice(last.indexOf("(") + 1, -1);
+  return [`${pad}radio.hover(move |style| {`, `${" ".repeat(inner)}${head}${arg.slice(0, arg.indexOf("(") + 1)}`,
+    ...rustCallArgs(arg).map((each) => `${" ".repeat(inner + 4)}${each},`), `${" ".repeat(inner)}))`, `${pad}})`];
+}
+
 /**
  * The component of radios in gpuikit: the RadioGroup of gpui-base, whose arrows move the focus and choose (its on_change), and Home and
  * End, which the group takes here, as the box of the role radiogroup under the element name, and a Radio of the role radio per choice
@@ -8215,19 +8338,25 @@ function rustRadios(component) {
   const color = (value) => rustColor(component, value, "p");
   const side = (value) => (value === "u-0" ? "px(0.)" : length(value));
   const [top, right, bottom, left] = paddingSides(itemLook.padding ?? ["u-0"]).map(side);
-  const box = paddingSides(look.padding).map(side);
-  const boxPadding = box.every((each) => each === box[0]) ? [`.p(${box[0]})`] : [`.pt(${box[0]})`, `.pr(${box[1]})`, `.pb(${box[2]})`, `.pl(${box[3]})`];
+  const box = look.padding === undefined ? undefined : paddingSides(look.padding).map(side);
+  const boxPadding = box === undefined ? [] : box.every((each) => each === box[0]) ? [`.p(${box[0]})`] : [`.pt(${box[0]})`, `.pr(${box[1]})`, `.pb(${box[2]})`, `.pl(${box[3]})`];
+  const count = item.count;
+  const countChecked = (count?.states ?? []).find((each) => each.state === "checked")?.look;
   const itemPadding = top === bottom && left === right
     ? [...(top === "px(0.)" ? [] : [`.py(${top})`]), ...(left === "px(0.)" ? [] : [`.px(${left})`])]
     : [`.pt(${top})`, `.pr(${right})`, `.pb(${bottom})`, `.pl(${left})`];
   const radioCalls = [
-    ".checked(on)", ".disabled(off)", ".set_position(index + 1, count)", ".accessibility_label(option.text.clone())", ".track_focus(&handles[index])",
+    ".checked(on)", ".disabled(dead)", ".set_position(index + 1, count)", ".accessibility_label(option.text.clone())", ".track_focus(&handles[index])",
     // The Radio of gpui-base sets no cursor, so each radio shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     ".cursor_pointer()",
     ".flex()", ".items_center()", ...(itemLook.gap === undefined ? [] : [`.gap(${length(itemLook.gap)})`]), ...itemPadding,
     ...(itemLook.radius === undefined ? [] : [`.rounded(${length(itemLook.radius)})`]),
     ...(itemLook.font === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(itemLook.font)})))`]),
     `.text_size(${length(itemLook.size)})`, ".text_color(ink)", ...(itemLook.wrap === "none" ? [".whitespace_nowrap()"] : []),
+    // An item may be a pill of its own height, edge and background (F1987-17.01).
+    ...(itemLook.height === undefined ? [] : [`.h(${length(itemLook.height)})`]),
+    ...(itemLook.border === undefined ? [] : [".border(p.bw)", ".border_color(line)"]),
+    ...(itemLook.background === undefined ? [] : [`.bg(${color(itemLook.background)})`]),
   ];
   const lines = [
     ...rustDoc("", `${type} draws ${component.summary}: the box of the role radiogroup under the element name ${component.element} and a radio under the element name ${item.element} per choice of ${options}, the one of ${now} checked; item tells the radios of one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of gpui-base), and Home and End move it to the first and the last radio and choose. A ${now} that is no value and an empty list are reported once through Binder::fail, and the group is then disabled with no radio checked.`),
@@ -8314,31 +8443,42 @@ function rustRadios(component) {
     "            .map(|option| {",
     "                self.choose",
     "                    .as_ref()",
-    "                    .filter(|_| !off)",
+    "                    .filter(|_| !off && !option.disabled)",
     "                    .map(|choose| choose(&option.value))",
     "            })",
+    "            .collect();",
+    "        // A choice of its own field disabled takes no focus of Home and End (F1987-17.01).",
+    "        let lives: Vec<usize> = self",
+    `            .${options}`,
+    "            .iter()",
+    "            .enumerate()",
+    "            .filter(|(_, option)| !option.disabled)",
+    "            .map(|(index, _)| index)",
     "            .collect();",
     "        // Home and End move the focus to the first and the last radio and choose it, as the arrows of the group do.",
     "        let (keys, chosen, pressed) = (handles.clone(), checks.clone(), presses.clone());",
     "        let mut group = RadioGroup::new(id.clone())",
     "            .axis(Axis::Horizontal)",
     "            .flex()",
-    "            .flex_none()",
+    // A box that wraps lays its radios in lines and draws no box of its own unless its look names one (F1987-17.01).
+    look.wrap === true ? "            .flex_wrap()" : "            .flex_none()",
     `            .gap(${length(look.gap)})`,
-    `            .h(${length(look.height)})`,
+    ...(look.height === undefined ? [] : [`            .h(${length(look.height)})`]),
     ...boxPadding.map((call) => `            ${call}`),
-    "            .border(p.bw)",
-    `            .border_color(${color(look.border.color)})`,
-    `            .rounded(${length(look.radius)})`,
-    `            .bg(${color(look.background)})`,
+    ...(look.border === undefined ? [] : ["            .border(p.bw)", `            .border_color(${color(look.border.color)})`]),
+    ...(look.radius === undefined ? [] : [`            .rounded(${length(look.radius)})`]),
+    ...(look.background === undefined ? [] : [`            .bg(${color(look.background)})`]),
     "            .on_key_down(move |event: &KeyDownEvent, window, cx| {",
     "                if event.keystroke.modifiers.modified() || keys.is_empty() {",
     "                    return;",
     "                }",
     "                let to = match event.keystroke.key.as_str() {",
-    '                    "home" => 0,',
-    '                    "end" => keys.len() - 1,',
+    '                    "home" => lives.first(),',
+    '                    "end" => lives.last(),',
     "                    _ => return,",
+    "                };",
+    "                let Some(&to) = to else {",
+    "                    return;",
     "                };",
     "                cx.stop_propagation();",
     "                window.focus(&keys[to], cx);",
@@ -8352,13 +8492,18 @@ function rustRadios(component) {
   lines.push(
     `        for (index, option) in self.${options}.into_iter().enumerate() {`,
     "            let on = checks[index];",
+    "            let dead = off || option.disabled;",
     "            let press = presses[index].clone();",
     `            let ink = if on { ${color(checked.color ?? itemLook.color)} } else { ${color(itemLook.color)} };`,
+    ...(itemLook.border === undefined ? [] : rustChoiceLines("line", color(checked.border ?? itemLook.border), color(itemLook.border), 12)),
+    ...(count === undefined ? [] : rustChoiceLines("count_ink", color(countChecked?.color ?? count.look?.color ?? itemLook.color), color(count.look?.color ?? itemLook.color), 12)),
     "            let radio = Radio::new(ElementId::Name(format!(\"{id}/{index}/radio\").into()))",
     ...radioCalls.map((call) => `                ${call}`),
   );
-  if (dim.opacity !== undefined) lines.push("                .when(off, |radio| {", `                    radio.opacity(d.number(${JSON.stringify(dim.opacity)}))`, "                })");
-  if (hover.color !== undefined) lines.push("                .when(!off, |radio| {", `                    radio.hover(move |style| style.text_color(${color(hover.color)}))`, "                })");
+  if (dim.opacity !== undefined) lines.push("                .when(dead, |radio| {", `                    radio.opacity(d.number(${JSON.stringify(dim.opacity)}))`, "                })");
+  const hoverCalls = [...(hover.color === undefined ? [] : [`.text_color(${color(hover.color)})`]),
+    ...(hover.border === undefined || itemLook.border === undefined ? [] : [`.border_color(${color(hover.border)})`])];
+  if (hoverCalls.length > 0) lines.push("                .when(!dead, |radio| {", ...rustHoverLines(hoverCalls, 20), "                })");
   const checkedCalls = [
     ...(checked.background === undefined ? [] : [`.bg(${color(checked.background)})`]),
     ...(checked.weight === undefined ? [] : [`.font_weight(${rustWeight(checked.weight)})`]),
@@ -8384,6 +8529,18 @@ function rustRadios(component) {
     "                        .child(option.text.clone())",
     "                        .test_text(option.text.clone()),",
     "                )",
+    // The count of the choice follows its text in its own look (F1987-17.01).
+    ...(count === undefined ? [] : [
+      "                .when_some(option.count, |radio, count| {",
+      "                    radio.child(",
+      "                        div()",
+      ...(count.look?.font === undefined ? [] : [`                            .stack_font(&FontStack::declared(d.token(${JSON.stringify(count.look.font)})))`]),
+      ...(count.look?.size === undefined ? [] : [`                            .text_size(${length(count.look.size)})`]),
+      "                            .text_color(count_ink)",
+      "                            .child(count.to_string()),",
+      "                    )",
+      "                })",
+    ]),
     "                .when_some(press.clone(), |radio, press| {",
     "                    radio.on_change(move |_, _, window, cx| press(window, cx))",
     "                });",

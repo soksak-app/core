@@ -256,7 +256,7 @@ const COMPONENTS = {
   Order: (item, disabled) => {
     const args = { key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope() };
     if (item.rowControls === undefined) return { control: set.order(args), wide: true };
-    const list = set.sideList({ ...args, ...declaredOrderRows(item) });
+    const list = set.sideList({ ...args, label: item.label, ...declaredOrderRows(item) });
     list.dataset.row = item.key;
     return { rows: [list] };
   },

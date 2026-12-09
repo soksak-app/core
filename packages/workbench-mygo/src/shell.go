@@ -246,6 +246,12 @@ type metrics struct {
 	// The head of Browse lays its lines setBrowseTopGap and setBrowseSubGap apart inside them; its search grows from setBrowseSearchMin and its
 	// select Sort is setBrowseSortW wide (set-browse-top-gap, set-browse-sub-gap, set-browse-search-min, set-browse-sort-w).
 	setBrowseTopGap, setBrowseSubGap, setBrowseSearchMin, setBrowseSortW float32
+	// The category chips of Browse stand setBrowseCatsGap apart; a chip is setCatH high, padded by setCatPadX, with its count setCatGap after
+	// its text at setCatCountSize and the corner setCatR (set-browse-cats-gap, set-cat-h, set-cat-pad-x, set-cat-gap, set-cat-count-size,
+	// set-cat-r).
+	setBrowseCatsGap, setCatH, setCatPadX, setCatGap, setCatCountSize, setCatR float32
+	// The box of the status rows has the corner setStatusR (set-status-r).
+	setStatusR float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
@@ -570,6 +576,13 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-browse-sub-gap", &m.setBrowseSubGap)
 	read("set-browse-search-min", &m.setBrowseSearchMin)
 	read("set-browse-sort-w", &m.setBrowseSortW)
+	read("set-browse-cats-gap", &m.setBrowseCatsGap)
+	read("set-cat-h", &m.setCatH)
+	read("set-cat-pad-x", &m.setCatPadX)
+	read("set-cat-gap", &m.setCatGap)
+	read("set-cat-count-size", &m.setCatCountSize)
+	read("set-cat-r", &m.setCatR)
+	read("set-status-r", &m.setStatusR)
 	read("set-control-w", &m.setControlW)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)

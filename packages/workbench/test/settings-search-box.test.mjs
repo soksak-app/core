@@ -37,7 +37,7 @@ test("the page draws a search from the generated box, icon, field and key", () =
   assert.match(search, /"core\.settings-tab\.search-box"/);
   // The hand rules of .set-search-c and .set-kbd are gone; the generated blocks draw them.
   assert.doesNotMatch(hand(css), /\.set-search-c > svg|\.set-search-c > \.set-input|^\.set-kbd \{/m);
-  assert.match(block(css, "controlsSearchIcon"), /\.set-search-icon\{display:flex;flex:none;width:var\(--set-menu-icon\);height:var\(--set-menu-icon\);color:var\(--muted\)\}/);
+  assert.match(block(css, "controlsSearchIcon"), /\.set-search-icon\{display:inline-flex;flex:none;width:var\(--set-menu-icon\);height:var\(--set-menu-icon\);color:var\(--muted\)\}/);
 });
 
 test("mygo draws a search from the generated box, icon, field and key", () => {

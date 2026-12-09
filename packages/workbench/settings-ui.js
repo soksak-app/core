@@ -451,7 +451,7 @@ const PLUGIN_ORDER_KEY = /^([^.]+)\.(win|card)\.order$/;
  * one row.
  */
 function rowsFor(key, shown) {
-  if (ORDER_KEYS.includes(key)) return [shown.matches("section") ? workspaceSideSection(workspaceSidebarSection()) : workspaceSideRow()];
+  if (ORDER_KEYS.includes(key)) return [shown.matches("section") ? workspaceSideSection(workspaceSidebarSection()) : workspaceSideRow(workspaceSidebarSection().label)];
   const order = PLUGIN_ORDER_KEY.exec(key);
   if (order !== null) {
     const [, plugin, kind] = order;

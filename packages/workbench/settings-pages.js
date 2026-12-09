@@ -59,7 +59,7 @@ export function settingRow(def) {
 /** The element of one core row, drawn by the component that its item declares, as the pages and the search draw it (docs/spec/settings.md#pages). */
 export function coreRowFor(def) {
   if (def.component === "Theme") return themeRow();
-  if (def.component === "Order") return workspaceSideRow();
+  if (def.component === "Order") return workspaceSideRow(def.label);
   if (def.component === "Toggle" && def.command !== undefined) return debugRow(def);
   return settingRow(def);
 }

@@ -1352,6 +1352,158 @@
       }
     },
     {
+      "name": "settingsSideList",
+      "family": "settings",
+      "summary": "the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side-list"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseCategory",
+      "family": "settings",
+      "summary": "the category chips of Browse, each a pill with its label and count",
+      "element": "name",
+      "role": "radiogroup",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "choice",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "radios",
+        "options": "options",
+        "now": "now",
+        "item": {
+          "element": "choice",
+          "look": {
+            "font": "ui-font",
+            "size": "set-text-sm",
+            "wrap": "none",
+            "color": "fg2",
+            "padding": [
+              "u-0",
+              "set-cat-pad-x"
+            ],
+            "gap": "set-cat-gap",
+            "radius": "set-cat-r",
+            "height": "set-cat-h",
+            "border": "edge",
+            "background": "bg"
+          },
+          "count": {
+            "look": {
+              "font": "ui-mono-font",
+              "size": "set-cat-count-size",
+              "color": "muted"
+            },
+            "states": [
+              {
+                "state": "checked",
+                "look": {
+                  "color": "fg2"
+                },
+                "design": "docs/design/settings-projects-plugins.html:97 .bl-cat.on span"
+              }
+            ],
+            "design": "docs/design/settings-projects-plugins.html:94 .bl-cat span"
+          },
+          "states": [
+            {
+              "state": "hover",
+              "look": {
+                "color": "fg",
+                "border": {
+                  "mix": "set-hover-edge-mix",
+                  "of": "fg",
+                  "with": "edge"
+                }
+              },
+              "design": "docs/design/settings-projects-plugins.html:95 .bl-cat:hover:not(:disabled)"
+            },
+            {
+              "state": "checked",
+              "look": {
+                "color": "fg",
+                "weight": "weight-strong",
+                "background": "acc-soft",
+                "border": {
+                  "alpha": "set-cat-on-border-mix",
+                  "of": "rail"
+                }
+              },
+              "design": "docs/design/settings-projects-plugins.html:96 .bl-cat.on"
+            },
+            {
+              "state": "disabled",
+              "look": {
+                "opacity": "set-cat-disabled-opacity"
+              },
+              "design": "packages/workbench/settings.css .set-cat:disabled"
+            }
+          ],
+          "design": "docs/design/settings-projects-plugins.html:93 .bl-cat"
+        }
+      },
+      "look": {
+        "gap": "set-browse-cats-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-cats"
+        }
+      }
+    },
+    {
       "name": "settingsBrowseSub",
       "family": "settings",
       "summary": "the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps",

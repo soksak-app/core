@@ -1125,7 +1125,7 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
             .collect();
         div()
             .w(px(900.))
-            .child(side_list(binder, &look, "sidebarOrder", rows))
+            .child(side_list(binder, &look, "sidebarOrder", "사이드바", rows))
             .into_any_element()
     });
     let rows: Vec<&Recorded> = tree
@@ -1817,9 +1817,7 @@ fn the_plugin_tool_and_the_browse_card_place_their_parts() {
     assert_eq!(*log.borrow(), ["filter updates", "update all", "browse"]);
 }
 
-use soksak_workbench_gpuikit::components_settings::{
-    BrowseCategory, BrowseHead, browse_head, browse_more,
-};
+use soksak_workbench_gpuikit::components_settings::{BrowseHead, browse_head, browse_more};
 
 /// BrowseHead draws the search and the sort in set-browse-sort-w at the end of its first line, the chips of the categories
 /// set-cat-h high and set-browse-cats-gap apart on the line u-4 under it, and the maker and the switch on the third line; a
@@ -1839,10 +1837,12 @@ fn the_browse_head_places_its_lines_and_runs_its_controls() {
             })
         };
         let hide = log.clone();
-        let category = |value: &str, text: &str, count: usize| BrowseCategory {
+        let category = |value: &str, text: &str, count: usize| Choice {
             value: value.to_string().into(),
             text: text.to_string().into(),
-            count,
+            icon: None,
+            count: Some(count),
+            disabled: value != "all" && count == 0,
         };
         let head = BrowseHead {
             sort: "installs".into(),
@@ -2130,6 +2130,8 @@ fn sheet_drawn() -> SheetDrawn {
             value: value.to_string().into(),
             text: value.to_string().into(),
             icon: None,
+            count: None,
+            disabled: false,
         };
         div()
             .flex()
@@ -2537,7 +2539,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .w(px(900.))
                 .child(page_head(binder, &drawn_pane, head))
                 .child(order(binder, &look, "order", rows))
-                .child(side_list(binder, &look, "sides", sides))
+                .child(side_list(binder, &look, "sides", "사이드", sides))
                 .child(status(binder, &look, "Status", lines))
                 .child(plugin_row(binder, &look, plugin))
                 .child(account_list(binder, &look, accounts, div()))
@@ -2582,10 +2584,12 @@ fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
         binder: binder.clone(),
         draw: Box::new(move |binder| {
             let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
-            let category = |value: &str, text: &str, count: usize| BrowseCategory {
+            let category = |value: &str, text: &str, count: usize| Choice {
                 value: value.to_string().into(),
                 text: text.to_string().into(),
-                count,
+                icon: None,
+                count: Some(count),
+                disabled: value != "all" && count == 0,
             };
             let head = BrowseHead {
                 sort: "installs".into(),
@@ -3343,10 +3347,12 @@ fn a_category_chip_under_the_pointer_moves_its_line_toward_the_text_color(
     let p = look().palette;
     let draw = |binder: &Rc<Binder>| {
         let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
-        let category = |value: &str, text: &str, count: usize| BrowseCategory {
+        let category = |value: &str, text: &str, count: usize| Choice {
             value: value.to_string().into(),
             text: text.to_string().into(),
-            count,
+            icon: None,
+            count: Some(count),
+            disabled: value != "all" && count == 0,
         };
         let head = BrowseHead {
             sort: "installs".into(),

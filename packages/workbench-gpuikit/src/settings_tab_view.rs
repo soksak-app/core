@@ -18,16 +18,16 @@ use crate::{
     },
     components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, BrowseCategory, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount,
-        OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
-        ScopeMark, SetCard, SetEditor, SettingsPane, SettingsPluginActions, SettingsPluginNeed,
-        SettingsPluginNeedName, SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote,
-        SetupHandlers, ThemeSwatch, account_list, account_new, browse_card, browse_head,
-        browse_more, contribution_line, field_error, find_card, foot, key_line, list_section,
-        look_preview, main_column, menu, order_row, page_column, page_head, pane, plugin_list,
-        plugin_row, plugin_tool, result_row, scope_mark, secret_control, section, set_editor,
-        set_list, settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches,
-        toast, value_chips, warn_row, wide_row,
+        Account, BackLink, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount, OrderItem,
+        PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
+        SetEditor, SettingsPane, SettingsPluginActions, SettingsPluginNeed, SettingsPluginNeedName,
+        SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote, SetupHandlers,
+        ThemeSwatch, account_list, account_new, browse_card, browse_head, browse_more,
+        contribution_line, field_error, find_card, foot, key_line, list_section, look_preview,
+        main_column, menu, order_row, page_column, page_head, pane, plugin_list, plugin_row,
+        plugin_tool, result_row, scope_mark, secret_control, section, set_editor, set_list,
+        settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches, toast,
+        value_chips, warn_row, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -344,11 +344,15 @@ fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
                     value: "common".into(),
                     text: "전역".into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 },
                 Choice {
                     value: "project".into(),
                     text: format!("{} · {count}", project.title).into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 },
             ],
             draw.look.unframed(),
@@ -862,13 +866,16 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
         categories: rows
             .counts
             .iter()
-            .map(|(name, count)| BrowseCategory {
+            .map(|(name, count)| Choice {
                 value: name.clone().into(),
                 text: match name.as_str() {
                     "all" => "전체".into(),
                     name => declarations().category_label(name).to_string().into(),
                 },
-                count: *count,
+                icon: None,
+                count: Some(*count),
+                // A category without a plugin is disabled, except All (docs/spec/settings.md#browse).
+                disabled: name != "all" && *count == 0,
             })
             .collect(),
         category: browse.category.clone().into(),
@@ -1386,6 +1393,8 @@ fn item_row(
                     value: value.into(),
                     text: label.into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 })
                 .collect(),
             draw.look.unframed(),
@@ -1650,6 +1659,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                             draw.binder,
                             &draw.look,
                             list.order.clone(),
+                            text(&row.item["label"]),
                             side_rows(draw, &list),
                         );
                         return Some((
@@ -2381,7 +2391,7 @@ fn order_section(
         look,
         title,
         description,
-        side_list(draw.binder, &draw.look, list.order.clone(), rows),
+        side_list(draw.binder, &draw.look, list.order.clone(), title, rows),
         line,
         last,
     )

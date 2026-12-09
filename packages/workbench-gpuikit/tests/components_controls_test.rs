@@ -379,11 +379,15 @@ fn a_segmented_is_a_radio_group_whose_segments_run_their_value(app: &mut TestApp
                     value: "dark".into(),
                     text: "어둡게".into(),
                     icon: Some("settings-moon".into()),
+                    count: None,
+                    disabled: false,
                 },
                 Choice {
                     value: "light".into(),
                     text: "밝게".into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 },
             ];
             vec![
@@ -542,11 +546,15 @@ fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
                 value: "dark".into(),
                 text: "dark".into(),
                 icon: None,
+                count: None,
+                disabled: false,
             },
             Choice {
                 value: "light".into(),
                 text: "light".into(),
                 icon: None,
+                count: None,
+                disabled: false,
             },
         ];
         vec![

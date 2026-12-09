@@ -381,12 +381,15 @@ impl RenderOnce for Toggle {
     }
 }
 
-/// Choice is one choice of a ControlsSegmented: its value, its text and an optional declared icon before the text.
+/// Choice is one choice of a ControlsSegmented: its value, its text and an optional declared icon before the text, the count that
+/// radios with a count show after the text, and whether the choice is disabled on its own (F1987-17.01).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub value: SharedString,
     pub text: SharedString,
     pub icon: Option<SharedString>,
+    pub count: Option<usize>,
+    pub disabled: bool,
 }
 
 /// choosing returns the press of a choice of [ControlsSegmented] from change, the handler of the chosen value: the press of a radio
@@ -2237,9 +2240,17 @@ impl RenderOnce for ControlsSegmented {
             .map(|option| {
                 self.choose
                     .as_ref()
-                    .filter(|_| !off)
+                    .filter(|_| !off && !option.disabled)
                     .map(|choose| choose(&option.value))
             })
+            .collect();
+        // A choice of its own field disabled takes no focus of Home and End (F1987-17.01).
+        let lives: Vec<usize> = self
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, option)| !option.disabled)
+            .map(|(index, _)| index)
             .collect();
         // Home and End move the focus to the first and the last radio and choose it, as the arrows of the group do.
         let (keys, chosen, pressed) = (handles.clone(), checks.clone(), presses.clone());
@@ -2259,9 +2270,12 @@ impl RenderOnce for ControlsSegmented {
                     return;
                 }
                 let to = match event.keystroke.key.as_str() {
-                    "home" => 0,
-                    "end" => keys.len() - 1,
+                    "home" => lives.first(),
+                    "end" => lives.last(),
                     _ => return,
+                };
+                let Some(&to) = to else {
+                    return;
                 };
                 cx.stop_propagation();
                 window.focus(&keys[to], cx);
@@ -2272,11 +2286,12 @@ impl RenderOnce for ControlsSegmented {
             .when_some(self.label.clone(), |group, label| group.aria_label(label));
         for (index, option) in self.options.into_iter().enumerate() {
             let on = checks[index];
+            let dead = off || option.disabled;
             let press = presses[index].clone();
             let ink = if on { p.fg } else { p.fg2 };
             let radio = Radio::new(ElementId::Name(format!("{id}/{index}/radio").into()))
                 .checked(on)
-                .disabled(off)
+                .disabled(dead)
                 .set_position(index + 1, count)
                 .accessibility_label(option.text.clone())
                 .track_focus(&handles[index])
@@ -2290,10 +2305,10 @@ impl RenderOnce for ControlsSegmented {
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
-                .when(off, |radio| {
+                .when(dead, |radio| {
                     radio.opacity(d.number("set-input-disabled-opacity"))
                 })
-                .when(!off, |radio| {
+                .when(!dead, |radio| {
                     radio.hover(move |style| style.text_color(p.fg))
                 })
                 .when(on, |radio| {

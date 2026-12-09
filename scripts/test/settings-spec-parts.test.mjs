@@ -172,3 +172,22 @@ test("the count at the end of a menu item is settingsMenuCount in mygo and gpuik
   const spec = JSON.parse(read("docs/spec/components/settings.json")).components.find((component) => component.name === "settingsMenuCount");
   assert.deepEqual(spec?.look, { size: "set-text-help", wrap: "none", color: "muted" });
 });
+
+test("the chips of Browse are the radios settingsBrowseCategory in mygo and gpuikit", () => {
+  hosts("settingsBrowseCategory");
+  assert.match(handOf(GO), /s\.settingsBrowseCategory\(c, /);
+  assert.ok(!/func \(s \*Shell\) (drawChips|chipButton)\(/.test(handOf(GO)), "mygo keeps a hand chip row");
+  assert.match(handOf(RUST), /SettingsBrowseCategory::new\(/);
+  assert.ok(!/fn browse_category\(/.test(handOf(RUST)), "gpuikit keeps a hand chip row");
+});
+
+test("the side list of a sidebar group is the list settingsSideList in mygo and gpuikit, named by its label, with no border", () => {
+  hosts("settingsSideList");
+  assert.match(handOf(GO), /s\.settingsSideList\(c, /);
+  assert.match(handOf(RUST), /SettingsSideList::new\(/);
+  assert.ok(!/Border\(s\.palette\.BorderWidth, s\.palette\.Line2\)\.Role\(ui\.RoleList\)/.test(blockOf(GO, "settingsSideList")), "the side list draws no line2 border");
+  assert.ok(!blockOf(GO, "settingsSideList").includes("Border("), "the side list of mygo draws no border");
+  assert.ok(!/\.border|border_/.test(blockOf(RUST, "settingsSideList")), "the side list of gpuikit draws no border");
+  assert.match(blockOf(GO, "settingsSideList"), /\.Role\(ui\.RoleList\)\.Label\(label\)/);
+  assert.match(blockOf(RUST, "settingsSideList"), /accessible\(.*"list", self\.label\.clone\(\)\)/s);
+});

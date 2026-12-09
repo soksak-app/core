@@ -1186,11 +1186,9 @@ input.set-search-input:focus{outline:none}
 
 /* .sl and .sl-r of the settings design: the side list of a sidebar group, whose rows stand directly in the card of the section
    (docs/spec/settings.md#order-rows). Each row control after the set select takes an automatic column, then the buttons. */
-.set-side-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+/* generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-side-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;width:var(--fill)}
+/* generated:end settingsSideList */
 
 .set-side-row {
   display: grid;
@@ -1322,7 +1320,7 @@ input.set-search-input:focus{outline:none}
 /* The box of the rows of a Status (.integ-list of the settings design) is settingsStatusList, which draws the rule line between two rows;
    a row is .integ-row (docs/spec/settings.md#declarations). */
 /* generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-status{display:flex;flex-direction:column;position:relative;overflow:hidden;width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-status-r)}
+.set-status{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;position:relative;overflow:hidden;width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-status-r)}
 .set-status>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end settingsStatusList */
 
@@ -1353,55 +1351,15 @@ input.set-search-input:focus{outline:none}
   white-space: nowrap;
 }
 
-.set-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--set-browse-cats-gap);
-}
-
-.set-cat {
-  height: var(--set-cat-h);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--set-cat-gap);
-  padding: 0 var(--set-cat-pad-x);
-  border-radius: var(--set-cat-r);
-  border: var(--bw) solid var(--edge);
-  background: var(--bg);
-  color: var(--fg2);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-sm);
-  cursor: pointer;
-}
-
-.set-cat:disabled {
-  opacity: var(--set-cat-disabled-opacity);
-  cursor: default;
-}
-
-/* .bl-cat:hover:not(:disabled) of the design: the text and the edge move toward fg, as the edge of a field under the pointer does. */
-.set-cat:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));
-  color: var(--fg);
-}
-
-.set-cat[data-on="true"] {
-  background: var(--acc-soft);
-  border-color: color-mix(in srgb, var(--rail) var(--set-cat-on-border-mix), transparent);
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.set-cat__n {
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-cat-count-size);
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
-.set-cat[data-on="true"] .set-cat__n {
-  color: var(--fg2);
-}
+/* generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-cats{display:flex;flex-wrap:wrap;gap:var(--set-browse-cats-gap);box-sizing:border-box}
+.set-cats__b{display:inline-flex;align-items:center;gap:var(--set-cat-gap);box-sizing:border-box;height:var(--set-cat-h);padding-top:0;padding-right:var(--set-cat-pad-x);padding-bottom:0;padding-left:var(--set-cat-pad-x);border:var(--bw) solid var(--edge);border-radius:var(--set-cat-r);background:var(--bg);color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}
+.set-cats__b:hover:not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));color:var(--fg)}
+.set-cats__b[aria-checked="true"]{background:var(--acc-soft);border-color:color-mix(in srgb, var(--rail) var(--set-cat-on-border-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
+.set-cats__b:disabled{opacity:var(--set-cat-disabled-opacity)}
+.set-cats__n{font-family:var(--ui-mono-font);font-size:var(--set-cat-count-size);font-variant-numeric:tabular-nums;color:var(--muted)}
+.set-cats__b[aria-checked="true"] .set-cats__n{color:var(--fg2)}
+/* generated:end settingsBrowseCategory */
 
 /* generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-needs{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap}

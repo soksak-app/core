@@ -95,10 +95,10 @@ function focusNote(side, place, plugin) {
 }
 
 /** The workspace order card of the window sides: the set select and the switch of each side, with no note (docs/spec/settings.md#order-rows). */
-function workspaceSideOrder() {
+function workspaceSideOrder(label) {
   const key = "sidebarOrder";
   return sideList({
-    key, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
+    key, label, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
     rowMarks: (side) => rowMarks(key, side, side, null, true),
     rowControls: (side) => [linkSelect(side, null, { disabled: shownValue(side) === false }), sideSwitch(side)],
   });
@@ -114,12 +114,12 @@ export function workspaceSideSection({ id, label, description }) {
   const key = "sidebarOrder";
   const pairs = ["left", "right", "top", "bottom"].map((side) => [shortcutTextOf("core.sidebar.toggle", "side", side), SIDE_NAMES[side]]);
   const line = keyLine(pairs.filter(([text]) => text !== null), workspaceCaption([...["left", "right", "top", "bottom"], "links", key]));
-  return section({ id, label, description, row: key, card: workspaceSideOrder(), after: [line] });
+  return section({ id, label, description, row: key, card: workspaceSideOrder(label), after: [line] });
 }
 
 /** The workspace order card as one row of a search result, drawn again for a change of sidebarOrder (docs/spec/settings.md#search). */
-export function workspaceSideRow() {
-  return orderRow("sidebarOrder", workspaceSideOrder());
+export function workspaceSideRow(label) {
+  return orderRow("sidebarOrder", workspaceSideOrder(label));
 }
 
 /** The window or card order card of a plugin: the set select of each side's place, with the focus note of a window row (docs/spec/settings.md#plugin-page). */
@@ -127,7 +127,7 @@ function pluginSideOrder(plugin, kind) {
   const key = `${plugin}.${kind}.order`;
   const prefix = kind === "win" ? "window-" : "card-";
   return sideList({
-    key, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
+    key, label: PLUGIN_SIDE_SECTIONS[kind].label, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
     rowMarks: (side) => rowMarks(key, side, `${prefix}${side}`, plugin, false),
     rowControls: (side) => [linkSelect(`${prefix}${side}`, plugin)],
     rowNote: (side) => (kind === "win" ? focusNote(side, `${prefix}${side}`, plugin) : null),

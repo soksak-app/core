@@ -143,3 +143,27 @@ test("the count at the end of a menu item is the span settingsMenuCount on the p
   assert.doesNotMatch(read("packages/workbench/settings-components.js"), /export function menuCount\b/);
   assert.doesNotMatch(read("packages/workbench/settings-ui.js"), /\bmenuCount\(/);
 });
+
+test("the chips of Browse are the radios settingsBrowseCategory on the page, each with its count and disabled on its own", () => {
+  generated("settingsBrowseCategory", ".set-cats");
+  const components = read("packages/workbench/settings-components.js");
+  assert.ok(!/^\.set-cat(__n)?\b/m.test(handOf(CSS)), "a hand rule draws a category chip");
+  assert.ok(!handOf(components).includes("function categoryChips("), "the page keeps a hand chip row");
+  const { box, segments } = parts.settingsBrowseCategoryElement(document, { name: "core.settings-tab.browse-categories", choice: "core.settings-tab.browse-category",
+    label: "분류", options: [{ value: "all", text: "전체", count: 3 }, { value: "git", text: "Git", count: 0, disabled: true }], now: "all", report: () => {} });
+  assert.equal(box.getAttribute("role"), "radiogroup");
+  assert.equal(segments[0].el.getAttribute("aria-checked"), "true");
+  assert.equal(segments[0].el.querySelector(".set-cats__n").textContent, "3");
+  assert.equal(segments[1].el.disabled, true);
+  assert.match(read("packages/workbench/settings-plugins.js"), /settingsBrowseCategoryElement\(document, \{/);
+});
+
+test("the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border", () => {
+  generated("settingsSideList", ".set-side-list");
+  const list = parts.settingsSideListElement(document.createElement("div"), { label: "사이드바" });
+  assert.equal(list.getAttribute("role"), "list");
+  assert.equal(list.getAttribute("aria-label"), "사이드바");
+  assert.equal(list.className, "set-side-list");
+  assert.ok(!/border/.test(blockOf(CSS, "settingsSideList")), "the side list draws no border");
+  assert.match(read("packages/workbench/settings-components.js"), /settingsSideListElement\(element\("ol", ""\), \{ label \}\)/);
+});

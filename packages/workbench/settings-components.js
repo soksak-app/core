@@ -290,28 +290,57 @@ export function chip({ text, remove = null, missing = null, key = null, expose =
  * An option is [value, label] or [value, label, hint]; its press runs command with the value as valueName.
  */
 /** A line of controls that the page places as one control, such as the search and the select Sort of Browse (docs/spec/settings.md#browse). */
-/** The category chips of Browse: one radio button per choice with its count, the chip of the chosen choice is on, and a disabled choice
- * takes no press (docs/spec/settings.md#browse). An option is {value, text, count, disabled}; its press runs command with params(value). */
-export function categoryChips({ options, now, command, params = (value) => ({ category: value }), expose = "core.settings-tab.browse-category", label = null }) {
-  const box = element("div", "set-cats");
+// generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the category chips of Browse, each a pill with its label and count in the document doc: a radio per choice {value, text, icon?, count, disabled?} of options, now checked. */
+export function settingsBrowseCategoryElement(doc, { name, choice, label, options, now, report }) {
+  const box = doc.createElement("span");
+  box.className = "set-cats";
   box.setAttribute("role", "radiogroup");
-  if (label !== null) box.setAttribute("aria-label", label);
-  for (const { value, text, count, disabled } of options) {
-    const pressed = value === now;
-    const el = element("button", "set-cat");
+  box.dataset.expose = name;
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  // A now that is no value of the choices and an empty list are reported once, and the group is then disabled with no radio checked.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "settingsBrowseCategory: the options are empty"
+    : now !== undefined && !known ? `settingsBrowseCategory: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  const off = error !== null;
+  // A choice of its own field disabled is drawn disabled and takes no stop of the keys (F1987-17.01).
+  const stop = known && error === null ? now : options.find((choice) => choice.disabled !== true)?.value;
+  const segments = options.map(({ value, text, icon, count, disabled }) => {
+    const el = doc.createElement("button");
     el.type = "button";
-    el.dataset.expose = expose;
-    el.dataset.value = value;
-    el.dataset.on = String(pressed);
+    el.className = "set-cats__b";
     el.setAttribute("role", "radio");
-    el.setAttribute("aria-checked", String(pressed));
-    el.append(text, element("span", "set-cat__n", String(count)));
-    el.disabled = disabled;
-    mark(el, command, params(value));
+    el.setAttribute("aria-checked", String(error === null && value === now));
+    el.tabIndex = value === stop ? 0 : -1;
+    el.disabled = off || disabled === true;
+    el.dataset.expose = choice;
+    if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);
+    el.append(text);
+    const number = doc.createElement("span");
+    number.className = "set-cats__n";
+    number.textContent = String(count);
+    el.append(number);
     box.append(el);
-  }
-  return box;
+    return { value, el };
+  });
+  // The arrows move the focus to the previous or the next radio, round at the ends, and Home and End to the first and the last; the
+  // moved focus chooses its radio by its press.
+  box.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const live = segments.filter(({ el }) => !el.disabled);
+    const at = live.findIndex(({ el }) => el === event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = live[(to + live.length) % live.length].el;
+    for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;
+    next.focus();
+    if (next.getAttribute("aria-checked") !== "true") next.click();
+  });
+  return { box, segments };
 }
+// generated:end settingsBrowseCategory
 
 export function select({ key, options, now, label = null, disabled = false, command = "core.settings.change", params = null, scope = "common",
   valueName = "value", expose = "core.settings-tab.choice" }) {
@@ -650,16 +679,26 @@ export function order({ key, now, labels, disabled = false, command = "core.sett
   return card;
 }
 
+// generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, a list named label, and returns root. */
+export function settingsSideListElement(root, { label = "" } = {}) {
+  root.className = "set-side-list";
+  if (label !== "") {
+    root.setAttribute("role", "list");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsSideList
 /**
  * SideList: an Order with row controls, the design's side list (.sl) of a sidebar group, whose rows stand directly in the card of the section
- * (docs/spec/settings.md#order-rows). Each row shows its number, its side name, the marks and the note, the row controls and the buttons ↑
+ * (docs/spec/settings.md#order-rows). The list is named by label, the label of its section. Each row shows its number, its side name, the marks and the note, the row controls and the buttons ↑
  * and ↓. rowMarks, rowControls and rowNote take an item and answer its elements, its elements and its note text (or null). The caller
  * places the list and the line after its box, and draws them again for a change of key.
  */
-export function sideList({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
+export function sideList({ key, label, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
   rowControls = () => [], rowNote = () => null }) {
-  const list = element("ol", "set-side-list");
-  list.setAttribute("aria-label", "순서");
+  const list = settingsSideListElement(element("ol", ""), { label });
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);
