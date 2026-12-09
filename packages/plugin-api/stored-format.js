@@ -8,7 +8,23 @@
  */
 export async function readMigrated({ subject, read, migrate, store, absent }) {
   if (typeof migrate !== "function") throw new TypeError(`${subject}: migrate must be a function`);
-  // Red: the read migrates nothing yet and answers as a read of nothing stored.
-  void read; void store;
-  return absent();
+  let before;
+  for (;;) {
+    const entry = await read();
+    if (entry === null) return absent();
+    if (entry.format === entry.declared) return entry.value;
+    // Every other writer writes the declared format, so a read again answers a new entry; the same entry is one that the store did not
+    // migrate, and a read again would answer it again.
+    const text = JSON.stringify(entry);
+    if (text === before) throw new Error(`${subject}: the store refused the migration of the entry that it answered`);
+    before = text;
+    let value;
+    try {
+      // migrate owns its copy, so a change that it makes in place does not reach the base of the store.
+      value = await migrate({ format: entry.format, value: structuredClone(entry.value) });
+    } catch (error) {
+      throw new Error(`${subject} format ${entry.format} was not migrated to ${entry.declared}: ${error?.message ?? String(error)}`);
+    }
+    if (await store(entry, value)) return value;
+  }
 }

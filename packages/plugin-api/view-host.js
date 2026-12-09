@@ -73,7 +73,10 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     dialog            the start value dialog {name, opener} of the view, which openView passes, or null: only a dialog view closes itself
  *     composition       {declaration(), place(regions, overlays), report(text), document: {attach, load, zoom, go, post, subscribe,
  *                       unsubscribe, detach}, image: {attach, focus, caret, text, detach}}
- *     data              the project data declarations {key: {schema, default}}; the values are stored by the host
+ *     data              the project data declarations {key: {schema, default, scope, format}}; the values are stored by the host,
+ *                       and format, 1 when absent, is the declared format of the key (docs/spec/plugins.md#older-stored-formats)
+ *     entries           {key: {format, value}}: the stored entries of keys of the plugin, which each store starts with; an entry of a
+ *                       lower format is stored as given, so a view migrates it (docs/spec/plugins.md#older-stored-formats)
  *     project           the project {id, root} of the start values of the view, or null
  *     settings, textSize, logLevels   the values that the view reads at its start: the settings of the plugin, the text scale and the log levels
  *     statuses          the values of the statuses at the start, by name, and by "<surface> <name>" for a watch on a surface; a status
@@ -83,7 +86,9 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     run               true when a run continues at the start of the view (false when none)
  *     shortcuts         the rows of the shortcut table of the window
  *     state             {read(), write(value)}, present only when the plugin declares surface.unload, or for a tab overlay only when
- *                       the overlay declares state: the tab state of a tab and the overlay state of a tab overlay
+ *                       the overlay declares state: the tab state of a tab and the overlay state of a tab overlay. {format, entry} instead
+ *                       holds the stored entry {format, value} or null in the declared format format, which the host reads with entry and
+ *                       writes as the workbench does (docs/spec/plugins.md#older-stored-formats)
  *     tabParams         the surface.params declaration of the plugin, which the view call tab.params is checked against, or absent for a
  *                       plugin without one
  *     menu              {declared, frame}: whether the plugin declares the surface menu, and the applied frame {x, y} at the start, or null
@@ -108,7 +113,7 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     options   the options of answerViewCall (view-answer.js of this package)
  *     observed  page: the lists notify, progress and done of the page notices
      observed  tab: the last title, footer, directory, modified, error, focus and params, and the lists notify, progress, done and keep
- *               data: each stored value {key, value}; sidecar: each send {sidecar, id, body, cids}; commands: each run {name, params,
+ *               data: each stored value {key, value}; state: each entry {format, value} that a write of a held state stored; sidecar: each send {sidecar, id, body, cids}; commands: each run {name, params,
  *               cids, surface}; document: the host calls of the view in order, native calls as {name, payload} and pushes as
  *               {name: "viewEvent", payload: {event, data}}; errors: each report line; links: each opened URL; programs: each run {name, args};
  *               files: each file watch call, {watch: paths, recursive} or {unwatch: watch};
@@ -271,10 +276,35 @@ export function createTestHost(fixtures) {
       },
     };
   };
+  // The stored entries of the plugin of a format other than the declared one, by store and key: the fixture entries
+  // {<key>: {format, value}} start each store of the plugin, an entry of the declared format as its value and another one as given,
+  // and a write of the key replaces it (docs/spec/plugins.md#older-stored-formats).
+  // default: a fixture without entries stores no entry of another format.
+  const fixtureEntries = fixtures.entries ?? {};
+  const agedStores = new Map();
+  // default: a key of a fixture without format is declared in format 1.
+  const formatOf = (key) => declaredData[key]?.format ?? 1;
+  const agedOf = (project, key) => {
+    const store = storeOf(project, plugin, key);
+    if (!agedStores.has(store)) {
+      const aged = new Map();
+      for (const [named, entry] of Object.entries(fixtureEntries)) {
+        if (scopeOf(plugin, named) !== scopeOf(plugin, key)) continue;
+        if (entry.format === formatOf(named)) store.set(named, structuredClone(entry.value));
+        else aged.set(named, structuredClone(entry));
+      }
+      agedStores.set(store, aged);
+    }
+    return agedStores.get(store);
+  };
+  // The place of a key of the plugin in the refusal of a stored entry of another format.
+  const placeOf = (project, key) => (scopeOf(plugin, key) === "plugin" ? `plugin ${plugin} data ${key}` : `project ${project.id} plugin ${plugin} data ${key}`);
+  const agedRefusal = (project, key, held) => new Error(`${placeOf(project, key)}: stored format ${held.format} is not declared format ${formatOf(key)}`);
   // A write of the project data, as any view makes it: the value is checked against its declaration, stored, recorded in observed.data,
   // and each listener of the data is called with the key.
   const writeData = (project, key, value) => {
     const checked = checkProjectData(plugin, declaredData, key, value);
+    agedOf(project, key).delete(key);
     storeOf(project, plugin, key).set(key, checked);
     observed.data.push({ key, value: checked });
     for (const listener of [...dataListeners]) listener(key);
@@ -284,16 +314,35 @@ export function createTestHost(fixtures) {
       if (!Object.hasOwn(dependencies, owner)) throw new Error(`data of ${owner} is not served to ${plugin}`);
       return dependencyDataOf(project, owner);
     }
-    const current = (key) => (storeOf(project, plugin, key).has(key) ? storeOf(project, plugin, key).get(key) : declaredData[key]?.default);
+    const current = (key) => {
+      const held = agedOf(project, key).get(key);
+      if (held !== undefined) throw agedRefusal(project, key, held);
+      return storeOf(project, plugin, key).has(key) ? storeOf(project, plugin, key).get(key) : declaredData[key]?.default;
+    };
+    // The stored entry {format, declared, value} of a format up to the declared one, or null when the key stores none
+    // (docs/spec/plugins.md#older-stored-formats).
+    const storedEntry = (key) => {
+      const want = formatOf(key);
+      const held = agedOf(project, key).get(key);
+      if (held !== undefined) {
+        if (held.format > want) throw agedRefusal(project, key, held);
+        return { format: held.format, declared: want, value: structuredClone(held.value) };
+      }
+      const store = storeOf(project, plugin, key);
+      if (!store.has(key)) return null;
+      return { format: want, declared: want, value: checkProjectData(plugin, declaredData, key, store.get(key)) };
+    };
     const write = (key, value) => writeData(project, key, value);
     return {
       declares: (key) => Object.hasOwn(declaredData, key),
       scope: (key) => scopeOf(plugin, key),
       // A read answers the stored value, then fixtures.onDataRead runs with the read count of the key and a writer of another view, so a
       // write made there lands between this read and the replace that follows it.
-      get: (key) => {
+      // With entry the read answers the stored entry instead of the value (docs/spec/plugins.md#older-stored-formats).
+      // default: a read without options asks for the value of the declared format.
+      get: (key, { entry = false } = {}) => {
         if (Object.hasOwn(faults, "command.runtime.data.get")) throw new Error(faults["command.runtime.data.get"]);
-        const value = current(key);
+        const value = entry ? storedEntry(key) : current(key);
         // default: a key not read before has read count zero.
         const reads = (dataReads.get(key) ?? 0) + 1;
         dataReads.set(key, reads);
@@ -308,8 +357,17 @@ export function createTestHost(fixtures) {
         write(key, value);
         return true;
       },
-      // Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
-      migrate: () => false,
+      // migrate stores value, which the view migrated from the stored entry of the format from and the value base, and answers true only
+      // while the key still stores that entry (docs/spec/plugins.md#older-stored-formats).
+      migrate: (key, from, base, value) => {
+        const want = formatOf(key);
+        if (!Number.isInteger(from) || from < 1 || from >= want) throw new Error(`view call runtime.data.migrate from must be a format below ${want}`);
+        checkProjectData(plugin, declaredData, key, value);
+        const held = agedOf(project, key).get(key);
+        if (held === undefined || held.format !== from || !sameJson(held.value, base)) return false;
+        write(key, value);
+        return true;
+      },
     };
   };
 
@@ -432,14 +490,33 @@ export function createTestHost(fixtures) {
     // The parameters of the tab are checked against the surface.params that the fixture tabParams declares, as the workbench checks them.
     replaceParams: (params) => { observed.tab.params = checkTabParams(plugin, fixtures.tabParams, params); },
   };
+  // The state {format, entry} of a fixture, the declared format and the stored entry {format, value} or null, which the host holds as the
+  // workbench holds the stored state of a surface: a read answers the value of the declared format, or with entry the stored entry
+  // {format, declared, value} of a format up to the declared one, and a write stores {format, value} and is recorded in observed.state
+  // (docs/spec/plugins.md#older-stored-formats). owner names the surface in the errors.
+  const heldState = (owner, { format, entry: start }) => {
+    // default: a fixture without an entry stores no state.
+    let stored = start === undefined || start === null ? null : structuredClone(start);
+    return {
+      // default: a read without options asks for the value of the declared format.
+      read: ({ entry = false } = {}) => {
+        if (stored === null) return null;
+        if (entry && stored.format <= format) return { format: stored.format, declared: format, value: structuredClone(stored.value) };
+        if (stored.format !== format) throw new Error(`${owner} state format ${JSON.stringify(stored.format)} is not ${format}`);
+        return structuredClone(stored.value);
+      },
+      write: (value) => {
+        const text = JSON.stringify(value);
+        if (text === undefined) throw new TypeError(`${owner} state is not JSON: ${typeof value}`);
+        stored = { format, value: JSON.parse(text) };
+        observed.state.push(structuredClone(stored));
+      },
+    };
+  };
   // The fixture state serves the tab state of a tab and the overlay state of a tab overlay (docs/spec/plugins.md#overlay-state).
   const overlay = {};
   if (fixtures.state !== undefined) {
-    // Red: the fixture {format, entry} of a stored entry is not served yet (docs/spec/plugins.md#older-stored-formats).
-    const state = typeof fixtures.state.format === "number" ? {
-      read: () => null,
-      write: () => {},
-    } : {
+    const state = typeof fixtures.state.format === "number" ? heldState(isOverlaySurface(surface) ? `tab overlay ${surface}` : `tab ${surface}`, fixtures.state) : {
       read: () => routeSync("state.read", at("state", "read"), []),
       write: (value) => { routeSync("state.write", at("state", "write"), [value]); },
     };
