@@ -5939,17 +5939,32 @@ const specEvent = (component) => (component.parts.kind === "radios" ? "select" :
 /** The param of component of name, or undefined. */
 const specParam = (component, name) => component.params.find((param) => param.name === name);
 
-/** The value of host of the length default of the param name of component: a theme length or a step; 0 for a param without one. */
+/** The value of host of the length default of the param name of component, a theme length or a step, or undefined for a required one. */
 function specLengthDefault(component, name, host) {
   const value = specParam(component, name)?.default;
-  if (value === undefined) return host === "mygo" ? "0" : "px(0.)";
+  if (value === undefined) return undefined;
   if (value === "bw") return host === "mygo" ? "s.palette.BorderWidth" : "look.palette.bw";
   if (isStep(value)) return host === "mygo" ? `s.step(${JSON.stringify(value)})` : `look.step(${JSON.stringify(value)})`;
   throw new Error(`${component.name}: the length default ${value} of ${name} has no value in ${host}`);
 }
 
-/** The theme token that a missing color prop of the param name of component reads: its default, else the text color fg. */
-const specColorDefault = (component, name) => JSON.stringify(specParam(component, name)?.default ?? "fg");
+/** The theme token that a missing color prop of the param name of component reads, or undefined for a required one. */
+const specColorDefault = (component, name) => {
+  const value = specParam(component, name)?.default;
+  return value === undefined ? undefined : JSON.stringify(value);
+};
+
+/**
+ * The props of component that a spec node of its kind must hold or that name a theme token: a param without a default is required,
+ * except a flag (false), an element (a part name), an item (the key of the row), the item text of a row and an optional param; a tone and
+ * a choice always have their default.
+ */
+export function specProps(component) {
+  const free = ["element", "flag", "item", "children", "tone", "choice"];
+  return component.params
+    .map((param) => ({ name: param.name, kind: param.kind, required: param.default === undefined && param.optional !== true && !free.includes(param.kind) && param.name !== "item" }))
+    .filter((prop) => prop.required || prop.kind === "color");
+}
 
 /** The text default of the param name of component, or undefined when it has none or an empty one. */
 const specTextDefault = (component, name) => {
@@ -5976,8 +5991,14 @@ export function goSpecArg(component, name, type) {
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
   if (type === "float32" && (name === "width" || name === "height")) return `specAxis(n, "size", ${name === "width" ? 0 : 1})`;
-  if (type === "float32") return `specLength(n, ${prop}, ${specLengthDefault(component, name, "mygo")})`;
-  if (type === "ui.Color") return `specColor(s, n, ${prop}, ${specColorDefault(component, name)})`;
+  if (type === "float32") {
+    const fallback = specLengthDefault(component, name, "mygo");
+    return fallback === undefined ? `specLength(n, ${prop})` : `specLengthOr(n, ${prop}, ${fallback})`;
+  }
+  if (type === "ui.Color") {
+    const fallback = specColorDefault(component, name);
+    return fallback === undefined ? `specColor(s, n, ${prop})` : `specColorOr(s, n, ${prop}, ${fallback})`;
+  }
   if (type === "func(value string) map[string]any") return "specSelect(n)";
   if (type === "int" && specParam(component, name)?.kind === "depth") return `specDepth(n, ${prop})`;
   // The highlight of a spec node is its flag highlighted; a spec surface moves no keyboard highlight of its own.
@@ -6026,8 +6047,14 @@ export function rustSpecArg(component, name, type) {
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === "(Pixels, Pixels)") return `spec_size(n, ${prop})`;
-  if (type === "Pixels") return `spec_length(n, ${prop}, ${specLengthDefault(component, rustCamel(name), "gpuikit")})`;
-  if (type === "Rgba") return `spec_color(&look, n, ${prop}, ${specColorDefault(component, rustCamel(name))})`;
+  if (type === "Pixels") {
+    const fallback = specLengthDefault(component, rustCamel(name), "gpuikit");
+    return fallback === undefined ? `spec_length(n, ${prop})` : `spec_length_or(n, ${prop}, ${fallback})`;
+  }
+  if (type === "Rgba") {
+    const fallback = specColorDefault(component, rustCamel(name));
+    return fallback === undefined ? `spec_color(&look, n, ${prop})` : `spec_color_or(&look, n, ${prop}, ${fallback})`;
+  }
   throw new Error(`${component.name}: the gpuikit parameter ${name} of type ${type} has no reading from a spec node`);
 }
 
@@ -6083,7 +6110,17 @@ export function specKindFiles(components) {
   for (const component of drawn) {
     goLines.push(`\tkinds[${JSON.stringify(component.name)}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
   }
-  goLines.push("\treturn kinds", "}", "");
+  goLines.push("\treturn kinds", "}", "",
+    "// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a",
+    "// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
+    "func generatedSpecProps() map[string][]SpecProp {", "\tprops := map[string][]SpecProp{}");
+  for (const component of drawn) {
+    const props = specProps(component);
+    if (props.length === 0) continue;
+    const each = props.map((prop) => `{Name: ${JSON.stringify(prop.name)}, Kind: ${JSON.stringify(prop.kind)}${prop.required ? ", Required: true" : ""}}`);
+    goLines.push(`\tprops[${JSON.stringify(component.name)}] = []SpecProp{${each.join(", ")}}`);
+  }
+  goLines.push("\treturn props", "}", "");
   const rustLines = [`// ${SPEC_KIND_HEADER}`, "", "use std::{collections::BTreeMap, rc::Rc};", "", "use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Window};", "",
     "use crate::binder::Binder;", "use crate::components::FrameLook;", "use crate::spec_surface::*;", "",
     "/// generated_spec_kinds is the drawer of each generated component by its name: the kinds that a spec surface draws",
@@ -6100,7 +6137,19 @@ export function specKindFiles(components) {
     const node = /\bn\b/.test(call) ? "n" : "_n";
     rustLines.push(`    kinds.insert(${JSON.stringify(component.name)}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| ${call}) as SpecDrawer });`);
   }
-  rustLines.push("    kinds", "}", "");
+  rustLines.push("    kinds", "}", "",
+    "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
+    "/// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
+    "#[rustfmt::skip]",
+    "pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {",
+    "    let mut props: BTreeMap<&'static str, Vec<SpecProp>> = BTreeMap::new();");
+  for (const component of drawn) {
+    const props = specProps(component);
+    if (props.length === 0) continue;
+    const each = props.map((prop) => `SpecProp { name: ${JSON.stringify(prop.name)}, kind: ${JSON.stringify(prop.kind)}, required: ${prop.required} }`);
+    rustLines.push(`    props.insert(${JSON.stringify(component.name)}, vec![${each.join(", ")}]);`);
+  }
+  rustLines.push("    props", "}", "");
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n") };
 }
 
