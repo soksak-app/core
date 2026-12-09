@@ -1665,9 +1665,19 @@ fn card(
                     }),
                     close: draw.press("core.notices.close", json!({"id": entry.id})),
                 };
+                // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
                 (
                     SharedString::from(entry.title.clone()),
-                    sidebar_notice_line(draw.binder, &notice, key.clone(), &sidebar_look)
+                    draw.line_holder(&entry.id)
+                        .flex()
+                        .flex_grow_1()
+                        .min_w_0()
+                        .child(sidebar_notice_line(
+                            draw.binder,
+                            &notice,
+                            key.clone(),
+                            &sidebar_look,
+                        ))
                         .into_any_element(),
                 )
             });

@@ -242,6 +242,23 @@ impl Model {
                 (line.after, 1, self.arrival(&line.id), toast)
             })
         }));
+        // A card sidebar's notice shows as a toast with its card, which gives it the action 카드로 가기, as a card notice does
+        // ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+        toasts.extend(self.notices.sidebar_lines.iter().filter_map(|line| {
+            let entry = self.notices.entry(&line.id)?;
+            let toasted = !untoasted.contains(&line.id);
+            toasted.then(|| {
+                let toast = Toast {
+                    id: entry.id.clone(),
+                    kind: entry.kind.clone(),
+                    title: entry.title.clone(),
+                    text: entry.text.clone(),
+                    count: entry.count,
+                    card: line.card.clone(),
+                };
+                (line.after, 1, self.arrival(&line.id), toast)
+            })
+        }));
         // A notice of no card, such as a notice of a plugin, shows as a toast whatever its kind
         // ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
         toasts.extend(self.notices.apps.iter().filter_map(|shown| {
@@ -383,10 +400,17 @@ impl Model {
             let remaining = self.toast_remaining(&toast.id, &toast.kind)?;
             running(&toast.id).then_some((toast.id, false, remaining))
         });
-        let lines = self.notices.lines.iter().filter_map(|line| {
-            let entry = self.notices.entry(&line.id)?;
-            let remaining = self.line_remaining(&line.id, &entry.kind)?;
-            running(&line.id).then(|| (line.id.clone(), true, remaining))
+        // The status lines of the cards and of the sidebars run one timer rule.
+        let shown_lines = self
+            .notices
+            .lines
+            .iter()
+            .map(|line| &line.id)
+            .chain(self.notices.sidebar_lines.iter().map(|line| &line.id));
+        let lines = shown_lines.filter_map(|id| {
+            let entry = self.notices.entry(id)?;
+            let remaining = self.line_remaining(id, &entry.kind)?;
+            running(id).then(|| (id.clone(), true, remaining))
         });
         toasts.chain(lines.collect::<Vec<_>>()).collect()
     }
@@ -420,7 +444,10 @@ impl Model {
         }
         for (id, line) in ended {
             match line {
-                true => self.notices.lines.retain(|shown| shown.id != id),
+                true => {
+                    self.notices.lines.retain(|shown| shown.id != id);
+                    self.notices.sidebar_lines.retain(|shown| shown.id != id);
+                }
                 false => {
                     self.notices.apps.retain(|toast| toast.id != id);
                     self.notices.untoasted.insert(id);

@@ -314,12 +314,16 @@ pub struct Line {
     pub after: u64,
 }
 
-/// SidebarLine is a notice that the window shows on the status line of a card sidebar: the id of its entry and its sidebar
-/// `<card>:<side>` ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+/// SidebarLine is a notice that the window shows on the status line of a card sidebar: the id of its entry, its sidebar
+/// `<card>:<side>`, its card and its place among the toasts ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SidebarLine {
     pub id: String,
     pub sidebar: String,
+    /// card is the card of a card sidebar, whose toast goes to it, and None for a window sidebar.
+    pub card: Option<String>,
+    /// after is the number of the errors that the window had shown when the notice arrived, which places it among the toasts.
+    pub after: u64,
 }
 
 /// SideNotice is a notice that a sidebar gives: its sidebar, the card of a card sidebar or None for a window sidebar, the plugin
@@ -1220,26 +1224,43 @@ impl Model {
             },
             &shown,
         );
+        let after = self.next_failure;
         self.notices.sidebar_lines.retain(|line| line.id != id);
         self.notices.sidebar_lines.push(SidebarLine {
             id: id.clone(),
             sidebar: notice.sidebar.clone(),
+            card: notice.card.clone(),
+            after,
         });
-        if !shown.contains(&id)
-            && let Some(card) = notice.card.as_deref()
-            && self.wants_toast(&notice.kind, Some(card))
-        {
-            self.notices.apps.retain(|toast| toast.id != id);
-            self.notices.apps.push(AppToast {
-                id: id.clone(),
-                after: self.next_failure,
-            });
-            self.start_timer(&id);
+        // A new showing takes the toast that its place gives, as a card status line takes it: a card sidebar's warning or error
+        // while its card lacks the focus, and never the notice of a window sidebar; the line runs the timer of a status line
+        // ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+        let toasted = notice
+            .card
+            .as_deref()
+            .is_some_and(|card| self.wants_toast(&notice.kind, Some(card)));
+        if !shown.contains(&id) && !toasted {
+            self.notices.untoasted.insert(id.clone());
         }
+        self.start_timer(&id);
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("sidebar {}", notice.sidebar), &entry);
         }
         Ok(id)
+    }
+
+    /// withdraw_sidebar_notice removes the sidebar notice id from its status line and the toasts and marks its entry read, as a
+    /// withdrawn origin does; it returns whether a status line showed the notice
+    /// ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    pub fn withdraw_sidebar_notice(&mut self, id: &str) -> bool {
+        let before = self.notices.sidebar_lines.len();
+        self.notices.sidebar_lines.retain(|line| line.id != id);
+        if self.notices.sidebar_lines.len() == before {
+            return false;
+        }
+        self.notices.mark_read(|entry| entry.id == id);
+        self.forget_timers();
+        true
     }
 
     /// notice_shown returns whether the window shows the notice id as a toast or on the status line of a card, which

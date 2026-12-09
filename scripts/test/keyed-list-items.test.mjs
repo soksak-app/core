@@ -216,5 +216,5 @@ test("gpuikit gives, times, toasts and holds sidebar notices as page and mygo do
   assert.match(toasts, /card: line\.card\.clone\(\),\n\s*\};\n\s*\(line\.after, 1, self\.arrival\(&line\.id\), toast\)/);
   // Hold: the sidebar notice line is held by line_holder, and the shell tracks the pointer and focus of each sidebar line.
   assert.match(gpuikit("cards.rs"), /draw\.line_holder\(&entry\.id\)[\s\S]{0,200}sidebar_notice_line\(/);
-  assert.match(gpuikit("shell.rs"), /\.chain\(self\.model\.notices\.sidebar_lines\.iter\(\)\.map\(\|line\| line\.id\.clone\(\)\)\)/);
+  assert.match(gpuikit("shell.rs"), /\.chain\(\s*self\.model\s*\.notices\s*\.sidebar_lines\s*\.iter\(\)\s*\.map\(\|line\| line\.id\.clone\(\)\),?\s*\)/);
 });
