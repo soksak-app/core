@@ -108,7 +108,7 @@ test("a limit that links the limit whose number it restates passes the sources",
 test("a limit that restates another without a link in its clause, or with another number, fails the sources", (t) => {
   const root = repository(t, {
     "docs/spec/notices.md": NOTICE,
-    "docs/spec/a.md": "See [notices](notices.md#notices). A refusal is cut to the limit of a notice, 1024 characters; the limit of a notice, 1000 characters.\n",
+    "docs/spec/a.md": "See [notices](notices.md#notices). A refusal is cut to the limit of a notice, 1024 characters; the limit of a notice, 1000 characters; the limit of a notice, 1024 characters.\n",
     "docs/spec/text-limits.json": { limits: [NOTICE_TEXT, OF_NOTICE, { ...OF_NOTICE, number: 1000 }, { ...OF_NOTICE, of: { spec: "notices.md", case: "notice.title" } }] },
   });
   assert.deepEqual(sourceProblems(root), [

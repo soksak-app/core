@@ -73,6 +73,8 @@ export function sourceProblems(root) {
   const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
   const entries = list.limits ?? [];
   const problems = [];
+  // The entries of one file, text and number take the places of that text in the file in order, as the inventory pairs them.
+  const taken = new Map();
   for (const entry of entries.filter((item) => item.of !== undefined)) {
     const name = `${entry.spec}: ${entry.where}, ${entry.number}`;
     const source = entries.find((item) => item.spec === entry.of.spec && item.case === entry.of.case);
@@ -80,11 +82,15 @@ export function sourceProblems(root) {
     else if (source.number !== entry.number) problems.push(`${name} restates ${entry.of.spec} ${entry.of.case}, which is ${source.number}`);
     const stated = `${entry.where} ${entry.number}`;
     const lines = readFileSync(join(root, "docs/spec", entry.spec), "utf8").split("\n");
-    const line = lines.findIndex((text) => text.includes(stated));
+    const places = lines.flatMap((text, line) => [...text.matchAll(new RegExp(stated.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))].map((match) => ({ line, at: match.index })));
+    const key = `${entry.spec}\0${stated}`;
+    const nth = taken.get(key) ?? 0;
+    taken.set(key, nth + 1);
     // An entry whose sentence the specification no longer holds is a problem of the inventory.
-    if (line < 0) continue;
-    const clause = clauseOf(lines[line], lines[line].indexOf(stated) + entry.where.length);
-    const links = [`](${entry.of.spec}#`, ...(entry.of.spec === entry.spec ? ["](#"] : [])];
+    if (nth >= places.length) continue;
+    const { line, at } = places[nth];
+    const clause = clauseOf(lines[line], at + entry.where.length);
+    const links = [`](${entry.of.spec}#`, `](${entry.of.spec})`, ...(entry.of.spec === entry.spec ? ["](#"] : [])];
     if (!links.some((link) => clause.includes(link))) problems.push(`${entry.spec}:${line + 1} restates ${entry.number} of ${entry.of.spec} ${entry.of.case} without a link to ${entry.of.spec} in its clause`);
   }
   return problems;
