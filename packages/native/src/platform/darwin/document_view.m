@@ -41,20 +41,52 @@ static NSString *errorJSON(NSString *text) {
     return [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
 }
 
+// Whether value is an integer of a JSON message: a number that is not a boolean and has no fraction.
+static BOOL isMessageInteger(id value) {
+    if (![value isKindOfClass:NSNumber.class] || CFGetTypeID((CFTypeRef)value) == CFBooleanGetTypeID()) return NO;
+    double number = [(NSNumber *)value doubleValue];
+    return isfinite(number) && number == floor(number);
+}
+
+// The id of a call request of the view, {sok: 1, id, command}, or nil when body is no call request.
+static NSNumber *callRequestId(id body) {
+    NSDictionary *message = [body isKindOfClass:NSDictionary.class] ? body : nil;
+    if (![message[@"sok"] isEqual:@1] || !isMessageInteger(message[@"id"]) || ![message[@"command"] isKindOfClass:NSString.class]) return nil;
+    return message[@"id"];
+}
+
+// The request id of a reply of the view to a request of the page, {sok: 1, reply, ...}, or nil when body is no reply.
+static NSNumber *replyId(id body) {
+    NSDictionary *message = [body isKindOfClass:NSDictionary.class] ? body : nil;
+    if (![message[@"sok"] isEqual:@1] || !isMessageInteger(message[@"reply"])) return nil;
+    return message[@"reply"];
+}
+
 // Encodes the body of a view channel message in its envelope, or the refusal of a body that JSON cannot carry, such as a number
-// that is not finite, as {"error": reason}; view names the view in the reason when it is not nil
-// (docs/spec/native-surfaces.md#view-surfaces, view channel item 8). The callback borrows the encoded message until delivery returns.
-static NSString *viewMessageJSON(id body, NSString *view) {
+// that is not finite (docs/spec/native-surfaces.md#view-surfaces, view channel item 8). A refused reply of the view is passed on
+// as the error of the reply, so the request of the page ends; any other refused body is {"error": reason}, where view names the
+// view when it is not nil. *refusal, when refusal is not NULL, is the reason with the view, or nil when body is encoded. The callback
+// borrows the encoded message until delivery returns.
+static NSString *viewMessageJSON(id body, NSString *view, NSString **refusal) {
     NSString *reason = nil;
+    if (refusal) *refusal = nil;
     // default: WebKit gives no nil body; one would be the JSON null.
     NSData *data = sp_json_data(@{ @"message": body ?: NSNull.null }, 0, &reason);
     if (data) return [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
-    NSString *prefix = view ? [view stringByAppendingString:@": "] : @"";
-    return errorJSON([NSString stringWithFormat:@"%@the view channel message is not JSON: %@", prefix, reason]);
+    NSString *text = [@"the view channel message is not JSON: " stringByAppendingString:reason];
+    NSString *named = view ? [NSString stringWithFormat:@"%@: %@", view, text] : text;
+    if (refusal) *refusal = named;
+    NSNumber *reply = replyId(body);
+    if (reply) {
+        NSData *answer = sp_json_data(@{ @"message": @{ @"sok": @1, @"reply": reply, @"error": @{ @"code": @(-32000), @"message": text } } },
+            0, NULL);
+        return [[[NSString alloc] initWithData:answer encoding:NSUTF8StringEncoding] autorelease];
+    }
+    return errorJSON(named);
 }
 
 NSString *sp_document_view_message_json(id body) {
-    return viewMessageJSON(body, nil);
+    return viewMessageJSON(body, nil, NULL);
 }
 
 // The script message handler of the view channel of a view configuration (docs/spec/native-surfaces.md#view-surfaces). The
@@ -1028,14 +1060,35 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
         json = @"{\"error\":\"the view channel message comes from a frame that is not the main frame\"}";
     } else {
         // default: a view without a plugin or an address is named by what it has.
+        NSString *refusal = nil;
         json = viewMessageJSON(message.body, [NSString stringWithFormat:@"view %@ %@", self.plugin ?: @"(no plugin)",
-            self.URL.absoluteString ?: @"(no address)"]);
+            self.URL.absoluteString ?: @"(no address)"], &refusal);
+        if (refusal) [self answerRefusedMessage:message.body reason:refusal];
     }
     if (!self.viewMessage) {
         sp_log_error("document view", "view channel message without a receiver");
         return;
     }
     self.viewMessage(self.viewMessageContext, json.UTF8String);
+}
+
+// Answers a view channel message that JSON cannot carry, so no call stays open (docs/spec/native-surfaces.md#view-surfaces, view
+// channel item 8): a call request is answered in the page world as the host posts its messages, before the refusal is passed on,
+// and a refused reply, which goes to the host as the error of the reply, is written here, because the host receives no error.
+- (void)answerRefusedMessage:(id)body reason:(NSString *)reason {
+    NSNumber *call = callRequestId(body);
+    if (call) {
+        NSDictionary *answer = @{ @"sok": @1, @"id": call, @"error": @{ @"code": @(-32602), @"message": reason } };
+        NSString *plugin = self.plugin ?: @"(no plugin)";
+        [self callAsyncJavaScript:@"window.postMessage(answer, location.origin);" arguments:@{ @"answer": answer } inFrame:nil
+            inContentWorld:WKContentWorld.pageWorld completionHandler:^(id result, NSError *error) {
+            (void)result;
+            if (error) sp_log_error("document view", [NSString stringWithFormat:@"view %@: the answer of refused call %@ was not posted: %@",
+                plugin, call, error.localizedDescription].UTF8String);
+        }];
+        return;
+    }
+    if (replyId(body)) sp_log_error("document view", reason.UTF8String);
 }
 
 - (void)installEventMonitor {
