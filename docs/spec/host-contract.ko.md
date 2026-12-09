@@ -2615,3 +2615,34 @@ Wails와 Tauri 호스트의 메인 페이지, mygo 호스트의 workbench, gpuik
 | `plugins.toggle-and-apply.run` | `docs/spec/cases/runtime/commands.json` | `core.settings.open` 뒤 `viewprobe`의 `core.plugins.disable`과 `core.plugins.enable`은 `null`을 답하고, `core.settings.close`도 `null`을 답하며, `core.plugins.apply`는 `{reloaded: true}`를 답한다 ([설치](installation.ko.md)). |
 | `project.lifecycle.run` | `docs/spec/cases/runtime/commands.json` | `core.project.open`는 프로젝트를 그 `id`와 함께 답하고, 그 id의 `rename`, `pin`(두 값 모두), `move`(0), `activate`는 `null`을 답하며, 수정된 탭이 없으면 `core.project.close`는 `{closed: true}`를 답한다 ([프로젝트](projects.ko.md)). |
 | `setup.check.reads-the-parts` | `docs/spec/cases/runtime/commands.json` | `core.setup.check`는 설정 상태의 `parts`를 담은 객체를 답하며 아무것도 바꾸지 않는다 ([CLI](cli.ko.md)). |
+| `a number inside the declared range runs` | `docs/spec/cases/command-params.json` | `host.window.move`의 `command.run`은 `{"x": 100}`으로 실행된다 ([command parameters](exposure.md#command-parameters)). |
+| `a number outside the declared range is refused` | `docs/spec/cases/command-params.json` | `host.window.move`의 `command.run`은 `{"x": 101}`로 `invalid params for host.window.move`와 함께 거부된다 ([command parameters](exposure.md#command-parameters)). |
+| `notices.add.shows-a-toast-and-an-unread-entry` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices add shows a toast and an unread entry ([runtime cases](#runtime-cases)). |
+| `notices.close.hides-the-toast-and-keeps-the-entry` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices close hides the toast and keeps the entry ([runtime cases](#runtime-cases)). |
+| `notices.read.marks-one-entry-read` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices read marks one entry read ([runtime cases](#runtime-cases)). |
+| `notices.read-all.marks-every-entry-read` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices read all marks every entry read ([runtime cases](#runtime-cases)). |
+| `notices.progress-and-done.end-a-progress-entry` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices progress and done end a progress entry ([runtime cases](#runtime-cases)). |
+| `notices.toggle.opens-and-closes-the-center` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices toggle opens and closes the center ([runtime cases](#runtime-cases)). |
+| `notices.filter.sets-the-filter-of-the-center` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices filter sets the filter of the center ([runtime cases](#runtime-cases)). |
+| `notices.show.marks-the-entry-as-shown-in-an-open-center` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices show marks the entry as shown in an open center ([runtime cases](#runtime-cases)). |
+| `notices.clear-all.removes-every-entry` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: notices clear all removes every entry ([runtime cases](#runtime-cases)). |
+| `toasts.list.shows-and-hides-the-other-toasts` | `docs/spec/cases/runtime/notices.json` | 이 케이스의 단계를 순서대로 실행한다: toasts list shows and hides the other toasts ([runtime cases](#runtime-cases)). |
+| `text.larger.enlarges-the-frame-to-the-next-step` | `docs/spec/cases/runtime/text.json` | 이 케이스의 단계를 순서대로 실행한다: text larger enlarges the frame to the next step ([runtime cases](#runtime-cases)). |
+| `text.smaller.reduces-the-frame-to-the-next-step` | `docs/spec/cases/runtime/text.json` | 이 케이스의 단계를 순서대로 실행한다: text smaller reduces the frame to the next step ([runtime cases](#runtime-cases)). |
+| `text.reset.restores-factor-1` | `docs/spec/cases/runtime/text.json` | 이 케이스의 단계를 순서대로 실행한다: text reset restores factor 1 ([runtime cases](#runtime-cases)). |
+| `url.open.opens-a-tab-of-the-web-plugin` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: url open opens a tab of the web plugin ([runtime cases](#runtime-cases)). |
+| `url.open.without-a-target-opens-a-modal` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: url open without a target opens a modal ([runtime cases](#runtime-cases)). |
+| `modal.close.answers-closed-also-for-a-modal-that-ended` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: modal close answers closed also for a modal that ended ([runtime cases](#runtime-cases)). |
+| `modal.place.turns-the-modal-into-a-tab` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: modal place turns the modal into a tab ([runtime cases](#runtime-cases)). |
+| `tab.select.activates-a-tab` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: tab select activates a tab ([runtime cases](#runtime-cases)). |
+| `tab.close.answers-closed` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: tab close answers closed ([runtime cases](#runtime-cases)). |
+| `tab.reload.answers-the-tab` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: tab reload answers the tab ([runtime cases](#runtime-cases)). |
+| `tab.keep.sets-and-clears-the-mark` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: tab keep sets and clears the mark ([runtime cases](#runtime-cases)). |
+| `tab.role.clears-a-tab-without-a-role` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: tab role clears a tab without a role ([runtime cases](#runtime-cases)). |
+| `tab.unload.unloads-a-hidden-tab` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: tab unload unloads a hidden tab ([runtime cases](#runtime-cases)). |
+| `tab.menu.opens-the-tab-menu-and-picker-close-ends-it` | `docs/spec/cases/runtime/tab.json` | 이 케이스의 단계를 순서대로 실행한다: tab menu opens the tab menu and picker close ends it ([runtime cases](#runtime-cases)). |
+| `projects.browse.shows-the-project-home` | `docs/spec/cases/runtime/misc.json` | 이 케이스의 단계를 순서대로 실행한다: projects browse shows the project home ([runtime cases](#runtime-cases)). |
+| `projects.flush.answers-null` | `docs/spec/cases/runtime/misc.json` | 이 케이스의 단계를 순서대로 실행한다: projects flush answers null ([runtime cases](#runtime-cases)). |
+| `sidebar.toggle.runs-for-each-side` | `docs/spec/cases/runtime/misc.json` | 이 케이스의 단계를 순서대로 실행한다: sidebar toggle runs for each side ([runtime cases](#runtime-cases)). |
+| `grid.size.sets-the-width-of-a-card` | `docs/spec/cases/runtime/misc.json` | 이 케이스의 단계를 순서대로 실행한다: grid size sets the width of a card ([runtime cases](#runtime-cases)). |
+| `role.define-and-remove.round-trip` | `docs/spec/cases/runtime/misc.json` | 이 케이스의 단계를 순서대로 실행한다: role define and remove round trip ([runtime cases](#runtime-cases)). |
