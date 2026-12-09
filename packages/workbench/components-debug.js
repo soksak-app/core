@@ -79,7 +79,6 @@ export function debugCard(name) {
   el.setAttribute("aria-label", name);
   el.innerHTML =
     '<header class="set-card__head">' +
-      `<span class="set-card__title">${name}</span>` +
       `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
     '</header>' +
     '<div class="dbg-card__pane">' +
@@ -104,6 +103,7 @@ export function debugCard(name) {
         '<div class="dbg-card__rows" data-expose="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
+  el.querySelector(".set-card__head").prepend(debugTitleElement(document, { text: name }));
   el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
   // The bar of a shown file and of a state file starts with the path of the file.
   for (const bar of el.querySelectorAll(".dbg-card__view .dbg-card__bar, .dbg-card__state .dbg-card__bar")) {
@@ -149,3 +149,13 @@ export function debugPathElement(doc, { text } = {}) {
   return el;
 }
 // generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the title in the head of the debug card, cut with an ellipsis before the close button in the document doc, showing text. */
+export function debugTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "dbg-title";
+  el.textContent = text;
+  return el;
+}
+// generated:end debugTitle

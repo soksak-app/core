@@ -79,8 +79,7 @@ pub struct DebugStyle {
     pub space3: Pixels,
     /// The line height of the text (line-height).
     pub line_height: f32,
-    /// The control text size and the small text size at the size setting (text-control-at-base, text-small-at-base).
-    pub text_control: Pixels,
+    /// The small text size at the size setting (text-small-at-base).
     pub text_small: Pixels,
 }
 
@@ -133,7 +132,6 @@ impl DebugStyle {
             space2: declared.length("u-4"),
             space3: declared.length("u-6"),
             line_height: declared.number("line-height"),
-            text_control: text("text-control-at-base"),
             text_small: text("text-small-at-base"),
         })
     }
@@ -218,7 +216,6 @@ pub fn debug_head(
     title: impl Into<SharedString>,
     close: impl IntoElement,
 ) -> impl IntoElement {
-    let title: SharedString = title.into();
     div()
         .flex()
         .flex_row()
@@ -231,16 +228,7 @@ pub fn debug_head(
         .gap(style.head_gap)
         .border_b(style.border)
         .border_color(style.edge)
-        .child(
-            div()
-                .flex_grow(1.)
-                .min_w(px(0.))
-                .truncate()
-                .text_size(style.text_control)
-                .text_color(style.fg)
-                .child(title.clone())
-                .test_text(title),
-        )
+        .child(DebugTitle::new(title, style.look.unframed()))
         .child(close)
 }
 
@@ -500,6 +488,48 @@ impl RenderOnce for DebugPath {
 }
 
 // generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugTitle is the title in the head of the debug card, cut with an ellipsis before the close button, showing text in the color fg. It is
+/// no element.
+#[derive(IntoElement)]
+pub struct DebugTitle {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl DebugTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-control-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for DebugTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugTitle
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and

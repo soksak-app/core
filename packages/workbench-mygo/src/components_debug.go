@@ -27,11 +27,6 @@ func (s *Shell) drawDebugHead(c *ui.Context, st DebugStyle, children func()) {
 		BorderWidth(0, 0, st.Border, 0).BorderColor(st.Edge).Cursor(ui.CursorGrab).Children(children)
 }
 
-// drawDebugTitle draws the title of the card.
-func (s *Shell) drawDebugTitle(c *ui.Context, st DebugStyle) {
-	ui.Text(c, debugName).Grow(1).FontSize(st.TextControl).TextColor(st.Fg)
-}
-
 // drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
 func (s *Shell) drawDebugScroll(c *ui.Context, view DebugView, children func()) {
 	pane := ui.Scroll(c).Grow(1).FillWidth()
@@ -96,6 +91,16 @@ func (s *Shell) debugPath(c *ui.Context, text string) {
 }
 
 // generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugTitle draws the title in the head of the debug card, cut with an ellipsis before the close button, showing text in the color fg. It
+// is no element.
+func (s *Shell) debugTitle(c *ui.Context, text string) {
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+}
+
+// generated:end debugTitle
 
 // drawDebugActionRow draws the row of the actions of the list.
 func (s *Shell) drawDebugActionRow(c *ui.Context, st DebugStyle, children func()) {

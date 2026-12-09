@@ -135,7 +135,7 @@ func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors)
 	return s.drawDebugScrim(c, st, func() {
 		s.drawDebugCard(c, st, view, func() {
 			s.drawDebugHead(c, st, func() {
-				s.drawDebugTitle(c, st)
+				s.debugTitle(c, debugName)
 				st.Close(c, s.binder.Press(c, "core.debug.close", "core.debug.close", "", nil), "닫는다")
 			})
 			s.drawDebugScroll(c, view, func() {

@@ -11042,24 +11042,28 @@
       "name": "debugTitle",
       "family": "debug",
       "summary": "title text of the debug card",
-      "spec": null,
+      "spec": "debugTitle",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".set-card__title"
+          "symbol": ".dbg-title"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugTitle"
+          "symbol": "debugTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_head"
+          "symbol": "DebugTitle"
         }
       ]
     },

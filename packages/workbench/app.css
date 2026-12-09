@@ -634,7 +634,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);height:var(--set-card-head-h);flex:0 0 var(--set-card-head-h);
   padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);border-bottom:var(--bw) solid var(--edge);cursor:grab}
 .set-card__head:active{cursor:grabbing}
-.set-card__title{font-size:var(--text-control);letter-spacing:var(--letter-spacing);color:var(--fg)}
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
@@ -684,6 +683,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-path{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end debugPath */
+/* generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-title{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end debugTitle */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);
