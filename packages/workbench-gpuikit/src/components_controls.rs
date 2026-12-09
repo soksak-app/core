@@ -842,6 +842,7 @@ impl RenderOnce for Folder {
             None,
             false,
             self.disabled,
+            false,
             "secondary",
             "sm",
             self.look.unframed(),
