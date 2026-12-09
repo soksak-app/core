@@ -1401,6 +1401,68 @@
           "class": "notice-line__close"
         }
       }
+    },
+    {
+      "name": "noticeCardLine",
+      "family": "notice",
+      "summary": "the status line of a card that shows its newest notice, `● <title> · <text> · [<action>] · ×`, keyed by its card, in the free width of the status row of the card, cut at its end, in the light tone of a warning or an error",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "card",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "warning": {
+              "alpha": "notice-tone-mix",
+              "of": "warn"
+            },
+            "error": {
+              "alpha": "notice-tone-mix",
+              "of": "no"
+            }
+          },
+          "default": null
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "label",
+        "alert": "error"
+      },
+      "look": {
+        "height": "notice-line-h",
+        "padX": "notice-line-gap",
+        "gap": "notice-line-gap",
+        "align": "center",
+        "grow": true,
+        "clip": true,
+        "background": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line"
+        }
+      }
     }
   ]
 }

@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardMarkElement, noticeCardSeparatorElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterEntry, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFiltersElement, noticeFilterGroupElement, noticeFootTextElement, noticeGroupElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeRemoveElement, noticeSettingsButtonElement, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardSeparatorElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterEntry, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFiltersElement, noticeFilterGroupElement, noticeFootTextElement, noticeGroupElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadingElement, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeRemoveElement, noticeSettingsButtonElement, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -67,7 +67,10 @@ export function createBell(document, store) {
  * (docs/spec/notifications.md#card-status-line). The line is the element core.card.notice.
  */
 export function cardNoticeLine(document, store, notice, tabName = null) {
-  const line = noticeLine(document, notice);
+  // The line is noticeCardLine of the spec: the light tone of a warning or an error, the role alert for an error and status otherwise.
+  const line = noticeCardLineElement(document.createElement("div"), { kind: notice.kind });
+  line.dataset.notice = notice.id;
+  line.dataset.expose = "core.card.notice";
   // The mark is noticeCardMark of the spec, the icon of the kind in its tone, turning while the notice is in progress.
   line.append(noticeCardMarkElement(document, markOf(notice.kind)));
   // The tab name and the title are noticeCardTitle, the text noticeCardText and the middot between two parts noticeCardSeparator.

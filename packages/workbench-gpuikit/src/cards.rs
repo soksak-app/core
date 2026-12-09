@@ -18,8 +18,8 @@ use crate::{
     components_chrome::ChromeBarAdd,
     components_controls::WorkbenchButton,
     components_notice::{
-        NoticeCardAction, NoticeCardClose, NoticeCardMark, NoticeCardSeparator, NoticeCardText,
-        NoticeCardTitle, notice_card_line,
+        NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardSeparator,
+        NoticeCardText, NoticeCardTitle,
     },
     components_plane::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
@@ -745,13 +745,7 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
 /// `● <title> · <text> · [<action>] · ×` with the name of its tab before the title when that tab is not the active tab and the count
 /// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
-    let p = draw.palette();
     let look = draw.look.unframed();
-    let tone = match entry.kind.as_str() {
-        "warning" => Some(p.warn),
-        "error" => Some(p.no),
-        _ => None,
-    };
     let mut title = match entry.count {
         1 => entry.title.clone(),
         count => format!("{} ×{count}", entry.title),
@@ -811,14 +805,23 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         entry.kind == "progress",
         look,
     );
-    let mut row = vec![mark.into_any_element()];
+    // The line is NoticeCardLine of the spec, keyed by its card: the light tone of a warning or an error, the role alert for an error.
+    let mut row = NoticeCardLine::new(
+        draw.binder,
+        "core.card.notice",
+        line.card.clone(),
+        label,
+        entry.kind.clone(),
+        look,
+    )
+    .part(mark);
     for (at, part) in parts.into_iter().enumerate() {
         if at > 0 {
-            row.push(NoticeCardSeparator::new("·", look).into_any_element());
+            row = row.part(NoticeCardSeparator::new("·", look));
         }
-        row.push(part);
+        row = row.part(part);
     }
-    notice_card_line(draw.binder, tone, label, row)
+    row
 }
 
 /// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.

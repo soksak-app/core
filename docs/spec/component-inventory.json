@@ -1446,8 +1446,8 @@
     {
       "name": "noticeCardLine",
       "family": "notice",
-      "summary": "status line of a card showing its newest notice (core.card.notice); warning/error tinted",
-      "spec": null,
+      "summary": "status line of a card showing its newest notice (core.card.notice keyed by its card); warning/error tinted, an error is an alert",
+      "spec": "noticeCardLine",
       "design": [],
       "page": [
         {
@@ -1455,36 +1455,20 @@
           "symbol": ".notice-line"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-line[data-kind=\"error\"]"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeLine"
-        },
-        {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "cardNoticeLine"
+          "symbol": "noticeCardLineElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
           "symbol": "noticeCardLine"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawCardNotice"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_card_line"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "notice_line"
+          "symbol": "NoticeCardLine"
         }
       ]
     },

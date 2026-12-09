@@ -14,9 +14,9 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
-        NoticeCardTitle, NoticeClearButton, NoticeEntryBody, NoticeEntryMark, NoticeEntryTitle,
-        NoticeFilterGroup, NoticeHead, NoticeHeadButton, NoticeHeading, NoticeLine, NoticeMeta,
-        NoticeSettingsButton, NoticeSource, NoticeUnreadDot, notice_card_line, notice_entry,
+        NoticeCardLine, NoticeCardTitle, NoticeClearButton, NoticeEntryBody, NoticeEntryMark,
+        NoticeEntryTitle, NoticeFilterGroup, NoticeHead, NoticeHeadButton, NoticeHeading,
+        NoticeLine, NoticeMeta, NoticeSettingsButton, NoticeSource, NoticeUnreadDot, notice_entry,
         notice_line, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
@@ -84,15 +84,20 @@ impl Render for Notices {
                             .part(NoticeEntryTitle::new("The build ended.", frame(&look))),
                     ))]),
             ))
-            .child(notice_card_line(
-                binder,
-                Some(look.palette.warn),
-                "The disk is almost full.",
-                vec![
-                    NoticeCardTitle::new("The disk is almost full.", frame(&look))
-                        .into_any_element(),
-                ],
-            ))
+            .child(
+                NoticeCardLine::new(
+                    binder,
+                    "core.card.notice",
+                    "c1",
+                    "The disk is almost full.",
+                    "warning",
+                    frame(&look),
+                )
+                .part(NoticeCardTitle::new(
+                    "The disk is almost full.",
+                    frame(&look),
+                )),
+            )
     }
 }
 

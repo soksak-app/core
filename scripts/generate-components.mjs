@@ -389,7 +389,12 @@ export function readSpec(spec, declaration) {
         }
         if (param.default === undefined) refuse(name, `the tone parameter ${param.name} has no default`);
         const objects = typeof param.default === "object" && param.default !== null;
+        // A tone of the default null draws no fill for every other value, and each of its values is a color, a theme token or a mix or an
+        // alpha of one, which the background of a row reads, as the status line of a card notice takes the light tone of its kind
+        // (F1987-10.00); the look of the row checks its colors.
+        const bare = param.default === null;
         const toneValue = (where, value) => {
+          if (bare) return;
           if (!objects) {
             if (!tokens.has(value)) refuse(name, `${where} is ${typeof value === "object" ? "an object" : value}, which is no theme token`);
             return;
@@ -402,7 +407,7 @@ export function readSpec(spec, declaration) {
           if (!/^[a-z][a-z0-9-]*$/.test(value)) refuse(name, `the tone parameter ${param.name} has the value ${value}`);
           toneValue(`the tone ${value} of ${param.name}`, token);
         }
-        if (!objects && !tokens.has(param.default)) refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
+        if (!objects && !bare && !tokens.has(param.default)) refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
         if (objects) toneValue(`the default of the tone parameter ${param.name}`, param.default);
       }
       if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
@@ -415,7 +420,10 @@ export function readSpec(spec, declaration) {
     const items = paramsOf(component, "item");
     if (items.length > 1) refuse(name, "only one parameter is an item");
     // A button of an icon may take an item too, as the close control of each toast is core.notices.close keyed by its notice (F1987-6.33).
-    if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")
+    // A row of an element name may take an item too, as the status line of a card notice is core.card.notice keyed by its card
+    // (F1987-10.00).
+    const keyedRow = component.parts.kind === "row" && component.element !== null;
+    if (items.length === 1 && !keyedRow && (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")
       || component.parts.kind !== "button")) refuse(name, "an item needs an element name and a press");
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
@@ -499,7 +507,15 @@ export function readSpec(spec, declaration) {
       // A row that its caller places (placed: true) is a box that the caller sizes, reads the hover of and moves, as the stack places the
       // box of a toast, so mygo returns its element (F1987-7.50).
       // A row of the role status names a text parameter as its label, its accessible name in mygo and gpuikit (F1987-7.55).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label"]);
+      // A row of the role status may name a value of the tone of its background for which it is an alert, as the status line of a card
+      // notice is an alert for an error (F1987-10.00).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "alert"]);
+      if (component.parts.alert !== undefined) {
+        const tone = params.get(component.look.background);
+        if (component.role !== "status") refuse(name, "an alert of a row needs the role status");
+        if (tone?.kind !== "tone") refuse(name, "an alert of a row needs a background of a tone");
+        if (!Object.hasOwn(tone.tones, component.parts.alert)) refuse(name, `the alert ${component.parts.alert} is no value of the tone ${tone.name}`);
+      }
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
       if (component.role === "status" && component.parts.label === undefined) refuse(name, "a row of the role status needs a label");
       if (component.parts.label !== undefined && component.role !== "status") refuse(name, "a label of a row needs the role status");
@@ -864,6 +880,12 @@ export function readSpec(spec, declaration) {
       }
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
+      // A background of a tone reads a tone of no default fill, whose values are colors (F1987-10.00).
+      if (params.get(value.background)?.kind === "tone") {
+        const tone = params.get(value.background);
+        if (tone.default !== null) refuse(name, `the look background ${tone.name} is a tone with a default fill`);
+        for (const [each, token] of Object.entries(tone.tones)) color(`the tone ${each} of ${tone.name}`, token);
+      }
       if (value.borderTop !== undefined) {
         onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
         if (params.get(value.borderTop.width)?.kind !== "length") refuse(name, `the top line width ${value.borderTop.width} is no length parameter`);
@@ -1134,11 +1156,13 @@ export function readSpec(spec, declaration) {
     // A tone is read by the fill of a dot or of the box of a text (F1987-6.23).
     for (const param of paramsOf(component, "tone")) {
       // A mark reads its tone by its color (F1987-6.33).
-      const read = kind === "mark" ? component.look.color === param.name : ["dot", "text", "button"].includes(kind) && component.look.fill === param.name;
+      const read = kind === "mark" ? component.look.color === param.name : kind === "row" ? component.look.background === param.name
+        : ["dot", "text", "button"].includes(kind) && component.look.fill === param.name;
       if (!read) refuse(name, `the tone parameter ${param.name} is read by no fill`);
+      if (param.default === null && kind !== "row") refuse(name, `the tone parameter ${param.name} of no default fill is read by no row`);
       // A tone of objects sets exactly the fields of the look that name it, and a color of a tone takes no color of a state or a
       // modifier over it (F1987-6.26).
-      if (typeof param.default === "object") {
+      if (typeof param.default === "object" && param.default !== null) {
         if (kind !== "button") refuse(name, `the tone parameter ${param.name} of objects needs the box of a button`);
         const named = TONE_FIELDS.filter((field) => component.look[field] === param.name);
         for (const [value, token] of [...Object.entries(param.tones), ["default", param.default]]) {
@@ -1698,17 +1722,28 @@ function pageKitFactory(component) {
 function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
+  // A row of a tone of its background takes the value of the tone and marks root by it, which the rules of the tone read; null marks
+  // none and draws no fill (F1987-10.00).
+  const tone = rowTone(component);
+  const options = [...(tone === undefined ? [] : [`${tone.name} = null`]), ...flags.map((flag) => `${flag.name} = false`)];
+  const { alert } = component.parts;
   return [
-    `/** Sets the class of root to ${component.summary} and returns root. */`,
-    `export function ${component.name}Element(root${flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag.name} = false`).join(", ")} } = {}`}) {`,
+    `/** Sets the class of root to ${component.summary}${tone === undefined ? "" : `, in the tone of ${tone.name}`}${alert === undefined ? "" : `, an alert while ${tone.name} is ${alert}`} and returns root. */`,
+    `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
-    // A row of the role status is named by its content on the page, so it sets the role and no label.
-    ...(component.role === "status" ? ['  root.setAttribute("role", "status");'] : []),
+    // A row of the role status is named by its content on the page, so it sets the role and no label; a row of an alert is the role
+    // alert for that value of its tone.
+    ...(component.role === "status" && alert === undefined ? ['  root.setAttribute("role", "status");'] : []),
+    ...(alert === undefined ? [] : [`  root.setAttribute("role", ${tone.name} === ${JSON.stringify(alert)} ? "alert" : "status");`]),
+    ...(tone === undefined ? [] : [`  if (${tone.name} !== null) root.dataset.${tone.name} = ${tone.name};`, `  else delete root.dataset.${tone.name};`]),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
   ].join("\n");
 }
+
+/** The tone parameter that a row reads as its background, or undefined when a token or nothing fills it (F1987-10.00). */
+const rowTone = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.background);
 
 /** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
 const toneOf = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.fill);
@@ -2817,7 +2852,8 @@ function pageRules(component) {
       else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
     }
     if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
-    if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
+    const tone = rowTone(component);
+    if (look.background !== undefined && tone === undefined) out.push(`background:${cssColor(look.background)}`);
     if (look.shadow !== undefined) out.push(`box-shadow:0 var(--${look.shadow}-y) var(--${look.shadow}-blur) rgb(0 0 0 / var(--${look.shadow}-opacity))`);
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
@@ -2831,7 +2867,9 @@ function pageRules(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // A row of a tone of its background fills by the value of its tone, which marks it, and draws no fill for another value.
+    const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...tones].join("\n");
   }
   return pageTextRules(component);
 }
@@ -3445,7 +3483,8 @@ function goRow(component) {
   const look = component.look;
   const params = [["c", "*ui.Context"]];
   for (const param of component.params) {
-    if (param.kind === "element" || param.kind === "text") params.push([param.name, "string"]);
+    // An item keys the element of the row and a tone names the value of the tone of its background (F1987-10.00).
+    if (["element", "text", "item", "tone"].includes(param.kind)) params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
@@ -3456,7 +3495,10 @@ function goRow(component) {
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
   const kindOf = look.columns !== undefined ? "Grid" : look.direction === "column" ? "Column" : "Row";
-  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
+  const item = paramsOf(component, "item")[0]?.name;
+  const tone = rowTone(component);
+  const { alert } = component.parts;
+  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item ?? '""'})`})`;
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
@@ -3474,7 +3516,7 @@ function goRow(component) {
   if (look.align === "end") chain += ".AlignItems(ui.End)";
   if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
-  if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
+  if (look.background !== undefined && tone === undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
     const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
@@ -3494,7 +3536,17 @@ function goRow(component) {
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
-  if (focused || framed.length > 0) chain = `row := ${chain}`;
+  // A row of a tone of its background fills by the value of its tone and draws no fill for another value, and a row of an alert is the
+  // role alert for that value (F1987-10.00).
+  const toned = tone !== undefined;
+  const statements = focused || framed.length > 0 || toned;
+  if (statements) chain = `row := ${chain}`;
+  if (toned) {
+    chain += `\n\tswitch ${tone.name} {`;
+    for (const [value, token] of Object.entries(tone.tones)) chain += `\n\tcase ${JSON.stringify(value)}:\n\t\trow.Background(${goColor(component, token)})`;
+    chain += "\n\t}";
+  }
+  if (alert !== undefined) chain += `\n\tif ${tone.name} == ${JSON.stringify(alert)} {\n\t\trow.Role(ui.RoleAlert)\n\t}`;
   if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
@@ -3504,11 +3556,11 @@ function goRow(component) {
   // A row that its caller places returns its element, which the caller sizes, reads the hover of and moves.
   const placed = component.parts.placed === true;
   const end = placed ? "return " : "";
-  if (framed.length > 0) chain += `\n\t${end}row.Children(${component.parts.children})`;
-  else if (placed && (focused || framed.length > 0)) chain += `\n\treturn row.Children(${component.parts.children})`;
+  if (framed.length > 0 || toned) chain += `\n\t${end}row.Children(${component.parts.children})`;
+  else if (placed && focused) chain += `\n\treturn row.Children(${component.parts.children})`;
   else chain = `${placed ? "return " : ""}${chain}.Children(${component.parts.children})`;
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
-    : component.role === "status" ? `${component.name} draws ${component.summary} as the element ${component.element} of the role status, labelled by ${component.parts.label}: a row${look.minHeight === undefined ? "" : ` at least ${look.minHeight} high that grows to hold its items`}, and ${component.parts.children} draws its items.`
+    : component.role === "status" ? `${component.name} draws ${component.summary} as the element ${component.element}${item === undefined ? "" : ` keyed by ${item}`} of the role ${alert === undefined ? "status" : `alert while ${tone.name} is ${alert} and status otherwise`}, labelled by ${component.parts.label}: a row${tone === undefined ? "" : ` in the tone of ${tone.name}, no fill for another value`}${look.minHeight === undefined ? "" : ` at least ${look.minHeight} high that grows to hold its items`}, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`)
     + (placed ? " It returns the row, which its caller places." : "");
   return [
@@ -4036,12 +4088,13 @@ const boundRole = (role) => (role === "image" ? "img" : role);
  * host-parity.md#components-from-one-spec). calls are the further calls of the chain at 12 columns, which the lines give at the indent of
  * the chain: 12 after a head of one line, and 8 after a head whose arguments the formatter puts one a line.
  */
-function rustAccessibleLines(component, local, label, calls) {
+function rustAccessibleLines(component, local, label, calls, roleName = undefined) {
   const facts = [...flagStates(component).filter((state) => state.state === "pressed" || state.state === "checked")
     .map((state) => `.aria_toggled(crate::components::toggled(self.${flagOf(component, state.state).name}))`),
   ...flagStates(component).filter((state) => state.state === "expanded").map((state) => `.aria_expanded(self.${flagOf(component, state.state).name})`),
   ...(component.role === "heading" ? [`.aria_level(${component.level})`] : [])];
-  const role = JSON.stringify(boundRole(component.role));
+  // A role of a value that the row picks when it renders is the local roleName (F1987-10.00).
+  const role = roleName ?? JSON.stringify(boundRole(component.role));
   const head = `        let ${local} = crate::components::accessible(div().id(id), ${role}, ${label})`;
   // The formatter keeps the arguments of a call on its line while they fit in 60 columns and the line in 100.
   if (head.length <= 100 && `div().id(id), ${role}, ${label}`.length <= 60) return [head, ...facts.map((call) => `            ${call}`), ...calls];
@@ -5085,11 +5138,18 @@ function rustRow(component) {
   const bare = element === null;
   const label = component.parts.label === undefined ? [] : [rustSnake(component.parts.label)];
   const named = (items) => (bare ? [] : items);
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...label.map((name) => `${name}: SharedString`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  // An item keys the id of the row, so the rows of one name are distinct elements, and a tone names the value of the tone of its background
+  // (F1987-10.00); each is text after the element name and after the label.
+  const item = paramsOf(component, "item").map((param) => rustSnake(param.name));
+  const tone = rowTone(component);
+  const toned = tone === undefined ? [] : [rustSnake(tone.name)];
+  const { alert } = component.parts;
+  const texts = [...item, ...label, ...toned];
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...texts.map((name) => `${name}: SharedString`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...label.map((name) => `${name}: impl Into<SharedString>`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...texts.map((name) => `${name}: impl Into<SharedString>`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...label.map((name) => `${name}: ${name}.into()`), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...texts.map((name) => `${name}: ${name}.into()`), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
     "children: Vec::new()"];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
@@ -5113,7 +5173,9 @@ function rustRow(component) {
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look));
-  if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
+  if (look.background !== undefined && tone === undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
+  // A row of a tone of its background fills by the value of its tone, and draws no fill for another value.
+  if (tone !== undefined) calls.push(".when_some(fill, |row, fill| row.bg(fill))");
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
     // The line of each named side has the width bw of the palette of the frame look.
@@ -5157,7 +5219,7 @@ function rustRow(component) {
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
-    : component.role === "status" ? `${type} is ${component.summary}: a row in ${colorWords(look.background)}${look.minHeight === undefined ? "" : ` at least ${look.minHeight} high that grows to hold its items`}, recorded as the element of its name with the role status and ${label[0]} as its label. Its children are its items.`
+    : component.role === "status" ? `${type} is ${component.summary}: a row in ${tone === undefined ? colorWords(look.background) : `the tone of ${toned[0]}, no fill for another value`}${look.minHeight === undefined ? "" : ` at least ${look.minHeight} high that grows to hold its items`}, recorded as the element of its name${item.length === 0 ? "" : ` keyed by ${item[0]}`} with the role ${alert === undefined ? "status" : `alert while ${toned[0]} is ${alert} and status otherwise,`} and ${label[0]} as its label. Its children are its items.`
     : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
   return [
     ...rustDoc("", doc),
@@ -5195,16 +5257,35 @@ function rustRow(component) {
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
-    ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
+    // The match of a tone reads the palette too (F1987-10.00).
+    ...(calls.some((call) => call.includes("p.")) || tone !== undefined ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is.
     // rustfmt keeps a chain within its chain width of 60 on one line, as the bare column noticeGroup (F1987-7.68).
     ...(bare ? (`div()${calls.join("")}`.length <= 60 ? [`        div()${calls.join("")}`] : ["        div()", ...calls.map((call) => `            ${call}`)])
-      : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
-        ...rustAccessibleLines(component, "row", `self.${label[0] ?? element}.clone()`, calls.map((call) => `            ${call}`)),
-        `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
+      : [...(focused ? [] : [item.length === 0 ? `        let id = ElementId::Name(self.${element}.clone());`
+        : `        let id = ElementId::Name(format!("{}/{}", self.${element}, self.${item[0]}).into());`]),
+        ...(tone === undefined ? [] : [`        let fill = match self.${toned[0]}.as_ref() {`,
+          ...Object.entries(tone.tones).flatMap(([value, token]) => rustSome(`            ${JSON.stringify(value)} => `, rustColor(component, token, "p"))),
+          "            _ => None,", "        };"]),
+        // rustfmt puts an if of more than 50 columns on lines of their own.
+        ...(alert === undefined ? [] : [`        let role = if self.${toned[0]}.as_ref() == ${JSON.stringify(alert)} {`, '            "alert"', "        } else {", '            "status"', "        };"]),
+        ...rustAccessibleLines(component, "row", `self.${label[0] ?? element}.clone()`, calls.map((call) => `            ${call}`), alert === undefined ? undefined : "role"),
+        `        Bound::new(self.binder, self.${element}, row).role(${alert === undefined ? JSON.stringify(component.role) : "role"})`]),
     "    }",
     "}",
   ].join("\n");
+}
+
+/**
+ * The lines of an arm of a match at head that gives Some(color), as the formatter writes it: one line within 100 columns, and else the call
+ * of a mix with its arguments one a line (F1987-10.00).
+ */
+function rustSome(head, color) {
+  const line = `${head}Some(${color}),`;
+  const call = /^([\w:]+)\((.*)\)$/.exec(color);
+  if (line.length <= 100 || call === null) return [line];
+  const indent = /^\s*/.exec(head)[0];
+  return [`${head}Some(${call[1]}(`, ...call[2].split(", ").map((arg) => `${indent}    ${arg},`), `${indent})),`];
 }
 
 /**

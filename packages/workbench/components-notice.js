@@ -3,16 +3,17 @@
 import { bind } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
 
-/** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
-export function noticeLine(document, notice) {
-  const line = document.createElement("div");
-  line.className = "notice-line";
-  line.dataset.notice = notice.id;
-  line.dataset.kind = notice.kind;
-  line.dataset.expose = "core.card.notice";
-  line.setAttribute("role", notice.kind === "error" ? "alert" : "status");
-  return line;
+// The status line of a card notice: noticeCardLine of docs/spec/components/notice.json (docs/spec/notifications.md#card-status-line).
+// generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the status line of a card that shows its newest notice, `● <title> · <text> · [<action>] · ×`, keyed by its card, in the free width of the status row of the card, cut at its end, in the light tone of a warning or an error, in the tone of kind, an alert while kind is error and returns root. */
+export function noticeCardLineElement(root, { kind = null } = {}) {
+  root.className = "notice-line";
+  root.setAttribute("role", kind === "error" ? "alert" : "status");
+  if (kind !== null) root.dataset.kind = kind;
+  else delete root.dataset.kind;
+  return root;
 }
+// generated:end noticeCardLine
 
 // The stack of the toasts above the status bar: toastStack of docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
 // generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block

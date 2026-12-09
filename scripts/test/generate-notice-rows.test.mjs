@@ -317,7 +317,7 @@ test("a row takes an item, a background of a tone of no default fill and the rol
   assert.ok(go.includes('if kind == "error" {') && go.includes("row.Role(ui.RoleAlert)"), go);
   const rust = written("gpuikit", component);
   assert.ok(rust.includes('ElementId::Name(format!("{}/{}", self.name, self.card).into())'), rust);
-  assert.ok(rust.includes('let role = if self.kind == "error" { "alert" } else { "status" };'), rust);
+  assert.ok(rust.includes('let role = if self.kind.as_ref() == "error" {\n            "alert"\n        } else {\n            "status"\n        };'), rust);
   assert.ok(rust.includes(".role(role)"), rust);
   assert.ok(rust.includes('"warning" => Some(') && rust.includes(".when_some(fill, |row, fill| row.bg(fill))"), rust);
 });

@@ -262,6 +262,7 @@ pub fn accessible(
         "heading" => Role::Heading,
         "paragraph" => Role::Paragraph,
         "status" => Role::Status,
+        "alert" => Role::Alert,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)

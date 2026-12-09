@@ -340,8 +340,8 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 	if toast.text != "" {
 		label += " · " + toast.text
 	}
-	line := noticeCardLine(c, s, card, label, s.noticeKindColor(toast.kind), toast.kind == "warning" || toast.kind == "error")
-	line.Children(func() {
+	// The line is noticeCardLine of the spec, keyed by the card: the light tone of a warning or an error, the role alert for an error.
+	s.noticeCardLine(c, "core.card.notice", card, label, toast.kind, func() {
 		s.noticeCardMark(c, s.toastMarkIcon(toast.kind), toast.kind, toast.kind == "progress")
 		var parts []func()
 		parts = append(parts, func() { s.noticeCardTitle(c, "", title) })

@@ -16,6 +16,7 @@
 - F1987-7.65: 알림 센터 머리의 모두 읽음, 설정, 닫기 버튼을 모든 workbench가 디자인 spec으로 한 색과 hover, 키보드 focus ring으로 그려요. 읽지 않은 알림이 없으면 모두 읽음이 흐려져요. mygo의 톱니도 다른 머리 버튼과 같은 상자예요.
 - F1987-7.66: 알림 센터 항목의 닫기 control을 모든 workbench가 디자인 spec으로 그리고, 라벨은 항목 제목이에요. page도 pointer가 항목 위에 없어도 보여서 키와 터치로 누를 수 있어요.
 - F1987-7.67: 알림 센터 항목의 표지를 모든 workbench가 디자인 spec으로 그려요. info 항목은 page와 gpuikit에서 rail 대신 toast처럼 focus 색이에요.
+- F1987-10.00: 카드 알림 상태 줄이 모든 workbench에서 디자인 spec의 한 줄이에요. 카드 상태 줄의 남은 폭을 차지하고 끝에서 잘리며, 경고는 옅은 경고 색(page는 오류 색이었어요)이고, 오류는 모든 workbench에서 alert로 알려지며, gpuikit은 줄을 카드로 key해요.
 - F1987-9.00: 카드 알림 상태 줄의 표지, 제목, 글, 가운뎃점, 첫 동작, 닫기 control을 모든 workbench가 카드 상태 줄의 caption으로 디자인 spec에서 그려요. page도 표지가 종류의 icon이고, mygo와 gpuikit의 동작은 focus 색의 글이며, 닫기는 라벨이 닫기인 닫기 icon이에요. chrome metric `notice-dot-size`는 없어졌어요.
 - F1987-7.69: 알림 센터 항목의 닫기 control은 알림이 toast나 상태 줄에 보이는 동안만 page와 mygo workbench에도 gpuikit처럼 보여요. 닫힌 toast의 항목에 실패하는 control이 더 없어요.
 - F1987-7.68: 알림 센터의 묶음과 항목 본문을 모든 workbench가 디자인 spec으로 그리고, mygo와 gpuikit이 label, 항목, 항목의 줄 사이에 더하던 간격이 없어요. gpuikit은 진행 중 묶음에 지우기 버튼을 더 그리지 않아요.

@@ -2235,34 +2235,98 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
         )
 }
 
-/// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status` and the text
-/// label: `notice-line-h` high with the gap and the side padding `notice-line-gap`, holding parts, the noticeCard parts of the spec
-/// in the order `● <title> · <text> · [<action>] · ×`. A warning or an error line takes tone, the color of its kind, at the share
-/// `notice-tone-mix` over the card; the other lines have no fill.
-pub fn notice_card_line(
-    binder: &Rc<Binder>,
-    tone: Option<Rgba>,
-    label: impl Into<SharedString>,
-    parts: Vec<AnyElement>,
-) -> impl IntoElement {
-    let declared = declarations();
-    let gap = declared.length("notice-line-gap");
-    let share = declared.share("notice-tone-mix");
-    let line = div()
-        .w_full()
-        .h(declared.length("notice-line-h"))
-        .flex_shrink_0()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(gap)
-        .px(gap)
-        .when_some(tone, |line, tone| line.bg(mix(tone, share, transparent())))
-        .children(parts);
-    Bound::new(binder.clone(), "core.card.notice", line)
-        .role("status")
-        .text(label.into())
+// generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardLine is the status line of a card that shows its newest notice, `● <title> · <text> · [<action>] · ×`, keyed by its card, in
+/// the free width of the status row of the card, cut at its end, in the light tone of a warning or an error: a row in the tone of kind, no
+/// fill for another value, recorded as the element of its name keyed by card with the role alert while kind is error and status otherwise,
+/// and label as its label. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeCardLine {
+    binder: Rc<Binder>,
+    name: SharedString,
+    card: SharedString,
+    label: SharedString,
+    kind: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl NoticeCardLine {
+    /// new returns the status line of a card that shows its newest notice, `● <title> · <text> · [<action>] · ×`, keyed by its card, in the free width of the status row of the card, cut at its end, in the light tone of a warning or an error of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        card: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        kind: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            card: card.into(),
+            label: label.into(),
+            kind: kind.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeCardLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeCardLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.card).into());
+        let fill = match self.kind.as_ref() {
+            "warning" => Some(crate::components::mix(
+                p.warn,
+                declarations().share("notice-tone-mix"),
+                crate::components::transparent(),
+            )),
+            "error" => Some(crate::components::mix(
+                p.no,
+                declarations().share("notice-tone-mix"),
+                crate::components::transparent(),
+            )),
+            _ => None,
+        };
+        let role = if self.kind.as_ref() == "error" {
+            "alert"
+        } else {
+            "status"
+        };
+        let row = crate::components::accessible(div().id(id), role, self.label.clone())
+            .flex()
+            .items_center()
+            .flex_1()
+            .min_w_0()
+            .relative()
+            .overflow_hidden()
+            .h(d.length("notice-line-h"))
+            .px(d.length("notice-line-gap"))
+            .gap(d.length("notice-line-gap"))
+            .when_some(fill, |row, fill| row.bg(fill))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row).role(role)
+    }
+}
+
+// generated:end noticeCardLine
 
 /// notice_ring names mark, the NoticeEntryMark of a progress entry, as the element `core.notices.ring` with the role `img`, which the
 /// check of the turning ring samples. It runs no command.

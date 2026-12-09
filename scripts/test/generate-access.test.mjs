@@ -52,6 +52,13 @@ test("every generated gpuikit part of an element and a role gives its div the ro
     const written = rust(component);
     const at = written.indexOf("crate::components::accessible(");
     assert.ok(at >= 0, `${component.name} gives its div no accessible role\n${written}`);
+    // A row of an alert picks its role, alert or its role, when it renders, and gives the one role to its div and to Bound (F1987-10.00).
+    if (component.parts.alert !== undefined) {
+      assert.ok(written.includes(`"alert"\n        } else {\n            "${boundRole(component.role)}"`), `${component.name}: role alert or ${component.role}\n${written}`);
+      assert.ok(written.slice(at).startsWith("crate::components::accessible(div().id(id), role,"), `${component.name} gives its div the picked role\n${written}`);
+      assert.ok(written.includes(".role(role)"), `${component.name} records the picked role through Bound\n${written}`);
+      continue;
+    }
     assert.ok(written.slice(at).includes(`"${boundRole(component.role)}"`), `${component.name}: role ${component.role}\n${written}`);
     assert.ok(written.slice(at).includes(`.role("${boundRole(component.role)}")`), `${component.name} records the same role through Bound\n${written}`);
   }
@@ -61,7 +68,7 @@ test("components.rs maps each role of Bound to the role of the accessibility tre
   const source = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
   assert.match(source, /pub fn accessible\(\n?\s*element: Stateful<Div>,\n?\s*role: &str,\n?\s*label: impl Into<SharedString>,?\n?\) -> ObservedElement<Stateful<Div>> \{/);
   for (const [role, kit] of [["button", "Button"], ["link", "Link"], ["radio", "RadioButton"], ["radiogroup", "RadioGroup"], ["group", "Group"],
-    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"]]) {
+    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"], ["status", "Status"], ["alert", "Alert"]]) {
     assert.ok(source.includes(`"${role}" => Role::${kit},`), `${role} → Role::${kit}`);
   }
   assert.match(source, /pub fn toggled\(on: bool\) -> Toggled \{/);
