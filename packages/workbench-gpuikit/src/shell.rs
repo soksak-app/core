@@ -2139,7 +2139,7 @@ impl Draw<'_> {
         command: &'static str,
         params: Value,
         field: &'static str,
-    ) -> crate::components_cards::Amount {
+    ) -> crate::binder::Amount {
         let shell = self.shell.clone();
         Rc::new(move |amount: f64, _, cx: &mut App| {
             let mut params = params.clone();

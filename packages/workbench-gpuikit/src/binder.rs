@@ -25,6 +25,9 @@ pub type Value = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 /// Text is the handler that a change of the text of a field runs with the text: the handler that key input runs.
 pub type Text = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
 
+/// Amount is the handler that takes a size in points, such as the size of a side that a drag of its grip gives.
+pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
+
 /// Element is one element of the element tree: its element name, its index among the elements of that name in the order of the
 /// prepaints, its bounds in window points, the role that its component reports, the declared command that it runs, the handlers
 /// that its component gave it, whether it holds the keyboard focus of the window, and whether an open dialog of the frame makes it

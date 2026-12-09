@@ -15,7 +15,7 @@ use gpui_kit::{
 use serde_json::{Map, Value, json};
 
 use crate::{
-    binder::{Binder, Press},
+    binder::{Amount, Binder, Press},
     components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
@@ -1729,9 +1729,6 @@ impl RenderOnce for CardTab {
 // press folds or opens and a drag sizes; a folded side keeps only the divider width and draws three dots at its centre. The measures
 // and colours are the tokens of the page workbench (`.card-sidebar`, `.card-sidebar__grip` and `.card-sidebar__status` of
 // packages/workbench/app.css).
-
-/// Amount takes a size in points, such as the size of a side that a drag of its grip gives.
-pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
 /// GripDrag is the value that GPUI carries while the grip of the side `key`, `<card>:<side>`, is dragged.
 #[derive(Clone, Debug)]

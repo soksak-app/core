@@ -3,7 +3,7 @@
 //! the layout model gives them. Each card shows its head with its tabs and its tools ([card tools](../../../docs/spec/example-model.md#card-tools)),
 //! its body and its status line.
 
-use gpui_kit::{AnyElement, Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -382,6 +382,7 @@ fn window_sidebar(
                     f32::from(rect.size.height) - 2. * border - look.head_h,
                 ),
             )
+            .map(IntoElement::into_any_element)
         });
     let scope = draw.model.applied(side).1;
     let fold = head_fold_absent(
@@ -428,7 +429,7 @@ fn section_set(
     look: &SidebarLook,
     sidebar: &DrawnSidebar,
     area: (f32, f32),
-) -> Option<AnyElement> {
+) -> Option<impl IntoElement> {
     let seat = |surface: &str| {
         NativeView::new(draw.surfaces.clone(), surface.to_string()).into_any_element()
     };
@@ -1505,7 +1506,10 @@ fn card(
             let set = sidebars
                 .iter()
                 .find(|sidebar| !sidebar.window && sidebar.sidebar == key)
-                .and_then(|sidebar| section_set(draw, &sidebar_look, sidebar, area));
+                .and_then(|sidebar| {
+                    section_set(draw, &sidebar_look, sidebar, area)
+                        .map(IntoElement::into_any_element)
+                });
             SideColumn::new(
                 draw.binder,
                 draw.look,
