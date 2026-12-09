@@ -1271,3 +1271,12 @@ test("controlsButton takes an item key on every host", () => {
   assert.match(block("packages/workbench-gpuikit/src/components_controls.rs", "controlsButton"), /^    item: SharedString,$/m);
   assert.match(block("packages/workbench-mygo/src/components_controls.go", "controlsButton"), /func \(s \*Shell\) controlsButton\(c \*ui\.Context, [^)]*\bitem\b/);
 });
+
+// A press of a mygo button with no command runs no command: the controls button of a row without one binds none, as the spec allows a
+// button without a command (F1987-7.121).
+test("a mygo press with no command runs no command", () => {
+  const source = read("packages/workbench-mygo/src/binder.go");
+  const press = source.slice(source.indexOf("func (b *Binder) Press("), source.indexOf("// PressWith is Press"));
+  assert.match(press, /if command != "" \{\n\t\tb\.run\(command, params\)\n\t\}/);
+  assert.doesNotMatch(press, /^\t\tb\.run\(command, params\)$/m);
+});
