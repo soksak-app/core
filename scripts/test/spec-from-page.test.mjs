@@ -71,3 +71,13 @@ test("the title of a browse card is a nested text part, and a todo of an inner e
   const text = todo.filter((item) => item.part === ".set-browse-card__text");
   assert.ok(text.length > 0, "the box of the text keeps its todo on its part");
 });
+
+// A nested row is a row child named by its key, the last word of its class, that holds the parts the page code appends to it through a
+// slot of a children parameter of that key; the generator nests parts in a row, so neither is a todo (F1987-18.02).
+test("a nested row of an account is a row child of its key that holds the parts of its caller", () => {
+  const { component, todo } = convertPart("settingsAccountRow");
+  const head = component.parts.children.find((child) => child.kind === "row" && child.key === "head");
+  assert.deepEqual(head, { kind: "row", key: "head", look: { wrap: true, align: "center", gap: "u-2" }, children: [{ kind: "slot", children: "head" }] });
+  assert.ok(component.params.some((param) => param.name === "head" && param.kind === "children"));
+  assert.deepEqual(todo.filter((item) => ["nested parts", "nested row", "readSpec"].includes(item.what)), []);
+});
