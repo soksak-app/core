@@ -795,6 +795,7 @@ export function setRow({ set, usedBy, editing = false, confirming = false, scope
   const row = element("div", editing ? "set-set set-set--on" : "set-set");
   row.dataset.set = set.id;
   row.dataset.expose = "core.settings-tab.set-card";
+  row.dataset.key = set.id;
   const body = element("div", "set-set__body");
   const head = element("span", "set-set__head");
   head.append(element("span", "set-set__title", set.title.trim() === "" ? "(이름 없음)" : set.title));

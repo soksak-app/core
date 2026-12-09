@@ -1970,6 +1970,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
         ];
         let kind = log.clone();
         let form = NewAccount {
+            plugin: "claude".into(),
             kinds: vec![SelectOption {
                 value: "claude".into(),
                 text: "Claude".into(),

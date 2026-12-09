@@ -92,6 +92,7 @@ impl Render for Card {
                         .child(card_status_row(
                             binder,
                             &look,
+                            "a",
                             palette.edge,
                             px(STATUS),
                             CardStatusText::new("ready", palette.muted, look.unframed()),

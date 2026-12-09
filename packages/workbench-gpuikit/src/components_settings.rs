@@ -1950,7 +1950,9 @@ pub fn setup_status_rows(
             (None, true) => Some(format!("{} 없음", row.name)),
             (None, false) => None,
         };
-        rows.extend(line.map(|line| field_error(binder, look, line).into_any_element()));
+        rows.extend(
+            line.map(|line| field_error(binder, look, row.key.clone(), line).into_any_element()),
+        );
     }
     rows
 }
@@ -1978,10 +1980,12 @@ pub fn secret_control(
 
 /// field_error draws the error line of a field whose message the page computes, the design's .set-help--err: the element
 /// core.settings-tab.text-error with the role alert, u-2 under the field, holding the icon badge-warn and the message at
-/// set-text-help in the no color, u-2 apart ([controls](../../../docs/spec/settings.md#controls)).
+/// set-text-help in the no color, u-2 apart ([controls](../../../docs/spec/settings.md#controls)). The line is keyed by item, the key of
+/// its field, as mygo keys it and the page sets data-key.
 pub fn field_error(
     binder: &Rc<Binder>,
     look: &Look,
+    item: impl Into<SharedString>,
     message: impl Into<SharedString>,
 ) -> impl IntoElement {
     let d = chrome();
@@ -1999,6 +2003,7 @@ pub fn field_error(
         .child(Icon::new("badge-warn", d.length("set-menu-icon"), p.no))
         .child(div().child(message.clone()).test_text(message.clone()));
     Bound::new(binder.clone(), "core.settings-tab.text-error", line)
+        .item(item)
         .role("alert")
         .text(message)
 }
@@ -2228,7 +2233,11 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
         .flex_col()
         .w_full()
         .gap(d.length("u-4"))
-        .child(Bound::new(binder.clone(), "core.settings-tab.set-card", row).role("group"))
+        .child(
+            Bound::new(binder.clone(), "core.settings-tab.set-card", row)
+                .item(id.clone())
+                .role("group"),
+        )
         .children(card.editor)
 }
 
@@ -2380,7 +2389,7 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
         .flex_col()
         .child(editor.name)
         .when_some(editor.error, |name, message| {
-            name.child(field_error(binder, look, message))
+            name.child(field_error(binder, look, id.clone(), message))
         });
     let layout = controls::ControlsSegmented::new(
         binder,
@@ -3693,9 +3702,10 @@ pub fn account_list(
         .child(new)
 }
 
-/// NewAccount is the form of a new account of AccountList: the kinds of the plugin with the chosen one and its handler, the error of
+/// NewAccount is the form of a new account of AccountList: the plugin of the account, the kinds of the plugin with the chosen one and its handler, the error of
 /// the typed identifier and the handler of the add, absent while the identifier is empty or refused.
 pub struct NewAccount {
+    pub plugin: SharedString,
     pub kinds: Vec<controls::SelectOption>,
     pub kind: SharedString,
     pub on_kind: Change<SharedString>,
@@ -3714,6 +3724,8 @@ pub fn account_new(
     form: NewAccount,
 ) -> impl IntoElement {
     let d = chrome();
+    // The error line of the identifier is keyed as mygo keys it and the page sets data-key.
+    let item = format!("account-id:{}", form.plugin);
     let add = controls::Button::new(binder, "core.settings-tab.account-add", "추가", *look)
         .variant(controls::Variant::Primary)
         .icon("settings-plus")
@@ -3755,7 +3767,7 @@ pub fn account_new(
                 }),
         )
         .when_some(form.error, |form, message| {
-            form.child(field_error(binder, look, message))
+            form.child(field_error(binder, look, item, message))
         })
 }
 

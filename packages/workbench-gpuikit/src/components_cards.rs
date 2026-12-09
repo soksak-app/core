@@ -751,10 +751,11 @@ fn pair_frame(look: &Look, tools: [HeadButton; 2]) -> impl IntoElement {
 
 /// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
 /// the side padding `u-4` and the line of the theme border width in line above it, which holds the state and the text of its
-/// active tab.
+/// active tab. The row is keyed by card, the id of its card, as mygo keys it and the page sets data-key.
 pub fn card_status_row(
     binder: &Rc<Binder>,
     look: &Look,
+    card: impl Into<SharedString>,
     line: Rgba,
     height: Pixels,
     content: impl IntoElement,
@@ -775,6 +776,7 @@ pub fn card_status_row(
             .border_color(line)
             .child(content),
     )
+    .item(card)
     .role("status")
 }
 

@@ -1243,7 +1243,12 @@ impl RenderOnce for Text {
             .w_full()
             .child(bound)
             .children(message.map(|message| {
-                crate::components_settings::field_error(&self.binder, &self.look, message)
+                crate::components_settings::field_error(
+                    &self.binder,
+                    &self.look,
+                    self.key.clone(),
+                    message,
+                )
             }))
     }
 }

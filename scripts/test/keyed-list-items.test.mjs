@@ -103,7 +103,7 @@ test("the head, the status line and the notice line of a card and the error line
   assert.match(plane, /setData\(chrome, "key", card\.id\);/);
   assert.match(plane, /setData\(status, "key", card\.id\);/);
   assert.match(plane, /noticeLine\.dataset\.key = card\.id;/);
-  assert.match(page("sidebar-sections.js"), /line\.dataset\.key = sidebar;/);
+  assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
   assert.match(page("settings-components.js"), /row\.dataset\.expose = "core\.settings-tab\.set-card";\n\s*row\.dataset\.key = set\.id;/);
   assert.match(page("settings-components.js"), /line\.dataset\.expose = "core\.settings-tab\.text-error";\n\s*line\.dataset\.key = key;/);
 });

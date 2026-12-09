@@ -854,6 +854,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     let line = notice_card_line(
         draw.binder,
         &draw.look,
+        line.card.clone(),
         tone,
         title,
         notice_icon(
@@ -1765,6 +1766,7 @@ fn card(
                         card_status_row(
                             draw.binder,
                             &draw.look,
+                            id.to_string(),
                             p.line,
                             d.length("foot-h"),
                             status,

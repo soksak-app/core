@@ -415,7 +415,10 @@ function paintFooter(footer, sidebar, text) {
   }
   footer.removeAttribute("title");
   footer.setAttribute("aria-label", notice.base);
-  footer.append(cardNoticeLine(document, notificationStore(), notice));
+  const shown = cardNoticeLine(document, notificationStore(), notice);
+  // The notice line of a sidebar is keyed by its sidebar (F2117).
+  shown.dataset.key = sidebar;
+  footer.append(shown);
 }
 
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.

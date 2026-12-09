@@ -1091,7 +1091,7 @@ fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<gpui_kit::A
     {
         Ok(state) => state,
         Err(error) => {
-            return vec![field_error(draw.binder, &draw.look, error).into_any_element()];
+            return vec![field_error(draw.binder, &draw.look, "setup", error).into_any_element()];
         }
     };
     // The kinds that a button installs are the kinds of Install all and of the row of each part, so each has its press.
@@ -2105,6 +2105,7 @@ fn account_lists(
                             account = account.error(field_error(
                                 draw.binder,
                                 &draw.look,
+                                id.clone(),
                                 error.to_string(),
                             ));
                         }
@@ -2118,7 +2119,12 @@ fn account_lists(
                             look,
                             name,
                             "",
-                            field_error(draw.binder, &draw.look, error),
+                            field_error(
+                                draw.binder,
+                                &draw.look,
+                                format!("accounts:{plugin}"),
+                                error,
+                            ),
                             Vec::<Caption>::new(),
                         )
                         .into_any_element(),
@@ -2153,6 +2159,7 @@ fn account_lists(
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let form = NewAccount {
+                plugin: plugin.clone().into(),
                 kinds: declared
                     .kinds
                     .iter()
