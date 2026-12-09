@@ -136,6 +136,26 @@ pub fn browse_change(state: &Browse, params: &Value) -> Result<Browse, String> {
     Ok(browse)
 }
 
+/// NEEDS_THE_TAB are the commands of the content of the settings tab, which a window without a settings tab refuses with [NOT_OPEN],
+/// so a closed tab keeps no state that nobody sees ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+pub const NEEDS_THE_TAB: [&str; 12] = [
+    "core.settings-tab.scope",
+    "core.settings-tab.plugin",
+    "core.settings-tab.back",
+    "core.settings-tab.browse",
+    "core.settings-tab.search",
+    "core.settings-tab.filter",
+    "core.settings-tab.find",
+    "core.settings-tab.edit",
+    "core.settings-tab.confirm",
+    "core.settings-tab.undo",
+    "core.settings-tab.account-id",
+    "core.settings-tab.account-kind",
+];
+
+/// NOT_OPEN is the refusal of a command of [NEEDS_THE_TAB] while the window has no settings tab.
+pub const NOT_OPEN: &str = "the settings tab is not open";
+
 /// check_params returns the refusal of the params of a command of the settings tab that the request answers as invalid params, as the
 /// page refuses them: a query of `core.settings-tab.search` and a member of `core.settings-tab.browse` of another form.
 pub fn check_params(command: &str, params: &Value) -> Result<(), String> {

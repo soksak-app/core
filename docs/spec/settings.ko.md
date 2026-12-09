@@ -16,6 +16,7 @@
 - 설정 탭이 열린 동안 프로젝트 탭을 누르면 작업 화면이 앞으로 오고 설정 탭은 열린 채 뒤에 남는다. `core.projects.browse`와 `core.home.show`도 같은 방식으로 project home을 앞으로 가져온다. 그때 칩은 디자인 `.tchip`의 비활성 모양을 보인다. 글자와 ⚙는 `fg2`, 테두리는 투명하다. 칩을 누르면(`core.settings.open`) 탭이 다시 앞으로 오고, 칩은 활성 모양을 보인다. 글자와 ⚙는 `fg`, 그룹 표면은 `bg4`, 테두리는 `line2`다.
 - 제목줄은 앞에 있는 화면의 도구만 보여 준다. 작업 화면은 사이드바 토글 네 개, 구분선, ⚙ 버튼을 보여 준다. 프로젝트 홈은 ⚙ 버튼을 보여 준다. 앞에 있는 설정 탭은 도구를 보여 주지 않는다. ⚙ 버튼은 `core.settings.open`을 실행하므로 화면마다 설정 입구가 하나다.
 - 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `space-4`, status bar 위에 선다. 위아래에 `closed-hint-pad-y`, 글자 앞에 `closed-hint-pad-start`, 버튼 뒤에 `closed-hint-pad-end`를 두고, 테두리 `line2`, 반지름 `closed-hint-radius`, 바탕 `bg2`, 그림자 `closed-hint-shadow-y`, `closed-hint-shadow-blur`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `space-2` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
+- 탭 내용의 명령은 탭이 있어야 한다. 창에 설정 탭이 없는 동안 `core.settings-tab.scope`, `core.settings-tab.plugin`, `core.settings-tab.back`, `core.settings-tab.browse`, `core.settings-tab.search`, `core.settings-tab.filter`, `core.settings-tab.find`, `core.settings-tab.edit`, `core.settings-tab.confirm`, `core.settings-tab.undo`, `core.settings-tab.account-id`, `core.settings-tab.account-kind`는 params 검사 뒤에 -32000 `the settings tab is not open`으로 거절되고 아무것도 바꾸지 않는다. 그래서 닫힌 탭은 아무도 보지 않는 상태를 갖지 않으며, 호출자는 먼저 `core.settings.open`으로 탭을 연다. `core.settings-tab.nav`는 탭을 열고([메뉴](#메뉴)), `core.settings-tab.find.focus`는 탭이 앞에 있어야 한다. 탭이 작업 화면이나 프로젝트 홈 뒤에 열려 있는 동안에는 명령이 앞에 있을 때처럼 돌고, status가 그 결과를 알린다([상태](#상태)). `docs/spec/cases/settings-tab-commands.json`의 `closed`와 `behind` case가 이 규칙을 담고, 페이지, mygo workbench, gpuikit workbench가 그 case를 돌린다.
 - 설정 탭은 자기 드래그와 자기 사각형이 없다. 내용은 메인 창의 내용이다.
 
 ## 메뉴
@@ -103,6 +104,7 @@
 - 설정을 바꾸면 토스트 `<label>: <old> → <new>`와 버튼 `되돌리기`가 5초 동안(5000 ms) 보인다. 버튼 `되돌리기`(`core.settings-tab.undo`)는 바꾼 명령을 이전 값으로 실행하고 토스트를 지운다. 새 토스트는 보이는 토스트를 바꾼다. 토스트에는 닫기 컨트롤이 없고, 시간이 끝나면 사라진다. 토스트는 요소 `core.settings-tab.toast`이며, 탭의 하단(페이지 본문 아래의 행)에 문구와 버튼 `되돌리기`를 담아 그린다.
 - 사이드바 변 스위치의 토스트는 `왼쪽 사이드바 보이기: 켬 → 끔`이다. 사이드바 순서의 토스트는 `배치 순서: 왼쪽 → 오른쪽 → 위 → 아래`다. 플러그인 순서의 토스트는 `창 사이드바 배치 순서: <sides>` 또는 `카드 사이드바 배치 순서: <sides>`이며, `<sides>`는 변 이름을 ` → `로 잇는다.
 - 슬라이더는 끄는 동안 토스트를 만들지 않는다. 끌기가 끝나면 토스트를 한 번 만든다.
+- 토스트는 값을 바꾼 명령이 아니라 탭이 보여 주는 값을 따른다. `core.settings.change`, `core.settings.set`, `core.settings.reset`, `core.settings.theme`, `core.settings.choose-folder`, 글자 크기 단계처럼 어떤 명령이든 탭이 한 key에 보여 주는 값을 바꾸면 그 key의 토스트가 보이고, theme가 바뀌면 theme의 토스트가 보인다. 여러 key를 한 번에 바꾸면 토스트를 만들지 않고 보이던 토스트를 두며, `sets`, `links`, `diagnostics.log`, `diagnostics.performance`만 바꿀 때도 같다. 되돌리기 버튼은 자기 토스트 없이 변경을 실행한다. `docs/spec/cases/settings-tab-commands.json`의 `toasts` case가 이 규칙을 담고, 페이지, mygo workbench, gpuikit workbench가 그 case를 돌린다.
 - 토스트는 설정 탭이 열려 있고 앞에 있는 동안에만 보인다([열기와 닫기](#열기와-닫기)). 탭이 닫혀 있거나, 열려 있어도 작업 화면이나 프로젝트 홈 뒤에 있는 동안 바꾼 값(예: 작업 화면의 사이드바 단축키)은 토스트 없이 같은 저장 값에 쓰이며, 그 뒤에 탭을 앞으로 가져와도 토스트는 보이지 않는다. `docs/spec/cases/settings-tab-commands.json`의 `undo` case가 이 규칙을 담고, 페이지, mygo workbench, gpuikit workbench가 그 case를 돌린다.
 
 ## 검색
@@ -874,7 +876,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 
 ## 상태
 
-`core.settings-tab`은 다음을 보고한다.
+`core.settings-tab`은 창에 설정 탭이 없는 동안, 곧 첫 `core.settings.open` 전과 `core.settings.close` 뒤에는 `null`이다. 탭이 앞에 있든 작업 화면이나 프로젝트 홈 뒤에 있든 열려 있는 동안에는 탭을 알리며, 페이지의 요소를 나열하는 member(`controls`, `actions`, `browse`의 `shown`)는 탭이 앞으로 올 때 페이지가 보여 주는 대로 나열한다. 다음을 보고한다.
 
 | 필드 | 값 |
 | --- | --- |

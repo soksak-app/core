@@ -4497,6 +4497,19 @@ impl Shell {
             cx.notify();
             return;
         }
+        // A command of the content of the settings tab needs the tab: while the window has no settings tab it is refused after the
+        // params check and changes nothing ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+        if settings_tab_state::NEEDS_THE_TAB.contains(&command.as_str())
+            && !self.model.settings.open
+        {
+            let refusal = Refusal {
+                code: registry::FAILED,
+                message: settings_tab_state::NOT_OPEN.to_string(),
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
         // A project color that no workbench draws is invalid params of `core.project.open`, as the page and mygo refuse it
         // ([project folder](../../../docs/spec/projects.md#project-folder)).
         if command == "core.project.open"

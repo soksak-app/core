@@ -1,8 +1,10 @@
 package workbench
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -111,6 +113,64 @@ func (s *Shell) confirmed(kind, id string) error {
 	return nil
 }
 
+// shownSetting is the value of a setting key that the settings tab shows in its scope, and whether the shown project overrides the key.
+type shownSetting struct {
+	value      any
+	overridden bool
+}
+
+// shownBefore returns the value of each setting key that the settings tab shows in its scope before a change, or nil when the change
+// shows no toast: a change while the tab is not open in front, and the change of the undo button (docs/spec/settings.md#saving-and-undo).
+func (s *Shell) shownBefore() map[string]shownSetting {
+	w := &s.settingsTab
+	if !w.open || !w.front || w.reverting {
+		return nil
+	}
+	scope := inScope(w.scope)
+	shown := map[string]shownSetting{}
+	for key := range s.settings.Defaults() {
+		shown[key] = shownSetting{value: s.settings.Scoped(key, scope), overridden: s.settings.Overridden(key)}
+	}
+	return shown
+}
+
+// recordChanges shows the toast of a change by any command from the values before that the tab showed: the toast of the theme when
+// the theme changed, and otherwise the toast of the one key whose shown value changed. A change of several keys, or of quiet keys
+// only, shows none and leaves the toast shown (docs/spec/settings.md#saving-and-undo).
+func (s *Shell) recordChanges(before map[string]shownSetting) {
+	if before == nil {
+		return
+	}
+	scope := inScope(s.settingsTab.scope)
+	changed := []string{}
+	for _, key := range slices.Sorted(maps.Keys(before)) {
+		if !undoQuiet(key) && !sameSetting(before[key].value, s.settings.Scoped(key, scope)) {
+			changed = append(changed, key)
+		}
+	}
+	if slices.Contains(changed, "theme") {
+		// default: a theme or a mode that is no text shows the empty name, which the store never holds.
+		oldName, _ := before["theme"].value.(string)
+		oldMode, _ := before["mode"].value.(string)
+		newName, _ := s.settings.Scoped("theme", scope).(string)
+		s.recordTheme(scope, oldName, oldMode, newName)
+		return
+	}
+	if len(changed) != 1 {
+		return
+	}
+	key := changed[0]
+	s.recordChange(key, scope, before[key].value, s.settings.Scoped(key, scope), before[key].overridden)
+}
+
+// sameSetting tells whether two values of a setting are the same value, compared in their JSON text, so a number read back from the
+// store equals the same number of a default.
+func sameSetting(a, b any) bool {
+	left, errLeft := json.Marshal(a)
+	right, errRight := json.Marshal(b)
+	return errLeft == nil && errRight == nil && string(left) == string(right)
+}
+
 // recordChange shows the toast of a change made while the tab is open in front: the old and new value of key in scope. A change made
 // while the tab is closed or behind the work screen or the project home shows no toast. The toast lasts settingsUndoDelay and a new toast replaces the one shown.
 func (s *Shell) recordChange(key, scope string, old, new any, wasOverridden bool) {
@@ -124,6 +184,10 @@ func (s *Shell) recordChange(key, scope string, old, new any, wasOverridden bool
 		if name, ok := model.labels[key]; ok {
 			label = name
 		}
+	}
+	// A side switch is labelled by its side, as its toast reads (docs/spec/settings.md#saving-and-undo).
+	if side, ok := sideNames[key]; ok {
+		label = side + " 사이드바 보이기"
 	}
 	toast := &settingsUndo{key: key, label: label, scope: scope, old: old, new: new, reset: scope == "project" && !wasOverridden}
 	toast.text = s.undoText(key, label, old, new)
@@ -220,6 +284,8 @@ func (s *Shell) undoChange() {
 	}
 	w.undo = nil
 	// The change goes through the store and the same path as its command, without a toast of its own.
+	w.reverting = true
+	defer func() { w.reverting = false }()
 	if toast.key == "theme" {
 		name, err := typedSetting[string]("theme", toast.old)
 		if err != nil {

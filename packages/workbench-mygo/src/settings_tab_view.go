@@ -314,6 +314,8 @@ type settingsTab struct {
 	browse  settingsBrowse
 	confirm settingsConfirm
 	undo    *settingsUndo
+	// reverting says that the undo button runs its change, which shows no toast of its own.
+	reverting bool
 	// locale is the language of the frame that the model was built for.
 	locale          string
 	query           string
@@ -1319,9 +1321,11 @@ func settingsList[T any](list []T) []T {
 	return list
 }
 
+// requireSettings refuses a command of the content of the tab while the window has no settings tab, so a closed tab keeps no state
+// that nobody sees; the params check of the registry refuses before it (docs/spec/settings.md#opening-and-closing).
 func (s *Shell) requireSettings() error {
 	if !s.settingsTab.open {
-		return errors.New("settings are not open")
+		return Refuse(Failed, "the settings tab is not open")
 	}
 	return nil
 }
@@ -1707,10 +1711,16 @@ func (s *Shell) changing(actor string, change func() error) error {
 	return s.settingsChanged()
 }
 
-// settingsChange runs a change of the settings that actor, the command that asks for it, makes (docs/spec/logging.md#operation-chains).
+// settingsChange runs a change of the settings that actor, the command that asks for it, makes (docs/spec/logging.md#operation-chains),
+// and shows the toast of the values that the change makes the tab show (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) settingsChange(actor string, change func() error) error {
 	s.settingsActor = actor
-	return change()
+	before := s.shownBefore()
+	if err := change(); err != nil {
+		return err
+	}
+	s.recordChanges(before)
+	return nil
 }
 
 // registerSettings adds the commands and the statuses of the settings.
@@ -1750,34 +1760,10 @@ func (s *Shell) registerSettingsValues() {
 		if err := json.Unmarshal(value.Value, &input); err != nil {
 			return invalidSetting(fmt.Errorf("core.settings.change: %w", err))
 		}
-		scope := inScope(value.Scope)
-		old := s.settings.Scoped(value.Key, scope)
-		wasOverridden := s.settings.Overridden(value.Key)
-		err := s.changing("core.settings.change", func() error { return s.settings.Change(value.Key, input, value.Scope) })
-		if err == nil {
-			s.recordChange(value.Key, scope, old, input, wasOverridden)
-		}
-		return invalidSetting(err)
+		return invalidSetting(s.changing("core.settings.change", func() error { return s.settings.Change(value.Key, input, value.Scope) }))
 	})
 	act(s, "core.settings.theme", func(value settingsParam) error {
-		scope := inScope(value.Scope)
-		oldName, err := typedSetting[string]("theme", s.settings.Scoped("theme", scope))
-		if err != nil {
-			return err
-		}
-		oldMode, err := typedSetting[string]("mode", s.settings.Scoped("mode", scope))
-		if err != nil {
-			return err
-		}
-		if err := s.changing("core.settings.theme", func() error { return s.settings.Theme(value.Name, value.Mode, value.Scope) }); err != nil {
-			return err
-		}
-		newName, err := typedSetting[string]("theme", s.settings.Scoped("theme", scope))
-		if err != nil {
-			return err
-		}
-		s.recordTheme(scope, oldName, oldMode, newName)
-		return nil
+		return s.changing("core.settings.theme", func() error { return s.settings.Theme(value.Name, value.Mode, value.Scope) })
 	})
 	// The folder of a setting: the system folder dialog gives the folder, and a cancelled dialog changes nothing.
 	later(s, "core.settings.choose-folder", func(value settingsParam, answer func(any, error)) {

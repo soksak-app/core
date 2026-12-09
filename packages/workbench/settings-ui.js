@@ -360,6 +360,14 @@ function controlOf() {
   };
 }
 
+/**
+ * Refuses a command of the content of the tab while the window has no settings tab, so a closed tab keeps no state that nobody sees
+ * (docs/spec/settings.md#opening-and-closing). The params check of the registry refuses before it.
+ */
+function requireOpen() {
+  if (!open) throw new ExposureError(EXPOSURE_ERRORS.failed, "the settings tab is not open");
+}
+
 /** Refuses a command parameter with the error of invalid params (docs/spec/settings.md#status). */
 function invalid(message) {
   return new ExposureError(EXPOSURE_ERRORS.invalidParams, message);
@@ -588,12 +596,14 @@ export function installSettingsTab(sink) {
     if (group !== undefined) root?.querySelector(`[data-group="${group}"]`)?.scrollIntoView({ block: "start" });
   });
   registry.command("core.settings-tab.scope", ({ scope }) => {
+    requireOpen();
     oneOf("scope", scope, ["common", "project"]);
     if (scope === "project" && !projectSelected()) throw invalid("no project is selected");
     setScope(scope);
     draw();
   });
   registry.command("core.settings-tab.find", ({ query }) => {
+    requireOpen();
     if (typeof query !== "string") throw invalid("query must be a string");
     state.find = query.trim();
     draw();
@@ -605,6 +615,7 @@ export function installSettingsTab(sink) {
     field.focus();
   });
   registry.command("core.settings-tab.plugin", ({ plugin }) => {
+    requireOpen();
     const id = listedPlugin(plugin);
     state.back = state.page === "browse" ? "browse" : "installed";
     state.page = "plugin";
@@ -613,11 +624,13 @@ export function installSettingsTab(sink) {
     draw();
   });
   registry.command("core.settings-tab.back", () => {
+    requireOpen();
     state.page = state.back;
     state.plugin = null;
     draw();
   });
   registry.command("core.settings-tab.browse", ({ query, hideInstalled, maker, category, sort, more }) => {
+    requireOpen();
     if (query !== undefined) {
       if (typeof query !== "string") throw invalid("query must be a string");
       state.browse.query = query;
@@ -650,20 +663,24 @@ export function installSettingsTab(sink) {
     draw();
   });
   registry.command("core.settings-tab.search", ({ query }) => {
+    requireOpen();
     if (typeof query !== "string") throw invalid("query must be a string");
     state.query = query;
     draw();
   });
   registry.command("core.settings-tab.filter", ({ filter }) => {
+    requireOpen();
     state.filter = oneOf("filter", filter, FILTERS);
     draw();
   });
   registry.command("core.settings-tab.edit", ({ set = null }) => {
+    requireOpen();
     if (set !== null && !(typeof set === "string" && set !== "")) throw invalid("set must be a set id or null");
     state.editing = set;
     draw();
   });
   registry.command("core.settings-tab.confirm", async ({ kind, id, answer }) => {
+    requireOpen();
     oneOf("kind", kind, ["set", "plugin"]);
     oneOf("answer", answer, ["ask", "no", "yes"]);
     if (kind === "plugin") listedPlugin(id);
@@ -680,6 +697,7 @@ export function installSettingsTab(sink) {
     draw();
   });
   registry.command("core.settings-tab.undo", async () => {
+    requireOpen();
     const action = undoAction();
     if (action === null) return;
     dismissUndo();
@@ -691,12 +709,14 @@ export function installSettingsTab(sink) {
     }
   });
   registry.command("core.settings-tab.account-id", ({ plugin, id }) => {
+    requireOpen();
     accountPlugin(plugin);
     if (typeof id !== "string") throw invalid("id must be a string");
     setDraft(plugin, { id });
     draw();
   });
   registry.command("core.settings-tab.account-kind", ({ plugin, kind }) => {
+    requireOpen();
     accountPlugin(plugin);
     if (!pluginAccounts(plugin).accounts.kinds.some((item) => item.value === kind)) throw invalid(`account kind ${kind} is not declared`);
     setDraft(plugin, { kind });
