@@ -49,7 +49,8 @@ const LINK_PLACES: [&str; 12] = [
 /// RESERVED_SET_IDS are the values that are no set id: off of a choice of a setting and inherit of a choice of a card.
 const RESERVED_SET_IDS: [&str; 2] = ["off", "inherit"];
 
-/// SET_TITLE_MAX is the most UTF-16 units of the title of a set, as the page counts the length of a text.
+/// SET_TITLE_MAX is the most characters of the title of a set, Unicode scalar values
+/// ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
 const SET_TITLE_MAX: usize = 40;
 
 /// text returns the text of value when it is a text that is not empty.
@@ -100,7 +101,7 @@ pub fn validate_sidebars(
             members,
             &["id", "title", "sections", "layout"],
         )?;
-        let length = title.encode_utf16().count();
+        let length = title.chars().count();
         if !(1..=SET_TITLE_MAX).contains(&length) {
             return Err(format!(
                 "{place}: set {id} title must be 1 to {SET_TITLE_MAX} characters"

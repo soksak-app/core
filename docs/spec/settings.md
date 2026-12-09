@@ -789,7 +789,7 @@ The settings files are read only in their current form, and the page does not co
 A set is `{id, title, sections, layout}`:
 
 - `id`: a non-empty string, unique in the list. A created set receives `set-<n>` with the smallest positive `n` that no set in the list uses and no card of a space of any project chose, so a deleted set that a card still names does not come back as a new set.
-- `title`: a string of 1 to 40 characters.
+- `title`: a string of 1 to 40 characters, which `@soksak/plugin-api` exports as `SET_TITLE_LIMIT`.
 - `sections`: section ids without repetition.
 - `layout`: `list` or `tabs` ([plugins](plugins.md#sections)).
 

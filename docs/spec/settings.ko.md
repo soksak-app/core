@@ -790,7 +790,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 세트는 `{id, title, sections, layout}`이다.
 
 - `id`: 목록에서 유일한 비지 않은 문자열. 만든 세트는 목록의 어느 세트도 쓰지 않고 어느 project의 space의 카드도 고르지 않은 가장 작은 양의 `n`으로 `set-<n>`을 받으므로, 카드가 아직 가리키는 삭제된 세트가 새 세트로 돌아오지 않는다.
-- `title`: 1자부터 40자까지의 문자열.
+- `title`: 1자부터 40자까지의 문자열. `@soksak/plugin-api`는 이 한도를 `SET_TITLE_LIMIT`로 export한다.
 - `sections`: 반복 없는 섹션 id.
 - `layout`: `list` 또는 `tabs`([플러그인](plugins.ko.md#섹션)).
 

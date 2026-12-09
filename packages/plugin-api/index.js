@@ -13,6 +13,7 @@ import { isAbsolutePath } from "./absolute-path.js";
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids, isCommandCaller } from "./calls.js";
+import { scalarLength } from "./tab-notice.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
@@ -1850,8 +1851,8 @@ export function checkReferences(environment, manifests) {
 /** Values that cannot be used as a set id. */
 const RESERVED_SET_IDS = ["off", "inherit"];
 
-/** The maximum length of a set title. */
-const SET_TITLE_MAX = 40;
+/** The most characters of the title of a sidebar set (docs/spec/settings.md#stored-sets-and-links). */
+export const SET_TITLE_LIMIT = 40;
 
 /** The sides of a window; each holds at most one fixed window sidebar, whose card id is the side (docs/spec/external-sidebars.md). */
 export const WINDOW_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
@@ -1921,8 +1922,8 @@ export function validateSidebars(sidebars, where, loaded = null) {
       throw new Error(`${where}: every set requires id, title, and sections`);
     }
     only(`${where} set ${set.id}`, set, ["id", "title", "sections", "layout"]);
-    if (set.title.length < 1 || set.title.length > SET_TITLE_MAX) {
-      throw new Error(`${where}: set ${set.id} title must be 1 to ${SET_TITLE_MAX} characters`);
+    if (scalarLength(set.title) < 1 || scalarLength(set.title) > SET_TITLE_LIMIT) {
+      throw new Error(`${where}: set ${set.id} title must be 1 to ${SET_TITLE_LIMIT} characters`);
     }
     if (set.sections.some((id) => !isText(id))) throw new Error(`${where}: set ${set.id} sections must be section ids`);
     const listed = new Set();

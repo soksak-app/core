@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2048: sidebar set의 title은 page, mygo, gpuikit에서 글자(Unicode scalar value)로 센다. 저장된 set의 검사가 UTF-16 unit으로 세서 기본 다국어 평면 밖 글자 40자의 title을 거절했다. `@soksak/plugin-api`는 그 한도를 `SET_TITLE_LIMIT`로 export한다.
 - F2048: `@soksak/plugin-api`는 알림 field의 한도 `NOTICE_TITLE_LIMIT`, `NOTICE_TEXT_LIMIT`, `NOTICE_LABEL_LIMIT`를 `NOTICE_KINDS`와 함께 export한다. page, mygo, gpuikit workbench는 각각 알림의 title과 text 한도를 한 번 정하고, tab 오류와 거절된 저장의 자르기에 그것을 쓴다.
 
 ## 2026-12-08

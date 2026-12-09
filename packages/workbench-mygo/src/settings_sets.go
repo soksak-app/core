@@ -7,7 +7,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -15,7 +15,7 @@ import (
 // The sidebar sets and links of the settings (docs/spec/settings.md#stored-sets-and-links). Each function takes a list and
 // returns a new one, which the store writes.
 
-// setTitleMax is the most characters of the title of a set.
+// setTitleMax is the most characters of the title of a set, Unicode scalar values (docs/spec/settings.md#stored-sets-and-links).
 const setTitleMax = 40
 
 // StoredSet is a sidebar set of the settings.
@@ -75,7 +75,7 @@ func UpdateSet(sets []StoredSet, id string, title, layout *string) ([]StoredSet,
 	}
 	next := clonedSets(sets)
 	if title != nil {
-		if length := len([]rune(*title)); length < 1 || length > setTitleMax {
+		if length := utf8.RuneCountInString(*title); length < 1 || length > setTitleMax {
 			return nil, fmt.Errorf("set title must be 1 to %d characters", setTitleMax)
 		}
 		next[index].Title = *title
@@ -181,8 +181,7 @@ func validateSidebars(sets, links any, where string, loaded map[string]bool) err
 		if err := onlyFields(fmt.Sprintf("%s set %s", where, id), set, "id", "title", "sections", "layout"); err != nil {
 			return err
 		}
-		// The page counts the UTF-16 units of the title.
-		if length := len(utf16.Encode([]rune(title))); length < 1 || length > setTitleMax {
+		if length := utf8.RuneCountInString(title); length < 1 || length > setTitleMax {
 			return fmt.Errorf("%s: set %s title must be 1 to %d characters", where, id, setTitleMax)
 		}
 		names := make([]string, 0, len(sections))

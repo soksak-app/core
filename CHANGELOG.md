@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2048: The title of a sidebar set counts characters, Unicode scalar values, on the page, mygo and gpuikit, where the check of the stored sets counted UTF-16 units, so a title of 40 characters outside the basic plane was refused; `@soksak/plugin-api` exports its limit as `SET_TITLE_LIMIT`.
 - F2048: `@soksak/plugin-api` exports the limits of the fields of a notice, `NOTICE_TITLE_LIMIT`, `NOTICE_TEXT_LIMIT` and `NOTICE_LABEL_LIMIT`, with `NOTICE_KINDS`; the page, mygo and gpuikit workbenches each state the title and text limits of a notice once and use them for the tab error and the cut of a refused save.
 
 ## 2026-12-08
