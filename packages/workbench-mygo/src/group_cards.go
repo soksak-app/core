@@ -310,8 +310,13 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			// (docs/spec/groups.md#focus).
 			label := s.binder.Press(c, "core.group.name", "core.card.focus", id, focusParam{})
 			// The name stands at the start of the place of the tab strip, where the first tab of a content card stands; a button centres its
-			// content otherwise (docs/spec/groups.md#headers).
-			groupNameLabel(label, m.tabPadX, nameStart, name)
+			// content otherwise (docs/spec/groups.md#headers). In the ham stage no room is left for the name, so it folds to nothing with its
+			// padding, and the choices and the head buttons keep their places inside the header.
+			namePad := m.tabPadX
+			if fit.Fit == "ham" {
+				namePad, nameStart = 0, 0
+			}
+			groupNameLabel(label, namePad, nameStart, name)
 			s.renameOnDoubleClick(label, target)
 			// The name grows over the room that the buttons leave, so a press on the header outside its buttons drags the group card. The
 			// buttons take their own presses, so only the name starts the drag, and its release ends it.
