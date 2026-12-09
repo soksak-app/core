@@ -44,3 +44,12 @@ The caps are those of the protocol (`plugin-ui.json`). The reader refuses a mess
 ## Service end
 
 When the service of a plugin ends, the trees of its surfaces stay drawn and become inert: no element runs a command, a commit runs nothing, and every drawn node is marked inert, so its element reports `inert: true` in the window snapshot. The error display shows `the service of <plugin> ended; its screens wait for it to start again` at the place `ui <plugin>`. The tree becomes live again with the next `ui.state` that applies.
+
+## Page workbenches
+
+The wailsv3 and tauriv2 workbenches draw a spec surface in the workbench document, inside the slot of its tab or section; the slot holds no native view. Where the page differs from mygo and gpuikit:
+
+- The spec is read at mount from the address of the plugin release that the page serves, the same place as the modules of the plugin.
+- The host frame is the next animation frame of the document: the messages of a surface wait for it, and `workbench.ui.presented` is recorded at the animation frame after the one that drew the revision, because the page has no callback of a presented frame.
+- The page draws the tree as elements of the generated factories (`spec-kinds.js`) and draws the whole tree of a surface again after each applied frame, without diffing two trees. The element that holds the focus is focused again by its element name and row key, so a keyed row keeps its focus across applies.
+- A press of an element runs its event through the command registry of the page on the service of the plugin, with `ui {surface, revision}` in the request; the end of the view process of the service makes the surfaces inert.
