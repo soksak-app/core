@@ -1150,12 +1150,15 @@ function pageTextRules(component) {
   // The hover draws over every state of a flag, as the hover of gpuikit refines the style of the element over its other calls, and mygo
   // sets the variables of the hover after the states.
   const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
+  // A disabled part draws no hover, as the design draws its hover by :hover:not(:disabled) (F1987-6.15).
+  const enabled = flagStates(component).some((state) => state.state === "disabled") ? ":not(:disabled)" : "";
   for (const state of ordered) {
-    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}` : `${selector}:${state.state}`;
+    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}`
+      : `${selector}:${state.state}${state.state === "hover" ? enabled : ""}`;
     rules.push(`${stateSelector}{${over(state.look)}}`);
   }
   // A modifier draws over the hover after the hover of the part.
-  for (const each of modifierHovers(component)) rules.push(`${marked(each)}:hover{${over(each.hover)}}`);
+  for (const each of modifierHovers(component)) rules.push(`${marked(each)}:hover${enabled}{${over(each.hover)}}`);
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
@@ -2354,25 +2357,28 @@ function rustTextComponent(component) {
   // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
   if (boxed(component)) lines.push("            .flex()", "            .items_center()", "            .justify_center()");
   if (drawsOver(component, "border")) lines.push("            .border(self.look.palette.bw)", "            .border_color(crate::components::transparent())");
-  if (hover !== undefined) {
-    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
-      ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
-    lines.push(`            .hover(move |style| style${style.join("")})`);
-  }
   // A chosen modifier gives the part the hover of the part with its own colors after it, as the hover of a part is one style.
   const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
     ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
-  for (const each of hovers) {
-    const calls = [...baseHover, ...[["color", "text_color"], ["background", "bg"], ["border", "border_color"]]
-      .filter(([key]) => each.hover[key] !== undefined).map(([key, call]) => `.${call}(${each.id}_hover_${key})`)];
+  // A disabled part draws no hover, as the design draws its hover by :hover:not(:disabled), so it takes its hover while its flag is not
+  // set (F1987-6.15).
+  const off = flagStates(component).some((state) => state.state === "disabled") ? `self.${flagOf(component, "disabled").name}` : undefined;
+  // The hover of calls in a when of condition, or alone with no condition.
+  const hoverOf = (condition, calls) => {
+    if (condition === undefined) return [`            .hover(move |style| style${calls.join("")})`];
     // The formatter keeps a style chain of 60 columns in the closure without a block, and else gives it a block.
     const style = `style${calls.join("")}`;
     const short = `                ${local}.hover(move |style| ${style})`;
     const inner = style.length <= 60 && short.length <= 100 ? [short]
       : [`                ${local}.hover(move |style| {`, ...rustChainLines("style", calls, "                    "), "                })"];
-    const args = `${each.rust}, |${local}| ${inner[0].trim()}`;
-    if (inner.length === 1 && args.length <= 60) lines.push(`            .when(${args})`);
-    else lines.push(`            .when(${each.rust}, |${local}| {`, ...inner, "            })");
+    const args = `${condition}, |${local}| ${inner[0].trim()}`;
+    return inner.length === 1 && args.length <= 60 ? [`            .when(${args})`] : [`            .when(${condition}, |${local}| {`, ...inner, "            })"];
+  };
+  if (hover !== undefined) lines.push(...hoverOf(off === undefined ? undefined : `!${off}`, baseHover));
+  for (const each of hovers) {
+    const calls = [...baseHover, ...[["color", "text_color"], ["background", "bg"], ["border", "border_color"]]
+      .filter(([key]) => each.hover[key] !== undefined).map(([key, call]) => `.${call}(${each.id}_hover_${key})`)];
+    lines.push(...hoverOf(off === undefined ? each.rust : `${each.rust} && !${off}`, calls));
   }
   // Each modifier, then each state of a flag, draws over the look while the caller chooses it.
   for (const each of overLooks(component)) {
