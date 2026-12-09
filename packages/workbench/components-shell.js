@@ -165,10 +165,12 @@ export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 1
   iconEl.setAttribute("viewBox", bounds);
   iconEl.setAttribute("aria-hidden", "true");
   iconEl.dataset.expose = "core.picker.item-icon";
+  iconEl.dataset.key = key;
   iconEl.innerHTML = icon;
   const labelEl = doc.createElement("span");
   labelEl.className = "picker__item__label";
   labelEl.dataset.expose = "core.picker.item-name";
+  labelEl.dataset.key = key;
   labelEl.textContent = label;
   const markEl = doc.createElement("span");
   markEl.className = "picker__item__mark";
@@ -182,8 +184,10 @@ export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 1
 export function pickerGroup(heading, doc) {
   const title = pickerGroupElement(element("div", "", null, doc), { depth: heading.depth });
   title.dataset.group = heading.id;
-  title.innerHTML = `<svg data-expose="core.picker.group-icon" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
-    '<span class="picker__group-name" data-expose="core.picker.group-name"></span>';
+  title.innerHTML = `<svg data-expose="core.picker.group-icon" data-key="" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
+    '<span class="picker__group-name" data-expose="core.picker.group-name" data-key=""></span>';
+  // The icon and the name are keyed by the group, as mygo keys them Exposed{Name, Item} and gpuikit records the item (F2117).
+  for (const part of title.querySelectorAll("[data-key]")) part.dataset.key = heading.id;
   title.querySelector(".picker__group-name").textContent = heading.name;
   return title;
 }

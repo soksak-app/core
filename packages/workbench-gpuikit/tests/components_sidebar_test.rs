@@ -143,6 +143,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
                     binder,
                     "core.sidebar.section.name",
                     "파일",
+                    "left/files",
                     look.frame,
                 ))],
             )],
@@ -385,6 +386,7 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
                 binder,
                 "core.sidebar.section.name",
                 "Files",
+                "left/files",
                 frame_look(),
             ))
             .child(set_tab_label("Tree", color, 400., &look))

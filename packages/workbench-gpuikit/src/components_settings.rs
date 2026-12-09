@@ -4286,6 +4286,7 @@ impl SettingsBackLink {
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
@@ -4473,6 +4474,7 @@ impl SettingsMenuItem {
             )
             .child(div().ml_auto().flex().items_center().children(self.end));
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)

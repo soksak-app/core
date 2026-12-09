@@ -969,6 +969,7 @@ impl RenderOnce for SidebarSectionHeader {
             .h(sidebar_section_header_height(&self.look))
             .children(self.children);
         Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
             .role("listitem")
             .text(self.label)
     }
@@ -1052,6 +1053,7 @@ impl RenderOnce for SidebarStatus {
             .border_color(p.edge)
             .children(self.children);
         Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
             .role("status")
             .text(self.label)
     }
@@ -1068,6 +1070,7 @@ pub struct SidebarSectionName {
     binder: Rc<Binder>,
     name: SharedString,
     text: SharedString,
+    item: SharedString,
     look: FrameLook,
 }
 
@@ -1076,12 +1079,14 @@ impl SidebarSectionName {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             text: text.into(),
+            item: item.into(),
             look: look.unframed(),
         }
     }
@@ -1102,7 +1107,9 @@ impl SidebarSectionName {
             ))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
-        Bound::new(self.binder, self.name, text).text(self.text)
+        Bound::new(self.binder, self.name, text)
+            .item(self.item.clone())
+            .text(self.text)
     }
 }
 
@@ -1306,13 +1313,14 @@ fn section_caption(
             binder,
             "core.sidebar.section.header",
             name.clone(),
-            item,
+            item.clone(),
             look.frame,
         )
         .child(SidebarSectionName::new(
             binder,
             "core.sidebar.section.name",
             name,
+            item,
             look.frame,
         ))
         .into_any_element()

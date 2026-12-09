@@ -1932,6 +1932,7 @@ impl CardButton {
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
