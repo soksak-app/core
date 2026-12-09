@@ -201,7 +201,9 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head"]);
+// A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
+const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
 // A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
 // group and the focus mark that fades by the levels up to the focused card (F1987-32.32).
 const GROUP_LOOK_KEYS = Object.freeze(["head", "line", "body", "frame", "owned", "focus", "focusFade"]);
@@ -896,7 +898,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1161,6 +1163,10 @@ export function readSpec(spec, declaration) {
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
         refuse(name, "a body takes one children parameter, which its part draws");
       }
+    } else if (kind === "head") {
+      onlyKeys(name, "the part", component.parts, ["kind", "dot"]);
+      if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a head has no element name, no role and no parameter: it is the element core.card.header");
+      if (typeof component.parts.dot !== "string") refuse(name, "the part of a head names the component of its dot");
     } else if (kind === "group") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a group has no element name, no role and no parameter: it is the element core.group");
@@ -2173,6 +2179,13 @@ export function readSpec(spec, declaration) {
       const page = component.targets?.page ?? {};
       if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
+    } else if (kind === "head") {
+      const value = component.look;
+      onlyKeys(name, "the look", value, HEAD_LOOK_KEYS);
+      if (!tokens.has(value.line)) refuse(name, `the look line ${value.line} is no theme token`);
+      for (const key of ["pad", "gap"]) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
+      if (typeof component.targets?.page?.card !== "string") refuse(name, "the page target of a head names the class of its card");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a head has no state and no modifier");
     } else if (kind === "group") {
       const value = component.look;
       onlyKeys(name, "the look", value, GROUP_LOOK_KEYS);
@@ -2867,7 +2880,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -3308,6 +3321,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "frame") return pageFrameFactory(component);
   if (component.parts.kind === "tab") return pageTabFactory(component);
   if (component.parts.kind === "group") return pageGroupFactory(component);
+  if (component.parts.kind === "head") return pageHeadFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
@@ -5257,6 +5271,79 @@ function rustBody(component) {
     "            .min_h(px(0.))",
     "            .children(self.children)",
     "    }",
+    "}",
+  ].join("\n");
+}
+
+// ---- head (F1987-32.34) -------------------------------------------------------------------------------------------------------------------
+
+/** Sets the class of root, the head row of a content card, puts its dot first, and returns root. */
+function pageHeadFactory(component) {
+  return [
+    `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
+    `export function ${component.name}Element(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  root.append(${component.parts.dot}Element(root.ownerDocument));`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of the head row of a content card on the page: the row, its line, and the stages of its fold. */
+function pageHeadRules(component) {
+  const { look } = component;
+  const { page } = component.targets;
+  const h = `.${page.class}`;
+  const card = `.${page.card}`;
+  return [
+    `${h}{display:flex;align-items:center;gap:var(--${look.gap});padding:0 var(--${look.pad});overflow:hidden;border-bottom:var(--bw) solid ${cssColor(look.line)}}`,
+    `${card} > ${h}{grid-row:1}`,
+    `${h}[data-fit=one] ${h}__tabs .tab:not([data-active=true]){display:none}`,
+    `${h}[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}`,
+    `${h}[data-fit=ham] ${h}__tabs{display:none}`,
+    `${h} > ${h}__apps{display:none}`,
+    `${card}[data-fullscreen=true] > ${h} > ${h}__apps{display:inline-flex}`,
+    `${card}[data-fullscreen=true] > ${h} > ${h}__ham{display:none}`,
+    `${h} > ${h}__ham{position:relative}`,
+    `${h}[data-overlays=menu] > ${h}__overlays{display:none}`,
+  ].join("\n");
+}
+
+/** The head row of a content card in mygo. */
+function goHead(component) {
+  const { name, look } = component;
+  return [
+    ...commentLines("//", `${name}er draws ${component.summary} of the card id, a band of width and height at the top of the card: the element core.card.header, a row with the padding ${look.pad} and the gap ${look.gap}, clipped, with its line under it in ${look.line}, and the dot ${component.parts.dot} first; children draw its buttons and tabs.`),
+    `func (s *Shell) ${name}er(c *ui.Context, id string, width, height float32, children func()) {`,
+    `\tui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(${goLength(look.pad)}).AlignItems(ui.Center).Gap(${goLength(look.gap)}).Clip().`,
+    `\t\tRole(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(${goColor(component, look.line)}).Children(func() {`,
+    `\t\ts.${component.parts.dot}(c)`,
+    "\t\tchildren()",
+    "\t})",
+    "}",
+  ].join("\n");
+}
+
+/** The head row of a content card in gpuikit, card_head_row. */
+function rustHead(component) {
+  const { look } = component;
+  return [
+    ...rustDoc("", `card_head_row returns ${component.summary} of width by height in the colors of look: a row with the padding ${look.pad} and the gap ${look.gap}, clipped, with its line under it in line, the ${look.line} of its seam, and the dot ${rustType(component.parts.dot)} first; CardHead adds its buttons and tabs.`),
+    "pub fn card_head_row(look: Look, width: Pixels, height: Pixels, line: Rgba) -> Div {",
+    "    let d = declarations();",
+    "    div()",
+    "        .w(width)",
+    "        .h(height)",
+    "        .flex_shrink_0()",
+    "        .flex()",
+    "        .flex_row()",
+    "        .items_center()",
+    `        .px(d.length(${JSON.stringify(look.pad)}))`,
+    `        .gap(d.length(${JSON.stringify(look.gap)}))`,
+    "        .overflow_hidden()",
+    "        .border_b(look.palette.bw)",
+    "        .border_color(line)",
+    `        .child(${rustType(component.parts.dot)}::new(head_dot_look(look)))`,
     "}",
   ].join("\n");
 }
@@ -8115,6 +8202,7 @@ function pagePartRules(component) {
   if (component.parts.kind === "frame") return pageFrameRules(component);
   if (component.parts.kind === "tab") return pageTabRules(component);
   if (component.parts.kind === "group") return pageGroupRules(component);
+  if (component.parts.kind === "head") return pageHeadRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
@@ -9176,6 +9264,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "frame") return goFrame(component);
   if (component.parts.kind === "tab") return goTab(component);
   if (component.parts.kind === "group") return goGroup(component);
+  if (component.parts.kind === "head") return goHead(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.kind === "seam") return goSeam(component);
@@ -11775,6 +11864,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "frame") return rustFrame(component);
   if (component.parts.kind === "tab") return rustTab(component);
   if (component.parts.kind === "group") return rustGroup(component);
+  if (component.parts.kind === "head") return rustHead(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.kind === "seam") return rustSeam(component);
@@ -14395,7 +14485,7 @@ function pageSpecKinds(components) {
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
   && !(component.family === "generic" && component.kind === undefined);
 

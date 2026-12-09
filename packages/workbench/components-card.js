@@ -61,9 +61,9 @@ export function cardSet() {
 
 /** The head of a content card. */
 export function cardHead() {
-  const head = element("header", "chrome");
+  // The row is cardHead of the spec, with its dot first.
+  const head = cardHeadElement(document.createElement("header"));
   head.dataset.expose = "core.card.header";
-  head.append(cardHeadDotElement(document));
   return head;
 }
 
@@ -370,6 +370,15 @@ export function spaceTabCloseElement(doc, { name }) {
   return el;
 }
 // generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the head row of a content card, puts the dot cardHeadDot first in it, and returns root; its caller names it. */
+export function cardHeadElement(root) {
+  root.className = "chrome";
+  root.append(cardHeadDotElement(root.ownerDocument));
+  return root;
+}
+// generated:end cardHead
+
 // generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /**
  * The colors of the frame and the body of a group card whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share

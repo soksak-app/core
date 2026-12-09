@@ -288,7 +288,6 @@ impl CardHead {
 
 impl RenderOnce for CardHead {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
         // The strip keeps its scroll position across frames in the window, under the key of the card.
         let strip = window
             .use_keyed_state(
@@ -338,19 +337,8 @@ impl RenderOnce for CardHead {
             .map(|(side_key, tool)| head_tool(&binder, side_key, tool, look, true))
             .collect();
         let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
-        let row = div()
-            .w(self.size.0)
-            .h(self.size.1)
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .px(d.length("card-head-pad"))
-            .gap(d.length("card-head-gap"))
-            .overflow_hidden()
-            .border_b(look.palette.bw)
-            .border_color(self.line)
-            .child(CardHeadDot::new(head_dot_look(look)))
+        // The row is cardHead of the spec, with its dot first.
+        let row = card_head_row(look, self.size.0, self.size.1, self.line)
             .child(button(
                 ("core.card.space-apps", "core.space.apps"),
                 "card-tabs",
@@ -1280,6 +1268,30 @@ impl SpaceTabClose {
 }
 
 // generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// card_head_row returns the head row of a content card of width by height in the colors of look: a row with the padding card-head-pad and
+/// the gap card-head-gap, clipped, with its line under it in line, the line of its seam, and the dot CardHeadDot first; CardHead adds its
+/// buttons and tabs.
+pub fn card_head_row(look: Look, width: Pixels, height: Pixels, line: Rgba) -> Div {
+    let d = declarations();
+    div()
+        .w(width)
+        .h(height)
+        .flex_shrink_0()
+        .flex()
+        .flex_row()
+        .items_center()
+        .px(d.length("card-head-pad"))
+        .gap(d.length("card-head-gap"))
+        .overflow_hidden()
+        .border_b(look.palette.bw)
+        .border_color(line)
+        .child(CardHeadDot::new(head_dot_look(look)))
+}
+
+// generated:end cardHead
+
 // generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule

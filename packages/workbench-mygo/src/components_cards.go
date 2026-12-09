@@ -33,17 +33,6 @@ func cardStatusColumn(c *ui.Context, left, top, width, height float32, children 
 	ui.Column(c).Absolute().Left(left).Top(top).Size(width, height).Children(children)
 }
 
-// cardHeader draws the header row of the card id, a band of width and height at the top of the card, with its head buttons and tabs.
-func (s *Shell) cardHeader(c *ui.Context, id string, width, height float32, children func()) {
-	m := s.metrics
-	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(m.cardHeadPad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
-		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Children(func() {
-		// The dot of the accent stands first in the header, as the design .card-h draws it (docs/spec/groups.md#headers).
-		s.cardHeadDot(c)
-		children()
-	})
-}
-
 // growRow draws a row that takes the room that its parent leaves.
 func growRow(c *ui.Context, children func()) {
 	ui.Row(c).Grow(1).Children(children)
@@ -203,6 +192,21 @@ func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color,
 }
 
 // generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeader draws the head row of a content card of the card id, a band of width and height at the top of the card: the element
+// core.card.header, a row with the padding card-head-pad and the gap card-head-gap, clipped, with its line under it in line, and the dot
+// cardHeadDot first; children draw its buttons and tabs.
+func (s *Shell) cardHeader(c *ui.Context, id string, width, height float32, children func()) {
+	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(s.metrics.cardHeadPad).AlignItems(ui.Center).Gap(s.metrics.cardHeadGap).Clip().
+		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Children(func() {
+		s.cardHeadDot(c)
+		children()
+	})
+}
+
+// generated:end cardHead
+
 // generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // groupBodyStyle is the look of the body of a group card: its fill and its corner radius, which is the radius of a card.
@@ -419,15 +423,6 @@ func (s *Shell) planeGutterPlane(c *ui.Context, name string, inset, width, heigh
 }
 
 // generated:end planeGutter
-
-// cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
-// (.chrome and .status of packages/workbench/app.css).
-func (s *Shell) cardLine() ui.Color {
-	if s.palette.Seam() {
-		return s.palette.Rule
-	}
-	return s.palette.Edge
-}
 
 // panelIcon returns the declared icon of a side of a card at the named stroke icon.
 func (s *Shell) panelIcon(side layout.Side) *ui.SVG {

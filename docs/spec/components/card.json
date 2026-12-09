@@ -1274,6 +1274,31 @@
           "focus": "group-focus"
         }
       }
+    },
+    {
+      "name": "cardHead",
+      "family": "card",
+      "summary": "the head row of a content card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "head",
+        "dot": "cardHeadDot"
+      },
+      "look": {
+        "pad": "card-head-pad",
+        "gap": "card-head-gap",
+        "line": "line"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome",
+          "card": "card"
+        }
+      }
     }
   ]
 }

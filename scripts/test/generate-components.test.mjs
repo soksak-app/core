@@ -2165,3 +2165,13 @@ test("a group card fills its body by its level and fades the focus mark of its f
   assert.match(rustTokens(writerOf("gpuikit")(group)), /mix\(palette\.focus,fade\.powi\(depth\),palette\.edge\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, frame: "fg" } }] }, DECLARATION), /none of the group tokens/);
 });
+
+test("a head is the row of a content card with its line, its dot first and the stages of its fold", () => {
+  const spec = { name: "sampleHead", family: "card", summary: "a head", element: null, role: null, params: [], parts: { kind: "head", dot: "cardHeadDot" },
+    look: { pad: "card-head-pad", gap: "card-head-gap", line: "line" }, states: [], behaviors: [], targets: { page: { class: "sample-head", card: "sample-card" } } };
+  const [head] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(head), /^\.sample-head\[data-fit=ham\] \.sample-head__tabs\{display:none\}$/m);
+  assert.match(writerOf("mygo")(head), /BorderColor\(s\.palette\.Line\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(head)), /\.child\(CardHeadDot::new\(head_dot_look\(look\)\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, line: "nothing" } }] }, DECLARATION), /the look line nothing is no theme token/);
+});

@@ -2197,7 +2197,7 @@
       "name": "cardHead",
       "family": "card",
       "summary": "the head row of a content card: accent dot, tab-list/space-apps button, tab strip, overlay toggles, tool row or ⋯; folds strip/one/ham by width",
-      "spec": null,
+      "spec": "cardHead",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2216,48 +2216,20 @@
           "symbol": ".chrome"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card > .chrome"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardHead"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "fitChrome"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "createCardTools"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "updateCardTools"
+          "symbol": "cardHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "cardHeader"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawHead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawToolRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardLine"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "CardHead"
+          "symbol": "card_head_row"
         }
       ]
     },
