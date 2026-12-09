@@ -10,7 +10,7 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (path) => readFileSync(`${ROOT}${path}`, "utf8");
 
 // The parts that no place draws by hand any more.
-const FROM_SPEC = ["settingsStatusRow", "settingsOrder", "settingsOrderRow", "settingsOrderBlock"];
+const FROM_SPEC = ["settingsStatusRow", "settingsOrder", "settingsOrderRow", "settingsOrderBlock", "settingsRowBranch", "settingsFold", "settingsSection"];
 
 test("the settings parts converted from hand drawing are drawn from the spec in every host", () => {
   const states = coverage(JSON.parse(read(INVENTORY)), read);

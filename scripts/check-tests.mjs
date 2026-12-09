@@ -839,6 +839,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-reveal.test.mjs", id: "the page marks the flags of the row and hides it at no opacity until a flag or the hover of its group shows it" },
       { file: "scripts/test/generate-reveal.test.mjs", id: "mygo takes the hover of the group and draws the row at no opacity until a flag or the hover shows it" },
       { file: "scripts/test/generate-reveal.test.mjs", id: "gpuikit draws the row at no opacity until a flag or the hover of its group shows it" },
+      { file: "scripts/test/generate-reveal.test.mjs", id: "a row of reveal of no group shows by its flags only, on every host" },
     ],
     expected: "A row of the spec may keep its place at no opacity and show while a flag of its own is set or while the pointer is over the row of the group that holds it, in the page, mygo and gpuikit alike.",
     levels: ["unit"],
