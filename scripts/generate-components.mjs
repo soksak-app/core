@@ -371,11 +371,12 @@ export function readSpec(spec, declaration) {
       }
       if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
     };
-    // The look of the part itself may also hold an indent; a state, a modifier and the text look of a row hold none.
+    // The look of the part itself may also hold an indent and the frame; a state, a modifier and the text look of a row hold neither.
     const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? BOX_KEYS : []), ...(part ? ["indent"] : [])]);
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? BOX_KEYS : []), ...(part ? ["indent", "frame"] : [])]);
+      if (value.frame !== undefined && value.frame !== true) refuse(name, `${where} frame is not true`);
       structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
