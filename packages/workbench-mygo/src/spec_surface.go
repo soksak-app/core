@@ -1315,10 +1315,10 @@ type SpecLayoutTimes struct {
 // specSample is one apply or layout: its start and its duration, in milliseconds.
 type specSample struct{ at, ms float64 }
 
-// specStart is the origin of specMonotonic, the default clock of a surface in milliseconds.
-var specStart = time.Now()
+// specOrigin is the origin of specMonotonic, the default clock of a surface in milliseconds.
+var specOrigin = time.Now()
 
-func specMonotonic() float64 { return float64(time.Since(specStart).Microseconds()) / 1000 }
+func specMonotonic() float64 { return float64(time.Since(specOrigin).Microseconds()) / 1000 }
 
 // specLastSecond keeps the times of times within the second before now.
 func specLastSecond(times []float64, now float64) []float64 {

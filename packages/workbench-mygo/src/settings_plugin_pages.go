@@ -921,7 +921,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		info = append(info, use)
 		for _, dependency := range s.missingDependencies(*item) {
 			name := nameOfRow(rows, dependency)
-			info = append(info, settingsRow{name: "필요", warn: true, description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
+			info = append(info, settingsRow{name: "필요", pluginWarn: true, description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
 				controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install-dependency", name+" 설치", commands.install, map[string]any{"plugin": dependency})}})
 		}
 		info = append(info, s.removalRow(b, item.ID))
