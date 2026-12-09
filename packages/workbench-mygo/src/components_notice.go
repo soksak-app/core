@@ -445,6 +445,28 @@ func (s *Shell) noticeSettingsButton(c *ui.Context, name, command, text, icon st
 
 // generated:end noticeSettingsButton
 
+// generated:begin noticeRemove by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeRemove draws the close control of an entry of the notice center, which runs core.notices.close: the declared icon icon at the named
+// stroke icon in the color muted, and text is its name and its tooltip. It presses the command command with params under the element name
+// name.
+func (s *Shell) noticeRemove(c *ui.Context, name, command, text, icon, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).Shrink(0).Center()
+	color := s.palette.Muted
+	// The hover draws the icon in the token fg (docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+	}
+	button.Children(func() {
+		size := s.metrics.noticeGlyph
+		ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end noticeRemove
+
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.
 func noticeCardLine(c *ui.Context, s *Shell, card, title string, tone ui.Color, toned bool) ui.Element {
@@ -474,14 +496,6 @@ func noticePanel(c *ui.Context, s *Shell, drawer bool, top, body float32, childr
 	}
 	// The panel draws its border of the border width in line2 inside its box (.notice-center).
 	panel.Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleGroup).Label("알림").Children(children)
-}
-
-// noticeRemove draws the close control of an entry, labeled with the label the caller names.
-func noticeRemove(c *ui.Context, s *Shell, button ui.Element, label string) {
-	m := s.metrics
-	button.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label(label).Cursor(ui.CursorPointer).Children(func() {
-		noticeCloseIcon(c, s, s.toastCloseColor(button.Hovered()))
-	})
 }
 
 // noticeEntry draws the press target of an entry as a row with the padding of an entry, and marks the shown entry with the background.

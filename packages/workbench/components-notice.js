@@ -504,6 +504,20 @@ export function noticeSettingsButtonElement(doc, { name, text, icon = "settings"
 }
 // generated:end noticeSettingsButton
 
+// generated:begin noticeRemove by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the close control of an entry of the notice center, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeRemoveElement(doc, { name, text, icon = "close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__remove";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeRemove
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");

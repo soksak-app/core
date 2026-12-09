@@ -1002,6 +1002,63 @@
           "class": "notice-center__settings"
         }
       }
+    },
+    {
+      "name": "noticeRemove",
+      "family": "notice",
+      "summary": "the close control of an entry of the notice center, which runs core.notices.close",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "close"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "notice-glyph",
+          "stroke": "icon",
+          "width": "notice-glyph",
+          "height": "notice-glyph"
+        },
+        "color": "muted"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg"
+          },
+          "design": "docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__remove"
+        }
+      }
     }
   ]
 }

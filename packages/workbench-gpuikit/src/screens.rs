@@ -26,15 +26,15 @@ use crate::{
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
         ToastLine, ToastLineClose, ToastMark, ToastMore, ToastStack, ToastText, ToastTitle,
-        toast_close,
     },
     components_notice::{
         NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyMark, NoticeEmptyText,
         NoticeEntryActions, NoticeEntryText, NoticeEntryTitle, NoticeFilterGroup, NoticeFilters,
         NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead, NoticeHeadButton,
-        NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSettingsButton,
-        NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot, notice_column,
-        notice_entry, notice_entry_parts, notice_icon, notice_panel, notice_ring, notice_scroll,
+        NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeRemove,
+        NoticeSettingsButton, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
+        notice_column, notice_entry, notice_entry_parts, notice_icon, notice_panel, notice_ring,
+        notice_scroll,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -538,13 +538,16 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
     if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
         side.push(
-            toast_close(
+            // The close control is NoticeRemove of the spec, labelled with the title of the entry.
+            NoticeRemove::new(
                 draw.binder,
-                &draw.look,
+                "core.notices.close",
+                format!("{} 지우기", entry.title),
+                "close",
                 entry.id.clone(),
-                "닫기",
-                draw.press("core.notices.close", json!({"id": entry.id})),
+                draw.frame,
             )
+            .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
             .into_any_element(),
         );
     }
