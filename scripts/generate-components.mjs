@@ -3679,7 +3679,8 @@ function pageToggleRules(component) {
 function goToggle(component) {
   const { width, height, background } = component.look;
   const { knob } = component.parts;
-  const number = (name) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, ""))`;
+  // A chrome metric that is a length is declared with its unit, px, which ChromeNumber strips (34px reads as 34).
+  const number = (name) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, ${JSON.stringify(String(CHROME_METRICS[name] ?? "").endsWith("px") ? "px" : "")}))`;
   const field = (name) => name.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join("");
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}, bound to the element name and labelled by label; the press belongs to the caller.`),
@@ -5742,7 +5743,8 @@ function pageStackRules(component) {
 function goStack(component) {
   const { form, center, spread, children } = component.parts;
   const { width, side, bottom, centerBottom, gap, lift, scale, share } = component.look;
-  const number = (key) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(key)}, ""))`;
+  // A chrome metric that is a length is declared with its unit, px, which ChromeNumber strips (34px reads as 34).
+  const number = (key) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(key)}, ${JSON.stringify(String(CHROME_METRICS[key] ?? "").endsWith("px") ? "px" : "")}))`;
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}${stackWords(component)}; content is the height of its items, scroll keeps the offset of the stack that scrolls, which starts at the end, the newest item, and follows it while the person has not scrolled away (F1987-7.54), and ${children} draws them from the top, the newest last.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${form} string, content float32, scroll *ui.ScrollState, ${children} func()) {`,
