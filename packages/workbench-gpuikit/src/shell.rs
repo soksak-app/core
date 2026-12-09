@@ -2588,8 +2588,9 @@ fn top_parts(
     let mut parts = Vec::new();
     if Part::SpecLayers.lies_in_the_layer(covered) {
         parts.extend(
-            spec.into_iter()
-                .map(|(layer, tree)| spec_layer_part(&layer, tree, Some(surfaces))),
+            spec.into_iter().map(|(layer, tree)| {
+                spec_layer_part(&layer, tree, Some(surfaces)).into_any_element()
+            }),
         );
     }
     if Part::Picker.lies_in_the_layer(covered)
