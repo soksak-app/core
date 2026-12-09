@@ -1275,6 +1275,46 @@
           "class": "spec-dot"
         }
       }
+    },
+    {
+      "name": "genericChip",
+      "kind": "Chip",
+      "family": "generic",
+      "summary": "a value chip of a spec surface: its text in a small bordered box on bg4",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-small",
+        "wrap": "none",
+        "color": "fg",
+        "height": "set-chip-h",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "radius": "set-r-chip",
+        "fill": "bg4",
+        "border": "rule",
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-chip"
+        }
+      }
     }
   ]
 }

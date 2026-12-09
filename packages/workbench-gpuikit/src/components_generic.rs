@@ -1424,6 +1424,54 @@ impl RenderOnce for GenericDot {
 
 // generated:end genericDot
 
+// generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericChip is a value chip of a spec surface: its text in a small bordered box on bg4, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct GenericChip {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl GenericChip {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl GenericChip {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-small"))
+            .text_color(self.look.palette.fg)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .h(declarations().length("set-chip-h"))
+            .line_height(declarations().length("set-chip-h"))
+            .flex()
+            .justify_center()
+            .rounded(declarations().length("set-r-chip"))
+            .bg(self.look.palette.bg4)
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.rule)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for GenericChip {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end genericChip
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,

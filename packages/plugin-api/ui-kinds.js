@@ -48,5 +48,8 @@ export const RichText = kind("RichText");
 /** The round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and idle in the edge color. */
 export const Dot = kind("Dot");
 
+/** A value chip of a spec surface: its text in a small bordered box on bg4. */
+export const Chip = kind("Chip");
+
 /** Draws item once per element of items, an array value, with the element as the row item:. */
 export const Each = ({ items, item }) => node("Each", { props: { items }, item });

@@ -411,6 +411,20 @@ func (s *Shell) genericDot(c *ui.Context, state string) ui.Element {
 
 // generated:end genericDot
 
+// generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericChip draws a value chip of a spec surface: its text in a small bordered box on bg4, showing text in the color fg. It is no
+// element.
+func (s *Shell) genericChip(c *ui.Context, text string) {
+	height := s.metrics.setChipH
+	pad := [4]float32{0, s.step("u-4"), 0, s.step("u-4")}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRChip).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Rule).Height(height).Center().Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.step("size-small")).FixedLineHeight(height).TextColor(s.palette.Fg)
+	})
+}
+
+// generated:end genericChip
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,

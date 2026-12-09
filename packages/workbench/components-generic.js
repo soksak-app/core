@@ -302,6 +302,16 @@ export function genericDotElement(doc, { state = null } = {}) {
 }
 // generated:end genericDot
 
+// generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a value chip of a spec surface: its text in a small bordered box on bg4 in the document doc, showing text. */
+export function genericChipElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-chip";
+  el.textContent = text;
+  return el;
+}
+// generated:end genericChip
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link in the document doc: the blocks of blocks, each a paragraph, an item of a list or a block of code of its runs. */
 export function genericRichTextElement(doc, { blocks = [], onAccent = false } = {}) {

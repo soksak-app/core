@@ -1092,6 +1092,10 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .spec-dot[data-state="wait"]{background:var(--warn)}
 /* generated:end genericDot */
 
+/* generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-chip{font-size:var(--size-small);flex:none;white-space:nowrap;padding:0 var(--u-4);display:inline-block;height:var(--set-chip-h);line-height:var(--set-chip-h);text-align:center;border-radius:var(--set-r-chip);background:var(--bg4);border:var(--bw) solid var(--rule);color:var(--fg)}
+/* generated:end genericChip */
+
 /* generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-rich{display:flex;flex-direction:column;min-width:0;gap:var(--u-2);font-size:var(--text-small);color:var(--fg)}
 .spec-rich-p{margin:0;min-width:0;white-space:pre-line;overflow-wrap:anywhere}
