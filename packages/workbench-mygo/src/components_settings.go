@@ -504,14 +504,14 @@ func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane setting
 
 // settingsSelect draws the select of a setting as the Select of the component set (controlsSelect of docs/spec/components/controls.json):
 // a choice per option with its label and its hint in the order of the options, as the page lists them, the text of the chosen choice the
-// element core.settings-tab.select-value. A select of a prompt lists the empty value with its label first and shows it while nothing is
+// element core.settings-tab.select-value. A select of a prompt lists the empty value with the prompt text first and shows it while nothing is
 // chosen, as the page does (docs/spec/settings.md#status). A side select has the width width of its column; the select of a setting fills
 // its column and cuts a long label at its end.
 func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width float32) {
 	options := make([]RadioChoice, 0, len(control.Options)+1)
 	now := control.Value
-	if control.prompt {
-		options = append(options, RadioChoice{Value: "", Text: control.Label})
+	if control.prompt != "" {
+		options = append(options, RadioChoice{Value: "", Text: control.prompt})
 		if now == nil {
 			now = text("")
 		}

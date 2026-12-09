@@ -27,6 +27,7 @@ use crate::{
     contributions,
     declarations::declarations,
     plugin_state,
+    plugins::LoadedPlugin,
     settings_plugins::is_address,
     settings_search::SearchResults,
     shell::{Confirm, Draw, InstalledPlugin, Model},
@@ -544,6 +545,30 @@ fn page_section(
     .into_any_element()
 }
 
+/// category_choices returns the choices of the select of a setting with category whose value is value, each (value, text): the choice
+/// 선택 of the empty value first while value is null, then the plugins of plugins that serve category by name, in the order of their
+/// ids ([plugins](../../../docs/spec/settings.md#plugins)).
+pub fn category_choices(
+    plugins: &[LoadedPlugin],
+    category: &str,
+    value: &Value,
+) -> Vec<(String, String)> {
+    let mut serving: Vec<&LoadedPlugin> = plugins
+        .iter()
+        .filter(|plugin| plugin.categories.iter().any(|served| served == category))
+        .collect();
+    serving.sort_by(|one, other| one.id.cmp(&other.id));
+    let prompt = value.is_null().then(|| (String::new(), "선택".to_string()));
+    prompt
+        .into_iter()
+        .chain(
+            serving
+                .into_iter()
+                .map(|plugin| (plugin.id.clone(), plugin.name.clone())),
+        )
+        .collect()
+}
+
 /// item_row draws the row of item, an item of a declared section whose stored key is prefix and its key: a row for an item of a
 /// setting that a plain control of the component set shows, a Toggle, a Segmented, a Select, a Folder, a Text, a Number or a
 /// Slider, the row of the theme swatches and the row of the diagnostic switch, or None for an item that no row shows.
@@ -601,30 +626,54 @@ fn item_row(
             json!({"key": key, "value": value, "scope": scope}),
         )
     };
-    let choices: Vec<(String, String)> = item["values"]
-        .as_array()
-        .map(|values| {
-            values
-                .iter()
-                .map(|choice| {
-                    (
-                        value_text(&choice["value"]),
-                        text(&choice["label"]).to_string(),
-                    )
-                })
-                .collect()
-        })
-        // default: an item without choices offers none.
-        .unwrap_or_default();
-    let presses = || -> Vec<(String, Press)> {
-        item["values"]
+    // A Select of a category lists the loaded plugins of the category, after the choice 선택 of the empty value while the setting has no
+    // value ([plugins](../../../docs/spec/settings.md#plugins)).
+    let category = item["category"].as_str();
+    let choices: Vec<(String, String)> = match category {
+        Some(category) => category_choices(&draw.model.plugins, category, &value),
+        None => item["values"]
             .as_array()
-            .into_iter()
-            .flatten()
-            .map(|choice| (value_text(&choice["value"]), change(&choice["value"])))
-            .collect()
+            .map(|values| {
+                values
+                    .iter()
+                    .map(|choice| {
+                        (
+                            value_text(&choice["value"]),
+                            text(&choice["label"]).to_string(),
+                        )
+                    })
+                    .collect()
+            })
+            // default: an item without choices offers none.
+            .unwrap_or_default(),
     };
-    let now = value_text(&value);
+    let plugins: Vec<String> = match category {
+        Some(_) => choices
+            .iter()
+            .map(|(value, _)| value.clone())
+            .filter(|value| !value.is_empty())
+            .collect(),
+        None => Vec::new(),
+    };
+    let presses = || -> Vec<(String, Press)> {
+        match category {
+            Some(_) => plugins
+                .iter()
+                .map(|id| (id.clone(), change(&json!(id))))
+                .collect(),
+            None => item["values"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|choice| (value_text(&choice["value"]), change(&choice["value"])))
+                .collect(),
+        }
+    };
+    // The choice 선택 of a category select without a value is the empty value.
+    let now = match (category, &value) {
+        (Some(_), Value::Null) => String::new(),
+        _ => value_text(&value),
+    };
     let chosen = choices.iter().any(|(choice, _)| *choice == now);
     let control = match text(&item["component"]) {
         "Toggle" => {

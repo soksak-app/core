@@ -101,9 +101,10 @@ type OptionGroup struct {
 type SettingsControl struct {
 	// small is the size sm of a button, 24 points high (docs/spec/settings.md#controls).
 	small bool
-	// prompt says that the select shows its label as the prompt of an empty value, which the status lists as its first option, as the page
-	// lists the value of its prompt (docs/spec/settings.md#status).
-	prompt bool
+	// prompt is the text of the choice of the empty value that the select lists first and shows while nothing is chosen, and the status
+	// lists that value as its first option, as the page lists the value of its prompt (docs/spec/settings.md#status); "" for a select
+	// without one.
+	prompt string
 	// elementItem is the item of the drawn element when it differs from the key of the status: the order buttons share the key of their
 	// order, as the page reports it, and each element is addressed by its row and its direction (docs/spec/settings.md#status).
 	elementItem string
@@ -816,7 +817,13 @@ func (s *Shell) choosePlugin(b *settingsBuilder, key string, options [][2]string
 		value = text(id)
 	}
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: value, Command: command, Options: values, kind: controlSelect, param: param, labels: labels})
+	// A setting without a value lists the choice 선택 of the empty value first and shows it (docs/spec/settings.md#plugins).
+	prompt := ""
+	if value == nil {
+		prompt = "선택"
+	}
+	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: value, Command: command, Options: values, kind: controlSelect, param: param, labels: labels,
+		prompt: prompt})
 }
 
 // syncPluginChoices shows the error that asks for a choice of each plugin setting that has no value, and withdraws it when the setting
@@ -1288,7 +1295,7 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 		if control.Name == "" {
 			continue
 		}
-		if control.prompt {
+		if control.prompt != "" {
 			listed := *control
 			listed.Options = append([]string{""}, control.Options...)
 			control = &listed
@@ -1305,8 +1312,8 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 			// the first option while nothing is chosen (docs/spec/host-parity.md).
 			shown := ""
 			switch {
-			case control.prompt && (control.Value == nil || *control.Value == ""):
-				shown = control.Label
+			case control.prompt != "" && (control.Value == nil || *control.Value == ""):
+				shown = control.prompt
 			case control.Value != nil:
 				shown = control.labels[*control.Value]
 			case len(control.Options) > 0:
