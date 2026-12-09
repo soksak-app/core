@@ -209,7 +209,9 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // A row of reveal keeps its place at no opacity and shows while a flag of its own is set or the pointer is over the row of its group
 // (F1987-6.67).
 // A row of wrap starts a new line of its items when they do not fit (F1987-6.70).
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
+// A row of margin keeps one to four sides of space outside its box, steps u- of the scale or chrome metrics, as the actions of the debug
+// list keep set-actions-margin below them.
+const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -756,6 +758,14 @@ export function readSpec(spec, declaration) {
           }
         }
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
+      }
+      if (value.margin !== undefined) {
+        if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
+        for (const side of value.margin) {
+          if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
+            refuse(name, `${where} margin ${side} is no step u- of the scale and no chrome metric`);
+          }
+        }
       }
       for (const key of WIDTH_KEYS) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
@@ -3038,6 +3048,7 @@ function pageStructure(look) {
   const out = [];
   const length = (step) => (step === "u-0" ? "0" : `var(--${step})`);
   if (look.padding !== undefined) out.push(`padding:${look.padding.map(length).join(" ")}`);
+  if (look.margin !== undefined) out.push(`margin:${look.margin.map(length).join(" ")}`);
   // An indent grows the start side by its step for each level of --depth; the start side follows the writing direction.
   if (look.indent !== undefined) {
     const start = paddingSides(look.padding)[3];
@@ -3682,6 +3693,7 @@ function goStructure(look, frame = false, depth = "depth") {
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
   if (look.padding !== undefined && !isBox(look)) chain += `.Padding(${sides.join(", ")})`;
+  if (look.margin !== undefined) chain += `.Margin(${paddingSides(look.margin).map(length).join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
   if (!isBox(look)) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
   return chain;
@@ -4817,6 +4829,11 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
       const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
       if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
+    });
+  }
+  if (look.margin !== undefined) {
+    paddingSides(look.margin).forEach((side, at) => {
+      if (side !== "u-0") calls.push(`.${["mt", "mr", "mb", "ml"][at]}(${step(side)})`);
     });
   }
   // The width fill is w_full, as wide as the holder (F1987-6.68).
