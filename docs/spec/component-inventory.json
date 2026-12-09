@@ -6882,30 +6882,27 @@
     {
       "name": "controlsPlainField",
       "family": "controls",
-      "summary": "Plain text input without a class of its own, drawn as WebKit draws an input in the page color scheme (debug view filter)",
-      "spec": null,
+      "summary": "the text field of a filter of the debug view: the text field of the component set (controlsTextInput), which grows from twice dbg-act-w",
+      "spec": "controlsTextInput",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formField"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "plainControls"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "ring"
+          "symbol": "controlsTextInput"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsTextInput"
+        }
+      ]
     },
     {
       "name": "controlsPlainSelect",
@@ -11808,7 +11805,7 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters .set-text"
+          "symbol": ".dbg-card__filters .set-input"
         },
         {
           "file": "packages/workbench/components-debug.js",

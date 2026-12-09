@@ -224,7 +224,11 @@ func drawDebugFilterField(c *ui.Context, binder *Binder, st DebugStyle, timeline
 		text = value
 	}
 	run := binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-	field := st.Plain.field(c, binder.Bound(ui.TextInputBase(c, &text), "core.debug.timeline."+name)).Placeholder(label).Label(label).Grow(1)
+	// The field of the component set starts at twice dbg-act-w and grows into the free room of its line (docs/spec/debug.md).
+	var field ui.Element
+	ui.Box(c).Basis(2 * st.ActW).Grow(1).Children(func() {
+		field = st.TextField(c, "core.debug.timeline."+name, &text, label)
+	})
 	if field.Changed() {
 		timeline.Drafts[member] = text
 		drafted = true
@@ -253,4 +257,6 @@ type DebugStyle struct {
 	LineHeight, TextControl, TextSmall                           float32
 	Plain                                                        PlainControls
 	Close                                                        func(c *ui.Context, button ui.Element, title string)
+	// TextField draws the text field of the component set (controlsTextInput) of the element name over now, hinted and labelled by label.
+	TextField func(c *ui.Context, name string, now *string, label string) ui.Element
 }

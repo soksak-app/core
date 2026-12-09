@@ -667,7 +667,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 .dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
-.dbg-card__filters .set-text{flex:1 1 auto;min-width:0}
+.dbg-card__filters .set-input{flex:1 1 calc(var(--dbg-act-w) + var(--dbg-act-w));min-width:0}
 .dbg-card__rows{font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}

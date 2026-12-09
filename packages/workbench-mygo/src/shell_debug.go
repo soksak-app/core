@@ -1224,7 +1224,10 @@ func (s *Shell) debugStyle() DebugStyle {
 		ActionsGap: metric("set-actions-gap"), ActionsMargin: metric("set-actions-margin"), FieldPadY: metric("field-pad-y"),
 		Space1: metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
 		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
-		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
+		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) },
+		TextField: func(c *ui.Context, name string, now *string, label string) ui.Element {
+			return s.controlsTextInput(c, name, now, label, label, false, false, nil, false, 0, 0)
+		}}
 }
 
 // debugScreen is what DrawDebugView draws.

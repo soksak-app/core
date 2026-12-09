@@ -268,8 +268,7 @@ function filterControl(el, name, expose, label) {
 
 /** A text field for a filter member of the timeline. */
 function filterField(name, expose, label) {
-  const el = debugFilterInput();
-  el.placeholder = label;
+  const el = debugFilterInput(label);
   return filterControl(el, name, expose, label);
 }
 
@@ -318,8 +317,7 @@ function makeCard() {
     debugButton("timeline-list", "core.debug.timeline.list", "목록", "core.debug.list", {}),
     debugButton("timeline-follow", "core.debug.timeline.follow", "따라가기 멈춤", "core.debug.timeline.follow", { on: false }),
     debugButton("timeline-older", "core.debug.timeline.older", "이전 행", "core.debug.timeline.older", {}));
-  const text = debugFilterInput();
-  text.placeholder = "찾을 글자";
+  const text = debugFilterInput("찾을 글자");
   el.querySelector(".dbg-card__filters").append(
     filterSelect("channel", "core.debug.timeline.channel", "channel", CHANNELS),
     filterSelect("level", "core.debug.timeline.level", "가장 낮은 level", LEVELS),
