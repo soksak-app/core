@@ -10,7 +10,6 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Facts, Press},
-    components::{Look, Palette},
     components_binder::Root,
     components_cards::CardButton,
     components_debug::{
@@ -638,15 +637,11 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
 #[test]
 fn the_progress_of_a_save_is_a_progress_bar_beside_its_megabytes() {
     let style = style();
-    let look = Look {
-        palette: Palette::declared("midnight", "dark").expect("the declaration holds the theme"),
-        size: number("text-base", ""),
-    };
     window(
         move |binder, _, _| {
             div()
                 .w(px(600.))
-                .child(debug_progress(binder, &style, &look, 0.25, "1.0 / 4.0 MB"))
+                .child(debug_progress(binder, &style, 0.25, "1.0 / 4.0 MB"))
                 .into_any_element()
         },
         |cx, drawn| {
