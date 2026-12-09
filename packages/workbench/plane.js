@@ -1071,7 +1071,7 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   closePicker("replaced");
   // The card is pickerLayer of docs/spec/components/menu.json: its label is the window name when the host draws this layer as a window,
   // the same value as the visible question, and a list with group titles has many items, so it is grouped, wider and taller.
-  pickerLayerElement(pickerEl, { name: "core.picker.layer", label: ask, grouped: groups.some((group) => group.heading) });
+  pickerLayerApply(pickerEl, { name: "core.picker.layer", label: ask, grouped: groups.some((group) => group.heading) });
   const keys = fillPicker(pickerEl, ask, groups, (b, index) => {
     mark(b, "core.picker.pick", { index });
   });

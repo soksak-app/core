@@ -62,7 +62,7 @@ test("the reader takes a row of nested parts and refuses a list that leaves a pa
 test("the page appends the nested parts to the row in the order of the spec, and its rules give each its look", () => {
   const [component] = readOne(sampleRows());
   const page = writerOf("page", 0)(component);
-  assert.match(page, /export function sampleRowsElement\(root, \{ title, kind, head = \[\], children = \[\] \} = \{\}\)/);
+  assert.match(page, /export function sampleRowsApply\(root, \{ title, kind, head = \[\], children = \[\] \} = \{\}\)/);
   assert.match(page, /const doc = root\.ownerDocument;/);
   assert.match(page, /const titleEl = doc\.createElement\("span"\);\n {2}titleEl\.className = "sample-rows__title";\n {2}titleEl\.textContent = title;/);
   assert.match(page, /const headEl = doc\.createElement\("div"\);\n {2}headEl\.className = "sample-rows__head";/);

@@ -79,8 +79,13 @@ test("a row takes a flag state that draws a background and a border, and refuses
 test("the page marks a row by its flag and draws its state with a line of bw on every side", () => {
   const component = read(group());
   assert.equal(writerOf("page")(component), [
-    "/** Sets the class of root to a sample group and returns root. */",
-    "export function sampleGroupElement(root, { active = false } = {}) {",
+    "/** Creates the div of a sample group in the document doc and returns it. */",
+    "export function sampleGroupElement(doc, { active = false } = {}) {",
+    '  return sampleGroupApply(doc.createElement("div"), { active });',
+    "}",
+    "",
+    "/** Sets the class and the attributes of sampleGroup on root, an element that the caller holds, and returns root. */",
+    "export function sampleGroupApply(root, { active = false } = {}) {",
     '  root.className = "sample-group";',
     '  root.toggleAttribute("data-active", active);',
     "  return root;",
@@ -221,7 +226,7 @@ test("the settings chip of the title bar is the group chromeSettingsChip of its 
 
 test("the three hosts draw the settings chip through the parts of the spec and keep no hand-written chip", () => {
   const page = text("packages/workbench/settings-chip.js");
-  for (const factory of ["chromeSettingsChipElement(", "chromeSettingsChipOpenElement(", "chromeSettingsChipCloseElement("]) assert.ok(page.includes(factory), `settings-chip.js calls no ${factory}`);
+  for (const factory of ["chromeSettingsChipApply(", "chromeSettingsChipOpenElement(", "chromeSettingsChipCloseElement("]) assert.ok(page.includes(factory), `settings-chip.js calls no ${factory}`);
   assert.ok(!/export function chip(Open|Close)\(/.test(text("packages/workbench/settings-components.js")), "settings-components.js keeps chipOpen or chipClose");
   assert.ok(!text("packages/workbench/home.css").includes(".settings-chip__"), "home.css keeps the rules of the chip parts");
   const mygo = text("packages/workbench-mygo/src/components_chrome.go");

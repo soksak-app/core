@@ -517,7 +517,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-17.06",
     implementation: [
-      { file: "packages/workbench/settings-components.js", symbol: 'const list = settingsSideListElement(element("ol", ""), { label });' },
+      { file: "packages/workbench/settings-components.js", symbol: 'const list = settingsSideListElement(document, { label });' },
       { file: "packages/workbench/settings.css", symbol: ".set-side-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;width:var(--fill)}" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsSideList(c, label, func() {" },
       { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "SettingsSideList::new(label, look.unframed()).children(rows)" },
@@ -899,8 +899,8 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.42",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugActionsElement(root) {" },
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugSaveRowElement(root) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugActionsElement(doc) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugSaveRowElement(doc) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the actions of the debug list and the save row of the timeline are written from the spec" },
@@ -911,7 +911,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.43",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugRowsElement(root, { name, label = \"\" } = {}) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugRowsElement(doc, { name, label = \"\" } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the groups of lines of the debug view are written from the spec" },
@@ -934,7 +934,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.45",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(root) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(doc) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the action columns of a debug file row and their empty column are written from the spec" },
@@ -1036,7 +1036,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.75",
     implementation: [
-      { file: "packages/workbench/settings-components.js", symbol: 'settingsStatusListElement(document.createElement("div"), { label })' },
+      { file: "packages/workbench/settings-components.js", symbol: 'settingsStatusListElement(document, { label })' },
       { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "SettingsStatusList::new(label, look.unframed())" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsStatusList(c, row.name, func() {" },
     ],
@@ -1090,7 +1090,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.62",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },
-      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(root) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(doc) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowPath(c *ui.Context, name, text string) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowPath {" },
@@ -1108,7 +1108,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.63",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(root, { name, label } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(doc, { name, label } = {}) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeList {" },
     ],
@@ -1123,7 +1123,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.64",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeEntryElement(root) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeEntryElement(doc) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeEntry(c *ui.Context, items func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeEntryValue {" },
     ],
@@ -2206,14 +2206,14 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1987-8.23",
-    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const row = cardOverlayRowElement(document.createElement(\"div\"));" }],
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const row = cardOverlayRowElement(document);" }],
     tests: [{ file: "scripts/test/components-card-b.test.mjs", id: "the row of the overlay toggles of a card head is the generated cardOverlayRow in the three workbenches" }],
     expected: "The row of the overlay toggles of a card head is the generated cardOverlayRow in the page, mygo and gpuikit: the toggles card-acts-gap apart in a row that keeps its width.",
     levels: ["unit"],
   },
   {
     id: "F1987-6.52",
-    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document.createElement(\"footer\"));" }],
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document);" }],
     tests: [
       { file: "scripts/test/components-card.test.mjs", id: "the status line of a card sidebar is the generated sidebarStatus in the three workbenches" },
       { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls" },
@@ -7424,7 +7424,7 @@ const FEATURE_LINKS = [
   {
     id: "F1033-5",
     implementation: [
-      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(root" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(doc" },
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (s *Shell) drawErrorToasts(" },
     ],
     tests: [

@@ -148,17 +148,13 @@ pub fn debug_head(
 
 /// debug_pane draws the pane of the card: the bar of a shown file or of the timeline, which stays at the top of the pane, and the body,
 /// which scrolls below it with the scrollbar of gpui_base. The pane is padded by dbg-pane-pad-x at each side, dbg-pane-pad-top above
-/// and dbg-pane-pad-bottom below. When tail holds, the pane shows the end of its body in this frame.
+/// and dbg-pane-pad-bottom below. The text of a shown file scrolls the pane to its end through the scroll handle it is given.
 pub fn debug_pane(
     style: &DebugStyle,
     scroll: &ScrollHandle,
-    tail: bool,
     bar: Option<impl IntoElement>,
     body: impl IntoElement,
 ) -> impl IntoElement {
-    if tail {
-        scroll.scroll_to_bottom();
-    }
     div()
         .flex()
         .flex_col()
@@ -1033,13 +1029,15 @@ fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> Div 
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
-/// DebugFileText is the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
-/// color fg. It is the element of its name.
+/// DebugFileText is the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while
+/// tail is set, showing text in the color fg. It is the element of its name.
 #[derive(IntoElement)]
 pub struct DebugFileText {
     binder: Rc<Binder>,
     name: SharedString,
     text: SharedString,
+    tail: bool,
+    scroll: Option<gpui_kit::ScrollHandle>,
     look: FrameLook,
 }
 
@@ -1048,12 +1046,15 @@ impl DebugFileText {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         text: impl Into<SharedString>,
+        tail: bool,
         look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             text: text.into(),
+            tail,
+            scroll: None,
             look: look.unframed(),
         }
     }
@@ -1062,6 +1063,12 @@ impl DebugFileText {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
         vec![control]
+    }
+
+    /// scrolled_by gives the text the scroll handle of the scroller that holds it, which it scrolls to its end while it follows.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
+        self
     }
 }
 
@@ -1094,6 +1101,11 @@ impl DebugFileText {
 
 impl RenderOnce for DebugFileText {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.tail
+            && let Some(scroll) = &self.scroll
+        {
+            scroll.scroll_to_bottom();
+        }
         let shown = self.text.clone();
         gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }

@@ -41,17 +41,36 @@ test("the page draws the file text from the spec", () => {
 
 test("mygo draws debugFileText and reveals the end of the returned text", () => {
   const go = read("packages/workbench-mygo/src/components_debug.go");
-  assert.match(go, /func \(s \*Shell\) debugFileText\(c \*ui\.Context, name, text string\) ui\.Element \{\n\treturn ui\.Text\([^\n]*\.Selectable\(\)/);
+  assert.match(go, /func \(s \*Shell\) debugFileText\(c \*ui\.Context, name, text string, tail bool\) ui\.Element \{\n\tline := ui\.Text\([^\n]*\.Selectable\(\)[^\n]*\n\tif tail \{\n\t\tline\.ScrollIntoView\(ui\.ScrollIntoViewOptions\{Block: ui\.ScrollEnd\}\)\n\t\}\n\treturn line\n/);
   assert.doesNotMatch(go, /func \(s \*Shell\) drawDebugFileText\(/);
   const screen = read("packages/workbench-mygo/src/debug_screen.go");
-  assert.match(screen, /text := s\.debugFileText\(c, "core\.debug\.text", file\.Text\)\n\tif textTail \{/);
+  assert.match(screen, /s\.debugFileText\(c, "core\.debug\.text", file\.Text, textTail\)/);
+  assert.doesNotMatch(screen, /ScrollIntoView/);
+});
+
+// F1987-36.02: follow names the flag of a selectable text that shows its end; the component scrolls in every host.
+test("the spec follows the tail of the file text and the generator refuses a follow of no flag", () => {
+  const text = spec().find((each) => each.name === "debugFileText");
+  assert.equal(text.follow, "tail");
+  assert.equal(text.params.find((param) => param.name === "tail").kind, "flag");
+  const wrong = structuredClone(text);
+  wrong.follow = "text";
+  assert.throws(() => readSpec({ components: [wrong] }, DECLARATION), /the follow text is no flag/);
+  const js = read("packages/workbench/components-debug.js");
+  assert.match(js, /if \(tail\) queueMicrotask\(\(\) => el\.scrollIntoView\?\.\(\{ block: "end" \}\)\);/);
+  // gpuikit scrolls the handle that its caller gives while tail is set, and the pane scrolls nothing by hand (F1987-36.12).
+  const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
+  assert.match(rust, /pub fn scrolled_by\(mut self, scroll: &gpui_kit::ScrollHandle\) -> Self \{/);
+  assert.match(rust, /if self\.tail\n\s*&& let Some\(scroll\) = &self\.scroll\n\s*\{\n\s*scroll\.scroll_to_bottom\(\);/);
+  assert.doesNotMatch(rust.slice(rust.indexOf("pub fn debug_pane(")), /^\s*scroll\.scroll_to_bottom\(\);\n(?:.|\n)*?\n}/);
+  assert.match(read("packages/workbench-gpuikit/src/screens.rs"), /\.scrolled_by\(&draw\.fields\.debug_scroll\)/);
 });
 
 test("gpuikit draws DebugFileText with no hand text", () => {
   const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
   assert.match(rust, /pub struct DebugFileText \{/);
   assert.doesNotMatch(rust, /pub fn debug_file_text\(/);
-  assert.match(read("packages/workbench-gpuikit/src/screens.rs"), /DebugFileText::new\(\s*binder,\s*"core\.debug\.text",/);
+  assert.match(read("packages/workbench-gpuikit/src/screens.rs"), /DebugFileText::new\(\s*binder,\s*"core\.debug\.text",\s*text\.clone\(\),\s*shown\.tail,/);
 });
 
 // F1987-8.61: the selection of a selectable text is the focus color mixed into bg at rename-selection-mix, the selection of the rename

@@ -45,7 +45,7 @@ export function chromeBar(doc = document) {
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
   bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
-    chromeToolsElement(part("div", "chromeActs", "", {}, doc)));
+    chromeToolsApply(part("div", "chromeActs", "", {}, doc)));
   return bar;
 }
 
@@ -81,7 +81,7 @@ export function workArea(doc = document) {
   const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
-  const hint = closedHintElement(part("div", "closedHint", null, {}, doc));
+  const hint = closedHintApply(part("div", "closedHint", null, {}, doc));
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
@@ -145,8 +145,13 @@ export function pickerHead(ask, doc = document) {
 }
 
 // generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor, a group labelled by label and returns root. */
-export function pickerLayerElement(root, { name, label = "", grouped = false } = {}) {
+/** Creates the div of the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor, a group labelled by label in the document doc and returns it. */
+export function pickerLayerElement(doc, { name, label = "", grouped = false } = {}) {
+  return pickerLayerApply(doc.createElement("div"), { name, label, grouped });
+}
+
+/** Sets the class and the attributes of pickerLayer on root, an element that the caller holds, and returns root. */
+export function pickerLayerApply(root, { name, label = "", grouped = false } = {}) {
   root.className = "picker";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -157,8 +162,13 @@ export function pickerLayerElement(root, { name, label = "", grouped = false } =
 // generated:end pickerLayer
 
 // generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur and returns root. */
-export function dialogBackdropElement(root) {
+/** Creates the div of the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur in the document doc and returns it. */
+export function dialogBackdropElement(doc) {
+  return dialogBackdropApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of dialogBackdrop on root, an element that the caller holds, and returns root. */
+export function dialogBackdropApply(root) {
   root.className = "dialog-backdrop";
   return root;
 }
@@ -173,8 +183,13 @@ export function pickerHeadElement(doc, { text } = {}) {
 }
 // generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the heading of a group of the picker, the map of its plane and its name at the depth of the group and returns root. */
-export function pickerGroupElement(root, { depth = 0 } = {}) {
+/** Creates the div of the heading of a group of the picker, the map of its plane and its name at the depth of the group in the document doc and returns it. */
+export function pickerGroupElement(doc, { depth = 0 } = {}) {
+  return pickerGroupApply(doc.createElement("div"), { depth });
+}
+
+/** Sets the class and the attributes of pickerGroup on root, an element that the caller holds, and returns root. */
+export function pickerGroupApply(root, { depth = 0 } = {}) {
   root.className = "picker__group";
   root.style.setProperty("--depth", String(depth));
   return root;
@@ -211,8 +226,13 @@ export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "
 }
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button and returns root. */
-export function closedHintElement(root) {
+/** Creates the div of the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button in the document doc and returns it. */
+export function closedHintElement(doc) {
+  return closedHintApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of closedHint on root, an element that the caller holds, and returns root. */
+export function closedHintApply(root) {
   root.className = "closed-hint";
   return root;
 }
@@ -220,7 +240,7 @@ export function closedHintElement(root) {
 
 /** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
 export function pickerGroup(heading, doc) {
-  const title = pickerGroupElement(element("div", "", null, doc), { depth: heading.depth });
+  const title = pickerGroupApply(element("div", "", null, doc), { depth: heading.depth });
   title.dataset.group = heading.id;
   title.innerHTML = `<svg data-expose="core.picker.group-icon" data-key="" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
     '<span class="picker__group-name" data-expose="core.picker.group-name" data-key=""></span>';
@@ -339,8 +359,13 @@ export function chromeSwitchElement(doc, { name, label, icon, pressed = false } 
 // generated:end chromeSwitch
 
 // generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the group of tools at the end of the title bar and returns root. */
-export function chromeToolsElement(root) {
+/** Creates the div of the group of tools at the end of the title bar in the document doc and returns it. */
+export function chromeToolsElement(doc) {
+  return chromeToolsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of chromeTools on root, an element that the caller holds, and returns root. */
+export function chromeToolsApply(root) {
   root.className = "chrome-bar__acts";
   return root;
 }
@@ -386,8 +411,13 @@ export function chromeBellCountElement(doc, { tone = null, text } = {}) {
 }
 // generated:end chromeBellCount
 // generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the group of the settings tab chip beside the project tabs, framed while the settings tab is in front and returns root. */
-export function chromeSettingsChipElement(root, { active = false } = {}) {
+/** Creates the div of the group of the settings tab chip beside the project tabs, framed while the settings tab is in front in the document doc and returns it. */
+export function chromeSettingsChipElement(doc, { active = false } = {}) {
+  return chromeSettingsChipApply(doc.createElement("div"), { active });
+}
+
+/** Sets the class and the attributes of chromeSettingsChip on root, an element that the caller holds, and returns root. */
+export function chromeSettingsChipApply(root, { active = false } = {}) {
   root.className = "settings-chip";
   root.toggleAttribute("data-active", active);
   return root;
@@ -434,3 +464,38 @@ export function chromeBarAddElement(doc, { name, text, place = "project" } = {})
   return el;
 }
 // generated:end chromeBarAdd
+
+// generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup in the document doc and returns it. */
+export function topLayerCopyElement(doc, { markup = "", classes = "" } = {}) {
+  return topLayerCopyApply(doc.createElement("div"), { markup, classes });
+}
+
+/** Sets the class and the attributes of topLayerCopy on root, an element that the caller holds, and returns root. */
+export function topLayerCopyApply(root, { markup = "", classes = "" } = {}) {
+  root.className = classes === "" ? "top-layer__copy" : `top-layer__copy ${classes}`;
+  root.innerHTML = markup;
+  return root;
+}
+/** Places el, an element of topLayerCopy, at the lengths left, top, width, height in px, and returns el. */
+export function topLayerCopyPlace(el, { left, top, width, height } = {}) {
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.width = `${width}px`;
+  el.style.height = `${height}px`;
+  return el;
+}
+// generated:end topLayerCopy
+
+// generated:begin topLayerSheet by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the style of the style sheet of the layer document of the top layer, which holds the rules of the main page in the document doc and returns it. */
+export function topLayerSheetElement(doc) {
+  return topLayerSheetApply(doc.createElement("style"));
+}
+
+/** Sets the class and the attributes of topLayerSheet on root, an element that the caller holds, and returns root. */
+export function topLayerSheetApply(root) {
+  root.className = "top-layer__sheet";
+  return root;
+}
+// generated:end topLayerSheet

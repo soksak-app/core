@@ -367,7 +367,7 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
 	setTabs(c, width, room, func() {
 		// The generated strip holds the margin below it, so the box that keeps the measured height takes the strip and its margin.
-		ui.Column(c).Size(width, top).Children(func() {
+		s.sidebarTabsBox(c, width, top, func() {
 			s.sidebarTabStrip(c, "core.sidebar.tabs", frame.Sidebar, func() {
 				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
 				// (docs/spec/plugins.md#missing-plugins).

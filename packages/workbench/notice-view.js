@@ -5,7 +5,7 @@ import { bind, mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { showError } from "./shown-errors.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFilterElement, noticeFiltersElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootApply, noticeFilterElement, noticeFiltersElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadApply, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastStackUpdate, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -67,7 +67,7 @@ export function createBell(document, store) {
  */
 export function cardNoticeLine(document, store, notice, tabName = null) {
   const tone = notice.kind === "warning" || notice.kind === "error" ? notice.kind : "plain";
-  const line = noticeCardLineElement(document.createElement("div"), { name: "core.card.notice", label: tabName === null ? notice.base : `${tabName} · ${notice.base}`, tone });
+  const line = noticeCardLineElement(document, { name: "core.card.notice", label: tabName === null ? notice.base : `${tabName} · ${notice.base}`, tone });
   line.dataset.notice = notice.id;
   line.dataset.kind = notice.kind;
   line.append(noticeCardMarkElement(document, { kind: notice.kind }));
@@ -96,7 +96,7 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
 /** Draws the toasts, the center and the bell of the document. The page redraws them on each change of the notices. */
 export function mountNoticeView(document, store) {
   // The holder is toastStack of the spec, which the form of the setting toastStyle places (docs/spec/notifications.md#toasts).
-  const holder = toastStackElement(document.createElement("div"));
+  const holder = toastStackElement(document);
   holder.id = "toasts";
   const toastNodes = new Map();
   // The counter of the toasts that do not show, made at the first draw, when the core commands are declared: a press opens the notice
@@ -204,7 +204,7 @@ export function mountNoticeView(document, store) {
       node.remove();
       toastNodes.delete(id);
     }
-    toastStackElement(holder, { form: style });
+    toastStackUpdate(holder, { form: style });
     // card shows three toasts and counts the rest; line shows one; deck shows the stack, which the rules spread on hover.
     const shownCount = style === "card" ? Math.min(toasts.length, TOAST_LIMIT) : style === "line" ? Math.min(toasts.length, 1) : toasts.length;
     const rest = toasts.length - shownCount;
@@ -251,7 +251,7 @@ export function mountNoticeView(document, store) {
     center.dataset.style = status.style;
     center.dataset.expose = "core.notices.panel";
     center.setAttribute("aria-label", "알림");
-    const head = noticeHeadElement(document.createElement("header"));
+    const head = noticeHeadApply(document.createElement("header"));
     head.append(noticeHeadingElement(document, { text: "알림" }), noticeSpacerElement(document));
     // The read-all control is an icon button of the head, named by its label; it is disabled while no notice is unread, as the design
     // states (disabled:!unread).
@@ -263,7 +263,7 @@ export function mountNoticeView(document, store) {
     const close = noticeHeadButtonElement(document, { name: "core.notices.toggle", text: "알림 센터 닫기", icon: "close" });
     bind(close, "core.notices.toggle", {});
     head.append(readAll, gear, close);
-    const filters = noticeFiltersElement(document.createElement("div"));
+    const filters = noticeFiltersElement(document);
     // The filters are a radio group of the spec, each radio named core.notices.filter with its filter (docs/spec/notifications.md#notice-center).
     const options = FILTERS.map((filter) => {
       const count = entries.filter((e) => (filter === "all" ? true : filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress")).length;
@@ -290,7 +290,7 @@ export function mountNoticeView(document, store) {
       const entries = shownEntries.filter((e) => e.group === group);
       if (entries.length === 0) continue;
       const section = noticeCenterGroup(document);
-      const label = noticeGroupLabelElement(document.createElement("div"));
+      const label = noticeGroupLabelElement(document);
       // default: an earlier day has no label, so its group id, the day, is its label.
       label.append(noticeGroupNameElement(document, { text: GROUP_LABEL[group] ?? group }));
       if (group !== "progress") {
@@ -302,14 +302,14 @@ export function mountNoticeView(document, store) {
       for (const entry of entries) section.append(entryNode(entry));
       groups.append(section);
     }
-    const foot = noticeFootElement(document.createElement("footer"));
+    const foot = noticeFootApply(document.createElement("footer"));
     foot.append(noticeFootTextElement(document, { text: "오류는 지울 때까지, 나머지는 7일 동안 남는다" }));
     const clearAll = noticeClearAllButtonElement(document, { name: "core.notices.clear-all", text: "모두 지우기" });
     bind(clearAll, "core.notices.clear-all", {});
     foot.append(clearAll);
     if (groups.childElementCount === 0) {
       // The empty state of the list: the bell and the text of the filter.
-      const empty = noticeEmptyElement(document.createElement("div"));
+      const empty = noticeEmptyElement(document);
       empty.append(noticeEmptyBellElement(document, { icon: designIcon("bell", "icon") }), noticeEmptyTextElement(document, { text: status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다" }));
       groups.append(empty);
     }
@@ -328,10 +328,10 @@ export function mountNoticeView(document, store) {
     body.append(noticeEntryTitleElement(document, { text: entry.title }));
     if (entry.text) body.append(noticeEntryTextElement(document, { text: entry.text }));
     if (entry.kind === "progress") body.append(noticeProgressBarElement(document, entry.progress));
-    const meta = noticeMetaElement(document.createElement("div"));
+    const meta = noticeMetaElement(document);
     meta.append(noticeSourceElement(document, { text: sourceChip(entry.source) }));
     body.append(meta);
-    const actions = noticeEntryActionsElement(document.createElement("div"));
+    const actions = noticeEntryActionsElement(document);
     // default: an action without parameters runs its command with none.
     for (const action of entry.actions) {
       const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
@@ -340,7 +340,7 @@ export function mountNoticeView(document, store) {
     }
     body.append(actions);
     // The side column holds the time and, except for a progress entry, the close control of the entry.
-    const side = noticeSideElement(document.createElement("div"));
+    const side = noticeSideElement(document);
     side.append(noticeTimeElement(document, { text: new Date(entry.at).toTimeString().slice(0, 5) }));
     if (entry.kind !== "progress") {
       // The close control of an entry is the close control of a toast, toastClose of the spec (F1987-33.10).
