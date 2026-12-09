@@ -1447,7 +1447,7 @@ function pluginParams(component) {
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
   }
-  return component.params.filter((param) => ["element", "text", "flag"].includes(param.kind));
+  return component.params.filter((param) => ["element", "text", "flag", "tone"].includes(param.kind));
 }
 
 /** The property of a parameter on the element: its getter and setter over the attribute of the same name. */
@@ -1456,7 +1456,8 @@ function pluginProperty(param) {
   if (param.kind === "flag") {
     return `  get ${param.name}() { return this.hasAttribute(${attr}); }\n  set ${param.name}(value) { this.toggleAttribute(${attr}, Boolean(value)); }`;
   }
-  if (param.kind === "element" || param.optional) {
+  // An element name, a tone and an optional text are null without their attribute; a dot without its tone keeps its default fill.
+  if (param.kind === "element" || param.kind === "tone" || param.optional) {
     return `  get ${param.name}() { return this.getAttribute(${attr}); }\n`
       + `  set ${param.name}(value) { if (value === null) this.removeAttribute(${attr}); else this.setAttribute(${attr}, value); }`;
   }
@@ -1468,6 +1469,10 @@ function pluginProperty(param) {
 function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
+  if (component.parts.kind === "dot") {
+    const tone = toneOf(component);
+    return [`    return ${factory}(doc${tone === undefined ? "" : `, this.${tone.name}`});`];
+  }
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot.
     return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
@@ -1504,7 +1509,11 @@ function pluginElement(component) {
 function pluginTypes(component) {
   const type = elementType(component);
   const tag = elementTag(component);
-  const typeOf = (param) => (param.kind === "flag" ? "boolean" : param.kind === "element" || param.optional ? "string | null" : "string");
+  const typeOf = (param) => {
+    if (param.kind === "flag") return "boolean";
+    if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
+    return param.kind === "element" || param.optional ? "string | null" : "string";
+  };
   const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
     ...pluginParams(component).map((param) => `  ${param.name}: ${typeOf(param)};`)];
   const events = pressed(component);
