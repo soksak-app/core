@@ -84,8 +84,9 @@ function structFields(sources) {
   for (const source of sources) {
     for (const item of source.matchAll(/\bstruct\s+(\w+)[^{;(]*\{([^}]*)\}/g)) {
       const fields = structs.get(item[1]) ?? new Map();
-      for (const field of item[2].matchAll(/(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*([^,\n]+)/g)) {
-        fields.set(field[1], [...(fields.get(field[1]) ?? []), field[2].trim()]);
+      for (const part of splitTop(item[2])) {
+        const field = /^\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*(.+?)\s*$/s.exec(part);
+        if (field) fields.set(field[1], [...(fields.get(field[1]) ?? []), field[2].trim()]);
       }
       structs.set(item[1], fields);
     }
@@ -102,11 +103,18 @@ function returnTypes(sources) {
       const open = item.index + item[0].length - 1;
       const after = source.slice(open + balanced(source, open).length);
       const type = /^\s*(?:->\s*([^{;]+?))?\s*(?:\bwhere\b[^{;]*)?[{;]/.exec(after);
-      returns.set(item[1], [...(returns.get(item[1]) ?? []), type?.[1]?.trim() ?? "()"]);
+      const declared = type?.[1]?.trim() ?? "()";
+      returns.set(item[1], [...(returns.get(item[1]) ?? []), declared]);
+      const impl = [...source.slice(0, item.index).matchAll(/\bimpl\b(?:<[^>]*>)?\s+(?:[\w:<>, ]+\s+for\s+)?(\w+)[^{;]*\{/g)].pop();
+      if (impl && impl.index + braced(source, impl.index + impl[0].length - 1).length > item.index + impl[0].length) {
+        const method = `${impl[1]}::${item[1]}`;
+        returns.set(method, [...(returns.get(method) ?? []), declared]);
+      }
     }
   }
-  return (name, unwrapped) => {
-    const types = (returns.get(name) ?? []).map((type) => (unwrapped ? FLOAT_RESULT.exec(type)?.[1] ?? type : type));
+  return (name, unwrapped, receiver) => {
+    const own = receiver !== undefined && returns.has(`${bare(receiver)}::${name}`) ? `${bare(receiver)}::${name}` : name;
+    const types = (returns.get(own) ?? []).map((type) => (unwrapped ? FLOAT_RESULT.exec(type)?.[1] ?? type : type));
     return types.length > 0 && types.every((type) => FLOAT_TYPE.test(type)) ? types[0] : undefined;
   };
 }
@@ -161,16 +169,190 @@ function tailOf(body) {
   return last > 0 ? block.slice(last) : block;
 }
 
+/** The variants of every enum of the files: enum name -> variant name -> the member types of each declaration of that variant, a
+ * tuple variant as [T1, T2] and a struct variant as a Map of field types. */
+function enumVariants(sources) {
+  const enums = new Map();
+  for (const source of sources) {
+    for (const item of source.matchAll(/\benum\s+(\w+)[^{;]*\{/g)) {
+      const open = item.index + item[0].length - 1;
+      const body = braced(source, open).slice(1, -1);
+      const variants = enums.get(item[1]) ?? new Map();
+      for (const variant of splitTop(body)) {
+        const named = /^\s*(?:#\[[^\]]*\]\s*)*(\w+)\s*([({])?/.exec(variant);
+        if (!named) continue;
+        let members = [];
+        if (named[2] === "(") members = splitTop(variant.slice(variant.indexOf("(") + 1, variant.lastIndexOf(")"))).map((t) => t.trim());
+        else if (named[2] === "{") {
+          members = new Map();
+          for (const field of splitTop(variant.slice(variant.indexOf("{") + 1, variant.lastIndexOf("}")))) {
+            const typed = /^\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*(.+?)\s*$/s.exec(field);
+            if (typed) members.set(typed[1], typed[2]);
+          }
+        }
+        variants.set(named[1], [...(variants.get(named[1]) ?? []), members]);
+      }
+      enums.set(item[1], variants);
+    }
+  }
+  return enums;
+}
+
+/** The text of source from the `{` at open to its matching `}`, or to the end. */
+function braced(source, open) {
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}" && --depth === 0) return source.slice(open, i + 1);
+  }
+  return source.slice(open);
+}
+
+/** text split at the commas outside every bracket, without empty parts. */
+function splitTop(text) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if ("([{<".includes(text[i])) depth++;
+    else if (")]}>".includes(text[i]) && !(text[i] === ">" && text[i - 1] === "-")) depth--;
+    else if (text[i] === "," && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts.filter((part) => part.trim() !== "");
+}
+
+/** type without references, `mut` and a Box. */
+const bare = (type) => {
+  const plain = (type ?? "").trim().replace(/^(?:&\s*(?:'\w+\s+)?(?:mut\s+)?)+/, "").trim();
+  return /^Box<(.*)>$/.exec(plain)?.[1].trim() ?? plain;
+};
+
+/** The one type that every one of types names, or undefined. */
+const agreed = (types) => (types.length > 0 && types.every((type) => bare(type) === bare(types[0])) ? types[0] : undefined);
+
+/** The element type of a collection type: Vec, a slice, an array, an Option or a set give their item, a map gives (key, value). */
+function elementOf(type) {
+  const plain = bare(type);
+  const item = /^(?:Vec|VecDeque|Option|HashSet|BTreeSet|IndexSet|SmallVec)<(.*)>$/.exec(plain);
+  if (item) return item[1].trim();
+  const slice = /^\[(.*?)(?:;[^\]]*)?\]$/.exec(plain);
+  if (slice) return slice[1].trim();
+  const map = /^(?:HashMap|BTreeMap|IndexMap)<(.*)>$/.exec(plain);
+  if (map) return `(${splitTop(map[1]).slice(0, 2).join(", ")})`;
+  return undefined;
+}
+
+/** The methods of an iterator chain that keep its element; enumerate pairs it with its index. */
+const KEEPS_ELEMENT = new Set(["iter", "into_iter", "iter_mut", "drain", "copied", "cloned", "rev", "values", "keys", "skip", "take", "by_ref"]);
+
+/** The element type that the expression text iterates, or undefined: a binding or field path, then a chain of KEEPS_ELEMENT methods
+ * and enumerate. A map's values() and keys() give its value and key. */
+function iteratedOf(text, bindings, fieldType) {
+  const chain = /^\s*[&*]?\s*(?:mut\s+)?([a-z_]\w*)((?:\s*\.\s*\w+(?:\([^()]*\))?)*)\s*$/.exec(text);
+  if (!chain) return undefined;
+  let type = bindings.get(chain[1]);
+  let element;
+  for (const step of chain[2].matchAll(/\.\s*(\w+)(\([^()]*\))?/g)) {
+    if (element === undefined && !step[2]) {
+      type = fieldType(type, step[1]);
+      continue;
+    }
+    if (element === undefined) element = elementOf(type);
+    if (element === undefined) return undefined;
+    if (step[1] === "enumerate") element = `(usize, ${element})`;
+    else if (step[1] === "zip") element = `(${element}, ${iteratedOf(step[2].slice(1, -1), bindings, fieldType) ?? "_"})`;
+    else if (step[1] === "values" || step[1] === "keys") {
+      const parts = splitTop(bare(element).slice(1, -1));
+      element = step[1] === "keys" ? parts[0] : parts[1];
+    } else if (!KEEPS_ELEMENT.has(step[1])) return undefined;
+  }
+  return element ?? elementOf(type);
+}
+
+/** Binds the names of pattern to the parts of type: a tuple pattern takes the tuple's members by position, a name takes the type, or
+ * loses its binding when the type is unknown. */
+function bindPattern(pattern, type, bindings) {
+  const plain = pattern.trim().replace(/^&\s*(?:mut\s+)?/, "");
+  if (plain.startsWith("(") && plain.endsWith(")")) {
+    const parts = splitTop(plain.slice(1, -1));
+    const tuple = bare(type);
+    const types = tuple.startsWith("(") && tuple.endsWith(")") ? splitTop(tuple.slice(1, -1)) : [];
+    parts.forEach((part, index) => bindPattern(part, types.length === parts.length ? types[index] : undefined, bindings));
+    return;
+  }
+  const name = /^(?:ref\s+)?(?:mut\s+)?([a-z_]\w*)$/.exec(plain);
+  if (!name || name[1] === "_") return;
+  if (type !== undefined && type.trim() !== "_") bindings.set(name[1], bare(type));
+  else bindings.delete(name[1]);
+}
+
+/** The bindings of the patterns of scope, in source order: closure, for, let and if let tuple patterns over a typed collection or
+ * annotation, and the members of enum variant patterns `Enum::Variant(a)` and `Enum::Variant { field, .. }`. */
+function bindPatterns(scope, bindings, fieldType, enums) {
+  const events = [];
+  for (const closure of scope.matchAll(/\|\s*(&?\s*\([^|]*?\)|[a-z_]\w*)\s*(?::\s*([^|]+?))?\s*\|/g)) {
+    const before = scope.slice(0, closure.index);
+    const receiver = /([&*]?[a-z_]\w*(?:\s*\.\s*\w+(?:\([^()|]*\))?)*)\s*\.\s*\w+\s*\(\s*(?:move\s+)?$/.exec(before);
+    if (!closure[2] && !receiver && !closure[1].includes("(")) continue;
+    events.push([closure.index, () => {
+      const element = closure[2] ?? (receiver ? iteratedOf(receiver[1], bindings, fieldType) : undefined);
+      bindPattern(closure[1], element, bindings);
+    }]);
+  }
+  for (const loop of scope.matchAll(/\bfor\s+(.+?)\s+in\s+([^{]+?)\s*\{/g)) {
+    events.push([loop.index, () => bindPattern(loop[1], iteratedOf(loop[2], bindings, fieldType), bindings)]);
+  }
+  for (const bound of scope.matchAll(/\blet\s+(&?\s*\([^=]*?\))\s*(?::\s*([^=]+?))?\s*=\s*([^;]*);/g)) {
+    events.push([bound.index, () => bindPattern(bound[1], bound[2] ?? undefined, bindings)]);
+  }
+  for (const bound of scope.matchAll(/\blet\s+Some\s*\(\s*(&?\s*\(.*?\))\s*\)\s*=\s*([^{;]*?)\s*(?:\belse\b|[{;])/g)) {
+    events.push([bound.index, () => bindPattern(bound[1], iteratedOf(bound[2], bindings, fieldType), bindings)]);
+  }
+  for (const variant of scope.matchAll(/\b([A-Z]\w*)::([A-Z]\w*)\s*([({])/g)) {
+    const owner = variant[1] === "Self" ? bindings.get("self") : variant[1];
+    const declarations = enums.get(owner)?.get(variant[2]) ?? [];
+    const open = variant.index + variant[0].length - 1;
+    events.push([variant.index, () => {
+      if (variant[3] === "(") {
+        const parts = splitTop(balanced(scope, open).slice(1, -1));
+        parts.forEach((part, index) => {
+          const types = declarations.map((members) => (Array.isArray(members) ? members[index] : undefined));
+          bindPattern(part, types.every((type) => type !== undefined) ? agreed(types) : undefined, bindings);
+        });
+        return;
+      }
+      for (const field of splitTop(braced(scope, open).slice(1, -1))) {
+        const member = /^\s*(?:ref\s+)?(?:mut\s+)?([a-z_]\w*)\s*(?::\s*(.+?))?\s*$/s.exec(field);
+        if (!member) continue;
+        const types = declarations.map((members) => (members instanceof Map ? members.get(member[1]) : undefined));
+        bindPattern(member[2] ?? member[1], types.every((type) => type !== undefined) ? agreed(types) : undefined, bindings);
+      }
+    }]);
+  }
+  for (const [, bind] of events.sort((a, b) => a[0] - b[0])) bind();
+}
+
 /** The declared types of the bindings and parameters of the function that holds offset: `name: Type`, and `let name = ...` whose
  * value holds a float as floatMember finds one (a float type named, arithmetic with a float literal, a float binding or field, a call
  * of a float closure); a closure whose body holds one is a float closure. `self` is the type of the enclosing impl. */
-function bindingsAt(source, offset, structs, byName, returns) {
+function bindingsAt(source, offset, structs, byName, returns, enums = new Map()) {
   const fn = source.lastIndexOf("fn ", offset);
   const scope = source.slice(Math.max(0, fn), offset);
   const bindings = new Map();
   const impl = [...source.slice(0, offset).matchAll(/\bimpl\b(?:<[^>]*>)?\s+(?:[\w:<>, ]+\s+for\s+)?(\w+)/g)].pop();
   if (impl) bindings.set("self", impl[1]);
   for (const declared of scope.matchAll(/\b(\w+)\s*:\s*(&?\s*(?:mut\s+)?[\w:]+(?:<[^<>]*>)?)/g)) bindings.set(declared[1], declared[2].trim());
+  const params = /^fn\s+\w+\s*(?:<[^>{]*>)?\s*\(/.exec(scope);
+  if (params) {
+    for (const param of splitTop(balanced(scope, params[0].length - 1).slice(1, -1))) {
+      const typed = /^\s*(?:mut\s+)?([a-z_]\w*)\s*:\s*(.+?)\s*$/s.exec(param);
+      if (typed) bindings.set(typed[1], typed[2]);
+    }
+  }
   for (const bound of scope.matchAll(/\blet\s+(?:mut\s+)?(\w+)\s*=\s*([^;]*);/g)) {
     const value = unsettled(bound[2]).replace(/"(?:[^"\\]|\\.)*"/g, (text) => " ".repeat(text.length));
     const closure = closureBody(scope, bound.index + bound[0].length - bound[2].length - 1, value);
@@ -185,6 +367,11 @@ function bindingsAt(source, offset, structs, byName, returns) {
     if (floatMember(value, bindings, structs, byName, returns) !== undefined) bindings.set(bound[1], "f64");
     else bindings.delete(bound[1]);
   }
+  const fieldType = (type, field) => {
+    const struct = structs.get(bare(type));
+    return struct ? agreed(struct.get(field) ?? []) : byName(field);
+  };
+  bindPatterns(scope, bindings, fieldType, enums);
   return bindings;
 }
 
@@ -198,7 +385,13 @@ function floatMember(body, bindings, structs, byName, returns = () => undefined)
   for (const call of body.matchAll(/(?<!\w)([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\(/g)) {
     const open = call.index + call[0].length - 1;
     const unwrapped = body[open + balanced(body, open).length] === "?";
-    if (!bindings.has(call[1]) && returns(call[1], unwrapped) !== undefined) return call;
+    const receiver = /([a-z_]\w*)((?:\.[a-z_]\w*)*)\s*\.\s*$/.exec(body.slice(0, call.index));
+    let type = receiver ? bindings.get(receiver[1]) : undefined;
+    for (const field of receiver?.[2] ? receiver[2].slice(1).split(".") : []) {
+      const struct = structs.get(bare(type));
+      type = struct ? agreed(struct.get(field) ?? []) : byName(field);
+    }
+    if (!bindings.has(call[1]) && returns(call[1], unwrapped, type) !== undefined) return call;
   }
   for (const path of body.matchAll(/(?<![\w.:])([a-z_]\w*)((?:\.[a-z_]\w*)*)(?![\w(!:]|\s*[(!]|\s*::)/g)) {
     const [head, ...fields] = [path[1], ...(path[2] ? path[2].slice(1).split(".") : [])];
@@ -224,11 +417,12 @@ export function jsonFloatMembers(files, read) {
   const structs = structFields(sources.values());
   const byName = fieldTypeByName(structs);
   const returns = returnTypes(sources.values());
+  const enums = enumVariants(sources.values());
   for (const [file, source] of sources) {
     for (const macro of source.matchAll(/\bjson!\s*\(/g)) {
       const open = macro.index + macro[0].length - 1;
       const body = unsettled(balanced(source, open)).replace(/"(?:[^"\\]|\\.)*"/g, (text) => " ".repeat(text.length));
-      const float = floatMember(body, bindingsAt(source, open, structs, byName, returns), structs, byName, returns);
+      const float = floatMember(body, bindingsAt(source, open, structs, byName, returns, enums), structs, byName, returns);
       if (!float) continue;
       const line = source.slice(0, open + float.index).split("\n").length;
       findings.push(`${file}:${line}: a json! member holds a value declared f32 or f64; make it Finite of json_write.rs where the number enters, or take it through json_number, which refuses a number JSON cannot carry with its path`);
