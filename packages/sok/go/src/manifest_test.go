@@ -58,9 +58,6 @@ func TestTheTextOfAValueIsTheTextOfTheReader(t *testing.T) {
 			t.Errorf("jsFieldText(%s) = %q, want %q", c.key, got, c.want)
 		}
 	}
-	if got := utf16Length("aé\U0001F600"); got != 4 {
-		t.Fatalf("utf16Length = %d, want 4", got)
-	}
 }
 
 // A side order holds left, right, top and bottom once each, and a module path is a .js path inside the package.

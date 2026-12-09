@@ -17,7 +17,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf16"
 	"unicode/utf8"
 )
 
@@ -37,7 +36,8 @@ var (
 )
 
 // The limits that the reader names (PLUGIN_DESCRIPTION_MAX, SETTING_LABEL_MAX, SETTING_DESCRIPTION_MAX, ADDRESS_MAX,
-// SET_TITLE_MAX).
+// SET_TITLE_MAX, MENU_TITLE_MAX), in characters (docs/spec/text-limits.md#unit). A folder path takes the limit of an address,
+// as in the reader.
 const (
 	pluginDescriptionMax  = 200
 	settingLabelMax       = 40
@@ -80,11 +80,6 @@ func loadPluginCategories() ([]string, []string) {
 // PluginCategories returns the plugin categories of core.
 func PluginCategories() []string {
 	return slices.Clone(pluginCategories)
-}
-
-// utf16Length is the length of a string in UTF-16 code units, the length that the reader's string checks count.
-func utf16Length(s string) int {
-	return len(utf16.Encode([]rune(s)))
 }
 
 // jsValueText writes a value the way the reader's template text shows it: null as null, a list joined by commas with
@@ -782,7 +777,7 @@ func ValidateManifest(value any) error {
 	if !isText(manifest["name"]) {
 		return fmt.Errorf("%s: name is required", where)
 	}
-	if description, ok := manifest["description"].(string); !ok || description == "" || utf16Length(description) > pluginDescriptionMax {
+	if description, ok := manifest["description"].(string); !ok || description == "" || utf8.RuneCountInString(description) > pluginDescriptionMax {
 		return fmt.Errorf("%s: description must be 1 to %d characters", where, pluginDescriptionMax)
 	}
 	// maker is required: the registry index copies it (docs/spec/plugins.md#pluginjson).
@@ -1852,7 +1847,7 @@ func checkMenu(where string, raw any, commands []string) error {
 			return fmt.Errorf("%s: surface menu command %s is repeated", where, command)
 		}
 		seen[command] = true
-		if title, ok := entry["title"].(string); !ok || utf16Length(title) < 1 || utf16Length(title) > menuTitleMax {
+		if title, ok := entry["title"].(string); !ok || utf8.RuneCountInString(title) < 1 || utf8.RuneCountInString(title) > menuTitleMax {
 			return fmt.Errorf("%s: surface menu title of %s must be 1 to %d characters", where, command, menuTitleMax)
 		}
 	}
@@ -2083,7 +2078,7 @@ func settingValueForm(value any) (kind, form string, known bool) {
 // characters.
 func isSettingFolder(value any) bool {
 	text, isText := value.(string)
-	return isText && utf16Length(text) >= 1 && utf16Length(text) <= 2048 && (IsAbsolutePath(text) || strings.HasPrefix(text, "~/"))
+	return isText && utf8.RuneCountInString(text) >= 1 && utf8.RuneCountInString(text) <= addressMax && (IsAbsolutePath(text) || strings.HasPrefix(text, "~/"))
 }
 
 // settingError is the error of a settings declaration: the plugin, then the page, section or item that holds the error.
@@ -2112,10 +2107,10 @@ func checkSettings(where string, raw any, declared []string) error {
 	return nil
 }
 
-// settingText reports whether the value is a string of from low to high UTF-16 code units.
+// settingText reports whether the value is a string of from low to high characters (docs/spec/text-limits.md#unit).
 func settingText(value any, low, high int) bool {
 	s, ok := value.(string)
-	return ok && utf16Length(s) >= low && utf16Length(s) <= high
+	return ok && utf8.RuneCountInString(s) >= low && utf8.RuneCountInString(s) <= high
 }
 
 // settingUnknown reports the first field of the object that the allowed fields do not name.
@@ -2134,7 +2129,7 @@ func isSettingAddress(value any) bool {
 		return true
 	}
 	s, ok := value.(string)
-	return ok && utf16Length(s) <= addressMax && addressPattern.MatchString(s)
+	return ok && utf8.RuneCountInString(s) <= addressMax && addressPattern.MatchString(s)
 }
 
 // checkSettingPage checks one page of the settings declaration.
@@ -2502,7 +2497,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		value, okDefault := item["default"].(string)
 		max, has := item["maxLength"]
 		n, isInt := integerValue(max)
-		if !has || !isInt || n < 1 || !okDefault || float64(utf16Length(value)) > n {
+		if !has || !isInt || n < 1 || !okDefault || float64(utf8.RuneCountInString(value)) > n {
 			return at("string default and maxLength are invalid")
 		}
 	case "Number", "Slider":
@@ -2656,7 +2651,7 @@ func checkSidebarDefaults(where string, manifest map[string]any, raw any) error 
 		if err := only(where+" set "+setID, set, "id", "title", "sections", "layout"); err != nil {
 			return err
 		}
-		if title := set["title"].(string); utf16Length(title) < 1 || utf16Length(title) > setTitleMax {
+		if title := set["title"].(string); utf8.RuneCountInString(title) < 1 || utf8.RuneCountInString(title) > setTitleMax {
 			return fmt.Errorf("%s: set %s title must be 1 to %d characters", where, setID, setTitleMax)
 		}
 		listed := map[string]bool{}

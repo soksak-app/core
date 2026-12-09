@@ -452,6 +452,9 @@ const SETTING_LABEL_MAX = 40;
 const SETTING_DESCRIPTION_MAX = 200;
 const ADDRESS_MAX = 2048;
 
+/** The longest title of an entry of the surface menu, in characters (docs/spec/plugins.md#pluginjson). */
+const MENU_TITLE_MAX = 40;
+
 /**
  * The plugin categories of core (docs/spec/plugins.md#plugin-categories), read from the published copy of the case file
  * docs/spec/cases/plugin-categories.json in contract/, which is the one authored list that plugin-api, sok in Go and sok in Rust read.
@@ -463,7 +466,7 @@ const PLUGIN_CATEGORY_FUNCTIONS = Object.freeze([...pluginCategoryCases.function
 
 /** Address setting value: an empty string or an http or https address of at most 2048 characters. */
 export function isSettingAddress(value) {
-  return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
+  return value === "" || (typeof value === "string" && scalarLength(value) <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
 }
 
 /**
@@ -471,7 +474,7 @@ export function isSettingAddress(value) {
  * with ~/, of at most 2048 characters (docs/spec/settings.md#controls).
  */
 export function isSettingFolder(value) {
-  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (isAbsolutePath(value) || value.startsWith("~/"));
+  return typeof value === "string" && scalarLength(value) >= 1 && scalarLength(value) <= ADDRESS_MAX && (isAbsolutePath(value) || value.startsWith("~/"));
 }
 
 const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
@@ -558,11 +561,11 @@ function checkSettingItem(where, item, core, declared) {
   if (core === undefined && SETTING_CORE_STATUS.has(item.component)) {
     throw new Error(`${where}: component ${item.component} reads a core status and is not allowed on a plugin page`);
   }
-  if (typeof item.label !== "string" || item.label.length < 1 || item.label.length > SETTING_LABEL_MAX) {
+  if (typeof item.label !== "string" || scalarLength(item.label) < 1 || scalarLength(item.label) > SETTING_LABEL_MAX) {
     throw new Error(`${where}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
   if (item.description !== undefined &&
-      (typeof item.description !== "string" || item.description.length < 1 || item.description.length > SETTING_DESCRIPTION_MAX)) {
+      (typeof item.description !== "string" || scalarLength(item.description) < 1 || scalarLength(item.description) > SETTING_DESCRIPTION_MAX)) {
     throw new Error(`${where}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
   }
   // A validate member is an object with a non-empty pattern and a non-empty message (docs/spec/settings.md#controls).
@@ -641,7 +644,7 @@ function checkSettingItem(where, item, core, declared) {
     if (item.warnIf !== undefined || item.warn !== undefined) {
       if (item.warnIf === undefined || item.warn === undefined) throw new Error(`${where}: warnIf and warn go together`);
       if (!names.includes(item.warnIf)) throw new Error(`${where}: warnIf must be one of values`);
-      if (!isText(item.warn) || item.warn.length > SETTING_DESCRIPTION_MAX) throw new Error(`${where}: warn must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+      if (!isText(item.warn) || scalarLength(item.warn) > SETTING_DESCRIPTION_MAX) throw new Error(`${where}: warn must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
     }
   }
   if (item.component === "Order" && item.key !== undefined && !themed && !isSideOrder(item.default)) {
@@ -753,7 +756,7 @@ function checkSettingItem(where, item, core, declared) {
     if (!themed && !isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
   } else if (item.component === "Text") {
     if (!Number.isInteger(item.maxLength) || item.maxLength < 1 ||
-        (!themed && (typeof item.default !== "string" || item.default.length === 0 || item.default.length > item.maxLength))) {
+        (!themed && (typeof item.default !== "string" || item.default.length === 0 || scalarLength(item.default) > item.maxLength))) {
       throw new Error(`${where}: string default and maxLength are invalid`);
     }
   }
@@ -764,14 +767,14 @@ function checkSettingPage(where, page, core, declared, corePages) {
   if (!isObject(page)) throw new Error(`${where}: plugin.json settings: a page must be an object`);
   // A core page names its head title; a plugin page draws the name of its plugin as its title, so it takes no title (docs/spec/settings.md#declarations).
   only(pageWhere, page, corePages ? ["id", "label", "title", "description", "icon", "scope", "sections"] : ["id", "label", "description", "icon", "scope", "sections"]);
-  if (corePages && (typeof page.title !== "string" || page.title.length < 1 || page.title.length > SETTING_LABEL_MAX)) {
+  if (corePages && (typeof page.title !== "string" || scalarLength(page.title) < 1 || scalarLength(page.title) > SETTING_LABEL_MAX)) {
     throw new Error(`${pageWhere}: title must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
   if (typeof page.id !== "string" || !SETTING_ID.test(page.id)) throw new Error(`${pageWhere}: id must be a lowercase name`);
-  if (typeof page.label !== "string" || page.label.length < 1 || page.label.length > SETTING_LABEL_MAX) {
+  if (typeof page.label !== "string" || scalarLength(page.label) < 1 || scalarLength(page.label) > SETTING_LABEL_MAX) {
     throw new Error(`${pageWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
-  if (typeof page.description !== "string" || page.description.length < 1 || page.description.length > SETTING_DESCRIPTION_MAX) {
+  if (typeof page.description !== "string" || scalarLength(page.description) < 1 || scalarLength(page.description) > SETTING_DESCRIPTION_MAX) {
     throw new Error(`${pageWhere}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
   }
   if (page.scope !== undefined && page.scope !== "global") throw new Error(`${pageWhere}: scope must be "global"`);
@@ -781,6 +784,14 @@ function checkSettingPage(where, page, core, declared, corePages) {
     if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
     only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
+    if (typeof section.label !== "string" || scalarLength(section.label) < 1 || scalarLength(section.label) > SETTING_LABEL_MAX) {
+      throw new Error(`${sectionWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
+    }
+    // default: the description of a section is optional (docs/spec/settings.md#declarations).
+    if (section.description !== undefined &&
+        (typeof section.description !== "string" || scalarLength(section.description) < 1 || scalarLength(section.description) > SETTING_DESCRIPTION_MAX)) {
+      throw new Error(`${sectionWhere}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+    }
     if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
     section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
     checkSectionRules(sectionWhere, section);
@@ -1366,8 +1377,8 @@ export function validateManifest(manifest, options = {}) {
   const where = `plugin ${id}`;
   if (!isText(manifest.name)) throw new Error(`${where}: name is required`);
   // The plugin list of the settings tab shows the description and searches it.
-  if (typeof manifest.description !== "string" || manifest.description.length < 1 ||
-      manifest.description.length > PLUGIN_DESCRIPTION_MAX) {
+  if (typeof manifest.description !== "string" || scalarLength(manifest.description) < 1 ||
+      scalarLength(manifest.description) > PLUGIN_DESCRIPTION_MAX) {
     throw new Error(`${where}: description must be 1 to ${PLUGIN_DESCRIPTION_MAX} characters`);
   }
   // maker is required: the registry index copies it (docs/spec/plugins.md#pluginjson).
@@ -1465,8 +1476,8 @@ export function validateManifest(manifest, options = {}) {
         }
         if (seen.has(item.command)) throw new Error(`${where}: surface menu command ${item.command} is repeated`);
         seen.add(item.command);
-        if (typeof item.title !== "string" || item.title.length < 1 || item.title.length > 40) {
-          throw new Error(`${where}: surface menu title of ${item.command} must be 1 to 40 characters`);
+        if (typeof item.title !== "string" || scalarLength(item.title) < 1 || scalarLength(item.title) > MENU_TITLE_MAX) {
+          throw new Error(`${where}: surface menu title of ${item.command} must be 1 to ${MENU_TITLE_MAX} characters`);
         }
       }
     }

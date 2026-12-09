@@ -14,7 +14,7 @@ use crate::hook::has_control_character;
 use crate::install::RANGE_SEPARATOR;
 
 /// The limits that the reader names (PLUGIN_DESCRIPTION_MAX, SETTING_LABEL_MAX, SETTING_DESCRIPTION_MAX, ADDRESS_MAX,
-/// SET_TITLE_MAX and the menu title limit).
+/// SET_TITLE_MAX and the menu title limit), in characters. A folder path takes the limit of an address, as in the reader.
 const PLUGIN_DESCRIPTION_MAX: usize = 200;
 
 /// The longest maker of a plugin.json (docs/spec/plugins.md#pluginjson).
@@ -194,9 +194,9 @@ fn only(at: &str, map: &Map<String, Value>, keys: &[&str]) -> Result<(), String>
     }
 }
 
-/// The length of a string in UTF-16 code units, the length that the reader's string checks count.
-fn utf16_length(text: &str) -> usize {
-    text.encode_utf16().count()
+/// The length of a string in characters, the count of every text limit (docs/spec/text-limits.md#unit).
+fn char_length(text: &str) -> usize {
+    text.chars().count()
 }
 
 /// The text of a value the way the reader's template text shows it: null as null, a list joined by commas with null
@@ -250,7 +250,7 @@ fn setting_value_form(value: &Value) -> Option<(&'static str, String)> {
 /// (isSettingFolder).
 pub(crate) fn is_setting_folder(value: Option<&Value>) -> bool {
     value.and_then(Value::as_str).is_some_and(|text| {
-        (1..=2048).contains(&utf16_length(text))
+        (1..=ADDRESS_MAX).contains(&char_length(text))
             && (is_absolute_path(text) || text.starts_with("~/"))
     })
 }
@@ -1682,7 +1682,7 @@ fn check_menu(where_: &str, raw: &Value, commands: &[&str]) -> Result<(), String
             ));
         }
         let title = entry.get("title").and_then(Value::as_str);
-        if !title.is_some_and(|t| (1..=MENU_TITLE_MAX).contains(&utf16_length(t))) {
+        if !title.is_some_and(|t| (1..=MENU_TITLE_MAX).contains(&char_length(t))) {
             return Err(format!(
                 "{where_}: surface menu title of {command} must be 1 to {MENU_TITLE_MAX} characters"
             ));
@@ -1955,7 +1955,7 @@ fn is_setting_address(value: &Value) -> bool {
         _ if value.is_null() => true,
         Some("") => true,
         Some(text) => {
-            utf16_length(text) <= ADDRESS_MAX
+            char_length(text) <= ADDRESS_MAX
                 && ["http://", "https://"].iter().any(|scheme| {
                     text.get(..scheme.len())
                         .is_some_and(|head| head.eq_ignore_ascii_case(scheme))
@@ -2148,7 +2148,7 @@ fn check_settings(where_: &str, raw: &Value, declared: &[&str]) -> Result<(), St
 fn setting_text(value: Option<&Value>, low: usize, high: usize) -> bool {
     value
         .and_then(Value::as_str)
-        .is_some_and(|text| (low..=high).contains(&utf16_length(text)))
+        .is_some_and(|text| (low..=high).contains(&char_length(text)))
 }
 
 /// Reports the first field of the object that the allowed fields do not name.
@@ -2720,7 +2720,7 @@ fn check_setting_component(
             }
             let value = item.get("default").and_then(Value::as_str);
             let valid = integer_value(item.get("maxLength"))
-                .is_some_and(|n| n >= 1.0 && value.is_some_and(|v| utf16_length(v) as f64 <= n));
+                .is_some_and(|n| n >= 1.0 && value.is_some_and(|v| char_length(v) as f64 <= n));
             if !valid {
                 return Err(at("string default and maxLength are invalid"));
             }
@@ -2964,7 +2964,7 @@ fn check_sidebar_defaults(
         )?;
         // default: the set title was checked as text above.
         let title = set.get("title").and_then(Value::as_str).unwrap_or_default();
-        if !(1..=SET_TITLE_MAX).contains(&utf16_length(title)) {
+        if !(1..=SET_TITLE_MAX).contains(&char_length(title)) {
             return Err(format!(
                 "{where_}: set {set_id} title must be 1 to {SET_TITLE_MAX} characters"
             ));
@@ -3103,7 +3103,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     let description_ok = manifest
         .get("description")
         .and_then(Value::as_str)
-        .is_some_and(|d| (1..=PLUGIN_DESCRIPTION_MAX).contains(&utf16_length(d)));
+        .is_some_and(|d| (1..=PLUGIN_DESCRIPTION_MAX).contains(&char_length(d)));
     if !description_ok {
         return Err(format!(
             "{where_}: description must be 1 to {PLUGIN_DESCRIPTION_MAX} characters"
