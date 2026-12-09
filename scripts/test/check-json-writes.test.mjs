@@ -249,6 +249,60 @@ test("a call of a function whose every declaration returns Result of a float is 
   }), ["packages/workbench-gpuikit/src/l.rs:3", "packages/workbench-gpuikit/src/l.rs:6"]);
 });
 
+test("a binding of a tuple pattern in a closure, a for, a let or an if let takes its element type from the collection or annotation", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/m.rs": [
+      "struct Plan { weights: Vec<(String, f64)>, names: Vec<(String, u32)>, sizes: HashMap<String, f32> }",
+      "fn a(plan: &Plan, pairs: &[(u32, f64)]) -> Result<Value, String> {",
+      '    let w = plan.weights.iter().map(|(id, factor)| json!({"id": id, "f": factor})).collect();',
+      '    let n = plan.names.iter().map(|(id, count)| json!({"id": id, "c": count})).collect();',
+      "    for (name, size) in &plan.sizes {",
+      '        out.push(json!({"n": name, "s": size}));',
+      "    }",
+      "    for (index, (at, part)) in pairs.iter().enumerate() {",
+      '        out.push(json!({"i": index, "a": at}));',
+      '        out.push(json!({"p": part}));',
+      "    }",
+      "    let (left, right): (u32, f32) = split();",
+      '    let l = json!({"l": left});',
+      '    let r = json!({"r": right});',
+      '    let t = pairs.iter().map(|(at, part): &(u32, f64)| json!({"at": at})).collect();',
+      '    let f = plan.weights.iter().map(|(id, factor)| json!({"f": Finite::at("f", *factor)?})).collect();',
+      "}",
+    ].join("\n"),
+  }), [
+    "packages/workbench-gpuikit/src/m.rs:3", "packages/workbench-gpuikit/src/m.rs:6", "packages/workbench-gpuikit/src/m.rs:10",
+    "packages/workbench-gpuikit/src/m.rs:14",
+  ]);
+});
+
+test("a binding of an enum variant pattern takes the declared type of the variant's member", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/n.rs": [
+      "struct Card { width: f64, id: u64 }",
+      "enum Node { Card(Card), Gap(f32), Split { ratio: f64, count: u32 }, Leaf(u32) }",
+      "fn a(node: &Node) -> Value {",
+      "    match node {",
+      '        Node::Card(card) => json!({"w": card.width, "id": card.id}),',
+      '        Node::Gap(gap) => json!({"g": gap}),',
+      '        Node::Split { ratio, count } => json!({"r": ratio}),',
+      '        Node::Split { count, .. } => json!({"c": count}),',
+      '        Node::Leaf(leaf) => json!({"l": leaf}),',
+      "    }",
+      '    if let Node::Split { ratio: share, .. } = node { return json!({"s": share}); }',
+      "}",
+      "impl Node {",
+      "    fn b(&self) -> Value {",
+      '        if let Self::Gap(space) = self { return json!({"g": space}); }',
+      "    }",
+      "}",
+    ].join("\n"),
+  }), [
+    "packages/workbench-gpuikit/src/n.rs:5", "packages/workbench-gpuikit/src/n.rs:6", "packages/workbench-gpuikit/src/n.rs:7",
+    "packages/workbench-gpuikit/src/n.rs:11", "packages/workbench-gpuikit/src/n.rs:15",
+  ]);
+});
+
 test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
