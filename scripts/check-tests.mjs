@@ -1079,6 +1079,15 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.41",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardStatusText\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the text of a card status line is the generated cardStatusText in the three workbenches" },
+    ],
+    expected: "The text of a card status line is the component cardStatusText of docs/spec/components/card.json, one line at the scale text-caption-at-base in the color that the line gives it that ends in an ellipsis where the line cuts it, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.40",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadTitle\"," }],
     tests: [

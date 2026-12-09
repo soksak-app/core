@@ -57,3 +57,23 @@ test("the title of a window sidebar head is the generated sidebarHeadTitle in th
   assert.deepEqual(component.look, { size: "size-small", mono: true, weight: "weight-strong", wrap: "ellipsis", color: "fg2" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });
+
+/** The component name of the spec of family, and the hosts of its part in the coverage. */
+async function generatedPart(family, name) {
+  const { repositoryCoverage } = await import("../component-coverage.mjs");
+  const spec = JSON.parse(readFileSync(fileURLToPath(new URL(`../../docs/spec/components/${family}.json`, import.meta.url)), "utf8"));
+  const component = spec.components.find((item) => item.name === name);
+  assert.ok(component, `the ${family} spec declares ${name}`);
+  assert.equal(part(name).spec, name, `the part ${name} names its component`);
+  const state = repositoryCoverage().find((item) => item.name === name);
+  return { component, hosts: { page: state.hosts.page, mygo: state.hosts.mygo, gpuikit: state.hosts.gpuikit } };
+}
+
+test("the text of a card status line is the generated cardStatusText in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("card", "cardStatusText");
+  // The text is one line at the caption size of the status line, in the color that the line gives it, which ends in an ellipsis where
+  // the line cuts it; it is no element (docs/spec/notifications.md#card-status-line).
+  assert.deepEqual(component.look, { scale: "text-caption-at-base", wrap: "ellipsis", color: "color" });
+  assert.equal(component.element, null);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+});
