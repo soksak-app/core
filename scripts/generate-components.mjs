@@ -4379,8 +4379,10 @@ function rustSelect(component) {
     "                    }",
     "                }",
     "            });",
-    // GPUI reads the role of the accessibility tree from the div itself, so the box takes the role that Bound records (F1987-7.25).
-    `        let face = crate::components::accessible(face, "combobox", shown.clone());`,
+    // GPUI reads the role and the states of the accessibility tree from the div itself, so the box takes the role and the expanded state
+    // that Bound records (F1987-7.25, 7.28).
+    "        let face =",
+    `            crate::components::accessible(face, "combobox", shown.clone()).aria_expanded(open);`,
     `        let face = Bound::new(self.binder.clone(), self.${component.element}.clone(), face)`,
     '            .role("combobox")',
     "            .focus(&focus)",

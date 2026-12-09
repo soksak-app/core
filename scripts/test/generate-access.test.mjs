@@ -73,7 +73,7 @@ test("the gpuikit select gives its box the expanded state that Bound records", (
   const select = repositorySpec().find((component) => component.parts.kind === "select");
   assert.ok(select !== undefined, "the spec holds a select");
   const written = rust(select);
-  const line = '        let face = crate::components::accessible(face, "combobox", shown.clone())\n            .aria_expanded(open);';
+  const line = '        let face =\n            crate::components::accessible(face, "combobox", shown.clone()).aria_expanded(open);';
   assert.ok(written.includes(`${line}\n`), `${line}\n${written}`);
   assert.ok(written.includes("            .expanded(open)\n"), `Bound records the same state\n${written}`);
 });
