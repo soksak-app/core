@@ -1170,10 +1170,7 @@ impl ParentElement for SettingsSetNew {
 
 impl RenderOnce for SettingsSetNew {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
-            .flex()
-            .items_center()
-            .children(self.children)
+        div().flex().items_center().children(self.children)
     }
 }
 
@@ -1307,11 +1304,7 @@ impl ParentElement for SettingsAccountList {
 
 impl RenderOnce for SettingsAccountList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .children(self.children)
+        div().flex().flex_col().w_full().children(self.children)
     }
 }
 
@@ -1352,11 +1345,7 @@ impl ParentElement for SettingsPluginList {
 
 impl RenderOnce for SettingsPluginList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .children(self.children)
+        div().flex().flex_col().w_full().children(self.children)
     }
 }
 

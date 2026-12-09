@@ -6156,8 +6156,10 @@ function rustRow(component) {
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
-    // A row of no element name is its div, which the render returns as it is.
-    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+    // A row of no element name is its div, which the render returns as it is; rustfmt keeps a chain on one line while it is at most 60
+    // columns wide (chain_width).
+    ...(bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
+      : ["        div()", ...calls.map((call) => `            ${call}`)])
       : [...(focused ? [] : [`        let id = ${rowId};`]),
         ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
         ...rustBoundRow(component, element, label)]),
