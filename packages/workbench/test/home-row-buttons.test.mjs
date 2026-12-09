@@ -14,12 +14,15 @@ function ruleOf(selector) {
   return rule[2];
 }
 
-for (const [button, part] of [["pin", "home-row__pin"], ["remove", "home-row__remove"]]) {
-  test(`the ${button} button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon`, () => {
-    assert.match(ruleOf(`button.${part}`), /width:var\(--act-w\)/);
-    assert.match(ruleOf(`button.${part}`), /height:var\(--button-sm-h\)/);
-  });
-}
+test("the pin button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon", () => {
+  assert.match(ruleOf("button.home-row__pin"), /width:var\(--act-w\)/);
+  assert.match(ruleOf("button.home-row__pin"), /height:var\(--button-sm-h\)/);
+});
+
+test("the remove button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon", () => {
+  assert.match(ruleOf("button.home-row__remove"), /width:var\(--act-w\)/);
+  assert.match(ruleOf("button.home-row__remove"), /height:var\(--button-sm-h\)/);
+});
 
 test("the row button icons stroke with the named stroke home of the design (1.6), not the act stroke", () => {
   const parts = readFileSync(new URL("../components-home.js", import.meta.url), "utf8");
