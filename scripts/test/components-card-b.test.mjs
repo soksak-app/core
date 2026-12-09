@@ -35,8 +35,11 @@ test("the frame of the group split buttons is the generated cardToolPair in the 
 test("the row of the overlay toggles of a card head is the generated cardOverlayRow in the three workbenches", async () => {
   const { component, hosts } = await generatedPart("cardOverlayRow");
   // The toggles stand card-acts-gap apart in a row that keeps its width, between the tab strip and the tools
-  // (docs/spec/plugins.md#tab-overlays); the head places it.
-  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true });
+  // (docs/spec/plugins.md#tab-overlays); the row takes the free room of the head before it, so no hand rule places it.
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true, end: true });
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\.chrome > \.chrome__overlays\{margin-left:auto\}/);
+  assert.match(read("packages/workbench/app.css"), /\.chrome__overlays\{[^}]*margin-left:auto/);
+  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /\.Margin\(0, 0, 0, ui\.Auto\)\.AlignItems/);
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.match(read("packages/workbench/components-card.js"), /cardOverlayRowElement\(document\.createElement\("div"\)\)/);
   assert.match(read("packages/workbench-mygo/src/tab_overlays.go"), /s\.cardOverlayRow\(c, func\(\) \{/);
