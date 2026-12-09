@@ -79,9 +79,9 @@ test("the writers draw the padding of four sides from the space steps", () => {
   assert.match(rust(label), /\.pt\(self\.look\.step\("u-6"\)\)\s*\.pr\(self\.look\.step\("u-6"\)\)\s*\.pb\(self\.look\.step\("u-2"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
 });
 
-test("a padding that is no space step is outside the scale", () => {
-  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x"] }), family: "settings" }]),
-    ["settings sampleRow: the look padding set-row-pad-x"]);
+test("a padding that is no space step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x", "u-6", "no-such-pad"] }), family: "settings" }]),
+    ["settings sampleRow: the look padding no-such-pad"]);
   assert.deepEqual(outsideScale([text({ padding: ["u-0", "u-4"] })]), []);
 });
 
@@ -122,9 +122,9 @@ test("the writers lay the items of a row in the tracks of its columns", () => {
   assert.match(drawn, /\.children\(self\.children\.into_iter\(\)\.enumerate\(\)\.map\(/);
 });
 
-test("a track that is no width of the scale is outside the scale", () => {
-  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control"] })]),
-    ["settings sampleRow: the look columns set-control-w"]);
+test("a track that is no width of the scale and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control", "no-such-w"] })]),
+    ["settings sampleRow: the look columns no-such-w"]);
 });
 
 // ---- border and radius ---------------------------------------------------------------------------------------------------------------
@@ -158,9 +158,10 @@ test("the writers draw the border of the named sides at the line width of the th
   assert.match(rust(card), /\.border_dashed\(\)/);
 });
 
-test("a radius of a row that is no radius step is outside the scale", () => {
-  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]),
-    ["settings sampleRow: the look radius set-box-r"]);
+test("a radius of a row that is no radius step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]), []);
+  assert.deepEqual(outsideScale([row({ radius: "no-such-r", border: { sides: ["top"], color: "rule" } })]),
+    ["settings sampleRow: the look radius no-such-r"]);
 });
 
 // ---- widths of a role ----------------------------------------------------------------------------------------------------------------
@@ -188,8 +189,9 @@ test("the writers draw each width from its step", () => {
   assert.match(rust(reading), /\.max_w\(self\.look\.step\("w-reading"\)\)/);
 });
 
-test("a width that is no width step is outside the scale", () => {
-  assert.deepEqual(outsideScale([text({ width: "set-label-w", maxWidth: "w-reading" })]), ["settings sampleText: the look width set-label-w"]);
+test("a width that is no width step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([text({ width: "set-label-w", minWidth: "no-such-w", maxWidth: "w-reading" })]),
+    ["settings sampleText: the look minWidth no-such-w"]);
 });
 
 // ---- the padding of a box ------------------------------------------------------------------------------------------------------------
@@ -214,7 +216,7 @@ test("the writers draw the padding of a box by its sides, and u-0 as no space", 
   assert.doesNotMatch(rust(chip), /\.pt\(|let \[top, right, bottom, left\]/, "a side of u-0 draws no padding call");
 });
 
-test("a side of the padding of a box that is no space step is outside the scale", () => {
+test("a side of the padding of a box that is no space step and no chrome metric is outside the scale", () => {
   assert.deepEqual(outsideScale([text({ fill: "bg4", padding: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
     ["settings sampleText: the look padding notice-chip-pad"]);
 });

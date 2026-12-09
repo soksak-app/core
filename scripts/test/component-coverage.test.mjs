@@ -128,32 +128,31 @@ test("the spec files hold no literal value", async () => {
   assert.deepEqual(coverageModule.literals(repositorySpec()), []);
 });
 
-// Every value of a look is a step of the scale or a token that the person sets, so a part follows the text size and the radius by the
-// rules of scale in workbench.json (docs/spec/host-parity.md#the-scale). A chrome metric of a fixed value is outside the scale (F1987-1-2).
-test("a value of a look that is no step of the scale is a finding by its component, its place and its field", () => {
+// Every value of a look is a step of the scale or the name of a chrome metric that workbench.json declares, so a part follows the text
+// size and the radius by the rules of scale in workbench.json or keeps the declared length that the hand-written part drew
+// (docs/spec/host-parity.md#the-scale). A number, or a name that neither the scale nor the chrome declares, is a finding (F1987-1-2).
+test("a value of a look that is no step of the scale and no chrome metric is a finding by its component, its place and its field", () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
   const look = { size: "size-small", line: "line-small", weight: "weight-strong", color: "fg", font: "ui-mono-font", padding: ["u-2"], radius: "r-1", fill: "bg4" };
   const text = { name: "sampleText", family: "notice", parts: { kind: "text" }, look, states: [{ state: "hover", look: { color: "fg2" } }] };
   const row = { name: "sampleRow", family: "status", parts: { kind: "row" }, states: [],
     look: { height: { text: "small", space: "u-2" }, padX: "statusbar-pad", gap: "u-4", text: { size: "statusbar-text", weight: 650 } } };
-  const drift = { ...text, name: "sampleDrift", look: { ...look, line: "line-height", radius: "notice-radius-xs" }, states: [{ state: "hover", look: { weight: 600 } }] };
+  const drift = { ...text, name: "sampleDrift", look: { ...look, line: "line-height", radius: "notice-radius-xs", padding: ["no-such-pad"] },
+    states: [{ state: "hover", look: { weight: 600 } }] };
   assert.deepEqual(coverageModule.outsideScale([text, row, drift]), [
-    "status sampleRow: the look padX statusbar-pad",
-    "status sampleRow: the look text size statusbar-text",
     "status sampleRow: the look text weight 650",
-    "notice sampleDrift: the look line line-height",
-    "notice sampleDrift: the look radius notice-radius-xs",
+    "notice sampleDrift: the look padding no-such-pad",
     "notice sampleDrift: the state hover weight 600",
   ]);
 });
 
-test("a named ratio of a step of its kind is on the scale, and a ratio that the scale does not declare is a finding", () => {
+test("a named ratio of a step of its kind or of a chrome metric is on the scale, and a ratio that the scale does not declare is a finding", () => {
   const look = { size: { ratio: "ratio-activity-icon", of: "size-base" }, gap: { ratio: "ratio-activity-gap", of: "u-8" } };
   const on = { name: "sampleIcon", family: "card", parts: { kind: "text" }, states: [], look };
-  const off = { ...on, name: "sampleOff", look: { size: { ratio: "ratio-huge", of: "size-base" }, gap: { ratio: "ratio-activity-gap", of: "card-gap" } } };
+  const off = { ...on, name: "sampleOff", look: { size: { ratio: "ratio-huge", of: "size-base" }, gap: { ratio: "ratio-activity-gap", of: "no-such-gap" }, padX: { ratio: "ratio-activity-gap", of: "statusbar-pad" } } };
   assert.deepEqual(coverageModule.outsideScale([on, off]), [
     "card sampleOff: the look size ratio-huge of size-base",
-    "card sampleOff: the look gap ratio-activity-gap of card-gap",
+    "card sampleOff: the look gap ratio-activity-gap of no-such-gap",
   ]);
 });
 
