@@ -7,14 +7,14 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement,
+    Animation, AnimationExt, App, Bounds, ElementId, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
     Transformation, Window, base::Button, div, percentage, prelude::FluentBuilder, relative, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Look, mix, transparent},
+    components::{FrameLook, Icon, Look, Tipped, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -160,15 +160,13 @@ impl RenderOnce for ToastLine {
 /// its items.
 #[derive(IntoElement)]
 pub struct ToastBody {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastBody {
     /// new returns the body of a toast, which grows: its head, its text and the row of its actions.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -205,15 +203,13 @@ impl RenderOnce for ToastBody {
 /// ToastActionRow is the row of the actions of a toast, below its text: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ToastActionRow {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastActionRow {
     /// new returns the row of the actions of a toast, below its text.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -342,15 +338,13 @@ pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
 /// children are its items.
 #[derive(IntoElement)]
 pub struct ToastHead {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastHead {
     /// new returns the head of a toast: the mark of its kind and its title, at the first line of the title.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }

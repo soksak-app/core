@@ -277,7 +277,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 		trigger.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
 	}
 	trigger.Children(func() {
-		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(height).TextColor(s.palette.Fg).Grow(1)
+		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).Grow(1)
 		ui.Icon(c, s.declaredIcon("settings-down", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
 	selector.Popup(func(panel ui.Element) {
@@ -298,7 +298,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 							ui.Icon(c, s.declaredIcon("settings-check", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)
 						})
 					}
-					ui.Text(c, choice.Text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(height).TextColor(s.palette.Fg)
+					ui.Text(c, choice.Text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
 					if choice.Hint != "" {
 						ui.Spacer(c).Grow(1)
 						ui.Text(c, choice.Hint).Margin(0, 0, 0, s.metrics.setOptHintGap).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)

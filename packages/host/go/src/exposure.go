@@ -1139,7 +1139,7 @@ func layoutInWindow(layout any, main point) error {
 	}
 	object, ok := layout.(map[string]any)
 	if !ok {
-		return fmt.Errorf("page exposure.snapshot layout is %s, not an object", jsonText(layout))
+		return fmt.Errorf("page exposure.snapshot layout is %s, not an object", jsonMessageText(layout))
 	}
 	root, ok := object["root"]
 	if !ok {
@@ -1153,7 +1153,7 @@ func layoutInWindow(layout any, main point) error {
 	}
 	groups, ok := object["groups"].([]any)
 	if !ok {
-		return fmt.Errorf("page exposure.snapshot layout groups is %s, not an array", jsonText(object["groups"]))
+		return fmt.Errorf("page exposure.snapshot layout groups is %s, not an array", jsonMessageText(object["groups"]))
 	}
 	for _, group := range groups {
 		if !frameInWindow(group, main) {
@@ -1215,7 +1215,7 @@ func layoutPlanInWindow(name string, reply json.RawMessage, facts string) (json.
 	if proposal := plan["proposal"]; proposal != nil {
 		object, ok := proposal.(map[string]any)
 		if !ok {
-			return nil, fmt.Errorf("page %s proposal is %s, not an object", name, jsonText(proposal))
+			return nil, fmt.Errorf("page %s proposal is %s, not an object", name, jsonMessageText(proposal))
 		}
 		if err := cardFramesInWindow("page "+name+" proposal", object, main); err != nil {
 			return nil, err
@@ -1284,7 +1284,7 @@ func surfaceFramesInWindow(value json.RawMessage, main point) (json.RawMessage, 
 	for _, entry := range entries {
 		object, ok := entry.(map[string]any)
 		if !ok {
-			return nil, fmt.Errorf("page status core.surfaces has the entry %s, not an object", jsonText(entry))
+			return nil, fmt.Errorf("page status core.surfaces has the entry %s, not an object", jsonMessageText(entry))
 		}
 		for _, member := range []string{"declared", "applied"} {
 			// default: a placeholder has no frame and a retained view has the frame null.
@@ -1299,7 +1299,7 @@ func surfaceFramesInWindow(value json.RawMessage, main point) (json.RawMessage, 
 			if !isObject || !xRead || !yRead || xErr != nil || yErr != nil {
 				surface, named := object["surface"].(string)
 				if !named {
-					surface = jsonText(object["surface"])
+					surface = jsonMessageText(object["surface"])
 				}
 				return nil, fmt.Errorf("page status core.surfaces entry %s has no %s origin", surface, member)
 			}

@@ -1740,9 +1740,10 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 		if row.source != nil {
 			s.drawControl(c, row.source, pane)
 		}
-		// The failure of the last status run is the error line of the row, drawn by the error component of the error display.
+		// The failure of the last status run is the error line of the row: a status text in the error color, as the title of a toast
+		// was drawn before the toast parts came from the spec.
 		if row.error != "" {
-			drawErrorText(c, row.error)
+			ui.Text(c, row.error).Wrap().TextColor(s.palette.No).Role(ui.RoleStatus).Label(row.error)
 		}
 		for _, line := range row.usage {
 			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)

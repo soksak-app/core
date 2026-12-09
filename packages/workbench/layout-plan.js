@@ -66,7 +66,6 @@ export function readTree(value, path = "") {
   return { tabs: tabs.map((entry, index) => readEntry(entry, `${path}.tabs[${index}]`)), active, ...weight };
 }
 
-
 /** Reads an entry {tab} or {plugin, params?}; an omitted params is null. */
 function readEntry(entry, path) {
   if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new Error(`tree${path} must be an object`);

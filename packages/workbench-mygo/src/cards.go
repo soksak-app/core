@@ -490,6 +490,13 @@ func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
 	list := s.binder.Press(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
 	s.anchored("core.card.tab-list/"+id, list)
 	s.dressHeadButton(list, "탭 목록", false)
+	// While the permission is denied, the tooltip of the button of a card with a kept system notice ends with the denied line
+	// (docs/spec/plugins.md#tab-reports).
+	ids := make([]string, 0, len(tabs))
+	for _, tab := range tabs {
+		ids = append(ids, tab.ID)
+	}
+	list.Tooltip(s.tabListTip(ids, "탭 목록"))
 	color := s.headIconColor(list)
 	list.Label(fmt.Sprintf("탭 %d개", len(tabs))).Children(func() {
 		s.iconMark(c, s.headIcon("card-tabs"), color)
@@ -602,7 +609,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		// key still stops here. A control does not hold a control, so the notice and the close button stand over the room it keeps for them.
 		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
 		pill.KeepFocus()
-		tabPill(pill.PaddingY(m.tabPadY).Label(name).Tooltip(name), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
+		tabPill(pill.PaddingY(m.tabPadY).Label(name).Tooltip(s.tabTip(tab.ID, name)), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
 		s.tabContextMenu(pill, tab.ID)
 		pill.HandleInput(s.tabInput(card, tab.ID))
 		s.tabBoxes[tab.ID] = pill.Bounds()
@@ -991,7 +998,7 @@ func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold
 		if notice := s.errors.cardNotice(id); notice != nil {
 			s.drawCardNotice(c, id, data, notice)
 		} else {
-			text := s.cardStatusText(data)
+			text := s.cardFooterText(data)
 			if fold != "" {
 				text = fold
 			}

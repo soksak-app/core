@@ -3460,7 +3460,8 @@ function goField(component) {
   const weighted = variables.some(([key]) => key === "weight");
   const { color, background, border, radius, ...text } = look;
   const own = { ...text, ...(weighted ? { weight: undefined } : {}), ...(fonted ? { font: undefined, mono: undefined } : {}), ...(sized ? { size: undefined } : {}) };
-  let chain = `${height}${goStructure(look)}${fonted ? ".Font(font)" : ""}${sized ? ".FontSize(size)" : ""}${goText(component, own)}${weighted ? ".FontWeight(weight)" : ""}`;
+  // A field draws its own border and padding, so its look is no box of a text whose padding the box takes (F1987-6.12).
+  let chain = `${height}${goStructure({ ...look, border: undefined, fill: undefined })}${fonted ? ".Font(font)" : ""}${sized ? ".FontSize(size)" : ""}${goText(component, own)}${weighted ? ".FontWeight(weight)" : ""}`;
   if (color !== undefined) chain += `.TextColor(${valueOf("color", "color", color)})`;
   if (look.placeholder !== undefined) chain += `.PlaceholderColor(${goColor(component, look.placeholder)})`;
   if (background !== undefined) chain += `.Background(${valueOf("background", "background", background)})`;
@@ -3609,6 +3610,7 @@ function goRadios(component) {
  * sizes. An option is no element of its element name: Item builds its row in the context of the select.
  */
 function goSelect(component) {
+  // The texts of the select take the look of its box without its height, which is the height of the box and not the line of a text box.
   const { options, now, item, chevron } = component.parts;
   const listLook = component.parts.list.look;
   const look = component.look;
@@ -3684,7 +3686,7 @@ function goSelect(component) {
     `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`,
     "\t}",
     "\ttrigger.Children(func() {",
-    `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
+    `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, height: undefined, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
     `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
     "\t})",
     "\tselector.Popup(func(panel ui.Element) {",
@@ -3707,7 +3709,7 @@ function goSelect(component) {
     `\t\t\t\t\t\t\t${icon(item.check)}.TextColor(${goColor(component, item.check.color)})`,
     "\t\t\t\t\t\t})",
     "\t\t\t\t\t}",
-    `\t\t\t\t\tui.Text(c, choice.Text)${goText(component, { ...look, wrap: "none" })}.TextColor(${goColor(component, item.look.color ?? "fg")})`,
+    `\t\t\t\t\tui.Text(c, choice.Text)${goText(component, { ...look, height: undefined, wrap: "none" })}.TextColor(${goColor(component, item.look.color ?? "fg")})`,
   ];
   if (item.hint !== undefined) {
     lines.push('\t\t\t\t\tif choice.Hint != "" {', "\t\t\t\t\t\tui.Spacer(c).Grow(1)",
@@ -4232,7 +4234,7 @@ function goIconMethod(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) ui.Element {`,
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     `\tbutton := s.binder.Press(c, ${element.name}, command, ${item === undefined ? '""' : item.name}, params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name}).Cursor(ui.CursorPointer)${marked}`,
     `\ts.partFocus(button, button.FocusVisible(), ${radiusValue})`,
@@ -4249,7 +4251,9 @@ function goIconMethod(component) {
     lines.push(`\tif ${condition} {`, ...inside, "\t}");
   }
   lines.push("\tbutton.Children(func() {", `\t\tsize := ${length(icon.size)}`,
-    `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`, "\t})", "}");
+    `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`, "\t})",
+    // The draw method of a press part returns the pressed element, which a caller may anchor a layer to.
+    "\treturn button", "}");
   return lines.join("\n");
 }
 
@@ -4265,13 +4269,14 @@ function goImageIconMethod(component) {
   const size = `s.textAt(${goLength(icon.scale)})`;
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon}, an image of its own colors, at the text size ${icon.scale} in the mode color ${color.mode}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${strings.join(", ")} string, params any) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, ${strings.join(", ")} string, params any) ui.Element {`,
     `\tbutton := s.binder.Press(c, ${element.name}, command, "", params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name})`,
     "\ts.partFocus(button, button.FocusVisible(), 0)",
     "\tbutton.Shrink(0).Center()",
     "\tbutton.Children(func() {",
     `\t\ts.drawImageIcon(c, ${component.parts.icon}, s.modeValue(${JSON.stringify(color.mode)}), ${frame === true ? `s.frameLength(${size})` : size})`,
     "\t})",
+    "\treturn button",
     "}",
   ].join("\n");
 }
@@ -5633,18 +5638,38 @@ function rustRow(component) {
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
     : `${type} is ${component.summary}: a row${hasSize ? " of its size" : ""}${look.background === undefined ? "" : ` in ${colorWords(look.background)}`}${look.borderTop === undefined ? "" : ` whose top line has the width ${rustSnake(look.borderTop.width)}`}, recorded as the element of its name${item === undefined ? "" : " keyed by its item"} with the role ${component.role}${label === undefined ? "" : ` and the label ${label}`}. Its children are its items.`;
+  // The render of the row; a row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read,
+  // and its new takes the look of the callers by the name _look.
+  const render = [
+      `impl RenderOnce for ${type} {`,
+      focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+      // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
+      ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
+        "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
+      // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
+      ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
+      ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
+      // A row of no element name is its div, which the render returns as it is.
+      ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+        : [...(focused ? [] : [`        let id = ${rowId};`]),
+          ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
+          ...rustBoundRow(component, element, label)]),
+  ];
+  const keepsLook = render.some((line) => line.includes("self.look")) || padded !== undefined;
+  const kept = (list) => (keepsLook ? list : list.filter((entry) => !entry.startsWith("look:") && entry !== rustLookValue(look)));
+  const lookArgs = keepsLook ? args : args.map((arg) => (arg === "look: FrameLook" ? "_look: FrameLook" : arg));
   return [
     ...rustDoc("", doc),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
-    ...fields.map((field) => `    ${field},`),
+    ...kept(fields).map((field) => `    ${field},`),
     "}",
     "",
     `impl ${type} {`,
     bare ? `    /// new returns ${component.summary}.` : `    /// new returns ${component.summary} of the element name ${element}.`,
-    ...rustSignature(args),
+    ...rustSignature(lookArgs),
     "        Self {",
-    ...values.map((value) => `            ${value},`),
+    ...kept(values).map((value) => `            ${value},`),
     "        }",
     "    }",
     "",
@@ -5662,19 +5687,7 @@ function rustRow(component) {
     "    }",
     "}",
     "",
-    `impl RenderOnce for ${type} {`,
-    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
-    // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
-    ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
-      "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
-    // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-    ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
-    ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
-    // A row of no element name is its div, which the render returns as it is.
-    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
-      : [...(focused ? [] : [`        let id = ${rowId};`]),
-        ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
-        ...rustBoundRow(component, element, label)]),
+    ...render,
     "    }",
     "}",
     // The height of a row of the height of its padding at the look of the row: the look of the frame, or that look at the frame factor 1.

@@ -209,7 +209,9 @@ export function reportNotice(tabId, fields, plugin) {
 // A system notice is kept under its tab, or under its plugin for a page notice, while it is not visible (docs/spec/notifications.md#plugin-notices).
 function keepSystemNotice(tabId, fields) {
   if (visibleTab(tabId)) systemNotices.delete(tabId);
-  else systemNotices.set(tabId, fields.text === "" ? fields.title : `${fields.title}\n${fields.text}`);
+  // The host refuses a line break in a body, so the body is the text alone, or the title of a notice without text
+  // (docs/spec/plugins.md#tab-reports).
+  else systemNotices.set(tabId, fields.text === "" ? fields.title : fields.text);
   notify();
 }
 

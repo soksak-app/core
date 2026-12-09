@@ -84,7 +84,7 @@ test("the reader takes a mark of a declared icon in a token or a tone that turns
   refused(sampleMark({ look: { size: "notice-glyph", stroke: "bold", color: "kind" } }), /the look stroke bold is no named stroke of iconStrokes/);
   refused(sampleMark({ look: { size: "notice-glyph", stroke: "icon", color: "kind", diameter: "u-3" } }), /the look has the unknown field diameter/);
   refused(sampleMark({ states: [{ state: "hover", look: { color: "fg" } }] }), /a mark has no state/);
-  refused(sampleMark({ parts: { kind: "mark", icon: "icon" } }), /the flag parameter turning is read by no state and no modifier/);
+  refused(sampleMark({ parts: { kind: "mark", icon: "icon" } }), /the flag parameter turning is read by no state, no modifier and no reveal/);
 });
 
 // The page draws the declared icon in a span of its class, the tone as data-kind, and the turn as data-turning, which no rule turns while the
@@ -155,7 +155,7 @@ test("a button of an icon takes an item: mygo binds it, gpuikit keys the element
   const read = readOne(sampleClose());
   assert.ok(Array.isArray(read), read);
   const [component] = read;
-  assert.match(written("mygo", component), /func \(s \*Shell\) sampleClose\(c \*ui\.Context, name, command, text, icon, item string, params any\) \{/);
+  assert.match(written("mygo", component), /func \(s \*Shell\) sampleClose\(c \*ui\.Context, name, command, text, icon, item string, params any\) ui\.Element \{/);
   assert.match(written("mygo", component), /button := s\.binder\.Press\(c, name, command, item, params\)/);
   const rust = written("gpuikit", component);
   assert.match(rust, /let id = ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\);/);

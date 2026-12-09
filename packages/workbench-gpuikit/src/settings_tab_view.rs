@@ -2400,11 +2400,19 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                     })
                     .collect();
                 row = row.select(
-                    Select::new(draw.binder, "core.settings-tab.link", options.clone(), choice, draw.look)
-                        .key(format!("link:{place}:{}", list.plugin.as_deref().unwrap_or_default()))
-                        .label(format!("{name} 세트"))
-                        .disabled(list.switches && !on)
-                        .on_choose(choose(presses)),
+                    ControlsSelect::new(
+                        draw.binder,
+                        "core.settings-tab.link",
+                        "core.settings-tab.link",
+                        "core.settings-tab.select-value",
+                        options.clone(),
+                        draw.look.unframed(),
+                    )
+                    .item(format!("link:{place}:{}", list.plugin.as_deref().unwrap_or_default()))
+                    .now(choice)
+                    .label(format!("{name} 세트"))
+                    .disabled(list.switches && !on)
+                    .on_choose(choosing(choose(presses))),
                 );
             }
             if list.switches {
