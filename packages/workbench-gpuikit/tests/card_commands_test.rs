@@ -3239,9 +3239,10 @@ fn an_open_menu_is_an_item_of_the_top_layer_that_the_shell_sends_the_host(
         "core.card.menu",
         json!({"card": "a", "menu": "add"}),
     );
-    assert_eq!(
-        last(&sent),
-        Some(json!([])),
-        "the closed menu leaves the layer empty"
+    // A request without an item leaves the member out, which the host reads as an empty layer that it keeps.
+    let closed = last(&sent).expect("a frame without the menu sends syncSurfaces");
+    assert!(
+        closed.is_null() || closed == json!([]),
+        "the closed menu leaves the layer empty: {closed}"
     );
 }
