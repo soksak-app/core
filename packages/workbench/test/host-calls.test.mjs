@@ -179,3 +179,24 @@ test("the drawing notice posts through the WebKit handler or the WebView2 web me
   assert.equal(drawingChannel({}), null);
   assert.throws(() => postDrawingNotice(9, {}), /the main page has no handler of the drawing notice/);
 });
+
+// A ticket is a whole number from 0 that JSON carries: NaN and Infinity would reach the host as null, which names no ticket, and the
+// wait of the ticket would never end (docs/spec/hosts.md#rules). The page refuses such a ticket before it posts, with its value.
+test("the drawing notice refuses a ticket that is no whole number from 0 before it posts", () => {
+  const posted = [];
+  const frames = [];
+  const engines = [
+    { webkit: { messageHandlers: { surfaceDrawn: { postMessage: (ticket) => posted.push(ticket) } } }, requestAnimationFrame: (frame) => frames.push(frame) },
+    { chrome: { webview: { postMessage: (message) => posted.push(message) } }, requestAnimationFrame: (frame) => frames.push(frame) },
+  ];
+  for (const scope of engines) {
+    for (const ticket of [Number.NaN, Number.POSITIVE_INFINITY, -1, 1.5, 2 ** 53, "7", null]) {
+      assert.throws(
+        () => postDrawingNotice(ticket, scope),
+        new TypeError(`the drawing notice ticket ${String(ticket)} is no whole number from 0 that JSON carries`),
+      );
+    }
+  }
+  assert.deepEqual(frames, [], "a refused ticket waits for no frame");
+  assert.deepEqual(posted, [], "a refused ticket is not posted");
+});
