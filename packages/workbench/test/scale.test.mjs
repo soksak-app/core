@@ -86,7 +86,9 @@ test("the page sets each step of the scale on the root as a CSS value computed f
   assert.equal(properties["r-1"], "max(0px, calc(var(--r) - 2px))");
   assert.equal(properties["size-base"], "round(nearest, calc(var(--size) * 1), 0.5px)");
   assert.equal(properties["line-small"], "round(up, calc(var(--size-small) * 1.45), 2px)");
-  assert.deepEqual([properties["mix-2"], properties["alpha-3"], properties["weight-strong"]], ["15%", "0.25", "600"]);
+  assert.deepEqual([properties["mix-2"], properties["alpha-3"], properties["weight-strong"]], ["15%", "25%", "600"]);
+  // An alpha step is a percentage, so a color-mix reads it with no literal factor; 0.15 gives 15%, not 15.000000000000002%.
+  assert.deepEqual([1, 2, 3, 4, 5].map((k) => properties[`alpha-${k}`]), ["8%", "15%", "25%", "45%", "70%"]);
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM("<!doctype html><html><body></body></html>");
   try {

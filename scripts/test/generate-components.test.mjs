@@ -741,7 +741,7 @@ test("a color of a mix step or an alpha step draws a color-mix of the theme colo
   const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color: MIX_COLOR, fill: ALPHA_COLOR })] }, DECLARATION);
   const rules = writerOf("page", 1)(chip);
   for (const declaration of ["color:color-mix(in srgb, var(--fg) var(--mix-2), var(--bg))",
-    "background:color-mix(in srgb, var(--focus) calc(var(--alpha-3) * 100%), transparent)"]) {
+    "background:color-mix(in srgb, var(--focus) var(--alpha-3), transparent)"]) {
     assert.ok(rules.includes(declaration), `${declaration} in ${rules}`);
   }
   const [bar] = readSpec({ components: [mixedBar()] }, DECLARATION);
@@ -1047,7 +1047,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
   const css = writerOf("page", 1)(add);
   for (const rule of ['button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}', 'button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}',
     'button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}',
-    "button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) calc(var(--alpha-2) * 100%), transparent)}"]) {
+    "button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}"]) {
     assert.ok(css.split("\n").includes(rule), `${rule} in ${css}`);
   }
   for (const part of ["font-family:var(--font-mono)", "font-size:var(--size-title)", "padding:0 var(--u-4)", "border-radius:var(--bar-tab-radius)", "color:var(--muted)"]) {
