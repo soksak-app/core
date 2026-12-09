@@ -462,3 +462,11 @@ test("the frame and the body of a group card are the generated groupCard with it
   assert.doesNotMatch(read("packages/workbench-mygo/src/group_cards.go"), /^func \(s \*Shell\) drawGroupCard\(/m);
   assert.match(read("packages/workbench/components-cards.js"), /groupCardFrame\(document\.createElement\("section"\)\)/);
 });
+
+test("the head row of a content card is the generated cardHead with its line and its fold stages in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardHead");
+  assert.equal(component.parts.kind, "head");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func \(s \*Shell\) cardLine\(/m);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /let row = card_head_row\(/);
+});
