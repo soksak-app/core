@@ -153,6 +153,24 @@ test("a button of an icon in gpuikit draws the declared icon at its stroke in a 
 // The title bar draws its icon buttons from the spec in the three hosts: chromeSwitch, the four side switches, pressed while their sidebar
 // shows (.tb-tg[aria-pressed] of the design), and chromeAct, the settings button, a plain button of the design (UI.button ghost sm icon)
 // that is no toggle.
+// A button of an icon is a press part: it shows the pointer in each host, as the page draws cursor:pointer, and while a disabled state holds
+// it draws no hover, as the design draws a hover by :hover:not(:disabled); mygo reads Hovered after Disabled, which answers false for a
+// disabled element (ui/input.go:1528 of the mygo fork) (F1987-6.17).
+test("a button of an icon shows the pointer in each host and draws no hover while it is disabled", () => {
+  const [disabled] = readSpec({ components: [iconButton({ params: [...iconButton().params, { name: "disabled", kind: "flag" }],
+    states: [...iconButton().states, { state: "disabled", look: {} }] })] }, DECLARATION);
+  const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write;
+  const rules = write("page", 1)(disabled).split("\n");
+  assert.ok(rules[0].includes("cursor:pointer"), rules.join("\n"));
+  assert.ok(rules.includes("button.sample-act:hover:not(:disabled){color:var(--fg);background:var(--inset)}"), rules.join("\n"));
+  const go = write("mygo")(disabled);
+  assert.ok(go.includes(".Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed).Disabled(disabled).DimDisabled(false)"), go);
+  assert.ok(go.indexOf(".Disabled(disabled)") < go.indexOf("button.Hovered()"), go);
+  const rust = write("gpuikit")(disabled).split("\n");
+  assert.equal(rust[rust.indexOf("            .track_focus(&focus)") + 1], "            .cursor_pointer()", rust.join("\n"));
+  assert.ok(rust.includes("        let hover = hovered && !self.disabled;"), rust.join("\n"));
+});
+
 test("the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec", () => {
   const menu = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8")), DECLARATION);
   const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true };

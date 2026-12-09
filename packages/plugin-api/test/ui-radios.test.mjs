@@ -139,6 +139,15 @@ test("gpuikit draws the RadioGroup of gpui-base with Home and End, and reports a
   assert.doesNotMatch(rust, /panic!|unwrap\(\)|expect\(/);
 });
 
+// Each radio is a press part: it shows the pointer in each host, as the page draws cursor:pointer, and the Radio of gpui-base sets no
+// cursor of its own (F1987-6.17).
+test("each radio shows the pointer in each host", () => {
+  assert.match(writer("page", 1)(read()), /cursor:pointer/);
+  assert.ok(writer("mygo")(read()).includes(".Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)"), writer("mygo")(read()));
+  const rust = writer("gpuikit")(read()).split("\n");
+  assert.equal(rust[rust.indexOf("                .track_focus(&handles[index])") + 1], "                .cursor_pointer()", rust.join("\n"));
+});
+
 test("the plugin element draws the radios, sends choose with the value of a pressed radio and part-error with the reported words", async () => {
   const { window, document, shapes } = await page();
   const { defineElements } = await import("../ui-elements.js");
