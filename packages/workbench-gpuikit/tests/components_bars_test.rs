@@ -78,9 +78,9 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     assert_eq!(*seen.borrow(), 1);
 }
 
-/// The status bar of the work screen is the bar workStatusBar of `docs/spec/components/status.json`: the entry 홈 runs
+/// The status bar of the work screen is the bar workStatusBar of `docs/spec/components/status.json`: the entry of the home label (components_bars.rs:108) runs
 /// `core.home.show`, the project, the cards and the theme are named texts, and the key hint of the settings, the key of
-/// `core.settings.open` in the key text of the platform and ` 설정`, ends the bar as a text item after the spacer (F1987-7.05,
+/// `core.settings.open` in the key text of the platform and the settings label (with a leading space), ends the bar as a text item after the spacer (F1987-7.05,
 /// [status bar](../../../docs/spec/external-sidebars.md#status-bar)).
 #[gpui_kit::test]
 fn the_work_status_bar_is_the_bar_of_its_spec(app: &mut TestAppContext) {

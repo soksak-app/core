@@ -945,7 +945,7 @@ impl RenderOnce for SettingsPageDescription {
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
+/// SettingsMenuLabel is the label of a group of the settings menu (the menu group labels: settings, plugins, and plugins with settings), showing text in the color muted. It is no
 /// element.
 #[derive(IntoElement)]
 pub struct SettingsMenuLabel {
@@ -3272,8 +3272,8 @@ pub fn browse_card(
 }
 
 /// find_card draws the card of a search result that names the catalog plugins that are not installed, the design's .set-browse-card
-/// in the measures of browse_card: the line `찾아보기에 <count>개 더 있다` at set-text in weight 700 over the caption of names, and
-/// the secondary sm button core.settings-tab.browse-find 찾아보기에서 보기, which runs browse
+/// in the measures of browse_card: the line of the browse_card title that counts the more matches, at set-text in weight 700 over the caption of names, and
+/// the secondary sm button core.settings-tab.browse-find (its label is the browse-find label), which runs browse
 /// ([search](../../../docs/spec/settings.md#search)).
 pub fn find_card(
     binder: &Rc<Binder>,
@@ -4181,7 +4181,7 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
 }
 
 /// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen, the design `.closed-hint`: the text
-/// `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
+/// the closed-hint text (the child at line 4233) in `fg2` at `set-text-sm` and the primary small Button (label of core.settings-tab.reopen) with the settings icon, the element
 /// `core.settings-tab.reopen`, whose press is open, in a box `u-8` from the right and `u-8` above bottom, the top of the status
 /// bar, with the paddings `u-4` above and below, `u-8` before the text and `u-6` after the button, the border `line2`, the radius
 /// `r-1`, the surface `bg2` and the shadow `u-4` down, `u-12` blurred at `closed-hint-shadow-alpha` ([opening and

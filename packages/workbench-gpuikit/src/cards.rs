@@ -1678,7 +1678,7 @@ fn card(
             NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
         });
     // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
-    // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label 열 수 없음 without
+    // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label (FAILED_PLACEHOLDER) without
     // an action, and the error display shows their line ([Model::show_placeholder_errors],
     // [plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
     let missing = active.as_ref().filter(|_| !is_place(id)).and_then(|tab| {

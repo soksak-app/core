@@ -33,7 +33,7 @@ fn card(id: &str, tabs: &[&str]) -> Value {
     })
 }
 
-/// model returns the window main that shows the project p, whose active space holds the group card g named 작업 with the cards a and b
+/// model returns the window main that shows the project p, whose active space holds the group card g (titled with the fixture title) with the cards a and b
 /// inside it, a leading and focused, beside the card c; the common settings link a set to the left side, so the window holds the
 /// window sidebar left. The plugin notes declares the status notes.state with summary true, and registered holds the registrations of
 /// the views.
