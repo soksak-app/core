@@ -494,3 +494,50 @@ fn the_window_sidebars_stand_in_the_reading_order_of_their_places() {
         "the heads in the element tree"
     );
 }
+
+/// A window sidebar that shows no set, such as the sidebar of a plugin window link while the focused card belongs to another plugin,
+/// is reported with the set null, no sections and its rectangle: the set area below its head, as page and mygo report it
+/// ([external sidebars](../../../docs/spec/external-sidebars.md)).
+#[test]
+fn a_window_sidebar_without_a_set_reports_the_rectangle_of_its_set_area() {
+    let mut app = TestAppContext::single();
+    let mut model = model();
+    model.common.insert(
+        "links".into(),
+        json!([{"place": "window-left", "plugin": "other", "set": "s1"}]),
+    );
+    let (binder, shell, cx, _) = open(&mut app, model, 1200.);
+    let reported = sidebars(&shell, cx);
+    let left = reported
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|sidebar| sidebar["sidebar"] == "left")
+        .cloned()
+        .unwrap_or_else(|| panic!("core.sidebars reports no left sidebar: {reported}"));
+    assert_eq!(
+        (&left["set"], &left["layout"], &left["sections"]),
+        (&Value::Null, &Value::Null, &json!([])),
+        "the left sidebar shows no set"
+    );
+    let head = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.sidebar.head")
+        .and_then(|element| element.bounds)
+        .expect("the head of the left sidebar");
+    let rect = &left["rect"];
+    assert_eq!(
+        [&rect["x"], &rect["y"], &rect["w"]],
+        [
+            &json!(f32::from(head.origin.x)),
+            &json!(f32::from(head.origin.y + head.size.height)),
+            &json!(f32::from(head.size.width))
+        ],
+        "the set area stands below the head: {left}"
+    );
+    assert!(
+        rect["h"].as_f64().is_some_and(|h| h > 0.),
+        "the set area has a height: {left}"
+    );
+}
