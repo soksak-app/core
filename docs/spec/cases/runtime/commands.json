@@ -44,6 +44,20 @@
         { "fixture": {} },
         { "run": "core.settings.change", "params": { "key": "viewprobe.token", "value": "x" }, "error": "Invalid setting viewprobe.token: secret value is never stored in the settings files" }
       ]
+    },
+    {
+      "name": "command.caller.a-session-command-refuses-an-outside-caller",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.open", "params": { "plugin": "viewprobe", "params": {}, "size": { "width": 400, "height": 300, "scale": 2 } }, "code": -32602, "error": "core.session.open requires the surface of its caller" }
+      ]
+    },
+    {
+      "name": "command.handler.a-failed-handler-answers-32000",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.empty-add", "params": { "card": "nope" }, "code": -32000, "error": "no card nope" }
+      ]
     }
   ]
 }
