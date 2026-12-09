@@ -87,15 +87,15 @@ impl Model {
                 Some((toast.id, span.max(0) as u64))
             })
             .collect();
+        // A hold stands for each shown toast, with or without a deadline: the focus in a toast holds it too.
+        let shown_ids: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
         let deadlines = &mut self.toast_deadlines;
         deadlines.timers.retain(|id, deadline| {
             spans
                 .iter()
                 .any(|(shown, span)| shown == id && deadline.full == *span)
         });
-        deadlines
-            .held
-            .retain(|id| spans.iter().any(|(shown, _)| shown == id));
+        deadlines.held.retain(|id| shown_ids.contains(id));
         for (id, delay) in spans {
             let held = deadlines.held.contains(&id);
             deadlines.timers.entry(id).or_insert(Deadline {
