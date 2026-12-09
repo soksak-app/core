@@ -651,4 +651,3 @@ func (s *Shell) noticeGlyph(kind string) *ui.SVG {
 	}
 	return s.declaredIcon(name, "icon")
 }
-

@@ -264,6 +264,7 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
         id: "n1".into(),
         title: "플러그인 없음".into(),
         text: "files".into(),
+        kind: "info".into(),
         action: Some(("설치".into(), counted(&presses))),
         close: counted(&presses),
     };
@@ -278,7 +279,16 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
             .child(sidebar_status_row(
                 binder,
                 &look,
-                [sidebar_notice_line(binder, &notice, &look)],
+                [sidebar_notice_line(
+                    binder,
+                    "left",
+                    &notice,
+                    FrameLook {
+                        palette: Palette::declared("midnight", "dark").unwrap(),
+                        size: declarations().number("text-base"),
+                        frame: 1.,
+                    },
+                )],
             ))
             .into_any_element()
     });

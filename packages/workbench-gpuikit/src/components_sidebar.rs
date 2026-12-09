@@ -5,7 +5,8 @@
 //! window. Each element of a declared element name records itself in the element tree through [`Bound`].
 
 use crate::components_notice::{
-    NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardSeparator, NoticeCardText, NoticeCardTitle,
+    NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardSeparator,
+    NoticeCardText, NoticeCardTitle,
 };
 use std::rc::Rc;
 
@@ -760,17 +761,35 @@ pub fn sidebar_notice_line(
     }
     if let Some((text, press)) = &notice.action {
         parts.push(
-            NoticeCardAction::new(binder, "core.notices.action", format!("[{text}]"), notice.id.clone(), look)
-                .on_press(press.clone())
-                .into_any_element(),
+            NoticeCardAction::new(
+                binder,
+                "core.notices.action",
+                format!("[{text}]"),
+                notice.id.clone(),
+                look,
+            )
+            .on_press(press.clone())
+            .into_any_element(),
         );
     }
     parts.push(
-        NoticeCardClose::new(binder, "core.notices.close", "닫기", "close", notice.id.clone(), look)
-            .on_press(notice.close.clone())
-            .into_any_element(),
+        NoticeCardClose::new(
+            binder,
+            "core.notices.close",
+            "닫기",
+            "close",
+            notice.id.clone(),
+            look,
+        )
+        .on_press(notice.close.clone())
+        .into_any_element(),
     );
-    let mark = NoticeCardMark::new(format!("notice-{}", notice.kind), notice.kind.clone(), notice.kind.as_ref() == "progress", look);
+    let mark = NoticeCardMark::new(
+        format!("notice-{}", notice.kind),
+        notice.kind.clone(),
+        notice.kind.as_ref() == "progress",
+        look,
+    );
     let mut row = NoticeCardLine::new(
         binder.clone(),
         "core.card.notice",
