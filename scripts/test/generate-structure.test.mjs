@@ -785,8 +785,8 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
     assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
   }
   refused(field({ states: [{ state: "disabled", look: { opacity: "mix-2" } }] }), /the state disabled opacity mix-2 is no step alpha- of the scale/);
-  refused({ ...modified([], [{ name: "disabled", kind: "flag" }]), states: [{ state: "disabled", look: { opacity: "alpha-3" } }] },
-    /the state disabled draws an opacity only on a field/);
+  refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { opacity: "alpha-3" } }] }),
+    /the state disabled draws an opacity only on a field, a range or a button part/);
 });
 
 // A disabled field of the design shows the cursor not-allowed (settings.css .set-input:disabled). mygo sets the cursor of the element,
@@ -800,8 +800,8 @@ test("each host draws the cursor not-allowed of a state of a field", () => {
   const rendered = rust(blocked).split("\n");
   assert.ok(rendered.includes("            .when(self.disabled, |field| field.cursor_not_allowed())"), rendered.join("\n"));
   refused(field({ states: [{ state: "disabled", look: { cursor: "wait" } }] }), /the state disabled cursor wait is not not-allowed/);
-  refused({ ...modified([], [{ name: "disabled", kind: "flag" }]), states: [{ state: "disabled", look: { cursor: "not-allowed" } }] },
-    /the state disabled draws a cursor only on a field/);
+  refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { cursor: "not-allowed" } }] }),
+    /the state disabled draws a cursor only on a field, a range or a button part/);
 });
 
 // The mono field of the design (settings.css .set-input--mono) draws the mono font of the chrome and its small text over the font and the

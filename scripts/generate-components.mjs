@@ -572,15 +572,15 @@ export function readSpec(spec, declaration) {
       // A state draws a background and a border color over the look of a button part, which the look itself does not take.
       const { background, border, opacity, cursor, ...rest } = state.look;
       look(`the state ${state.state}`, rest);
-      // A state of a field may draw it at an alpha step, as a disabled field is drawn at half its opacity.
+      // A state of a field, a range or a button part may draw it at an alpha step, as a disabled field is drawn at half its opacity.
       if (opacity !== undefined) {
         if (!(steps.has(opacity) && opacity.startsWith("alpha-"))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
-        if (kind !== "field" && kind !== "range") refuse(name, `the state ${state.state} draws an opacity only on a field or a range`);
+        if (!["field", "range", "button"].includes(kind)) refuse(name, `the state ${state.state} draws an opacity only on a field, a range or a button part`);
       }
-      // A state of a field may show the cursor not-allowed, as a disabled field of the design does.
+      // A state of a field, a range or a button part may show the cursor not-allowed, as a disabled field of the design does.
       if (cursor !== undefined) {
         if (cursor !== "not-allowed") refuse(name, `the state ${state.state} cursor ${cursor} is not not-allowed`);
-        if (kind !== "field" && kind !== "range") refuse(name, `the state ${state.state} draws a cursor only on a field or a range`);
+        if (!["field", "range", "button"].includes(kind)) refuse(name, `the state ${state.state} draws a cursor only on a field, a range or a button part`);
       }
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
