@@ -1112,12 +1112,13 @@ export function readSpec(spec, declaration) {
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
-      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : [])];
+      // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
+      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
         if (!["controls", "room"].includes(component.family)) refuse(name, `the kit factory ${value.kit} is of a family that a plugin draws, controls or room`);
-        if (kind !== "text" && kind !== "button" && kind !== "radios") refuse(name, "a kit factory draws a text, a button or radios");
+        if (!["text", "button", "radios", "select"].includes(kind)) refuse(name, "a kit factory draws a text, a button, radios or a select");
         if (kits.has(value.kit)) refuse(name, `the kit factory ${value.kit} is named twice`);
         kits.add(value.kit);
       }
@@ -1141,6 +1142,9 @@ export function readSpec(spec, declaration) {
     }
     for (const param of depths) if (indent === undefined) refuse(name, `the depth parameter ${param.name} is read by no indent`);
     if (depths.length > 0 && component.targets.page.kit !== undefined) refuse(name, "a kit factory takes no depth parameter");
+    if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
+      refuse(name, "a select names the classes of its list and its option on the page, list and item");
+    }
     return component;
   });
 }
@@ -1169,14 +1173,18 @@ function lookOf(component, target) {
 
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
-/** The writers of a select are the next steps of F1987-6.19; until they are written, a select of the spec stops the generation by name. */
+/** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
+const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit"]);
 function unwritten(component, host) {
-  if (component.parts.kind === "select") throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
+  if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
+    throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
+  }
 }
 
 /** The factory of a component on the page, by its part. */
 function pageFactory(component) {
   unwritten(component, "page");
+  if (component.parts.kind === "select") return pageSelectFactory(component);
   if (component.parts.kind === "radios") return pageRadiosFactory(component);
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
@@ -1298,6 +1306,200 @@ function pageRadiosRules(component) {
   const marks = { hover: ":hover:not(:disabled)", checked: '[aria-checked="true"]', disabled: ":disabled" };
   return [`.${component.targets.page.class}{${box.join(";")}}`, `${button}{${text.join(";")}}`,
     ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`)].join("\n");
+}
+
+/**
+ * The factory of a select on the page (F1987-6.21): the box, a button of the role combobox in a wrap that also holds its list, shows the
+ * text of the chosen choice and the chevron; a press, Down and Up open the list of an option per choice under the box, or over it while
+ * no room of edge is below, with the chosen option checked and highlighted. Down and Up move the highlight round, Enter and Space choose,
+ * Escape and Tab close, the pointer highlights and a press chooses, and a press outside closes. A choice closes the list, gives the focus
+ * back to the box and calls choose(value, box) when the value differs from now. A now that is no value and an empty list are reported
+ * once, and the box is then disabled and shows no text. The kit form takes option(item, value), which completes each drawn option, and
+ * the element form exposes the box and each option under their element names. Both return {wrap, box, shown}.
+ */
+function pageSelectFactory(component) {
+  const { options, now, item, chevron } = component.parts;
+  const { class: boxClass, list: listClass, item: itemClass, kit } = component.targets.page;
+  const element = kit === undefined ? component.params.find((param) => param.name === component.element) : undefined;
+  const choice = kit === undefined ? component.params.find((param) => param.name === item.element) : undefined;
+  const label = component.params.find((param) => param.kind === "text");
+  const disabled = flagOf(component, "disabled");
+  const args = [...(kit === undefined ? [element.name, choice.name] : []), ...(label === undefined ? [] : [label.name]), options, now,
+    ...(disabled === undefined ? [] : [`${disabled.name} = false`]), "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
+  const { gap, edge } = component.parts.list.look;
+  const lines = [
+    ...commentLines("/**", `Creates ${component.summary} in the document doc: the box of the chosen choice {value, text, hint?} of ${options} and the list of every choice. chevron and check are the markup of the declared icons ${chevron.icon} and ${item.check.icon} at the strokes ${chevron.stroke} and ${item.check.stroke}, gap and edge the numbers of ${gap} and ${edge}; choose(value, box) runs on a choice of a new value, and report takes the words of an error. Returns {wrap, box, shown}.`).map((line, at) => (at === 0 ? line : line.replace(/^\/\*\*/, " *"))),
+    " */",
+    `export function ${kit ?? `${component.name}Element`}(doc, { ${args.join(", ")} }) {`,
+    `  // A ${now} that is no value of the choices and an empty list are reported once, and the box is then disabled and shows no text.`,
+    `  const known = ${options}.some((choice) => choice.value === ${now});`,
+    `  const error = ${options}.length === 0 ? ${JSON.stringify(RADIOS_EMPTY(component))}`,
+    `    : ${now} !== undefined && !known ? \`${RADIOS_NOW(component)}\${${now}}${RADIOS_NOW_END}\` : null;`,
+    "  if (error !== null) report(error);",
+    `  // An absent ${now} shows the text of the first choice and checks no option.`,
+    `  const chosen = error !== null ? undefined : known ? ${options}.find((choice) => choice.value === ${now}) : ${options}[0];`,
+    '  const wrap = doc.createElement("div");',
+    `  wrap.className = ${JSON.stringify(`${boxClass}-w`)};`,
+    '  const box = doc.createElement("button");',
+    '  box.type = "button";',
+    `  box.className = ${JSON.stringify(boxClass)};`,
+    '  box.setAttribute("role", "combobox");',
+    '  box.setAttribute("aria-haspopup", "listbox");',
+    '  box.setAttribute("aria-expanded", "false");',
+    ...(element === undefined ? [] : [`  box.dataset.expose = ${element.name};`]),
+    ...(label === undefined ? [] : [`  if (typeof ${label.name} === "string") box.setAttribute("aria-label", ${label.name});`]),
+    `  box.value = known ? String(${now}) : "";`,
+    `  box.disabled = ${disabled === undefined ? "" : `${disabled.name} || `}error !== null;`,
+    '  const shown = doc.createElement("span");',
+    `  shown.className = ${JSON.stringify(`${boxClass}__v`)};`,
+    '  shown.textContent = chosen?.text ?? "";',
+    "  box.append(shown);",
+    '  box.insertAdjacentHTML("beforeend", chevron);',
+    "  wrap.append(box);",
+    "  let list = null;",
+    "  let at = 0;",
+    "  const view = () => wrap.ownerDocument.defaultView;",
+    "  // The path of an event names the elements inside a shadow root too, where the target of a window listener is the host.",
+    "  const within = (event, el) => event.composedPath().includes(el);",
+    "  const close = () => {",
+    "    if (list === null) return;",
+    "    list.remove();",
+    "    list = null;",
+    '    box.setAttribute("aria-expanded", "false");',
+    '    view().removeEventListener("mousedown", outside, true);',
+    '    view().removeEventListener("click", afterChoice);',
+    "  };",
+    "  const outside = (event) => {",
+    "    if (!within(event, wrap)) close();",
+    "  };",
+    "  // The list closes after the command of the option ran: the window hears the click after the root of the document.",
+    "  const afterChoice = (event) => {",
+    "    if (list === null || !within(event, list)) return;",
+    "    close();",
+    "    box.focus();",
+    "  };",
+    "  const highlight = (index) => {",
+    "    at = index;",
+    `    [...list.children].forEach((each, i) => each.classList.toggle(${JSON.stringify(`${itemClass}--hi`)}, i === index));`,
+    '    list.children[index].scrollIntoView?.({ block: "nearest" });',
+    "  };",
+    "  const open = () => {",
+    "    const r = box.getBoundingClientRect();",
+    '    list = doc.createElement("div");',
+    `    list.className = ${JSON.stringify(listClass)};`,
+    '    list.setAttribute("role", "listbox");',
+    "    list.style.left = `${r.left}px`;",
+    "    list.style.top = `${r.bottom + gap}px`;",
+    "    list.style.minWidth = `${r.width}px`;",
+    `    for (const { value, text, hint } of ${options}) {`,
+    `      const on = known && value === ${now};`,
+    '      const item = doc.createElement("div");',
+    `      item.className = ${JSON.stringify(itemClass)};`,
+    '      item.setAttribute("role", "option");',
+    '      item.setAttribute("aria-selected", String(on));',
+    ...(choice === undefined ? ["      option(item, value);"] : [`      item.dataset.expose = ${choice.name};`]),
+    '      const mark = doc.createElement("span");',
+    `      mark.className = ${JSON.stringify(`${itemClass}__check`)};`,
+    "      if (on) mark.innerHTML = check;",
+    '      const words = doc.createElement("span");',
+    "      words.textContent = text;",
+    "      item.append(mark, words);",
+    "      if (hint !== undefined) {",
+    '        const end = doc.createElement("span");',
+    `        end.className = ${JSON.stringify(`${itemClass}__hint`)};`,
+    "        end.textContent = hint;",
+    "        item.append(end);",
+    "      }",
+    "      // The press keeps the focus on the box, so the keys stay with it; a choice of the value now presses nothing.",
+    '      item.addEventListener("mousedown", (event) => event.preventDefault());',
+    '      item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));',
+    '      item.addEventListener("click", () => {',
+    "        if (!on) choose(value, box);",
+    "      });",
+    "      list.append(item);",
+    "    }",
+    "    wrap.append(list);",
+    "    const placed = list.getBoundingClientRect();",
+    "    if (placed.bottom > view().innerHeight - edge) list.style.top = `${Math.max(edge, r.top - gap - placed.height)}px`;",
+    '    box.setAttribute("aria-expanded", "true");',
+    `    highlight(Math.max(0, ${options}.findIndex((choice) => known && choice.value === ${now})));`,
+    '    view().addEventListener("mousedown", outside, true);',
+    '    view().addEventListener("click", afterChoice);',
+    "  };",
+    '  box.addEventListener("click", () => (list === null ? open() : close()));',
+    '  box.addEventListener("keydown", (event) => {',
+    '    if (event.key === "ArrowDown" || event.key === "ArrowUp") {',
+    "      event.preventDefault();",
+    "      if (list === null) open();",
+    `      else highlight((at + (event.key === "ArrowDown" ? 1 : -1) + ${options}.length) % ${options}.length);`,
+    '    } else if ((event.key === "Enter" || event.key === " ") && list !== null) {',
+    "      event.preventDefault();",
+    "      list.children[at].click();",
+    '    } else if (event.key === "Escape" && list !== null) {',
+    "      event.preventDefault();",
+    "      event.stopPropagation();",
+    "      close();",
+    '    } else if (event.key === "Tab") close();',
+    "  });",
+    "  return { wrap, box, shown };",
+    "}",
+  ];
+  return lines.join("\n");
+}
+
+/**
+ * The rules of a select on the page (F1987-6.21): the wrap, the box of the look and its text, the chevron, the states hover, expanded and
+ * disabled of the box, the focus of a part, the list with its declared shadow drawn black at its opacity, and the option with its check,
+ * its hint and its highlight.
+ */
+function pageSelectRules(component) {
+  const { class: boxClass, list: listClass, item: itemClass } = component.targets.page;
+  const { look } = component;
+  const { chevron, item } = component.parts;
+  const listLook = component.parts.list.look;
+  const box = `.${boxClass}`;
+  const text = (each) => [...(each.font === undefined ? [] : [`font-family:var(--${each.font})`]), ...(each.mono === true ? ["font-family:var(--font-mono)"] : []),
+    ...(each.size === undefined ? [] : [`font-size:${pageLength(each.size)}`])];
+  const height = (value) => (typeof value === "string" ? `height:var(--${value})` : pageHeight(value));
+  const state = (name) => component.states.find((each) => each.state === name)?.look;
+  const [hover, expanded, disabled] = ["hover", "expanded", "disabled"].map(state);
+  const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
+  const rules = [
+    `${box}-w{position:relative;width:var(--fill)}`,
+    `${box}{${["display:flex", "align-items:center", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", "width:var(--fill)", height(look.height),
+      ...longPadding(look.padding ?? ["u-0"]), `border:var(--bw) solid ${cssColor(look.border)}`, `border-radius:${pageLength(look.radius)}`,
+      `background:${cssColor(look.background)}`, ...(look.color === undefined ? [] : [`color:${cssColor(look.color)}`]), ...text(look),
+      ...(look.weight === undefined ? [] : [`font-weight:${pageWeight(look.weight)}`]), "text-align:left", "cursor:pointer"].join(";")}}`,
+    `${box}__v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`,
+    `${box} > svg{flex:none;width:${pageLength(chevron.size)};height:${pageLength(chevron.size)};color:${cssColor(chevron.color)}}`,
+  ];
+  if (hover?.border !== undefined) rules.push(`${box}:hover:not(:disabled){border-color:${cssColor(hover.border)}}`);
+  if (expanded !== undefined) {
+    rules.push(`${box}[aria-expanded="true"]{border-color:${cssColor(expanded.border)};box-shadow:0 0 0 ${pageLength(expanded.ring.width)} ${cssColor(expanded.ring.color)}}`);
+  }
+  if (disabled !== undefined) {
+    rules.push(`${box}:disabled{${[...(disabled.opacity === undefined ? [] : [`opacity:var(--${disabled.opacity})`]), ...(disabled.cursor === undefined ? [] : [`cursor:${disabled.cursor}`])].join(";")}}`);
+  }
+  rules.push(pageFocus(`${box}:focus-visible`));
+  const shadow = listLook.shadow;
+  rules.push(`.${listClass}{${["position:fixed", "z-index:1000", "box-sizing:border-box", `max-height:${pageLength(listLook.maxHeight)}`, "overflow:auto",
+    ...pageStructure({ padding: listLook.padding }), `border:var(--bw) solid ${cssColor(listLook.border)}`, `border-radius:${pageLength(listLook.radius)}`,
+    `background:${cssColor(listLook.background)}`, `box-shadow:0 var(--${shadow}-y) var(--${shadow}-blur) rgb(0 0 0 / var(--${shadow}-opacity))`, ...text(look)].join(";")}}`);
+  const itemLook = item.look;
+  rules.push(`.${itemClass}{${["display:flex", "align-items:center", ...(itemLook.gap === undefined ? [] : [`gap:${pageLength(itemLook.gap)}`]),
+    ...(itemLook.height === undefined ? [] : [height(itemLook.height)]), ...longPadding(itemLook.padding ?? ["u-0"]),
+    ...(itemLook.radius === undefined ? [] : [`border-radius:${pageLength(itemLook.radius)}`]), ...(itemLook.color === undefined ? [] : [`color:${cssColor(itemLook.color)}`]),
+    "white-space:nowrap", "cursor:pointer"].join(";")}}`);
+  if (highlighted?.background !== undefined) rules.push(`.${itemClass}--hi{background:${cssColor(highlighted.background)}}`);
+  const check = item.check;
+  rules.push(`.${itemClass}__check{display:grid;place-items:center;flex:none;width:${pageLength(check.size)};color:${cssColor(check.color)}}`,
+    `.${itemClass}__check svg{width:${pageLength(check.size)};height:${pageLength(check.size)}}`);
+  if (item.hint !== undefined) {
+    const hint = item.hint;
+    rules.push(`.${itemClass}__hint{${["margin-left:auto", ...(hint.gap === undefined ? [] : [`padding-left:${pageLength(hint.gap)}`]),
+      ...(hint.color === undefined ? [] : [`color:${cssColor(hint.color)}`]), ...text(hint)].join(";")}}`);
+  }
+  return rules.join("\n");
 }
 
 /**
@@ -1892,6 +2094,7 @@ function pageIconRules(component) {
 function pageRules(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
+  if (component.parts.kind === "select") return pageSelectRules(component);
   if (component.parts.kind === "radios") return pageRadiosRules(component);
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
@@ -2379,9 +2582,134 @@ function goRadios(component) {
   return lines.join("\n");
 }
 
+/**
+ * The draw method of a select in mygo (F1987-6.27) on ui.SelectBase of the fork (ui/base.go): the trigger is the box of the role combobox
+ * under the element name, Popup the list, which the library places under the box, at least as wide, over it while no room is below, and
+ * closes on a press outside and on Escape. The method gives the list the gap as its top margin and the edge as AttachEdgeMargin, moves
+ * the highlight round at the ends by Highlight (the library stops at the ends), closes the list on Tab as the focus leaves the box, and
+ * runs the command with press(value) on Changed, which the library reports for a new value only. It returns the box, which the caller
+ * sizes. An option is no element of its element name: Item builds its row in the context of the select.
+ */
+function goSelect(component) {
+  const { options, now, item, chevron } = component.parts;
+  const listLook = component.parts.list.look;
+  const look = component.look;
+  const label = component.params.find((param) => param.kind === "text");
+  const disabled = flagOf(component, "disabled");
+  const state = (name) => component.states.find((each) => each.state === name)?.look;
+  const [hover, expanded, dim] = ["hover", "expanded", "disabled"].map(state);
+  const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
+  const sides = (padding) => paddingSides(padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
+  const args = [[component.element, "string"], [item.element, "string"], ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"],
+    [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
+    ["press", "func(value string) map[string]any"]];
+  const icon = (part) => `ui.Icon(c, s.declaredIcon(${JSON.stringify(part.icon)}, ${JSON.stringify(part.stroke)})).Size(${goLength(part.size)}, ${goLength(part.size)})`;
+  const { gap: hintGap, ...hintText } = item.hint ?? {};
+  const shadow = listLook.shadow;
+  const [top, , bottom] = paddingSides(listLook.padding);
+  const lines = [
+    ...commentLines("//", `${component.name} draws ${component.summary}: the box of the role combobox under the element name ${component.element} that shows the chosen choice of ${options} and its list of an option per choice (ui.SelectBase), ${item.element} naming no option, as Item builds its row in the context of the select; item tells the selects of one name apart, and press gives the params of the command of a choice of a new value. A ${now} that is no value and an empty list are reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${goParams(args)}) ui.Element {`,
+    "\tknown := false",
+    `\tfor _, choice := range ${options} {`,
+    `\t\tknown = known || ${now} != nil && choice.Value == *${now}`,
+    "\t}",
+    `\tfailed := len(${options}) == 0 || ${now} != nil && !known`,
+    `\tif len(${options}) == 0 {`,
+    `\t\ts.partError(${JSON.stringify(RADIOS_EMPTY(component))})`,
+    "\t} else if failed {",
+    `\t\ts.partError(${JSON.stringify(RADIOS_NOW(component))} + *${now} + ${JSON.stringify(RADIOS_NOW_END)})`,
+    "\t}",
+    `\toff := ${disabled === undefined ? "" : `${disabled.name} || `}failed`,
+    `\t// An absent ${now} shows the text of the first choice and checks no option.`,
+    "\tvalue, shown := \"\", \"\"",
+    "\tif known {",
+    `\t\tvalue = *${now}`,
+    "\t}",
+    `\tfor at, choice := range ${options} {`,
+    "\t\tif !failed && (known && choice.Value == value || !known && at == 0) {",
+    "\t\t\tshown = choice.Text",
+    "\t\t}",
+    "\t}",
+    `\trun := s.binder.Control(c, ${component.element}, command, item)`,
+    "\tselector := ui.SelectBase(c, &value)",
+    `\ttrigger := s.binder.Bound(selector.Trigger, ${component.element}).Role(ui.RoleComboBox).Cursor(ui.CursorPointer)`,
+    ...(label === undefined ? [] : [`\tif ${label.name} != "" {`, `\t\ttrigger.Label(${label.name})`, "\t}"]),
+    "\topen := selector.Open()",
+    "\t// Tab closes the list as the focus leaves the box.",
+    '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
+    "\tif open && *focused && !trigger.Focused() {",
+    "\t\tselector.SetOpen(false)",
+    "\t\topen = false",
+    "\t}",
+    "\t*focused = trigger.Focused()",
+    "\t// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.",
+    '\tat := ui.Local(trigger, "at", func() int { return 0 })',
+    `\tif open && len(${options}) > 0 {`,
+    "\t\tif trigger.Shortcut(0, ui.KeyDown) {",
+    `\t\t\tselector.Highlight(${options}[(*at+1)%len(${options})].Value)`,
+    "\t\t} else if trigger.Shortcut(0, ui.KeyUp) {",
+    `\t\t\tselector.Highlight(${options}[(*at+len(${options})-1)%len(${options})].Value)`,
+    "\t\t}",
+    "\t}",
+    `\tedge := ${goColor(component, look.border)}`,
+    ...(expanded === undefined ? [] : ["\tif open {", `\t\tedge = ${goColor(component, expanded.border)}`, "\t}"]),
+    ...(hover?.border === undefined ? [] : [`\tif !open && !off && trigger.Hovered() {`, `\t\tedge = ${goColor(component, hover.border)}`, "\t}"]),
+    `\ttrigger.Row().Height(${goLength(look.height)}).Padding(${sides(look.padding)}).Gap(${goLength(look.gap)}).Radius(${goLength(look.radius)}).Border(s.palette.BorderWidth, edge).Background(${goColor(component, look.background)}).AlignItems(ui.Center)`,
+    expanded === undefined ? `\ts.partFocus(trigger, trigger.FocusVisible(), ${goLength(look.radius)})`
+      : `\ts.selectFocus(trigger, open, trigger.FocusVisible(), ${goLength(look.radius)}, ${goColor(component, expanded.ring.color)}, ${goLength(expanded.ring.width)})`,
+    "\tif off {",
+    `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`,
+    "\t}",
+    "\ttrigger.Children(func() {",
+    `\t\tui.Text(c, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
+    `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
+    "\t})",
+    "\tselector.Popup(func(panel ui.Element) {",
+    `\t\tpanel.Padding(${sides(listLook.padding)}).Background(${goColor(component, listLook.background)}).Border(s.palette.BorderWidth, ${goColor(component, listLook.border)}).Radius(${goLength(listLook.radius)}).`
+      + `Shadow(0, ${goLength(`${shadow}-y`)}, ${goLength(`${shadow}-blur`)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(`${shadow}-opacity`)}, ""))))`
+      + `.AttachEdgeMargin(${goLength(listLook.edge)}).Margin(${goLength(listLook.gap)}, 0, 0, 0)`,
+    "\t\t// The options past the most height of the list scroll.",
+    `\t\tui.Scroll(c).FillWidth().MaxHeight(${goLength(listLook.maxHeight)} - ${top === "u-0" ? "0" : goLength(top)} - ${bottom === "u-0" ? "0" : goLength(bottom)} - 2*s.palette.BorderWidth).Children(func() {`,
+    `\t\t\tfor index, choice := range ${options} {`,
+    `\t\t\t\trow := selector.Item(choice.Value).Height(${goLength(item.look.height)}).Padding(${sides(item.look.padding)})${item.look.gap === undefined ? "" : `.Gap(${goLength(item.look.gap)})`}${item.look.radius === undefined ? "" : `.Radius(${goLength(item.look.radius)})`}.AlignItems(ui.Center).Cursor(ui.CursorPointer)`,
+    "\t\t\t\tif row.Highlighted() {",
+    "\t\t\t\t\t*at = index",
+    ...(highlighted?.background === undefined ? [] : [`\t\t\t\t\trow.Background(${goColor(component, highlighted.background)})`]),
+    "\t\t\t\t}",
+    "\t\t\t\ton := known && choice.Value == *now",
+    "\t\t\t\trow.Children(func() {",
+    `\t\t\t\t\tmark := ui.Box(c).Size(${goLength(item.check.size)}, ${goLength(item.check.size)}).Shrink(0)`,
+    "\t\t\t\t\tif on {",
+    "\t\t\t\t\t\tmark.Children(func() {",
+    `\t\t\t\t\t\t\t${icon(item.check)}.TextColor(${goColor(component, item.check.color)})`,
+    "\t\t\t\t\t\t})",
+    "\t\t\t\t\t}",
+    `\t\t\t\t\tui.Text(c, choice.Text)${goText(component, { ...look, wrap: "none" })}.TextColor(${goColor(component, item.look.color ?? "fg")})`,
+  ];
+  if (item.hint !== undefined) {
+    lines.push('\t\t\t\t\tif choice.Hint != "" {', "\t\t\t\t\t\tui.Spacer(c).Grow(1)",
+      `\t\t\t\t\t\tui.Text(c, choice.Hint)${hintGap === undefined ? "" : `.Margin(0, 0, 0, ${goLength(hintGap)})`}${goText(component, hintText)}${hintText.color === undefined ? "" : `.TextColor(${goColor(component, hintText.color)})`}`,
+      "\t\t\t\t\t}");
+  }
+  lines.push(
+    "\t\t\t\t})",
+    "\t\t\t}",
+    "\t\t})",
+    "\t})",
+    "\tif trigger.Changed() && !off {",
+    "\t\trun(press(value))",
+    "\t}",
+    "\treturn trigger",
+    "}",
+  );
+  return lines.join("\n");
+}
+
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
   unwritten(component, "mygo");
+  if (component.parts.kind === "select") return goSelect(component);
   if (component.parts.kind === "radios") return goRadios(component);
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
@@ -3407,9 +3735,433 @@ function rustRadios(component) {
   return lines.join("\n");
 }
 
+/**
+ * The component of a select in gpuikit (F1987-6.28) on the Select of gpui-base (src/select.rs of gpui-base 0.12.0), which takes the open
+ * state from the caller, gives the box the role combobox, opens a closed list on Down and Up and passes them on, chooses by on_confirm on
+ * Enter and Space while the list is open, and closes it on Escape; the caller draws the list and keeps the highlight. The component keeps
+ * the open state, the highlight and the bounds of the box in a SelectState of the element, moves the highlight round at the ends on
+ * SelectUp and SelectDown while the list is open, closes the list on Tab and on a press outside the box and the list, and places the list
+ * by Positioner::side under the box with the gap as its offset and the edge as its margin. The box draws the focus of a part while it
+ * holds the focus by the keyboard, read as the focus_visible of GPUI reads it, as the box of gpui-base is no interactive element. A now
+ * that is no value, an empty list and a value of the value handler that no option holds are reported through Binder::fail.
+ */
+function rustSelect(component) {
+  const type = rustType(component.name);
+  const { options, now, item, chevron, list } = component.parts;
+  const look = component.look;
+  const itemLook = item.look;
+  const listLook = list.look;
+  const label = component.params.find((param) => param.kind === "text");
+  const disabled = flagOf(component, "disabled");
+  const state = (name) => component.states.find((each) => each.state === name)?.look;
+  const [hover, expanded, dim] = ["hover", "expanded", "disabled"].map(state);
+  const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
+  const length = (value) => rustLength(value, (name) => `d.length(${JSON.stringify(name)})`);
+  const color = (value) => rustColor(component, value, "p");
+  const sideCalls = (padding) => paddingSides(padding ?? ["u-0"]).flatMap((side, at) => (side === "u-0" ? [] : [`.${["pt", "pr", "pb", "pl"][at]}(${length(side)})`]));
+  const listPadding = paddingSides(listLook.padding ?? ["u-0"]);
+  const listSides = listPadding.every((side) => side === listPadding[0]) ? (listPadding[0] === "u-0" ? [] : [`.p(${length(listPadding[0])})`]) : sideCalls(listLook.padding);
+  const icon = (part, ink) => `Icon::new(${JSON.stringify(part.icon)}, ${length(part.size)}, ${ink}).drawn(${JSON.stringify(part.stroke)})`;
+  const font = (value) => (value === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(value)})))`]);
+  const { gap: hintGap, ...hintText } = item.hint ?? {};
+  const shadow = listLook.shadow;
+  const at = (indent, calls) => calls.map((call) => `${indent}${call}`);
+  const lines = [
+    ...rustDoc("", `${type} draws ${component.summary}: the box of the role combobox under the element name ${component.element} that shows the chosen choice of ${options} and its chevron, and the list of an option per choice under the element name ${item.element}, the one of ${now} checked; item tells the selects of one name apart, and on_choose gives the press of a choice of a new value. The Select of gpui-base opens the list on Down and Up, chooses on Enter and Space and closes it on Escape; Down and Up move the highlight round at the ends while it is open, and Tab and a press outside close it. A ${now} that is no value, an empty list and a value of no option are reported through Binder::fail, and the box is then disabled and shows no text.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    `    ${component.element}: SharedString,`,
+    `    ${item.element}: SharedString,`,
+    ...(label === undefined ? [] : [`    ${label.name}: Option<SharedString>,`]),
+    "    item: SharedString,",
+    `    ${options}: Vec<SelectOption>,`,
+    `    ${now}: Option<SharedString>,`,
+    ...(disabled === undefined ? [] : [`    ${disabled.name}: bool,`]),
+    "    look: FrameLook,",
+    "    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(["binder: &Rc<Binder>", `${component.element}: impl Into<SharedString>`, `${item.element}: impl Into<SharedString>`, `${options}: Vec<SelectOption>`, "look: FrameLook"]),
+    "        Self {",
+    "            binder: binder.clone(),",
+    `            ${component.element}: ${component.element}.into(),`,
+    `            ${item.element}: ${item.element}.into(),`,
+    ...(label === undefined ? [] : [`            ${label.name}: None,`]),
+    "            item: SharedString::default(),",
+    `            ${options},`,
+    `            ${now}: None,`,
+    ...(disabled === undefined ? [] : [`            ${disabled.name}: false,`]),
+    "            look,",
+    "            choose: None,",
+    "        }",
+    "    }",
+  ];
+  const setter = (field, kind, value = `${field}.into()`) => ["", `    pub fn ${field}(mut self, ${field}: ${kind}) -> Self {`, `        self.${field} = ${value};`, "        self", "    }"];
+  if (label !== undefined) lines.push(...setter(label.name, "impl Into<SharedString>", `Some(${label.name}.into())`));
+  lines.push(...setter("item", "impl Into<SharedString>"));
+  lines.push(...setter(now, "impl Into<SharedString>", `Some(${now}.into())`));
+  if (disabled !== undefined) lines.push(...setter(disabled.name, "bool", disabled.name));
+  lines.push("", "    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {", "        self.choose = Some(Rc::new(choose));", "        self", "    }", "}", "");
+  const hoverColor = hover?.border === undefined ? null : color(hover.border);
+  const ring = expanded?.ring;
+  lines.push(
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let d = declarations();",
+    "        let p = self.look.palette;",
+    "        let known = self",
+    `            .${now}`,
+    "            .as_ref()",
+    `            .is_some_and(|${now}| self.${options}.iter().any(|option| option.value == *${now}));`,
+    `        let error = if self.${options}.is_empty() {`,
+    `            Some(${JSON.stringify(RADIOS_EMPTY(component))}.to_string())`,
+    "        } else {",
+    `            self.${now}`,
+    "                .as_ref()",
+    "                .filter(|_| !known)",
+    `                .map(|${now}| format!(${JSON.stringify(`${RADIOS_NOW(component)}{${now}}${RADIOS_NOW_END}`)}))`,
+    "        };",
+    "        let failed = error.is_some();",
+    "        if let Some(error) = error {",
+    '            self.binder.fail("workbench", error);',
+    "        }",
+    `        let off = ${disabled === undefined ? "" : `self.${disabled.name} || `}failed;`,
+    `        // The checked option is the one of ${now}; an absent ${now} shows the text of the first choice and checks no option.`,
+    "        let checked = self",
+    `            .${now}`,
+    "            .as_ref()",
+    "            .filter(|_| !failed)",
+    `            .and_then(|${now}| self.${options}.iter().position(|option| option.value == *${now}));`,
+    "        let shown: SharedString = if failed {",
+    "            SharedString::default()",
+    "        } else {",
+    `            self.${options}[checked.unwrap_or_default()].text.clone()`,
+    "        };",
+    `        let id = format!("{}/{}", self.${component.element}, self.item);`,
+    "        let state = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, cx| {",
+    "            crate::components::SelectState {",
+    "                open: false,",
+    "                at: 0,",
+    "                trigger: None,",
+    "                focus: cx.focus_handle(),",
+    "            }",
+    "        });",
+    "        if off && state.read(cx).open {",
+    "            state.update(cx, |state, _| state.open = false);",
+    "        }",
+    "        let (open, at, trigger, focus) = {",
+    "            let state = state.read(cx);",
+    "            (state.open, state.at, state.trigger, state.focus.clone())",
+    "        };",
+    `        let count = self.${options}.len();`,
+    "        // The list opens with the checked option highlighted, else the first.",
+    "        let set_open: Change<bool> = Rc::new({",
+    "            let state = state.clone();",
+    "            move |open, _, cx| {",
+    "                state.update(cx, |state, cx| {",
+    "                    state.open = open;",
+    "                    state.at = checked.unwrap_or_default();",
+    "                    cx.notify();",
+    "                })",
+    "            }",
+    "        });",
+    `        // A choice of ${now} presses nothing.`,
+    "        let presses: Vec<Option<Press>> = self",
+    `            .${options}`,
+    "            .iter()",
+    "            .enumerate()",
+    "            .map(|(index, option)| {",
+    "                self.choose",
+    "                    .as_ref()",
+    "                    .filter(|_| !off && checked != Some(index))",
+    "                    .map(|choose| choose(&option.value))",
+    "            })",
+    "            .collect();",
+    "        // A choice closes the list, gives the focus back to the box and runs its press.",
+    "        let choose: Change<usize> = Rc::new({",
+    "            let (state, focus) = (state.clone(), focus.clone());",
+    "            move |index, window, cx| {",
+    "                state.update(cx, |state, cx| {",
+    "                    state.open = false;",
+    "                    cx.notify();",
+    "                });",
+    "                focus.focus(window, cx);",
+    "                if let Some(press) = presses.get(index).cloned().flatten() {",
+    "                    press(window, cx);",
+    "                }",
+    "            }",
+    "        });",
+    "        let highlight = {",
+    "            let state = state.clone();",
+    "            move |index: usize, cx: &mut App| {",
+    "                state.update(cx, |state, cx| {",
+    "                    if state.at != index {",
+    "                        state.at = index;",
+    "                        cx.notify();",
+    "                    }",
+    "                })",
+    "            }",
+    "        };",
+    `        let edge = if open { ${color(expanded?.border ?? look.border)} } else { ${color(look.border)} };`,
+    "        // The box draws the focus of a part while it holds the focus by the keyboard, as the focus_visible of GPUI.",
+    "        let visible = !open && focus.is_focused(window) && window.last_input_was_keyboard();",
+    `        let select = SelectBase::new(ElementId::Name(format!("{id}/box").into()))`,
+    "            .open(open)",
+    "            .disabled(off)",
+    "            .focus_handle(&focus)",
+    ...(label === undefined ? [] : [`            .when_some(self.${label.name}.clone(), |select, ${label.name}| {`, `                select.accessibility_label(${label.name})`, "            })"]),
+    "            .accessibility_value(shown.clone())",
+    "            .on_open_change({",
+    "                let set_open = set_open.clone();",
+    "                move |open, window, cx| set_open(open, window, cx)",
+    "            })",
+    "            .on_confirm({",
+    "                let choose = choose.clone();",
+    "                move |window, cx| choose(at, window, cx)",
+    "            })",
+    "            .flex()",
+    "            .items_center()",
+    `            .gap(${length(look.gap)})`,
+    "            .size_full()",
+    ...at("            ", sideCalls(look.padding)),
+    "            .child(",
+    "                div()",
+    "                    .flex_1()",
+    "                    .min_w_0()",
+    "                    .overflow_hidden()",
+    "                    .text_ellipsis()",
+    "                    .whitespace_nowrap()",
+    "                    .child(shown.clone()),",
+    "            )",
+    `            .child(${icon(chevron, color(chevron.color))});`,
+    "        let press: Press = Rc::new({",
+    "            let (set_open, focus) = (set_open.clone(), focus.clone());",
+    "            move |window, cx| {",
+    "                focus.focus(window, cx);",
+    "                set_open(!open, window, cx);",
+    "            }",
+    "        });",
+    `        let face = div()`,
+    `            .id(ElementId::Name(format!("{id}/face").into()))`,
+    "            .w_full()",
+    `            .h(${length(look.height)})`,
+    "            .border(p.bw)",
+    "            .border_color(edge)",
+    `            .rounded(${length(look.radius)})`,
+    `            .bg(${color(look.background)})`,
+    `            .text_color(${color(look.color ?? "fg")})`,
+    ...at("            ", font(look.font)),
+    `            .text_size(${length(look.size)})`,
+  );
+  if (ring !== undefined) {
+    lines.push(
+      "            .when(open, |face| {",
+      "                face.shadow(vec![BoxShadow {",
+      `                    color: ${color(ring.color)}.into(),`,
+      "                    offset: point(px(0.), px(0.)),",
+      "                    blur_radius: px(0.),",
+      `                    spread_radius: ${length(ring.width)},`,
+      "                    inset: false,",
+      "                }])",
+      "            })",
+    );
+  }
+  lines.push("            .when(visible, |face| {", "                face.shadow(crate::components::part_focus(&self.look))", "            })");
+  const dimCalls = [...(dim?.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(dim.opacity)}))`]), ...(dim?.cursor === undefined ? [] : [".cursor_not_allowed()"])];
+  if (dimCalls.length > 0) {
+    lines.push("            .when(off, |face| {", `                face${dimCalls[0]}`, ...dimCalls.slice(1).map((call) => `                    ${call}`), "            })");
+  }
+  lines.push("            .when(!off, |face| face.cursor_pointer())");
+  if (hoverColor !== null) {
+    // A mix of a chrome share takes its arguments one a line, as the formatter writes it.
+    const mixed = /^crate::components::mix\((.*)\)$/.exec(hoverColor);
+    lines.push("            .when(!off && !open, |face| {", "                face.hover(move |style| {",
+      ...(mixed === null ? [`                    style.border_color(${hoverColor})`]
+        : ["                    style.border_color(crate::components::mix(", ...mixed[1].split(", ").map((arg) => `                        ${arg},`), "                    ))"]),
+      "                })", "            })");
+  }
+  lines.push(
+    "            .when(!off, |face| {",
+    "                let press = press.clone();",
+    "                face.on_click(move |_, window, cx| press(window, cx))",
+    "            })",
+    "            // Tab closes the list as the focus leaves the box.",
+    "            .on_key_down({",
+    "                let set_open = set_open.clone();",
+    "                move |event: &KeyDownEvent, window, cx| {",
+    '                    if open && event.keystroke.key == "tab" {',
+    "                        set_open(false, window, cx);",
+    "                    }",
+    "                }",
+    "            })",
+    "            .child(select)",
+    "            .on_prepaint({",
+    "                let state = state.clone();",
+    "                move |bounds, _, cx| {",
+    "                    if state.read(cx).trigger != Some(bounds) {",
+    "                        state.update(cx, |state, _| state.trigger = Some(bounds));",
+    "                    }",
+    "                }",
+    "            });",
+    `        let face = Bound::new(self.binder.clone(), self.${component.element}.clone(), face)`,
+    '            .role("combobox")',
+    "            .focus(&focus)",
+    "            .expanded(open)",
+    "            .text(shown.clone())",
+    "            .disabled(off);",
+    "        let face = if off {",
+    "            face",
+    "        } else {",
+    "            let (choose, binder) = (choose.clone(), self.binder.clone());",
+    "            let values: Vec<SharedString> = self",
+    `                .${options}`,
+    "                .iter()",
+    "                .map(|option| option.value.clone())",
+    "                .collect();",
+    "            face.on_press(press).on_value(Rc::new(",
+    "                move |value: &str, window: &mut Window, cx: &mut App| match values",
+    "                    .iter()",
+    "                    .position(|option| option.as_ref() == value)",
+    "                {",
+    "                    Some(index) => choose(index, window, cx),",
+    "                    None => binder.fail(",
+    '                        "workbench",',
+    `                        format!(${JSON.stringify(`${component.name}: value {value}${RADIOS_NOW_END}`)}),`,
+    "                    ),",
+    "                },",
+    "            ))",
+    "        };",
+    "        let list = (open && !off).then_some(trigger).flatten().map(|trigger| {",
+    `            let rows = self.${options}.iter().enumerate().map(|(index, option)| {`,
+    "                let on = checked == Some(index);",
+    "                let row = div()",
+    `                    .id(ElementId::Name(format!("{id}/option/{index}").into()))`,
+    "                    .flex()",
+    "                    .items_center()",
+    ...(itemLook.gap === undefined ? [] : [`                    .gap(${length(itemLook.gap)})`]),
+    `                    .h(${length(itemLook.height)})`,
+    ...at("                    ", sideCalls(itemLook.padding)),
+    ...(itemLook.radius === undefined ? [] : [`                    .rounded(${length(itemLook.radius)})`]),
+    `                    .text_color(${color(itemLook.color ?? "fg")})`,
+    "                    .whitespace_nowrap()",
+    "                    .cursor_pointer()",
+    ...(highlighted?.background === undefined ? [] : [`                    .when(index == at, |row| row.bg(${color(highlighted.background)}))`]),
+    "                    .on_mouse_move({",
+    "                        let highlight = highlight.clone();",
+    "                        move |_, _, cx| highlight(index, cx)",
+    "                    })",
+    "                    .on_click({",
+    "                        let choose = choose.clone();",
+    "                        move |_, window, cx| choose(index, window, cx)",
+    "                    })",
+    "                    .child(",
+    "                        div()",
+    "                            .flex()",
+    "                            .flex_none()",
+    "                            .justify_center()",
+    `                            .w(${length(item.check.size)})`,
+    "                            .when(on, |mark| {",
+    "                                mark.child(",
+    `                                    Icon::new(${JSON.stringify(item.check.icon)}, ${length(item.check.size)}, ${color(item.check.color)})`,
+    `                                        .drawn(${JSON.stringify(item.check.stroke)}),`,
+    "                                )",
+    "                            }),",
+    "                    )",
+    "                    .child(option.text.clone())",
+  );
+  if (item.hint !== undefined) {
+    lines.push(
+      "                    .when_some(option.hint.clone(), |row, hint| {",
+      "                        row.child(",
+      "                            div()",
+      "                                .ml_auto()",
+      ...(hintGap === undefined ? [] : [`                                .pl(${length(hintGap)})`]),
+      ...(hintText.color === undefined ? [] : [`                                .text_color(${color(hintText.color)})`]),
+      ...at("                                ", font(hintText.font)),
+      ...(hintText.size === undefined ? [] : [`                                .text_size(${length(hintText.size)})`]),
+      "                                .child(hint),",
+      "                        )",
+      "                    })",
+    );
+  }
+  lines[lines.length - 1] += ";";
+  lines.push(
+    "                let choose = choose.clone();",
+    `                Bound::new(self.binder.clone(), self.${item.element}.clone(), row)`,
+    '                    .role("option")',
+    "                    .checked(on)",
+    "                    .text(option.text.clone())",
+    "                    .on_press(Rc::new(move |window, cx| choose(index, window, cx)))",
+    "            });",
+    "            let pop = div()",
+    `                .id(ElementId::Name(format!("{id}/list").into()))`,
+    "                .min_w(trigger.size.width)",
+    `                .max_h(${length(listLook.maxHeight)})`,
+    "                .overflow_y_scroll()",
+    ...at("                ", listSides),
+    "                .border(p.bw)",
+    `                .border_color(${color(listLook.border)})`,
+    `                .rounded(${length(listLook.radius)})`,
+    `                .bg(${color(listLook.background)})`,
+    "                // The declared shadow: black at its opacity, its y below the list and blurred by its blur.",
+    "                .shadow(vec![BoxShadow {",
+    `                    color: gpui_kit::black().opacity(d.number(${JSON.stringify(`${shadow}-opacity`)})),`,
+    `                    offset: point(px(0.), d.length(${JSON.stringify(`${shadow}-y`)})),`,
+    `                    blur_radius: d.length(${JSON.stringify(`${shadow}-blur`)}),`,
+    "                    spread_radius: px(0.),",
+    "                    inset: false,",
+    "                }])",
+    ...at("                ", font(look.font)),
+    `                .text_size(${length(look.size)})`,
+    "                .on_mouse_down_out({",
+    "                    let set_open = set_open.clone();",
+    "                    move |event: &MouseDownEvent, window, cx| {",
+    "                        if !trigger.contains(&event.position) {",
+    "                            set_open(false, window, cx);",
+    "                        }",
+    "                    }",
+    "                })",
+    "                .children(rows);",
+    "            deferred(",
+    "                Positioner::side(trigger)",
+    "                    .placement(Placement::Bottom)",
+    "                    .align(Align::Start)",
+    `                    .offset(${length(listLook.gap)})`,
+    `                    .margin(${length(listLook.edge)})`,
+    "                    .occlude()",
+    "                    .child(pop),",
+    "            )",
+    "        });",
+    "        div()",
+    "            .relative()",
+    "            .w_full()",
+    "            .on_action({",
+    "                let highlight = highlight.clone();",
+    "                move |_: &SelectUp, _, cx| {",
+    "                    if open && count > 0 {",
+    "                        highlight((at + count - 1) % count, cx);",
+    "                    }",
+    "                }",
+    "            })",
+    "            .on_action(move |_: &SelectDown, _, cx| {",
+    "                if open && count > 0 {",
+    "                    highlight((at + 1) % count, cx);",
+    "                }",
+    "            })",
+    "            .child(face)",
+    "            .children(list)",
+    "    }",
+    "}",
+  );
+  return lines.join("\n");
+}
+
 /** The component of gpuikit, by its part. */
 function rustComponent(component) {
   unwritten(component, "gpuikit");
+  if (component.parts.kind === "select") return rustSelect(component);
   if (component.parts.kind === "radios") return rustRadios(component);
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);

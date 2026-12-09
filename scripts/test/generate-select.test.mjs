@@ -50,7 +50,7 @@ const select = (change = {}, look = {}) => ({
     { state: "disabled", look: { opacity: "set-input-disabled-opacity", cursor: "not-allowed" } },
   ],
   behaviors: ["press"],
-  targets: { page: { class: "sample-select" } },
+  targets: { page: { class: "sample-select", list: "sample-pop", item: "sample-opt" } },
   ...change,
 });
 
@@ -132,6 +132,7 @@ test("the reader refuses a select whose parts, looks or states are not those of 
     [select({ states: [...select().states, { state: "checked", look: {} }] }), /a select has the state checked/],
     [select({ params: params.slice(0, 5) }), /the state disabled needs the flag parameter disabled/],
     [select({ modifiers: [{ modifier: "disabled", look: { color: "fg" } }] }), /a select has no modifier/],
+    [select({ targets: { page: { class: "sample-select", list: "sample-pop" } } }), /a select names the classes of its list and its option on the page, list and item/],
   ]) {
     assert.throws(() => read(component), refusal);
   }
@@ -139,4 +140,108 @@ test("the reader refuses a select whose parts, looks or states are not those of 
   const button = { ...select(), params: params.slice(0, 3).map((param) => (param.name === "label" ? { name: "label", kind: "text" } : param)),
     parts: { kind: "button", text: "label" }, look: {}, states: [] };
   assert.throws(() => read(button), /the role combobox needs the part select/);
+});
+
+/** The text that the writer of target at index writes for the sample select, an assertion when it refuses it. */
+const writtenBy = (target, index = 0) => {
+  let text = "";
+  assert.doesNotThrow(() => {
+    text = generator.TARGETS.filter((each) => each.target === target)[index].write(read(select())[0]);
+  });
+  return text;
+};
+
+// mygo draws a select on ui.SelectBase of its fork (ui/base.go): the box of the role combobox, the list placed by the library with the gap
+// as its top margin and the edge as AttachEdgeMargin, the round move of the arrows by Highlight, Tab, and the command on Changed
+// (F1987-6.27).
+test("mygo writes a select on ui.SelectBase with the look, the keys and the placement of the spec, reporting and never panicking", () => {
+  const go = writtenBy("mygo");
+  for (const part of [
+    "func (s *Shell) sampleSelect(c *ui.Context, name, option, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {",
+    's.partError("sampleSelect: the options are empty")',
+    's.partError("sampleSelect: now " + *now + " is no value of the options")',
+    "run := s.binder.Control(c, name, command, item)",
+    "selector := ui.SelectBase(c, &value)",
+    "trigger := s.binder.Bound(selector.Trigger, name).Role(ui.RoleComboBox)",
+    'edge = mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))',
+    "edge = s.palette.Rail",
+    's.selectFocus(trigger, open, trigger.FocusVisible(), s.metrics.setR, s.palette.AccSoft, s.metrics.setFocusRing)',
+    'trigger.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)',
+    "selector.Highlight(options[(*at+1)%len(options)].Value)",
+    "selector.Highlight(options[(*at+len(options)-1)%len(options)].Value)",
+    "selector.SetOpen(false)",
+    'Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", ""))))',
+    ".AttachEdgeMargin(s.metrics.setPopEdge).Margin(s.metrics.setPopGap, 0, 0, 0)",
+    "row.Background(s.palette.AccSoft)",
+    'ui.Icon(c, s.declaredIcon("settings-check", "select")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)',
+    'ui.Icon(c, s.declaredIcon("settings-down", "select")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)',
+    'ui.Text(c, choice.Hint).Margin(0, 0, 0, s.metrics.setOptHintGap).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)',
+    "if trigger.Changed() && !off {",
+    "run(press(value))",
+  ]) assert.ok(go.includes(part), `the mygo writer does not write ${part}\n${go}`);
+  assert.doesNotMatch(go, /panic\(/);
+});
+
+/** The text without its white space and with no comma before a closing bracket, so a part reads the same however rustfmt breaks it. */
+const flat = (text) => text.replace(/\s+/g, "").replace(/,([)\]}])/g, "$1");
+
+// gpuikit draws a select on the Select of gpui-base (src/select.rs of gpui-base 0.12.0): the box of the role combobox, which opens on
+// Down and Up and chooses on Enter and Space by on_confirm; the writer moves the highlight round at the ends, closes on Tab and on a press
+// outside, places the list by Positioner::side with the gap and the edge, draws the focus of a part on the focus of the keyboard, and
+// reports a value of no option through Binder::fail (F1987-6.28).
+test("gpuikit writes a select on the Select of gpui-base with the look, the keys and the placement of the spec, reporting and never panicking", () => {
+  const rust = writtenBy("gpuikit");
+  const written = flat(rust);
+  for (const part of [
+    "pub struct SampleSelect {",
+    "options: Vec<SelectOption>,",
+    "now: Option<SharedString>,",
+    "pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {",
+    'Some("sampleSelect: the options are empty".to_string())',
+    'format!("sampleSelect: now {now} is no value of the options")',
+    'self.binder.fail("workbench", error);',
+    "let off = self.disabled || failed;",
+    "crate::components::SelectState {",
+    "SelectBase::new(",
+    ".open(open)",
+    ".disabled(off)",
+    ".focus_handle(&focus)",
+    ".on_confirm(",
+    "move |_: &SelectUp, _, cx|",
+    "highlight((at + count - 1) % count, cx)",
+    "move |_: &SelectDown, _, cx|",
+    "highlight((at + 1) % count, cx)",
+    'if open && event.keystroke.key == "tab" {',
+    "on_mouse_down_out(",
+    "Positioner::side(trigger)",
+    ".placement(Placement::Bottom)",
+    '.offset(d.length("set-pop-gap"))',
+    '.margin(d.length("set-pop-edge"))',
+    '.max_h(d.length("set-pop-max-h"))',
+    '.rounded(d.length("set-pop-r"))',
+    "gpui_kit::black().opacity(d.number(\"set-pop-shadow-opacity\"))",
+    'offset: point(px(0.), d.length("set-pop-shadow-y"))',
+    'blur_radius: d.length("set-pop-shadow-blur")',
+    'crate::components::mix(p.fg, declarations().share("set-hover-edge-mix"), p.edge)',
+    "let edge = if open { p.rail } else { p.edge };",
+    'spread_radius: d.length("set-focus-ring")',
+    "color: p.acc_soft.into()",
+    "focus.is_focused(window) && window.last_input_was_keyboard()",
+    "crate::components::part_focus(&self.look)",
+    'face.opacity(d.number("set-input-disabled-opacity")).cursor_not_allowed()',
+    ".when(index == at, |row| row.bg(p.acc_soft))",
+    'Icon::new("settings-check", d.length("set-menu-icon"), p.rail).drawn("select")',
+    'Icon::new("settings-down", d.length("set-menu-icon"), p.muted).drawn("select")',
+    'stack_font(&FontStack::declared(d.token("ui-mono-font")))',
+    '.pl(d.length("set-opt-hint-gap"))',
+    '.text_size(d.length("set-text-xs"))',
+    '.role("combobox")',
+    ".expanded(open)",
+    '.role("option")',
+    ".checked(on)",
+    'format!("sampleSelect: value {value} is no value of the options")',
+    // A choice of now presses nothing.
+    ".filter(|_| !off && checked != Some(index))",
+  ]) assert.ok(written.includes(flat(part)), `the gpuikit writer does not write ${part}\n${rust}`);
+  assert.doesNotMatch(rust, /panic!|unwrap\(\)|expect\(/);
 });
