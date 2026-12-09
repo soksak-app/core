@@ -22,6 +22,24 @@ type cardBadge struct {
 	group, owner string
 }
 
+// badgeTextLimit is the most characters of the text of a card badge, Unicode scalar values (docs/spec/groups.md#owned-groups).
+const badgeTextLimit = 12
+
+// badgeText returns the text of a card badge that raw gives: a string with the white space at both ends removed, which holds 1 to
+// badgeTextLimit characters; another value is refused with badge text must be 1 to 12 characters (docs/spec/groups.md#owned-groups).
+func badgeText(raw json.RawMessage) (string, error) {
+	refused := fmt.Errorf("badge text must be 1 to %d characters", badgeTextLimit)
+	var text string
+	if err := json.Unmarshal(raw, &text); err != nil {
+		return "", refused
+	}
+	text = strings.TrimSpace(text)
+	if count := utf8.RuneCountInString(text); count < 1 || count > badgeTextLimit {
+		return "", refused
+	}
+	return text, nil
+}
+
 // cardBadgeParam is the parameter of core.card.badge; Text and Tone stay raw, so a value of another type is refused by its own message.
 type cardBadgeParam struct {
 	Card string          `json:"card"`
@@ -78,13 +96,9 @@ func (s *Shell) setCardBadge(value cardBadgeParam, caller json.RawMessage) error
 	if strings.TrimSpace(string(value.Text)) == "null" {
 		delete(s.badges, value.Card)
 	} else {
-		var text string
-		if err := json.Unmarshal(value.Text, &text); err != nil {
-			return fmt.Errorf("badge text must be 1 to 12 characters")
-		}
-		text = strings.TrimSpace(text)
-		if count := utf8.RuneCountInString(text); count < 1 || count > 12 {
-			return fmt.Errorf("badge text must be 1 to 12 characters")
+		text, err := badgeText(value.Text)
+		if err != nil {
+			return err
 		}
 		// default: a badge without a tone takes the accent tone.
 		tone := "acc"

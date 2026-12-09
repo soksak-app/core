@@ -1,6 +1,6 @@
-// The length in characters of a tab report, of a notice, of a group, of a sidebar set, of a setting value and of an address counts
-// Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
-// docs/spec/groups.md#commands, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls,
+// The length in characters of a tab report, of a notice, of a group, of a card badge, of a sidebar set, of a setting value and of an
+// address counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
+// docs/spec/groups.md#commands, docs/spec/groups.md#owned-groups, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls,
 // docs/spec/cli.md#opening-an-address): each
 // limit and each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of the plugin SDK.
 import assert from "node:assert/strict";
@@ -11,7 +11,8 @@ import { checkNotice, checkReferences, validateSidebars } from "@soksak/plugin-a
 import { installExposure } from "../exposure.js";
 import { createNotices } from "../notices.js";
 import { beginSettings, setPluginSettings } from "../settings.js";
-import { groupName, isGroupRequest } from "../group-tree.js";
+import { Soksak } from "soksak";
+import { badgeText, groupName, isGroupRequest, readGroupTree } from "../group-tree.js";
 import { createErrorDisplay } from "../shown-errors.js";
 import { updateSet } from "../sidebar-sets.js";
 import { refusalText, reportError, reportFooter, reportTitle } from "../tab-reports.js";
@@ -41,6 +42,15 @@ const settingValue = (key) => [
 // The text of count characters of a limit: its prefix, then the character.
 const textOf = (limit, character, count) => `${limit.prefix ?? ""}${character.repeat(count - [...(limit.prefix ?? "")].length)}`;
 
+// A stored layout whose root is the group card-3 of card-1 and card-2, owned by the tab tab-1 with the choices choices
+// (docs/spec/groups.md#storage).
+const ownedLayout = (choices) => ({
+  state: { root: { box: "card-3", data: { name: "g", leader: "card-1", owner: "tab-1", choices }, inner: { cut: "x", kids: [
+    { share: 0.5, node: { card: "card-1" } }, { share: 0.5, node: { card: "card-2" } },
+  ] } } },
+  leader: "card-3", lastCard: 3,
+});
+
 // The check of each limit: it returns normally for an accepted text and throws for a refused one.
 const store = createNotices({ settings: () => false, view: globalThis, log: () => {} });
 const checks = {
@@ -53,6 +63,10 @@ const checks = {
   // The name that core.group.rename and a group of core.layout.plan take, and the request of core.group.create.
   "group.name": [(text) => groupName(text)],
   "group.request": [(text) => { if (!isGroupRequest(text)) throw new Error(`refused request of ${[...text].length} characters`); }],
+  // A name of the choices of a stored owned group, which the reading of the stored layout checks, and the text of core.card.badge.
+  "group.choices": [(text) => readGroupTree(ownedLayout([text, "b"]), { gap: 12, minWidth: 40, minHeight: 40, head: 30 },
+    new Soksak(undefined, { gap: 12, minWidth: 40, minHeight: 40, width: 1200, height: 800 }))],
+  "card.badge": [(text) => badgeText(text)],
   // The title of a sidebar set that core.settings.sets.update changes and that the check of the stored sets reads.
   "settings.set.title": [
     (text) => updateSet([{ id: "set-1", title: "t", sections: [], layout: "list" }], "set-1", { title: text }),

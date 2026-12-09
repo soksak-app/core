@@ -86,6 +86,17 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 			_, err := groupRequest(groupCreateParam{Request: quoted(text)})
 			return err
 		}}
+	case "group.choices":
+		// A name of the choices of a stored owned group, which the reading of the stored layout checks (docs/spec/groups.md#storage).
+		return []func(string) error{func(text string) error {
+			return readOwnedChoices(t, []string{text, "b"})
+		}}
+	case "card.badge":
+		// The text of core.card.badge (docs/spec/groups.md#owned-groups).
+		return []func(string) error{func(text string) error {
+			_, err := badgeText(quoted(text))
+			return err
+		}}
 	case "settings.set.title":
 		// The title of a sidebar set that core.settings.sets.update changes and that the check of the stored sets reads.
 		return []func(string) error{
@@ -129,6 +140,29 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)
 	return nil
+}
+
+// readOwnedChoices reads a stored layout whose root is the group card-3 of card-1 and card-2, owned by the tab tab-1 with the choices
+// choices, and returns the refusal of the reading.
+func readOwnedChoices(t *testing.T, choices []string) error {
+	t.Helper()
+	data, err := json.Marshal(map[string]any{"name": "g", "leader": "card-1", "owner": "tab-1", "choices": choices})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := `{"root": {"box": "card-3", "data": ` + string(data) + `, "inner": {"cut": "x", "kids": [` +
+		`{"share": 0.5, "node": {"card": "card-1"}}, {"share": 0.5, "node": {"card": "card-2"}}]}}}`
+	var state layout.State
+	if err := json.Unmarshal([]byte(stored), &state); err != nil {
+		t.Fatal(err)
+	}
+	gap := 12.0
+	grid, err := layout.New(nil, layout.Options{Gap: &gap})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = layout.ReadTree(state, nil, json.RawMessage(`"card-3"`), json.RawMessage(`3`), layout.GroupOptions{Head: 30}, grid)
+	return err
 }
 
 // TestEachLimitOfATabReportAndOfANoticeCountsUnicodeScalarValues checks each limit of text-lengths.json with the letter a and with a

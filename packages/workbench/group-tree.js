@@ -56,6 +56,21 @@ export function groupName(name) {
 /** Whether request is a request of core.group.create: a string of 1 to GROUP_REQUEST_LIMIT characters (docs/spec/groups.md#idempotency). */
 export const isGroupRequest = (request) => typeof request === "string" && request.length > 0 && [...request].length <= GROUP_REQUEST_LIMIT;
 
+// The most characters of the text of a card badge, Unicode scalar values (docs/spec/groups.md#owned-groups).
+export const BADGE_TEXT_LIMIT = 12;
+
+/**
+ * The text of a card badge that text gives: text with the white space at both ends removed, which holds 1 to BADGE_TEXT_LIMIT
+ * characters; another text throws `badge text must be 1 to 12 characters` (docs/spec/groups.md#owned-groups).
+ */
+export function badgeText(text) {
+  // default: a text that is no string has no characters.
+  const trimmed = typeof text === "string" ? text.trim() : "";
+  const count = [...trimmed].length;
+  if (count < 1 || count > BADGE_TEXT_LIMIT) throw new Error(`badge text must be 1 to ${BADGE_TEXT_LIMIT} characters`);
+  return trimmed;
+}
+
 export const targetIds = (target) => (typeof target === "string" ? [target] : target);
 
 /** The axis of a side and the sides at the start and at the end of an axis. */

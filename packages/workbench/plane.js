@@ -22,7 +22,7 @@ import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resol
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
-import { cardNumber, GROUP_REQUEST_LIMIT, groupName, isGroupRequest, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { badgeText, cardNumber, GROUP_REQUEST_LIMIT, groupName, isGroupRequest, memberId, readGroupTree, targetIds } from "./group-tree.js";
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
@@ -3575,8 +3575,7 @@ export function setCardBadge({ card: id, text, tone }, caller) {
   if (text === null) {
     badges.delete(id);
   } else {
-    const trimmed = typeof text === "string" ? text.trim() : "";
-    if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
+    const trimmed = badgeText(text);
     // default: a badge without a tone takes the accent tone.
     const shade = tone ?? "acc";
     if (!TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");

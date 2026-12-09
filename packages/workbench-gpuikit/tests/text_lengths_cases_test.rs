@@ -1,14 +1,16 @@
-//! The length in characters of a tab report, of a notice, of a group, of a sidebar set, of a setting value and of an address counts
-//! Unicode scalar values ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices),
-//! [groups](../../../docs/spec/groups.md#commands), [controls](../../../docs/spec/settings.md#controls),
+//! The length in characters of a tab report, of a notice, of a group, of a card badge, of a sidebar set, of a setting value and of an
+//! address counts Unicode scalar values ([tab reports](../../../docs/spec/plugins.md#tab-reports),
+//! [notices](../../../docs/spec/notifications.md#notices), [groups](../../../docs/spec/groups.md#commands),
+//! [owned groups](../../../docs/spec/groups.md#owned-groups), [controls](../../../docs/spec/settings.md#controls),
 //! [opening an address](../../../docs/spec/cli.md#opening-an-address)): each limit and
 //! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. The workbench serves no `tab.title` and no
 //! `tab.footer` yet, so those limits are checked as refused calls.
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
+    card_badge::badge_text,
     card_commands::group_request,
-    layout::groups::group_name,
+    layout::groups::{GroupOptions, GroupTree, group_name},
     notices::Notice,
     settings_plugins::{Form, PluginSetting},
     settings_sets::validate_sidebars,
@@ -50,6 +52,10 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
         // The name that `core.group.rename` and a group of `core.layout.plan` take, and the request of `core.group.create`.
         "group.name" => Some(group_name(text).is_ok()),
         "group.request" => Some(group_request(Some(&json!(text))).is_some_and(|read| read.is_ok())),
+        // A name of the choices of a stored owned group, which the reading of the stored layout checks, and the text of
+        // `core.card.badge`.
+        "group.choices" => Some(choices_read(text)),
+        "card.badge" => Some(badge_text(&json!(text)).is_ok()),
         // The title of a sidebar set, which the check of the sets reads after `core.settings.sets.update` changes it.
         "settings.set.title" => {
             let sets = json!([{"id": "set-1", "title": text, "sections": [], "layout": "list"}]);
@@ -68,6 +74,29 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
 /// The limits that the workbench does not check: the host library holds the URL that the host opens and the URL of a deep
 /// link.
 const OTHER_LIMITS: [&str; 2] = ["url.link", "url.deep-link"];
+
+/// choices_read returns whether the reading of a stored layout accepts a name text of the choices of an owned group: its root is the
+/// group card-3 of card-1 and card-2, owned by the tab tab-1 with the choices text and b
+/// ([storage](../../../docs/spec/groups.md#storage)).
+fn choices_read(text: &str) -> bool {
+    let layout = json!({
+        "state": {"root": {"box": "card-3", "data": {"name": "g", "leader": "card-1", "owner": "tab-1", "choices": [text, "b"]},
+            "inner": {"cut": "x", "kids": [
+                {"share": 0.5, "node": {"card": "card-1"}}, {"share": 0.5, "node": {"card": "card-2"}},
+            ]}}},
+        "leader": "card-3", "lastCard": 3,
+    });
+    let options = json!({"gap": 12, "minWidth": 40, "minHeight": 40, "width": 1200, "height": 800});
+    GroupTree::read(
+        &layout,
+        &options,
+        GroupOptions {
+            head: 30.,
+            seam: false,
+        },
+    )
+    .is_ok()
+}
 
 /// value_accepted returns whether a plugin setting of form accepts text as its value.
 fn value_accepted(form: Form, text: &str) -> bool {
