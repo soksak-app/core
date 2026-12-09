@@ -173,9 +173,12 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
         findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
       }
     }
-    // The icon of a button of an icon draws at a text step or a chrome metric, in a box of widths of the scale or chrome metrics.
+    // The icon of a button of an icon draws at a text step or a chrome metric, or an image icon at a chrome metric -at-base (F1987-6.24),
+    // in a box of widths of the scale or chrome metrics.
     if (look.icon !== undefined) {
-      if (!onScale("size", look.icon.size)) findings.push(`${component.family} ${component.name}: ${place} icon size ${words(look.icon.size)}`);
+      if (look.icon.scale !== undefined) {
+        if (!chrome.has(look.icon.scale)) findings.push(`${component.family} ${component.name}: ${place} icon scale ${look.icon.scale}`);
+      } else if (!onScale("size", look.icon.size)) findings.push(`${component.family} ${component.name}: ${place} icon size ${words(look.icon.size)}`);
       for (const field of ["width", "height"]) {
         if (look.icon[field] !== undefined && !width(look.icon[field])) findings.push(`${component.family} ${component.name}: ${place} icon ${field} ${look.icon[field]}`);
       }

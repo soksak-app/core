@@ -202,16 +202,16 @@ ELEMENTS.set("sok-sample-dot", (Base) => class extends Base {
   get state() { return this.getAttribute("state"); }
   set state(value) { if (value === null) this.removeAttribute("state"); else this.setAttribute("state", value); }
   draw(doc) {
-    return room.sampleDotElement(doc, this.state);
+    return room.sampleDotElement(doc, { state: this.state });
   }
 });`);
   const types = plugin(1).write(component);
   assert.ok(types.includes('  state: "work" | "wait" | null;\n'), types);
 });
 
-// A dot that is an element passes its element name, its label and its item to the dot factory in the order of the spec, as the page
-// factory takes them (F1987-6.8).
-test("the element of a dot of an element draws the dot factory with every parameter in the order of the spec", () => {
+// A dot that is an element passes its element name, its label and its item to the dot factory by their names, in one object as the
+// page factory takes them (F1987-6.8).
+test("the element of a dot of an element draws the dot factory with every parameter by its name", () => {
   const mark = {
     ...dot,
     name: "sampleMark",
@@ -224,7 +224,7 @@ test("the element of a dot of an element draws the dot factory with every parame
   };
   const [component] = readSpec({ components: [mark] }, DECLARATION);
   const written = plugin(0).write(component);
-  assert.ok(written.includes("    return room.sampleMarkElement(doc, this.name, this.label, this.item);\n"), written);
+  assert.ok(written.includes("    return room.sampleMarkElement(doc, { name: this.name, label: this.label, item: this.item });\n"), written);
 });
 
 // A press part of an optional element name keeps its name in named, which the binder takes only when the caller names the item, so

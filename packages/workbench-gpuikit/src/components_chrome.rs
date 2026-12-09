@@ -13,7 +13,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Logo, StackFont, Tipped, hovered, mix, transparent},
+    components::{FontStack, FrameLook, Icon, StackFont, Tipped, hovered, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -323,53 +323,6 @@ impl RenderOnce for SettingsChip {
     }
 }
 
-/// Brand is the logo of the workbench as the first element of the title bar, a button whose press shows the projects. The logo is
-/// as high as the chrome number brand-logo-at-base at the text size and the frame factor.
-#[derive(IntoElement)]
-pub struct Brand {
-    binder: Rc<Binder>,
-    name: SharedString,
-    mode: SharedString,
-    look: FrameLook,
-    press: Option<Press>,
-}
-
-impl Brand {
-    /// new returns the brand of the element name name in the mode mode, dark or light.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        mode: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            mode: mode.into(),
-            look,
-            press: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for Brand {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let brand = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex_none()
-            .mr(look.step("u-1"))
-            .on_click(pressed(self.press.clone()))
-            .child(Logo::new(self.mode, look.text("brand-logo-at-base")));
-        bound(self.binder, self.name, brand, "", self.press)
-    }
-}
-
 /// ToolSeparator is the separator of the tools of the title bar: one point wide, the step u-8 high in line2, with u-2 on both
 /// sides.
 #[derive(IntoElement)]
@@ -471,7 +424,11 @@ impl RenderOnce for ChromeBar {
             .border_b(p.bw)
             .border_color(p.edge)
             .window_control_area(WindowControlArea::Drag)
-            .children(self.brand)
+            // The brand is ChromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
+            .children(
+                self.brand
+                    .map(|brand| div().flex_none().mr(look.step("u-1")).child(brand)),
+            )
             .child(
                 div()
                     .flex()
@@ -614,6 +571,88 @@ impl RenderOnce for WindowRoot {
             .children(self.children)
     }
 }
+
+// generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBrand is the logo of the workbench at the start of the title bar: the declared icon icon, an image of its own colors, at the text
+/// size brand-logo-at-base in the mode color brand-text. It is the element of its name with the role button, and label is its name and its
+/// tooltip.
+#[derive(IntoElement)]
+pub struct ChromeBrand {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeBrand {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeBrand {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let icon = match crate::components::ImageIcon::new(
+            self.icon,
+            format!("brand-text-{}", self.look.palette.mode),
+            self.look.text("brand-logo-at-base"),
+        ) {
+            Ok(icon) => Some(icon),
+            Err(error) => {
+                self.binder.fail("workbench", error);
+                None
+            }
+        };
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .tipped(self.label.clone(), self.look.look())
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .children(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeBrand
 
 // generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 

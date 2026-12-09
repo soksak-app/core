@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-6.24: title bar 앞의 로고를 page, mygo, gpuikit workbench가 component spec에서 button `chromeBrand`로 그려요. 크기와 색은 전과 같아요. page에서는 pointer로만 누르던 image 대신 keyboard focus를 받는 button이 되었고, 세 host 모두 tooltip `soksak`을 보이며 keyboard focus를 받으면 control의 focus ring을 그려요.
 - F1987-6.11: title bar 종 모서리 위 읽지 않은 개수를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 14 point에 폭도 최소 그만큼이고(design `.tb-n`, page는 15, mygo와 gpuikit은 12였어요), 가운데의 caption 글은 `bg`예요(mygo와 gpuikit은 act 글 크기의 `card`였어요). 좌우 padding 10, 둥근 끝, `focus`로 채우고 경고나 오류를 안 읽었으면 `no`로 채우며, frame 글 크기를 따라요. chrome metric `notice-badge-min`은 14px이고 `notice-badge-radius`(7px)가 새로 생겼어요.
 - F1987-6.10: 알림 센터 progress 항목의 막대를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 4 point에 끝이 둥글고, track은 `line2`, fill은 design 막대의 강조색 `rail`이에요. page는 native `progress` element 대신 이 막대를 그리고, mygo와 gpuikit은 `focus`로 칠하던 fill을 `rail`로 칠하며, 모두 값을 가진 progress bar로 보고해요. 양을 모르는 progress는 모든 workbench에서 빈 track을 보여요(page는 브라우저의 움직이는 막대, gpuikit은 막대 없음이었어요). gpuikit의 logs 폴더 저장 progress 막대도 같은 모양을 써요. chrome metric `notice-prog-h`, `notice-prog-radius`, `notice-prog-width`는 지웠어요.
 - F1987-6.9: gpuikit workbench에서 생성된 part가 다시 role, 이름, 상태를 접근성에 알려요. 손으로 쓴 part가 gpui-base의 button으로 알리던 것과 같아요: title bar의 스위치와 그 pressed 상태, 설정 버튼, status bar의 버튼과 group, controls의 link, settings menu에서 켜진 plugin의 점이에요.

@@ -358,10 +358,10 @@ export function noticeTimeElement(doc, { name = null, text } = {}) {
 
 // generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the unread dot at the left of an unread entry in the document doc, in the tone of kind. */
-export function noticeUnreadDotElement(doc, kind) {
+export function noticeUnreadDotElement(doc, { kind = null } = {}) {
   const el = doc.createElement("span");
   el.className = "notice-center__dot";
-  el.dataset.kind = kind;
+  if (kind !== null) el.dataset.kind = kind;
   return el;
 }
 // generated:end noticeUnreadDot
