@@ -344,3 +344,18 @@ test("a button of a card or group head is the generated cardHeadButton in the th
   assert.doesNotMatch(rust, /pub struct HeadButton \{/);
   assert.match(rust, /CardHeadButton::new\(/);
 });
+
+test("the header of a group card is the generated groupHead in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("groupHead");
+  // A band of head-h in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the
+  // frame, and the metric alone at the seam, where the card has no border (docs/spec/groups.md#drawing).
+  assert.deepEqual(component.look.padX, { metric: "card-head-pad", border: "card" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\.createElement\("header"\)\)/);
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.group__head\{|\.group__head\[data-(measure|fit=ham)\]/m);
+  const go = read("packages/workbench-mygo/src/components_cards.go");
+  assert.doesNotMatch(go, /func \(s \*Shell\) groupHeader\(/);
+  assert.match(read("packages/workbench-mygo/src/group_cards.go"), /s\.groupHead\(c, "core\.group\.header", id, /);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /GroupHead::new\(\n?\s*&self\.binder,\n?\s*"core\.group\.header"/);
+});

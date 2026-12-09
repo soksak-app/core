@@ -1970,6 +1970,32 @@ test("a row of scroll x scrolls its items along its line with no bar and keeps i
   assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x is a bare row of one scroll parameter/);
 });
 
+test("a row takes the colors of its caller and a padding of its metric and the border of a card, none at the seam", () => {
+  const spec = { name: "sampleHead", family: "card", summary: "a head", element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "height", kind: "length" }, { name: "head", kind: "color" },
+      { name: "line", kind: "color" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" },
+    look: { align: "center", gap: "card-head-gap", fixed: true, padX: { metric: "card-head-pad", border: "card" }, clip: true, height: "height",
+      background: "head", border: { sides: ["bottom"], color: "line" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-head" } } };
+  const [head] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(head);
+  // The caller sets the colors on the element, so the rule draws the line in no color and names no background.
+  assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid\}/);
+  assert.doesNotMatch(page, /background|null/);
+  assert.match(page, /:root\[data-seam=line\] \.sample-head\{padding:0 var\(--card-head-pad\)\}/);
+  const go = writerOf("mygo")(head);
+  assert.match(go, /func \(s \*Shell\) sampleHead\(c \*ui\.Context, name, item string, height float32, head, line ui\.Color, children func\(\)\)/);
+  assert.match(go, /\.Padding\(0, s\.metrics\.cardHeadPad\W+s\.palette\.CardBorder\(\), 0, s\.metrics\.cardHeadPad\W+s\.palette\.CardBorder\(\)\)/);
+  assert.match(go, /\.Background\(head\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, 0\)\.BorderColor\(line\)/);
+  const rust = rustTokens(writerOf("gpuikit")(head));
+  assert.match(rust, /head:Rgba,line:Rgba,seam:bool,look:FrameLook/);
+  assert.match(rust, /\.px\(self\.look\.length\("card-head-pad"\)\+ifself\.seam\{px\(0\.\)\}else\{p\.bw\}\)/);
+  assert.match(rust, /\.bg\(self\.head\)\.border_b\(p\.bw\)\.border_color\(self\.line\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, padX: { metric: "card-head-pad", border: "bw" } } }] }, DECLARATION),
+    /the look padX border bw is not card, the border of a card/);
+});
+
 test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
   const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
     params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
