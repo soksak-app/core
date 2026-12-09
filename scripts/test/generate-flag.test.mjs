@@ -43,7 +43,7 @@ test("the reader takes a flag that names a state that a flag sets, once for each
 test("the page draws the state of a flag by the name of the flag", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const factory = writerOf("page")(component);
-  assert.ok(factory.includes("export function sampleRadioElement(doc, label, name, now) {\n"), factory);
+  assert.ok(factory.includes("export function sampleRadioElement(doc, { name, label, now = false } = {}) {\n"), factory);
   assert.ok(factory.includes('  el.setAttribute("aria-checked", String(now));\n'), factory);
   const [kit] = readSpec({ components: [radio({ targets: { page: { class: "sample-radio", kit: "formSample" } } })] }, DECLARATION);
   assert.ok(writerOf("page")(kit).includes("export function formSample(doc, { label, now = false }) {\n"), writerOf("page")(kit));
@@ -66,5 +66,5 @@ test("the element of the plugin binding takes the flag by its name", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const element = generator.TARGETS.filter((entry) => entry.target === "plugin")[0].write(component);
   assert.ok(element.includes('  get now() { return this.hasAttribute("now"); }\n'), element);
-  assert.ok(element.includes("shapes.sampleRadioElement(doc, this.label, this.name, this.now)"), element);
+  assert.ok(element.includes("shapes.sampleRadioElement(doc, { name: this.name, label: this.label, now: this.now })"), element);
 });

@@ -77,7 +77,7 @@ test("an element draws the shape of its page factory in an open shadow root with
   document.body.append(host);
   assert.equal(host.shadowRoot?.mode, "open");
   const [part] = host.shadowRoot.children;
-  assert.deepEqual(described(part), described(shapes.sampleRadioElement(document, "전체", "room.filter.all", true)));
+  assert.deepEqual(described(part), described(shapes.sampleRadioElement(document, { name: "room.filter.all", label: "전체", checked: true })));
   // The binder of a view reads the elements of the open shadow roots, so the element name is exposed as on the page.
   assert.ok(documentRoots(document).includes(host.shadowRoot));
   host.checked = false;
@@ -120,7 +120,7 @@ test("a press of the drawn link is the event press of the element, and the ancho
   host.setAttribute("url", "https://example.test/docs");
   document.body.append(host);
   const [part] = host.shadowRoot.children;
-  assert.deepEqual(described(part), described(shapes.sampleLinkElement(document, "문서", "sample.docs", "https://example.test/docs")));
+  assert.deepEqual(described(part), described(shapes.sampleLinkElement(document, { name: "sample.docs", label: "문서", url: "https://example.test/docs" })));
   assert.equal(part.href, "https://example.test/docs");
   assert.equal(part.title, "https://example.test/docs");
   const pressed = [];
@@ -138,7 +138,7 @@ test("an element without its required element name draws nothing, and a second d
   document.body.append(host);
   assert.equal(host.shadowRoot.children.length, 0);
   host.setAttribute("name", "sample.open");
-  assert.deepEqual(described(host.shadowRoot.children[0]), described(shapes.sampleButtonElement(document, "열기", "sample.open")));
+  assert.deepEqual(described(host.shadowRoot.children[0]), described(shapes.sampleButtonElement(document, { name: "sample.open", label: "열기" })));
   const elements = new Map();
   new Function("ELEMENTS", "shapes", "room", writer("plugin")(readSpec({ components: [button] }, DECLARATION)[0]))(elements, shapes, {});
   assert.doesNotThrow(() => defineElements(window, elements));
