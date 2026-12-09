@@ -1545,7 +1545,16 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// as the page draws `.card[data-focused=true] .tab[data-active=true]`; the tab reports for its key whether it draws that border in
 /// `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
 /// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
-pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+/// It is a type of the component set, so the component file exports no alias of a GPUI type.
+#[derive(Clone)]
+pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);
+
+impl TabMenu {
+    /// new returns the handler that runs menu with the point of the click in the window.
+    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        Self(Rc::new(menu))
+    }
+}
 
 #[derive(IntoElement)]
 pub struct CardTab {
@@ -1741,7 +1750,7 @@ impl RenderOnce for CardTab {
             .when_some(self.menu, |tab, menu| {
                 tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();
-                    menu(event.position, window, cx)
+                    (menu.0)(event.position, window, cx)
                 })
             })
             .when_some(self.activity, |tab, activity| {
