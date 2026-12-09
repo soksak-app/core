@@ -86,7 +86,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
-    spec_host::{SPEC_CALLS, SpecHost, SpecLayer, SpecPush, spec_layer_part},
+    spec_host::{SPEC_CALLS, SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
     spec_kinds::generated_spec_kinds,
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
@@ -11310,14 +11310,23 @@ impl Shell {
         else {
             return;
         };
-        let Some(call) = self
-            .spec
-            .surface_mut(&id)
-            .and_then(|surface| surface.press(expose, item, event))
-        else {
+        // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran.
+        let (call, clear) = match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
+            Some(SpecInput::Commit(call, clear)) => (Some(call), clear),
+            Some(SpecInput::Drafted | SpecInput::Kept) => (None, false),
+            None => (
+                self.spec
+                    .surface_mut(&id)
+                    .and_then(|surface| surface.press(expose, item, event)),
+                false,
+            ),
+        };
+        let Some(call) = call else {
             self.model.events.extend(self.spec.take_events());
             return;
         };
+        // default: only a select carries a chosen value; a report of a text widget carries its text, which is no chosen value.
+        let chosen = chosen.filter(|_| event == "select");
         // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
         let Some((service, _)) = self
             .model
@@ -11331,14 +11340,20 @@ impl Shell {
             return;
         };
         let request = crate::spec_host::spec_request(&id, call, chosen);
+        let (expose, item) = (expose.to_string(), item.to_string());
         self.request_view(
             &service,
             request,
-            move |shell, answer, cx| {
-                if let Err(refusal) = answer {
+            move |shell, answer, cx| match answer {
+                Err(refusal) => {
                     shell.model.fail(&format!("ui {id}"), refusal.message);
                     cx.notify();
                 }
+                Ok(_) if clear => {
+                    shell.spec.committed(&id, &expose, &item);
+                    cx.notify();
+                }
+                Ok(_) => {}
             },
             cx,
         );

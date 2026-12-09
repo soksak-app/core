@@ -205,6 +205,15 @@ impl Model {
     }
 }
 
+/// SpecInput is what a report of the text widget of a spec surface did: the draft was set, the commit call runs (and the draft is
+/// cleared once it ran when clear holds), or nothing runs ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+#[derive(Clone, Debug, PartialEq)]
+pub enum SpecInput {
+    Drafted,
+    Commit(SpecCall, bool),
+    Kept,
+}
+
 /// SpecLayer is a shown layer of the shown space whose seat is a mounted spec surface: the surface, the frame of the layer and its
 /// raise. The window draws its tree at the frame above the cards, as it draws its other parts, because a spec surface has no view
 /// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
@@ -422,6 +431,42 @@ impl SpecHost {
         ) {
             (Some(fields), Some(list), Some(to)) if fields.len() == 3 => surface.scroll(list, to),
             _ => Err(shape.to_string()),
+        }
+    }
+
+    /// input takes the report event of the text widget expose in the row item of the mounted surface id: "draft" with its text sets
+    /// the draft, "Enter", "Shift+Enter" and "Mod+Enter" commit by the key, and "blur" commits on blur. It returns None for another
+    /// event or a surface that is not mounted. The widget reports no key during a composition and draws no suggestion list.
+    pub fn input(
+        &mut self,
+        id: &str,
+        expose: &str,
+        item: &str,
+        event: &str,
+        text: Option<&str>,
+    ) -> Option<SpecInput> {
+        let surface = self.surfaces.get_mut(id)?;
+        let call = match event {
+            "draft" => {
+                // default: a draft report without a text empties the draft.
+                surface.set_draft(expose, item, text.unwrap_or_default());
+                return Some(SpecInput::Drafted);
+            }
+            "Enter" | "Shift+Enter" | "Mod+Enter" => surface
+                .commit_key(expose, item, event, false, false)
+                .map(|call| SpecInput::Commit(call, true)),
+            "blur" => surface
+                .commit(expose, item, "blur", false)
+                .map(|call| SpecInput::Commit(call, false)),
+            _ => return None,
+        };
+        Some(call.unwrap_or(SpecInput::Kept))
+    }
+
+    /// committed clears the draft of the text widget expose in the row item of the surface id after its commit by Enter ran.
+    pub fn committed(&mut self, id: &str, expose: &str, item: &str) {
+        if let Some(surface) = self.surfaces.get_mut(id) {
+            surface.committed(expose, item);
         }
     }
 
