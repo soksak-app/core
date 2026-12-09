@@ -218,7 +218,7 @@ func undoQuiet(key string) bool {
 	return false
 }
 
-// pluginOrderLabel is the label of the toast of a plugin order, 창 사이드바 배치 순서 or 카드 사이드바 배치 순서, and false for another key
+// pluginOrderLabel is the label of the toast of a plugin order, the window-sidebar placement order or the card-sidebar placement order, and false for another key
 // (docs/spec/settings.md#saving-and-undo).
 func pluginOrderLabel(key string) (string, bool) {
 	switch {
