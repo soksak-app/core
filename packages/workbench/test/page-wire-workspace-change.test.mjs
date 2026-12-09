@@ -23,9 +23,9 @@ function readChange(value) {
 }
 
 test("a workspace change whose projects member is an array and not the stored form of projects.json is refused", () => {
-  assert.throws(() => readChange({ projects: [] }), /projects format must be 4/);
+  assert.throws(() => readChange({ projects: [] }), /projects format must be 5/);
 });
 
 test("a workspace change that holds the stored form of projects.json is read", () => {
-  assert.doesNotThrow(() => readChange({ projects: { format: 4, projects: [] } }));
+  assert.doesNotThrow(() => readChange({ projects: { format: 5, projects: [] } }));
 });

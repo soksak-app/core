@@ -18,7 +18,7 @@ test("a recording removes the project key of a project-scope settings write from
   try {
     const wire = openPageWire(CASE, pathToFileURL(`${directory}/`));
     wire.seedWorkspace({
-      projects: { format: 4, projects: [{ id: "prj-a", root: "/work/a", title: "a", spaces: [], settings: { mode: "light", top: true } }] },
+      projects: { format: 5, projects: [{ id: "prj-a", root: "/work/a", title: "a", spaces: [], settings: { mode: "light", top: true } }] },
     });
     await wire.call("workspace", { kind: "settings", id: "prj-a", patch: {}, remove: ["mode"] });
     const snapshot = await wire.call("workspace", { kind: "snapshot" });

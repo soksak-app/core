@@ -269,7 +269,8 @@ func (s *Shell) openEmptyCardMenu(card string) error {
 	if err != nil {
 		return err
 	}
-	if len(data.TabList()) > 0 {
+	// A card whose every tab is a layer tab draws the empty state, whose button works (docs/spec/example-model.md#empty-card).
+	if len(data.DrawnTabs()) > 0 {
 		return fmt.Errorf("card %s is not empty", card)
 	}
 	if err := s.layoutChangeable(card); err != nil {
@@ -389,7 +390,8 @@ func (s *Shell) openTabList(card string) error {
 	if err != nil {
 		return err
 	}
-	tabs := data.TabList()
+	// The tab list shows the tabs that the card draws (docs/spec/plugins.md#layers).
+	tabs := data.DrawnTabs()
 	active := data.ActiveTab()
 	items := make([]pickerItem, 0, len(tabs))
 	for _, tab := range tabs {
@@ -437,7 +439,7 @@ func (s *Shell) openSpaceApps(id string) error {
 		}
 		groups = append(groups, pickerGroup{ID: card.ID, Name: fmt.Sprintf("카드 %d", index+1), Depth: max(0, card.Cuts-1), Map: s.planeMap(order, card.ID, metrics)})
 		active := data.ActiveTab()
-		for _, tab := range data.TabList() {
+		for _, tab := range data.DrawnTabs() {
 			item := pickerItem{Key: card.ID + "/" + tab.ID, Name: s.tabName(tab), Group: card.ID,
 				Active: card.ID == id && active != nil && tab.ID == active.ID}
 			if plugin := s.loadedPlugin(tab.Plugin); plugin != nil {
@@ -463,7 +465,7 @@ func (s *Shell) showFullscreen(card, tab string) error {
 	if err != nil {
 		return err
 	}
-	if !slices.ContainsFunc(data.TabList(), func(held layout.Tab) bool { return held.ID == tab }) {
+	if !slices.ContainsFunc(data.DrawnTabs(), func(held layout.Tab) bool { return held.ID == tab }) {
 		return fmt.Errorf("no tab %s in card %s", tab, card)
 	}
 	data.SelectTab(tab)
@@ -532,6 +534,10 @@ func pointerOf(element ui.Element) (float32, float32) {
 
 // tabOf returns the tab id of the shown plane.
 func (s *Shell) tabOf(id string) (layout.Tab, error) {
+	// The tab of a layer without a home is a tab of the space that no card holds (docs/spec/plugins.md#layers).
+	if index := s.looseIndex(id); index >= 0 {
+		return s.looseLayers[index], nil
+	}
 	card := s.cardOfTab(id)
 	if card == "" {
 		return layout.Tab{}, fmt.Errorf("no tab %s", id)

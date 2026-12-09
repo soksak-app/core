@@ -129,6 +129,8 @@ impl Model {
                 surface: plugin.surface,
             })
             .collect();
+        // The check of the layout reads the mark of the tab of a layer, an owned member of format 5
+        // (docs/spec/projects.md#owned-members).
         project
             .active_space()
             .and_then(|space| check_stored_layout(&space["layout"], &plugins).err())

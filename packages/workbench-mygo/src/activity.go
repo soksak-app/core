@@ -99,6 +99,14 @@ type activityLayout struct {
 	State struct {
 		Root activityNode `json:"root"`
 	} `json:"state"`
+	// Layers are the tabs of the layers of the space without a home, which no card holds (docs/spec/plugins.md#layers).
+	Layers []activityTabRecord `json:"layers"`
+}
+
+// activityTabRecord is a stored tab as the activities read it: its id and its plugin.
+type activityTabRecord struct {
+	ID     string `json:"id"`
+	Plugin string `json:"plugin"`
 }
 
 // activityNode is a node of the stored tree: a card with the tabs of its data, a cut with its kids, or the box of a group card around
@@ -107,10 +115,7 @@ type activityNode struct {
 	Card string `json:"card"`
 	// A window sidebar or a seat card has null data, so it holds no tabs.
 	Data *struct {
-		Tabs []struct {
-			ID     string `json:"id"`
-			Plugin string `json:"plugin"`
-		} `json:"tabs"`
+		Tabs []activityTabRecord `json:"tabs"`
 	} `json:"data"`
 	Kids []struct {
 		Node activityNode `json:"node"`
@@ -215,6 +220,14 @@ func WindowActivity(projects []ActivityProject, tabs map[string]string) (WindowA
 			held(stored.State.Root)
 			for _, activity := range state.Cards {
 				state.Activity = HighestActivity(state.Activity, activity)
+			}
+			// A layer without a home is a tab of the space and no tab of a card, so it counts in the space only
+			// (docs/spec/plugins.md#layers).
+			for _, tab := range stored.Layers {
+				if activity := tabs[tab.ID]; activity != "" {
+					out.Tabs[tab.ID] = activity
+					state.Activity = HighestActivity(state.Activity, activity)
+				}
 			}
 			if state.Activity != "" {
 				spaces[space.ID] = state
@@ -514,15 +527,22 @@ func (a *ActivityFollow) Sync() {
 				a.failed(fmt.Errorf("project %s space %s: %w", project.ID, space.ID, err))
 				return
 			}
+			want := func(tab activityTabRecord) {
+				names := a.statuses(tab.Plugin)
+				program := a.programStatus(tab.Plugin)
+				if len(names) > 0 || program != "" {
+					wanted[tab.ID] = &activityTab{plugin: tab.Plugin, names: names, program: program}
+				}
+			}
 			stored.State.Root.eachCard(func(card activityNode) {
 				for _, tab := range card.Data.Tabs {
-					names := a.statuses(tab.Plugin)
-					program := a.programStatus(tab.Plugin)
-					if len(names) > 0 || program != "" {
-						wanted[tab.ID] = &activityTab{plugin: tab.Plugin, names: names, program: program}
-					}
+					want(tab)
 				}
 			})
+			// The tabs of the layers without a home follow as the tabs of the cards do (docs/spec/plugins.md#layers).
+			for _, tab := range stored.Layers {
+				want(tab)
+			}
 		}
 	}
 	a.syncing = true

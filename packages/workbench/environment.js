@@ -43,6 +43,8 @@ function surfaceOf(name, pluginId, surface) {
     programs: surface.programs,
     // default: a surface without surface.unload (undeclared, or beside background) is never unloaded.
     unload: surface.unload ?? false,
+    // The icon of the plugin, which the view of a tab receives as its start value icon (docs/spec/native-surfaces.md#view-surfaces).
+    icon: surface.icon,
     contributions: (point) => contributionsOf(pluginId, point) });
 }
 
@@ -218,12 +220,16 @@ export function installEnvironment(environmentDocument, installedDocument) {
           sidecars: manifestSidecars(manifest, pluginNames),
           // default: programs is an optional field of plugin.json; without it the plugin runs no program (null).
           programs: manifest.programs ?? null,
+          // default: icon is an optional field of plugin.json; a plugin without it gives its tab views the icon null.
+          icon: manifest.icon ?? null,
         }),
       });
     }
     // default: sections is an optional field of plugin.json; without it there are no sections.
     for (const section of manifest.sections ?? []) {
       registerSection({ id: section.id, name: section.name, height: section.height, plugin: manifest.id,
+        // default: caption is an optional field of a section; without it a list set draws no caption row (docs/spec/plugins.md#sections).
+        caption: section.caption === true,
         // default: exposes is an optional field of plugin.json; without it there is no declaration.
         surface: sectionSurfaceOf(manifest.id, section, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
     }

@@ -694,12 +694,7 @@ func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane setti
 // (docs/spec/settings.md#page-head).
 func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane settingsPane) {
 	ui.Row(c).FillWidth().Children(func() {
-		s.segmentBox(c, "scope", "설정 범위", pane).Children(func() {
-			for _, control := range model.scopes {
-				button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-				s.segmentChoice(c, button, control.Label, control.On != nil && *control.On, pane)
-			}
-		})
+		s.pressedSegments(c, "scope", "설정 범위", model.scopes)
 	})
 }
 
@@ -1308,12 +1303,16 @@ func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown str
 	})
 }
 
-// drawSegment draws a segment of two or three listed values: one button per value in the declared order, the current value pressed. Each
-// button runs the setting command with its value.
+// drawSegment draws a segment of two or three listed values as the Segmented of the component set (controlsSegmented): one radio per
+// value in the declared order, the current value checked. Each radio runs the setting command with its value.
 func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	s.segmentBox(c, control.item(), control.Label, pane).Children(func() {
-		for _, value := range control.Options {
+	options := make([]RadioChoice, 0, len(control.Options))
+	for _, value := range control.Options {
+		options = append(options, RadioChoice{Value: value, Text: control.labels[value]})
+	}
+	s.controlsSegmented(c, "core.settings-tab.segmented", control.Name, control.Label, control.item(), options, control.Value, control.Disabled,
+		control.Command.Name, func(value string) map[string]any {
 			params := make(map[string]any, len(control.Command.Params)+1)
 			for key, param := range control.Command.Params {
 				params[key] = param
@@ -1321,15 +1320,27 @@ func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settin
 			if control.param != "" {
 				params[control.param] = value
 			}
-			button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params)
-			// A disabled Segmented takes no press and dims each segment, not its box, at the disabled opacity of an input
-			// (.set-segmented__b:disabled).
-			if control.Disabled {
-				button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
-			}
-			s.segmentChoice(c, button, control.labels[value], value == *control.Value, pane)
+			return params
+		})
+}
+
+// pressedSegments draws the pressed buttons run of one group as the Segmented of the component set (controlsSegmented): the item of
+// each button is <group>:<value>, the button that is on is the checked radio, and a radio runs the command of the run with the params
+// of its button.
+func (s *Shell) pressedSegments(c *ui.Context, group, label string, run []*SettingsControl) {
+	options := make([]RadioChoice, 0, len(run))
+	params := make(map[string]map[string]any, len(run))
+	var now *string
+	for _, control := range run {
+		value := strings.TrimPrefix(control.item(), group+":")
+		options = append(options, RadioChoice{Value: value, Text: control.Label})
+		params[value] = control.Command.Params
+		if control.On != nil && *control.On {
+			now = &value
 		}
-	})
+	}
+	s.controlsSegmented(c, "core.settings-tab.segmented", run[0].Name, label, group, options, now, false, run[0].Command.Name,
+		func(value string) map[string]any { return params[value] })
 }
 
 // drawChips draws the chips of a choice with their counts, the chip row of the web page (.set-cats): one button per value in the declared
@@ -1385,42 +1396,6 @@ func (s *Shell) chipButton(c *ui.Context, button ui.Element, label string, count
 			countColor = s.palette.Fg2
 		}
 		ui.Text(c, strconv.Itoa(count)).NoWrap().Font(s.settingsMono()).FontSize(pane.chipCountSize).TextColor(countColor)
-	})
-}
-
-// segmentBox is the box of the Segmented of the component set (.set-segmented), exposed as core.settings-tab.segmented with the item of
-// its control: one row of the field height on the page color inside the edge of the set-r corner, which holds its segments side by side
-// set-seg-pad apart and set-seg-pad inside its border (docs/spec/settings.md#controls).
-func (s *Shell) segmentBox(c *ui.Context, item, label string, pane settingsPane) ui.Element {
-	box := s.exposedBox(c, "core.settings-tab.segmented", "", item).Row().Shrink(0).Role(ui.RoleGroup).Height(pane.fieldH).Gap(pane.segPad).Padding(pane.segPad).
-		AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg)
-	if label != "" {
-		box.Label(label)
-	}
-	return box
-}
-
-// segmentChoice draws one segment of a Segmented on its pressed element (.set-segmented__b): the muted label at set-text-sm with
-// set-seg-b-pad on each side in the set-r-in corner, the text color under the pointer, and while it is the chosen one the acc-soft fill,
-// the rail ring of set-seg-on-mix inside its edge and the weight 600.
-func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on bool, pane settingsPane) {
-	color := s.palette.Fg2
-	if on {
-		color = s.palette.Fg
-		ring := faded(s.palette.Rail, pane.segOnMix)
-		button.Background(s.palette.AccSoft).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-			painter.Stroke(box, ring, pane.segR, s.palette.BorderWidth)
-		})
-	} else if button.Hovered() {
-		color = s.palette.Fg
-	}
-	// The button holds the size of its label, because the element tree folds the label into it.
-	size := s.settingsText("set-text-sm")
-	button.Row().Padding(0, pane.segSide).Gap(pane.segLabelGap).Radius(pane.segR).AlignItems(ui.Center).Label(label).FontSize(size).Children(func() {
-		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(size).TextColor(color)
-		if on {
-			text.FontWeight(600)
-		}
 	})
 }
 
@@ -1490,12 +1465,7 @@ func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
 				if !found {
 					panic(fmt.Sprintf("the item %q of a choice has no group separator", run[0].item()))
 				}
-				s.segmentBox(c, group, "", pane).Children(func() {
-					for _, choice := range run {
-						button := s.binder.Press(c, choice.Name, choice.Command.Name, choice.item(), choice.Command.Params)
-						s.segmentChoice(c, button, choice.Label, *choice.On, pane)
-					}
-				})
+				s.pressedSegments(c, group, "", run)
 				controls = controls[end:]
 			default:
 				if !filled {
@@ -1948,6 +1918,10 @@ func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
 func (s *Shell) designIcon(name string) *ui.SVG {
 	return s.declaredIcon(name, "design")
 }
+
+// badgeTones are the tones of the Badge, one table for every badge that the window draws: those of the Badge of the view component kit
+// (docs/spec/plugins.md#view-component-kit) and of the form component set (docs/spec/settings.md#controls).
+var badgeTones = []string{"ok", "warn", "err", "acc", "neutral"}
 
 // badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc
 // uses rail, warn uses warn, err uses no and neutral uses fg2. An unknown tone is rejected by the caller that builds the badge.

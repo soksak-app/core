@@ -148,6 +148,17 @@ test("each radio shows the pointer in each host", () => {
   assert.equal(rust[rust.indexOf("                .track_focus(&handles[index])") + 1], "                .cursor_pointer()", rust.join("\n"));
 });
 
+// The label of a radio that is not checked is fg2 and the checked one fg, and the checked radio fills with acc-soft, in mygo and gpuikit
+// as on the page (.set-segmented__b and its [aria-checked="true"], .c-seg-b and .c-seg-b.on of the design).
+test("the label of a radio is fg2 and fg while checked, and the checked radio fills with acc-soft in mygo and gpuikit", () => {
+  const go = writer("mygo")(read());
+  for (const part of ["color := s.palette.Fg2", "color = s.palette.Fg", "button.Background(s.palette.AccSoft).DrawOver("]) {
+    assert.ok(go.includes(part), `the mygo writer does not write ${part}`);
+  }
+  const rust = writer("gpuikit")(read());
+  for (const part of ["let ink = if on { p.fg } else { p.fg2 };", ".bg(p.acc_soft)"]) assert.ok(rust.includes(part), `the gpuikit writer does not write ${part}`);
+});
+
 test("the plugin element draws the radios, sends choose with the value of a pressed radio and part-error with the reported words", async () => {
   const { window, document, shapes } = await page();
   const { defineElements } = await import("../ui-elements.js");

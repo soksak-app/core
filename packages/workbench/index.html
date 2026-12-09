@@ -36,7 +36,7 @@ import "./shell-mount.js";
 import { defaultRegistry, installEnvironment, showInstallErrors, starterPack } from "./environment.js";
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { installExposure } from "./exposure.js";
-import { storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
+import { memoryShownTabs, storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
 import { endNotices } from "./tab-reports.js";
 /* The declaration files and the installed list are imported as a module graph so that the first screen is drawn before the first await (docs/spec/native-host.md#page-start). */
 import exposureFile from "./exposure.json" with { type: "json" };
@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, seatedId, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -233,7 +233,8 @@ function dormant(shown, holders = null) {
       surface,
       ...(surface.composition?.kind === "view" ? {
         // A cold retained view starts outside the current plane. Preserve its stored card factor for its first text-size read.
-        retainedTextSize: () => value("textSize") * (card.data?.textSize ?? 1),
+        // default: a layer without a home has no card, whose factor it could take.
+        retainedTextSize: () => value("textSize") * (card?.data?.textSize ?? 1),
       } : {}),
     });
   };
@@ -256,6 +257,11 @@ function dormant(shown, holders = null) {
     held.push({ tab: t, card, holder: "the current plane" });
     add(t, card, "the current plane");
   }
+  // The layers without a home of the current plane, which no card holds (docs/spec/plugins.md#layers).
+  for (const t of looseLayerTabs()) {
+    held.push({ tab: t, card: null, holder: "the layers of the current plane" });
+    add(t, null, "the layers of the current plane");
+  }
   // Tabs of the other spaces. For the active space, the plane above is correct, not the stored layout.
   const here = projects.active();
   const current = (p, space) => !projects.inHome() && p === here && space.id === here.activeSpaceId;
@@ -270,7 +276,8 @@ function dormant(shown, holders = null) {
     seen.add(surface.surfaceId);
     holders?.set(surface.surfaceId, `the overlays of tab ${tab} of ${holder}`);
     out.push({ id: surface.surfaceId, plugin: surface.pluginId, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface,
-      retainedTextSize: () => value("textSize") * (card.data?.textSize ?? 1) });
+      // default: a layer without a home has no card, whose factor it could take.
+      retainedTextSize: () => value("textSize") * (card?.data?.textSize ?? 1) });
   }
   return out;
 }
@@ -340,12 +347,7 @@ onDocumentState((event) => projects.tabSessionStore()?.navigated(event.surface, 
 /** Gives the memory saver the shown tabs and every layout tab of a loaded plugin of a commit. */
 function observeMemory(record, all) {
   if (!memoryObserved) return;
-  // A seated tab is shown. A section surface has a seat while it is folded or in an unselected tab, so only its visible seat is
-  // shown (docs/spec/plugins.md#sections).
-  // A tab whose shown overlay holds its seat is shown, so the memory saver keeps it as the person sees its overlay
-  // (docs/spec/plugins.md#tab-overlays).
-  memorySaver.observe(new Set(record.surfaces.filter((surface) => surfaceKindOf(surface.surface).kind === "tab" || surface.visible)
-    .map((surface) => surface.surface.overlay?.tab ?? surface.id)),
+  memorySaver.observe(memoryShownTabs(record.surfaces, hiddenLayer),
     all.map((surface) => ({ id: surface.id, plugin: surface.plugin, kind: surfaceKindOf(surface.surface).kind,
       unload: Boolean(surface.surface.unload) })));
 }
@@ -387,6 +389,7 @@ onCommit((record) => {
     for (const card of currentGrid()?.cards ?? []) {
       for (const tab of tabsOf(card)) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
     }
+    for (const tab of looseLayerTabs()) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
     // The surfaces that the place leaves out are released only after it succeeds; a failed place keeps them mounted.
     // A refused view keeps its tab in the layout, which shows its text (docs/spec/projects.md#tab-origin), as a placeholder does.
     const refusedViews = new Set(all.filter((entry) => entry.refused).map((entry) => entry.surface.surfaceId));
@@ -394,7 +397,8 @@ onCommit((record) => {
     record.surfaces = record.surfaces.filter(({ id }) => !refusedViews.has(id));
     const placed = all.filter((entry) => !entry.refused);
     // The seat of a shown tab holds its shown overlay (docs/spec/plugins.md#tab-overlays).
-    const activeIds = new Set((currentGrid()?.cards ?? []).map((card) => activeTab(card)).filter(Boolean).map(seatedId));
+    // A shown layer is active as the active tab of a card is (docs/spec/plugins.md#layers).
+    const activeIds = new Set([...(currentGrid()?.cards ?? []).map((card) => activeTab(card)).filter(Boolean).map(seatedId), ...shownLayerIds()]);
     // The keyboard can go to every surface that the host holds, a retained view outside the record included.
     let hostHeld = [];
     const answer = await placeSurfaces(() => placeCompositorRecord(record, placed,

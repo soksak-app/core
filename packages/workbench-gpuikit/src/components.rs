@@ -206,6 +206,16 @@ impl Look {
         }
     }
 
+    /// unframed returns the frame look of look at the frame factor 1, the look of a generated part that the settings draw at the
+    /// lengths of their chrome metrics.
+    pub fn unframed(&self) -> FrameLook {
+        FrameLook {
+            palette: self.palette,
+            size: self.size,
+            frame: 1.,
+        }
+    }
+
     /// text returns the frame text size whose chrome number at the base size is at_base, such as `text-caption-at-base`: the text
     /// size setting times that number over the chrome number `text-base`.
     pub fn text(&self, at_base: &str) -> Pixels {
@@ -632,6 +642,18 @@ pub fn mix(a: Rgba, share: f32, b: Rgba) -> Rgba {
 /// accent_foreground returns the text color on the accent accent: the chrome color acc-fg-on-light when the WCAG relative luminance
 /// of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark ([controls](../../../docs/spec/settings.md#controls)).
 pub fn accent_foreground(accent: Rgba) -> Rgba {
+    gpui_kit::rgba(declarations().rgba(accent_foreground_name(accent)))
+}
+
+/// accent_foreground_text returns the text of the chrome color of the text on the accent accent, as `workbench.json` writes it: the
+/// value of the theme token `--acc-fg` that the page workbench sends ([theme tokens](../../../docs/spec/settings.md#theme-tokens)).
+pub fn accent_foreground_text(accent: Rgba) -> &'static str {
+    declarations().token(accent_foreground_name(accent))
+}
+
+/// accent_foreground_name returns the name of the chrome color of the text on the accent accent: acc-fg-on-light when the WCAG
+/// relative luminance of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark.
+fn accent_foreground_name(accent: Rgba) -> &'static str {
     let linear = |channel: f32| {
         // The channel in eight bits, as the page workbench reads it from the hexadecimal notation.
         let channel = (channel * 255.).round() / 255.;
@@ -643,11 +665,10 @@ pub fn accent_foreground(accent: Rgba) -> Rgba {
     };
     let luminance =
         0.2126 * linear(accent.r) + 0.7152 * linear(accent.g) + 0.0722 * linear(accent.b);
-    let declarations = declarations();
-    if luminance > declarations.number("acc-fg-threshold") {
-        gpui_kit::rgba(declarations.rgba("acc-fg-on-light"))
+    if luminance > declarations().number("acc-fg-threshold") {
+        "acc-fg-on-light"
     } else {
-        gpui_kit::rgba(declarations.rgba("acc-fg-on-dark"))
+        "acc-fg-on-dark"
     }
 }
 

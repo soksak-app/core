@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 
 test("a preparation measures a section body at the size of its card in the layout and restores the drawn size", async () => {
   const dom = new JSDOM(`<div id="plane"><div data-card-id="side" style="width: 300px; height: 400px">
-    <div class="sections"><div data-native-surface data-native-surface-id="section" data-native-plugin="probe" data-native-layer="0"></div></div>
+    <div class="sections"><div data-native-surface data-native-surface-id="section" data-native-plugin="probe" data-native-layer="10"></div></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

@@ -94,7 +94,7 @@ func (s *Shell) storedLayoutFailure(project *projectRecord) string {
 	if err != nil {
 		return ""
 	}
-	if err := layout.CheckStoredLayout(space.Layout, s.pluginUnits()); err != nil {
+	if err := checkStoredSpace(space, s.pluginUnits()); err != nil {
 		return fmt.Sprintf("projects.json: project %s space %s: %s", project.Root, project.ActiveSpaceID, err)
 	}
 	var stored storedLayout

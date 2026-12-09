@@ -1736,15 +1736,12 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
     })
 }
 
-/// badge_tone returns the Badge tone of the tone name of a setup part: ok, warn, err or neutral. A setup part has only these tones,
-/// so another name is a defect of the caller and stops the frame with the name.
+/// badge_tone returns the Badge tone of the tone name of a setup part, one of the tones of a Badge ([controls::Tone::NAMED]). A setup
+/// part has only ok, warn, err or neutral, so another name is a defect of the caller and stops the frame with the name.
 fn badge_tone(tone: &str) -> controls::Tone {
-    match tone {
-        "ok" => controls::Tone::Ok,
-        "warn" => controls::Tone::Warn,
-        "err" => controls::Tone::Err,
-        "neutral" => controls::Tone::Neutral,
-        other => panic!("a setup badge has no tone {other:?}"),
+    match controls::Tone::named(tone) {
+        Some(named) => named,
+        None => panic!("a setup badge has no tone {tone:?}"),
     }
 }
 
@@ -2269,7 +2266,7 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
         .when_some(editor.error, |name, message| {
             name.child(field_error(binder, look, message))
         });
-    let layout = controls::Segmented::new(
+    let layout = controls::ControlsSegmented::new(
         binder,
         "core.settings-tab.segmented",
         "core.settings-tab.layout",
@@ -2285,12 +2282,12 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
                 icon: None,
             },
         ],
-        editor.layout,
-        *look,
+        look.unframed(),
     )
-    .key(format!("layout:{id}"))
+    .item(format!("layout:{id}"))
+    .now(editor.layout)
     .label("배치")
-    .on_choose(editor.on_layout);
+    .on_choose(controls::choosing(editor.on_layout));
     let empty = editor.sections.is_empty();
     let chips = div()
         .flex()
@@ -2973,17 +2970,17 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
                 .child(tool.search),
         )
         .child(
-            controls::Segmented::new(
+            controls::ControlsSegmented::new(
                 binder,
                 "core.settings-tab.segmented",
                 "core.settings-tab.filter",
                 choices,
-                tool.filter,
-                *look,
+                look.unframed(),
             )
-            .key("filter")
+            .item("filter")
+            .now(tool.filter)
             .label("거르기")
-            .on_choose(tool.on_filter),
+            .on_choose(controls::choosing(tool.on_filter)),
         )
         .child(div().flex_grow(1.).flex_basis(px(0.)))
         .when_some(tool.update_all, |line, (count, press)| {
@@ -3266,7 +3263,7 @@ pub fn browse_head(
                 .w_full()
                 .gap(d.length("set-browse-sub-gap"))
                 .child(
-                    controls::Segmented::new(
+                    controls::ControlsSegmented::new(
                         binder,
                         "core.settings-tab.segmented",
                         "core.settings-tab.browse-maker",
@@ -3275,12 +3272,12 @@ pub fn browse_head(
                             choice("official", "공식"),
                             choice("community", "커뮤니티"),
                         ],
-                        head.maker,
-                        *look,
+                        look.unframed(),
                     )
-                    .key("browse-maker")
+                    .item("browse-maker")
+                    .now(head.maker)
                     .label("만든 이")
-                    .on_choose(head.on_maker),
+                    .on_choose(controls::choosing(head.on_maker)),
                 )
                 .child(
                     controls::Toggle::new(

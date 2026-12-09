@@ -73,6 +73,7 @@ pub fn layout(
     let shape = Shape {
         tree: &tree,
         origin,
+        labels: &model.labels,
     };
     let root = shape
         .node(&tree.root(), None)?
@@ -111,6 +112,8 @@ pub fn layout(
 struct Shape<'a> {
     tree: &'a GroupTree,
     origin: (f64, f64),
+    /// labels are the titles that the views of the tabs reported, which each tab reports in place of its name.
+    labels: &'a std::collections::HashMap<String, String>,
 }
 
 impl Shape<'_> {
@@ -145,7 +148,13 @@ impl Shape<'_> {
                 let tabs: Vec<Value> = card_data::tabs_of(&data)
                     .iter()
                     .filter_map(|tab| tab["id"].as_str())
-                    .filter_map(|tab| card_data::tab_description(&data, tab, None))
+                    .filter_map(|tab| {
+                        card_data::tab_description(
+                            &data,
+                            tab,
+                            self.labels.get(tab).map(String::as_str),
+                        )
+                    })
                     .collect();
                 let mut entry =
                     json!({"card": card.id, "frame": self.frame(&card.id)?, "tabs": tabs});

@@ -697,6 +697,21 @@ func surfaceStartScript(surface string, start ViewStart, levels map[string]strin
 	if text := strings.TrimSpace(string(start.Dialog)); text != "null" {
 		dialog = "Object.freeze(" + text + ")"
 	}
+	if err := checkViewIcon(surface, start.Icon); err != nil {
+		return "", err
+	}
+	icon := "null"
+	if text := strings.TrimSpace(string(start.Icon)); text != "" && text != "null" {
+		var value string
+		if err := json.Unmarshal(start.Icon, &value); err != nil {
+			return "", fmt.Errorf("surface %q: view start icon is not a text", surface)
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return "", fmt.Errorf("view start icon cannot be serialized: %w", err)
+		}
+		icon = string(encoded)
+	}
 	stored, err := json.Marshal(levels)
 	if err != nil {
 		return "", fmt.Errorf("view start levels cannot be serialized: %w", err)
@@ -713,6 +728,7 @@ func surfaceStartScript(surface string, start ViewStart, levels map[string]strin
 		",\"diagnostics\":" + diagnostics +
 		",\"section\":" + section +
 		",\"dialog\":" + dialog +
+		",\"icon\":" + icon +
 		",\"levels\":Object.freeze(" + string(stored) + ")" +
 		",\"dataFolder\":" + string(folder) + "});", nil
 }

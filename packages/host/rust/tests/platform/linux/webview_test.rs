@@ -257,7 +257,7 @@ pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
         platform.set_surface_alpha_handle(surface, 0.5)?;
         platform.set_surface_overlays(surface, &[])?;
         platform.set_window_overlays(window.window, &[])?;
-        platform.mark_dialog_surface(surface)?;
+        platform.set_surface_layer(surface, 30)?;
         platform.focus_surface_for_region(surface)?;
         // SAFETY: the window is alive.
         if unsafe { gtk_window_get_focus(handle) } as usize != surface {
