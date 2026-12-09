@@ -206,9 +206,8 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     parts.push(rule(&draw.look, rect, false).into_any_element());
                 }
             }
-            // default: the plane size is Finite where it enters (space_tree), so the drawing finds no refusal; the status
-            // core.grid reports one with its path.
-            for (id, rect) in shown_cards(&tree, fullscreen).unwrap_or_default() {
+            // A refusal keeps the cards of the last good frame; the status core.grid reports it with its path.
+            for (id, rect) in draw.binder.shown_cards(shown_cards(&tree, fullscreen)) {
                 let tools = head_tools(draw, &tree, &id, fullscreen);
                 let drawn = (rect.w, rect.h);
                 let rect = at(rect.x, rect.y, rect.w, rect.h);

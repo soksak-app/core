@@ -331,7 +331,7 @@ impl Model {
                 drawn.push(self.window_sidebar(&space, side, &focused, true));
             }
         }
-        for (id, rect) in shown_cards(&tree, fullscreen.as_deref()) {
+        for (id, rect) in shown_cards(&tree, fullscreen.as_deref())? {
             if tree.is_group(&id) {
                 continue;
             }

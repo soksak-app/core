@@ -17,7 +17,7 @@ use soksak_sok::json_write::Finite;
 
 use crate::{
     binder::{Binder, Press},
-    cards::{drawn_plane, group_focus, head_tool_states, shown_cards, space_tree},
+    cards::{drawn_plane, group_focus, head_tool_states, space_tree},
     commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::CARD_TOOLS,
@@ -352,9 +352,9 @@ impl Model {
         id: &str,
     ) -> Option<Bounds<Pixels>> {
         let plane = drawn_plane(binder)?;
-        let fullscreen = self.shown_fullscreen(tree);
-        let (_, mut rect) = shown_cards(tree, fullscreen.as_deref())
-            .ok()?
+        // The cards of the last frame, which the plane drew and the binder kept, a refused frame keeping the last good one.
+        let (_, mut rect) = binder
+            .drawn_cards()
             .into_iter()
             .find(|(card, _)| card == id)?;
         if tree.is_group(id) {

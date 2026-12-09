@@ -13,6 +13,8 @@ use std::{
 
 use gpui_kit::{App, Bounds, FocusHandle, Pixels, SharedString, Window};
 
+use crate::layout::outline::Rect;
+
 /// Pressing is the closure of a [Press].
 type Pressing = dyn Fn(&mut Window, &mut App);
 
@@ -157,6 +159,7 @@ pub struct Binder {
     commands: RefCell<HashMap<usize, Commanded>>,
     failures: RefCell<Vec<(String, String)>>,
     failed: RefCell<HashSet<String>>,
+    shown: RefCell<Vec<(String, Rect)>>,
 }
 
 /// address returns the address of the closure of press, which every handle of the press shares.
@@ -190,6 +193,24 @@ impl Binder {
         let open = self.above.get();
         assert!(open > 0, "close_above ran without open_above");
         self.above.set(open - 1);
+    }
+
+    /// shown_cards returns the cards that the plane draws in this frame: shown, the cards and their drawn rectangles, which the
+    /// binder keeps as the last good frame, or, when shown is a refusal, the cards of the last good frame. The refusal is not
+    /// reported here: the status `core.grid` reads the same cards and fails with it and its path, which is where it is observed.
+    pub fn shown_cards(&self, shown: Result<Vec<(String, Rect)>, String>) -> Vec<(String, Rect)> {
+        match shown {
+            Ok(shown) => {
+                self.shown.borrow_mut().clone_from(&shown);
+                shown
+            }
+            Err(_) => self.shown.borrow().clone(),
+        }
+    }
+
+    /// drawn_cards returns the cards and their drawn rectangles that the plane drew in the last frame, as shown_cards kept them.
+    pub fn drawn_cards(&self) -> Vec<(String, Rect)> {
+        self.shown.borrow().clone()
     }
 
     /// fail queues the error text of a part at the place place, once for each text, as a part draws each frame; the shell takes the

@@ -372,3 +372,22 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
         ]
     );
 }
+
+#[test]
+fn a_refused_frame_of_cards_keeps_the_cards_of_the_last_good_frame() {
+    use soksak_workbench_gpuikit::layout::outline::Rect;
+    let binder = Binder::default();
+    let good = vec![(
+        "a".to_string(),
+        Rect {
+            x: 0.,
+            y: 0.,
+            w: 10.,
+            h: 20.,
+        },
+    )];
+    assert_eq!(binder.shown_cards(Ok(good.clone())), good);
+    let kept = binder.shown_cards(Err("plane.w: NaN is no JSON number".to_string()));
+    assert_eq!(kept, good);
+    assert_eq!(binder.drawn_cards(), good);
+}
