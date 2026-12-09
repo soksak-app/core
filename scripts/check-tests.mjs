@@ -950,6 +950,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.68",
+    implementation: [
+      { file: "packages/workbench/notice-view.js", symbol: "export function mountNoticeView(document, store) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "a group of the notice center and the body of an entry are noticeGroup and noticeEntryBody of the spec in every host" },
+    ],
+    expected: "A group of the notice center and the body of an entry are columns of the spec without a gap in every host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.67",
     implementation: [
       { file: "packages/workbench/notice-view.js", symbol: "export function mountNoticeView(document, store) {" },

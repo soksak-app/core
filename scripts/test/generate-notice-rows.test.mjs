@@ -217,3 +217,25 @@ test("the mark of an entry of the notice center is noticeEntryMark of the spec i
   assert.ok(read("packages/workbench-mygo/src/notice_center_draw.go").includes("s.noticeEntryMark("), "mygo draws its own mark of an entry");
   assert.ok(read("packages/workbench-gpuikit/src/screens.rs").includes("NoticeEntryMark::new("), "gpuikit draws its own mark of an entry");
 });
+
+// F1987-7.68: a group of the notice center and the body of an entry are noticeGroup and noticeEntryBody of the spec in every host: columns
+// without a gap, since the label of a group, the rule of an entry and the rows of a body hold their own space, as the page draws them;
+// mygo and gpuikit put toast-gap between them too, and gpuikit drew the groups as one flat list with a clear button on the progress group.
+test("a group of the notice center and the body of an entry are noticeGroup and noticeEntryBody of the spec in every host", () => {
+  const components = JSON.parse(read("docs/spec/components/notice.json")).components;
+  for (const name of ["noticeGroup", "noticeEntryBody"]) {
+    const component = components.find((each) => each.name === name);
+    assert.ok(component, `notice.json has no ${name}`);
+    assert.equal(component.look.gap, undefined, `${name} has a gap`);
+  }
+  const js = read("packages/workbench/components-notice.js");
+  for (const hand of ["export function noticeCenterGroup(", "export function noticeCenterBody("]) assert.ok(!js.includes(hand), `the page keeps ${hand}`);
+  const page = read("packages/workbench/notice-view.js");
+  assert.ok(page.includes("noticeGroupElement(") && page.includes("noticeEntryBodyElement("), "the page draws its own groups and bodies");
+  const go = read("packages/workbench-mygo/src/notice_center_draw.go");
+  assert.ok(go.includes("s.noticeGroup(c,") && go.includes("s.noticeEntryBody(c,"), "mygo draws its own groups and bodies");
+  assert.ok(!read("packages/workbench-mygo/src/components_notice.go").includes("func noticeColumn("), "mygo keeps noticeColumn");
+  const rust = read("packages/workbench-gpuikit/src/screens.rs");
+  assert.ok(rust.includes("NoticeGroup::new(") && rust.includes("NoticeEntryBody::new("), "gpuikit draws its own groups and bodies");
+  assert.ok(!read("packages/workbench-gpuikit/src/components_notice.rs").includes("pub fn notice_column("), "gpuikit keeps notice_column");
+});
