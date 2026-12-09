@@ -52,9 +52,8 @@ test("the reader takes a row of nested parts and refuses a list that leaves a pa
   assert.throws(() => readOne(withChildren([slot, head])), /the slot child is the last child/);
   // Each children parameter is drawn by one slot at some depth.
   assert.throws(() => readOne(withChildren([head])), /the children parameter children is drawn by no part/);
-  // An svg child draws in the color of its button, which a row has not.
-  assert.throws(() => readOne(withChildren([{ kind: "svg", svg: "glyph", look: { size: "u-8", stroke: "icon" } }, head, slot],
-    [...sampleRows().params, { name: "glyph", kind: "svg" }])), /a child of a row is a text, icon, row or slot part/);
+  // A row holds the children of a button and nested rows, and no other part (F1987-18.04 takes the svg child).
+  assert.throws(() => readOne(withChildren([{ kind: "dot" }, head, slot])), /a child of a row is a text, icon, svg, row or slot part/);
   // A nested row of a role group needs a label, and its look takes the row fields that every host draws alike.
   assert.throws(() => readOne(withChildren([{ ...head, label: undefined }, slot])), /the nested row head of the role group needs a label/);
   assert.throws(() => readOne(withChildren([{ ...head, look: { padding: "u-2" } }, slot])), /the nested row head look has the field padding/);
@@ -105,7 +104,8 @@ test("gpuikit keeps a slot of each children parameter and draws the nested parts
 test("gpuikit gives a named nested row the accessible id of its name under the row, with its role and its label", () => {
   const [component] = readOne(sampleRows());
   const gpuikit = writerOf("gpuikit")(component);
-  assert.match(gpuikit, /crate::components::accessible\(\s*div\(\)\.id\(ElementId::Name\(format!\("\{\}\/\{\}", self\.name, "core\.settings-tab\.account"\)\.into\(\)\)\),\s*"group",\s*self\.kind\.clone\(\),\s*\)/);
+  assert.match(gpuikit, /let head_id = ElementId::Name\(format!\("\{\}\/\{\}", self\.name, "head"\)\.into\(\)\);/);
+  assert.match(gpuikit, /crate::components::accessible\(div\(\)\.id\(head_id\), "group", self\.kind\.clone\(\)\)/);
 });
 
 test("a row of nested parts ends in the slot of its children parameter, so no host drops the parts of its caller", () => {
@@ -127,7 +127,7 @@ test("a row of nested parts lays a grid and lines between its items, which gpuik
 
 test("a row holds an svg child as a button does, in the color fg", () => {
   const [title, head, slot] = sampleRows().parts.children;
-  const glyph = { kind: "svg", svg: "glyph", look: { size: "u-8", stroke: "icon" } };
+  const glyph = { kind: "svg", svg: "glyph", look: { size: "size-lead", stroke: "icon" } };
   const [component] = readOne(withChildren([glyph, title, head, slot], [...sampleRows().params, { name: "glyph", kind: "svg" }]));
   const page = writerOf("page", 0)(component);
   assert.match(page, /const glyphEl = doc\.createElementNS\("http:\/\/www\.w3\.org\/2000\/svg", "svg"\);/);

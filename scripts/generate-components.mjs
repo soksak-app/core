@@ -1049,7 +1049,7 @@ export function readSpec(spec, declaration) {
       for (const child of list) {
         // A row holds text, icon, nested row and slot children; an svg child draws in the color of its button, which a row has not
         // (F1987-18.00).
-        if (holder === "row" && !["text", "icon", "row", "slot"].includes(child.kind)) refuse(name, "a child of a row is a text, icon, row or slot part");
+        if (holder === "row" && !["text", "icon", "svg", "row", "slot"].includes(child.kind)) refuse(name, "a child of a row is a text, icon, svg, row or slot part");
         // A nested row lays its own children by its look, a direction, a gap, an alignment, a wrap, a grow and a fixed size, which every
         // host draws alike; it may carry an element name of the declaration and a role, and its key names its class on the page.
         if (child.kind === "row") {
@@ -1151,8 +1151,11 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       if (rowChildren(component) !== undefined) {
         checkChildren(rowChildren(component), "row");
-        // gpuikit lays a grid and the lines between items over the list of the children of the caller, which nested parts are not in yet.
-        if (value.columns !== undefined || value.between !== undefined) refuse(name, "a row of nested parts takes no columns and no between yet");
+        // Every host gives a row the parts of its caller (the page factory and the plugin slot, the func of mygo, ParentElement and the
+        // spec node of gpuikit), which gpuikit keeps in children; so a row of nested parts ends in the slot of that parameter, which draws
+        // them, and no path drops them (F1987-18.04).
+        const last = rowChildren(component).at(-1);
+        if (last?.kind !== "slot" || last.children !== "children") refuse(name, "a row of nested parts ends in the slot of its children parameter children");
       }
       // A row of the width fill fills the width of its container, as the caption of a section fills the width of its set (F1987-6.46).
       structure("the look", value.width === "fill" && kind === "row" ? { ...value, width: undefined } : value);
@@ -2583,7 +2586,7 @@ function pageRowFactory(component) {
   const choices = rowChoices(component);
   // A row of nested parts takes the texts, the icons and the children of its parts, the parts of the caller none by default (F1987-18.00).
   const list = rowChildren(component);
-  const shown = list === undefined ? [] : component.params.filter((param) => (param.kind === "text" && param.name !== label) || param.kind === "icon" || param.kind === "children")
+  const shown = list === undefined ? [] : component.params.filter((param) => (param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
     .map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
   const options = [...shown, ...(listbox ? [component.element, label] : []), ...(named ? [`${label} = ""`] : []), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
@@ -4576,7 +4579,7 @@ function pageChildRules(component, list, selector, row) {
     // An svg child draws the lines of its elements in the color of the button at its named stroke.
     if (child.kind === "svg") {
       rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none;fill:none;stroke:currentColor;`
-        + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round}`);
+        + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${row ? ";color:var(--fg)" : ""}}`);
       continue;
     }
     const own = [...pageDeclarations(component, child.look), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
@@ -5413,6 +5416,14 @@ function goChildLines(component, child, indent, context) {
   const { colorValue, weightValue, framed, item } = context;
   const length = (value) => goLength(value, framed);
   const tint = (value) => (value === undefined ? colorValue : goColor(component, value));
+  // An svg child is a box of its size, which holds the icon of its elements in its box at its named stroke while it has elements; a named
+  // box is a group labelled by the label of the context, as the element tree records a box of a role.
+  if (child.kind === "svg") {
+    const size = length(child.look.size);
+    return [`${indent}ui.Box(${goChildAt(child, item)}).Size(${context.svgWidth ?? size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${context.svgLabel ?? JSON.stringify(child.name)})`}.Center().Children(func() {`,
+      `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
+      `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
+  }
   if (child.kind === "icon") {
     const drawn = `ui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${tint(child.look.color)})`;
     const { turn } = child.look;
@@ -5621,18 +5632,14 @@ function goTextMethod(component) {
   // when it names none; a child at the end takes the free space before it.
   // An icon child is a ui.Icon of the declared icon at its named stroke and size, in the color of the button.
   // An icon of a color of its own draws in it, and an icon that turns turns by its angle while its flag is set; mygo turns it at once.
-  const context = { colorValue, weightValue, framed, item };
+  // The svg child of a button is as wide as the slot of a modifier, and a named one is labelled by the text of the button.
+  const context = { colorValue, weightValue, framed, item, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name };
   const iconLine = (child, indent = "\t\t") => goChildLines(component, child, indent, context)[0];
   // A named child is drawn under its element name, bound apart by the item of the button (F1987-6.35).
   const childAt = (child) => goChildAt(child, item);
   // An svg child is a box of its size, which holds the icon of its elements in its box at its named stroke while it has elements; a named
   // box is a group labelled by the text of the button, as the element tree records a box of a role.
-  const svgLines = (child, indent) => {
-    const size = length(child.look.size);
-    return [`${indent}ui.Box(${childAt(child)}).Size(${slotted.length > 0 ? "slot" : size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${text.name})`}.Center().Children(func() {`,
-      `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
-      `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
-  };
+  const svgLines = (child, indent) => goChildLines(component, child, indent, context);
   // A slot child is a row at the end that holds the parts of its children parameter; a text child takes the weight of a state of a flag.
   // A slot of a lead draws the lead first while it is not empty and its flag is not set, then the parts of the caller.
   const slotLine = (child, indent) => {
@@ -7227,26 +7234,38 @@ const rustTextCalls = (component, child, fill) => [...(child.place === "end" ? [
   ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), `.child(self.${child.text}.clone())`];
 
 /**
- * The expression of a nested part of a row in gpuikit as lines of an indent of its own (F1987-18.00): a text is a div of its look, an
- * icon the Icon of the declared icon, a nested row a div of its look that holds its own list and the parts of its slot, and a named part
- * is bound by its name through the binder of the row, with its role and its label.
+ * The expression of a nested part of a row in gpuikit as lines of an indent of its own, ended by the calls of tail (F1987-18.00): a text is
+ * a div of its look, an icon the Icon of the declared icon, an svg a box of its size that draws the asset of its elements while it has one,
+ * a nested row a div of its look that holds its own list and the parts of its slot; each draws in fg when it names no color. A named part
+ * is bound by its name through the binder of the row; a nested row of a role is accessible of an id of its own, its name or its key under
+ * the id of the row, with its role and its label, as a named row is (F1987-18.04).
  */
-function rustRowChild(component, child, indent, rowLength) {
+function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) {
   const fill = rustColor(component, "fg");
   const bound = (expr, calls) => {
-    if (child.name === undefined) return expr;
-    const inner = expr.map((line, at) => `        ${line}${at === expr.length - 1 ? "," : ""}`);
-    const head = ["Bound::new(", "    self.binder.clone(),", `    ${JSON.stringify(child.name)},`, ...inner.map((line) => line.slice(4)), ")"];
-    return calls.length === 0 ? head : [...head, ...calls.map((call) => `${call}`)];
+    if (child.name === undefined) return [...expr, ...calls];
+    const head = ["Bound::new(", "    self.binder.clone(),", `    ${JSON.stringify(child.name)},`, ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")"];
+    return [...head, ...calls];
   };
   if (child.kind === "icon") {
     const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
     const tint = child.look.color === undefined ? fill : rustColor(component, child.look.color);
     const args = [`self.${child.icon}.clone()`, size, tint];
     const icon = `crate::components::Icon::new(${args.join(", ")})`;
-    const drawn = `.drawn(${JSON.stringify(child.look.stroke)})`;
-    if (indent + `${icon}${drawn}`.length <= 100) return [`${icon}${drawn}`];
-    return ["crate::components::Icon::new(", ...args.map((arg) => `    ${arg},`), `)${drawn}`];
+    const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...tail];
+    if (indent + `${icon}${calls.join("")}`.length <= 100 && (calls.length < 2 || `${icon}${calls.join("")}`.length <= 60)) return [`${icon}${calls.join("")}`];
+    if (indent + icon.length <= 100) return [icon, ...calls.map((call) => `    ${call}`)];
+    return ["crate::components::Icon::new(", ...args.map((arg) => `    ${arg},`), ")", ...calls];
+  }
+  if (child.kind === "svg") {
+    const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
+    const draw = ["svg()", ".path(path)", `.w(${size})`, `.h(${size})`, `.text_color(${fill})`];
+    const inner = indent + 8;
+    const drawn = draw.join("").length <= 60 && inner + `slot.child(${draw.join("")})`.length <= 100 ? [`slot.child(${draw.join("")})`]
+      : ["slot.child(", `    ${draw[0]}`, ...draw.slice(1).map((call, at) => `        ${call}${at === draw.length - 2 ? "," : ""}`), ")"];
+    const expr = ["div()", ...[`.w(${size})`, `.h(${size})`, ".flex_shrink_0()", ".flex()", ".items_center()", ".justify_center()"].map((call) => `    ${call}`),
+      `    .when_some(self.${rustSnake(child.svg)}.clone(), |slot, path| {`, ...drawn.map((line) => `        ${line}`), "    })"];
+    return child.name === undefined ? [...expr, ...tail.map((call) => `    ${call}`)] : bound(expr, tail);
   }
   if (child.kind === "row") {
     const look = child.look ?? {};
@@ -7254,21 +7273,43 @@ function rustRowChild(component, child, indent, rowLength) {
       ...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
       ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.wrap === true ? [".flex_wrap()"] : []),
       ...(look.gap === undefined ? [] : [`.gap(${rowLength(look.gap)})`])];
-    const inner = indent + (child.name === undefined ? 4 : 12);
-    const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner, rowLength));
-    const expr = ["div()", ...[...calls, ...items].flatMap((call) => call.split("\n").map((line) => `    ${line}`))];
-    const role = child.role === undefined ? [] : [`.role(${JSON.stringify(child.role)})`, ...(child.label === undefined ? [] : [`.text(self.${rustSnake(child.label)}.clone())`])];
-    return bound(expr, role);
+    const named = child.name !== undefined;
+    const inner = indent + (named ? 4 : 0);
+    const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids));
+    const body = [...calls, ...items].flatMap((call) => call.split("\n"));
+    let expr;
+    let lead = "    ";
+    if (child.role === undefined) expr = ["div()", ...body.map((line) => `    ${line}`)];
+    else {
+      // The id of the nested row is the id of the row, its element name with its item or its name, and its key after a slash, one in its
+      // row; the render binds it before the row, as a statement of its own, as the row reads its own id.
+      const item = paramsOf(component, "item")[0]?.name;
+      const base = component.element === null ? JSON.stringify(component.name) : `self.${component.element}`;
+      const made = item === undefined ? `format!("{}/{}", ${base}, ${JSON.stringify(child.key)})` : `format!("{}/{}/{}", ${base}, self.${rustSnake(item)}, ${JSON.stringify(child.key)})`;
+      ids.push(`        let ${rustSnake(child.key)}_id = ElementId::Name(${made}.into());`);
+      const id = [`div().id(${rustSnake(child.key)}_id)`];
+      const label = child.label === undefined ? JSON.stringify(child.name) : `self.${rustSnake(child.label)}.clone()`;
+      const args = [id, [JSON.stringify(boundRole(child.role))], [label]];
+      const one = `crate::components::accessible(${args.map((arg) => arg.join("")).join(", ")})`;
+      const head = id.length === 1 && inner + one.length <= 100 && args.map((arg) => arg.join("")).join(", ").length <= 60 ? [one]
+        : ["crate::components::accessible(", ...args.flatMap((arg) => arg.map((line, index) => `    ${line}${index === arg.length - 1 ? "," : ""}`)), ")"];
+      // rustfmt lays the calls after a call of broken arguments at its indent, and after a call of one line four columns in.
+      lead = head.length === 1 ? "    " : "";
+      expr = [...head, ...body.map((line) => `${lead}${line}`)];
+    }
+    if (!named) return [...expr, ...tail.map((call) => `${lead}${call}`)];
+    const role = child.role === undefined ? [] : [`.role(${JSON.stringify(boundRole(child.role))})`, ...(child.label === undefined ? [] : [`.text(self.${rustSnake(child.label)}.clone())`])];
+    return bound(expr, [...role, ...tail]);
   }
   const calls = rustTextCalls(component, child, fill);
-  if (child.name !== undefined) return bound(["div()", ...calls.map((call) => `    ${call}`)], [`.text(self.${child.text}.clone())`]);
-  return rustChain("div()", calls, indent + 7);
+  if (child.name !== undefined) return bound(["div()", ...calls.map((call) => `    ${call}`)], [`.text(self.${child.text}.clone())`, ...tail]);
+  return rustChain("div()", [...calls, ...tail], indent + 7);
 }
 
 /** The call that adds a nested part to its row in gpuikit: .children of the parts of a slot, else .child of its expression. */
-function rustRowChildCall(component, child, indent, rowLength) {
+function rustRowChildCall(component, child, indent, rowLength, ids = []) {
   if (child.kind === "slot") return [`.children(self.${rustSnake(child.children)})`];
-  const expr = rustRowChild(component, child, indent + 4, rowLength);
+  const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids);
   if (expr.length === 1 && indent + `.child(${expr[0]})`.length <= 100) return [`.child(${expr[0]})`];
   return [".child(", ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")"];
 }
@@ -7303,20 +7344,23 @@ function rustRow(component) {
   // A row of nested parts keeps their texts and icons, and a list of the parts of each slot of the caller but children, which its children
   // field keeps (F1987-18.00).
   const list = rowChildren(component);
-  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || list !== undefined)) || param.kind === "item"
+  // The view box of an svg child is the asset path of the shell, which gpuikit does not read, as a button of an svg child does not.
+  const boxes = eachChild(list).filter((child) => child.kind === "svg" && child.box !== undefined).map((child) => child.box);
+  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (list !== undefined && !boxes.includes(param.name)))) || param.kind === "item"
     || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
+  const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
   const slots = list === undefined ? [] : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`),
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"])];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`),
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
     "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...labelled(["key: None"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
@@ -7438,13 +7482,25 @@ function rustRow(component) {
       "            measured.update(cx, |below, cx| {", "                if *below != next {", "                    *below = next;", "                    cx.notify();", "                }",
       "            });", "        },", "        |_, _, _, _| {},", "    )", "    .absolute()", "    .size_full(),", ")");
   }
+  // A grid or a row of lines between its items that holds nested parts gathers them and the parts of its caller in a list of items, which
+  // the cells take in the order of the spec (F1987-18.04).
+  const gathered = list !== undefined && (look.between !== undefined || look.columns !== undefined);
+  // The ids of the nested rows of a role, which the render binds first (F1987-18.04).
+  const ids = [];
+  const source = gathered ? "items" : "self.children";
+  const prelude = !gathered ? [] : ["        let mut items: Vec<gpui_kit::AnyElement> = Vec::new();", ...list.flatMap((child) => {
+    if (child.kind === "slot") return [`        items.extend(self.${rustSnake(child.children)});`];
+    const expr = rustRowChild(component, child, 19, rowLength, [".into_any_element()"], ids);
+    if (expr.length === 1 && `        items.push(${expr[0]});`.length <= 100) return [`        items.push(${expr[0]});`];
+    return ["        items.push(", ...expr.map((line, at) => `            ${line}${at === expr.length - 1 ? "," : ""}`), "        );"];
+  })];
   // gpuikit draws the line between two items on the top of a cell around each item after the first, a column that stretches its item.
   if (look.between !== undefined) {
-    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
+    calls.push(`.children(${source}.into_iter().enumerate().map(|(at, child)| {`, "    div()", "        .flex()", "        .flex_col()",
       `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
-  } else if (list !== undefined) {
+  } else if (list !== undefined && look.columns === undefined) {
     // A row of nested parts adds each in the order of the spec; the slot of the caller adds its parts (F1987-18.00).
-    calls.push(...list.flatMap((child) => rustRowChildCall(component, child, 12, rowLength)));
+    calls.push(...list.flatMap((child) => rustRowChildCall(component, child, 12, rowLength, ids)));
     calls.push(`${calls.pop()};`);
   } else if (look.columns === undefined) calls.push(".children(self.children);");
   else {
@@ -7452,14 +7508,14 @@ function rustRow(component) {
     // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
     const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()"
       : `div().flex_none().w(self.look.step(${JSON.stringify(value)}))`);
-    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
+    calls.push(`.children(${source}.into_iter().enumerate().map(|(at, child)| {`, "    match at {",
       ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
       `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
   }
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && bareLabel === null) calls.push(calls.pop().replace(/;$/, ""));
   // A row that reads nothing of the frame look keeps none, as rustc refuses a field that is never read.
-  if (!focused && !calls.some((call) => call.includes("self.look") || call.includes("p."))) {
+  if (!focused && ![...calls, ...prelude].some((call) => call.includes("self.look") || call.includes("p."))) {
     for (const list of [fields, args]) list.splice(list.indexOf("look: FrameLook"), 1);
     values.splice(values.indexOf(rustLookValue(look)), 1);
   }
@@ -7509,8 +7565,10 @@ function rustRow(component) {
     ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-    ...(calls.some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
-    ...(calls.some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
+    ...([...calls, ...prelude].some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
+    ...([...calls, ...prelude].some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
+    ...ids,
+    ...prelude,
     // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
     ...(bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
       ...rustAccessibleLines(component, "row", `self.${bareLabel}.clone()`, calls.map((call) => `            ${call}`))
