@@ -528,3 +528,15 @@ func TestSpecSurfaceRefusesAMissingPropAndAnUnknownColorToken(t *testing.T) {
 		t.Fatalf("color %v", tone)
 	}
 }
+
+// The maxBytes of the ui.surfaces declaration of a surface is the cap of bytes of its state, below the cap stateBytes.
+func TestSpecSurfaceReadsTheMaxBytesOfItsDeclaration(t *testing.T) {
+	surface := newSpecRoom(t)
+	surface.SetMaxBytes(44)
+	var answers []string
+	offer(surface, "ui.state", roomState(1, "kept", 0), &answers)
+	offer(surface, "ui.state", roomState(2, "too-big", 0), &answers)
+	if frame := surface.Frame(); !reflect.DeepEqual(frame.Refused, []string{"ui tab-1: state of 45 bytes exceeds 44"}) {
+		t.Fatalf("frame %+v answers %v", frame, answers)
+	}
+}
