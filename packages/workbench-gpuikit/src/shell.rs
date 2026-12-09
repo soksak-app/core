@@ -2275,7 +2275,8 @@ impl Model {
                 self.clear_new_ids();
             }
             // A plugin page is opened from Browse with the back link to Browse, and from every other page with the back link to
-            // Installed; a null plugin returns to Installed ([page head](../../../docs/spec/settings.md#page-head)).
+            // Installed; a null plugin returns to Installed. Every plugin of the plugin state has a page, an installed one and a catalog
+            // plugin that is not installed ([menu](../../../docs/spec/settings.md#menu)).
             ModelCommand::SettingsTabPlugin => match &params["plugin"] {
                 Value::Null => {
                     self.settings.page = "installed".to_string();
@@ -2283,12 +2284,16 @@ impl Model {
                     self.clear_new_ids();
                 }
                 Value::String(plugin) => {
-                    if !self
-                        .installed_plugins()
-                        .iter()
-                        .any(|installed| installed.id == *plugin)
+                    let catalog = self.plugins_status()?["plugins"]
+                        .as_array()
+                        .is_some_and(|rows| rows.iter().any(|row| row["id"] == *plugin));
+                    if !catalog
+                        && !self
+                            .installed_plugins()
+                            .iter()
+                            .any(|installed| installed.id == *plugin)
                     {
-                        return Err(format!("{name}: no installed plugin {plugin}"));
+                        return Err(format!("plugin {plugin} is not listed"));
                     }
                     if self.settings.page != "plugin" {
                         self.settings.back = match self.settings.page.as_str() {

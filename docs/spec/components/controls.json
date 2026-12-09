@@ -534,6 +534,35 @@
           "class": "set-group__desc"
         }
       }
+    },
+    {
+      "name": "controlsRowDescription",
+      "family": "controls",
+      "summary": "the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row__desc"
+        }
+      }
     }
   ]
 }

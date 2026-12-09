@@ -186,6 +186,10 @@
 .set-group__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:0 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
 /* generated:end controlsSectionDescription */
 
+/* generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-row__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+/* generated:end controlsRowDescription */
+
 /* The fold of a Section: the whole head row is one button of the field height in the title heading, with the chevron, the title and the end
    slot of a count or a summary. The chevron turns down while the box is open, and a folded section hides its box only and shows its
    summary in the end slot (docs/spec/settings.md#controls). */

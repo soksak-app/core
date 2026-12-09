@@ -294,6 +294,19 @@ ELEMENTS.set("sok-controls-section-description", (Base) => class extends Base {
 });
 // generated:end controlsSectionDescription
 
+// generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-row-description>: the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column. */
+ELEMENTS.set("sok-controls-row-description", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsRowDescriptionElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsRowDescription
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

@@ -205,6 +205,46 @@ pub fn browse_meta(row: &Value, every: bool, today: jiff::civil::Date, core: &st
         .join(" · ")
 }
 
+/// CatalogRow is one row of Browse as it shows: the plugin id, the text of its name button, its badges as (text, tone name), its
+/// description, its meta line and its action as (text, kind), where the kind `primary` is the install button and another kind the tone
+/// name of the badge of the install state ([browse](../../../docs/spec/settings.md#browse)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CatalogRow {
+    pub id: String,
+    pub title: String,
+    pub badges: Vec<(String, String)>,
+    pub about: String,
+    pub meta: String,
+    pub action: (String, String),
+}
+
+/// catalog_row returns the row of Browse of the plugin row: the badge 공식 of the maker soksak and the badge `<need> 필요` of each
+/// required plugin that is not installed, the meta line of browse_meta, and the install button of a plugin that is not installed, else
+/// the badge 설치됨 of an enabled plugin or 설치됨 · 꺼짐 of a disabled one.
+pub fn catalog_row(row: &Value, every: bool, today: jiff::civil::Date, core: &str) -> CatalogRow {
+    let mut badges = Vec::new();
+    if row["maker"] == "soksak" {
+        badges.push(("공식".to_string(), "neutral".to_string()));
+    }
+    for need in row["needs"].as_array().into_iter().flatten() {
+        badges.push((format!("{} 필요", text(need)), "warn".to_string()));
+    }
+    let installed = &row["installed"];
+    let action = match (installed.is_null(), installed["enabled"] == true) {
+        (true, _) => ("설치", "primary"),
+        (false, true) => ("설치됨", "ok"),
+        (false, false) => ("설치됨 · 꺼짐", "neutral"),
+    };
+    CatalogRow {
+        id: text(&row["id"]).to_string(),
+        title: text(&row["name"]).to_string(),
+        badges,
+        about: text(&row["description"]).to_string(),
+        meta: browse_meta(row, every, today, core),
+        action: (action.0.to_string(), action.1.to_string()),
+    }
+}
+
 /// InstalledRows are the rows of Installed: the installed and loaded plugins in the order of the page, a problem first, then an update,
 /// then the rest, each group by name; the updates of the status; the count of each filter of the tool row, in the order all, active,
 /// disabled, updates and problems; and the rows that the chosen filter and the search keep

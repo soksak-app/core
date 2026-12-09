@@ -55,7 +55,7 @@ test("each item is a row with the control of its component", () => {
   assert.ok(theme.querySelector(".set-themes .set-theme .set-theme__n"), "the Theme item has no swatch grid of the component set");
   const dim = work.querySelector(".set-row");
   assert.equal(dim.querySelector(".set-row__name").textContent, "포커스 밖 흐리게");
-  assert.equal(dim.querySelector(".set-caption").textContent, "포커스 밖 카드를 흐리게 한다.");
+  assert.equal(dim.querySelector(".set-row__desc").textContent, "포커스 밖 카드를 흐리게 한다.");
   assert.equal(dim.querySelector('[role="switch"]').dataset.set, "dim");
 });
 

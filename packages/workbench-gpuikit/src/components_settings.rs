@@ -245,14 +245,12 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoEl
                     .test_text(shown(name)),
             )
         })
+        // The description of a row is the paragraph ControlsRowDescription of the spec, the .c-desc of the design.
         .when(!description.is_empty(), |area| {
-            area.child(
-                div()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg3)
-                    .child(shown(description))
-                    .test_text(shown(description)),
-            )
+            area.child(controls::ControlsRowDescription::new(
+                shown(description),
+                pane.parts,
+            ))
         })
 }
 
@@ -2907,8 +2905,8 @@ enum PluginAction {
     AppUpdate(Press),
     /// The button of an outdated sidecar row, which ends its sessions and applies or ends the service.
     Replace(SharedString, Press),
-    /// The install button Install of a catalog plugin that is not installed.
-    Add(Press),
+    /// The install button of a catalog plugin that is not installed: Install, or `<names>와 함께 설치` on the page before installation.
+    Add(SharedString, Press),
     /// The badge of the install state of a catalog plugin that is installed.
     State(AnyElement),
 }
@@ -3002,6 +3000,16 @@ impl PluginRow {
         row
     }
 
+    /// preview returns the card row of the page before installation of a catalog plugin, whose name is no button
+    /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    pub fn preview(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        mark: impl IntoElement,
+    ) -> Self {
+        Self::new(None, id.into(), name.into(), mark.into_any_element())
+    }
+
     /// badge adds a badge after the name.
     pub fn badge(mut self, badge: controls::Badge) -> Self {
         self.badges.push(badge);
@@ -3090,7 +3098,14 @@ impl PluginRow {
 
     /// install_plugin adds the install button Install of a catalog plugin that is not installed.
     pub fn install_plugin(mut self, press: Press) -> Self {
-        self.actions.push(PluginAction::Add(press));
+        self.actions.push(PluginAction::Add("설치".into(), press));
+        self
+    }
+
+    /// install_with adds the install button of a catalog plugin with label, which names the required plugins that install with it
+    /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    pub fn install_with(mut self, label: impl Into<SharedString>, press: Press) -> Self {
+        self.actions.push(PluginAction::Add(label.into(), press));
         self
     }
 
@@ -3190,9 +3205,9 @@ fn plugin_action(
         )
         .small()
         .into_any_element(),
-        PluginAction::Add(press) => button(
+        PluginAction::Add(label, press) => button(
             "core.settings-tab.plugins.action",
-            "설치".into(),
+            label,
             format!("{key}:install"),
             press,
         )
@@ -4447,6 +4462,38 @@ impl gpui_kit::Element for SwatchGrid {
             swatch.paint(window, cx);
         }
     }
+}
+
+/// plugin_needs draws the value of the row 필요 of the page before installation, the .pl-v of the design (`pluginPreviewC`) and the
+/// .set-needs of the page: one line at set-text-sm in fg2 that wraps, with each required plugin u-4 apart, or the text 없음
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn plugin_needs(pane: &SettingsPane, needs: Vec<AnyElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap_x(pane.space2)
+        .text_size(pane.text_sm)
+        .text_color(pane.fg2)
+        .children(needs)
+}
+
+/// plugin_need draws one required plugin of the row 필요, the .set-need of the page: its name and after it its badge, u-2 apart on
+/// one line; a need without a badge is the text 없음 of a plugin without dependencies.
+pub fn plugin_need(
+    pane: &SettingsPane,
+    name: SharedString,
+    badge: Option<AnyElement>,
+) -> AnyElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_x(pane.space1)
+        .child(div().child(name.clone()).test_text(name))
+        .children(badge)
+        .into_any_element()
 }
 
 /// page_column draws the sections of a page in the pane, one under the other across its width.

@@ -2040,7 +2040,7 @@ func (s *Shell) registerSettingsTab() {
 		}
 		// A plugin page opens for each plugin of the plugin state, loaded or not (docs/spec/settings.md#plugin-page).
 		if !slices.ContainsFunc(s.pluginRowsOf(s.pluginOperations.Status()), func(row PluginRow) bool { return row.ID == *value.Plugin }) {
-			return fmt.Errorf("unknown plugin %s", *value.Plugin)
+			return Refuse(InvalidParams, "plugin %s is not listed", *value.Plugin)
 		}
 		w.chosen = *value.Plugin
 		// The back link returns to the page that opened the plugin page: Browse when it was shown, else Installed.

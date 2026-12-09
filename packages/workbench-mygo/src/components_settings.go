@@ -215,8 +215,8 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, pane sett
 			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
 		}
 		if description != "" {
-			// The description of a row is the .c-desc of the design: 11.5 points in the foreground 3 color (set-text-help).
-			ui.Text(c, description).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+			// The description of a row is the paragraph controlsRowDescription of the spec, the .c-desc of the design.
+			s.controlsRowDescription(c, description)
 		}
 	})
 }

@@ -20,12 +20,13 @@ use crate::{
     components_settings::{
         Account, BackLink, BrowseCategory, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount,
         OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
-        ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers, ThemeSwatch, account_list,
-        account_new, browse_card, browse_head, browse_more, contribution_line, field_error,
-        find_card, foot, key_line, list_section, look_preview, main_column, menu, order_row,
-        page_column, page_head, pane, plugin_list, plugin_tool, result_row, scope_mark,
-        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
-        setup_status_rows, side_list, theme_swatches, toast, value_chips, wide_row,
+        ScopeMark, SetCard, SetEditor, SettingsPane, SettingsSectionNote, SetupHandlers,
+        ThemeSwatch, account_list, account_new, browse_card, browse_head, browse_more,
+        contribution_line, field_error, find_card, foot, key_line, list_section, look_preview,
+        main_column, menu, order_row, page_column, page_head, pane, plugin_list, plugin_need,
+        plugin_needs, plugin_row, plugin_tool, result_row, scope_mark, secret_control, section,
+        set_editor, set_list, settings_row, settings_tab as tab, setup_status_rows, side_list,
+        theme_swatches, toast, value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -33,6 +34,7 @@ use crate::{
     platform::MAC_KEYS,
     plugin_state,
     plugins::LoadedPlugin,
+    settings_catalog::CatalogPage,
     settings_pages,
     settings_plugins::is_address,
     settings_search::SearchResults,
@@ -84,6 +86,18 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     // ([search](../../../docs/spec/settings.md#search)).
     if let Some(results) = model.search_results() {
         let column = search_column(draw, &look, results);
+        return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
+    }
+    // The page of a catalog plugin that is not installed is the page before installation
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    // default: a plugin state that does not read shows no page before installation; its error shows in the page head.
+    if let Some(page) = model
+        .settings
+        .plugin
+        .as_deref()
+        .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
+    {
+        let column = catalog_column(draw, &look, page);
         return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
     }
     let shown = shown_page(model);
@@ -406,12 +420,20 @@ fn shown_page(model: &Model) -> ShownPage {
             prefix: String::new(),
         };
     };
+    // A catalog plugin that is not installed has the page before installation, which holds no setting
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     let Some(installed) = model
         .installed_plugins()
         .into_iter()
         .find(|plugin| plugin.id == *id)
     else {
-        panic!("the settings tab shows the page of no installed plugin {id}");
+        return ShownPage {
+            page: Value::Null,
+            plugin: None,
+            sections: Vec::new(),
+            prefix: format!("{id}."),
+            global: false,
+        };
     };
     let loaded = model.plugin_pages.iter().find(|page| page.id == *id);
     ShownPage {
@@ -796,40 +818,27 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
     let plugins: Vec<PluginRow> = shown
         .iter()
         .map(|row| {
-            let id = text(&row["id"]).to_string();
-            let name = text(&row["name"]).to_string();
+            let row = settings_pages::catalog_row(row, browse.category == "all", today, &core);
             let mut plugin = PluginRow::catalog(
-                id.clone(),
-                name.clone(),
-                mark(&id, &name, &HomeLook::declared(&draw.look)),
-                draw.press(open, json!({"plugin": id})),
+                row.id.clone(),
+                row.title.clone(),
+                mark(&row.id, &row.title, &HomeLook::declared(&draw.look)),
+                draw.press(open, json!({"plugin": row.id})),
             );
-            let badge = |label: String, tone: Tone| {
-                Badge::new(label, tone, draw.look).named(draw.binder, "core.settings-tab.badge")
+            let badge = |label: &str, named: &str| {
+                Badge::new(label.to_string(), tone(named), draw.look)
+                    .named(draw.binder, "core.settings-tab.badge")
             };
-            if row["maker"] == "soksak" {
-                plugin = plugin.badge(badge("공식".to_string(), Tone::Neutral));
+            for (label, named) in &row.badges {
+                plugin = plugin.badge(badge(label, named));
             }
-            for need in row["needs"].as_array().into_iter().flatten() {
-                plugin = plugin.badge(badge(format!("{} 필요", text(need)), Tone::Warn));
+            if !row.about.is_empty() {
+                plugin = plugin.about(row.about.clone());
             }
-            if let Some(about) = row["description"]
-                .as_str()
-                .filter(|about| !about.is_empty())
-            {
-                plugin = plugin.about(about.to_string());
-            }
-            plugin = plugin.meta(settings_pages::browse_meta(
-                row,
-                browse.category == "all",
-                today,
-                &core,
-            ));
-            let installed = &row["installed"];
-            match (installed.is_null(), installed["enabled"] == true) {
-                (true, _) => plugin.install_plugin(draw.press(install, json!({"plugin": id}))),
-                (false, true) => plugin.state(badge("설치됨".to_string(), Tone::Ok)),
-                (false, false) => plugin.state(badge("설치됨 · 꺼짐".to_string(), Tone::Neutral)),
+            plugin = plugin.meta(row.meta.clone());
+            match row.action.1.as_str() {
+                "primary" => plugin.install_plugin(draw.press(install, json!({"plugin": row.id}))),
+                named => plugin.state(badge(&row.action.0, named)),
             }
             .busy(busy)
         })
@@ -2603,4 +2612,128 @@ fn value_text(value: &Value) -> String {
         Value::String(text) => text.clone(),
         other => other.to_string(),
     }
+}
+
+/// tone returns the tone of a badge by its name, which the catalog rows give from the declared tones.
+fn tone(name: &str) -> Tone {
+    match Tone::named(name) {
+        Some(tone) => tone,
+        None => panic!("no badge has the tone {name}"),
+    }
+}
+
+/// catalog_column draws the page before installation of a catalog plugin: the head with the back link, the name and the description
+/// of the registry entry; the box with the card row (the Mark, the name, the badge 공식, the meta line and the install button that names
+/// the required plugins that install with it), the info rows and the row 필요 with a badge for each dependency; and the note
+/// settingsSectionNote under the box ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl IntoElement {
+    let label = match draw.model.settings.back.as_str() {
+        "browse" => "찾아보기",
+        _ => "설치된 플러그인",
+    };
+    let head = PageHead::plugin(
+        BackLink {
+            label: label.into(),
+            icon: "icons/settings-left.svg".into(),
+            press: draw.press("core.settings-tab.back", json!({})),
+        },
+        page.title.clone(),
+        page.about.clone(),
+    );
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    let mut card = PluginRow::preview(
+        page.id.clone(),
+        page.title.clone(),
+        mark(&page.id, &page.title, &HomeLook::declared(&draw.look)),
+    );
+    for (label, named) in &page.badges {
+        card = card.badge(
+            Badge::new(label.clone(), tone(named), draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        );
+    }
+    let card = card
+        .meta(page.meta.clone())
+        .install_with(
+            page.install.clone(),
+            draw.press("core.plugins.install", json!({"plugin": page.id})),
+        )
+        .busy(busy);
+    let mut rows: Vec<(bool, gpui_kit::AnyElement)> = vec![(
+        false,
+        plugin_row(draw.binder, &draw.look, card).into_any_element(),
+    )];
+    let value = |text: String| Caption::new(text, draw.look);
+    for (label, shown) in page.info.iter().take(4) {
+        rows.push((
+            false,
+            settings_row(look, label, "", value(shown.clone()), Vec::<Caption>::new())
+                .into_any_element(),
+        ));
+    }
+    // The row 필요 is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
+    let needs: Vec<gpui_kit::AnyElement> = match &page.needs {
+        Some(needs) => needs
+            .iter()
+            .map(|(name, badge)| {
+                let named = match badge.as_str() {
+                    "있음" => Tone::Ok,
+                    _ => Tone::Warn,
+                };
+                plugin_need(
+                    look,
+                    name.clone().into(),
+                    Some(
+                        Badge::new(badge.clone(), named, draw.look)
+                            .named(draw.binder, "core.settings-tab.badge")
+                            .into_any_element(),
+                    ),
+                )
+            })
+            .collect(),
+        None => vec![plugin_need(look, "없음".into(), None)],
+    };
+    rows.push((
+        false,
+        settings_row(
+            look,
+            "필요",
+            "",
+            plugin_needs(look, needs),
+            Vec::<Caption>::new(),
+        )
+        .into_any_element(),
+    ));
+    for (label, shown) in page.info.iter().skip(4) {
+        rows.push((
+            false,
+            settings_row(look, label, "", value(shown.clone()), Vec::<Caption>::new())
+                .into_any_element(),
+        ));
+    }
+    let body = section(
+        draw.binder,
+        look,
+        "",
+        "",
+        rows,
+        [SettingsSectionNote::new(page.note.clone(), look.parts)],
+        true,
+    );
+    main_column(
+        page_head(draw.binder, look, head),
+        pane(
+            draw.binder,
+            look,
+            &draw.fields.settings_scroll,
+            format!("plugin/{}/preview", page.id),
+            page_column(vec![body.into_any_element()]),
+        ),
+        foot(
+            look,
+            "icons/badge-ok.svg",
+            "바꾼 값은 바로 저장된다",
+            None::<Caption>,
+        ),
+    )
 }

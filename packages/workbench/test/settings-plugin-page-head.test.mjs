@@ -55,7 +55,7 @@ test("the info card of an installed plugin holds the rows 사용 and 제거 in o
   assert.deepEqual(rows.map((el) => el.querySelector(".set-row__name")?.textContent), ["사용", "제거"]);
   assert.equal(card.textContent.includes("Fixture card."), false, "the card draws the description again");
   const [, removal] = rows;
-  assert.equal(removal.querySelector(".set-caption")?.textContent, "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.");
+  assert.equal(removal.querySelector(".set-row__desc")?.textContent, "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.");
   const remove = removal.querySelector('[data-expose="core.settings-tab.delete"]');
   assert.ok(remove, "the row 제거 has no button");
   assert.equal(remove.textContent, "제거…");

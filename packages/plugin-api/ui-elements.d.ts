@@ -136,3 +136,15 @@ declare global {
   }
 }
 // generated:end controlsSectionDescription
+
+// generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-row-description>: the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column. */
+export interface SokControlsRowDescriptionElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-row-description": SokControlsRowDescriptionElement;
+  }
+}
+// generated:end controlsRowDescription

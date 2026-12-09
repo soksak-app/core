@@ -37,6 +37,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsSectionDescription"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsSectionDescription(c, specText(n, "text"))
 	}
+	kinds["controlsRowDescription"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsRowDescription(c, specText(n, "text"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -317,6 +320,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["controlsSelect"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["controlsSectionTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsSectionDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsRowDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

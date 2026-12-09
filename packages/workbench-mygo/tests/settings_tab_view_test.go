@@ -551,8 +551,8 @@ func TestAPluginPageShowsItsSettingsSectionsAndSidebarChoices(t *testing.T) {
 		t.Fatal("목록 leaves the page")
 	}
 	_, err := f.shell.Registry().Run("core.settings-tab.plugin", json.RawMessage(`{"plugin":"gone"}`))
-	if err == nil || err.Error() != "unknown plugin gone" {
-		t.Fatalf("unknown plugin: %v", err)
+	if err == nil || err.Error() != "plugin gone is not listed" {
+		t.Fatalf("a plugin that the state does not list: %v", err)
 	}
 }
 
