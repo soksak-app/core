@@ -18,10 +18,10 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
     components::{Look, Palette, mono_font, read_font_families},
     components_binder::Root,
+    components_cards::CardButton,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented, Number,
-        Search, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton,
-        button_look, choosing,
+        Search, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, button_look, choosing,
     },
     declarations::declarations,
 };
@@ -195,25 +195,41 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
     assert_eq!(facts(&buttons[3]), (Some("꺼짐".into()), Some(true)));
 }
 
-/// The workbench button has the measures of `.ui-button` of the page: its label at the control text size in a line of `line-height`,
-/// inside the padding `field-pad-y` and `u-6` and the border of the theme, so a key of buttons of one name runs its press, and a
-/// disabled one takes none.
+/// The workbench button, `CardButton` of the spec, has the measures of `.ui-button` of the page: its label at the control text size in
+/// a line of `line-height`, inside the padding `field-pad-y` and `u-6` and the border of the theme, so a key of buttons of one name
+/// runs its press, and a disabled one takes none.
 #[gpui_kit::test]
 fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppContext) {
     let (seen, make) = log();
     let presses = [make("add"), make("held")];
     let (binder, cx) = draw(app, move |binder| {
         vec![
-            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
-                .key("a")
-                .on_press(presses[0].clone())
-                .into_any_element(),
-            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
-                .key("b")
-                .disabled(true)
-                .title(Some("held"))
-                .on_press(presses[1].clone())
-                .into_any_element(),
+            CardButton::new(
+                binder,
+                "core.card.empty-add",
+                "탭 추가",
+                "a",
+                "",
+                "",
+                false,
+                false,
+                look().unframed(),
+            )
+            .on_press(presses[0].clone())
+            .into_any_element(),
+            CardButton::new(
+                binder,
+                "core.card.empty-add",
+                "탭 추가",
+                "b",
+                "held",
+                "",
+                true,
+                false,
+                look().unframed(),
+            )
+            .on_press(presses[1].clone())
+            .into_any_element(),
         ]
     });
     let buttons = named(&binder, "core.card.empty-add");

@@ -156,9 +156,10 @@ function draw() {
     const facts = debugRowCell("dbg-row__facts", `${sizeText(file.size)} · ${timeText(file.modified)}`);
     const acts = debugRowActions();
     const isState = stateFiles([file]).length === 1;
-    acts.append(isState ? debugButton(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }) : debugSpacer());
-    acts.append(debugButton(`view:${file.path}`, "core.debug.view", "보기", "core.debug.view", { path: file.path }));
-    acts.append(debugButton(`save:${file.path}`, "core.debug.save", "저장", "core.debug.save", { path: file.path }));
+    const fill = { fill: true };
+    acts.append(isState ? debugButton(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }, fill) : debugSpacer());
+    acts.append(debugButton(`view:${file.path}`, "core.debug.view", "보기", "core.debug.view", { path: file.path }, fill));
+    acts.append(debugButton(`save:${file.path}`, "core.debug.save", "저장", "core.debug.save", { path: file.path }, fill));
     row.append(path, facts, acts);
     list.appendChild(row);
   }
@@ -208,7 +209,8 @@ function drawTimeline() {
   }
   const follow = timelineView.querySelector('[data-key="timeline-follow"]');
   mark(follow, "core.debug.timeline.follow", { on: !timeline.following });
-  follow.textContent = timeline.following ? "따라가기 멈춤" : "따라가기 다시 시작";
+  // The label of the workbench button is its span, so the button keeps the look of its label.
+  follow.querySelector(".ui-button__label").textContent = timeline.following ? "따라가기 멈춤" : "따라가기 다시 시작";
   timelineView.querySelector('[data-key="timeline-older"]').hidden = !timeline.older;
   timelineRows.textContent = "";
   const omittedLabel = timelineView.querySelector('[data-expose="core.debug.timeline.omitted"]');

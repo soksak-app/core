@@ -1,6 +1,7 @@
 // The components of the project home (docs/spec/projects.md#project-home). Each object of the home is drawn here once, and home.js
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
+import { cardButtonElement } from "./components-card.js";
 import { drawBrandLogo } from "./components-shell.js";
 import { homeIcon } from "./icons.js";
 import { badge, shortcutText } from "./settings-components.js";
@@ -90,12 +91,11 @@ export function homeRegion(className, { role = null, hidden = false } = {}) {
   return region;
 }
 
-/** A button of the launcher: a ui-button with an optional tone class, its expose name and its declared command. */
+/** A button of the launcher: the workbench button with an optional tone class, its expose name and its declared command. */
 export function homeButton(label, { tone = null, icon = null, expose, command = null, params = null }) {
-  const button = element("button", tone === null ? "ui-button" : `ui-button ${tone}`, label);
-  button.type = "button";
+  const button = cardButtonElement(document, { name: expose, label });
+  if (tone !== null) button.classList.add(...tone.split(" "));
   if (icon !== null) button.insertAdjacentHTML("afterbegin", homeIcon(icon));
-  button.dataset.expose = expose;
   bindCommand(button, command, params);
   return button;
 }

@@ -475,7 +475,7 @@ func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
 
 // cardButton draws the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box,
 // showing label in the color fg. It presses the command command with params under the element name name.
-func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) {
+func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element {
 	background, edge := s.palette.Bg, s.palette.Edge
 	spoken := label
 	if accessible != "" {
@@ -501,6 +501,7 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 	button.Children(func() {
 		ui.Text(c, label).SingleLine().FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).TextColor(s.palette.Fg)
 	})
+	return button
 }
 
 // generated:end cardButton

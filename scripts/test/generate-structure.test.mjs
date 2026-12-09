@@ -303,7 +303,7 @@ test("the page marks the element by its flag and draws each state by that mark",
 
 test("mygo marks the pressed element by expanded and disabled and draws each state from its flag", () => {
   const expanded = go(read(flagged("expanded", { color: "fg", weight: "weight-strong" })));
-  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, expanded bool) {"), expanded);
+  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, expanded bool) ui.Element {"), expanded);
   assert.ok(expanded.includes('\tcolor, weight := s.palette.Muted, s.weight("weight-regular")\n\tif expanded {\n\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")\n\t}'), expanded);
   assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Cursor\(ui\.CursorPointer\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
   assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Cursor\(ui\.CursorPointer\)\.Disabled\(disabled\)/);
@@ -505,7 +505,7 @@ test("the page marks the element by the class of a flag modifier and the data of
 
 test("mygo takes a flag modifier and a choice and draws each modifier from the variables of the look", () => {
   const drawn = go(both());
-  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, sm bool, variant string) {"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, sm bool, variant string) ui.Element {"), drawn);
   assert.ok(drawn.includes('\tcolor, background, edge := s.palette.Muted, ui.Color{}, ui.Color{}\n\tif sm {\n\t\tcolor = s.palette.Fg\n\t}\n'
     + '\tif variant == "primary" {\n\t\tcolor, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail\n\t}\n'), drawn);
   assert.ok(drawn.includes("\tbutton.Background(background).Border(s.palette.BorderWidth, edge)\n"), drawn);
@@ -641,7 +641,7 @@ test("the page sets --depth on the element and grows the start side of the paddi
 
 test("mygo takes the depth as an int and grows the left side of the padding by the indent for each level", () => {
   const drawn = go(read(indented()));
-  assert.ok(drawn.includes("func (s *Shell) sampleItem(c *ui.Context, name, command, label string, params any, depth int) {"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleItem(c *ui.Context, name, command, label string, params any, depth int) ui.Element {"), drawn);
   assert.ok(drawn.includes('.Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")+float32(depth)*s.step("u-6"))'), drawn);
   assert.ok(go(read(indented({ padding: ["u-2", "u-0"] }))).includes('.Padding(s.step("u-2"), 0, s.step("u-2"), float32(depth)*s.step("u-6"))'));
 });

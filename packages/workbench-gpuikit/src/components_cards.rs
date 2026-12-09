@@ -19,7 +19,7 @@ use crate::{
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone, WorkbenchButton},
+    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -807,9 +807,18 @@ pub fn card_status(
             .gap(declarations().length("u-4"))
             .child(status_note(look, "표면 오류", color))
             .child(
-                WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
-                    .key(tab.to_string())
-                    .on_press(press),
+                CardButton::new(
+                    binder,
+                    "core.tab.reload",
+                    "다시 불러오기",
+                    tab.to_string(),
+                    "",
+                    "",
+                    false,
+                    false,
+                    look.unframed(),
+                )
+                .on_press(press),
             )
     });
     div()

@@ -579,7 +579,7 @@ const FEATURE_LINKS = [
     id: "F1988",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function goMethod(component) {" },
-      { file: "packages/workbench-mygo/src/components_bars.go", symbol: "func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {" },
+      { file: "packages/workbench-mygo/src/components_bars.go", symbol: "func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {" },
     ],
     tests: [
       { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what the components spec gives" },

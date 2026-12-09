@@ -2891,7 +2891,7 @@ function goTextMethod(component) {
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(press && href === undefined ? ["params any"] : []),
       ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
       ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []), ...(choices.length > 0 ? [`${choices.join(", ")} string`] : []),
-      ...depths.map((name) => `${name} int`)].join(", ")}) {`,
+      ...depths.map((name) => `${name} int`)].join(", ")})${press && href === undefined ? " ui.Element" : ""} {`,
   ];
   // A state of a flag draws its color and its weight while its flag is set: the label reads them from the variables color and weight,
   // which hold the look and take the look of each state whose flag is set, in the order of the spec.
@@ -3057,6 +3057,8 @@ function goTextMethod(component) {
         `\t\t${textLine("c")}`, "\t})");
     }
   }
+  // The draw method of a press part returns the pressed element, which a caller may anchor a layer to.
+  if (press && href === undefined) lines.push("\treturn button");
   lines.push("}");
   return lines.join("\n");
 }

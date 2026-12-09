@@ -712,12 +712,14 @@ fn timeline_pane(
                     json!({"row": index, "selected": !selected}),
                 ),
             )
+            .key(index.to_string())
             .accessible(label),
             DebugButton::new(
                 "core.debug.timeline.context",
                 "주변",
                 draw.press("core.debug.timeline.context", json!({"row": index})),
             )
+            .key(index.to_string())
             .accessible("행 주변 보기"),
             DebugRow {
                 line: timeline.shown_line(row).into(),

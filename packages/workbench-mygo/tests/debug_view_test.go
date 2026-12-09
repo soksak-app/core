@@ -28,7 +28,21 @@ func drawDebug(view *workbench.DebugView, errors *workbench.ShownErrors, binder 
 	view.CardWidth, view.CardMaxHeight = 640, 880
 	view.Style = workbench.DebugStyle{HeadH: 40, ActW: 56, RowH: 30, TextControl: 12, TextSmall: 11, LineHeight: 1.45,
 		Plain: workbench.PlainControls{Size: 13, Figures: 20, PadX: 7, PadY: 6, SelectH: 23, SelectRoom: 34},
-		Close: func(_ *ui.Context, button ui.Element, title string) { button.Size(24, 24).Label(title) }}
+		Close: func(_ *ui.Context, button ui.Element, title string) { button.Size(24, 24).Label(title) },
+		// The workbench button of the shell presses its command under its name and states its label, its accessible name and its
+		// disabled state, as the generated cardButton does.
+		Button: func(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element {
+			spoken := label
+			if accessible != "" {
+				spoken = accessible
+			}
+			button := binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Disabled(disabled)
+			if fill {
+				button.FillWidth()
+			}
+			button.Children(func() { ui.Text(c, label) })
+			return button
+		}}
 	return ui.NewTester(func(c *ui.Context) {
 		workbench.DrawDebugView(c, binder, *view, errors)
 	}, 1000, 900)

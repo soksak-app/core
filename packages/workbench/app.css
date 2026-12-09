@@ -671,7 +671,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .dbg-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h)}
 .dbg-row__path{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
 .dbg-row__acts{display:grid;grid-template-columns:repeat(3,var(--dbg-act-w));gap:var(--u-4)}
-.dbg-row__acts .ui-button{width:var(--fill)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 .dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
 .dbg-card__path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
@@ -700,11 +699,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 
 /* On/off value. */
 
-
-.ui-button{justify-self:start;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);border-radius:var(--r-2);
-  background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}
-.ui-button:hover{border-color:var(--rail)}
-.ui-button:focus-visible{outline:var(--bw) solid var(--focus)}
 
 /* generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 button.ui-button{display:flex;align-items:center;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}

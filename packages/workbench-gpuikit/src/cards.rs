@@ -13,13 +13,12 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardHead, CardTab, Frame, GroupChoices, GroupColors, GroupHead, GroupPresses, HeadPresses,
-        HeadTool, NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place,
-        card_status, card_status_row, dragged, group_card, group_focus_color, sided, stage,
-        status_note,
+        CardButton, CardHead, CardTab, Frame, GroupChoices, GroupColors, GroupHead, GroupPresses,
+        HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, card_body, card_frame,
+        card_place, card_status, card_status_row, dragged, group_card, group_focus_color, sided,
+        stage, status_note,
     },
     components_chrome::ChromeBarAdd,
-    components_controls::WorkbenchButton,
     components_errors::toast_close,
     components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
     components_plane::{
@@ -1646,10 +1645,19 @@ fn card(
             return Some(placeholder(&content, FAILED_PLACEHOLDER, None).into_any_element());
         }
         let button = state.action.map(|(command, label)| {
-            WorkbenchButton::new(draw.binder, "core.card.placeholder-action", label, content)
-                .key(plugin.to_string())
-                .on_press(draw.press(command, json!({ "plugin": plugin })))
-                .into_any_element()
+            CardButton::new(
+                draw.binder,
+                "core.card.placeholder-action",
+                label,
+                plugin.to_string(),
+                "",
+                "",
+                false,
+                false,
+                content.unframed(),
+            )
+            .on_press(draw.press(command, json!({ "plugin": plugin })))
+            .into_any_element()
         });
         Some(placeholder(&content, state.line, button).into_any_element())
     });
@@ -1657,12 +1665,18 @@ fn card(
     let empty = empty_card_body(card_data::drawn_tabs(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
-            let button =
-                WorkbenchButton::new(draw.binder, "core.card.empty-add", state.action, content)
-                    .key(id.to_string())
-                    .disabled(!state.enabled)
-                    .title(state.title)
-                    .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
+            let button = CardButton::new(
+                draw.binder,
+                "core.card.empty-add",
+                state.action,
+                id.to_string(),
+                state.title.unwrap_or_default(),
+                "",
+                !state.enabled,
+                false,
+                content.unframed(),
+            )
+            .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
             empty_state(&content, state.line, button).into_any_element()
         });
     card_place(

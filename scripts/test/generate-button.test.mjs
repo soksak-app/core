@@ -84,6 +84,8 @@ test("mygo names the button by its accessible name while it is given and shows a
   assert.ok(go.includes("\tif disabled {\n\t\tbutton.Opacity(s.step(\"alpha-4\")).Cursor(ui.CursorNotAllowed)\n\t}"), go);
   assert.ok(go.includes(".Justify(ui.Center)"), go);
   assert.ok(go.includes("s.partFocus(button, button.FocusVisible(), s.step(\"r-2\"))"), go);
+  assert.ok(go.includes(") ui.Element {\n"), go);
+  assert.ok(go.includes("\treturn button\n}"), go);
 });
 
 test("gpuikit focuses the button by the keys, names it by its accessible name and shows an optional title", () => {

@@ -138,7 +138,7 @@ test("the page draws the icon of a child into the button before its label and th
 
 test("mygo draws the icon of a child in the color of the button and the height and the edge on the pressed element", () => {
   const drawn = writerOf("mygo")(read(chip()));
-  assert.ok(drawn.includes("func (s *Shell) sampleChip(c *ui.Context, name, command, label, icon string, params any, active bool) {\n"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleChip(c *ui.Context, name, command, label, icon string, params any, active bool) ui.Element {\n"), drawn);
   assert.ok(drawn.includes('\tbutton.Height(s.frameLength(s.step("line-base") + 2*s.step("u-1")))\n'), drawn);
   assert.ok(drawn.includes("\tbutton.Border(s.palette.BorderWidth, edge)\n"), drawn);
   assert.ok(drawn.includes('\t\tui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)\n'), drawn);

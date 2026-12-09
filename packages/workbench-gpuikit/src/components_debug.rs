@@ -18,7 +18,8 @@ use crate::{
     binder::{Binder, Press, Text},
     components::{Look, Palette},
     components_binder::Bound,
-    components_controls::{FieldState, Select, SelectOption, Text as Field, WorkbenchButton},
+    components_cards::CardButton,
+    components_controls::{FieldState, Select, SelectOption, Text as Field},
     components_notice::notice_progress,
     declarations::declarations,
 };
@@ -307,10 +308,11 @@ pub fn debug_caption(style: &DebugStyle, text: impl Into<SharedString>) -> impl 
         .test_text(text)
 }
 
-/// DebugButton is a button of the view: its element name, its text, the name that it gives an accessibility client when the text is a
-/// mark, the handler of its press, and whether it is disabled.
+/// DebugButton is a button of the view: its element name, its key among the buttons of its name, its text, the name that it gives an
+/// accessibility client when the text is a mark, the handler of its press, and whether it is disabled.
 pub struct DebugButton {
     pub name: SharedString,
+    pub key: SharedString,
     pub label: SharedString,
     pub accessible: Option<SharedString>,
     pub press: Press,
@@ -326,11 +328,18 @@ impl DebugButton {
     ) -> Self {
         Self {
             name: name.into(),
+            key: SharedString::default(),
             label: label.into(),
             accessible: None,
             press,
             disabled: false,
         }
+    }
+
+    /// key sets the key of the button among the buttons of its name, which keeps the keyboard focus of each apart.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
     }
 
     /// accessible sets the name that the button gives an accessibility client.
@@ -346,19 +355,32 @@ impl DebugButton {
     }
 }
 
-/// debug_button draws a button of the view, the workbench button with the role button, which runs the press of button unless it is
-/// disabled. A width sets the width of the button, the width of an action of a file row.
+/// debug_button draws a button of the view, the workbench button CardButton, which runs the press of button unless it is disabled,
+/// in a cell that keeps its size in its row. A width sets the width of the cell, the width of an action of a file row, which the
+/// button fills.
 fn debug_button(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     button: DebugButton,
     width: Option<Pixels>,
 ) -> impl IntoElement {
-    WorkbenchButton::new(binder, button.name, button.label, style.look)
-        .accessible(button.accessible)
-        .disabled(button.disabled)
-        .width(width)
-        .on_press(button.press)
+    let drawn = CardButton::new(
+        binder,
+        button.name,
+        button.label,
+        button.key,
+        "",
+        button.accessible.unwrap_or_default(),
+        button.disabled,
+        width.is_some(),
+        style.look.unframed(),
+    )
+    .on_press(button.press);
+    div()
+        .flex()
+        .flex_none()
+        .when_some(width, |cell, width| cell.w(width))
+        .child(drawn)
 }
 
 /// debug_actions draws the row of the actions of the list: its buttons set-actions-gap apart, wrapping, set-actions-margin above the
@@ -463,6 +485,9 @@ pub fn debug_file_row(
     save: DebugButton,
 ) -> impl IntoElement {
     let width = Some(style.act_w);
+    let file: SharedString = file.into();
+    let state = state.map(|state| state.key(file.clone()));
+    let (view, save) = (view.key(file.clone()), save.key(file.clone()));
     Bound::new(
         binder.clone(),
         "core.debug.file",
@@ -473,7 +498,7 @@ pub fn debug_file_row(
             .w_full()
             .gap(style.row_gap)
             .min_h(style.row_h)
-            .child(path(style, file.into()))
+            .child(path(style, file))
             .child(note(
                 binder,
                 style,

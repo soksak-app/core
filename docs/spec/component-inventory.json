@@ -5336,23 +5336,48 @@
       ]
     },
     {
-      "name": "controlsWorkbenchButton",
-      "family": "controls",
-      "summary": "The generic workbench button .ui-button used outside settings (home launcher, debug view, card overlays): label in an edged box that turns rail under the pointer",
-      "spec": null,
+      "name": "cardButton",
+      "family": "card",
+      "summary": "The workbench button of a card body (the add button of an empty card, the action of a placeholder), of the debug view and of the status of a surface in gpuikit: its label in an edged box that turns rail under the pointer, taking the keyboard focus",
+      "spec": "cardButton",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".ui-button"
+          "symbol": "button.ui-button"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardButtonElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "cardButton"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "CardButton"
+        }
+      ]
+    },
+    {
+      "name": "homeActionButton",
+      "family": "home",
+      "summary": "The buttons of the home launcher: the workbench button with an icon before its label, the primary tone and the height of the home actions",
+      "spec": null,
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".home__actions .ui-button"
         },
         {
           "file": "packages/workbench/components-home.js",
           "symbol": "homeButton"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugButton"
         }
       ],
       "mygo": [
@@ -5363,16 +5388,12 @@
         {
           "file": "packages/workbench-mygo/src/components_home.go",
           "symbol": "uiIconButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugButton"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "WorkbenchButton"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "home_actions"
         }
       ]
     },
@@ -11164,10 +11185,6 @@
       "spec": null,
       "design": [],
       "page": [
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".ui-button"
-        },
         {
           "file": "packages/workbench/components-debug.js",
           "symbol": "debugButton"

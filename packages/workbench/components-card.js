@@ -266,9 +266,7 @@ export function emptyCardFrame(line, label) {
     + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
   const action = element("div");
   action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.empty-add";
+  const button = cardButtonElement(document, { name: "core.card.empty-add", label });
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
@@ -279,10 +277,7 @@ export function emptyCardFrame(line, label) {
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.placeholder-action";
-  return button;
+  return cardButtonElement(document, { name: "core.card.placeholder-action", label });
 }
 
 // generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block

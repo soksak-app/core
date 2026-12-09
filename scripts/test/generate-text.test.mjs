@@ -64,7 +64,7 @@ test("a radio draws its checked state from its flag parameter on the page", asyn
 test("a radio of mygo is a radio element checked by its flag, and its label takes the checked look", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const go = writerOf("mygo")(component);
-  assert.ok(go.includes("func (s *Shell) sampleRadio(c *ui.Context, name, command, label string, params any, checked bool) {"), go);
+  assert.ok(go.includes("func (s *Shell) sampleRadio(c *ui.Context, name, command, label string, params any, checked bool) ui.Element {"), go);
   for (const line of [
     '\tcolor, weight := s.palette.Muted, s.weight("weight-regular")',
     "\tif checked {",

@@ -266,7 +266,7 @@ func (s *Shell) chromeSettingsChip(c *ui.Context, children func(), active bool) 
 
 // chromeSettingsChipOpen draws the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 // label in the color fg2. It presses the command command with params under the element name name.
-func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon string, params any, active bool) {
+func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon string, params any, active bool) ui.Element {
 	color, edge := s.palette.Fg2, ui.Color{}
 	if active {
 		color = s.palette.Fg
@@ -279,6 +279,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)
 		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).TextColor(color)
 	})
+	return button
 }
 
 // generated:end chromeSettingsChipOpen
@@ -307,7 +308,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 
 // chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It
 // presses the command command with params under the element name name.
-func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) {
+func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) ui.Element {
 	background := ui.Color{}
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))
@@ -329,6 +330,7 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 	button.Children(func() {
 		ui.Text(c, text).Padding(0, s.frameLength(s.step("u-4")), 0, s.frameLength(s.step("u-4"))).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.frameLength(s.step("size-title"))).TextColor(s.palette.Muted)
 	})
+	return button
 }
 
 // generated:end chromeBarAdd

@@ -121,7 +121,7 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 
 // controlsOverlayToggle draws the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown,
 // showing label in the color fg. It presses the command command with params under the element name name.
-func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) {
+func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) ui.Element {
 	background, edge := s.palette.Bg, s.palette.Edge
 	if pressed {
 		background, edge = s.mix(s.palette.Rail, "mix-3", s.palette.Bg), s.palette.Rail
@@ -138,6 +138,7 @@ func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item 
 	button.Children(func() {
 		ui.Text(c, label).SingleLine().FontSize(s.textSmall()).TextColor(s.palette.Fg)
 	})
+	return button
 }
 
 // controlsOverlayToggleTitle is the title of the toggle of a tab overlay in a card head and in the head of a layer, pressed while its
