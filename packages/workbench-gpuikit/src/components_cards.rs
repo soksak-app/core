@@ -1190,7 +1190,10 @@ impl GroupHead {
 impl RenderOnce for GroupHead {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let (_, tools_fit, _) = fold(&self.widths(window));
+        let (tabs_fit, tools_fit, _) = fold(&self.widths(window));
+        // In the ham stage the name folds with its padding, so the choices and the head buttons keep their places
+        // (docs/spec/groups.md#headers).
+        let folded = tabs_fit == TabsFit::Ham;
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
@@ -1221,8 +1224,8 @@ impl RenderOnce for GroupHead {
                 .flex_grow(1.)
                 .flex_shrink(1.)
                 .min_w(px(0.))
-                .pl(if activity.is_some() { px(0.) } else { pad_x })
-                .pr(pad_x)
+                .pl(if activity.is_some() || folded { px(0.) } else { pad_x })
+                .pr(if folded { px(0.) } else { pad_x })
                 .truncate()
                 .text_size(size)
                 .text_color(look.palette.fg2)
