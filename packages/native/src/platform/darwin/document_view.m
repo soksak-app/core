@@ -842,7 +842,7 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
         }
         NSString *type = [task.request valueForHTTPHeaderField:@"Content-Type"] ?: @"application/octet-stream";
         NSString *identifier = [self.binaries addData:body type:type];
-        NSData *answer = [NSJSONSerialization dataWithJSONObject:@{ @"id": identifier, @"length": @(body.length) } options:0 error:nil];
+        NSData *answer = sp_json_data(@{ @"id": identifier, @"length": @(body.length) }, 0, NULL);
         [self respond:task status:200 type:@"application/json" data:answer];
         return;
     }
@@ -858,7 +858,7 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
 
 - (void)refuseBinary:(id<WKURLSchemeTask>)task status:(NSInteger)status reason:(NSString *)reason {
     sp_log_error("document view", reason.UTF8String);
-    NSData *answer = [NSJSONSerialization dataWithJSONObject:@{ @"error": reason } options:0 error:nil];
+    NSData *answer = sp_json_data(@{ @"error": reason }, 0, NULL);
     [self respond:task status:status type:@"application/json" data:answer];
 }
 
@@ -1173,14 +1173,13 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
         if ([keyPath isEqualToString:@"loading"] && !self.loading) {
             // WebKit releases the network activity of a page three seconds after its load ends, in a turn of the main thread
             // (NavigationState::didChangeIsLoading), so the end of each load is recorded for a check that waits for that turn.
-            NSError *error = nil;
-            NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"plugin": self.plugin ?: (id)NSNull.null, @"view": @(self.pluginRootView)}
-                options:0 error:&error];
+            NSString *refusal = nil;
+            NSData *json = sp_json_data(@{@"plugin": self.plugin ?: (id)NSNull.null, @"view": @(self.pluginRootView)}, 0, &refusal);
             if (json) {
                 NSString *fields = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
                 sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_DEBUG, "native.document.load_ended", fields.UTF8String);
             } else {
-                sp_log_error("document load end", error.localizedDescription.UTF8String);
+                sp_log_error("document load end", refusal.UTF8String);
             }
             endHeldCloses();
         }

@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
 #import "secret.h"
+#import "json_write.h"
 #import "application_log.h"
 
 // The keychain calls run in Security.framework, which needs no cgo: the Go host and the mygo adapter reach them through their
@@ -9,9 +10,10 @@
 // main thread would hold every callback of the main thread for that wait.
 
 static char *json(NSDictionary *value) {
-    NSData *data = [NSJSONSerialization dataWithJSONObject:value options:0 error:NULL];
+    NSString *refusal = nil;
+    NSData *data = sp_json_data(value, 0, &refusal);
     if (!data) {
-        sp_log_error("secret", "the reply could not be serialized");
+        sp_log_error("secret", [NSString stringWithFormat:@"the reply is not JSON: %@", refusal].UTF8String);
         return NULL;
     }
     char *result = malloc(data.length + 1);

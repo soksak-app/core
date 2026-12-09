@@ -10,6 +10,7 @@
 #include <time.h>
 #include <unistd.h>
 #import "application_log.h"
+#import "json_write.h"
 #import "event_ring.h"
 
 // Writes the UTC time of now as `YYYY-MM-DDTHH:MM:SS.mmmZ` (24 characters and no terminator) to out. It uses clock_gettime
@@ -48,13 +49,14 @@ static void formatTime(char *out) {
 // Stores the record as the event `native.record.<level>` with the fields `where` and `text` (docs/spec/logging.md#writers).
 // The fields are built with the JSON serializer of Foundation, so a quote, a control character and any text is kept as it
 // is. The call does not wait: the ring refuses an event that does not fit and counts it. A text that cannot be serialized is a
-// defect of the caller and ends the process, as a record that cannot be stored has nowhere to report to.
+// defect of the caller; it is refused with its reason on the standard error, as a record that cannot be stored has nowhere else to
+// report to, and the process continues (docs/spec/hosts.md#rules).
 static void storeRecord(uint8_t level, const char *name, const char *where, const char *text) {
-    NSError *error = nil;
-    NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"where": @(where), @"text": @(text)} options:0 error:&error];
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(@{@"where": @(where), @"text": @(text)}, 0, &refusal);
     if (json == nil) {
-        fprintf(stderr, "native record %s: %s\n", where, error.localizedDescription.UTF8String);
-        abort();
+        fprintf(stderr, "native record %s: %s\n", where, refusal.UTF8String);
+        return;
     }
     NSString *fields = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
     // events: forwarded

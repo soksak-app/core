@@ -1657,16 +1657,9 @@ static bool writeCaptureStills(SPCaptureRecording *recording) {
         rows = copies;
     }
     for (NSDictionary *row in rows) {
-        NSError *error = nil;
-        NSData *line = nil;
-        NSString *encodingFailure = nil;
-        @try {
-            line = [NSJSONSerialization dataWithJSONObject:row options:0 error:&error];
-        } @catch (NSException *exception) { // silent: preserve the exception reason for the explicit capture error below.
-            encodingFailure = exception.reason ?: exception.name;
-        }
+        NSString *reason = nil;
+        NSData *line = sp_json_data(row, 0, &reason);
         if (line == nil) {
-            NSString *reason = encodingFailure ?: error.localizedDescription ?: @"no encoding error was provided";
             setCaptureError([NSString stringWithFormat:@"stills.jsonl could not encode the row of still %@: %@", row[@"index"], reason]);
             return false;
         }
@@ -1684,16 +1677,9 @@ static bool writeCaptureStills(SPCaptureRecording *recording) {
 }
 
 static bool writeCaptureDisplayLinkTrace(SPCaptureRecording *recording) {
-    NSError *error = nil;
-    NSData *data = nil;
-    NSString *encodingFailure = nil;
-    @try {
-        data = [NSJSONSerialization dataWithJSONObject:[recording displayLinkRecord] options:NSJSONWritingPrettyPrinted error:&error];
-    } @catch (NSException *exception) { // silent: preserve the exception reason for the explicit capture error below.
-        encodingFailure = exception.reason ?: exception.name;
-    }
+    NSString *reason = nil;
+    NSData *data = sp_json_data([recording displayLinkRecord], NSJSONWritingPrettyPrinted, &reason);
     if (data == nil) {
-        NSString *reason = encodingFailure ?: error.localizedDescription ?: @"no encoding error was provided";
         setCaptureError([NSString stringWithFormat:@"capture display-link trace could not be encoded: %@", reason]);
         return false;
     }

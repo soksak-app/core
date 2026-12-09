@@ -10,6 +10,7 @@
 #import <objc/runtime.h>
 #include <stdatomic.h>
 #import "event_ring.h"
+#import "json_write.h"
 #import "input_virtual.h"
 #import "application_log.h"
 #import "observe_objc.h"
@@ -228,10 +229,10 @@ static void recordCursor(NSCursor *cursor) {
     if (!sp_event_gate(SP_CLASS_LIFECYCLE, SP_EVENT_INFO)) return;
     // The caller of this function is keepCursor, so the frames start one above it, at the code that called -[NSCursor set].
     NSString *reason = [NSString stringWithFormat:@"%@ from %@", cursorName(cursor), sp_log_callers(1, 4)];
-    NSError *error = nil;
-    NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"phase": @"cursor", @"reason": reason} options:0 error:&error];
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(@{@"phase": @"cursor", @"reason": reason}, 0, &refusal);
     if (!json) {
-        NSLog(@"the cursor record cannot be serialized: %@", error);
+        sp_log_error("input virtual", [NSString stringWithFormat:@"the cursor record is not JSON: %@", refusal].UTF8String);
         return;
     }
     sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.input.virtual",

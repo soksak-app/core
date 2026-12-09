@@ -6,6 +6,7 @@
 #include <sys/resource.h>
 #include <time.h>
 #import "surface_layout_objc.h"
+#import "json_write.h"
 #import "application_log.h"
 #import "event_ring.h"
 #import "observe_objc.h"
@@ -1652,8 +1653,9 @@ char *surfaceLayoutSettleState(void) {
     for (SPSettleWait *wait in settleWaits) {
         [waits addObject:@{ @"window": @(wait.window), @"stage": wait.stage ?: @"start", @"ms": @((now - wait.started) * 1000) }];
     }
-    NSData *data = [NSJSONSerialization dataWithJSONObject:@{ @"holdOpen": @(holdOpen), @"layouts": open, @"waits": waits }
-        options:0 error:nil];
+    NSString *refusal = nil;
+    NSData *data = sp_json_data(@{ @"holdOpen": @(holdOpen), @"layouts": open, @"waits": waits }, 0, &refusal);
+    if (!data) data = sp_json_data(@{ @"error": [NSString stringWithFormat:@"the settle state is not JSON: %@", refusal] }, 0, NULL);
     char *text = malloc(data.length + 1);
     memcpy(text, data.bytes, data.length);
     text[data.length] = 0;

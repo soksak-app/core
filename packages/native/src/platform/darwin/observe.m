@@ -1,5 +1,7 @@
 // The one entrance of the native library for observers, timers and delegates (observe.h).
 #import "observe_objc.h"
+#import "json_write.h"
+#import "application_log.h"
 #import <math.h>
 #import <os/lock.h>
 #import <stdatomic.h>
@@ -56,8 +58,12 @@ static bool validSource(const char *source) {
 // Stores `native.observe.failed` with the JSON serializer of Foundation: the reason and the target are free text.
 static void fail(const char *source, const char *kind, NSString *reason) {
     NSDictionary *fields = @{@"source": @(source ?: ""), @"kind": @(kind), @"reason": reason};
-    NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:NULL];
-    NSCAssert(json != nil, @"the failure of a registration is serializable");
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(fields, 0, &refusal);
+    if (!json) {
+        sp_log_error("observe", [NSString stringWithFormat:@"the record of %s is not JSON: %@", source ?: "", refusal].UTF8String);
+        return;
+    }
     NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
     sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed", text.UTF8String);
 }
@@ -115,8 +121,12 @@ static source_record *recordRegistration(const char *source, sp_observe_mode mod
     if (!record) return NULL;
     unsigned long long number = atomic_fetch_add_explicit(&record->registrations, 1, memory_order_relaxed) + 1;
     NSDictionary *fields = @{@"source": @(source), @"kind": @(kind), @"target": target ?: @"", @"mode": @(modeName(mode)), @"registrations": @(number)};
-    NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:NULL];
-    NSCAssert(json != nil, @"the registration is serializable");
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(fields, 0, &refusal);
+    if (!json) {
+        sp_log_error("observe", [NSString stringWithFormat:@"the record of %s is not JSON: %@", source ?: "", refusal].UTF8String);
+        return record;
+    }
     NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
     sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.observe.registered", text.UTF8String);
     return record;
@@ -217,7 +227,7 @@ id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDic
         fail(source, "extension_matching", @"NSExtension has no beginMatchingExtensionsWithAttributes:completion:");
         return nil;
     }
-    NSData *json = [NSJSONSerialization dataWithJSONObject:attributes options:NSJSONWritingSortedKeys error:nil];
+    NSData *json = sp_json_data(attributes, NSJSONWritingSortedKeys, NULL);
     NSString *target = json ? [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease] : attributes.description;
     source_record *record = recordRegistration(source, mode, "extension_matching", target);
     if (!record) return nil;
@@ -322,8 +332,12 @@ void sp_observe_remove_local_monitor(const char *source, id token) {
     [NSEvent removeMonitor:token];
     unsigned long long number = atomic_fetch_add_explicit(&record->removals, 1, memory_order_relaxed) + 1;
     NSDictionary *fields = @{@"source": @(source), @"kind": @"local_monitor", @"mode": @(modeName(record->mode)), @"removals": @(number)};
-    NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:NULL];
-    NSCAssert(json != nil, @"the removal is serializable");
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(fields, 0, &refusal);
+    if (!json) {
+        sp_log_error("observe", [NSString stringWithFormat:@"the record of %s is not JSON: %@", source ?: "", refusal].UTF8String);
+        return;
+    }
     NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
     sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.observe.removed", text.UTF8String);
 }

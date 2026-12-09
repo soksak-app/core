@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
 #import "input_reference.h"
+#import "json_write.h"
 #import "observe_objc.h"
 
 static char referenceKey;
@@ -9,9 +10,9 @@ static NSDictionary *rangeValue(NSRange range) {
 }
 static void reply(sp_input_reference_done done, void *context, NSDictionary *value, NSString *failure) {
     if (failure) { done(context, NULL, failure.UTF8String); return; }
-    NSError *error = nil;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:value options:0 error:&error];
-    if (!data) { done(context, NULL, error.localizedDescription.UTF8String); return; }
+    NSString *refusal = nil;
+    NSData *data = sp_json_data(value, 0, &refusal);
+    if (!data) { done(context, NULL, refusal.UTF8String); return; }
     NSString *json = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
     done(context, json.UTF8String, NULL);
 }

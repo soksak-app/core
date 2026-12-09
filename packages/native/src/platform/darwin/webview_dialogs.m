@@ -1,5 +1,6 @@
 #import <objc/runtime.h>
 #import "application_log.h"
+#import "json_write.h"
 #import "observe_objc.h"
 #import "webview_dialogs.h"
 #import "webview_geometry.h"
@@ -56,7 +57,9 @@ static SPDialogHold *holdOf(NSWindow *window) {
 }
 
 static NSString *jsonText(NSDictionary *fields) {
-    NSData *data = [NSJSONSerialization dataWithJSONObject:fields options:0 error:nil];
+    NSString *refusal = nil;
+    NSData *data = sp_json_data(fields, 0, &refusal);
+    if (!data) data = sp_json_data(@{ @"error": [NSString stringWithFormat:@"the dialog fields are not JSON: %@", refusal] }, 0, NULL);
     return [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
 }
 
