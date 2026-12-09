@@ -479,7 +479,9 @@ const modifierHovers = (component) => overLooks(component).filter((each) => each
 // (F1987-6.35).
 // doublePress and drag are gestures of a pressed part beside its press (F1987-8.30): a part runs a declared command for each gesture
 // that it declares, which gpuikit holds as one list of named gestures, crate::settings_controls::Gestures.
-const BEHAVIORS = Object.freeze(["press", "focus", "doublePress", "drag"]);
+// The behavior roving makes a tab list one stop of Tab whose arrows, Home and End move the focus among its tabs without choosing one
+// (manual activation of the ARIA tabs pattern), the same in every host.
+const BEHAVIORS = Object.freeze(["press", "focus", "doublePress", "drag", "roving"]);
 // The gestures of a part: its behavior, the builder of gpuikit that sets its command and its variant of crate::settings_controls::Gesture.
 const GESTURES = Object.freeze([["press", "command", "Press"], ["doublePress", "double_command", "DoublePress"], ["drag", "drag_command", "Drag"]]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
@@ -2365,6 +2367,7 @@ export function readSpec(spec, declaration) {
       }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
+    if (component.behaviors.includes("roving") && (kind !== "row" || component.role !== "tablist")) refuse(name, "the behavior roving needs a row of the role tablist");
     // The behavior focus moves the focus of the keys among the instances of an item, which the state highlighted draws (F1987-6.35).
     const focus = component.behaviors.includes("focus");
     if (focus && !component.behaviors.includes("press")) refuse(name, "the behavior focus needs press");
@@ -3463,6 +3466,7 @@ function pageRowFactory(component) {
     // A row of the role listitem, status, row or tablist states its role; a group is the element that the shell creates, which names no
     // role, and the row takes its accessible name from the text that it holds (F1987-6.45, F1987-8.46).
     ...(["listitem", "status", "row", "tablist"].includes(component.role) && !labelled ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
+    ...(component.behaviors.includes("roving") ? pageRovingLines() : []),
     // A row of an empty label is no group and no list, as a section of no title names no box.
     ...(named ? [`  if (${label} !== "") {`, `    root.setAttribute("role", ${JSON.stringify(component.role)});`, `    root.setAttribute("aria-label", ${label});`, "  }"] : []),
     ...flagStates(component).map((state) => `  ${rowMark(state.state)(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
@@ -7444,6 +7448,8 @@ function goRow(component) {
   const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
   if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
   else if (component.parts.label !== undefined) chain += `.Role(${component.role === "list" ? "ui.RoleList" : "ui.RoleGroup"}).Label(${component.parts.label})`;
+  // A tab list of roving keys is a focus group: one stop of Tab, whose arrows, Home and End move the focus among its tabs.
+  if (component.behaviors.includes("roving")) chain += ".FocusGroup(ui.Horizontal)";
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin !== undefined;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -8412,6 +8418,27 @@ const rustLookValue = (look) => (look.frame === true ? "look" : "look: look.unfr
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
 const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 
+/**
+ * The lines of a tab list of roving keys on the page: the arrows move the focus to the previous or the next tab that is not disabled,
+ * round at the ends, and Home and End to the first and the last; the moved focus chooses no tab, and the focused tab is the one stop of
+ * Tab.
+ */
+function pageRovingLines() {
+  return [
+    '  root.addEventListener("keydown", (event) => {',
+    "    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;",
+    '    const live = [...root.querySelectorAll("[role=tab]")].filter((tab) => !tab.disabled);',
+    "    const at = live.indexOf(event.target);",
+    "    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];",
+    "    if (at < 0 || to === undefined) return;",
+    "    event.preventDefault();",
+    "    const next = live[(to + live.length) % live.length];",
+    "    for (const tab of live) tab.tabIndex = tab === next ? 0 : -1;",
+    "    next.focus();",
+    "  });",
+  ];
+}
+
 /** The role that Bound records for a role of the spec: img for image, as the page names it. */
 const boundRole = (role) => (role === "image" ? "img" : role);
 
@@ -8429,6 +8456,8 @@ function rustAccessibleLines(component, local, label, calls) {
   ...(component.role === "tab" ? flagStates(component).filter((state) => state.state === "selected").map((state) => `.aria_selected(self.${flagOf(component, state.state).name})`) : []),
   ...(component.role === "heading" ? [`.aria_level(${component.level})`] : [])];
   const role = JSON.stringify(boundRole(component.role));
+  // A tab list of roving keys is the Tabs of gpui-base, which states the role tablist and moves the focus among its tabs.
+  if (component.behaviors.includes("roving")) return [`        let ${local} = gpui_kit::base::Tabs::new(id)`, ...calls];
   const head = `        let ${local} = crate::components::accessible(div().id(id), ${role}, ${label})`;
   // The formatter keeps the arguments of a call on its line while they fit in 60 columns and the line in 100.
   if (head.length <= 100 && `div().id(id), ${role}, ${label}`.length <= 60) return [head, ...facts.map((call) => `            ${call}`), ...calls];

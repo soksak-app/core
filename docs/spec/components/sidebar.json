@@ -333,7 +333,9 @@
         ]
       },
       "states": [],
-      "behaviors": [],
+      "behaviors": [
+        "roving"
+      ],
       "targets": {
         "page": {
           "class": "set__tabs"

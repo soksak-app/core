@@ -89,6 +89,17 @@ export function sidebarStatusElement(root, { name, label = "" } = {}) {
 export function sidebarTabStripElement(root) {
   root.className = "set__tabs";
   root.setAttribute("role", "tablist");
+  root.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const live = [...root.querySelectorAll("[role=tab]")].filter((tab) => !tab.disabled);
+    const at = live.indexOf(event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = live[(to + live.length) % live.length];
+    for (const tab of live) tab.tabIndex = tab === next ? 0 : -1;
+    next.focus();
+  });
   return root;
 }
 // generated:end sidebarTabStrip

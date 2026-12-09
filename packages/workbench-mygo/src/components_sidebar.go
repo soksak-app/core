@@ -315,7 +315,7 @@ func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
 // sidebarTabStrip draws the strip of section chips of a tabs set, wrapping at the width as the element name, which is also its label of the
 // item key: a row, and children draws its items.
 func (s *Shell) sidebarTabStrip(c *ui.Context, name, key string, children func()) {
-	ui.Row(s.binder.Name(c, name, key)).Wrap().AlignContent(ui.Stretch).Margin(0, 0, float32(s.options.Declared.ChromeNumber("sidebar-tabs-mb", "px")), 0).Gap(s.step("u-2")).Role(ui.RoleTabList).Label(name).Children(children)
+	ui.Row(s.binder.Name(c, name, key)).Wrap().AlignContent(ui.Stretch).Margin(0, 0, float32(s.options.Declared.ChromeNumber("sidebar-tabs-mb", "px")), 0).Gap(s.step("u-2")).Role(ui.RoleTabList).Label(name).FocusGroup(ui.Horizontal).Children(children)
 }
 
 // generated:end sidebarTabStrip

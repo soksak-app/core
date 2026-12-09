@@ -10,7 +10,7 @@ use gpui_kit::{
     AnyElement, App, Bounds, BoxShadow, ElementId, FontWeight, Hsla, InteractiveElement,
     IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
     Styled, Window,
-    base::{Button, Tab, Tabs},
+    base::{Button, Tab},
     div, point, px,
 };
 
@@ -1186,7 +1186,7 @@ impl ParentElement for SidebarTabStrip {
 impl RenderOnce for SidebarTabStrip {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
-        let row = crate::components::accessible(div().id(id), "tablist", self.name.clone())
+        let row = gpui_kit::base::Tabs::new(id)
             .flex()
             .flex_wrap()
             .gap(self.look.step("u-2"))
@@ -1544,25 +1544,21 @@ fn tabs_set(
         // ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
         None => set_tab_missing(id.clone(), look, look.text_muted).into_any_element(),
     });
-    // `gpui_base::Tabs` keeps the keyboard contract of the chips (arrows, Home, End), which registers the tabs drawn inside the
-    // generated strip.
-    let strip = Tabs::new(SharedString::from(format!(
-        "core.sidebar.tabs/{}",
-        sidebar.sidebar
-    )))
-    .flex()
-    .flex_col()
-    .w(px(width))
-    .child(
-        SidebarTabStrip::new(
-            binder,
-            "core.sidebar.tabs",
-            sidebar.sidebar.clone(),
-            look.frame,
+    // The generated strip is the Tabs of gpui-base (behavior roving), which moves the focus among its chips with the arrows, Home and End.
+    let strip = div()
+        .flex()
+        .flex_col()
+        .w(px(width))
+        .child(
+            SidebarTabStrip::new(
+                binder,
+                "core.sidebar.tabs",
+                sidebar.sidebar.clone(),
+                look.frame,
+            )
+            .children(chips),
         )
-        .children(chips),
-    )
-    .into_any_element();
+        .into_any_element();
     let sections = sidebar.sections.iter().map(|section| {
         if sidebar.tab.as_deref() != Some(section.section.id.as_str()) {
             return absent_section(binder).into_any_element();
