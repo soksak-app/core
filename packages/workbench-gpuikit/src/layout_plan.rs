@@ -65,13 +65,13 @@ enum Shape {
 impl Shape {
     /// weight returns the weight of the shape; default: a node without a weight has the weight 1, so the children of a split without
     /// weights take equal shares.
-    fn weight(&self) -> f64 {
+    fn weight(&self) -> Finite {
         match self {
             Shape::Split { weight, .. }
             | Shape::Group { weight, .. }
             | Shape::Card { weight, .. } => {
                 // default: a node without a weight has the weight 1.
-                weight.map_or(1., Finite::get)
+                weight.unwrap_or(Finite::whole(1))
             }
         }
     }
@@ -84,11 +84,11 @@ impl Shape {
             Shape::Card { .. } => vec![along],
             Shape::Group { tree, .. } => tree.shares(along),
             Shape::Split { axis, children, .. } => {
-                let total: f64 = children.iter().map(Shape::weight).sum();
+                let total: f64 = children.iter().map(|child| child.weight().get()).sum();
                 children
                     .iter()
                     .flat_map(|child| {
-                        let factor = total / child.weight();
+                        let factor = total / child.weight().get();
                         child.shares(match axis {
                             Axis::X => (along.0 * factor, along.1),
                             Axis::Y => (along.0, along.1 * factor),
