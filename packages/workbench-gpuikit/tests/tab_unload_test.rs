@@ -69,12 +69,15 @@ fn model() -> Model {
 }
 
 /// Host is what the host of a test window received: the surfaces `{id, visible, start}` of each `syncSurfaces` request and the name
-/// and the fields of each logged event, and whether it refuses the next requests `syncSurfaces`.
+/// and the fields of each logged event, and whether it refuses the next requests `syncSurfaces`; queries holds the argument of each
+/// `documentQuery`, whose reply plays audible media while media is set and fails for the region lost.
 #[derive(Default)]
 struct Host {
     placements: Mutex<Vec<Vec<Value>>>,
     events: Mutex<Vec<(String, Value)>>,
     refuse: AtomicBool,
+    queries: Mutex<Vec<Value>>,
+    media: AtomicBool,
 }
 
 /// Window is a window of the tests: its shell and its host.
@@ -112,6 +115,13 @@ fn open_model(app: &mut TestAppContext, model: Model) -> Window<'_> {
                         .collect();
                     host.placements.lock().expect("the placements").push(surfaces);
                     Ok(json!({"ticket": 1, "placements": []}))
+                }
+                "documentQuery" => {
+                    host.queries.lock().expect("the queries").push(argument.clone());
+                    if argument["document"] == "lost" {
+                        return Err("the document region lost is gone".to_string());
+                    }
+                    Ok(json!({"media": host.media.load(Ordering::SeqCst), "capture": false, "form": false}))
                 }
                 "log" => {
                     let mut events = host.events.lock().expect("the events");
@@ -163,6 +173,29 @@ impl Window<'_> {
     /// unload starts the unload of tab with the trigger command.
     fn unload(&mut self, tab: &str) -> Result<(), String> {
         self.update(|shell, cx| shell.unload_tab(tab, "command", cx))
+    }
+
+    /// attach attaches the document region name of the view of the tab tab through the view call `document.attach`.
+    fn attach(&mut self, tab: &str, name: &str) {
+        let call = json!({"surface": tab, "plugin": "keeper", "generation": 1, "id": 1, "command": "document.attach", "params": {"name": name}});
+        self.update(|shell, cx| shell.view_call(&call, cx));
+    }
+
+    /// queries takes the argument of each `documentQuery` since the last take.
+    fn queries(&self) -> Vec<Value> {
+        std::mem::take(&mut *self.host.queries.lock().expect("the queries"))
+    }
+
+    /// reasons returns the reasons that protect the tab tab.
+    fn reasons(&mut self, tab: &str) -> Vec<&'static str> {
+        let shell = self.shell.clone();
+        self.cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .model()
+                .memory_reasons(tab)
+                .expect("the reasons of the tab")
+        })
     }
 
     /// state returns the memory state of the tab tab.
@@ -380,5 +413,76 @@ fn hidden_tabs_mount_at_startup_while_the_memory_saver_is_off(app: &mut TestAppC
             json!({"id": "a3", "visible": false, "start": true}),
         ]),
         "the hidden tabs a2 and a3 mount with their start values"
+    );
+}
+
+/// At a decision the memory saver asks each document region of the tab with `documentQuery`: a region that plays audible media
+/// protects the tab with `media`, so a deadline ends the attempt with `workbench.tab.unload.skipped`, and the tab unloads at a later
+/// decision that finds no media; the command `core.tab.unload` does not wait for the reasons of the regions
+/// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[gpui_kit::test]
+fn a_document_region_that_plays_media_protects_its_tab(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.attach("a1", "page");
+    window.events();
+    window.queries();
+    window.host.media.store(true, Ordering::SeqCst);
+    assert_eq!(
+        window.update(|shell, cx| shell.unload_tab("a1", "delay", cx)),
+        Ok(())
+    );
+    assert_eq!(
+        window.queries(),
+        [json!({"surface": "a1", "document": "page"})]
+    );
+    assert_eq!(window.state("a1"), "loaded");
+    assert!(window.reasons("a1").contains(&"media"));
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.unload.skipped".to_string(),
+            json!({"trigger": "delay", "seq": 0, "reasons": ["media"]})
+        )]
+    );
+    assert_eq!(
+        window.update(|shell, cx| shell.unload_tab("a1", "command", cx)),
+        Ok(())
+    );
+    assert_eq!(window.queries().len(), 1);
+    assert_eq!(window.state("a1"), "unloaded");
+}
+
+/// A query of a region that fails protects the tab with `media-unknown` and is written to the log without a shown error; a later
+/// decision that finds no media unloads the tab ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[gpui_kit::test]
+fn a_failed_region_query_protects_its_tab_as_media_unknown(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.attach("a1", "lost");
+    window.events();
+    window.queries();
+    assert_eq!(
+        window.update(|shell, cx| shell.unload_tab("a1", "pressure", cx)),
+        Ok(())
+    );
+    assert_eq!(
+        window.queries(),
+        [json!({"surface": "a1", "document": "lost"})]
+    );
+    assert_eq!(window.state("a1"), "loaded");
+    assert!(window.reasons("a1").contains(&"media-unknown"));
+    assert_eq!(window.failures(), []);
+    let skipped: Vec<(String, Value)> = window
+        .events()
+        .into_iter()
+        .filter(|(name, _)| name == "workbench.tab.unload.skipped")
+        .collect();
+    assert_eq!(
+        skipped,
+        [(
+            "workbench.tab.unload.skipped".to_string(),
+            json!({"trigger": "pressure", "seq": 0, "reasons": ["media-unknown"]})
+        )]
     );
 }
