@@ -44,10 +44,12 @@ test("the reader takes mono and size in a modifier of a text part, mono over a l
   }
 });
 
+// The rule of a modifier of a text is its mark alone, as .set-value--mono of the settings, after the rule of the text, whose selector
+// is its class alone; a button part keeps the class in the rule of its mark, as its own rule names the tag button.
 test("the page draws the mono font and the size of a modifier of a text under its mark", () => {
   const [component] = read(value());
   const rules = writerOf("page", 1)(component);
-  const rule = rules.split("\n").find((line) => line.startsWith(".sample-value.sample-value--mono{"));
+  const rule = rules.split("\n").find((line) => line.startsWith(".sample-value--mono{"));
   assert.ok(rule !== undefined, rules);
   assert.ok(rule.includes("font-family:var(--font-mono)"), rule);
   assert.ok(rule.includes("font-size:var(--size-control)"), rule);
@@ -85,7 +87,7 @@ test("the page draws the chrome font and size of a modifier as the look draws th
   const rules = writerOf("page", 1)(component).split("\n");
   const base = rules.find((line) => line.startsWith(".sample-value{"));
   assert.ok(base.includes("font-family:var(--ui-font)") && base.includes("font-size:var(--set-text)"), base);
-  const mono = rules.find((line) => line.startsWith(".sample-value.sample-value--mono{"));
+  const mono = rules.find((line) => line.startsWith(".sample-value--mono{"));
   assert.ok(mono.includes("font-family:var(--ui-mono-font)") && mono.includes("font-size:var(--set-text-sm)"), mono);
 });
 
