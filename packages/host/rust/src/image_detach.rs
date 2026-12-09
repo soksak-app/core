@@ -199,7 +199,7 @@ impl<O: Owner> Sidecars<O> {
                     result: sender,
                 },
             );
-        let sent = serde_json::to_string(&serde_json::json!({"image":{"detach":{
+        let sent = crate::json_write::write_json_string(&serde_json::json!({"image":{"detach":{
             "request": request,
             "name": target.name,
             "generation": target.generation,

@@ -29,6 +29,7 @@ export function letterMark({ name, id }) {
   const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
   el.setAttribute("aria-hidden", "true");
   let hue = 0;
+  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
   for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
   el.style.setProperty("--mark-hue", String(hue));
   return el;
@@ -51,7 +52,8 @@ export function section({ id = null, label = null, description = null, rows = nu
   const { end = [], summary = null } = fold === null ? {} : fold;
   const shapeFold = fold === null ? null : { folded: fold.folded, chevron: icon("chevron-right"), end, summary, id: `set-fold-${++foldCount}` };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
-  const { el, head } = formSection(document, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
+  // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
+  const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
   if (id !== null) el.dataset.group = id;
   // A section whose parts all follow one key, such as an Order with the line after its box, is drawn again as a whole for that key.
   if (row !== null) el.dataset.row = row;
@@ -234,7 +236,7 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
 /** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
  * pressed (docs/spec/settings.md#scope-of-a-control). */
 export function appliedChip({ text, key }) {
-  const el = element("button", "ui-button set-button--chip set-chip set-chip--warn", text);
+  const el = element("button", "set-button--chip set-chip set-chip--warn", text);
   el.type = "button";
   el.dataset.expose = "core.settings-tab.applied";
   el.dataset.key = key;
@@ -244,7 +246,7 @@ export function appliedChip({ text, key }) {
 
 /** The name of a catalog entry, which opens the detail of its plugin when it is pressed (docs/spec/settings.md#plugins). */
 export function entryName({ label, expose, command, params, key }) {
-  const el = element("button", "ui-button set-button--name", label);
+  const el = element("button", "set-button--name", label);
   el.type = "button";
   el.dataset.expose = expose;
   el.dataset.key = key;
@@ -706,10 +708,13 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status). A row is
- * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}.
+ * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}. The box is a list named by label,
+ * the label of the item, in every host (docs/spec/settings.md#controls).
  */
-export function status({ rows, expose = "core.settings-tab.setup" }) {
+export function status({ rows, label, expose = "core.settings-tab.setup" }) {
   const list = element("div", "set-status");
+  list.setAttribute("role", "list");
+  list.setAttribute("aria-label", label);
   for (const part of rows) {
     const row = element("div", "set-status__row");
     row.dataset.expose = expose;
@@ -858,10 +863,20 @@ export function settingsPageDescriptionElement(doc, { name = null, text } = {}) 
   const el = doc.createElement("p");
   el.className = "set-head__desc";
   if (name !== null) el.dataset.expose = name;
-  el.textContent = text;
+  el.textContent = text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => line !== "").join("\n");
   return el;
 }
 // generated:end settingsPageDescription
+
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps within the reading width in the document doc, showing text. */
+export function settingsSectionNoteElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-group__note";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSectionNote
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
@@ -926,7 +941,7 @@ export function menuGroup(label, items) {
  * the tab shows; its press runs command with params.
  */
 export function navButton({ label, iconName, expose, command, params = {}, key, selected, trailing = [] }) {
-  const item = element("button", "ui-button set-button--nav", label);
+  const item = element("button", "set-button--nav", label);
   item.type = "button";
   item.dataset.expose = expose;
   item.dataset.key = key;

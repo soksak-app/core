@@ -6,6 +6,7 @@ import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
+import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -145,11 +146,6 @@ function closeTab() {
   return close;
 }
 
-/** The text of the status line of a content card, which the card paints by its state. */
-export function statusText() {
-  return element("span", "status__text");
-}
-
 
 /* The window sidebar that is kept while its side is not shown, and the cards of the plane. */
 
@@ -165,9 +161,9 @@ export function keptSidebar(side) {
 /** The four parts of the head of a window sidebar: the order, the name, the layout badge and the spacer. */
 export function sidebarHeadParts() {
   return [
-    element("span", "sidebar-head__order"),
-    element("span", "sidebar-head__name"),
-    element("span", "sidebar-head__layout"),
+    sidebarHeadOrderElement(document),
+    sidebarHeadTitleElement(document),
+    sidebarHeadLayoutElement(document),
     element("span", "sidebar-head__spacer"),
   ];
 }
@@ -202,9 +198,9 @@ export function cardSidebarBody(side) {
   return body;
 }
 
-/** The status line of a card sidebar. */
+/** The status line of a card sidebar, the generated sidebarStatus. */
 function cardSidebarStatus() {
-  const status = element("footer", "card-sidebar__status");
+  const status = sidebarStatusElement(document.createElement("footer"));
   status.dataset.expose = "core.card.sidebar.status";
   return status;
 }
@@ -266,9 +262,7 @@ export function emptyCardFrame(line, label) {
     + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
   const action = element("div");
   action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.empty-add";
+  const button = cardButtonElement(document, { name: "core.card.empty-add", label });
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
@@ -279,10 +273,7 @@ export function emptyCardFrame(line, label) {
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.placeholder-action";
-  return button;
+  return cardButtonElement(document, { name: "core.card.placeholder-action", label });
 }
 
 // generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
@@ -293,3 +284,32 @@ export function cardHeadDotElement(doc) {
   return el;
 }
 // generated:end cardHeadDot
+
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it in the document doc, showing text. */
+export function cardStatusTextElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "status__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end cardStatusText
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
+export function cardButtonElement(doc, { name, label, title = null, accessible = null, disabled = false, fill = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "ui-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.classList.toggle("ui-button--fill", fill);
+  el.dataset.expose = name;
+  if (title !== null) el.title = title;
+  if (accessible !== null) el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "ui-button__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardButton

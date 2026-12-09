@@ -9,8 +9,8 @@
 //   node scripts/check-real-paths.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { urlPath } from "./url-path.mjs";
+import { isProgram } from "./program.mjs";
 
 // A call of the function of std::fs (also through `use std::fs` or another fs module), the function path of Path or PathBuf,
 // the method of Path and PathBuf, and an import of the function from std::fs.
@@ -47,4 +47,4 @@ function main() {
   console.log(`Real path check passed: ${paths.length} Rust sources`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isProgram(import.meta.url)) main();

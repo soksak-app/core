@@ -212,6 +212,31 @@ impl CoreRootHost for Windows {
     }
 }
 
+/// The native top layer of this platform comes with its row of the top layer
+/// ([top layer](../../../../../../docs/spec/native-surfaces.md#top-layer)), so the creation is refused and a workbench sends
+/// no `topLayer` here yet; the other operations take only a layer that the creation returned, which it returns none of.
+impl crate::platform::TopLayerPlatform for Windows {
+    fn create_top_layer(&self, _window: Handle) -> Result<Handle, String> {
+        Err(crate::platform::NO_TOP_LAYER.to_string())
+    }
+
+    fn set_top_layer_items(
+        &self,
+        _layer: Handle,
+        _items: &[crate::top_layer::TopLayerItem],
+    ) -> Result<(), String> {
+        Err(crate::platform::NO_TOP_LAYER.to_string())
+    }
+
+    fn top_layer_blended(&self, _layer: Handle) -> bool {
+        false
+    }
+
+    fn destroy_top_layer(&self, _layer: Handle) -> Result<(), String> {
+        Err(crate::platform::NO_TOP_LAYER.to_string())
+    }
+}
+
 impl Platform for Windows {
     fn enqueue_ui(&self, work: Box<dyn FnOnce() + Send>) -> Result<(), String> {
         ui_thread::enqueue_ui(work)
@@ -434,6 +459,11 @@ impl Platform for Windows {
         overlays: &[WindowOverlay],
     ) -> Result<(), String> {
         surface::set_window_overlays(window, overlays)
+    }
+    fn set_window_dialog_background(&self, _window: Handle, _enabled: bool) -> Result<(), String> {
+        // The native filter of the drawing below the composition on Windows is an item of its own (docs/features.md F2101); the
+        // window stays unchanged, as a window with a main page does, whose page blurs itself.
+        Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         file_drop::file_drop(main, receive)

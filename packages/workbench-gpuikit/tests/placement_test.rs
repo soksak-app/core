@@ -8,7 +8,7 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     placement::{Built, Held, build, layers_pending, services_pending},
     shell::{Model, Project},
-    surfaces::{Placement, Shape, Slot},
+    surfaces::{Placement, Shape, Slot, TopItem},
 };
 
 /// notes returns the manifest of the plugin notes, a view whose page declares one status and one command.
@@ -72,6 +72,7 @@ fn lines(surfaces: &[(&str, f32)]) -> Placement {
             })
             .collect(),
         shapes: vec![],
+        top_layer: vec![],
         row: px(38.),
         viewport: size(px(1200.), px(800.)),
         opened: Some(3),
@@ -880,4 +881,34 @@ fn the_placement_records_the_start_of_each_spec_surface_with_its_own_project() {
     );
     let again = build(&model, &lines(&[]), &placed.held, &[]).expect("the placement");
     assert_eq!(again, None, "the same spec starts repeat no request");
+}
+
+// A placement carries the items of the top layer of its frame as the member topLayer, back to front, in the coordinates of the
+// surface rectangles, and leaves the member out while the top layer draws nothing.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_placement_carries_the_top_layer_of_its_frame_and_leaves_it_out_without_an_item() {
+    let model = model();
+    let mut drawn = lines(&[("a1", 0.)]);
+    drawn.top_layer = vec![TopItem {
+        id: "picker".into(),
+        bounds: gpui_kit::Bounds {
+            origin: point(px(10.5), px(20.25)),
+            size: size(px(240.), px(300.)),
+        },
+        radius: px(8.),
+    }];
+    let placed = built(&model, &drawn, &Held::default());
+    assert_eq!(
+        placed.request["topLayer"],
+        json!([{"id": "picker", "rect": {"x": 10.5, "y": 20.25, "w": 240., "h": 300.}, "radius": 8.}]),
+        "the request carries each item of the top layer"
+    );
+    drawn.top_layer.clear();
+    let cleared = built(&model, &drawn, &placed.held);
+    assert_eq!(
+        cleared.request.get("topLayer"),
+        None,
+        "a request of a frame without an item has no member topLayer"
+    );
 }

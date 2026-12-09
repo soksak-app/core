@@ -11,11 +11,26 @@ const ACTION_FIELDS = Object.freeze(["label", "command", "params"]);
 const PROGRESS_FIELDS = Object.freeze(["id", "progress"]);
 const DONE_FIELDS = Object.freeze(["id", "kind", "title"]);
 
-const isTitle = (value) => typeof value === "string" && value.length >= 1 && value.length <= 120 && !CONTROL.test(value);
-const isText = (value) => typeof value === "string" && value.length <= 1024 && !CONTROL.test(value);
+/**
+ * The length of text in Unicode scalar values, the unit of every length in characters (docs/spec/plugins.md#tab-reports): the string
+ * iterator steps over code points, so a character outside the basic plane counts once.
+ */
+export function scalarLength(text) {
+  let length = 0;
+  for (const _character of text) length += 1;
+  return length;
+}
 
-const TITLE_ERROR = "a notice title must be 1 to 120 characters without control characters";
-const TEXT_ERROR = "a notice text must be 0 to 1024 characters without control characters";
+/** The most characters of the title, of the text and of the label of an action of a notice (docs/spec/notifications.md#notices). */
+export const NOTICE_TITLE_LIMIT = 120;
+export const NOTICE_TEXT_LIMIT = 1024;
+export const NOTICE_LABEL_LIMIT = 24;
+
+const isTitle = (value) => typeof value === "string" && scalarLength(value) >= 1 && scalarLength(value) <= NOTICE_TITLE_LIMIT && !CONTROL.test(value);
+const isText = (value) => typeof value === "string" && scalarLength(value) <= NOTICE_TEXT_LIMIT && !CONTROL.test(value);
+
+const TITLE_ERROR = `a notice title must be 1 to ${NOTICE_TITLE_LIMIT} characters without control characters`;
+const TEXT_ERROR = `a notice text must be 0 to ${NOTICE_TEXT_LIMIT} characters without control characters`;
 const ID_ERROR = "a notice id must be a non-empty string";
 
 // An object whose keys are the allowed fields: any other value, or a key outside the allowed ones, throws a TypeError that names
@@ -29,8 +44,8 @@ function plainObject(value, allowed, name) {
 
 function actionOf(value) {
   const action = plainObject(value, ACTION_FIELDS, "a notice action");
-  if (typeof action.label !== "string" || action.label.length < 1 || action.label.length > 24) {
-    throw new TypeError("a notice action label must be 1 to 24 characters");
+  if (typeof action.label !== "string" || scalarLength(action.label) < 1 || scalarLength(action.label) > NOTICE_LABEL_LIMIT) {
+    throw new TypeError(`a notice action label must be 1 to ${NOTICE_LABEL_LIMIT} characters`);
   }
   if (typeof action.command !== "string" || action.command === "") throw new TypeError("a notice action command must be a non-empty string");
   if (!Object.hasOwn(action, "params")) return { label: action.label, command: action.command };

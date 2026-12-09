@@ -1229,6 +1229,44 @@ fn the_tab_key_stops_at_the_button_of_an_empty_card() {
     }
 }
 
+/// The button of an empty card takes the keyboard focus as a button of the page does: `core.focus.set` focuses it and `core.focus`
+/// reports it, and the Tab key that stops at it makes `core.focus` report it too
+/// ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn the_focus_command_focuses_the_button_of_an_empty_card() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(beside_empty(0.5, 0.5)), 1200.);
+    let reported = json!({"name": "core.card.empty-add", "index": 0, "surface": null});
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.focus.set",
+            json!({"name": "core.card.empty-add"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(status(&shell, cx, "core.focus"), reported);
+    assert_eq!(
+        focused_button(cx).map(|(label, _)| label),
+        Some("탭 추가".to_string()),
+        "the focused element is the button of the empty card"
+    );
+    // The Tab order leaves the button and comes back to it, and core.focus reports it again.
+    let button = bounds_of(&binder, "core.card.empty-add")[0];
+    cx.update(|window, cx| window.focus_next(cx));
+    redraw(cx);
+    assert_ne!(status(&shell, cx, "core.focus"), reported);
+    (0..60)
+        .find_map(|_| {
+            cx.update(|window, cx| window.focus_next(cx));
+            redraw(cx);
+            focused_button(cx).filter(|(label, bounds)| label == "탭 추가" && *bounds == button)
+        })
+        .expect("the Tab order stops at the button of the empty card");
+    assert_eq!(status(&shell, cx, "core.focus"), reported);
+}
+
 /// The button of a fullscreen empty card is disabled and shows the reason of the layout tools as its tooltip, as the add tool of
 /// its head does; the command refuses the fullscreen layout ([empty card](../../../docs/spec/example-model.md#empty-card)).
 #[test]
@@ -3009,4 +3047,41 @@ fn a_status_watch_holds_its_values_while_a_group_header_is_dragged() {
             json!({"plugin": "notes", "surface": "a1", "event": "status"})
         );
     }
+}
+
+// Once the host opened the top layer of the window, the selection layer lies in the window of the layer, whose input shape is the
+// items of the layer: a press outside the panel reaches the base window, where the panel and its press-outside handler are not, so
+// the base window closes the open selection layer itself ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_press_in_the_base_window_closes_the_selection_layer_of_the_top_layer() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    shell.update(cx, |shell, cx| shell.attach_layer(cx));
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        0,
+        "the base window leaves the layer to the window of the top layer"
+    );
+    let grid = status(&shell, cx, "core.grid");
+    let (x, y, w, h) = rect(&grid, "b");
+    cx.simulate_mouse_down(
+        plane_point(&grid, x + w / 2., y + h / 2.),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "a press in the base window closes the layer"
+    );
 }

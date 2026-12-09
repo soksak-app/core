@@ -205,7 +205,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	}
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
-    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {
+    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	hovered := button.Hovered()
@@ -218,6 +218,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 			text = text.Underline()
 		}
 	})
+	return button
 }`,
   };
   for (const [name, text] of Object.entries(hand)) {

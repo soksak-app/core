@@ -658,6 +658,28 @@ pub struct ImagePresentation {
 pub type CoreRootResolver =
     Box<dyn Fn(&str, &str) -> Option<crate::installed::CoreRootFile> + Send + Sync>;
 
+/// The native top layer of a window above its surface hosts
+/// ([top layer](../../../../../docs/spec/native-surfaces.md#top-layer)). The main thread calls it inside the layout transaction
+/// of the frame.
+pub trait TopLayerPlatform {
+    /// Creates the native top layer of the window and returns its handle, or the reason why the platform has none.
+    fn create_top_layer(&self, window: Handle) -> Result<Handle, String>;
+    /// Gives the layer the items of an applied request, back to front: its drawn bounds and its hit region. An empty list
+    /// leaves the layer without a drawing and without a point.
+    fn set_top_layer_items(
+        &self,
+        layer: Handle,
+        items: &[crate::top_layer::TopLayerItem],
+    ) -> Result<(), String>;
+    /// Answers whether the system shows the alpha of the layer.
+    fn top_layer_blended(&self, layer: Handle) -> bool;
+    /// Removes the layer when its window closes.
+    fn destroy_top_layer(&self, layer: Handle) -> Result<(), String>;
+}
+
+/// The refusal of a platform whose native top layer does not exist yet.
+pub const NO_TOP_LAYER: &str = "the platform draws no native top layer";
+
 /// Registers the core root resolver of the application.
 pub trait CoreRootHost {
     /// Receives the resolver. The native scheme of each view calls it on the main thread for each request of soksak://core/<path>,
@@ -709,7 +731,7 @@ pub enum DeepLinkStart {
 /// that the operating system provides.
 ///
 /// A function that is not implemented returns a "not implemented" error.
-pub trait Platform: CoreRootHost + Send + Sync {
+pub trait Platform: CoreRootHost + TopLayerPlatform + Send + Sync {
     /// Runs work once on the main queue after the current framework event callback ends.
     fn enqueue_ui(&self, work: Box<dyn FnOnce() + Send>) -> Result<(), String>;
 
@@ -915,6 +937,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Gives the window overlays of window to its window composition (docs/spec/native-surfaces.md#surface-host-container).
     fn set_window_overlays(&self, window: Handle, overlays: &[WindowOverlay])
     -> Result<(), String>;
+    /// Blurs the drawing of the framework below the window composition of window while its dialog state is open (enabled) and
+    /// removes the blur when it ends, for a window without a main page whose composition lies above the view of the framework
+    /// (docs/spec/hosts.md#gpuikit-decisions). A window with a main page blurs its page itself and is left unchanged. Call it on
+    /// the main thread.
+    fn set_window_dialog_background(&self, window: Handle, enabled: bool) -> Result<(), String>;
     /// Receives the files dropped on the window of the main webview. receive receives {"urls":[...],"x":..,"y":..}
     /// (page coordinates).
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String>;

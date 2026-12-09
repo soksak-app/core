@@ -103,7 +103,8 @@ export function createRegistry({ call = null, report = null } = {}) {
   if (call && typeof report !== "function") throw new TypeError("a registry with a host call needs report(error)");
   const declared = new Map();
   const coreDeclared = new Map();
-  const core = exposureEntries(coreDeclared, { place: (element) => options.elementPlace(element), inert: (element) => options.elementInert(element) });
+  const core = exposureEntries(coreDeclared, { place: (element) => options.elementPlace(element), inert: (element) => options.elementInert(element),
+    dialogRefusal: () => options.dialogRefusal() });
   const methods = new Map();
   /* For each declaration key, the surfaces that registered the entry. Registration order is kept. */
   const surfaces = new Map();
@@ -132,6 +133,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     elementPlace: () => null,
     // default: without a modal source no element is inert. It takes null for the document of a surface.
     elementInert: () => false,
+    // default: without a dialog source the window shows no dialog, so no command is refused behind one (docs/spec/plugins.md#dialogs).
+    dialogRefusal: () => null,
     // default: without the workbench of a window the snapshot has no layout, no plugin and no surface.
     snapshotParts: () => ({ layout: null, plugins: [], surfaces: [] }),
     // Called when an observation inside this document fails. It is reported as a page error (docs/spec/plugins.md#sections).
@@ -646,6 +649,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     configure(values) {
       options = { ...options, ...values };
     },
+    /** The kind of a surface from what the window holds of it, as the configured surfaceKind answers it (docs/spec/exposure.md#surface-ids). */
+    surfaceKind: (surface) => options.surfaceKind(surface),
 
     /** Calls listener after an exposure entry registration changes, and returns its unsubscribe function. */
     onRegistrationChange(listener) {
@@ -741,6 +746,18 @@ export function createRegistry({ call = null, report = null } = {}) {
       // default: the error sentence writes a missing owner (null) as none.
       if (chosen === undefined) return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `owner ${owner ?? "none"} has not registered command ${name}`));
       return answer("command.run", commandRequest(name, params, chosen, cids, from));
+    },
+
+    /**
+     * Runs the command name of a spec surface on the service of its plugin owner: caller is the spec surface, and the request carries
+     * marks, the ui {surface, revision} of the drawn tree (docs/spec/plugin-ui.md#events-of-the-tree).
+     */
+    runUI(name, params, owner, caller, marks) {
+      const service = serviceOf(surfaces.get(declarationKey("command", name)), owner);
+      if (service === undefined) {
+        return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `the service of ${owner} has not registered command ${name}`));
+      }
+      return answer("command.run", { ...commandRequest(name, params, service, undefined, { kind: "surface", surface: caller }), ui: marks });
     },
 
     /**

@@ -8,8 +8,8 @@
 //   node scripts/check-process-tools.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { urlPath } from "./url-path.mjs";
+import { isProgram } from "./program.mjs";
 
 const TOOLS = ["ps", "kill", "pgrep", "lsof"];
 // The tool is the first argument of exec.Command or exec.CommandContext in Go, of Command::new in Rust and of the child_process
@@ -50,4 +50,4 @@ function main() {
   console.log(`Process tool check passed: ${paths.length} Go, Rust and Node sources`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isProgram(import.meta.url)) main();

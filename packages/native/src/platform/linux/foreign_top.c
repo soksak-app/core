@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <xcb/shape.h>
 #include <xcb/xcb.h>
 
 // Returns a new text that the caller frees with free.
@@ -253,6 +254,77 @@ bool sp_foreign_top_move(uint32_t top, int32_t x, int32_t y, char **failure) {
     // The X protocol carries a coordinate of a ConfigureWindow in 32 bits as a signed value.
     const uint32_t values[] = {(uint32_t)x, (uint32_t)y};
     return configure(top, XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y, values, failure);
+}
+
+bool sp_foreign_top_stack_above(uint32_t top, uint32_t sibling, char **failure) {
+    // The values follow the order of the bits of the mask: the sibling, then the stack mode.
+    const uint32_t values[] = {sibling, XCB_STACK_MODE_ABOVE};
+    return configure(top, XCB_CONFIG_WINDOW_SIBLING | XCB_CONFIG_WINDOW_STACK_MODE, values, failure);
+}
+
+bool sp_foreign_top_shape(uint32_t top, const sp_foreign_top_rect *rects, uint32_t count, bool bounding, char **failure) {
+    *failure = NULL;
+    GdkDisplay *display = NULL;
+    xcb_connection_t *connection = gdkConnection(&display, failure);
+    if (connection == NULL) return false;
+    const xcb_query_extension_reply_t *shape = xcb_get_extension_data(connection, &xcb_shape_id);
+    if (shape == NULL || !shape->present) {
+        *failure = failureText("the X server has no SHAPE extension for window 0x%x", top);
+        return false;
+    }
+    // sp_foreign_top_rect has the layout of xcb_rectangle_t: two signed and two unsigned 16-bit values.
+    const xcb_rectangle_t *rectangles = (const xcb_rectangle_t *)rects;
+    if (!checked(connection,
+            xcb_shape_rectangles_checked(connection, XCB_SHAPE_SO_SET, XCB_SHAPE_SK_INPUT, XCB_CLIP_ORDERING_UNSORTED, top, 0, 0,
+                count, rectangles),
+            "ShapeRectangles input", top, failure))
+        return false;
+    if (!bounding) return true;
+    return checked(connection,
+        xcb_shape_rectangles_checked(connection, XCB_SHAPE_SO_SET, XCB_SHAPE_SK_BOUNDING, XCB_CLIP_ORDERING_UNSORTED, top, 0, 0,
+            count, rectangles),
+        "ShapeRectangles bounding", top, failure);
+}
+
+// The top layer of each window by its window id, which the captures read on their workers.
+static GMutex layerLock;
+static GHashTable *layers;
+
+void sp_foreign_top_set_layer(uint32_t top, uint32_t layer) {
+    g_mutex_lock(&layerLock);
+    if (layers == NULL) layers = g_hash_table_new(g_direct_hash, g_direct_equal);
+    if (layer == 0) g_hash_table_remove(layers, GUINT_TO_POINTER(top));
+    else g_hash_table_insert(layers, GUINT_TO_POINTER(top), GUINT_TO_POINTER(layer));
+    g_mutex_unlock(&layerLock);
+}
+
+uint32_t sp_foreign_top_layer(uint32_t top) {
+    g_mutex_lock(&layerLock);
+    uint32_t layer = layers == NULL ? 0 : GPOINTER_TO_UINT(g_hash_table_lookup(layers, GUINT_TO_POINTER(top)));
+    g_mutex_unlock(&layerLock);
+    return layer;
+}
+
+bool sp_foreign_top_composited(uint32_t top, bool *composited, char **failure) {
+    *failure = NULL;
+    *composited = false;
+    GdkDisplay *display = NULL;
+    xcb_connection_t *connection = gdkConnection(&display, failure);
+    if (connection == NULL) return false;
+    char name[32];
+    // The default screen of the Xlib display of GDK, which GDK opens on the one screen it uses (gdk_x11_screen_get_screen_number
+    // is deprecated since GTK 3.22).
+    snprintf(name, sizeof name, "_NET_WM_CM_S%d", XDefaultScreen(gdk_x11_display_get_xdisplay(display)));
+    xcb_generic_error_t *error = NULL;
+    xcb_get_selection_owner_reply_t *owner =
+        xcb_get_selection_owner_reply(connection, xcb_get_selection_owner(connection, atom(display, name)), &error);
+    if (owner == NULL) {
+        *failure = xFailure("GetSelectionOwner", top, error);
+        return false;
+    }
+    *composited = owner->owner != XCB_NONE;
+    free(owner);
+    return true;
 }
 
 bool sp_foreign_top_maximize(uint32_t top, bool maximized, char **failure) {

@@ -99,12 +99,8 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
         assert_eq!(route(command), Route::State, "{command}");
     }
     assert_eq!(route("surface.menu"), Route::SurfaceMenu);
-    assert_eq!(
-        route("runtime.dialog.open"),
-        Route::Refused(
-            "view call runtime.dialog.open is not implemented in the gpuikit workbench".to_string()
-        )
-    );
+    assert_eq!(route("runtime.dialog.open"), Route::DialogOpen);
+    assert_eq!(route("runtime.dialog.close"), Route::DialogClose);
 }
 
 /// `surface.menu` takes the point of a right click as two finite numbers `{x, y}`
@@ -279,6 +275,13 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
             None,
             "{command} of a tab"
         );
+        // A dialog presents, so the kind of its surface refuses none of them; the window refuses a second dialog
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        assert_eq!(
+            not_served(SurfaceKind::Dialog, command),
+            None,
+            "{command} of a dialog"
+        );
     }
     for command in [
         "core.layout.open",
@@ -423,18 +426,20 @@ fn a_reply_and_a_value_of_a_view_carry_the_surface_of_the_view() {
     );
 }
 
-/// A view subscribes to the requests of the exposure through `runtime.native.on`; the events of the regions are not implemented,
-/// and another event is not served.
+/// A view subscribes to the requests of the exposure and to the events of its regions through `runtime.native.on`, and another
+/// event is not served.
 #[test]
-fn a_view_subscribes_to_the_requests_of_the_exposure_and_to_no_other_host_event() {
-    assert_eq!(native_on(&json!({"name": "exposure-request"})), Ok(()));
-    assert_eq!(
-        native_on(&json!({"name": "document-state"})),
-        Err(
-            "view call runtime.native.on document-state is not implemented in the gpuikit workbench"
-                .to_string()
-        )
-    );
+fn a_view_subscribes_to_the_requests_of_the_exposure_and_the_events_of_its_regions() {
+    for name in [
+        "exposure-request",
+        "document-state",
+        "document-message",
+        "document-stream",
+        "document-capture",
+        "image-event",
+    ] {
+        assert_eq!(native_on(&json!({"name": name})), Ok(()), "{name}");
+    }
     assert_eq!(
         native_on(&json!({"name": "status"})),
         Err("native event status is not served".to_string())

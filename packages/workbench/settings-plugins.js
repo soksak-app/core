@@ -4,8 +4,8 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, toggle } from "./settings-components.js";
-import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -19,6 +19,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
+import { APP_UPDATE_PLACE, appUpdateError, heldError, heldPlace } from "./settings-error-places.js";
 import { categoryChips, controlLine, search as searchField, segmented, select } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 import { dayLabel } from "./day-label.js";
@@ -136,8 +137,8 @@ const HELD_ACTIONS = { install: "설치", update: "업데이트", enable: "사�
 function heldOf(id) {
   // default: a plugin with no held operation has no held entry.
   const held = pluginOperations.status().held.find((entry) => entry.plugin === id) ?? null;
-  if (held === null) hideTabError(`plugin ${id} held`);
-  else showTabError(`plugin ${id} held`, held.error);
+  if (held === null) hideTabError(heldPlace(id));
+  else showTabError(heldError(held).key, heldError(held).text);
   return held;
 }
 
@@ -225,8 +226,8 @@ function appRows(release, update) {
   const app = appUpdate.status();
   if (app.available === null) return [];
   const busyUpdate = app.operation !== null && (app.operation.state === "staging" || app.operation.state === "applying");
-  if (app.operation?.state === "failed") showTabError("core update", app.operation.error);
-  else hideTabError("core update");
+  if (app.operation?.state === "failed") showTabError(appUpdateError(app.operation).key, appUpdateError(app.operation).text);
+  else hideTabError(APP_UPDATE_PLACE);
   // The core row is a plugin row with the same parts: the lead, the name with its badge, the meta line and the actions (docs/spec/settings.md#plugins).
   const head = [plugLab([plugName("core"), badge({ text: `업데이트 ${app.available.version}`, tone: "acc" })]), plugMeta(`core · v${app.version}`)];
   if (busyUpdate) head.push(caption(`${app.available.version} 업데이트 진행 중`));
@@ -507,7 +508,8 @@ function previewSection(item, lines) {
   // default: a registry entry without a category, maker or update date shows a dash (docs/spec/settings.md#plugin-page).
   const categories = (item.categories ?? []).map(categoryLabel).join(", ") || "—";
   const maker = item.maker ? (item.maker === "soksak" ? "soksak (공식)" : item.maker) : "—";
-  const after = plugAfter("설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
+  // The line under the box is the paragraph settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
+  const after = settingsSectionNoteElement(document, { text: "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다." });
   return section({ rows: [...lines,
     row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge({ text: "공식" })] : [] }),
     row({ label: "분류", description: categories, key: "category" }),

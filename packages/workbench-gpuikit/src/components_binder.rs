@@ -23,6 +23,9 @@ use crate::{
 pub struct Root {
     binder: Rc<Binder>,
     surfaces: Option<Rc<SurfaceSlots>>,
+    /// layer is, for the root of the window of a top layer, the slots of the window whose top layer items the frame records and the
+    /// call that draws the window again when they changed.
+    layer: Option<(Rc<SurfaceSlots>, Rc<dyn Fn(&mut App)>)>,
     children: Vec<AnyElement>,
 }
 
@@ -32,8 +35,16 @@ impl Root {
         Self {
             binder,
             surfaces: None,
+            layer: None,
             children: Vec::new(),
         }
+    }
+
+    /// layer makes the root that of the window of the top layer of a window whose slots are surfaces: the frame begins the items of
+    /// the top layer when its prepaint begins, and calls changed when its paint begins with other items than the last placement.
+    pub fn layer(mut self, surfaces: Rc<SurfaceSlots>, changed: Rc<dyn Fn(&mut App)>) -> Self {
+        self.layer = Some((surfaces, changed));
+        self
     }
 
     /// surfaces makes surfaces the slots that the native view elements of the window record into, which the root begins and
@@ -96,6 +107,9 @@ impl Element for Root {
         if let Some(surfaces) = &self.surfaces {
             surfaces.begin();
         }
+        if let Some((surfaces, _)) = &self.layer {
+            surfaces.begin_top();
+        }
         content.prepaint(window, cx);
     }
 
@@ -112,6 +126,11 @@ impl Element for Root {
         self.binder.commit();
         if let Some(surfaces) = &self.surfaces {
             surfaces.commit();
+        }
+        if let Some((surfaces, changed)) = &self.layer
+            && surfaces.top_changed()
+        {
+            changed(cx);
         }
         content.paint(window, cx);
     }
@@ -330,8 +349,11 @@ impl Bound {
                 .is_some_and(|focus| focus.is_focused(window)),
             self.facts.clone(),
         );
+        if let Some(focus) = &self.focus {
+            self.binder.record_focus(focus);
+        }
         if let Some((key, value)) = self.report.take() {
-            self.binder.report(self.name.clone(), key, value);
+            self.binder.report_at(self.name.clone(), key, value, bounds);
         }
         if let (Some(key), Some(bounds)) = (self.measure.take(), bounds) {
             let value = serde_json::json!({
@@ -504,6 +526,83 @@ impl Element for Measured {
         );
         if let Some(child) = child {
             child.prepaint(window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            child.paint(window, cx);
+        }
+    }
+}
+
+/// Above is the element of a layer that lies above a dialog surface, as the error toasts do, because the toast is the topmost layer
+/// of the window ([toast overlay](../../../docs/spec/native-modals.md#toast-overlay)): each element that its child records is not
+/// inert while a dialog surface covers the workbench. It takes the layout of its child.
+pub struct Above {
+    binder: Rc<Binder>,
+    child: Option<AnyElement>,
+}
+
+impl Above {
+    /// new returns the element that records the elements of child above a dialog surface.
+    pub fn new(binder: Rc<Binder>, child: impl IntoElement) -> Self {
+        Self {
+            binder,
+            child: Some(child.into_any_element()),
+        }
+    }
+}
+
+impl Element for Above {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let mut child = self
+            .child
+            .take()
+            // default: new always holds a child until the layout takes it, so an empty box stands only for a second layout.
+            .unwrap_or_else(|| div().into_any_element());
+        (child.request_layout(window, cx), Some(child))
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            self.binder.open_above();
+            child.prepaint(window, cx);
+            self.binder.close_above();
         }
     }
 

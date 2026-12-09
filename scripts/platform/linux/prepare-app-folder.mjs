@@ -4,11 +4,11 @@
 // the staging folder and puts it in the place of the folder.
 import { copyFileSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
 import { RELEASE } from "../../check-versions.mjs";
 import { NATIVE_LIBRARY, WEB_PROCESS_EXTENSION, verifyApplicationArtifact } from "./artifacts.mjs";
+import { isProgram } from "../../program.mjs";
 
 const APPLICATIONS = new Set(["gpuikit", "mygo", "tauriv2", "wailsv3"]);
 
@@ -96,7 +96,7 @@ async function main(args) {
   prepareFolder(values.folder, values.app, values.library);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(`error: ${error.message}`);
     process.exitCode = 1;

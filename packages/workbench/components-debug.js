@@ -2,16 +2,13 @@
 // state of each one, so the view draws no element of its own.
 import { mark } from "./commands.js";
 import { icon } from "./icons.js";
+import { cardButtonElement } from "./components-card.js";
 
-/** A button of the view that runs the command of its control with the parameters. */
-export function debugButton(key, name, label, command, params) {
-  const el = document.createElement("button");
-  el.className = "ui-button";
-  el.type = "button";
+/** A button of the view that runs the command of its control with the parameters; fill makes it as wide as its cell. */
+export function debugButton(key, name, label, command, params, { fill = false } = {}) {
+  const el = cardButtonElement(document, { name, label, fill });
   el.dataset.key = key;
-  el.dataset.expose = name;
   mark(el, command, params);
-  el.textContent = label;
   return el;
 }
 
@@ -20,14 +17,6 @@ export function debugRow() {
   const el = document.createElement("div");
   el.className = "dbg-row";
   el.dataset.expose = "core.debug.file";
-  return el;
-}
-
-/** A cell of a file row: its path or its facts. */
-export function debugRowCell(className, text) {
-  const el = document.createElement("span");
-  el.className = className;
-  el.textContent = text;
   return el;
 }
 
@@ -59,19 +48,6 @@ export function debugLine(expose) {
   return el;
 }
 
-/** An option of a select of the view. */
-export function debugOption(value, label) {
-  const el = document.createElement("option");
-  el.value = value;
-  el.textContent = label;
-  return el;
-}
-
-/** A select of the view. */
-export function debugSelect() {
-  return document.createElement("select");
-}
-
 /** A text field of the view. */
 export function debugFilterInput() {
   const el = document.createElement("input");
@@ -100,7 +76,6 @@ export function debugCard(name) {
   el.setAttribute("aria-label", name);
   el.innerHTML =
     '<header class="set-card__head">' +
-      `<span class="set-card__title">${name}</span>` +
       `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
     '</header>' +
     '<div class="dbg-card__pane">' +
@@ -108,13 +83,13 @@ export function debugCard(name) {
       '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
+        '<div class="dbg-card__bar"></div>' +
         '<pre class="dbg-card__text" data-expose="core.debug.text"></pre>' +
         '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
       '</div>' +
       '<div class="dbg-card__state" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
-        '<div class="dbg-card__choice"><select data-key="state-with" data-expose="core.debug.state.with" aria-label="비교할 상태 파일"></select></div>' +
+        '<div class="dbg-card__bar"></div>' +
+        '<div class="dbg-card__choice"></div>' +
         '<div class="dbg-card__rows" data-expose="core.debug.state.differences"></div>' +
         '<div class="dbg-card__rows" data-expose="core.debug.state.tree"></div>' +
       '</div>' +
@@ -125,7 +100,12 @@ export function debugCard(name) {
         '<div class="dbg-card__rows" data-expose="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
+  el.querySelector(".set-card__head").prepend(debugTitleElement(document, { text: name }));
   el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
+  // The bar of a shown file and of a state file starts with the path of the file.
+  for (const bar of el.querySelectorAll(".dbg-card__view .dbg-card__bar, .dbg-card__state .dbg-card__bar")) {
+    bar.append(debugPathElement(document, { text: "" }));
+  }
   const cut = debugNoteElement(document, { text: "앞부분 생략" });
   cut.hidden = true;
   el.querySelector(".dbg-card__view .dbg-card__bar").append(cut);
@@ -156,3 +136,23 @@ export function debugNoteElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end debugNote
+
+// generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row ends in the document doc, showing text. */
+export function debugPathElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "dbg-path";
+  el.textContent = text;
+  return el;
+}
+// generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the title in the head of the debug card, cut with an ellipsis before the close button in the document doc, showing text. */
+export function debugTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "dbg-title";
+  el.textContent = text;
+  return el;
+}
+// generated:end debugTitle

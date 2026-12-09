@@ -24,6 +24,7 @@ import { startGithubStub } from "@soksak/kit/github-stub";
 import { executableFile, programFile, releasePlatform } from "./platform/platform.js";
 import { combineFailures, runCommand } from "./test-command.mjs";
 import { nodeProgramCommand } from "@soksak/window-check/platform/platform.mjs";
+import { isProgram } from "./program.mjs";
 
 /** The folder of the core fixtures. */
 export const FIXTURES = fileURLToPath(new URL("../e2e/fixtures/", import.meta.url));
@@ -419,7 +420,7 @@ export async function main(argv) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   const result = await main(process.argv.slice(2));
   console.log(`Fixture registry: ${result.index} (${result.plugins} plugins, ${result.sidecars} sidecars, ${result.packs} packs)`);
 }

@@ -47,6 +47,27 @@ impl Event {
     }
 }
 
+/// start_identity writes the random bytes raw as a version 4 UUID, the form of the page identity of the main page and of the start of
+/// the mygo workbench.
+fn start_identity(mut raw: [u8; 16]) -> String {
+    raw[6] = raw[6] & 0x0f | 0x40;
+    raw[8] = raw[8] & 0x3f | 0x80;
+    let hex = |bytes: &[u8]| {
+        bytes
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    };
+    format!(
+        "{}-{}-{}-{}-{}",
+        hex(&raw[..4]),
+        hex(&raw[4..6]),
+        hex(&raw[6..8]),
+        hex(&raw[8..10]),
+        hex(&raw[10..])
+    )
+}
+
 impl Model {
     /// record_start queues `workbench.start` with the time at which the workbench of the window started, in milliseconds since the
     /// epoch, and the address [URL], before every event that the model queued while the workbench was built, which belong to that
@@ -56,6 +77,12 @@ impl Model {
         let started_at = started
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_millis() as u64);
+        let mut raw = [0u8; 16];
+        match (self.random.0)(&mut raw) {
+            Ok(()) => self.start = start_identity(raw),
+            Err(error) => self.fail("workbench start", error),
+        }
+        self.started_at = started_at;
         self.events.insert(
             0,
             Event::now(
@@ -70,6 +97,11 @@ impl Model {
     /// and its text cut to their bounds with `truncated` when a cut took bytes ([bounds](../../../docs/spec/logging.md#bounds)).
     pub fn record_error(&mut self, place: &str, text: &str) {
         self.record("error", "workbench.record.error", place, text);
+    }
+
+    /// record_info queues the record `workbench.record.info` of the text text at the place place, a state without a failure.
+    pub fn record_info(&mut self, place: &str, text: &str) {
+        self.record("info", "workbench.record.info", place, text);
     }
 
     /// record_notice queues the record `workbench.record.info` of a notice of the kind kind, other than `error`, with the title title

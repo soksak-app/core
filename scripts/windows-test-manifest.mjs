@@ -13,7 +13,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isProgram } from "./program.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 export const MANIFEST = resolve(root, "packages/host/rust/tests/platform/windows/test.manifest");
@@ -71,7 +71,7 @@ export function manifestObject(manifest) {
   return file;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const object = manifestObject(readFileSync(MANIFEST));
   if (process.argv.includes("--check")) {
     if (!object.equals(readFileSync(OBJECT))) {

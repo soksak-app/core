@@ -15,7 +15,7 @@ use crate::{
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project, Screen},
     sidebar_sections::{DrawnSection, DrawnSidebar},
-    surfaces::{Placement, Shape},
+    surfaces::{Placement, Shape, TopItem},
 };
 
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
@@ -25,6 +25,9 @@ const KINDS: [&str; 3] = ["status", "commands", "element"];
 /// surface hosts of the window ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
 const CARD_LAYER: u8 = 10;
 const LAYER_LAYER: u8 = 20;
+/// The layer of the seat of a dialog surface, above every other surface host of the window
+/// ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)).
+const DIALOG_LAYER: u8 = 30;
 
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
@@ -65,13 +68,18 @@ pub const SERVICE: &str = "service/";
 /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 pub const OVERLAY: &str = "overlay/";
 
-/// SurfaceKind is the kind of a view surface of a window: a tab, the service of a plugin, or a tab overlay. The window tells it from
+/// DIALOG is the start of the id of a dialog surface, `dialog/<window>/<plugin>/<name>`
+/// ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+pub const DIALOG: &str = "dialog/";
+
+/// SurfaceKind is the kind of a view surface of a window: a tab, the service of a plugin, a tab overlay, or a dialog. The window tells it from
 /// what it holds ([Model::surface_kind]); the form of an id tells it only for an id that the window does not hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SurfaceKind {
     Tab,
     Service,
     Overlay,
+    Dialog,
 }
 
 impl SurfaceKind {
@@ -83,6 +91,8 @@ impl SurfaceKind {
             Self::Service
         } else if id.starts_with(OVERLAY) {
             Self::Overlay
+        } else if id.starts_with(DIALOG) {
+            Self::Dialog
         } else {
             Self::Tab
         }
@@ -94,6 +104,7 @@ impl SurfaceKind {
             Self::Tab => "tab",
             Self::Service => "service",
             Self::Overlay => "overlay",
+            Self::Dialog => "dialog",
         }
     }
 }
@@ -442,7 +453,10 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
                     .any(|loaded| has_view(loaded) && loaded.id == plugin)
             });
             let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
-            if viewed && !unloaded {
+            // A tab whose stored params do not match its plugin shows the placeholder `params` and has no view, hidden too
+            // ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+            let mismatched = model.stored_params_problem(&tab).is_some();
+            if viewed && !unloaded && !mismatched {
                 mounts.push((project, tab));
             }
         }
@@ -470,13 +484,13 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
 }
 
 /// has_view returns whether loaded has a surface that a view draws: a plugin whose surface composition is a spec has none, as the
-/// window draws its tree ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+/// window draws its tree ([spec_host](crate::spec_host)).
 fn has_view(loaded: &LoadedPlugin) -> bool {
     loaded.surface
         && loaded
             .composition
             .as_ref()
-            .is_none_or(|composition| composition["kind"] != "spec")
+            .is_none_or(|composition| crate::spec_host::spec_ui_of(composition).is_none())
 }
 
 /// spec_starts returns the start values of each spec surface of a tab, `{params, origin, project, section, dialog}`, as of a view of
@@ -484,7 +498,7 @@ fn has_view(loaded: &LoadedPlugin) -> bool {
 /// whose space holds it, and the spec tab overlay that such a tab shows with the params `{tab}`. A tab that the memory saver unloaded
 /// has none ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
 pub fn spec_starts(model: &Model) -> Vec<(String, Value)> {
-    let spec = |composition: &Value| composition["kind"] == "spec";
+    let spec = |composition: &Value| crate::spec_host::spec_ui_of(composition).is_some();
     let mut starts = Vec::new();
     for project in model.open.iter().filter_map(|id| model.project(id)) {
         // silent: the reader of the project refused a space whose state does not read and showed that error.
@@ -531,8 +545,8 @@ pub fn spec_starts(model: &Model) -> Vec<(String, Value)> {
     starts
 }
 
-/// seated_layers returns each layer of a project of the window whose tab is not unloaded and whose plugin the window loaded with a
-/// surface, with its project.
+/// seated_layers returns each layer of a project of the window whose tab is not unloaded, whose plugin the window loaded with a
+/// surface and whose stored params match that plugin, with its project.
 fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
     model
         .window_layers()
@@ -547,6 +561,8 @@ fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
                     .any(|loaded| has_view(loaded) && loaded.id == plugin)
             })
         })
+        // A layer whose stored params do not match its plugin shows the placeholder `params` and has no view.
+        .filter(|layer| model.stored_params_problem(&layer.tab).is_none())
         .filter_map(|layer| {
             model
                 .project(&layer.project)
@@ -572,6 +588,19 @@ pub fn layers_pending(model: &Model, held: &Held) -> bool {
                     .all(|key| placed[*key] == seat[*key])
         })
     })
+}
+
+/// dialog_pending returns whether the window shows a dialog surface, the open dialog or the shown modal, that held does not hold, or
+/// held holds the surface of a dialog that is not the shown one, so the window places the dialog also when no frame drew other lines:
+/// an open and an end of a dialog or a modal change no line of the frame.
+pub fn dialog_pending(model: &Model, held: &Held) -> bool {
+    let shown = model.keyboard_modal();
+    let open = shown.as_deref();
+    open.is_some_and(|id| !held.declared.contains(id))
+        || held
+            .starts
+            .iter()
+            .any(|(id, start)| !start["dialog"].is_null() && Some(id.as_str()) != open)
 }
 
 /// mounts_pending returns whether a hidden tab that the window mounts (hidden_mounts) is no surface that held states that the host
@@ -778,6 +807,52 @@ pub fn build(
         next.declared.insert(id);
         surfaces.push(entry);
     }
+    // The open dialog, or else the shown modal, stands at the content of the window below the title bar, sidebars included, above
+    // every other surface ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)).
+    if let Some(dialog) = &model.shown_dialog()? {
+        let id = dialog.surface.clone();
+        let plugin = model
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == dialog.plugin)
+            .ok_or_else(|| format!("surface {id}: plugin {} is not loaded", dialog.plugin))?;
+        let number = |value: Pixels| f64::from(f32::from(value));
+        let top = number(placement.row);
+        let (w, h) = (
+            number(placement.viewport.width),
+            (number(placement.viewport.height) - top).max(0.),
+        );
+        let mut entry = json!({
+            "id": id, "layer": DIALOG_LAYER, "x": 0., "y": top, "w": w, "h": h, "visible": true, "dim": false,
+            "plugin": plugin.id, "composition": dialog.composition, "programs": plugin.programs,
+        });
+        next.surfaces.push(entry.clone());
+        next.frames
+            .insert(id.clone(), json!({"x": 0., "y": top, "w": w, "h": h}));
+        let start = json!({
+            "params": dialog.params,
+            "origin": {"directory": null},
+            "project": model.opened().map_or(Value::Null, |project| json!({"id": project.id, "root": project.root})),
+            "declarations": declarations_of(plugin)?,
+            "diagnostics": null,
+            "section": null,
+            "dialog": {"name": dialog.name, "opener": dialog.opener},
+            "icon": null,
+            "process": process,
+        });
+        if held.resend || held.starts.get(&id) != Some(&start) {
+            entry["start"] = wire_start(&mut table, &start);
+            sent = true;
+        }
+        next.starts.insert(id.clone(), start);
+        if !held.declared.contains(&id) {
+            declares.push(
+                json!({"surface": id, "plugin": plugin.id, "composition": dialog.composition}),
+            );
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
     for retained in &held.surfaces {
         // default: the placement writes each held surface with its text id; the empty id is not reached.
         let id = retained["id"].as_str().unwrap_or_default();
@@ -805,7 +880,10 @@ pub fn build(
     if let Some(project) = model.opened() {
         for sidebar in sidebars {
             for drawn in &sidebar.sections {
-                if next.declared.contains(&drawn.surface_id) {
+                // A section of a spec composition has no view: the window draws its tree ([spec_host](crate::spec_host)).
+                if next.declared.contains(&drawn.surface_id)
+                    || crate::spec_host::spec_ui_of(&drawn.section.composition).is_some()
+                {
                     continue;
                 }
                 let section = SectionSeat::new(model, sidebar, drawn)?;
@@ -918,6 +996,11 @@ pub fn build(
     if !placement.shapes.is_empty() {
         layout["shapes"] = placement.shapes.iter().map(wire_shape).collect();
     }
+    // The items of the top layer of the frame; the member is absent while the top layer draws nothing
+    // ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+    if !placement.top_layer.is_empty() {
+        layout["topLayer"] = placement.top_layer.iter().map(wire_top_item).collect();
+    }
     if !sent && declares.is_empty() && held.last.as_ref() == Some(&layout) {
         return Ok(None);
     }
@@ -950,6 +1033,21 @@ fn wire_shape(shape: &Shape) -> Value {
         "lineWidth": f64::from(f32::from(shape.line_width)),
         "fill": shape.fill,
         "line": shape.line,
+    })
+}
+
+/// wire_top_item returns item as the layout request carries it: `{id, rect, radius}` with `rect` its bounds in window points, the
+/// coordinates of the surface rectangles.
+fn wire_top_item(item: &TopItem) -> Value {
+    json!({
+        "id": item.id.as_ref(),
+        "rect": {
+            "x": f64::from(f32::from(item.bounds.origin.x)),
+            "y": f64::from(f32::from(item.bounds.origin.y)),
+            "w": f64::from(f32::from(item.bounds.size.width)),
+            "h": f64::from(f32::from(item.bounds.size.height)),
+        },
+        "radius": f64::from(f32::from(item.radius)),
     })
 }
 

@@ -11,8 +11,8 @@ test("the icons offered to plugin pages are 24-unit stroke drawings", () => {
 });
 
 // A declared icon holds its SVG elements, the box of their coordinates and its shape, which belong to the coordinates of the icon and
-// not to a place that draws it (F1987-6.9): the Lucide icons of the chrome are on the box 24, the design icons on 16, the arrows of a
-// select on 7.5 by 10 and the logo on its own box, and the tool menu of a card head fills its dots.
+// not to a place that draws it (F1987-6.9): the Lucide icons of the chrome are on the box 24, the design icons on 16 and the logo on its
+// own box, and the tool menu of a card head fills its dots.
 test("each declared icon names its SVG elements, the box of their coordinates and its shape", () => {
   const sample = {
     "panel-left": { box: "0 0 24 24", shape: "stroke" },
@@ -20,7 +20,6 @@ test("each declared icon names its SVG elements, the box of their coordinates an
     "settings-look": { box: "0 0 16 16", shape: "stroke" },
     "activity-running": { box: "0 0 16 16", shape: "stroke" },
     "card-more": { box: "0 0 16 16", shape: "fill" },
-    "control-select-arrows": { box: "0 0 7.5 10", shape: "stroke" },
     "brand-logo": { box: "0 0 323 80", shape: "image" },
   };
   for (const [name, expected] of Object.entries(sample)) {

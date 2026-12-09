@@ -6,7 +6,9 @@ import { markViewSurface, registry } from "./exposure.js";
 import { surfaceKindOf } from "./surface-listing.js";
 import { shownSectionSurfaces } from "./section-surfaces.js";
 import { onDataChange, viewDataOf } from "./plugin-data.js";
-import { answerViewCall, pluginNativeGate, viewStopState } from "@soksak/plugin-api/view-answer";
+import { answerViewCall, isServiceSurface, pluginNativeGate, viewStopState } from "@soksak/plugin-api/view-answer";
+import { SPEC_CALLS, createSpecHost } from "./spec-host.js";
+import { showError } from "./shown-errors.js";
 import { createViewSubscriptions } from "@soksak/plugin-api/view-events";
 import { createViewCommands } from "@soksak/plugin-api/view-commands";
 import { onSourceOriginEnded, onSourceOriginRegistered, sourceOrigin } from "./source-origins.js";
@@ -22,6 +24,7 @@ import { icon } from "./icons.js";
 import { active, tabStateStore, tabStatesReady, waitForInitialProjectContext } from "./projects.js";
 import { forgetView, presentationAbandoned, viewResponsiveness } from "./plugin-processes.js";
 import { createProgramRuns } from "./program-runs.js";
+import { onGroupChoice } from "./group-choices.js";
 import { pluginRecords } from "./plugin-records.js";
 import { logGate } from "./log-gate.js";
 import { emitEvent } from "./page-log.js";
@@ -522,6 +525,57 @@ function specTabOf(plugin, id) {
   };
 }
 
+let specs = null;
+/**
+ * The host of the spec surfaces of the window (spec-host.js): the page draws a spec surface in its slot with the generated factories,
+ * answers the calls ui.* of the services at the next animation frame and runs the events of the trees on the services
+ * (docs/spec/spec-renderer.md).
+ */
+function specHost() {
+  specs ??= createSpecHost({
+    requestFrame: (run) => requestAnimationFrame(run),
+    emit: (level, event, fields) => emitEvent(level, event, fields),
+    report: (text) => dispatchEvent(new ErrorEvent("error", { message: text })),
+    showError: (place, text) => showError(document, place, text),
+    runUI: (command, params, owner, caller, marks) => registry.runUI(command, params, owner, caller, marks),
+  });
+  return specs;
+}
+
+/**
+ * Mounts the spec surface into slot: reads its spec from the release of its plugin, mounts it in the spec host, which sends ui.mounted to
+ * a subscribed service, and holds it as a mounted surface, whose dispose unmounts it. A spec that cannot be read or that the renderer
+ * refuses is the error of the mount.
+ */
+async function mountSpecSurface(slot, surface, onState, registered) {
+  const id = surface.surfaceId;
+  const held = mounted.get(id);
+  if (held && !held.disposed) {
+    if (held.host.parentNode !== slot) slot.append(held.host);
+    followSurfaceState(held, onState);
+    registered();
+    return null;
+  }
+  if (typeof surface.spec !== "function") throw new Error(`ui ${id}: plugin ${surface.pluginId} declares no ui`);
+  const { address, maxBytes } = surface.spec(surface.composition.ui);
+  const response = await fetch(address);
+  if (!response.ok) throw new Error(`ui ${id}: spec ${address} of ${surface.pluginId}: ${response.status}`);
+  const spec = await response.json();
+  const project = active();
+  const start = { params: surface.params ?? null, origin: viewStartOrigin(surface), project: project === null ? null : { id: project.id, root: project.root },
+    section: surface.section ?? null, dialog: null };
+  const host = specHost().mount(slot, { surfaceId: id, pluginId: surface.pluginId, ui: surface.composition.ui, spec, start, maxBytes });
+  const entry = { surfaceId: id, pluginId: surface.pluginId, descriptor: surface, surface, slot, host, disposed: false, disposing: null,
+    lifetime: { released: false, suspended: false, held: [] }, compositionDeclared: true, resolveCompositionDisposed: () => {},
+    exposure: null, context: { exposure: { dispose: async () => {} } }, state: () => specHost().unmount(id), closing: new AbortController(),
+    mountRegistration: mounting.get(id) ?? null, ready: Promise.resolve(null), lastState: { phase: "ready" }, stateListener: onState };
+  mounted.set(id, entry);
+  mountedChanged();
+  followSurfaceState(entry, onState);
+  registered();
+  return null;
+}
+
 let tabParamsReplacer = () => { throw new Error("the params of a tab are replaced by the plane, which registered no replacement"); };
 export function onTabParams(replace) { tabParamsReplacer = replace; }
 
@@ -539,9 +593,13 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
   const subscriptions = createViewSubscriptions({
     // The exposure requests belong to the actual view document, including its core entries, except the runs of the commands that
     // the page answers for the view.
-    native: (name, listener) => gate.on(name, name === "exposure-request"
-      ? (request) => { if (!pageAnswers(request)) listener(request); }
-      : listener),
+    // The page sends group-choice itself, a press of the header of a group that the tab owns (docs/spec/groups.md#owned-groups), so
+    // that subscription listens to the page and not to the host.
+    native: (name, listener) => (name === "group-choice"
+      ? Promise.resolve(onGroupChoice(surface.surfaceId, listener))
+      : gate.on(name, name === "exposure-request"
+        ? (request) => { if (!pageAnswers(request)) listener(request); }
+        : listener)),
     sidecar: {
       // The host posts each message of the session to the view (docs/spec/native-surfaces.md#view-surfaces). The route names the
       // source generation of the subscribing view document, so the host delivers nothing to a later document through it.
@@ -818,6 +876,9 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
           receivedSourceGeneration !== viewGeneration || receivedSourceGeneration !== currentSourceGeneration()) {
         return Promise.reject(new Error("cancelled"));
       }
+      // The calls of the plugin UI protocol go to the host of the spec surfaces (docs/spec/plugin-ui.md#messages).
+      const push = (name, data) => scoped.native.call("viewEvent", { generation: viewGeneration, event: name, data });
+      if (SPEC_CALLS.has(event.command)) return specHost().call(event.command, event.params, surface.pluginId, isServiceSurface(surface.surfaceId), push);
       return answerViewCall(event, receivedOptions);
     };
     const answered = (readsStoredState(surface) ? tabStatesReady().then(runCall) : runCall()).then(
@@ -856,6 +917,8 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
   registrations.push(answering);
   const ending = scoped.native.on("view-process-ended", (event) => {
     if (event?.generation !== viewGeneration) return;
+    // The spec surfaces that the ended service served stay drawn and become inert (docs/spec/plugin-ui.md#service-end).
+    if (isServiceSurface(surface.surfaceId)) specHost().serviceEnded(surface.pluginId);
     forgetViewFocus(surface.surfaceId);
     registry.unregisterSurface(surface.surfaceId);
     documentRegions.released(surface.surfaceId);
@@ -942,6 +1005,7 @@ async function mountSurfaceNow(slot, surface, { onState = () => {}, retainedText
   // A view surface has no module: its page is loaded by the host into the view (docs/spec/plugins.md#view-surfaces).
   // A surface is a view: its page runs in its view, and the workbench mounts no module (docs/spec/plugins.md#surface-ownership).
   if (!slot) throw new TypeError("surface mount requires a slot");
+  if (surface?.composition?.kind === "spec") return mountSpecSurface(slot, surface, onState, registered);
   if (surface?.composition?.kind !== "view") throw new TypeError(`surface ${surface?.surfaceId} requires a view composition`);
   if (retainedTextSize !== undefined && typeof retainedTextSize !== "function") {
     throw new TypeError(`surface ${surface.surfaceId} retained text size requires a resolver`);

@@ -14,23 +14,29 @@ use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px,
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
+    components_cards::CardStatusText,
     components_sidebar::{
-        SetInsets, SidebarLook, SidebarNotice, head_badge, head_fold, head_fold_absent,
-        head_number, head_spacer, head_title, hidden_section_header, hidden_set, hidden_status,
-        section_cap_h, section_column, section_header, section_tab, section_title, set_header,
-        set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent, sidebar_edge_button,
-        sidebar_named_set, sidebar_notice_line, sidebar_status_row, status_text,
+        SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
+        SidebarNotice, SidebarSectionHeader, SidebarSectionName, SidebarStatus, head_fold,
+        head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status,
+        section_column, section_tab, set_header, set_tab_label, set_tab_missing, set_tab_strip,
+        sidebar_edge_absent, sidebar_edge_button, sidebar_named_set, sidebar_notice_line,
     },
     declarations::declarations,
 };
 
-/// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
-fn look() -> SidebarLook {
-    SidebarLook::declared(&FrameLook {
+/// frame_look is the frame look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
+fn frame_look() -> FrameLook {
+    FrameLook {
         palette: Palette::declared("midnight", "dark").unwrap(),
         size: declarations().number("text-base"),
         frame: 1.,
-    })
+    }
+}
+
+/// look is the sidebar look of frame_look.
+fn look() -> SidebarLook {
+    SidebarLook::declared(&frame_look())
 }
 
 /// counted returns a press handler that counts its runs in count.
@@ -51,9 +57,9 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                 binder,
                 &look,
                 [
-                    head_number(2, &look, look.text).into_any_element(),
-                    head_title("왼쪽", &look).into_any_element(),
-                    head_badge("탭", &look).into_any_element(),
+                    SidebarHeadOrder::new("2", frame_look()).into_any_element(),
+                    SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
+                    SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     head_spacer().into_any_element(),
                     head_fold(
                         binder,
@@ -126,12 +132,19 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
             [section_column(
                 binder,
                 "파일",
-                [section_header(
+                [SidebarSectionHeader::new(
                     binder,
+                    "core.sidebar.section.header",
                     "파일",
-                    &look,
-                    [section_title(binder, "파일", &look)],
-                )],
+                    "left/files",
+                    look.frame,
+                )
+                .child(SidebarSectionName::new(
+                    binder,
+                    "core.sidebar.section.name",
+                    "파일",
+                    look.frame,
+                ))],
             )],
         )
         .into_any_element()
@@ -155,12 +168,13 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
         (header.role, header.facts.text.as_deref()),
         (Some("listitem"), Some("파일"))
     );
-    // The caption row is its line and its margins high: the line takes the whole points of 10.5 x 1.5, as a line box of the page
-    // does (docs/spec/settings.md), so 6 + 15 + 2.
-    assert_eq!(section_cap_h(&crate::look()), 6. + 15. + 2.);
-    cx.assert_size(rect(&header).size.height, section_cap_h(&crate::look()));
+    // The caption row is the generated sidebarSectionHeader: the padding u-3 above, the loose line line-loose-caption (size-caption
+    // times 1.5 on the whole pixel) and the padding u-1 below, 6 + 16 + 2 at the base size, which the layout of the set reads as
+    // section_cap_h.
+    assert_eq!(crate::look().section_cap_h, 6. + 16. + 2.);
+    cx.assert_size(rect(&header).size.height, crate::look().section_cap_h);
     let name = find(&binder, "core.sidebar.section.name", 0);
-    assert_eq!(rect(&name).origin.x, px(4. + 10.));
+    assert_eq!(rect(&name).origin.x, px(4. + 8.));
     assert_eq!(name.facts.text.as_deref(), Some("파일"));
 }
 
@@ -258,7 +272,10 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
 
 #[test]
 fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls() {
+    // The status line is the generated sidebarStatus: a status of the sidebar `<card>:<side>` labelled by its text, foot-h high under
+    // its top line, holding the generated cardStatusText or, in place of it, the sidebar notice.
     let look = look();
+    let frame = frame_look();
     let presses = Rc::new(Cell::new(0));
     let notice = SidebarNotice {
         id: "n1".into(),
@@ -270,20 +287,33 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
     let (binder, mut cx) = draw(move |binder| {
         div()
             .w(px(240.))
-            .child(sidebar_status_row(
-                binder,
-                &look,
-                [status_text("파일", &look, look.text_muted)],
-            ))
-            .child(sidebar_status_row(
-                binder,
-                &look,
-                [sidebar_notice_line(binder, &notice, &look)],
-            ))
+            .child(
+                SidebarStatus::new(
+                    binder,
+                    "core.card.sidebar.status",
+                    "파일",
+                    "c1:left",
+                    frame.palette.bw,
+                    frame,
+                )
+                .part(CardStatusText::new("파일", frame.palette.muted, frame)),
+            )
+            .child(
+                SidebarStatus::new(
+                    binder,
+                    "core.card.sidebar.status",
+                    "플러그인 없음",
+                    "c1:right",
+                    frame.palette.bw,
+                    frame,
+                )
+                .part(sidebar_notice_line(binder, &notice, &look)),
+            )
             .into_any_element()
     });
     let status = find(&binder, "core.card.sidebar.status", 0);
     assert_eq!(status.role, Some("status"));
+    assert_eq!(status.facts.text.as_deref(), Some("파일"));
     assert_eq!(
         rect(&status),
         Bounds::new(point(px(0.), px(0.)), size(px(240.), px(22.)))
@@ -337,8 +367,9 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
 }
 
 /// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
-/// fallbacks over the families of the text system: the number of a head (order-badge-font), its name and its layout badge
-/// (sidebar-head-font), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
+/// fallbacks over the families of the text system: the number, the name and the layout word of a head
+/// and the name of a section (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle, SidebarHeadLayout and SidebarSectionName) and
+/// the chips of a tabs set (mono-system).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     let look = look();
@@ -347,22 +378,26 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     draw_in(app, move |binder| {
         div()
             .w(px(300.))
-            .child(head_number(1, &look, color))
-            .child(head_title("Left", &look))
-            .child(head_badge("2x1", &look))
-            .child(section_title(binder, "Files", &look))
+            .child(SidebarHeadOrder::new("1", frame_look()))
+            .child(SidebarHeadTitle::new("Left", frame_look()))
+            .child(SidebarHeadLayout::new("2x1", frame_look()))
+            .child(SidebarSectionName::new(
+                binder,
+                "core.sidebar.section.name",
+                "Files",
+                frame_look(),
+            ))
             .child(set_tab_label("Tree", color, 400., &look))
             .child(set_tab_missing("gone", &look, color))
             .into_any_element()
     });
     let declared = declarations();
     let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
-    let token = |name: &str| stack(declared.token(name));
     for (text, font) in [
-        ("1", token("order-badge-font")),
-        ("Left", token("sidebar-head-font")),
-        ("2x1", token("sidebar-head-font")),
-        ("Files", token("sidebar-section-font")),
+        ("1", stack("mono-system")),
+        ("Left", stack("mono-system")),
+        ("2x1", stack("mono-system")),
+        ("Files", stack("mono-system")),
         ("Tree", stack("mono-system")),
         ("gone", stack("mono-system")),
     ] {

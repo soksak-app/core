@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -633,10 +634,20 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPageDescription
+
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSectionNote draws the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
+// within the reading width, showing text in the color muted. It is no element.
+func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsSectionNote
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -913,12 +924,13 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 	inner := pane
 	inner.columnGap = pane.boxColumnGap
 	column.Children(func() {
+		// The title is the heading core.settings-tab.section-title and the description one paragraph, controlsSectionTitle and
+		// controlsSectionDescription of the spec (docs/spec/settings.md#controls).
 		if group.name != "" {
-			ui.Text(c, group.name).FontSize(s.settingsText("set-text-sm")).FontWeight(650).TextColor(s.palette.Fg).Margin(0, 0, pane.grpTitleGap, pane.grpIndent)
+			s.controlsSectionTitle(c, "core.settings-tab.section-title", group.name)
 		}
 		if group.text != "" {
-			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
-			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
+			s.controlsSectionDescription(c, group.text)
 		}
 		if group.bare {
 			s.drawBareRows(c, group.rows, pane, inner)
@@ -974,6 +986,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 					s.drawControl(c, control, pane)
 				}
 			})
+		}
+		// The note line under the box is the paragraph settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
+		if group.note != "" {
+			s.settingsSectionNote(c, group.note)
 		}
 	})
 }
@@ -1614,6 +1630,12 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 			field = field.Password()
 		}
 		if field.Changed() {
+			// A field of a maxLength holds that many characters, Unicode scalar values: its value holds no text that an input method
+			// composes, which the composition commits when it ends, so the cut never splits a composed syllable
+			// (docs/spec/settings.md#controls).
+			if control.maxLength > 0 && !field.Composing() {
+				value = cutAtLength(value, control.maxLength)
+			}
 			w.drafts[key] = value
 			drafted = true
 		}
@@ -1788,44 +1810,6 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	})
 }
 
-// drawSelect draws a select as wide as its longest option, and reports that the value changed.
-func (p PlainControls) drawSelect(c *ui.Context, binder *Binder, name, label string, value *string, options []string) bool {
-	var longest float32
-	for _, option := range options {
-		longest = max(longest, p.textWidth(c, option))
-	}
-	selector := ui.SelectBase(c, value)
-	binder.Bound(selector.Trigger, name)
-	ringed, ring := selector.Trigger.FocusVisible(), p.ringColor(c)
-	selector.Trigger.FocusRing(false).Width(longest+p.SelectRoom).Height(p.SelectH).Row().AlignItems(ui.Center).Padding(0, 0, 0, p.SelectPad).
-		Radius(p.SelectRadius).Border(p.Halo, p.Background).Background(p.SelectFill).Label(label).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-		if ringed {
-			p.ring(painter, box, p.SelectRadius, ring)
-		}
-	}).Children(func() {
-		ui.Text(c, *value).FontSize(p.Size).TextColor(p.SelectFg).Font(p.Font).NoWrap().Grow(1)
-		if p.Arrows != nil {
-			ui.Icon(c, p.Arrows).Size(p.ArrowsW, p.ArrowsH).TextColor(p.SelectFg).MarginEnd(p.ArrowsEnd)
-		}
-	})
-	selector.Popup(func(panel ui.Element) {
-		panel.Padding(p.PanelGap).Background(p.PanelFill).Border(p.PanelEdgeW, p.PanelEdge).Radius(p.PanelRadius).Column()
-		// Options past the room of the window scroll, as those of a select of the page do.
-		trigger := selector.Trigger.Bounds()
-		_, height := c.Size()
-		ui.Scroll(c).FillWidth().MaxHeight(max(0, height-trigger.Y-trigger.H-2*p.PanelGap)).Children(func() {
-			for _, option := range options {
-				item := selector.Item(option).Padding(p.PanelGap, p.SelectPad).AlignItems(ui.Center)
-				if item.Highlighted() {
-					item.Background(p.PanelEdge)
-				}
-				item.Children(func() { ui.Text(c, option).FontSize(p.Size).TextColor(p.SelectFg) })
-			}
-		})
-	})
-	return selector.Trigger.Changed()
-}
-
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and
 // set-status-r corner whose rows (.set-status__row) stand on the background with a rule line between two rows. A row is the badge in the
 // column set-status-badge-w wide, its label at set-text and weight 550 over its path, which ends with … when it does not fit, and the
@@ -1922,6 +1906,15 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 		return s.palette.No
 	}
 	return s.palette.Fg2
+}
+
+// cutAtLength returns the first most characters of text, Unicode scalar values (docs/spec/text-limits.md#unit), or text when it has
+// no more.
+func cutAtLength(text string, most int) string {
+	if utf8.RuneCountInString(text) <= most {
+		return text
+	}
+	return string([]rune(text)[:most])
 }
 
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block

@@ -1395,7 +1395,7 @@ impl ProcessLock {
                 pid: std::process::id(),
                 boot: crate::event_log::process_boot().to_string(),
             };
-            let contents = serde_json::to_string(&owner)
+            let contents = crate::json_write::write_json_string(&owner)
                 .map_err(|error| format!("{}: {error}", path.display()))?;
             file.set_len(0)
                 .map_err(|error| format!("{}: {error}", path.display()))?;
@@ -1646,7 +1646,7 @@ pub fn write_frame<W: Write + ?Sized, T: Serialize + ?Sized>(
 
 /// The length prefix and the body of one message.
 fn frame_of<T: Serialize + ?Sized>(message: &T) -> Result<Vec<u8>, String> {
-    let body = serde_json::to_vec(message).map_err(|e| e.to_string())?;
+    let body = crate::json_write::write_json(message).map_err(|e| e.to_string())?;
     if body.len() > MAX_FRAME {
         return Err(format!(
             "message of {} bytes exceeds {MAX_FRAME}",
@@ -1746,7 +1746,7 @@ pub fn read_frame<R: Read + ?Sized>(reader: &mut R) -> Result<Option<Value>, Str
 fn write_record(directory: &Path, file: &Path, record: &Value) -> Result<(), String> {
     platform::current()?.create_private_directories(directory)?;
     let mut temporary = tempfile::NamedTempFile::new_in(directory).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut temporary, record).map_err(|e| e.to_string())?;
+    crate::json_write::write_json_to(&mut temporary, record, true).map_err(|e| e.to_string())?;
     temporary.write_all(b"\n").map_err(|e| e.to_string())?;
     temporary
         .persist(file)

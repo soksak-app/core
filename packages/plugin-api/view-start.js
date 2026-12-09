@@ -35,6 +35,7 @@
       pass(listener, message);
       return;
     }
+    // counts items: the queued calls of a view.
     if (queue.length >= QUEUE_LIMIT) {
       refuse("queue full");
       return;

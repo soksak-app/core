@@ -74,7 +74,7 @@ test("gpuikit draws every select with ControlsSelect, and the hand Select and it
   assert.ok(split("packages/workbench-gpuikit/src/components_controls.rs", "controlsSelect").inside.includes("pub struct ControlsSelect {"));
   assert.doesNotMatch(controls, /pub struct Select \{|panic!\("the select/);
   assert.match(controls, /pub struct SelectOption \{/);
-  for (const path of ["components_settings.rs", "settings_tab_view.rs", "components_debug.rs"]) {
+  for (const path of ["components_settings.rs", "settings_tab_view.rs", "screens.rs"]) {
     const text = file(`packages/workbench-gpuikit/src/${path}`);
     assert.doesNotMatch(text, /\bSelect::new\(/, `${path} draws the hand Select`);
     assert.match(text, /ControlsSelect::new\(/, `${path} draws no ControlsSelect`);

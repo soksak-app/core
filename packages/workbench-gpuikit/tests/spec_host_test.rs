@@ -6,15 +6,24 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{px, size};
+use gpui_kit::{
+    Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px, size,
+};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    layers::Frame,
     placement::Held,
     shell::{Model, Project},
-    spec_host::{SpecHost, SpecMount, spec_ui_of},
-    spec_surface::SpecReply,
+    spec_host::{
+        SPEC_CALLS, SpecHost, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of,
+    },
+    spec_surface::{SpecCall, SpecReply},
+    surfaces::SurfaceSlots,
+    top_layer::Part,
+    view_commands,
     view_exposure::surfaces_status,
+    window_snapshot::spec_group,
 };
 
 /// SPEC is the surface spec main of boxprobe: a status text of the title of the state.
@@ -190,4 +199,156 @@ fn a_modal_of_a_spec_surface_is_refused() {
         refused.unwrap_err(),
         "plugin boxprobe draws its surface from a spec, and a modal is a view"
     );
+}
+
+/// layered is model whose space holds the layers without a home tab-layer, shown at a frame, and tab-closed, closed.
+fn layered() -> Model {
+    let mut model = model(None);
+    let layer = |id: &str, shown: bool| {
+        json!({"id": id, "plugin": "boxprobe", "title": id, "origin": {"directory": null},
+        "layer": {"frame": {"x": 80, "y": 90, "width": 300, "height": 200}, "shown": shown}})
+    };
+    model.projects[0].record["spaces"][0]["layout"]["layers"] =
+        json!([layer("tab-layer", true), layer("tab-closed", false)]);
+    model
+}
+
+#[test]
+fn the_window_draws_a_shown_layer_of_a_spec_tab_at_its_frame() {
+    let model = layered();
+    assert_eq!(
+        model.spec_layers(),
+        vec![SpecLayer {
+            surface: "tab-layer".to_string(),
+            frame: Frame {
+                x: 80.,
+                y: 90.,
+                width: 300.,
+                height: 200.
+            },
+            raise: model.layer_raise("tab-layer"),
+        }],
+        "the shown layer of the spec tab is drawn by the window, the closed one is not"
+    );
+}
+
+#[test]
+fn a_press_of_a_spec_element_runs_on_the_service_with_the_drawn_revision() {
+    let call = SpecCall {
+        command: "boxprobe.open".to_string(),
+        params: json!({"title": "hello"}).as_object().cloned().unwrap(),
+        revision: 3,
+    };
+    let request = spec_request("tab-one", call, Some("b".to_string()));
+    assert_eq!(
+        view_commands::argument("boxprobe:service", 1, 7, request),
+        json!({"surface": "boxprobe:service", "generation": 1, "id": 7, "command": "boxprobe.open",
+            "params": {"title": "hello", "value": "b"}, "caller": {"kind": "surface", "surface": "tab-one"},
+            "ui": {"surface": "tab-one", "revision": 3}})
+    );
+}
+
+#[test]
+fn an_element_of_an_inert_spec_surface_refuses_an_act_and_snapshots_inert() {
+    let model = model(None);
+    let mut host = SpecHost::default();
+    host.sync(model.spec_mounts(&[]), read(&model));
+    assert_eq!(host.inert_refusal("boxprobe.title"), None);
+    assert_eq!(host.inert_refusal("core.none"), None);
+    host.service_ended("boxprobe");
+    assert_eq!(
+        host.inert_refusal("boxprobe.title").as_deref(),
+        Some(
+            "element boxprobe.title of tab-layer is inert: the service of boxprobe is not running"
+        )
+    );
+    let head = json!({"owner": "surface", "surface": "tab-one", "plugin": "boxprobe", "kind": "tab", "state": "loaded",
+        "visible": true, "status": [], "commands": [], "element": []});
+    let item = json!({"index": 0, "role": "text", "inert": false});
+    let group = spec_group(head, vec![("boxprobe.title".to_string(), vec![item])], true);
+    assert_eq!(
+        group["element"],
+        json!([{"name": "boxprobe.title", "items": [{"index": 0, "role": "text", "inert": true}]}])
+    );
+}
+
+/// TopSpec draws the spec layer layer with a tree of its own size as a part of the top layer of slots.
+struct TopSpec {
+    layer: SpecLayer,
+    slots: Rc<SurfaceSlots>,
+}
+
+impl Render for TopSpec {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(spec_layer_part(
+            &self.layer,
+            div().size_full().into_any_element(),
+            Some(&self.slots),
+        ))
+    }
+}
+
+// A shown layer of a spec tab belongs to its card: it lies in the top layer of the window, above the native views of the cards, and
+// stays in the base layer under the cover of a dialog surface, as the selection layer does; in the top layer it records its frame as
+// an item, so the input shape of the layer takes its presses
+// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+#[test]
+fn a_spec_layer_is_a_part_of_the_top_layer_at_its_frame() {
+    assert!(Part::SpecLayers.lies_in_the_layer(false));
+    assert!(!Part::SpecLayers.lies_in_the_layer(true));
+    let layer = layered().spec_layers().remove(0);
+    let slots = Rc::new(SurfaceSlots::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| TopSpec {
+        layer: layer.clone(),
+        slots: slots.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let items = slots.top_items();
+    assert_eq!(items.len(), 1, "one item for the spec layer");
+    assert_eq!(items[0].id.as_ref(), "spec tab-layer");
+    assert_eq!(items[0].radius, px(0.));
+    assert_eq!(
+        (items[0].bounds.origin.x, items[0].bounds.origin.y),
+        (px(80.), px(90.))
+    );
+    assert_eq!(items[0].bounds.size, size(px(300.), px(200.)));
+}
+
+// A service asks for the start or the end of a drawn list with ui.scroll; a list that the surface does not draw, params of another
+// form and a surface of another plugin are refused ([messages](../../../docs/spec/plugin-ui.md#messages)).
+#[test]
+fn a_service_scrolls_only_a_drawn_list_of_its_spec_surface() {
+    assert!(SPEC_CALLS.contains(&"ui.scroll"));
+    let model = model(None);
+    let mut host = SpecHost::default();
+    host.sync(model.spec_mounts(&[]), read(&model));
+    for (plugin, params, want) in [
+        (
+            "boxprobe",
+            json!({"surface": "tab-one", "list": "lines", "to": "end"}),
+            "ui tab-one: list lines is not drawn",
+        ),
+        (
+            "boxprobe",
+            json!({"surface": "tab-one", "list": "lines", "to": "middle"}),
+            "view call ui.scroll params must be {surface, list, to} with to start or end",
+        ),
+        (
+            "boxprobe",
+            json!({"surface": "tab-one", "list": "lines", "to": "end", "more": 1}),
+            "view call ui.scroll params must be {surface, list, to} with to start or end",
+        ),
+        (
+            "other",
+            json!({"surface": "tab-one", "list": "lines", "to": "end"}),
+            "ui tab-one: not a mounted spec surface of other",
+        ),
+    ] {
+        assert_eq!(
+            host.scroll(plugin, &params).unwrap_err(),
+            want,
+            "ui.scroll {params}"
+        );
+    }
 }

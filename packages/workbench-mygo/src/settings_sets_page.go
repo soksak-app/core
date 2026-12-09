@@ -204,7 +204,7 @@ func (s *Shell) sectionLoaded(id string) bool {
 func (s *Shell) setEditorBody(b *settingsBuilder, set StoredSet, scope string) []settingsRow {
 	update := map[string]any{"id": set.ID, "scope": scope}
 	title := b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("title:" + set.ID), Value: text(set.Title), Command: settingCommand("core.settings.sets.update", update),
-		kind: controlText, param: "title", maxLength: setTitleMax, validate: emptyNameLine})
+		kind: controlText, param: "title", validate: emptyNameLine})
 	labels := map[string]string{"list": "목록", "tabs": "탭"}
 	// The box of the Segmented of the layout holds its two segments (docs/spec/settings.md#set-editor).
 	b.element("core.settings-tab.segmented", "layout:"+set.ID, "목록탭")

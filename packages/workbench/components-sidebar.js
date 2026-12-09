@@ -11,6 +11,76 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
+// generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box filled with acc-soft in the document doc, showing text. */
+export function sidebarHeadOrderElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "sidebar-head__order";
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarHeadOrder
+
+// generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an ellipsis where the head cuts it in the document doc, showing text. */
+export function sidebarHeadTitleElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "sidebar-head__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarHeadTitle
+
+// generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line in the document doc, showing text, exposed when name is a string. */
+export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "sidebar-head__layout";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarHeadLayout
+
+// generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen in the document doc, showing text. */
+export function sidebarNoSetElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("div");
+  el.className = "sidebar-none";
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarNoSet
+
+// generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Sets the class of root to the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule and returns root. */
+export function sidebarSectionHeaderElement(root) {
+  root.className = "set__head";
+  root.setAttribute("role", "listitem");
+  return root;
+}
+// generated:end sidebarSectionHeader
+
+// generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it in the document doc, showing text, exposed as the element name. */
+export function sidebarSectionNameElement(doc, { name, text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set__name";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarSectionName
+
+// generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Sets the class of root to the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice and returns root. */
+export function sidebarStatusElement(root) {
+  root.className = "card-sidebar__status";
+  root.setAttribute("role", "status");
+  return root;
+}
+// generated:end sidebarStatus
+
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
   const chip = element("span", "set-chip set-chip--missing", sectionId, doc);
@@ -83,12 +153,12 @@ export function setTab(name) {
   return tab;
 }
 
-/** The caption of a section in a list set: its name. A caption is not a control. */
+/** The caption of a section in a list set, the generated sidebarSectionHeader that holds the generated sidebarSectionName. A caption is
+ * not a control. */
 export function setHeader(name) {
-  const header = element("div", "set__head");
+  const header = sidebarSectionHeaderElement(document.createElement("div"));
   header.dataset.expose = "core.sidebar.section.header";
-  header.innerHTML = `<span class="set__name" data-expose="core.sidebar.section.name"></span>`;
-  header.querySelector(".set__name").textContent = name;
+  header.append(sidebarSectionNameElement(document, { name: "core.sidebar.section.name", text: name }));
   return header;
 }
 

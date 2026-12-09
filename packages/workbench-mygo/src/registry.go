@@ -113,6 +113,11 @@ type Registry struct {
 	follow func(name string, answer func(value any, err error)) func(value any, err error)
 	// awaitDrawn runs a step once the window drew the frame that is due, at once when none is due (AwaitDrawn).
 	awaitDrawn func(run func())
+	// specInert refuses an action on an element of an inert spec surface (SpecInert).
+	specInert func(name string) error
+	// specGroup gives the element names of a mounted spec surface and whether it is inert, and false for any other surface
+	// (SpecGroup).
+	specGroup func(surface string) (names []string, inert bool, ok bool)
 	// caller is the caller of the later command whose handler runs now, which Caller gives it
 	// (docs/spec/exposure.md#the-caller-of-a-command), and nil outside such a run.
 	caller json.RawMessage
@@ -284,7 +289,7 @@ func (r *Registry) RunLaterOn(name string, params json.RawMessage, surface strin
 	if onSurface != nil {
 		// A command that runs on the surface of its caller has no tab of its own, so a run without a surface is refused.
 		if surface == "" {
-			answer(nil, Refuse(InvalidParams, "command %s requires a surface", name))
+			answer(nil, Refuse(InvalidParams, "%s requires the surface of its caller", name))
 			return
 		}
 		onSurface(params, surface, answer)
@@ -401,7 +406,7 @@ func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage
 			}
 			surface := ""
 			if held, has := fields["surface"]; !has || json.Unmarshal(held, &surface) != nil || surface == "" {
-				answer(nil, Refuse(InvalidParams, "command.run for %s requires a surface", name))
+				answer(nil, Refuse(InvalidParams, "%s requires the surface of its caller", name))
 				return
 			}
 			onSurface(fields["params"], surface, answer)
@@ -476,6 +481,18 @@ func (r *Registry) Follow(follow func(name string, answer func(value any, err er
 // the state that the statuses report (docs/spec/exposure.md#registration).
 func (r *Registry) AwaitDrawn(drawn func(run func())) {
 	r.awaitDrawn = drawn
+}
+
+// SpecInert installs what refuses an action on an element of a spec surface whose service is not running
+// (docs/spec/plugin-ui.md#service-end).
+func (r *Registry) SpecInert(refuse func(name string) error) {
+	r.specInert = refuse
+}
+
+// SpecGroup installs what gives the element names of a mounted spec surface, which core registered from its drawn tree, and whether
+// it is inert (docs/spec/exposure.md#window-snapshot).
+func (r *Registry) SpecGroup(group func(surface string) (names []string, inert bool, ok bool)) {
+	r.specGroup = group
 }
 
 // followed is answer of the command name that starts now.
@@ -665,6 +682,11 @@ func (r *Registry) element(name string, index json.RawMessage) (ui.ElementNode, 
 // act performs the action of a request on element. The action works as assistive technology performs it, in the next frame. An
 // element behind an open dialog takes no action.
 func (r *Registry) act(name string, element ui.ElementNode, fields map[string]json.RawMessage) error {
+	if r.specInert != nil {
+		if err := r.specInert(name); err != nil {
+			return err
+		}
+	}
 	if element.Inert {
 		return inertRefusal(name)
 	}
@@ -727,7 +749,16 @@ func (r *Registry) checkRequest(name string, fields map[string]json.RawMessage) 
 	if cids, present := fields["cids"]; present && !validCauses(cids) {
 		return Refuse(InvalidParams, "command.run for %s: command cids must be an array of non-empty strings without a quote, a backslash or a control character", name)
 	}
-	return nil
+	return r.dialogCommandRefusal(name)
+}
+
+// dialogCommandRefusal refuses a run of the command name whose declaration carries inert while the window shows a dialog or a modal,
+// after the checks of its parameters and before its handler, with the refusal of the dialog (docs/spec/plugins.md#dialogs).
+func (r *Registry) dialogCommandRefusal(name string) error {
+	if !r.declared.Inert(name) || r.surfaces.links.DialogRefusal == nil {
+		return nil
+	}
+	return r.surfaces.links.DialogRefusal()
 }
 
 // checkParams refuses the params of a run of the workbench by the params schema of the command, as a request is refused
@@ -746,7 +777,7 @@ func (r *Registry) checkParams(name string, params json.RawMessage) error {
 	if refusal := host.CommandParamsRefusal(name, r.declared.params[name], params); refusal != "" {
 		return Refuse(InvalidParams, "%s", refusal)
 	}
-	return nil
+	return r.dialogCommandRefusal(name)
 }
 
 // validCauses reports whether cids is a list of correlation identifiers.

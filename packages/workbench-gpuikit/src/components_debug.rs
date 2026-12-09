@@ -18,11 +18,12 @@ use crate::{
     binder::{Binder, Press, Text},
     components::{FrameLook, Look, Palette},
     components_binder::Bound,
-    components_controls::{
-        ControlsSelect, FieldState, SelectOption, Text as Field, WorkbenchButton, choosing,
-    },
+    components_cards::CardButton,
+    components_controls::{FieldState, Text as Field},
     components_notice::notice_progress,
     declarations::declarations,
+    surfaces::SurfaceSlots,
+    top_layer::TopShape,
 };
 
 /// DebugStyle holds the measures, the text sizes and the colors of the debug view, each read from the declaration of the workbench by
@@ -81,8 +82,7 @@ pub struct DebugStyle {
     pub space3: Pixels,
     /// The line height of the text (line-height).
     pub line_height: f32,
-    /// The control text size and the small text size at the size setting (text-control-at-base, text-small-at-base).
-    pub text_control: Pixels,
+    /// The small text size at the size setting (text-small-at-base).
     pub text_small: Pixels,
 }
 
@@ -135,7 +135,6 @@ impl DebugStyle {
             space2: declared.length("u-4"),
             space3: declared.length("u-6"),
             line_height: declared.number("line-height"),
-            text_control: text("text-control-at-base"),
             text_small: text("text-small-at-base"),
         })
     }
@@ -147,6 +146,8 @@ impl DebugStyle {
 /// head and the pane. gpui_base::Dialog keeps the focus inside the view, and Escape runs close as the close control does
 /// ([debug view](../../../docs/spec/debug.md)). The view has no confirm action, so Enter, which the primitive binds to its confirm
 /// and which closes it by default, closes nothing; the view keeps the key as the modal layer, so no row of the window under it runs.
+/// The scrim, of no radius, and the card, of the corner of the card, are the objects `debug.scrim` and `debug.card` of the top layer
+/// of the window of the slots layer ([top layer](crate::top_layer)).
 #[allow(clippy::too_many_arguments)]
 pub fn debug_view(
     window: &mut Window,
@@ -157,6 +158,7 @@ pub fn debug_view(
     close: Press,
     head: impl IntoElement,
     pane: impl IntoElement,
+    layer: Option<&Rc<SurfaceSlots>>,
 ) -> impl IntoElement {
     let focus = window
         .use_keyed_state("debug-focus", cx, |_, cx| cx.focus_handle())
@@ -209,8 +211,8 @@ pub fn debug_view(
         .justify_start()
         .items_center()
         .pt(style.top)
-        .backdrop(scrim)
-        .popup(card)
+        .backdrop(TopShape::new(layer, "debug.scrim", Pixels::ZERO, scrim))
+        .popup(TopShape::new(layer, "debug.card", style.radius, card))
 }
 
 /// debug_head draws the head of the card: set-card-head-h high with the edge line under it, padded by set-card-head-pad-start and
@@ -220,7 +222,6 @@ pub fn debug_head(
     title: impl Into<SharedString>,
     close: impl IntoElement,
 ) -> impl IntoElement {
-    let title: SharedString = title.into();
     div()
         .flex()
         .flex_row()
@@ -233,16 +234,7 @@ pub fn debug_head(
         .gap(style.head_gap)
         .border_b(style.border)
         .border_color(style.edge)
-        .child(
-            div()
-                .flex_grow(1.)
-                .min_w(px(0.))
-                .truncate()
-                .text_size(style.text_control)
-                .text_color(style.fg)
-                .child(title.clone())
-                .test_text(title),
-        )
+        .child(DebugTitle::new(title, style.look.unframed()))
         .child(close)
 }
 
@@ -334,10 +326,11 @@ impl RenderOnce for DebugCaption {
 
 // generated:end debugCaption
 
-/// DebugButton is a button of the view: its element name, its text, the name that it gives an accessibility client when the text is a
-/// mark, the handler of its press, and whether it is disabled.
+/// DebugButton is a button of the view: its element name, its key among the buttons of its name, its text, the name that it gives an
+/// accessibility client when the text is a mark, the handler of its press, and whether it is disabled.
 pub struct DebugButton {
     pub name: SharedString,
+    pub key: SharedString,
     pub label: SharedString,
     pub accessible: Option<SharedString>,
     pub press: Press,
@@ -353,11 +346,18 @@ impl DebugButton {
     ) -> Self {
         Self {
             name: name.into(),
+            key: SharedString::default(),
             label: label.into(),
             accessible: None,
             press,
             disabled: false,
         }
+    }
+
+    /// key sets the key of the button among the buttons of its name, which keeps the keyboard focus of each apart.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
     }
 
     /// accessible sets the name that the button gives an accessibility client.
@@ -373,19 +373,32 @@ impl DebugButton {
     }
 }
 
-/// debug_button draws a button of the view, the workbench button with the role button, which runs the press of button unless it is
-/// disabled. A width sets the width of the button, the width of an action of a file row.
+/// debug_button draws a button of the view, the workbench button CardButton, which runs the press of button unless it is disabled,
+/// in a cell that keeps its size in its row. A width sets the width of the cell, the width of an action of a file row, which the
+/// button fills.
 fn debug_button(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     button: DebugButton,
     width: Option<Pixels>,
 ) -> impl IntoElement {
-    WorkbenchButton::new(binder, button.name, button.label, style.look)
-        .accessible(button.accessible)
-        .disabled(button.disabled)
-        .width(width)
-        .on_press(button.press)
+    let drawn = CardButton::new(
+        binder,
+        button.name,
+        button.label,
+        button.key,
+        "",
+        button.accessible.unwrap_or_default(),
+        button.disabled,
+        width.is_some(),
+        style.look.unframed(),
+    )
+    .on_press(button.press);
+    div()
+        .flex()
+        .flex_none()
+        .when_some(width, |cell, width| cell.w(width))
+        .child(drawn)
 }
 
 /// debug_actions draws the row of the actions of the list: its buttons set-actions-gap apart, wrapping, set-actions-margin above the
@@ -461,19 +474,89 @@ impl RenderOnce for DebugNote {
 
 // generated:end debugNote
 
-/// path draws the name in a bar or a file row: one line at the control text size in the text color, cut with an ellipsis, that takes
-/// the room of its row.
-fn path(style: &DebugStyle, text: SharedString) -> impl IntoElement {
-    div()
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_w(px(0.))
-        .truncate()
-        .text_size(style.text_control)
-        .text_color(style.fg)
-        .child(text.clone())
-        .test_text(text)
+// generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugPath is the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row
+/// ends, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct DebugPath {
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl DebugPath {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugPath {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-control-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for DebugPath {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugTitle is the title in the head of the debug card, cut with an ellipsis before the close button, showing text in the color fg. It is
+/// no element.
+#[derive(IntoElement)]
+pub struct DebugTitle {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl DebugTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-control-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for DebugTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugTitle
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
@@ -500,7 +583,9 @@ pub fn debug_bar(
                 .into_iter()
                 .map(|button| debug_button(binder, style, button, None)),
         )
-        .when_some(path_text, |bar, text| bar.child(path(style, text)))
+        .when_some(path_text, |bar, text| {
+            bar.child(DebugPath::new(text, style.look.unframed()))
+        })
         .children(bar_note)
 }
 
@@ -517,6 +602,9 @@ pub fn debug_file_row(
     save: DebugButton,
 ) -> impl IntoElement {
     let width = Some(style.act_w);
+    let file: SharedString = file.into();
+    let state = state.map(|state| state.key(file.clone()));
+    let (view, save) = (view.key(file.clone()), save.key(file.clone()));
     Bound::new(
         binder.clone(),
         "core.debug.file",
@@ -527,7 +615,7 @@ pub fn debug_file_row(
             .w_full()
             .gap(style.row_gap)
             .min_h(style.row_h)
-            .child(path(style, file.into()))
+            .child(DebugPath::new(file, style.look.unframed()))
             .child(DebugNote::new(facts, style.look.unframed()))
             .child(
                 div()
@@ -642,74 +730,14 @@ pub fn debug_group(
     .role("group")
 }
 
-/// debug_compare draws the choice of the state file that the shown state file is compared with, the select core.debug.state.with
-/// with No comparison, whose value is empty, and the other state files, in a group at the start of its row, u-6 above the differences.
-/// A choice runs choose with the chosen path.
-pub fn debug_compare(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    files: Vec<String>,
-    with: Option<&str>,
-    choose: Text,
-) -> impl IntoElement {
-    let options = std::iter::once(SelectOption {
-        value: SharedString::default(),
-        text: "비교 안 함".into(),
-        hint: None,
-    })
-    .chain(files.into_iter().map(|file| SelectOption {
-        value: file.clone().into(),
-        text: file.into(),
-        hint: None,
-    }))
-    .collect();
-    div().flex().flex_row().w_full().mb(style.space3).child(
-        ControlsSelect::new(
-            binder,
-            "core.debug.state.with",
-            "core.debug.state.with",
-            "core.settings-tab.select-value",
-            options,
-            style.look.unframed(),
-        )
-        // default: no compared file selects the empty value No comparison.
-        .now(with.unwrap_or_default().to_string())
-        .label("비교할 상태 파일")
-        .on_choose(choosing(choose)),
-    )
-}
-
-/// debug_filter_select draws a selection box of the filter of the timeline, the select of the element name with the values values,
-/// the value now chosen and the name label for assistive technology. A choice runs choose with the chosen value.
-pub fn debug_filter_select(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    name: &'static str,
-    label: &'static str,
-    values: &[&str],
-    now: &str,
-    choose: Text,
-) -> impl IntoElement {
-    let options = values
-        .iter()
-        .map(|value| SelectOption {
-            value: value.to_string().into(),
-            text: value.to_string().into(),
-            hint: None,
-        })
-        .collect();
-    ControlsSelect::new(
-        binder,
-        name,
-        name,
-        "core.settings-tab.select-value",
-        options,
-        style.look.unframed(),
-    )
-    .item(name)
-    .now(now.to_string())
-    .label(label)
-    .on_choose(choosing(choose))
+/// debug_choice_row draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
+pub fn debug_choice_row(style: &DebugStyle, choice: impl IntoElement) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .w_full()
+        .mb(style.space3)
+        .child(choice)
 }
 
 /// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, at the

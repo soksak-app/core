@@ -43,7 +43,8 @@ func (s *Shell) linkSurfaces() {
 			}
 			return held.box.X, held.box.Y, true
 		},
-		BehindDialog: s.surfaceBehindDialog,
+		BehindDialog:  s.surfaceBehindDialog,
+		DialogRefusal: s.dialogRefusal,
 		Forward: func(request map[string]any, answer func(value any, err error)) {
 			s.calls.Call("exposureForward", request, answer)
 		},

@@ -30,6 +30,16 @@ pub trait Workbench: 'static {
         gpui_window: &mut gpui::Window,
         cx: &mut gpui::App,
     );
+    /// Builds the view of the top layer of window (docs/spec/native-surfaces.md#top-layer), which the root of
+    /// the top layer holds in gpui_window, the window of the layer: it draws the parts of the top layer with the state of the view
+    /// that `build` gave, which leaves those parts out while this view exists. It runs when the host opens the top layer of the
+    /// window.
+    fn top_layer(
+        &self,
+        window: &port::Window,
+        gpui_window: &mut gpui::Window,
+        cx: &mut gpui::App,
+    ) -> Result<gpui::AnyView, String>;
     /// Ends the workbench of window, when the window closes or before its workbench starts again.
     fn close(&self, window: &port::Window, gpui_window: &mut gpui::Window, cx: &mut gpui::App);
     /// Delivers the event name with payload to the workbench of window.

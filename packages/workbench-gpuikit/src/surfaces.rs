@@ -81,6 +81,16 @@ impl Shape {
     }
 }
 
+/// TopItem is a drawn object of the top layer of the window ([top layer](../../../docs/spec/native-surfaces.md#top-layer)), such as
+/// a picker, a toast or the notice center: the id of the item, the bounds that GPUI gave its element in window points, and its
+/// corner radius. The layout request carries the items of a frame back to front as its member `topLayer`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TopItem {
+    pub id: SharedString,
+    pub bounds: Bounds<Pixels>,
+    pub radius: Pixels,
+}
+
 /// FrameLayout is the host side of the frame of a window: the layout transaction that a frame opens and the frames of the surface
 /// hosts that the frame sets in it. GPUI has no native view element, so the frame sets them, as the native view element of the mygo
 /// framework sets them in its frame (U2 of [native views](../../../docs/spec/hosts.md#native-views)).
@@ -101,6 +111,8 @@ pub trait FrameLayout {
 pub struct Placement {
     pub slots: Vec<Slot>,
     pub shapes: Vec<Shape>,
+    /// top_layer holds the items of the top layer of the frame, back to front.
+    pub top_layer: Vec<TopItem>,
     pub row: Pixels,
     pub viewport: Size<Pixels>,
     pub opened: Option<u64>,
@@ -114,12 +126,19 @@ pub struct SurfaceSlots {
     frame: RefCell<Vec<Slot>>,
     /// shapes holds the shapes of the frame that draws.
     shapes: RefCell<Vec<Shape>>,
+    /// top holds the items of the top layer of the frame that draws them: the frame of the window, or while the window is layered
+    /// the last frame of its top layer.
+    top: RefCell<Vec<TopItem>>,
+    /// layered is whether the top layer of the window draws the parts of the top layer in its own window.
+    layered: Cell<bool>,
     /// drawn is the height of the first row and the size of the window of the frame that draws.
     drawn: Cell<(Pixels, Size<Pixels>)>,
     /// last holds the slots that the last frame that drew other lines left to its placement, the lines that a placement places.
     last: RefCell<Vec<Slot>>,
     /// last_shapes holds the shapes of that frame.
     last_shapes: RefCell<Vec<Shape>>,
+    /// last_top holds the items of the top layer of that frame.
+    last_top: RefCell<Vec<TopItem>>,
     /// pending is what the frames left to the placement that has not taken it yet.
     pending: RefCell<Option<Placement>>,
     /// preparing is whether a placement took the lines of a frame and has not ended, which keeps the transaction of the window open.
@@ -143,6 +162,45 @@ impl SurfaceSlots {
     pub fn begin(&self) {
         self.frame.borrow_mut().clear();
         self.shapes.borrow_mut().clear();
+        if !self.layered.get() {
+            self.top.borrow_mut().clear();
+        }
+    }
+
+    /// set_layered tells whether the top layer of the window draws the parts of the top layer in its own window, whose frames then
+    /// record the items.
+    pub fn set_layered(&self, layered: bool) {
+        self.layered.set(layered);
+    }
+
+    /// layered tells whether the top layer of the window draws the parts of the top layer.
+    pub fn layered(&self) -> bool {
+        self.layered.get()
+    }
+
+    /// begin_top starts the items of a frame of the top layer of the window. The root of the layer calls it when its prepaint begins.
+    pub fn begin_top(&self) {
+        self.top.borrow_mut().clear();
+    }
+
+    /// top_changed tells whether the items of the top layer that the frames record differ from those of the last placement.
+    pub fn top_changed(&self) -> bool {
+        *self.top.borrow() != *self.last_top.borrow()
+    }
+
+    /// drawn_size returns the height of the first row and the size of the window of the frame that draws.
+    pub fn drawn_size(&self) -> (Pixels, Size<Pixels>) {
+        self.drawn.get()
+    }
+
+    /// top_items returns the items of the top layer that the frames recorded last, back to front.
+    pub fn top_items(&self) -> Vec<TopItem> {
+        self.top.borrow().clone()
+    }
+
+    /// record_top adds an item of the top layer to the frame that draws it.
+    pub fn record_top(&self, item: TopItem) {
+        self.top.borrow_mut().push(item);
     }
 
     /// record adds the slot of a native view element to the frame.
@@ -163,7 +221,15 @@ impl SurfaceSlots {
     pub fn commit(&self) {
         let slots = mem::take(&mut *self.frame.borrow_mut());
         let shapes = mem::take(&mut *self.shapes.borrow_mut());
-        if *self.last.borrow() == slots && *self.last_shapes.borrow() == shapes {
+        // The items of a layered window belong to the frames of its layer, so the frame of the window reads them and keeps them.
+        let top = match self.layered.get() {
+            true => self.top.borrow().clone(),
+            false => mem::take(&mut *self.top.borrow_mut()),
+        };
+        if *self.last.borrow() == slots
+            && *self.last_shapes.borrow() == shapes
+            && *self.last_top.borrow() == top
+        {
             return;
         }
         let layout = self.layout.borrow().clone();
@@ -190,10 +256,12 @@ impl SurfaceSlots {
         }
         *self.last.borrow_mut() = slots.clone();
         *self.last_shapes.borrow_mut() = shapes.clone();
+        *self.last_top.borrow_mut() = top.clone();
         let (row, viewport) = self.drawn.get();
         *pending = Some(Placement {
             slots,
             shapes,
+            top_layer: top,
             row,
             viewport,
             opened,
@@ -221,6 +289,7 @@ impl SurfaceSlots {
         Placement {
             slots: self.last.borrow().clone(),
             shapes: self.last_shapes.borrow().clone(),
+            top_layer: self.last_top.borrow().clone(),
             row,
             viewport,
             opened: None,

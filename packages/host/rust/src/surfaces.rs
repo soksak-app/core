@@ -187,6 +187,14 @@ pub struct ViewStart {
     pub(crate) icon: Option<Value>,
 }
 
+impl ViewStart {
+    /// Whether the start values are those of a dialog surface: a dialog other than null, which a dialog and a modal carry as
+    /// `{name, opener}` (docs/spec/plugins.md#dialogs).
+    pub fn is_dialog(&self) -> bool {
+        self.dialog.as_ref().is_some_and(|dialog| !dialog.is_null())
+    }
+}
+
 /// The wire start values of a view. `declarations` is an index into the request-local table and has no default, so a
 /// missing, null, non-integer, negative or nested legacy value is refused before sync can mutate surfaces.
 #[derive(Clone, Debug)]
@@ -777,6 +785,10 @@ pub struct SyncRequest {
     /// ([shapes](../../../../docs/spec/hosts.md#platform-interface)).
     #[serde(default)]
     shapes: Vec<crate::shapes::ShapeRequest>,
+    /// The drawn items of the top layer of the window, back to front
+    /// ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)).
+    #[serde(default, rename = "topLayer")]
+    top_layer: Vec<crate::top_layer::TopLayerItem>,
     surfaces: Vec<SurfaceRequest>,
     /// The height (pt) of the first row that the next draw will show. The window title bar is set to this height inside
     /// the placement transaction.
@@ -824,6 +836,7 @@ struct ResolvedSyncRequest {
     settled: bool,
     overlays: Vec<WindowOverlayRequest>,
     shapes: Vec<crate::shapes::ShapeRequest>,
+    top_layer: Vec<crate::top_layer::TopLayerItem>,
     surfaces: Vec<Surface>,
     titlebar: f64,
     viewport: LayoutViewport,
@@ -904,6 +917,7 @@ impl SyncRequest {
             settled: self.settled,
             overlays: self.overlays,
             shapes: self.shapes,
+            top_layer: self.top_layer,
             surfaces,
             titlebar: self.titlebar,
             viewport: self.viewport,
@@ -2134,6 +2148,7 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
             .unwrap_or_else(PoisonError::into_inner),
     )?;
     crate::shapes::check(&request.shapes)?;
+    crate::top_layer::check(&request.top_layer)?;
     for surface in &request.surfaces {
         view_start_of(context.documents.lifecycle(), surface)?;
     }
@@ -2221,7 +2236,21 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
                             let held = Arc::clone(&turn.context);
                             apply_layout(&turn, &request, allowed, || {
                                 platform.set_window_overlays(owner, &overlays)?;
-                                crate::shapes::apply(&held.shapes, platform, owner, &request.shapes)
+                                crate::shapes::apply(
+                                    &held.shapes,
+                                    platform,
+                                    owner,
+                                    &request.shapes,
+                                )?;
+                                crate::top_layer::apply(
+                                    &held.top_layer,
+                                    crate::top_layer::platform_of(
+                                        crate::top_layer::provided(),
+                                        platform,
+                                    ),
+                                    owner,
+                                    &request.top_layer,
+                                )
                             })
                         });
                         if applied_tx.send(outcome).is_err() {
@@ -2315,7 +2344,11 @@ fn apply_layout(
             |change: &TitlebarChange| {
                 let placements = apply_surfaces(turn, request, &mut opened, &mut removed)?;
                 // A dialog surface that the placement shows or hides changes the blur of the window.
-                let dialog = turn.context.overlay.placed_dialog(&placements);
+                let lifecycle = turn.context.documents.lifecycle();
+                let dialog = turn
+                    .context
+                    .overlay
+                    .placed_dialog(&placements, |surface| lifecycle.is_dialog(surface));
                 if dialog.changed {
                     log_failure(
                         "dialog background",

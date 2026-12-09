@@ -135,7 +135,8 @@ type tabReport struct {
 type viewAnswer func(result any, err error)
 
 // viewEvents are the native events that a view subscribes to (PLUGIN_NATIVE_EVENTS of view-answer.js).
-var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true}
+var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true,
+	"group-choice": true}
 
 // regionCalls are the host calls of the composition and the regions (REGION_HOST_CALLS of view-answer.js).
 var regionCalls = map[string]bool{"compositionDeclare": true, "compositionPlace": true, "documentAttach": true, "documentLoad": true,
@@ -413,8 +414,14 @@ func (s *Shell) runRegion(call viewCallEvent, answer viewAnswer) error {
 	case "document.unsubscribe":
 		document("documentUnsubscribe", map[string]any{"handle": fields.Handle})
 	case "document.detach":
-		delete(s.surfaces.documents[call.Surface], fields.Name)
-		document("documentDetach", map[string]any{})
+		// The region leaves the region record when the host answers its detach; a refused detach keeps it, because the host still
+		// holds the region (docs/spec/native-surfaces.md#view-surfaces, regions).
+		s.surfaceCall(call, "documentDetach", map[string]any{"document": fields.Name}, func(value any, err error) {
+			if err == nil {
+				delete(s.surfaces.documents[call.Surface], fields.Name)
+			}
+			answer(value, err)
+		})
 	case "image.attach":
 		image("imageAttach", map[string]any{"sidecar": fields.Sidecar})
 	case "image.focus":
@@ -520,11 +527,13 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		s.surfaces.compositionRevision++
 		s.surfaceCall(call, "compositionPlace", map[string]any{"revision": s.surfaces.compositionRevision, "regions": fields.Regions, "overlays": fields.Overlays}, answer)
 	case "composition.report":
-		line, err := text()
-		if err != nil {
-			return err
+		// A report is the error record of its place, as the report host call of the page records a line, and shows nothing
+		// (docs/spec/native-surfaces.md#view-surfaces, regions).
+		var line string
+		if err := json.Unmarshal(call.Params, &line); err != nil || line == "" {
+			return fmt.Errorf("view call %s requires a non-empty text", call.Command)
 		}
-		s.options.Report(line)
+		s.events.Error(line)
 		done()
 	case "runtime.native.call":
 		return s.runNativeCall(call, view, unit, answer)
@@ -959,6 +968,12 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		value, err := text()
 		if err != nil {
 			return err
+		}
+		// null removes the report; a text is checked against the limit of its report (docs/spec/plugins.md#tab-reports).
+		if call.Command != "tab.directory" && strings.TrimSpace(string(call.Params)) != "null" {
+			if err := checkTabReport(call.Command, value); err != nil {
+				return err
+			}
 		}
 		report := s.report(call.Surface)
 		if call.Command == "tab.title" && s.tabs != nil {
@@ -1630,12 +1645,14 @@ func (s *Shell) viewEvent(name string, data []any) bool {
 	return true
 }
 
-// pushView sends one event to a view.
+// pushView sends one event to a view. A refused delivery to the current view of a held surface is a shown error, and one to a view that
+// ended or of a surface that left is dropped (docs/spec/native-surfaces.md#view-surfaces, regions).
 func (s *Shell) pushView(surface string, view *viewState, name string, data any) {
-	s.calls.CallInOrder("event:"+surface, "viewEvent", map[string]any{"surface": surface, "generation": view.generation, "event": name, "data": data},
+	generation := view.generation
+	s.calls.CallInOrder("event:"+surface, "viewEvent", map[string]any{"surface": surface, "generation": generation, "event": name, "data": data},
 		func(_ any, err error) {
-			if err != nil && s.surfaces.held[surface] != nil {
-				s.options.Report(fmt.Sprintf("view event %s: %v", name, err))
+			if err != nil && s.surfaces.held[surface] != nil && s.surfaces.views[surface] == view && view.generation == generation {
+				s.fail(fmt.Errorf("view event %s: %v", name, err))
 			}
 		})
 }

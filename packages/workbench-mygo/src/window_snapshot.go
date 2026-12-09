@@ -274,6 +274,18 @@ func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, grou
 	empty := func() {
 		group["status"], group["commands"], group["element"] = []any{}, []any{}, []any{}
 	}
+	// A spec surface is one group whose elements core registered from its drawn tree, each item inert while its service is not
+	// running (docs/spec/plugin-ui.md#service-end).
+	if r.specGroup != nil {
+		if names, inert, ok := r.specGroup(surface.Surface); ok {
+			if err := r.specPart(names, inert, group); err != nil {
+				done(nil, err)
+				return
+			}
+			r.surfaceGroups(origin, rest, append(groups, group), done)
+			return
+		}
+	}
 	if surface.State == "unloaded" || len(r.ViewEntriesOf(surface.Surface)) == 0 {
 		empty()
 		r.surfaceGroups(origin, rest, append(groups, group), done)
@@ -297,6 +309,35 @@ func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, grou
 		}
 		r.surfaceGroups(origin, rest, append(groups, group), done)
 	})
+}
+
+// specPart fills group, the group of a spec surface, with an entry {name, items} of each element name that the window draws, each
+// item inert when inert holds.
+func (r *Registry) specPart(names []string, inert bool, group snapshotGroup) error {
+	drawn, err := r.drawn()
+	if err != nil {
+		return err
+	}
+	element := []map[string]any{}
+	for _, name := range names {
+		items := make([]map[string]any, 0, len(drawn[name]))
+		for index, node := range drawn[name] {
+			item, err := r.snapshotItem(name, index, node)
+			if err != nil {
+				return err
+			}
+			if item == nil {
+				continue
+			}
+			if inert {
+				item["inert"] = true
+			}
+			items = append(items, item)
+		}
+		element = append(element, map[string]any{"name": name, "items": items})
+	}
+	group["status"], group["commands"], group["element"] = []any{}, []any{}, element
+	return nil
 }
 
 // surfacePart is the group that a surface document answers.

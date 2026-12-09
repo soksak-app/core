@@ -341,6 +341,13 @@ test("Status draws one row per part with the badge column, the title over the pa
   assert.deepEqual([fix.textContent, fix.dataset.expose, fix.classList.contains("set-btn--sm")], ["고치기", "core.settings-tab.setup-install", true]);
 });
 
+// The box of the rows is a list named by the label of its item, in every host, so a reader announces the rows as one named list
+// (docs/spec/settings.md#controls).
+test("Status is a list named by the label of its item", () => {
+  const list = place(sc.status({ label: "에이전트 설정", rows: [{ key: "mcp", badge: { text: "설치됨", tone: "ok" }, title: "MCP 등록", path: "~/.claude.json" }] }));
+  assert.deepEqual([list.getAttribute("role"), list.getAttribute("aria-label")], ["list", "에이전트 설정"]);
+});
+
 // A control of the status names the command that it runs with its params, so a check reads which setting and scope the control writes
 // (docs/spec/settings.md#status).
 test("the status of the tab reports the command of a control with its name and params", async () => {

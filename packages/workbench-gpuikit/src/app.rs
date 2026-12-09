@@ -7,7 +7,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui_kit::{AnyView, App as GpuiApp, AppContext as _, Entity, Window as GpuiWindow};
+use gpui_kit::{
+    AnyView, App as GpuiApp, AppContext as _, Entity, WeakEntity, Window as GpuiWindow,
+};
 use serde_json::Value;
 use soksak_host::framework::Window;
 use soksak_host::platform;
@@ -18,6 +20,7 @@ use crate::host_calls::window_calls;
 use crate::plugin_state::accept;
 use crate::shell::{Model, Shell};
 use crate::surfaces::{FrameLayout, Slot};
+use crate::top_layer::TopView;
 
 /// WindowLayout is the host side of the frames of a window ([native views](../../../docs/spec/hosts.md#native-views)): a frame opens
 /// the layout transaction of the window through the host library and sets the frame of the surface host of a surface through the
@@ -56,9 +59,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "diagnostics-tick",
     "diagnostics-unlistened",
     "document-event",
-    "document-message",
-    "document-state",
-    "document-stream",
     "exit-request",
     "exposure-registered",
     "image-event",
@@ -73,11 +73,8 @@ pub const EVENTS_LEFT: &[&str] = &[
     "project-activate",
     "run-began",
     "run-ended",
-    "sidecar-failure",
     "surface-input",
     "theme",
-    "view-reply",
-    "view-responsiveness",
     "view-source-ended",
     "view-source-registered",
 ];
@@ -88,6 +85,8 @@ pub struct App {
     environment: Value,
     installed: Installed,
     shells: RefCell<HashMap<String, Entity<Shell>>>,
+    /// layers holds the view of the top layer of each window whose top layer the host opened, while the window of the layer lives.
+    layers: RefCell<HashMap<String, WeakEntity<TopView>>>,
 }
 
 impl App {
@@ -98,6 +97,7 @@ impl App {
             environment,
             installed,
             shells: RefCell::default(),
+            layers: RefCell::default(),
         }
     }
 
@@ -135,7 +135,30 @@ impl App {
         self.shells
             .borrow_mut()
             .insert(window.label().to_string(), shell.clone());
+        // The top layer of the window outlives a start of its workbench, so its view draws the parts of the new shell.
+        let layer = self
+            .layers
+            .borrow()
+            .get(window.label())
+            .and_then(WeakEntity::upgrade);
+        if let Some(layer) = layer {
+            let drawn = shell.clone();
+            layer.update(cx, |layer, cx| layer.set_shell(drawn, cx));
+        }
         Ok(shell.into())
+    }
+
+    /// top_layer builds the view of the top layer of window, which the host opened, and leaves the parts of the top layer of the
+    /// shell of the window to it ([top layer](crate::top_layer)).
+    pub fn top_layer(&self, window: &Window, cx: &mut GpuiApp) -> Result<AnyView, String> {
+        let shell = self
+            .shell(window)
+            .ok_or_else(|| format!("window {} has no workbench", window.label()))?;
+        let layer = cx.new(|cx| TopView::new(shell, cx));
+        self.layers
+            .borrow_mut()
+            .insert(window.label().to_string(), layer.downgrade());
+        Ok(layer.into())
     }
 
     /// shell returns the shell of window.
@@ -180,6 +203,18 @@ impl App {
                 shell.view_call(payload, cx);
                 Ok(())
             }
+            "view-reply" => {
+                shell.view_reply(payload, cx);
+                Ok(())
+            }
+            "view-responsiveness" => {
+                shell.view_responsiveness(payload, cx);
+                Ok(())
+            }
+            "view-presentation-abandoned" => {
+                shell.presentation_abandoned(payload, cx);
+                Ok(())
+            }
             "files-dropped" => {
                 shell.files_dropped(payload, cx);
                 Ok(())
@@ -196,6 +231,11 @@ impl App {
                 shell.appearance(payload, cx);
                 Ok(())
             }
+            // The reduced motion override of the window, which the turning mark and the remaining-time bar of a toast read.
+            "motion" => {
+                crate::components::set_reduce_motion(gpui_window, payload, cx);
+                Ok(())
+            }
             "project-clone" => {
                 shell.clone_line(payload, cx);
                 Ok(())
@@ -203,6 +243,7 @@ impl App {
             "workspace-changed" => {
                 shell.read_workspace(cx);
                 shell.read_roles(cx);
+                shell.read_tab_roles(cx);
                 Ok(())
             }
             "debug-save-progress" | "debug-save-done" => {
@@ -229,6 +270,10 @@ impl App {
                 shell.window_active(cx);
                 Ok(())
             }
+            "setup-changed" => {
+                shell.setup_changed(cx);
+                Ok(())
+            }
             // A press on the view of a surface, `[surface]`, raises a shown layer below another shown layer
             // ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
             "surface-pressed" => {
@@ -240,12 +285,32 @@ impl App {
                 shell.press_surface(surface, cx);
                 Ok(())
             }
+            "log-policy" => {
+                shell.log_policy(payload, cx);
+                Ok(())
+            }
             "project-activity" => {
                 shell.project_activity(payload, cx);
                 Ok(())
             }
             "sidecar-message" => {
                 shell.sidecar_message(payload, cx);
+                Ok(())
+            }
+            "sidecar-failure" => {
+                shell.sidecar_failure(payload, cx);
+                Ok(())
+            }
+            // The events of the regions go to the view of their surface that subscribed to them
+            // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+            _ if crate::view_regions::REGION_EVENTS.contains(&name) => {
+                shell.region_event(name, payload, cx);
+                Ok(())
+            }
+            // The memory saver consumes the reports of the memory pressure source of the host
+            // ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+            "memory-pressure" => {
+                shell.memory_pressure(payload, cx);
                 Ok(())
             }
             "plugins-changed" => {

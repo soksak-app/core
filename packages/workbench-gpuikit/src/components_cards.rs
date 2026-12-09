@@ -9,18 +9,20 @@ use std::rc::Rc;
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
     GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
-    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Style,
-    Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
+    ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
+    Style, Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px,
+    relative,
 };
 use serde_json::{Map, Value, json};
 
 use crate::{
-    binder::{Binder, Press},
+    binder::{Amount, Binder, Press},
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, ControlsOverlayToggle, Tone, WorkbenchButton},
+    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone},
     components_rename::RenameField,
+    components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
     plane_drag::HeaderDrag,
@@ -775,17 +777,48 @@ pub fn card_status_row(
     .role("status")
 }
 
-/// status_note draws a text of a card status line in color, in the caption size on one line, cut with an ellipsis at the end of its
-/// room.
-pub fn status_note(look: &Look, text: impl Into<SharedString>, color: Rgba) -> impl IntoElement {
-    div()
-        .min_w_0()
-        .flex_shrink(1.)
-        .truncate()
-        .text_size(look.text("text-caption-at-base"))
-        .text_color(color)
-        .child(text.into())
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardStatusText is the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
+/// it, showing text in the color color. It is no element.
+#[derive(IntoElement)]
+pub struct CardStatusText {
+    text: SharedString,
+    color: Rgba,
+    look: FrameLook,
 }
+
+impl CardStatusText {
+    pub fn new(text: impl Into<SharedString>, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl CardStatusText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.color)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for CardStatusText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end cardStatusText
 
 /// card_status draws the content of the status line of a card: the status text in color and, before it, the failed state of the
 /// surface of the shown tab when failed holds that tab and the press of its control: the state label Surface error in color, whose reason
@@ -805,11 +838,20 @@ pub fn card_status(
             .flex_row()
             .items_center()
             .gap(declarations().length("u-4"))
-            .child(status_note(look, "표면 오류", color))
+            .child(CardStatusText::new("표면 오류", color, look.unframed()))
             .child(
-                WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
-                    .key(tab.to_string())
-                    .on_press(press),
+                CardButton::new(
+                    binder,
+                    "core.tab.reload",
+                    "다시 불러오기",
+                    tab.to_string(),
+                    "",
+                    "",
+                    false,
+                    false,
+                    look.unframed(),
+                )
+                .on_press(press),
             )
     });
     div()
@@ -819,34 +861,37 @@ pub fn card_status(
         .min_w_0()
         .gap(declarations().length("u-4"))
         .children(failure)
-        .child(status_note(look, status, color))
+        .child(CardStatusText::new(status, color, look.unframed()))
 }
 
-/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge and the
-/// rule.
+/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
+/// and the rail.
 #[derive(Clone, Copy, Debug)]
 pub struct GroupTokens {
     pub bg: Rgba,
     pub card: Rgba,
     pub edge: Rgba,
     pub rule: Rgba,
+    pub rail: Rgba,
 }
 
-/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header
-/// and its body.
+/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header,
+/// its body and the line of its frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GroupColors {
     pub head: Rgba,
     pub line: Rgba,
     pub body: Rgba,
+    pub frame: Rgba,
 }
 
 impl GroupColors {
     /// of returns the colors of a group card whose members stand on level, from tokens, whether the cards share one line (seam) and
     /// the chrome value `group-fill-fade` (fade) ([drawing](../../../docs/spec/groups.md#drawing)): the header in card, as the head of
     /// a content card; the line under it in edge with a gap and in rule at the seam; the body bg mixed into card by fade to the power
-    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state.
-    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64) -> GroupColors {
+    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state; the frame in rail
+    /// for a group that a plugin owns (owned) and in edge otherwise, so an owned group stands apart from a group of the person.
+    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {
         let share = fade.powi(level);
         let eight = |channel: f32| (f64::from(channel) * 255.).round();
         let channel =
@@ -861,24 +906,27 @@ impl GroupColors {
                 b: channel(bg.b, card.b),
                 a: 1.,
             },
+            frame: if owned { tokens.rail } else { tokens.edge },
         }
     }
 
-    /// level returns the colors of a group card whose members stand on level in the colors of look, with the chrome value
-    /// `group-fill-fade`.
-    pub fn level(look: &Look, level: i32, seam: bool) -> GroupColors {
+    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with
+    /// the chrome value `group-fill-fade`.
+    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {
         let p = look.palette;
         let tokens = GroupTokens {
             bg: p.bg,
             card: p.card,
             edge: p.edge,
             rule: p.rule,
+            rail: p.rail,
         };
         GroupColors::of(
             tokens,
             level,
             seam,
             f64::from(declarations().number("group-fill-fade")),
+            owned,
         )
     }
 }
@@ -948,13 +996,44 @@ pub struct GroupPresses {
     pub tools: Press,
 }
 
+/// GroupChoices are the choices that the owner of a group offers in its header, the chosen one and the handler that the press of a
+/// segment runs with its choice ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+pub struct GroupChoices {
+    pub choices: Vec<SharedString>,
+    pub choice: SharedString,
+    pub choose: Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
+}
+
+/// choices_width returns the width of the Segmented of the choices offered as [Segmented] draws it in the text style of window: its border
+/// and its padding `set-seg-pad`, each segment with its text at `set-text-sm`, semibold for the chosen one, and `set-seg-b-pad` on each
+/// side, and `set-seg-pad` between the segments.
+fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels {
+    let d = declarations();
+    let size = d.length("set-text-sm");
+    let (pad, side) = (d.length("set-seg-pad"), d.length("set-seg-b-pad"));
+    let count = offered.choices.len() as f32;
+    let segments = offered.choices.iter().fold(px(0.), |sum, choice| {
+        let mut style = window.text_style();
+        if *choice == offered.choice {
+            style.font_weight = FontWeight::SEMIBOLD;
+        }
+        let run = style.to_run(choice.len());
+        let line = window.text_system().layout_line(choice, size, &[run], None);
+        // A text element lays out at the whole points above the width of its line.
+        sum + line.width.ceil() + side * 2.
+    });
+    look.palette.bw * 2. + pad * 2. + pad * (count - 1.) + segments
+}
+
 /// GroupHead is the header of a group card, a card head of the existing design ([headers](../../../docs/spec/groups.md#headers)): a
 /// band of width and height named `core.group.header` with the role `group`, in the head color of its colors with the line of the
 /// theme border width in the line color under it, its content the side padding pad inside the line and `card-head-gap` apart. In the
 /// place of the tab strip it shows the name of the group, `core.group.name`, in fg2 at the small text size inside the padding
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
-/// stage `all` shows ⋯ alone. The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
+/// stage `all` shows ⋯ alone. The choices that the owner of the group offers stand after the name as the Segmented
+/// `core.group.choices` of the accessible name 배치, whose segments `core.group.choice` run its handler with their choice
+/// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
 /// state of each tool, as the head of a content card reports its `acts`. A press and drag on the header outside its head buttons
@@ -975,6 +1054,7 @@ pub struct GroupHead {
     rename: Option<Press>,
     field: Option<RenameField>,
     drag: Option<Press>,
+    choices: Option<GroupChoices>,
 }
 
 impl GroupHead {
@@ -1002,7 +1082,14 @@ impl GroupHead {
             rename: None,
             field: None,
             drag: None,
+            choices: None,
         }
+    }
+
+    /// choices shows the choices that the owner of the group offers after the name.
+    pub fn choices(mut self, choices: GroupChoices) -> Self {
+        self.choices = Some(choices);
+        self
     }
 
     /// on_drag sets the handler that the start of a drag of the header runs.
@@ -1051,11 +1138,20 @@ impl GroupHead {
             name += f64::from(f32::from(icon + gap)) - points("tab-pad-x");
         }
         let pad = f64::from(f32::from(self.pad));
+        // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
+        // elements that lead it do ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        let lead = match &self.choices {
+            Some(offered) => {
+                f64::from(f32::from(choices_width(&self.look, offered, window)))
+                    + points("card-head-gap")
+            }
+            None => 0.,
+        };
         HeadWidths {
             width: f64::from(f32::from(self.size.0)),
             padding_left: pad,
             padding_right: pad,
-            lead: 0.,
+            lead,
             overlays_width: 0.,
             gap: points("card-head-gap"),
             tools_width: tools_width(&self.look, &self.tools),
@@ -1136,6 +1232,28 @@ impl RenderOnce for GroupHead {
             self.presses.tools,
         )
         .shown(tools_fit != ToolsFit::Bar);
+        let choices = self.choices.map(|offered| {
+            let choices = offered
+                .choices
+                .into_iter()
+                .map(|choice| Choice {
+                    value: choice.clone(),
+                    text: choice,
+                    icon: None,
+                })
+                .collect();
+            Segmented::new(
+                &self.binder,
+                "core.group.choices",
+                "core.group.choice",
+                choices,
+                offered.choice,
+                look,
+            )
+            .key(self.key.clone())
+            .label("배치")
+            .on_choose(offered.choose)
+        });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         let drag = self.drag.map(|begin| (begin, self.key.to_string()));
         let row = div()
@@ -1156,6 +1274,7 @@ impl RenderOnce for GroupHead {
             .border_color(self.colors.line)
             .children(activity)
             .child(name)
+            .children(choices)
             .children(tools)
             .child(more)
             .when_some(drag, |row, (begin, card)| {
@@ -1436,6 +1555,9 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// width of the theme in the focus color with the radius of the tab, over the tab inside its box, so it takes no room from the name,
 /// as the page draws `.card[data-focused=true] .tab[data-active=true]`; the tab reports for its key whether it draws that border in
 /// `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
+pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+
 #[derive(IntoElement)]
 pub struct CardTab {
     binder: Rc<Binder>,
@@ -1447,6 +1569,7 @@ pub struct CardTab {
     look: Look,
     press: Option<Press>,
     close: Option<Press>,
+    menu: Option<TabMenu>,
     shown: bool,
     shrinks: bool,
 }
@@ -1469,6 +1592,7 @@ impl CardTab {
             look,
             press: None,
             close: None,
+            menu: None,
             shown: true,
             shrinks: false,
         }
@@ -1527,6 +1651,12 @@ impl CardTab {
     /// on_close sets the handler that a press of the close control runs.
     pub fn on_close(mut self, close: Press) -> Self {
         self.close = Some(close);
+        self
+    }
+
+    /// on_menu sets the handler that a right click on the tab runs with the point of the click.
+    pub fn on_menu(mut self, menu: TabMenu) -> Self {
+        self.menu = Some(menu);
         self
     }
 }
@@ -1620,6 +1750,12 @@ impl RenderOnce for CardTab {
             .when_some(press, |tab, press| {
                 tab.on_click(move |_, window, cx| press(window, cx))
             })
+            .when_some(self.menu, |tab, menu| {
+                tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                    cx.stop_propagation();
+                    menu(event.position, window, cx)
+                })
+            })
             .when_some(self.activity, |tab, activity| {
                 let (icon, gap) = activity_mark(size);
                 tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(
@@ -1690,6 +1826,129 @@ impl RenderOnce for CardHeadDot {
 
 // generated:end cardHeadDot
 
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardButton is the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box, showing
+/// label in the color fg, which the hover draws the border in rail. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct CardButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    title: SharedString,
+    accessible: SharedString,
+    disabled: bool,
+    fill: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl CardButton {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        accessible: impl Into<SharedString>,
+        disabled: bool,
+        fill: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            title: title.into(),
+            accessible: accessible.into(),
+            disabled,
+            fill,
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl CardButton {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let hover_border = self.look.palette.rail;
+        let spoken = if self.accessible.is_empty() {
+            self.label.clone()
+        } else {
+            self.accessible.clone()
+        };
+        let button = crate::components::accessible(div().id(id), "button", spoken)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .when(!self.title.is_empty(), |button| {
+                button.tipped(self.title.clone(), self.look.look())
+            })
+            .flex()
+            .items_center()
+            .text_color(self.look.palette.fg)
+            .pt(declarations().length("field-pad-y"))
+            .pr(self.look.step("u-6"))
+            .pb(declarations().length("field-pad-y"))
+            .pl(self.look.step("u-6"))
+            .rounded(self.look.step("r-2"))
+            .justify_center()
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .bg(self.look.palette.bg)
+            .when(!self.disabled, |button| {
+                button.hover(move |style| style.border_color(hover_border))
+            })
+            .when(self.fill, |button| button.w_full())
+            .when(self.disabled, |button| {
+                button
+                    .opacity(self.look.opacity("alpha-4"))
+                    .cursor_not_allowed()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-control-at-base"))
+                    .line_height(self.look.line(self.look.text("text-control-at-base")))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+impl RenderOnce for CardButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end cardButton
+
 // ---- the sidebars of a card ([example model](../../../docs/spec/example-model.md#example-model)) ------------------------------
 //
 // The room below the card header holds the left and the right sidebar, which run to the bottom edge of the card, and between them
@@ -1698,9 +1957,6 @@ impl RenderOnce for CardHeadDot {
 // press folds or opens and a drag sizes; a folded side keeps only the divider width and draws three dots at its centre. The measures
 // and colours are the tokens of the page workbench (`.card-sidebar`, `.card-sidebar__grip` and `.card-sidebar__status` of
 // packages/workbench/app.css).
-
-/// Amount takes a size in points, such as the size of a side that a drag of its grip gives.
-pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
 /// GripDrag is the value that GPUI carries while the grip of the side `key`, `<card>:<side>`, is dragged.
 #[derive(Clone, Debug)]
@@ -1784,30 +2040,23 @@ impl SideColumn {
         }
     }
 
-    /// status_line draws the status line that ends an open side: the text of its side and its set in the caption size, muted, one line
-    /// of `foot-h` with a rule above it.
+    /// status_line draws the status line that ends an open side, the generated sidebarStatus of the side `<card>:<side>` that holds the
+    /// text of its side and its set as the generated cardStatusText in the muted colour.
     fn status_line(&self) -> impl IntoElement {
-        let d = declarations();
         let p = &self.look.palette;
-        Bound::new(
-            self.binder.clone(),
+        SidebarStatus::new(
+            &self.binder,
             "core.card.sidebar.status",
-            div()
-                .w_full()
-                .h(d.length("foot-h"))
-                .flex_shrink_0()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(d.length("sidebar-status-gap"))
-                .px(d.length("u-4"))
-                .overflow_hidden()
-                .border_t(p.bw)
-                .border_color(p.edge)
-                .child(status_note(&self.look, self.status.clone(), p.muted)),
+            self.status.clone(),
+            format!("{}:{}", self.card, self.side),
+            p.bw,
+            self.look.unframed(),
         )
-        .role("status")
-        .text(self.status.to_string())
+        .part(CardStatusText::new(
+            self.status.clone(),
+            p.muted,
+            self.look.unframed(),
+        ))
     }
 
     /// grip draws the grip of the side on its inner edge, `divider` thick: a press folds or opens the side, a drag sizes it, and a

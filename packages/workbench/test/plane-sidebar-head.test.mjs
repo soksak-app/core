@@ -70,24 +70,25 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
   }
 });
 
-// The order badge of the head is the design box: the accent-soft background, the text color fg, the declared minimum box with its
-// padding and radius, the mono font at the declared size and weight (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// The order badge of the head is the generated sidebarHeadOrder: the accent-soft background, the text color fg, the declared minimum box
+// with the padding u-2 and the radius r-3 of the scale, the mono font at the steps size-caption and weight-strong, which 10.5 and 600 of
+// the design take (docs/spec/external-sidebars.md#sidebar-head-and-edge; docs/spec/host-parity.md#the-scale).
 test("the order badge of the head has the design box, colors and font", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const rule = css.match(/\.sidebar-head__order\{([^}]*)\}/);
   assert.ok(rule, "the head has no rule for the order badge");
   for (const declaration of [
-    "background:var(--acc-soft)", "color:var(--fg)", "font-weight:var(--order-badge-weight)", "font-size:var(--order-badge-font-size)",
-    "font-family:var(--order-badge-font-stack)", "min-width:var(--order-badge-min)", "height:var(--order-badge-min)",
-    "padding:0 var(--order-badge-pad)", "border-radius:var(--order-badge-radius)",
+    "background:var(--acc-soft)", "color:var(--fg)", "font-weight:var(--weight-strong)", "font-size:var(--size-caption)",
+    "font-family:var(--font-mono)", "min-width:var(--order-badge-min)", "height:var(--order-badge-min)",
+    "padding:0 var(--u-2)", "border-radius:var(--r-3)",
   ]) {
     assert.ok(rule[1].includes(declaration), `the order badge rule lacks ${declaration}`);
   }
-  assert.match(css, /--order-badge-font-size:calc\(var\(--size\) \* var\(--order-badge-at-base\) \/ var\(--text-base\)\)/);
 });
 
 // The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600 in fg2, and the
-// layout word is 11.5 px in fg3 (docs/design/settings-projects-plugins.html, .sb-h and .c-desc).
+// layout word is the generated sidebarHeadLayout, the steps size-control, mono and weight-strong of the scale in fg3, which 11.5 px of
+// .c-desc and the head weight 600 take (docs/design/settings-projects-plugins.html, .sb-h and .c-desc; docs/spec/host-parity.md#the-scale).
 test("the head name and layout word draw the design text sizes, weight and colors", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
@@ -96,34 +97,37 @@ test("the head name and layout word draw the design text sizes, weight and color
   assert.match(head, /font-size:var\(--sidebar-head-font-size\)/, "the head text is 11 px at the base size");
   assert.match(head, /font-weight:var\(--sidebar-head-weight\)/, "the head text is weight 600");
   assert.match(head, /color:var\(--fg2\)/, "the head text is fg2");
+  // The name is the generated sidebarHeadTitle: the steps size-small, mono and weight-strong that 11 px and 600 of .sb-h take, in fg2,
+  // one line that ends in an ellipsis where the head cuts it.
+  const name = css.match(/\.sidebar-head__name\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(name, /font-family:var\(--font-mono\)/, "the name states the mono font");
+  assert.match(name, /font-size:var\(--size-small\)/, "the name is the small step of the scale");
+  assert.match(name, /font-weight:var\(--weight-strong\)/, "the name is the strong weight of the scale");
+  assert.match(name, /text-overflow:ellipsis/, "the name ends in an ellipsis where the head cuts it");
+  assert.match(name, /color:var\(--fg2\)/, "the name is fg2");
   const word = css.match(/\.sidebar-head__layout\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(word, /font-size:var\(--sidebar-head-desc-font-size\)/, "the layout word is 11.5 px at the base size");
+  assert.match(word, /font-family:var\(--font-mono\)/, "the layout word states the mono font of the head");
+  assert.match(word, /font-size:var\(--size-control\)/, "the layout word is the control step of the scale");
+  assert.match(word, /font-weight:var\(--weight-strong\)/, "the layout word is the strong weight of the scale");
   assert.match(word, /color:var\(--fg3\)/, "the layout word is fg3");
-  assert.doesNotMatch(word, /font-family|font-weight/, "the layout word inherits the mono font and the weight 600 of the head");
   assert.match(css, /--sidebar-head-font-size:calc\(var\(--size\) \* var\(--sidebar-head-at-base\) \/ var\(--text-base\)\)/);
-  assert.match(css, /--sidebar-head-desc-font-size:calc\(var\(--size\) \* var\(--sidebar-head-desc-at-base\) \/ var\(--text-base\)\)/);
   assert.equal(declared.chrome["sidebar-head-at-base"], "11");
-  assert.equal(declared.chrome["sidebar-head-desc-at-base"], "11.5");
   assert.equal(declared.chrome["sidebar-head-weight"], "600");
   assert.equal(declared.chrome["sidebar-head-font"], "mono-system");
 });
 
-// The caption of a section in a list sidebar is the design caption: 10.5 px at the base size in the mono font at weight 600 in fg3
-// (docs/design/settings-projects-plugins.html, .sb-sec). The caption is the name of the section in the head band, not the tab of a tabbed set.
+// The caption of a section in a list sidebar is the design caption .sb-sec (docs/design/settings-projects-plugins.html): its name is the
+// generated sidebarSectionName, the caption step of the scale in the mono font at the strong weight in fg3, on the loose line of caption.
+// The caption is the name of the section in its row, not the tab of a tabbed set.
 test("the section caption draws the design caption size, weight, font and color", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
-  const settings = readFileSync(new URL("../theme-tokens.js", import.meta.url), "utf8");
-  const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(caption, /font-family:var\(--sidebar-section-font-stack\)/, "the caption reads the mono font of the design");
-  assert.match(caption, /font-size:var\(--sidebar-section-font-size\)/, "the caption is 10.5 px at the base size");
-  assert.match(caption, /font-weight:var\(--sidebar-section-weight\)/, "the caption is weight 600");
-  assert.match(caption, /color:var\(--fg3\)/, "the caption is fg3");
-  assert.match(css, /--sidebar-section-font-size:calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\)\)/);
-  assert.match(settings, /"--sidebar-section-font-stack": fontOf\(CHROME\["sidebar-section-font"\]\)\.stack/);
-  assert.equal(declared.chrome["sidebar-section-at-base"], "10.5");
-  assert.equal(declared.chrome["sidebar-section-weight"], "600");
-  assert.equal(declared.chrome["sidebar-section-font"], "mono-system");
+  const name = css.match(/\.set__name\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(name, /font-family:var\(--font-mono\)/, "the caption reads the mono font of the design");
+  assert.match(name, /font-size:var\(--size-caption\)/, "the caption is the caption step, 10.5 px at the base size");
+  assert.match(name, /font-weight:var\(--weight-strong\)/, "the caption is the strong weight, 600");
+  assert.match(name, /line-height:var\(--line-loose-caption\)/, "the caption line is the loose line of caption");
+  assert.match(name, /color:var\(--fg3\)/, "the caption is fg3");
+  assert.match(name, /text-overflow:ellipsis/, "a long name ends in an ellipsis");
 });
 
 // A window sidebar is a card, so its head is the head of a card: head-h high with no space below it, and its items are the design
@@ -150,24 +154,22 @@ test("the window head draws no border line, as the design .sb-h", () => {
   assert.doesNotMatch(head, /border/, "the head has no border");
 });
 
-// The caption of a section in a list set is the design text line .sb-sec (docs/design/settings-projects-plugins.html): margin 6px 0 2px, one line at the line
-// height 1.5 of the design body, no background and no rule; the head height and the band belong to the tabs of a tabbed set only.
+// The caption of a section in a list set is the design text line .sb-sec (docs/design/settings-projects-plugins.html): the generated
+// sidebarSectionHeader, the padding u-3 above and u-1 below one line of caption (6, 16 and 2 at the base size), no background and no rule; the
+// head height and the band belong to the tabs of a tabbed set only. A fill section reads the same generated height for its caption.
 test("the section caption is the design text line without a band or a rule", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
   const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(caption, /height:auto/, "the caption is as high as its line and margins, not the head height");
-  assert.match(caption, /padding:var\(--sidebar-section-mt\) var\(--section-head-pad\) var\(--sidebar-section-mb\)/, "the caption keeps the design margins 6 and 2");
-  assert.match(caption, /line-height:var\(--sidebar-section-line\)/, "the caption line is 1.5 of its size");
-  assert.match(caption, /background:none/, "the caption draws no band");
-  assert.match(caption, /box-shadow:none/, "the caption draws no rule");
-  assert.match(css, /min-height:calc\(var\(--sidebar-section-mt\) \+ var\(--sidebar-section-font-size\) \* var\(--sidebar-section-line\) \+ var\(--sidebar-section-mb\) \+ var\(--section-min-h\)\)/,
+  assert.match(css, /:root\{--sidebar-section-header-height:calc\(var\(--line-loose-caption\) \+ var\(--u-3\) \+ var\(--u-1\)\)\}/,
+    "the height of the caption is its line between its padding");
+  assert.match(caption, /height:var\(--sidebar-section-header-height\);box-sizing:border-box/, "the caption is as high as its line and its padding");
+  assert.match(caption, /padding:var\(--u-3\) var\(--u-4\) var\(--u-1\) var\(--u-4\)/, "the caption keeps the design margins 6 and 2");
+  assert.doesNotMatch(caption, /background|box-shadow|border[:-](?!box)/, "the caption draws no band and no rule");
+  assert.match(css, /min-height:calc\(var\(--sidebar-section-header-height\) \+ var\(--section-min-h\)\)/,
     "a fill section keeps its caption and the minimum height");
   assert.match(css, /\.set__section\[data-height=fill\]:not\(\[hidden\]\)\{[^}]*min-height:var\(--section-min-h\)/,
     "a fill section without caption keeps only the minimum height");
   assert.match(css, /\.set__section\[data-height=fill\]\[data-caption\]:not\(\[hidden\]\)\{min-height:calc\(/,
     "only a fill section that declares caption counts its caption");
-  assert.equal(declared.chrome["sidebar-section-mt"], "6px");
-  assert.equal(declared.chrome["sidebar-section-mb"], "2px");
-  assert.equal(declared.chrome["sidebar-section-line"], "1.5");
+  assert.equal(css.match(/\.set__head\{/g).length, 1, "no hand rule draws the caption");
 });
