@@ -530,14 +530,14 @@ impl Platform for Windows {
         document: Handle,
         message: Box<dyn Fn(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_document_message(document, message)
+        document::set_document_message(document, message)
     }
     fn set_document_stream(
         &self,
         document: Handle,
         stream: Box<dyn Fn(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_document_stream(document, stream)
+        document::set_document_stream(document, stream)
     }
     fn set_document_stream_on(
         &self,
@@ -545,20 +545,20 @@ impl Platform for Windows {
         stream: &str,
         on: bool,
     ) -> Result<bool, String> {
-        unsupported::set_document_stream_on(document, stream, on)
+        document::set_document_stream_on(document, stream, on)
     }
     fn ack_document_stream(&self, document: Handle, seq: u64) -> Result<bool, String> {
-        unsupported::ack_document_stream(document, seq)
+        document::ack_document_stream(document, seq)
     }
     fn post_document(&self, document: Handle, json: &str) -> Result<bool, String> {
-        unsupported::post_document(document, json)
+        document::post_document(document, json)
     }
     fn set_document_event(
         &self,
         document: Handle,
         event: Box<dyn Fn(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_document_event(document, event)
+        document::set_document_event(document, event)
     }
     fn load_document(&self, document: Handle, url: &str) -> Result<bool, String> {
         document::load_document(document, url)

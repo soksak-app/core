@@ -123,39 +123,6 @@ pub fn set_view_responsiveness(
     missing("view channel")
 }
 
-pub fn set_document_message(
-    _document: Handle,
-    _message: Box<dyn Fn(String) + Send>,
-) -> Result<(), String> {
-    missing("document messages")
-}
-
-pub fn set_document_stream(
-    _document: Handle,
-    _stream: Box<dyn Fn(String) + Send>,
-) -> Result<(), String> {
-    missing("document streams")
-}
-
-pub fn set_document_stream_on(_document: Handle, _stream: &str, _on: bool) -> Result<bool, String> {
-    missing("document streams")
-}
-
-pub fn ack_document_stream(_document: Handle, _seq: u64) -> Result<bool, String> {
-    missing("document streams")
-}
-
-pub fn post_document(_document: Handle, _json: &str) -> Result<bool, String> {
-    missing("document messages")
-}
-
-pub fn set_document_event(
-    _document: Handle,
-    _event: Box<dyn Fn(String) + Send>,
-) -> Result<(), String> {
-    missing("document events")
-}
-
 pub fn query_document(
     _document: Handle,
     _reply: Box<dyn FnOnce(String) + Send>,

@@ -66,7 +66,8 @@ const CLASS: PCWSTR = w!("soksak-document");
 
 /// One document region: its controller once it arrived, the address, the zoom factor and the color scheme that it applies when the
 /// controller arrives, whether its background is enabled with the count of its stills, which drops a still that a later one replaced,
-/// whether a still covers it, its state and the receiver of its state.
+/// whether a still covers it, its state and the receiver of its state, the plugin of its surface, whether the world of its script exists
+/// (it loads nothing before), the channel of that script with the context of its world, and the receivers of the channel.
 struct Region {
     controller: RefCell<Option<ICoreWebView2Controller>>,
     pending: RefCell<Option<String>>,
@@ -77,6 +78,11 @@ struct Region {
     capture: Cell<u64>,
     state: RefCell<DocumentState>,
     changed: Rc<dyn Fn(String)>,
+    plugin: String,
+    opened: Cell<bool>,
+    channel: RefCell<channel::Channel>,
+    world: RefCell<channel::WorldContext>,
+    receivers: channel::Receivers,
 }
 
 /// The state of a document region (docs/spec/native-surfaces.md#document-regions-on-windows): the fields of the state of the other
@@ -94,6 +100,8 @@ pub(super) struct DocumentState {
     navigation: Option<u64>,
     entries: Vec<(String, String)>,
     index: i64,
+    scroll: (f64, f64),
+    link: String,
 }
 
 impl DocumentState {
@@ -111,7 +119,32 @@ impl DocumentState {
             navigation: None,
             entries: Vec::new(),
             index: -1,
+            scroll: (0.0, 0.0),
+            link: String::new(),
         }
+    }
+
+    /// The address of the document.
+    pub(super) fn url(&self) -> &str {
+        &self.url
+    }
+
+    /// The script of the main frame reported its scroll position; true when it changed.
+    pub(super) fn scrolled(&mut self, x: f64, y: f64) -> bool {
+        if self.scroll == (x, y) {
+            return false;
+        }
+        self.scroll = (x, y);
+        true
+    }
+
+    /// The script of the main frame reported the link under the pointer, empty for none; true when it changed.
+    pub(super) fn pointed(&mut self, link: &str) -> bool {
+        if self.link == link {
+            return false;
+        }
+        link.clone_into(&mut self.link);
+        true
     }
 
     /// A navigation start with id; a new id starts a navigation and returns true, the id of the last one (a redirect) returns false.
@@ -212,7 +245,7 @@ impl DocumentState {
         }
     }
 
-    /// The state as the JSON of the other systems; scroll and link come from the script of the region with its channel.
+    /// The state as the JSON of the other systems; scroll and link come from the script of the region.
     pub(super) fn json(&self) -> serde_json::Value {
         let entries: Vec<_> = self
             .entries
@@ -222,7 +255,8 @@ impl DocumentState {
         serde_json::json!({
             "url": self.url, "title": self.title, "loading": self.loading, "progress": self.progress,
             "canGoBack": self.can_go_back, "canGoForward": self.can_go_forward, "error": self.error,
-            "scroll": {"x": 0, "y": 0}, "history": {"entries": entries, "index": self.index}, "link": "",
+            "scroll": {"x": self.scroll.0, "y": self.scroll.1}, "history": {"entries": entries, "index": self.index},
+            "link": self.link,
             "navigations": self.navigations,
         })
     }
@@ -410,6 +444,11 @@ pub fn create_document(
                 capture: Cell::default(),
                 state: RefCell::new(DocumentState::new()),
                 changed: changed.into(),
+                plugin: options.plugin.to_string(),
+                opened: Cell::default(),
+                channel: RefCell::default(),
+                world: RefCell::default(),
+                receivers: channel::Receivers::default(),
             }),
         );
     });
@@ -544,11 +583,18 @@ fn adopt(
     watch(document, &core)?;
     fit(hwnd(document), region)?;
     background::capture(document, region)?;
-    let pending = region.pending.borrow_mut().take();
-    match pending {
-        Some(url) => navigate(region, &url),
-        None => Ok(()),
-    }
+    channel::open_world(document, &core, move || {
+        let Ok(region) = region_of(document, "document script") else {
+            return;
+        };
+        region.opened.set(true);
+        let pending = region.pending.borrow_mut().take();
+        if let Some(url) = pending
+            && let Err(failure) = navigate(&region, &url)
+        {
+            report_failure(document, failure);
+        }
+    })
 }
 
 /// Applies change to the state of document and reports the state when change returns true; a region that was closed reports nothing.
@@ -604,6 +650,7 @@ fn watch(document: Handle, core: &ICoreWebView2) -> Result<(), String> {
             state.content_loading();
             true
         });
+        channel::change(document, channel::Channel::committed);
         Ok(())
     }));
     unsafe { core.add_ContentLoading(&content, &mut token) }
@@ -663,9 +710,10 @@ fn watch(document: Handle, core: &ICoreWebView2) -> Result<(), String> {
         .map_err(|e| error("document history", e))
 }
 
-/// Navigates the controller of region to url.
+/// Navigates the controller of region to url, or keeps url until the controller arrived and the world of its script exists.
 fn navigate(region: &Region, url: &str) -> Result<(), String> {
-    let Some(controller) = region.controller.borrow().clone() else {
+    let controller = region.controller.borrow().clone();
+    let Some(controller) = controller.filter(|_| region.opened.get()) else {
         *region.pending.borrow_mut() = Some(url.to_string());
         return Ok(());
     };
@@ -851,6 +899,13 @@ pub fn close_document(document: Handle) -> Result<(), String> {
 #[path = "document_background.rs"]
 mod background;
 pub use background::set_document_background;
+
+#[path = "document_channel.rs"]
+mod channel;
+pub use channel::{
+    ack_document_stream, post_document, set_document_event, set_document_message,
+    set_document_stream, set_document_stream_on,
+};
 
 #[cfg(test)]
 #[path = "document_test.rs"]
