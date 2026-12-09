@@ -2009,7 +2009,8 @@ impl Model {
         mut state: Value,
         snapshots: Vec<(String, Result<Value, String>)>,
     ) -> Result<Value, String> {
-        let Some(tabs) = state["tabs"].as_array_mut() else {
+        // default: `get_mut` leaves a state without tabs, a group card, as it is; `state["tabs"]` would insert a null member.
+        let Some(tabs) = state.get_mut("tabs").and_then(Value::as_array_mut) else {
             return Ok(state);
         };
         for (tab, snapshot) in snapshots {
