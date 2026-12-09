@@ -89,36 +89,24 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		ui.Row(c).FillWidth().Wrap().Children(line)
 		return
 	}
+	if row.plugin != "" {
+		s.drawPluginRow(c, row, pane)
+		return
+	}
 	// A row that wraps stacks its lines at its start, so a control stands in the middle of its row only in a row that does not.
 	marked := slices.ContainsFunc(row.controls, func(control *SettingsControl) bool {
 		return strings.HasPrefix(control.item(), "reset:") || control.kind == controlMark
 	})
-	// A row of the Installed page is the element core.settings-tab.plugin-row with the plugin id as its item.
-	// The group role and the label keep the row in the element tree; an unlabelled container is not kept.
-	// The row is made once: each ui.Row adds an element, so a second call would leave an empty row above the plugin row.
-	var line ui.Element
-	if row.plugin != "" {
-		line = ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name)
-	} else {
-		line = ui.Row(c)
-	}
-	line.FillWidth().MinHeight(pane.rowMinHeight()).Gap(pane.columnGap).AlignItems(ui.Center)
-	if row.plugin != "" {
-		// A row of Installed is the grid of .set-plugin-row: the lead and the action column, set-plugin-row-gap apart, inside the padding
-		// set-plugin-row-pad-y and set-plugin-row-pad-x (docs/spec/settings.md#installed).
-		line.MinHeight(0).Gap(pane.pluginRowGap).Padding(pane.pluginRowPadY, pane.pluginRowPadX, pane.pluginRowPadY, pane.pluginRowPadX)
-	}
+	line := ui.Row(c).FillWidth().MinHeight(pane.rowMinHeight()).Gap(pane.columnGap).AlignItems(ui.Center)
 	if marked {
 		line.Wrap()
 	}
 	line.Children(func() {
-		if row.plugin != "" {
-			s.drawPluginLead(c, row, pane)
-		} else if row.markID != "" {
+		if row.markID != "" {
 			// A card row, a Browse row, the core row and an outdated sidecar row start with the Mark of their plugin or app (docs/spec/projects.md#mark).
 			s.drawMark(c, row.markID, row.markName)
 		}
-		if row.plugin == "" {
+		{
 			// The row Requires shows its description, None, in its control area (docs/spec/settings.md#plugin-page).
 			description := row.description
 			if row.needs {
@@ -144,16 +132,6 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		// A disabled row dims nothing itself: each control dims at its own disabled opacity (.set-btn:disabled, .set-toggle:disabled,
 		// .set-input:disabled), and the label of the row stays at full opacity.
 		drawControls := func() {
-			// The actions of a row of Installed are the line settingsPluginActions of the spec at the start of the action column, as the
-			// design's .pl-go (docs/spec/settings.md#installed).
-			if row.plugin != "" {
-				s.settingsPluginActions(c, func() {
-					for _, control := range row.controls {
-						s.drawControl(c, control, pane)
-					}
-				})
-				return
-			}
 			area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
 			if marked {
 				area.Wrap()
@@ -248,13 +226,28 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 	})
 }
 
-// drawPluginLead draws the lead of a row of Installed (.set-plugin-row__lead): the Mark of the plugin (docs/spec/projects.md#mark), then
-// the head, set-plugin-lead-gap apart. The head is the name line with the name at set-text in weight 550 and the badges of the row,
-// set-plugin-lab-gap apart and at least set-plugin-lab-min-h high, the meta line set-plugin-meta-gap under it, in the UI
-// mono font at set-text-xs in fg3 on one line that ends with an ellipsis, and the line of the operation of the plugin when it has one
+// drawPluginRow draws a row of Installed as settingsPluginRow of the spec, the element core.settings-tab.plugin-row with the plugin id
+// as its item: the lead, then the actions in the line settingsPluginActions at the start of the action column, as the design's .pl-go
 // (docs/spec/settings.md#installed).
+func (s *Shell) drawPluginRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	s.settingsPluginRow(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin), row.name, func() {
+		s.drawPluginLead(c, row, pane)
+	}, func() {
+		s.settingsPluginActions(c, func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+	})
+}
+
+// drawPluginLead draws the lead of a row of Installed in the lead of settingsPluginRow: the Mark of the plugin
+// (docs/spec/projects.md#mark), then the head, set-plugin-lead-gap apart. The head is the name line with the name at set-text in
+// weight 550 and the badges of the row, set-plugin-lab-gap apart and at least set-plugin-lab-min-h high, the meta line
+// set-plugin-meta-gap under it, in the UI mono font at set-text-xs in fg3 on one line that ends with an ellipsis, and the line of the
+// operation of the plugin when it has one (docs/spec/settings.md#installed).
 func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
+	{
 		s.drawMark(c, row.plugin, row.name)
 		// The head is settingsPluginHead of the spec, its name line settingsPluginLab, and the name controlsRowName, the name of every
 		// settings row.
@@ -273,7 +266,7 @@ func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane
 				ui.Text(c, row.operation).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
 			}
 		})
-	})
+	}
 }
 
 // drawLabelArea draws the label area of a row, which takes the width that the control area leaves: the name, and under it the
@@ -1266,6 +1259,37 @@ func (s *Shell) settingsPluginList(c *ui.Context, rows func()) {
 }
 
 // generated:end settingsPluginList
+// generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginRow draws one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an
+// outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions,
+// set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name: a row of no
+// element name, and each nested part draws its items.
+func (s *Shell) settingsPluginRow(c *ui.Context, label string, lead, children func()) {
+	ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label).Children(func() {
+		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-lead-gap", "px"))).Children(func() {
+			lead()
+		})
+		children()
+	})
+}
+
+// generated:end settingsPluginRow
+// generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginName draws the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in
+// fg that opens the page of the plugin, showing label in the color fg. It presses the command command with params under the element name
+// name.
+func (s *Shell) settingsPluginName(c *ui.Context, name, command, label, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+	})
+	return button
+}
+
+// generated:end settingsPluginName
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

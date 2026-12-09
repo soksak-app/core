@@ -8353,7 +8353,7 @@
       "name": "settingsPluginRow",
       "family": "settings",
       "summary": "one plugin row of Installed (also the core update row and an outdated sidecar row): the Mark and head as lead, the actions in the control column",
-      "spec": null,
+      "spec": "settingsPluginRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8381,52 +8381,55 @@
           "symbol": ".set-plugin-row__lead"
         },
         {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugRow"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugLead"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "appUpdateRow"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "outdatedRow"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "pluginRow"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginLead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "installedRows"
+          "symbol": "settingsPluginRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "PluginRow"
+          "symbol": "SettingsPluginRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsPluginName",
+      "family": "settings",
+      "summary": "name button of a catalog plugin row",
+      "spec": "settingsPluginName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 101,
+          "selector": ".bl-n"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "button.set-button--name"
         },
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row_lines"
-        },
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginNameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginName"
+        }
+      ],
+      "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row"
+          "symbol": "SettingsPluginName"
         }
       ]
     },
@@ -8817,11 +8820,11 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "entryName"
+          "symbol": "settingsPluginNameElement"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-button--name"
+          "symbol": "button.set-button--name"
         }
       ],
       "mygo": [

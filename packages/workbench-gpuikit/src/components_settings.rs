@@ -3756,6 +3756,199 @@ impl RenderOnce for SettingsPluginList {
 }
 
 // generated:end settingsPluginList
+// generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginRow is one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an
+/// outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions,
+/// set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginRow {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    lead: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsPluginRow {
+    /// new returns one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            lead: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// lead adds part as the next part of the lead of the row.
+    pub fn lead(mut self, part: impl IntoElement) -> Self {
+        self.lead.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-plugin-row-gap"))
+            .pt(self.look.length("set-plugin-row-pad-y"))
+            .pr(self.look.length("set-plugin-row-pad-x"))
+            .pb(self.look.length("set-plugin-row-pad-y"))
+            .pl(self.look.length("set-plugin-row-pad-x"))
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .items_center()
+                    .gap(self.look.length("set-plugin-lead-gap"))
+                    .children(self.lead),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginRow
+// generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginName is the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in fg
+/// that opens the page of the plugin, showing label in the color fg. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SettingsPluginName {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl SettingsPluginName {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl SettingsPluginName {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .text_color(self.look.palette.fg)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text"))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsPluginName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginName
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -6016,27 +6209,12 @@ fn plugin_row_lines(
         .when_some(operation, |head, operation| {
             head.child(controls::Caption::new(operation, *look))
         });
-    let line = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .gap(d.length("set-plugin-row-gap"))
-        .py(d.length("set-plugin-row-pad-y"))
-        .px(d.length("set-plugin-row-pad-x"))
-        .when(rule, |line| line.border_t(p.bw).border_color(p.rule))
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .flex_grow(1.)
-                .flex_basis(px(0.))
-                .min_w(px(0.))
-                .gap(d.length("set-plugin-lead-gap"))
-                .child(div().flex_shrink_0().child(mark))
-                .child(head),
-        )
+    // The row is settingsPluginRow of the spec, named by the name of the row; the rule line between two rows of the list stands at the
+    // top of each row after the first, as the page draws it.
+    let row = SettingsPluginRow::new(name.clone(), look.unframed())
+        .keyed(key.clone())
+        .lead(div().flex_shrink_0().child(mark))
+        .lead(head)
         .child(
             SettingsPluginActions::new(look.unframed()).children(
                 actions
@@ -6044,6 +6222,10 @@ fn plugin_row_lines(
                     .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
             ),
         );
+    let line = div()
+        .w_full()
+        .when(rule, |line| line.border_t(p.bw).border_color(p.rule))
+        .child(row);
     let mut lines = vec![match element {
         Some(element) => Bound::new(binder.clone(), element, line)
             .item(key.clone())

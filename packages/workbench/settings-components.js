@@ -239,16 +239,6 @@ export function appliedChip({ text, key }) {
   return el;
 }
 
-/** The name of a catalog entry, which opens the detail of its plugin when it is pressed (docs/spec/settings.md#plugins). */
-export function entryName({ label, expose, command, params, key }) {
-  const el = element("button", "set-button--name", label);
-  el.type = "button";
-  el.dataset.expose = expose;
-  el.dataset.key = key;
-  mark(el, command, params);
-  return el;
-}
-
 export function chip({ text, remove = null, missing = null, key = null, expose = "core.settings-tab.value-chip" }) {
   const { el, x } = formChip(document, { text, missing, remove: remove === null ? null : { label: `${text} 빼기`, icon: designIcon("settings-close") } });
   el.dataset.expose = expose;
@@ -1762,6 +1752,42 @@ export function settingsPluginListApply(root) {
   return root;
 }
 // generated:end settingsPluginList
+// generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name, a group named label, in the document doc and returns it. */
+export function settingsPluginRowElement(doc, { lead = [], children = [], label = "" } = {}) {
+  return settingsPluginRowApply(doc.createElement("div"), { lead, children, label });
+}
+
+/** Sets the class and the attributes of settingsPluginRow on root, an element that the caller holds, and returns root. */
+export function settingsPluginRowApply(root, { lead = [], children = [], label = "" } = {}) {
+  root.className = "set-plugin-row";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  const doc = root.ownerDocument;
+  const leadEl = doc.createElement("div");
+  leadEl.className = "set-plugin-row__lead";
+  leadEl.append(...lead);
+  root.append(leadEl, ...children);
+  return root;
+}
+// generated:end settingsPluginRow
+// generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in fg that opens the page of the plugin in the document doc, showing label, exposed as the element name. */
+export function settingsPluginNameElement(doc, { name, label, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-button--name";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-button--name__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end settingsPluginName
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */
