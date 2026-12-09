@@ -15,7 +15,7 @@ import { isProgram } from "./program.mjs";
 
 // A number followed by a unit of text length.
 const LIMIT = /(\d[\d,]*) (characters|Unicode scalar values|UTF-16 code units|code points)\b/g;
-const CLASSES = new Set(["observed", "ascii", "platform", "text"]);
+const CLASSES = new Set(["observed", "ascii", "platform", "text", "plugin"]);
 
 /** limitsOf returns each limit sentence of the English specification files of root: {spec, line, number, unit, text}. */
 export function limitsOf(root) {
@@ -37,6 +37,8 @@ export function inventoryProblems(root) {
   entries.forEach((entry, index) => {
     if (!CLASSES.has(entry.class)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}) has the class ${entry.class}, not one of ${[...CLASSES].join(", ")}`);
     if (entry.class === "platform" && typeof entry.unit !== "string") problems.push(`entry ${index} (${entry.spec}: ${entry.where}) of the class platform names no unit`);
+    // A limit that a plugin holds names the repository of the plugin, whose tests replay it (docs/spec/text-limits.md).
+    if (entry.class === "plugin" && typeof entry.repository !== "string") problems.push(`entry ${index} (${entry.spec}: ${entry.where}) of the class plugin names no repository`);
   });
   const used = new Set();
   for (const limit of limitsOf(root)) {
@@ -49,7 +51,7 @@ export function inventoryProblems(root) {
     const entry = entries[at];
     if (entry.class === "platform" && !limit.text.includes(entry.unit)) problems.push(`${limit.spec}:${limit.line} states the platform limit ${limit.number} without its unit ${entry.unit}`);
     // A text limit is stated in characters, which docs/spec/text-limits.md#unit defines as Unicode scalar values.
-    if (entry.class === "text" && limit.unit !== "characters") problems.push(`${limit.spec}:${limit.line} states the text limit ${limit.number} in ${limit.unit}, not in characters`);
+    if ((entry.class === "text" || entry.class === "plugin") && limit.unit !== "characters") problems.push(`${limit.spec}:${limit.line} states the text limit ${limit.number} in ${limit.unit}, not in characters`);
   }
   entries.forEach((entry, index) => {
     if (!used.has(index)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}, ${entry.number}) names no limit of the specification`);
