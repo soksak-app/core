@@ -1,7 +1,7 @@
 //! The part of the window in `exposure.snapshot`: the items of an element
 //! ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
 
-use gpui_kit::{Bounds, point, px, size};
+use gpui_kit::{Bounds, SharedString, point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Facts},
@@ -27,6 +27,7 @@ fn an_item_carries_the_facts_of_its_element() {
     };
     binder.record(
         "core.card.tab".into(),
+        SharedString::default(),
         laid,
         Some("tab"),
         None,
@@ -37,6 +38,7 @@ fn an_item_carries_the_facts_of_its_element() {
     );
     binder.record(
         "core.card.tab".into(),
+        SharedString::default(),
         None,
         Some("tab"),
         None,
@@ -47,6 +49,7 @@ fn an_item_carries_the_facts_of_its_element() {
     );
     binder.record(
         "core.card.tab".into(),
+        SharedString::default(),
         laid,
         Some("tab"),
         None,
@@ -128,6 +131,7 @@ fn an_item_carries_the_states_of_its_element_by_the_shared_cases() {
         };
         binder.record(
             "core.card.tab".into(),
+            SharedString::default(),
             Some(Bounds::new(point(px(1.), px(2.)), size(px(30.), px(10.)))),
             Some(role),
             None,
