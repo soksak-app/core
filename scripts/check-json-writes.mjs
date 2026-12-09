@@ -34,6 +34,58 @@ export const RULES = [
   },
 ];
 
+/** The Rust files whose json! members the float rule reads: the product code of every crate. */
+const RUST_FILES = /^(?:packages|apps)\/.*\.rs$/;
+
+/** A float a json! member makes: a conversion to f32 or f64, a float duration, or arithmetic with a float literal. json! turns NaN,
+ * Infinity and -Infinity into `null` while it builds the value, before any writer walks it, so such a member takes its number
+ * through json_number of json_write.rs, which refuses it with its path. */
+const FLOAT = /\b(?:f32|f64)::from\s*\(|\bas\s+f(?:32|64)\b|\.as_secs_f(?:32|64)\s*\(|[-+*/]\s*\d+\.\d*(?![\w.])|(?<![\w.])\d+\.\d*\s*[-+*/](?![/*])/;
+
+/** A call whose text holds no float of the built value: json_number(...), and a parenthesized float cast back to an integer. */
+const SETTLED = [/\bjson_number\s*\(/g, /\((?=[^()]*(?:\([^()]*\)[^()]*)*\)(?:\.\w+\(\))*\s+as\s+[ui](?:8|16|32|64|128|size)\b)/g];
+
+/** The text of source from the `(` at open to its matching `)`, or to the end. */
+function balanced(source, open) {
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === "(") depth++;
+    else if (source[i] === ")" && --depth === 0) return source.slice(open, i + 1);
+  }
+  return source.slice(open);
+}
+
+/** body without the calls of SETTLED: each is blanked to spaces, so the offsets of the rest keep their lines. */
+function unsettled(body) {
+  let text = body;
+  for (const pattern of SETTLED) {
+    for (const match of [...text.matchAll(pattern)]) {
+      const open = text.indexOf("(", match.index);
+      const call = balanced(text, open);
+      text = text.slice(0, match.index) + text.slice(match.index, open + call.length).replace(/[^\n]/g, " ") + text.slice(open + call.length);
+    }
+  }
+  return text;
+}
+
+/** The json! members of Rust product code that make a float without json_number, one finding `<file>:<line>: ...` each. */
+export function jsonFloatMembers(files, read) {
+  const findings = [];
+  for (const file of files) {
+    if (EXCLUDED.test(file) || !RUST_FILES.test(file) || /(^|\/)json_write\.rs$/.test(file)) continue;
+    const source = read(file).split("\n").map(codeOf).join("\n");
+    for (const macro of source.matchAll(/\bjson!\s*\(/g)) {
+      const open = macro.index + macro[0].length - 1;
+      const body = unsettled(balanced(source, open));
+      const float = FLOAT.exec(body);
+      if (!float) continue;
+      const line = source.slice(0, open + float.index).split("\n").length;
+      findings.push(`${file}:${line}: a json! member makes a float; take it through json_number of json_write.rs, which refuses a number JSON cannot carry with its path`);
+    }
+  }
+  return findings;
+}
+
 /** The code of a line without its `//` comment; a line inside a block comment has no code. */
 const codeOf = (line) => (/^\s*(?:\/\/|\*|\/\*)/.test(line) ? "" : line.replace(/\/\/.*$/, ""));
 
@@ -57,10 +109,11 @@ export function directJsonWrites(files, read) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
-  const findings = directJsonWrites(files, (file) => readFileSync(join(ROOT, file), "utf8"));
+  const read = (file) => readFileSync(join(ROOT, file), "utf8");
+  const findings = [...directJsonWrites(files, read), ...jsonFloatMembers(files, read)];
   for (const finding of findings) console.error(finding);
   if (findings.length > 0) {
-    console.error(`${findings.length} direct JSON writes (docs/spec/hosts.md#rules)`);
+    console.error(`${findings.length} direct JSON writes and json! floats (docs/spec/hosts.md#rules)`);
     process.exit(1);
   }
   console.log("JSON write checks passed");
