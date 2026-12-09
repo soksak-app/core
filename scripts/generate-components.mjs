@@ -4277,10 +4277,17 @@ function rustMark(component) {
       "                .into_any_element()",
       "        };"]),
       "        match self.named {",
-      "            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))",
-      ...(item === undefined ? [] : [`                .item(self.${item}.clone())`]),
-      `                .role(${JSON.stringify(boundRole(component.role))})`,
-      "                .into_any_element(),",
+      // The named mark gives its div the role that Bound records, as every part of an element and a role does (F1987-42.12).
+      "            Some((binder, name)) => {",
+      `                let id = ElementId::Name(format!("{}/{}", name, ${item === undefined ? '""' : `self.${item}`}).into());`,
+      `                let marked = crate::components::accessible(div().id(id), ${JSON.stringify(boundRole(component.role))}, name.clone())`,
+      "                    .flex_none()",
+      "                    .child(mark);",
+      "                Bound::new(binder, name, marked)",
+      ...(item === undefined ? [] : [`                    .item(self.${item}.clone())`]),
+      `                    .role(${JSON.stringify(boundRole(component.role))})`,
+      "                    .into_any_element()",
+      "            }",
       "            None => mark,",
       "        }");
   } else if (turn === undefined) lines.push("        div().flex_none().child(icon)");
