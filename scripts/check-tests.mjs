@@ -72,6 +72,7 @@ const MATRIX = [
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
   lane("text limits of the specification", "js-ts", ["scripts/check-text-limits.mjs"], ["scripts/test/check-text-limits.test.mjs"]),
+  lane("wording of the documents at a commit", "js-ts", ["scripts/check-doc-wording.mjs"], ["scripts/test/githooks.test.mjs"], { sharedTests: true }),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
 lane("command supervision", "js-ts", ["scripts/test-command.mjs"], ["scripts/test/test-command.test.mjs", "scripts/test/fixtures/test-command/**/*"], { testExtensions: new Set([".mjs", ".cjs"]) }),

@@ -6,7 +6,7 @@
 // one word of docs/spec/text-limits.md#unit for Unicode scalar values. The coverage check (--coverage) requires for each entry of the
 // class text a case of docs/spec/cases/text-lengths.json, a limit or a cut by its name, and a replay of that case in each host that the
 // entry names: the test file of the host in `replays` holds the name of the case as a quoted text.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -82,7 +82,8 @@ export function coverageProblems(root) {
   return problems;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// The script runs when it is the program, also when its path is a symbolic link to it.
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const coverage = args.includes("--coverage");
   // The argument that is no option names the repository to check; the default is this repository.

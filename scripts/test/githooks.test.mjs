@@ -72,3 +72,17 @@ test("the pre-commit hook refuses a limit sentence of the specification without 
   assert.notEqual(done.status, 0, "the hook passes a limit sentence without its entry");
   assert.ok((done.stderr ?? "").includes("a.md:1 states 40 without an entry of docs/spec/text-limits.json"), done.stderr);
 });
+
+test("the pre-commit hook refuses a figurative verb of a Markdown file", { timeout: 20_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = join(holder, "repository");
+  execFileSync("git", ["init", "-q", repository]);
+  mkdirSync(join(repository, "docs", "spec"), { recursive: true });
+  symlinkSync(join(ROOT, "scripts"), join(repository, "scripts"));
+  writeFileSync(join(repository, "docs", "spec", "text-limits.json"), JSON.stringify({ limits: [] }));
+  writeFileSync(join(repository, "docs", "a.md"), "The merge reaches an entry.\n");
+  const done = spawnSync("sh", [join(ROOT, ".githooks", "pre-commit")], { cwd: repository, encoding: "utf8" });
+  assert.notEqual(done.status, 0, "the hook passes a figurative verb");
+  assert.ok((done.stderr ?? "").includes("docs/a.md:1: figurative verb reaches; state the literal action"), done.stderr);
+});
