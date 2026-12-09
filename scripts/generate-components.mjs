@@ -2815,6 +2815,8 @@ function goRow(component) {
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
+  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
+  if (typeof look.height === "string" && paramsOf(component, "size").length === 0) chain += `.Height(${length(look.height)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -4432,6 +4434,8 @@ function rustRow(component) {
   const padded = paddedHeight(look);
   const heightFn = `${rustSnake(component.name)}_height`;
   if (padded !== undefined) calls.push(`.h(${heightFn}(&self.look))`);
+  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
+  if (typeof look.height === "string" && !hasSize) calls.push(`.h(${rowLength(look.height)})`);
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
