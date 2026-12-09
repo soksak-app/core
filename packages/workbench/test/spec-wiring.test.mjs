@@ -30,5 +30,5 @@ test("the surface of a spec composition carries the address of its spec in the r
 });
 
 test("the slot of a spec surface is no native view", () => {
-  assert.match(read("plane.js"), /setData\(slot, "nativeSurface", surface\.composition\?\.kind === "spec" \? null : "view"\);/);
+  assert.match(read("plane.js"), /if \(surface\.composition\?\.kind === "spec"\) delete slot\.dataset\.nativeSurface;\n  else setData\(slot, "nativeSurface", "view"\);/);
 });

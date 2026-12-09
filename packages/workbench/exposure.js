@@ -735,6 +735,18 @@ export function createRegistry({ call = null, report = null } = {}) {
     },
 
     /**
+     * Runs the command name of a spec surface on the service of its plugin owner: caller is the spec surface, and the request carries
+     * marks, the ui {surface, revision} of the drawn tree (docs/spec/plugin-ui.md#events-of-the-tree).
+     */
+    runUI(name, params, owner, caller, marks) {
+      const service = serviceOf(surfaces.get(declarationKey("command", name)), owner);
+      if (service === undefined) {
+        return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `the service of ${owner} has not registered command ${name}`));
+      }
+      return answer("command.run", { ...commandRequest(name, params, service, undefined, { kind: "surface", surface: caller }), ui: marks });
+    },
+
+    /**
      * Creates the table into which the state module of plugin owner registers entries in this document. There is one per plugin, and clear() removes all entries (docs/spec/exposure.md#registration).
      */
     plugin(owner) {
