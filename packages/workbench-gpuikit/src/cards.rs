@@ -12,8 +12,14 @@ use crate::{
     binder::{Binder, Press},
     card_badge,
     card_sidebars::DrawnSides,
+    components_bars::StatusSpacer,
     components_cards::{
-        CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame, card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided, space_row_height,
+        CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
+        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule,
+        PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame,
+        card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
+        space_row_height,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -21,8 +27,8 @@ use crate::{
         NoticeCardTitle,
     },
     components_sidebar::{
-        SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
-        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
+        SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
+        SidebarHeadTitle, SidebarLook, SidebarNoSet, card_surface, sidebar_set,
     },
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
@@ -420,30 +426,55 @@ fn window_sidebar(
             .map(IntoElement::into_any_element)
         });
     let scope = draw.model.applied(side).1;
-    let fold = head_fold_absent(
-        draw.binder,
-        draw.press(
-            "core.settings.change",
-            json!({"key": side, "value": false, "scope": scope}),
-        ),
-    );
-    let head = match draw.model.window_sidebar_head(side) {
-        Ok(head) => set_header(
-            draw.binder,
-            &look,
-            [
-                Some(SidebarHeadOrder::new(head.number.to_string(), draw.frame).into_any_element()),
-                Some(SidebarHeadTitle::new(head.title, draw.frame).into_any_element()),
-                head.badge
-                    .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
-                Some(head_spacer().into_any_element()),
-                Some(fold.into_any_element()),
-            ]
-            .into_iter()
-            .flatten(),
-        )
-        .into_any_element(),
-        Err(error) => CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element(),
+    let head = match (
+        draw.model.window_sidebar_head(side),
+        crate::settings_sets::side_name(side),
+    ) {
+        // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
+        (Ok(head), Ok(name)) => {
+            // The × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or the focus of the hold shows; gpui keeps
+            // no focus of a group.
+            let fold = SidebarFoldHold::new(side, draw.frame).part(
+                SidebarFold::new(
+                    draw.binder,
+                    "core.sidebar.fold",
+                    format!("{name} 창 사이드바 숨기기"),
+                    "card-close",
+                    side,
+                    draw.frame,
+                )
+                .on_press(draw.press(
+                    "core.settings.change",
+                    json!({"key": side, "value": false, "scope": scope}),
+                )),
+            );
+            SidebarHead::new(
+                draw.binder,
+                "core.sidebar.head",
+                format!("{name} 창 사이드바"),
+                side,
+                draw.frame,
+            )
+            .children(
+                [
+                    Some(
+                        SidebarHeadOrder::new(head.number.to_string(), draw.frame)
+                            .into_any_element(),
+                    ),
+                    Some(SidebarHeadTitle::new(head.title, draw.frame).into_any_element()),
+                    head.badge
+                        .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
+                    Some(StatusSpacer.into_any_element()),
+                    Some(fold.into_any_element()),
+                ]
+                .into_iter()
+                .flatten(),
+            )
+            .into_any_element()
+        }
+        (Err(error), _) | (_, Err(error)) => {
+            CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element()
+        }
     };
     card_surface(
         draw.binder,

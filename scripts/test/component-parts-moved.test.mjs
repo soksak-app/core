@@ -70,9 +70,10 @@ test("the scrolling pane of the debug card is written from the spec", () => {
   fromSpec("debugPane");
 });
 
-test("the warning of a missing plugin of a sidebar is a notice, so no workbench draws a note of its own", () => {
-  const at = inventory.parts.findIndex((part) => part.name === "sidebarMissingNote");
-  assert.ok(at >= 0, "the inventory lists sidebarMissingNote");
-  for (const host of ["page", "mygo", "gpuikit"]) assert.equal(states[at].hosts[host], "none", `sidebarMissingNote in ${host}`);
-  assert.ok(states[at].fromSpec, "sidebarMissingNote is written from the spec");
+test("the head row of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarHead");
+});
+
+test("the fold control of the head of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarFold");
 });

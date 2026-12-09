@@ -810,6 +810,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["sidebarHeadLayout"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHeadLayout(c, n.Expose, specText(n, "text"))
 	}
+	kinds["sidebarFoldHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarFoldHold(c, n.Item, children, specFlag(n, "hovered"))
+	}
+	kinds["sidebarFold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarFold(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"))
+	}
 	kinds["sidebarNoSet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarNoSet(c, specText(n, "text"))
 	}
@@ -1043,6 +1049,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsOrderList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsOrderRow"] = []SpecProp{{Name: "number", Kind: "text", Required: true}, {Name: "label", Kind: "text", Required: true}}
 	props["sidebarHead"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["sidebarFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarTab"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}

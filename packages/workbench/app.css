@@ -928,24 +928,26 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
 .set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
-.sidebar-head__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-2);
-  background:transparent;color:var(--muted);cursor:pointer}
-.sidebar-head__fold:hover{background:var(--inset);color:var(--fg)}
-/* The × of the head is drawn only while the pointer is over the window sidebar or the sidebar has focus; otherwise it takes no box, so
-   element.rect gives it no area, as the native workbench leaves it absent (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
-.sidebar-head__fold{display:none}
-.card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold{display:grid}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
 /* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__order{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:0 var(--u-2);min-width:var(--order-badge-min);display:inline-block;height:var(--order-badge-min);line-height:var(--order-badge-min);text-align:center;border-radius:var(--r-3);background:var(--acc-soft);color:var(--fg)}
 /* generated:end sidebarHeadOrder */
-.sidebar-head__spacer{flex:1 1 auto}
 /* generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__name{font-family:var(--font-mono);font-size:var(--size-small);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg2)}
 /* generated:end sidebarHeadTitle */
 /* generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__layout{font-family:var(--font-mono);font-size:var(--size-control);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end sidebarHeadLayout */
+/* generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__fold-hold{display:flex;align-items:center;flex:0 0 auto;display:none}
+.card:hover .sidebar-head__fold-hold,.card:focus-within .sidebar-head__fold-hold{display:flex}
+/* generated:end sidebarFoldHold */
+/* generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+button.sidebar-head__fold{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--muted);cursor:pointer}
+button.sidebar-head__fold > svg{width:var(--card-icon);height:var(--card-icon)}
+button.sidebar-head__fold:hover{color:var(--fg);background:var(--inset)}
+button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end sidebarFold */
 /* generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
 /* generated:end sidebarNoSet */
@@ -956,8 +958,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .set__name{font-family:var(--font-mono);font-size:calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base));font-weight:var(--sidebar-section-weight);line-height:var(--sidebar-section-line);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
 /* generated:end sidebarSectionName */
-.sidebar-head > .sidebar-head__fold{margin-left:0}
-.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 /* generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar__status{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--foot-h);padding:0 var(--u-4);width:var(--fill);border-top:var(--bw) solid var(--edge);color:var(--muted)}
 /* generated:end sidebarStatus */

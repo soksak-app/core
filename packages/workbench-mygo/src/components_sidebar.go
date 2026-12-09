@@ -205,6 +205,42 @@ func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 }
 
 // generated:end sidebarHeadLayout
+// generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarFoldHold draws the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the
+// sidebar card or the keyboard focus is in it, keyed by its side: a row of no element name, and children draws its items.
+func (s *Shell) sidebarFoldHold(c *ui.Context, item string, children func(), hovered bool) {
+	row := ui.Row(c).Shrink(0).AlignItems(ui.Center)
+	if !(hovered) {
+		row.Hidden(true)
+	}
+	row.Children(children)
+}
+
+// generated:end sidebarFoldHold
+// generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarFold draws the fold control of the head of a window sidebar, the × at the end of the head that turns its side off, keyed by its
+// side: the declared icon icon at the named stroke icon in the color muted, and label is its name and its tooltip. It presses the command
+// command with params under the element name name.
+func (s *Shell) sidebarFold(c *ui.Context, name, command, label, icon, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(float32(s.options.Declared.ChromeNumber("fold-button", "px")), float32(s.options.Declared.ChromeNumber("fold-button", "px"))).Shrink(0).Center().Radius(s.step("r-2"))
+	color := s.palette.Muted
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html, .sb-h .x:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.metrics.cardIcon
+		ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).TextColor(color)
+	})
+	return button
+}
+
+// generated:end sidebarFold
 
 // generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -290,21 +326,6 @@ func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, par
 
 // generated:end sidebarTab
 
-// headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
-func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
-	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
-}
-
-// styleFoldHover gives the fold button of a window sidebar its hover look and returns the color of its icon: the text color while the
-// pointer is over the button, with the hover fill of the fold, and the muted text color otherwise.
-func styleFoldHover(fold ui.Element, theme *ui.Theme, metrics SidebarMetrics) ui.Color {
-	if !fold.Hovered() {
-		return theme.TextMuted
-	}
-	fold.Background(faded(theme.Text, metrics.FoldHoverMix))
-	return theme.Text
-}
-
 // drawSidebarEdges draws the button of each hidden side that has a choice at the edge of that side, while the pointer is in the content
 // area of the stage (docs/spec/external-sidebars.md#sidebar-head-and-edge). The edges stand over the stage rectangle stage, in window
 // coordinates.
@@ -367,19 +388,6 @@ func (s *Shell) drawGripDots(box ui.Element, side layout.Side) {
 	})
 }
 
-// foldIcons holds the parsed icon of a fold control by its SVG document.
-var foldIcons = map[string]*ui.SVG{}
-
-// foldIcon is the parsed icon of the SVG document document of a fold control, parsed once.
-func foldIcon(document string) *ui.SVG {
-	icon, ok := foldIcons[document]
-	if !ok {
-		icon = ui.MustParseSVG([]byte(document))
-		foldIcons[document] = icon
-	}
-	return icon
-}
-
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {
 	// The title and the layout word of a head are the generated sidebarHeadTitle and sidebarHeadLayout
@@ -424,16 +432,6 @@ type SidebarMetrics struct {
 	// Warn is the color of a warning in a status line, and Rail the color of the selected tab of a tabs set, its background at ChipOnMix
 	// and its ring at TabRingMix.
 	Warn, Rail ui.Color
-	// FoldButton and FoldIcon are the sizes of the fold control of a status line and of its icon.
-	FoldButton float32
-	FoldIcon   float32
-	// FoldHoverMix is the share of the text color in its background under the pointer.
-	FoldHoverMix float32
-	// FoldRadius returns the radius of its corners at the theme radius, the radius step r-2.
-	FoldRadius func(radius float32) float32
-	// HideIcon is the SVG document of the icon of the hide button of a head: the design × (the declared icon card-close) at the named
-	// stroke icon on every side, as the head of packages/workbench/components-card.js draws it.
-	HideIcon string
 }
 
 // tabStripHeight is the height of the row of the chips of a tabs set of the width: the rows that the chips fill when they wrap at the
@@ -483,8 +481,8 @@ func gripCursor(side layout.Side, collapsed bool) ui.Cursor {
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHead draws the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
-// set and the fold control in one line that is cut at its end, named by its sidebar as the element name labelled by label of the item item:
-// a row, and children draws its items.
+// set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host as the element name
+// labelled by label of the item item: a row, and children draws its items.
 func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children func()) {
 	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.headH).Shrink(0).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap).Clip().Role(ui.RoleStatus).Label(label).Children(children)
 }

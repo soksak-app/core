@@ -3306,7 +3306,7 @@
       "name": "sidebarHead",
       "family": "sidebar",
       "summary": "the head row of a window sidebar: order badge, set name, layout word, spacer and the hide button",
-      "spec": null,
+      "spec": "sidebarHead",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3330,36 +3330,20 @@
           "symbol": ".sidebar-head"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".sidebar-head__spacer"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHead"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHeadParts"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
           "symbol": "sidebarHead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/sidebar_screen.go",
-          "symbol": "drawSidebarHead"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_header"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_spacer"
+          "symbol": "SidebarHead"
         }
       ]
     },
@@ -3472,7 +3456,7 @@
       "name": "sidebarFold",
       "family": "sidebar",
       "summary": "the hide button (×/panel icon) at the end of a window sidebar head, shown only while the sidebar is hovered or focused",
-      "spec": null,
+      "spec": "sidebarFold",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3488,47 +3472,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".sidebar-head__fold"
+          "symbol": "button.sidebar-head__fold"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".sidebar-head__fold:hover"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card:hover > .sidebar-head > .sidebar-head__fold"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".sidebar-head__fold svg"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarFold"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarFoldElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "styleFoldHover"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "headFoldIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "foldIcon"
+          "symbol": "sidebarFold"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_fold"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_fold_absent"
+          "symbol": "SidebarFold"
         }
       ]
     },

@@ -42,6 +42,32 @@ export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {
   return el;
 }
 // generated:end sidebarHeadLayout
+// generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the span of the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side in the document doc and returns it. */
+export function sidebarFoldHoldElement(doc) {
+  return sidebarFoldHoldApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of sidebarFoldHold on root, an element that the caller holds, and returns root. */
+export function sidebarFoldHoldApply(root) {
+  root.className = "sidebar-head__fold-hold";
+  return root;
+}
+// generated:end sidebarFoldHold
+// generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the fold control of the head of a window sidebar, the × at the end of the head that turns its side off, keyed by its side in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function sidebarFoldElement(doc, { name, label, icon, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "sidebar-head__fold";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end sidebarFold
 
 // generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen in the document doc, showing text. */
@@ -207,7 +233,7 @@ export function setHeader(name, item) {
 }
 
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the div of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar, a group labelled by label in the document doc and returns it. */
+/** Creates the div of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host, a group labelled by label in the document doc and returns it. */
 export function sidebarHeadElement(doc, { name, label = "" } = {}) {
   return sidebarHeadApply(doc.createElement("div"), { name, label });
 }
