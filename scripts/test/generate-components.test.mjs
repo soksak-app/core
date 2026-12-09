@@ -1106,3 +1106,18 @@ test("the color none is transparent on every host", () => {
   assert.match(block(text(".go")), /ui\.Transparent/);
   assert.match(block(text(".rs")), /crate::components::transparent\(\)/);
 });
+
+// An icon child of a button takes the hover color of the button on every host: gpuikit draws the icon in the color of the part before the
+// hover of the style, so the icon reads the hover of the part as a color of its own (F1987-7.91).
+test("an icon child takes the hover color on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [{ state: "hover", look: { color: "fg" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /:hover/);
+  assert.match(block(text(".go")), /Hovered\(\)/);
+  assert.match(block(text(".rs")), /crate::components::hovered\(/);
+});
