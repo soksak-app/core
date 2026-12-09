@@ -111,6 +111,48 @@ fn the_pointer_sequence_names_the_press_the_release_and_the_click() {
     );
 }
 
+/// row returns the element name of a keyed list at the index whose item is the key of its row, with the bounds of [element].
+fn row(name: &str, index: usize, item: &str, bounds: (f32, f32, f32, f32)) -> Element {
+    Element {
+        item: item.to_string().into(),
+        ..element(name, index, bounds, false)
+    }
+}
+
+/// A press on a row of a keyed list identifies the row by its item, as page and mygo key the row, not by its index: a list that
+/// changes between the press and the release keeps the pressed row connected when the row stays at another index, and loses it
+/// when another row takes its index.
+#[test]
+fn the_pointer_sequence_identifies_a_pressed_row_by_its_item() {
+    let panel = element("panel", 0, (0., 0., 400., 400.), false);
+    let tree = vec![
+        panel.clone(),
+        row("row", 0, "a", (10., 10., 100., 40.)),
+        row("row", 1, "b", (10., 60., 100., 40.)),
+    ];
+    let mut pointer = PointerSequence::default();
+    // The row a leaves the list, the row b moves to index 0 under the pointer: b stays pressed and takes the click.
+    pointer.down(&tree, at(20., 70.));
+    let moved = vec![panel.clone(), row("row", 0, "b", (10., 60., 100., 40.))];
+    pointer.up(&moved, at(20., 70.), true);
+    assert_eq!(
+        pointer.status(),
+        json!({"sequence": 1, "down": "row", "up": "row", "pressedConnected": true, "click": "row"})
+    );
+    // The row a leaves the list and the row c takes index 1 under the pointer: the pressed row b left the tree.
+    pointer.down(&tree, at(20., 70.));
+    let replaced = vec![
+        panel,
+        row("row", 0, "a", (10., 10., 100., 40.)),
+        row("row", 1, "c", (10., 60., 100., 40.)),
+    ];
+    pointer.up(&replaced, at(20., 70.), true);
+    assert_eq!(
+        pointer.status(),
+        json!({"sequence": 2, "down": "row", "up": "row", "pressedConnected": false, "click": null})
+    );
+}
+
 /// model returns the model of the window main that shows the project p, whose space s1 holds the card main with one tab of plain.
 fn model() -> Model {
     let environment = json!({"workspace": {"focus": "main", "grid": {
