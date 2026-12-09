@@ -67,7 +67,7 @@ test("the reader takes a row of the role listbox with its label, align end and c
 
 test("the page writes the list box with its role and label, and the rules of clip and align end", () => {
   const factory = writerOf("page")(read(list()));
-  assert.ok(factory.includes("export function sampleListElement(root, { name, label } = {}) {"), factory);
+  assert.ok(factory.includes("export function sampleListApply(root, { name, label } = {}) {"), factory);
   assert.ok(factory.includes("  root.dataset.expose = name;"), factory);
   assert.ok(factory.includes('  root.setAttribute("role", "listbox");'), factory);
   assert.ok(factory.includes('  root.setAttribute("aria-label", label);'), factory);

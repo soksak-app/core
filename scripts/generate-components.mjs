@@ -310,7 +310,7 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
 // A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre"]);
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "section", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -533,7 +533,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars", "kind", "provides", "holders", "files", "follow"]);
+  "targets", "title", "bars", "kind", "provides", "holders", "files", "follow", "place"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -686,7 +686,8 @@ export function readSpec(spec, declaration) {
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
     // the suggestion list is a part of the TextArea and the row box and the scroll box parts of the List, which draw them, and no kinds of
     // their own.
-    if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name))) {
+    // A part that its caller places is a part of the kind that holds it, as the space of a List and the caret mirror of a TextArea.
+    if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name) && component.place === undefined)) {
       refuse(name, "names a kind exactly when its family is generic");
     }
     if (component.kind !== undefined) {
@@ -878,6 +879,17 @@ export function readSpec(spec, declaration) {
       if (kind !== "text" || component.look?.selectable !== true) refuse(name, "only a selectable text follows its end");
       if (flag?.kind !== "flag") refuse(name, `the follow ${component.follow} is no flag of the component`);
     }
+    if (component.place !== undefined) {
+      // A suggestion list is placed at the caret by the page; mygo and gpuikit place their list at the caret of their own field.
+      if (kind !== "row" && kind !== "suggest") refuse(name, "only a row or a suggestion list is placed by its caller");
+      onlyKeys(name, "the place", component.place, ["position", ...Object.keys(PLACE_LENGTHS), "anchor", "measure", "over"]);
+      // over window: the row stands in the top layer of the window, an overlay of mygo, and returns its element for its caller to anchor to.
+      if (component.place.over !== undefined && (component.place.over !== "window" || component.parts.placed !== true)) refuse(name, "the place over is window, of a row that returns its element");
+      if (component.place.measure !== undefined && component.place.measure !== true) refuse(name, "the place measure is not true");
+      if (component.place.position !== undefined && !["absolute", "fixed"].includes(component.place.position)) refuse(name, `the place position ${component.place.position} is not absolute or fixed`);
+      if (component.place.anchor !== undefined && component.place.anchor !== true) refuse(name, "the place anchor is not true");
+      for (const key of placeLengths(component)) if (params.get(component.place[key])?.kind !== "length") refuse(name, `the place ${key} ${component.place[key]} is no length parameter`);
+    }
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
       onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge", "command"] : ["kind", "text"]);
@@ -1003,7 +1015,12 @@ export function readSpec(spec, declaration) {
       // Stepper by the label of its setting (F1987-7.83).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll", "markup", "classes"]);
+      // markup and classes: a copy of a part of the page, whose markup and classes are texts of its caller, as the top layer of the page
+      // hosts draws a part of the main page at its box; mygo and gpuikit draw their top layer from their own tree (F1987-36.10).
+      for (const key of ["markup", "classes"]) {
+        if (component.parts[key] !== undefined && params.get(component.parts[key])?.kind !== "text") refuse(name, `the ${key} ${component.parts[key]} is no text parameter`);
+      }
       // A row holds a children parameter, or a list of nested parts whose slots draw each children parameter (F1987-18.00).
       const list = rowChildren(component);
       if (list === undefined && params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -1106,7 +1123,8 @@ export function readSpec(spec, declaration) {
       if (item === null || typeof item !== "object") refuse(name, "its suggestion list has no item");
       onlyKeys(name, "the item", item, ["look", "states", "design"]);
       if (component.element !== null) refuse(name, "a suggestion list has no element name");
-      if (component.params.length > 0) refuse(name, "a suggestion list takes no parameter");
+      // The lengths of its place are the only parameters of a suggestion list, which the page reads in Place (F1987-36.09).
+      if (component.params.some((param) => !placeLengths(component).some((key) => component.place[key] === param.name))) refuse(name, "a suggestion list takes no parameter but the lengths of its place");
       if (component.role !== null) refuse(name, "a suggestion list has no role");
     } else if (kind === "icon") {
       // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
@@ -3500,7 +3518,7 @@ function pageSuggestFactory(component) {
     "  }",
     "  return list;",
     "}",
-  ].join("\n");
+  ].join("\n") + (component.place === undefined ? "" : pagePlaceFunction(component));
 }
 
 /** The rules of a suggestion list on the page: the list box of the top layer, as the list of a select, and its rows. */
@@ -3604,6 +3622,35 @@ const rowModifiers = (component) => (component.parts.kind !== "row" ? [] : (comp
 /** The choice parameters of a row that a modifier reads. */
 const rowChoices = (component) => paramsOf(component, "choice").filter((param) => (component.modifiers ?? []).some((each) => each.modifier === param.name));
 
+// place: a row that its caller places at lengths it measures (F1987-36.09): position absolute or fixed, or in the flow when it names none, and the sides and sizes that
+// name its length parameters, which mygo and gpuikit read on the row and the page sets by Place on the element; anchor true makes the page
+// copy the box and the font of an element of its caller, as a mirror that measures the caret of a field does.
+const PLACE_LENGTHS = Object.freeze({ left: ["left", "Left", "left"], top: ["top", "Top", "top"], width: ["width", "Width", "w"],
+  height: ["height", "Height", "h"], minWidth: ["minWidth", "MinWidth", "min_w"] });
+const PLACE_ANCHOR_STYLES = Object.freeze(["boxSizing", "width", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
+  "textTransform", "wordSpacing", "tabSize", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth",
+  "borderBottomWidth", "borderLeftWidth", "borderStyle"]);
+const placeLengths = (component) => Object.keys(PLACE_LENGTHS).filter((key) => component.place?.[key] !== undefined);
+
+/** The page function Place of a placed row: it sets the lengths of its place on el in px, and copies the box of anchor when it has one. */
+function pagePlaceFunction(component) {
+  const keys = placeLengths(component);
+  const names = keys.map((key) => component.place[key]);
+  const anchor = component.place.anchor === true;
+  return [
+    "",
+    `/** Places el, an element of ${component.name}, at the lengths ${names.join(", ")} in px${anchor ? ", in the box and the font of anchor" : ""}, and returns el. */`,
+    `export function ${component.name}Place(el, { ${[...names, ...(anchor ? ["anchor = null"] : [])].join(", ")} } = {}) {`,
+    ...(anchor ? ["  if (anchor !== null) {", "    const style = anchor.ownerDocument.defaultView.getComputedStyle(anchor);",
+      `    for (const name of ${JSON.stringify(PLACE_ANCHOR_STYLES)}) el.style[name] = style[name];`, "  }"] : []),
+    ...keys.map((key) => `  el.style.${PLACE_LENGTHS[key][0]} = \`\${${component.place[key]}}px\`;`),
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+const goPlaceCalls = (component) => (component.place === undefined ? "" : (component.place.position === undefined ? "" : ".Absolute()") + placeLengths(component).map((key) => `.${PLACE_LENGTHS[key][1]}(${component.place[key]})`).join(""));
+const rustPlaceCalls = (component) => (component.place === undefined ? [] : [...(component.place.position === undefined ? [] : [".absolute()"]), ...placeLengths(component).map((key) => `.${PLACE_LENGTHS[key][2]}(self.${rustSnake(component.place[key])})`)]);
+
 // A row is no form control, so a disabled row is marked aria-disabled, which its rule reads (F1987-7.81).
 const ROW_DISABLED = Object.freeze({ mark: (flag) => `el.setAttribute("aria-disabled", String(${flag}));`, selector: '[aria-disabled="true"]' });
 const rowMark = (state) => (state === "disabled" ? ROW_DISABLED.mark : FLAG_STATES[state].mark);
@@ -3628,21 +3675,27 @@ function pageRowFactory(component) {
   const shown = list === undefined ? [] : component.params.filter((param) => (param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
     .map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
   const rowTitle = component.element === null ? undefined : intoOf(component, "title");
-  const options = [...shown, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
+  const copied = ["markup", "classes"].filter((key) => component.parts[key] !== undefined).map((key) => `${component.parts[key]} = ""`);
+  const options = [...shown, ...copied, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
-  // A row whose page target names a tag creates its element from the document doc, so a caller draws no element of its own; a row without
-  // a tag takes root, which the caller creates and places (docs/spec/notifications.md#toasts).
-  const tag = component.targets.page.tag;
-  const arg = tag === undefined ? "root" : "doc";
+  // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
+  // sets the same classes and attributes on an element that the caller already holds, as a template of a card names its rows (F1987-36.08).
+  const tag = component.targets.page.tag ?? "div";
+  const optionList = options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`;
+  const passed = options.length === 0 ? "" : `, { ${options.map((option) => option.split(" = ")[0]).join(", ")} }`;
   return [
-    tag === undefined
-      ? `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""}${named ? `, a ${component.role} named ${label},` : ""}${labelled ? `, a group labelled by ${label}` : ""} and returns root. */`
-      : `/** Creates the ${tag} of ${component.summary} in the document doc, sets its class and returns it. */`,
-    `export function ${component.name}Element(${arg}${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
-    ...(tag === undefined ? [] : [`  const root = doc.createElement(${JSON.stringify(tag)});`]),
-    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `/** Creates the ${tag} of ${component.summary}${listbox ? ", the list box of the element name and the label" : ""}${named ? `, a ${component.role} named ${label},` : ""}${labelled ? `, a group labelled by ${label}` : ""} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc${optionList}) {`,
+    `  return ${component.name}Apply(doc.createElement(${JSON.stringify(tag)})${passed});`,
+    "}",
+    "",
+    `/** Sets the class and the attributes of ${component.name} on root, an element that the caller holds, and returns root. */`,
+    `export function ${component.name}Apply(root${optionList}) {`,
+    component.parts.classes === undefined ? `  root.className = ${JSON.stringify(component.targets.page.class)};`
+      : `  root.className = ${component.parts.classes} === "" ? ${JSON.stringify(component.targets.page.class)} : \`${component.targets.page.class} \${${component.parts.classes}}\`;`,
+    ...(component.parts.markup === undefined ? [] : [`  root.innerHTML = ${component.parts.markup};`]),
     // A named row of a label is a group of that accessible name, as the box of a Stepper (F1987-7.83); the element name that its caller
     // gives is its exposure, as a tab of the debug view is the element of its name (F1987-8.46).
     // A row of an empty label names no accessible name, as the named row below does: aria-label="" is no name and is not written.
@@ -3667,7 +3720,7 @@ function pageRowFactory(component) {
     ...(list === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageChildNodes(component, list, "root", true)]),
     "  return root;",
     "}",
-  ].join("\n") + pageBars(component);
+  ].join("\n") + (component.place === undefined ? "" : pagePlaceFunction(component)) + pageBars(component);
 }
 
 /** Whether a value of a tone is a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81). */
@@ -6709,7 +6762,22 @@ function carryFrame(rule) {
 
 /** The rules of a component on the page with the placement of a placed part, before a carried frame multiplies their lengths. */
 function pageRulesOf(component) {
-  const rules = pagePartRules(component);
+  // A style sheet draws nothing, so it has no rule; a copy of a part takes the display of the classes of the part, in its own box
+  // (F1987-36.10).
+  if (component.targets.page.tag === "style") return "";
+  const own = pagePartRules(component);
+  const rules = component.parts.markup === undefined ? own : own.replace(/(^|;|\{)display:flex(?=;|\})/, "$1box-sizing:border-box;margin:0");
+  // A row that its caller places stands at the position of its place, which Place sets the lengths of (F1987-36.09).
+  if (component.place?.position !== undefined) {
+    const cls = component.targets.page.class;
+    const head = new RegExp(`^(\\.${cls.replace(/-/g, "\\-")})\\{([^\\n]*)\\}$`, "m");
+    // A box that measures stays out of sight and wraps its text as a field does; its anchor gives it the box and the font of the field.
+    // A box that measures lays its text out in lines, as the field does, so it is a block and no flex row.
+    const measure = component.place.measure === true ? ["visibility:hidden", "white-space:pre-wrap", "overflow-wrap:break-word", "overflow:hidden", "height:auto"] : [];
+    const decl = (body) => [...(/(^|;)position:/.test(body) ? [] : [`position:${component.place.position}`]), ...(body === "" ? [] : [body]), ...measure,
+      ...(measure.length > 0 ? ["display:block"] : [])].join(";");
+    return head.test(rules) ? rules.replace(head, (_, selector, body) => `${selector}{${decl(body)}}`) : [`.${cls}{${decl("")}}`, rules].filter((text) => text !== "").join("\n");
+  }
   if (!placedPart(component)) return rules;
   // A placed text or button takes the declarations of its placement on the rule of its class.
   const look = component.look;
@@ -7934,7 +8002,7 @@ function goRow(component) {
   }
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
   if (look.clip === true) chain += ".Clip()";
-  chain += goPlace(look, length);
+  chain += goPlace(look, length) + goPlaceCalls(component);
   if (look.level !== undefined) chain += `.ZIndex(${LAYERS[look.level]})`;
   // mygo draws the line between two items in a gap as wide as the line, which the line covers.
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
@@ -8052,6 +8120,8 @@ function goRow(component) {
   if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || grouped || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
   else chain = `${end}${chain}.Children(${items})`;
+  // A row over the window stands in an overlay of mygo, the top layer of the window, and returns its element (F1987-36.11).
+  if (component.place?.over === "window") chain = `var row ui.Element\n\tui.Overlay(c, func() {\n\t\trow = ${chain.replace(/^return /, "")}\n\t})\n\treturn row`;
   const drawer = list === undefined ? component.parts.children : "each nested part";
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${drawer} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${drawer} draws its items.`)
@@ -10898,6 +10968,7 @@ function rustRow(component) {
     calls.push(".absolute()", `.left(${inset})`, `.right(${inset})`,
       ...(place.outside ? [`.${other}(gpui_kit::relative(1.))`, `.p${other[0]}(${inset})`] : [`.${place.edge}(${inset})`]), `.justify_${place.along}()`);
   }
+  calls.push(...rustPlaceCalls(component));
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
   calls.push(...rustStructure(look, (name) => `self.look.length(${JSON.stringify(name)})`, depths[0]), ...rustSelf(look));
   const tracks = grid ? rustGridTracks(look, rowLength) : [];
@@ -11621,6 +11692,8 @@ function rustTextComponent(component) {
     ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${rustSnake(name)}: bool`),
+    // A followed text keeps the scroll handle of its scroller, which it scrolls to the end while its flag is set (F1987-36.12).
+    ...(component.follow === undefined ? [] : ["scroll: Option<gpui_kit::ScrollHandle>"]),
     ...choices.map((name) => `${name}: SharedString`),
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
@@ -11650,6 +11723,7 @@ function rustTextComponent(component) {
     ...svgs,
     ...colors,
     ...flags.map(rustSnake),
+    ...(component.follow === undefined ? [] : ["scroll: None"]),
     ...choices.map((name) => `${name}: ${name}.into()`),
     ...depths,
     rustLookValue(look),
@@ -11685,11 +11759,11 @@ function rustTextComponent(component) {
   }
   if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named, behaviors: component.behaviors }));
   else if (!bare) lines.push(...rustControlLines({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
-  // gpui scrolls through the scroll handle of the scroller that holds the text, so a followed text tells that scroller whether it shows its
-  // end in this frame (F1987-36.02).
+  // gpui scrolls through the scroll handle of the scroller that holds the text, which the caller gives the followed text; the text scrolls
+  // it to the end while its flag is set (F1987-36.02, F1987-36.12).
   if (component.follow !== undefined) {
-    lines.push("", `    /// follows reports whether the text shows its end in this frame, which the scroller that holds it reveals.`,
-      "    pub fn follows(&self) -> bool {", `        self.${rustSnake(component.follow)}`, "    }");
+    lines.push("", "    /// scrolled_by gives the text the scroll handle of the scroller that holds it, which it scrolls to its end while it follows.",
+      "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }");
   }
   if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   for (const slot of slots) {
@@ -12137,7 +12211,9 @@ function rustTextComponent(component) {
   const renderAt = lines.indexOf(`impl RenderOnce for ${type} {`);
   lines[renderAt] = `impl ${type} {`;
   lines[renderAt + 1] = lines[renderAt + 1].replace("    fn render(", "    fn drawn(");
-  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+  const follow = component.follow === undefined ? [] : [`        if self.${rustSnake(component.follow)}`, "            && let Some(scroll) = &self.scroll", "        {",
+    "            scroll.scroll_to_bottom();", "        }"];
+  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {", ...follow,
     `        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)", "    }", "}");
   return lines.join("\n");
 }
@@ -12282,7 +12358,7 @@ function pluginDraw(component) {
     // A row holds the children of the element in its slot; its flags and its label are the options of the page factory, a row of a
     // label and no element name names its group by the attribute of the label, and a row of an element is named by its element (F1987-7.83).
     const options = [...paramsOf(component, "flag"), ...(component.parts.label === undefined ? [] : [{ name: component.parts.label }])].map((param) => `${param.name}: this.${param.name}`);
-    return [`    const root = ${factory}(doc.createElement("div")${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+    return [`    const root = ${factory}(doc${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`, `    root.append(doc.createElement("slot"));`, "    return root;"];
   }
   const element = component.params.find((param) => param.name === component.element);
   const kit = component.targets.page.kit;
@@ -12833,6 +12909,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "on_value") return null;
   // A spin button of a spec node runs no step of its keys: a spec node has no command for it (F1987-7.83).
   if (method === "on_step") return null;
+  // A spec node holds no scroller of its own, so a followed text of a spec node takes no scroll handle (F1987-36.12).
+  if (method === "scrolled_by") return null;
   // A slot child names its builder after its children parameter, which takes one part (F1987-7.38).
   const param = component.params.find((each) => each.name === rustCamel(name)) ?? component.params.find((each) => each.kind === "children" && rustSnake(each.name) === method);
   // A slot of children takes the children of the node in one box, as the count of the bell.
@@ -12916,7 +12994,8 @@ const pageFactoryName = (component) => component.targets.page.kit ?? `${componen
 export function pageSpecArg(component, name) {
   const prop = JSON.stringify(specPropName(component, name));
   if (name === "doc") return "doc";
-  if (name === "root") return "specRoot(doc, n)";
+  // A part creates its own element from doc, so a kind passes no root (F1987-36.08).
+  if (name === "root") throw new Error(`${SPEC}: component ${component.name}: a spec kind passes no root`);
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
   const markup = /^iconMarkup(\d*)$/.exec(name);
@@ -12985,7 +13064,7 @@ function pageSpecCall(component) {
   if (component.parts.kind === "select") return `specSelectBox(n, ${JSON.stringify(component.parts.value.element)}, ${call})`;
   // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
   if (component.parts.kind === "row" && component.parts.rows !== undefined) {
-    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(specRoot(doc, n)))`;
+    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(doc))`;
   }
   if (component.parts.kind === "row") return `specParent(${call}, children)`;
   // A field of a suggestion list shows the suggestions of its surface in it (docs/spec/spec-renderer.md#generic-kinds).
@@ -13118,7 +13197,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   }
   goLines.push("\treturn props", "}", "",
     "// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).",
-    "func specPaletteColors(p Palette) map[string]ui.Color {", "\treturn map[string]ui.Color{",
+    "func specPaletteColors(p Palette) map[string]PaletteColor {", "\treturn map[string]PaletteColor{",
     // gofmt aligns the values of the keys: one space after the colon of the longest key.
     ...tokens.map((token) => `\t\t${`${JSON.stringify(token)}:`.padEnd(Math.max(...tokens.map((each) => each.length)) + 4)}p.${goName(token, true)},`),
     "\t}", "}", "",
@@ -13185,8 +13264,13 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "    }", "}", "",
     "/// spec_context reports whether a holder of the drawn node n provides the context name.",
     "pub fn spec_context(n: &SpecDrawn, name: &str) -> bool {", "    n.context.iter().any(|each| each == name)", "}", "");
+  // The values that a spec surface of mygo reads of the component set, a color of the theme and a key of a text field, are types of a
+  // component file, so a draw source names no ui item of its own (F1987-36.14).
+  const goTypes = [`// ${SPEC_KIND_HEADER}`, "", "package workbench", "", 'import "github.com/egoist/mygo/ui"', "",
+    "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
+    "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
-    [SPEC_KIND_FILES.kit]: kitSpecKinds(components) };
+    [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n") };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

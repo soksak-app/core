@@ -86,7 +86,7 @@ export function previewHead(name) {
 
 /** The buttons of the agent page below its rows (docs/spec/settings.md#agents). */
 export function setupActions(children) {
-  const actions = setupSummaryElement(document.createElement("div"));
+  const actions = setupSummaryElement(document);
   actions.append(...children);
   return actions;
 }

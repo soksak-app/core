@@ -88,12 +88,12 @@ function homeFoot() {
  */
 export function createHome(root) {
   const list = parts.homeListElement(document, { name: 'core.home.list', label: '프로젝트' });
-  const actionsRow = parts.homeActionsElement(document.createElement('div'));
-  const brand = parts.homeBrandElement(document.createElement('div'));
+  const actionsRow = parts.homeActionsElement(document);
+  const brand = parts.homeBrandElement(document);
   brand.append(parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' }), parts.homeQuestionElement(document, { text: '어디서 시작할까?' }));
-  const panel = parts.homePanelElement(document.createElement('div'));
+  const panel = parts.homePanelElement(document);
   panel.append(brand, parts.homeSearch(), actionsRow, list, homeFoot());
-  const pad = parts.homePadElement(document.createElement('main'));
+  const pad = parts.homePadApply(document.createElement("main"));
   pad.append(panel);
   parts.homeScreenElement(root).replaceChildren(pad);
   const search = root.querySelector('[data-expose="core.home.search"]');

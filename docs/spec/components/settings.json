@@ -328,7 +328,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-menu"
+          "class": "set-menu",
+          "tag": "nav"
         }
       }
     },
@@ -1097,7 +1098,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-foot"
+          "class": "set-foot",
+          "tag": "footer"
         }
       }
     },
@@ -1126,7 +1128,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-foot__line"
+          "class": "set-foot__line",
+          "tag": "span"
         }
       }
     },
@@ -1393,7 +1396,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-side-list"
+          "class": "set-side-list",
+          "tag": "ol"
         }
       }
     },
@@ -1990,7 +1994,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-head"
+          "class": "set-head",
+          "tag": "header"
         }
       }
     },

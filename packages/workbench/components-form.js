@@ -56,7 +56,7 @@ export function formSurface(doc, children) {
 
 /** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
 export function formBox(doc, children, label = "") {
-  const box = controlsBoxElement(part(doc, "div", ""), { label });
+  const box = controlsBoxApply(part(doc, "div", ""), { label });
   box.append(...children);
   return box;
 }
@@ -234,8 +234,7 @@ export function formBadge(doc, { text, tone = "neutral", icon = null, title = nu
 export function formChip(doc, { text, missing = null, remove = null }) {
   // The chip and its remove button are controlsChip and controlsChipRemove of the spec (docs/spec/components/controls.json); the caller
   // gives the button its element name and its command.
-  // default: a chip that misses nothing shows no tip, the empty text.
-  const el = controlsChipElement(doc.createElement("span"), { label: text, tip: missing ?? "", missing: missing !== null, removable: remove !== null });
+  const el = controlsChipElement(doc, { label: text, tip: missing ?? "", missing: missing !== null, removable: remove !== null });
   el.append(controlsChipTextElement(doc, { text }));
   let x = null;
   if (remove !== null) {
@@ -288,8 +287,13 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
 }
 
 // generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the undo toast of the foot of a settings tab: its text and its undo button, a group labelled by text and returns root. */
-export function toastUndoElement(root, { name, text = "" } = {}) {
+/** Creates the div of the undo toast of the foot of a settings tab: its text and its undo button, a group labelled by text in the document doc and returns it. */
+export function toastUndoElement(doc, { name, text = "" } = {}) {
+  return toastUndoApply(doc.createElement("div"), { name, text });
+}
+
+/** Sets the class and the attributes of toastUndo on root, an element that the caller holds, and returns root. */
+export function toastUndoApply(root, { name, text = "" } = {}) {
   root.className = "set-toast";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");
@@ -310,7 +314,7 @@ export function toastUndoTextElement(doc, { text } = {}) {
 
 /** Toast: the status line with its text and its actions after it, the parts toastUndo and toastUndoText of the spec. */
 export function formToast(doc, { text, actions = [] }) {
-  const el = toastUndoElement(doc.createElement("div"));
+  const el = toastUndoElement(doc);
   el.append(toastUndoTextElement(doc, { text }), ...actions);
   return el;
 }
@@ -395,8 +399,13 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
 // generated:end controlsTextInput
 
 // generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is dashed, faded and struck through when its plugin is missing, a group labelled by label and returns root. */
-export function controlsChipElement(root, { name, label = "", tip = "", missing = false, removable = false } = {}) {
+/** Creates the span of a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is dashed, faded and struck through when its plugin is missing, a group labelled by label in the document doc and returns it. */
+export function controlsChipElement(doc, { name, label = "", tip = "", missing = false, removable = false } = {}) {
+  return controlsChipApply(doc.createElement("span"), { name, label, tip, missing, removable });
+}
+
+/** Sets the class and the attributes of controlsChip on root, an element that the caller holds, and returns root. */
+export function controlsChipApply(root, { name, label = "", tip = "", missing = false, removable = false } = {}) {
   root.className = "set-chip";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -435,8 +444,13 @@ export function controlsChipRemoveElement(doc, { name, item = "", label, icon, i
 // generated:end controlsChipRemove
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label and returns root. */
-export function controlsNumberElement(root, { name, label = "", disabled = false } = {}) {
+/** Creates the span of the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label in the document doc and returns it. */
+export function controlsNumberElement(doc, { name, label = "", disabled = false } = {}) {
+  return controlsNumberApply(doc.createElement("span"), { name, label, disabled });
+}
+
+/** Sets the class and the attributes of controlsNumber on root, an element that the caller holds, and returns root. */
+export function controlsNumberApply(root, { name, label = "", disabled = false } = {}) {
   root.className = "set-stepper";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -461,8 +475,13 @@ export function controlsStepButtonElement(doc, { name, label, item = "", disable
 // generated:end controlsStepButton
 
 // generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the rule line before the number of a stepper and returns root. */
-export function controlsStepRuleElement(root) {
+/** Creates the span of the rule line before the number of a stepper in the document doc and returns it. */
+export function controlsStepRuleElement(doc) {
+  return controlsStepRuleApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of controlsStepRule on root, an element that the caller holds, and returns root. */
+export function controlsStepRuleApply(root) {
   root.className = "set-step-rule";
   return root;
 }
@@ -485,8 +504,13 @@ export function controlsStepValueElement(doc, { name, value = "", label = null, 
 // generated:end controlsStepValue
 
 // generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the unit of a stepper with the rule line after it and returns root. */
-export function controlsStepUnitElement(root) {
+/** Creates the span of the unit of a stepper with the rule line after it in the document doc and returns it. */
+export function controlsStepUnitElement(doc) {
+  return controlsStepUnitApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of controlsStepUnit on root, an element that the caller holds, and returns root. */
+export function controlsStepUnitApply(root) {
   root.className = "set-unit-in";
   return root;
 }
@@ -503,8 +527,13 @@ export function controlsStepUnitTextElement(doc, { text } = {}) {
 // generated:end controlsStepUnitText
 
 // generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the box of the value of a slider: the number and its unit in one field-high frame of the design width, a group labelled by label and returns root. */
-export function controlsSliderValueBoxElement(root, { name, label = "", disabled = false } = {}) {
+/** Creates the div of the box of the value of a slider: the number and its unit in one field-high frame of the design width, a group labelled by label in the document doc and returns it. */
+export function controlsSliderValueBoxElement(doc, { name, label = "", disabled = false } = {}) {
+  return controlsSliderValueBoxApply(doc.createElement("div"), { name, label, disabled });
+}
+
+/** Sets the class and the attributes of controlsSliderValueBox on root, an element that the caller holds, and returns root. */
+export function controlsSliderValueBoxApply(root, { name, label = "", disabled = false } = {}) {
   root.className = "set-num-w";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -541,8 +570,13 @@ export function controlsSliderUnitElement(doc, { text } = {}) {
 // generated:end controlsSliderUnit
 
 // generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the box of a search field: the search icon, the field and the key hint in one field-high frame, a group labelled by label and returns root. */
-export function controlsSearchBoxElement(root, { name, label = "" } = {}) {
+/** Creates the div of the box of a search field: the search icon, the field and the key hint in one field-high frame, a group labelled by label in the document doc and returns it. */
+export function controlsSearchBoxElement(doc, { name, label = "" } = {}) {
+  return controlsSearchBoxApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of controlsSearchBox on root, an element that the caller holds, and returns root. */
+export function controlsSearchBoxApply(root, { name, label = "" } = {}) {
   root.className = "set-search-c";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -579,8 +613,13 @@ export function controlsSearchFieldElement(doc, { name, now = "", placeholder = 
 // generated:end controlsSearchField
 
 // generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the key hint at the end of a search box: the key text in an edged box and returns root. */
-export function controlsSearchKeyElement(root) {
+/** Creates the span of the key hint at the end of a search box: the key text in an edged box in the document doc and returns it. */
+export function controlsSearchKeyElement(doc) {
+  return controlsSearchKeyApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of controlsSearchKey on root, an element that the caller holds, and returns root. */
+export function controlsSearchKeyApply(root) {
   root.className = "set-kbd";
   return root;
 }
@@ -836,8 +875,13 @@ export function controlsRowDescriptionElement(doc, { text } = {}) {
 }
 // generated:end controlsRowDescription
 // generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card fill, which its rows lay out by, a group named label, and returns root. */
-export function controlsBoxElement(root, { label = "" } = {}) {
+/** Creates the div of the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card fill, which its rows lay out by, a group named label, in the document doc and returns it. */
+export function controlsBoxElement(doc, { label = "" } = {}) {
+  return controlsBoxApply(doc.createElement("div"), { label });
+}
+
+/** Sets the class and the attributes of controlsBox on root, an element that the caller holds, and returns root. */
+export function controlsBoxApply(root, { label = "" } = {}) {
   root.className = "set-box";
   if (label !== "") {
     root.setAttribute("role", "group");

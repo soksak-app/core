@@ -38,14 +38,14 @@ export function plugLead(children) {
 
 /** The name line of a plugin row: the name and its badges, on one line (docs/spec/settings.md#plugins). */
 export function plugLab(children) {
-  const lab = settingsPluginLabElement(document.createElement("div"));
+  const lab = settingsPluginLabElement(document);
   lab.append(...children);
   return lab;
 }
 
 /** The head of a plugin row: the name line, the meta line and the message of its operation (docs/spec/settings.md#plugins). */
 export function plugHead(children) {
-  const head = settingsPluginHeadElement(document.createElement("div"));
+  const head = settingsPluginHeadElement(document);
   head.append(...children);
   return head;
 }
@@ -84,7 +84,7 @@ export function plugWarn(text) {
 /** The head of Browse: the search, the switch that hides the installed plugins and the count (docs/spec/settings.md#plugins). */
 /** One read-only chip of a plugin, such as a section name: the Chip of a section, in the text color of .c-chip (docs/spec/settings.md#plugin-page). */
 export function plugChip(text) {
-  const chip = controlsChipElement(document.createElement("span"), { label: text });
+  const chip = controlsChipElement(document, { label: text });
   chip.append(controlsChipTextElement(document, { text }));
   return chip;
 }

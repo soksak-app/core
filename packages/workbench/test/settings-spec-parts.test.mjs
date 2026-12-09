@@ -68,8 +68,8 @@ test("the sets of a page stand in the column settingsSetList, and the button New
   generated("settingsSetNew", ".sets__new");
   assert.match(blockOf(CSS, "settingsSetList"), /\.sets\{display:flex;flex-direction:column;gap:var\(--u-4\);width:var\(--fill\)\}/);
   const page = read("packages/workbench/settings-components.js");
-  assert.match(page, /const list = settingsSetListElement\(document\.createElement\("div"\)\);/);
-  assert.match(page, /const line = settingsSetNewElement\(document\.createElement\("div"\)\);/);
+  assert.match(page, /const list = settingsSetListElement\(document\);/);
+  assert.match(page, /const line = settingsSetNewElement\(document\);/);
 });
 
 test("the row 필요 of a plugin page before installation is the line settingsPluginNeeds of settingsPluginNeed on the page", () => {
@@ -107,10 +107,10 @@ test("the group name above a row of a search result is the line settingsSearchCr
 
 test("the side of the page head is the column settingsHeadScope on the page", () => {
   generated("settingsHeadScope", ".set-head__scope");
-  assert.equal(parts.settingsHeadScopeElement(document.createElement("div")).className, "set-head__scope");
+  assert.equal(parts.settingsHeadScopeElement(document).className, "set-head__scope");
   assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column;align-items:flex-start\}/);
   const components = read("packages/workbench/settings-components.js");
-  assert.match(handOf(components), /const side = settingsHeadScopeElement\(document\.createElement\("div"\)\);/);
+  assert.match(handOf(components), /const side = settingsHeadScopeElement\(document\);/);
   assert.ok(!handOf(components).includes('element("div", "set-head__scope")'), "the page keeps a hand side of the head");
 });
 
@@ -160,10 +160,10 @@ test("the chips of Browse are the radios settingsBrowseCategory on the page, eac
 
 test("the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border", () => {
   generated("settingsSideList", ".set-side-list");
-  const list = parts.settingsSideListElement(document.createElement("div"), { label: "사이드바" });
+  const list = parts.settingsSideListElement(document, { label: "사이드바" });
   assert.equal(list.getAttribute("role"), "list");
   assert.equal(list.getAttribute("aria-label"), "사이드바");
   assert.equal(list.className, "set-side-list");
   assert.ok(!/border/.test(blockOf(CSS, "settingsSideList")), "the side list draws no border");
-  assert.match(read("packages/workbench/settings-components.js"), /settingsSideListElement\(element\("ol", ""\), \{ label \}\)/);
+  assert.match(read("packages/workbench/settings-components.js"), /settingsSideListElement\(document, \{ label \}\)/);
 });

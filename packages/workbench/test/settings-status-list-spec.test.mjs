@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../settings-components.js", import.meta.url
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8").split("\n");
 
 test("the box of a Status is settingsStatusList, named by the label of its item", () => {
-  assert.match(source, /settingsStatusListElement\(document\.createElement\("div"\), \{ label \}\)/);
+  assert.match(source, /settingsStatusListElement\(document, \{ label \}\)/);
   assert.equal(/expose = "core\.settings-tab\.setup"/.test(source), false, "a Status row is named core.settings-tab.setup");
 });
 
