@@ -3347,8 +3347,9 @@ impl Shell {
     /// region_event takes payload, the value `{surface, ...}` of the region event name of the host, or that value in an array of
     /// one, and passes it through `viewEvent` to the last view document of its surface that subscribed to the event, in the order of
     /// the calls of the views, so a later delivery starts after an earlier one; an event that no view document of its surface
-    /// subscribed to reaches no view, and an event without a surface shows its error
-    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+    /// subscribed to is sent to no view, and an event without a surface shows its error. A delivery that the host refuses shows the
+    /// error `view event <name>: <reason>` while that view document is still the subscriber and the placement holds its surface,
+    /// and is dropped otherwise ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
     pub fn region_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
         let data = match payload {
             Value::Array(items) if items.len() == 1 => &items[0],
@@ -3367,11 +3368,28 @@ impl Shell {
         };
         let event =
             json!({"surface": surface, "generation": generation, "event": name, "data": data});
-        self.call_in_order(
+        let (surface, name) = (surface.to_string(), name.to_string());
+        self.then_in_order(
             view_calls::ORDER,
-            "region event",
             move |calls| calls("viewEvent", event),
-            |_, sent| sent.map(drop),
+            move |shell, sent, cx| {
+                let Err(reason) = sent else {
+                    return;
+                };
+                let current = shell.view_regions.subscriber(&surface, &name) == Some(generation)
+                    && shell
+                        .held
+                        .surfaces
+                        .iter()
+                        .any(|placed| placed["id"] == surface.as_str());
+                // The error is of the workbench, as the page shows a refused delivery of a view event.
+                if current {
+                    shell
+                        .model
+                        .fail("workbench", format!("view event {name}: {reason}"));
+                    cx.notify();
+                }
+            },
             cx,
         );
     }

@@ -3,9 +3,9 @@
 //! snapshot through `compositionPlace` with the next composition revision of the window, `composition.report` records a failure of the
 //! composition, the `document.*` calls run the document operations of the surface, `document.attach` through the region record, the
 //! `image.*` calls run the image operations of the surface, and the window passes each region event of the host to the view of its surface
-//! that subscribed to it through `runtime.native.on`, as the page and the mygo workbench answer them (packages/plugin-api/view-answer.js,
-//! packages/workbench-mygo/src/view_calls.go). The window stores no session history of a tab, so a document region attaches without an
-//! interactionState and its attach answers `{history: false}` ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+//! that subscribed to it through `runtime.native.on`, as the specification states them. The window stores no session history of a
+//! tab, so a document region attaches without an interactionState and its attach answers `{history: false}`
+//! ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
