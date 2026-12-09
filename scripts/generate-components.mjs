@@ -860,7 +860,9 @@ export function readSpec(spec, declaration) {
       || component.parts.kind === "seam" || component.parts.kind === "handle";
     // A text of an optional element name keys its element by the item while the name is given (F1987-30.06).
     const optionalText = component.parts.kind === "text" && params.get(component.element)?.optional === true;
-    if (items.length === 1 && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
+    // A bare row of reveal focus keys its focus handle by its item (F1987-34.27).
+    const focusKey = component.parts.kind === "row" && component.element === null && component.look?.reveal?.focus !== undefined;
+    if (items.length === 1 && !focusKey && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
     const kind = component.parts.kind;
@@ -2088,12 +2090,17 @@ export function readSpec(spec, declaration) {
       // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
       // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
       if (value.reveal !== undefined) {
-        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave"]);
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave", "focus"]);
+        // focus: the row shows while the keyboard focus is inside it, as the close mark of a tab of the project column (F1987-34.27);
+        // gpuikit keeps the focus handle of the row by its item, so each row of a list holds its own.
+        if (value.reveal.focus !== undefined && value.reveal.focus !== true) refuse(name, "the look reveal focus is not true");
+        if (value.reveal.focus === true && !component.params.some((param) => param.kind === "item")) refuse(name, "a row of reveal focus is keyed by an item parameter");
         // leave: the row takes no place until it shows, as the fold of a sidebar head outside a hovered card (F1987-25.12).
         if (value.reveal.leave !== undefined && value.reveal.leave !== true) refuse(name, "the look reveal leave is not true");
         if (value.reveal.leave === true && value.columns !== undefined) refuse(name, "a row of reveal that leaves is a flex row, not a grid");
-        // A reveal without a hover shows the row by its flags alone (F1987-30.14).
-        if (!Array.isArray(value.reveal.flags) || value.reveal.flags.length === 0) refuse(name, "the look reveal needs flags");
+        // A reveal without a hover shows the row by its flags alone (F1987-30.14); a hover or the focus may show a row of no flag.
+        if (!Array.isArray(value.reveal.flags)) refuse(name, "the look reveal needs flags");
+        if (value.reveal.flags.length === 0 && value.reveal.hover === undefined && value.reveal.focus !== true) refuse(name, "the look reveal needs flags, a hover or the focus");
         for (const [at, flag] of value.reveal.flags.entries()) {
           if (params.get(flag)?.kind !== "flag") refuse(name, `the look reveal flag ${flag} is no flag parameter`);
           if (value.reveal.flags.indexOf(flag) !== at) refuse(name, `the look reveal names the flag ${flag} twice`);
@@ -3146,7 +3153,7 @@ function pageBars(component) {
       " */",
       `export function create${type}(root, { values, bind }) {`,
       "  const doc = root.ownerDocument;",
-      `  ${component.name}Element(root);`,
+      `  ${component.name}Apply(root);`,
       "  const slots = [",
     ];
     const drawn = [];
@@ -8176,7 +8183,7 @@ function pagePartRules(component) {
     // A row of reveal that leaves takes no place until it shows (F1987-25.12).
     if (reveal !== undefined) out.push(reveal.leave === true ? "display:none" : "opacity:0");
     const shown = reveal === undefined ? []
-      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.hover === undefined ? [] : [`.${reveal.hover}:hover ${selector}`])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.hover === undefined ? [] : [`.${reveal.hover}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
@@ -9400,7 +9407,7 @@ function goRow(component) {
   const placed = component.parts.placed === true;
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
-  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.hover === undefined ? [] : ["hovered"])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
+  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.hover === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
   // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
@@ -12281,7 +12288,9 @@ function rustRow(component) {
   // One rule lays the columns of a row: a list of explicit tracks is a grid of the track lists of gpui-pre (rustGridTracks), and a fill
   // track, which repeats, is an AutoFillGrid in a flex row, which takes its count of columns from its width (F1987-14.18, F1987-8.10).
   const grid = look.columns !== undefined && fillTrackOf(look) === undefined;
-  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []),
+  // A row of reveal focus tracks its own focus handle, which its item keys (F1987-34.27).
+  const revealFocus = look.reveal?.focus === true;
+  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ...(revealFocus && !focused ? [".track_focus(&focus)"] : []),
     ...(scrolled ? [bare ? `.id(${JSON.stringify(component.name)})` : `.id(${rowId})`] : []), grid ? ".grid()" : ".flex()"];
   // A layer fills its holder, which the Dialog of gpui_base places over the window and in which it keeps the focus and Escape; gpui
   // orders it by the priority of the Dialog, so it writes no z-index (F1987-8.64).
@@ -12466,7 +12475,9 @@ function rustRow(component) {
     const hover = look.reveal.hover === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
     const rest = leave ? "row.hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
-    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`, ...shown, "})");
+    // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
+    const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(look.reveal.focus === true ? ["within"] : [])];
+    calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
   // the window keyed by its element name, how many breakpoints the width is below. It stores and notifies only when that count changes,
@@ -12539,7 +12550,7 @@ function rustRow(component) {
   // (F1987-8.64). The basis of a row that wraps at a basis reads the look in the render too (F1987-7.15).
   const render = [
       `impl RenderOnce for ${type} {`,
-      focused || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+      focused || revealFocus || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
         // A dialog card reads the height of the window (F1987-8.66).
         : (look.maxHeight !== undefined && windowShare(look.maxHeight)) || (component.modifiers ?? []).some((modifier) => modifier.look.maxHeight?.margin !== undefined)
           ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
@@ -12551,6 +12562,8 @@ function rustRow(component) {
       // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
       ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
         "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
+      ...(revealFocus && !focused ? [`        let focus = crate::components::part_focus_handle(ElementId::Name(format!("${component.name}/{}", self.${rustSnake(item)}).into()), false, window, cx);`,
+        "        let within = focus.contains_focused(window, cx);"] : []),
       // The row keeps whether the pointer is over it under its element name and its item.
       ...(rowHover === undefined ? [] : ["        let (hovered, on_hover) = crate::components::hovered(",
         `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/hover", self.${element}${item === undefined ? "" : `, self.${rustSnake(item)}`}).into()),`,

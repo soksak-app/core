@@ -33,7 +33,7 @@ const mark = (reveal = {}, change = {}) => ({
 test("the reader takes a row shown by the focus inside it and needs a flag, a hover or the focus", () => {
   assert.deepEqual(read(mark()).look.reveal, { flags: [], hover: "sample-tab", focus: true });
   assert.throws(() => read(mark({ focus: "yes" })), /the look reveal focus is not true/);
-  assert.throws(() => read(mark({ hover: undefined, focus: undefined })), /the look reveal needs flags, a hover or the focus/);
+  assert.throws(() => read(mark({ hover: undefined, focus: undefined }, { params: [{ name: "children", kind: "children" }] })), /the look reveal needs flags, a hover or the focus/);
   assert.throws(() => read(mark({}, { params: [{ name: "children", kind: "children" }] })), /a row of reveal focus is keyed by an item parameter/);
 });
 
@@ -48,9 +48,10 @@ test("mygo shows the row while the focus is inside it", () => {
 });
 
 test("gpuikit keeps a focus handle of the row by its item and shows the row while the handle holds the focus", () => {
-  const drawn = writerOf("gpuikit")(read(mark()));
-  assert.ok(drawn.includes('let focus = crate::components::part_focus_handle(ElementId::Name(format!("sampleMark/{}", self.item).into()), false, window, cx);'), drawn);
-  assert.ok(drawn.includes("let within = focus.contains_focused(window, cx);"), drawn);
+  // rustfmt breaks the lines of the output, so the test reads it without white space.
+  const drawn = writerOf("gpuikit")(read(mark())).replace(/\s+/g, "");
+  assert.ok(drawn.includes('letfocus=crate::components::part_focus_handle(ElementId::Name(format!("sampleMark/{}",self.item).into()),false,window,cx,);'), drawn);
+  assert.ok(drawn.includes("letwithin=focus.contains_focused(window,cx);"), drawn);
   assert.ok(drawn.includes(".track_focus(&focus)"), drawn);
-  assert.ok(drawn.includes(".when(!(within), |row| {"), drawn);
+  assert.ok(drawn.includes(".when(!(within),|row|{"), drawn);
 });
