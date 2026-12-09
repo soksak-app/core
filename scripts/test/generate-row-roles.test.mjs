@@ -51,7 +51,7 @@ test("a row keeps the least height of its chrome metric in every host, and the r
   const sample = read(row("row", { minHeight: "dbg-row-h" }));
   assert.ok(writerOf("page", 1)(sample).includes("min-height:var(--dbg-row-h)"));
   assert.ok(writerOf("mygo")(sample).includes(".MinHeight(s.metrics.dbgRowH)"));
-  assert.ok(writerOf("gpuikit")(sample).includes('.min_h(d.length("dbg-row-h"))'));
+  assert.ok(writerOf("gpuikit")(sample).includes('.min_h(self.look.length("dbg-row-h"))'));
   assert.throws(() => read(row("row", { minHeight: "nowhere" })), /minHeight/);
 });
 

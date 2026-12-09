@@ -239,7 +239,7 @@ test("a framed row draws the focus of a field while an item holds the focus", ()
   assert.ok(drawn.includes("\tif row.FocusWithin() {\n\t\trow.BorderColor(s.palette.Rail)\n\t}") && drawn.includes("s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)")
     && !drawn.includes("partFocus"), drawn);
   const native = rust(row);
-  assert.ok(native.includes("row.border_color(p.rail)") && native.includes('.shadow(crate::components::edge_ring(\n                        p.acc_soft,\n                        d.length("set-focus-ring"),\n                    ))')
+  assert.ok(native.includes("row.border_color(p.rail)") && native.includes('.shadow(crate::components::edge_ring(\n                        p.acc_soft,\n                        self.look.length("set-focus-ring"),\n                    ))')
     && !native.includes("part_focus(&self.look)"), native);
   assert.throws(() => readSpec({ components: [box("sampleBad", { focusWithin: "ring" })] }, DECLARATION), /focusWithin/);
 });
@@ -261,7 +261,7 @@ test("a row of a stepper box draws its height, its clip and its disabled opacity
   const drawn = go(row);
   assert.ok(drawn.includes(".Height(s.metrics.fieldH)") && drawn.includes(".Clip()") && drawn.includes('\tif disabled {\n\t\trow.Opacity(s.step("alpha-5"))\n\t}'), drawn);
   const native = rust(row);
-  assert.ok(native.includes('.h(d.length("field-h"))') && native.includes(".overflow_hidden()")
+  assert.ok(native.includes('.h(self.look.length("field-h"))') && native.includes(".overflow_hidden()")
     && native.includes('.when(self.disabled, |row| {\n                row.opacity(self.look.opacity("alpha-5"))\n            })'), native);
   assert.throws(() => readSpec({ components: [{ ...stepperBox(), states: [{ state: "disabled", look: { color: "fg" } }] }] }, DECLARATION), /disabled/);
 });

@@ -422,7 +422,6 @@ impl ParentElement for HomeList {
 
 impl RenderOnce for HomeList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.name.clone());
         let row = crate::components::accessible(div().id(id), "listbox", self.label.clone())
@@ -436,7 +435,7 @@ impl RenderOnce for HomeList {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.rule)
-            .rounded(d.length("home-list-r"))
+            .rounded(self.look.length("home-list-r"))
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .role("listbox")
@@ -560,13 +559,15 @@ impl RenderOnce for HomeNoResults {
 /// and the button that opens or clones it: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct HomeEntry {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeEntry {
     /// new returns the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -587,15 +588,14 @@ impl ParentElement for HomeEntry {
 
 impl RenderOnce for HomeEntry {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
-            .gap(d.length("home-empty-gap"))
-            .pt(declarations().length("home-empty-pad-y"))
-            .pr(declarations().length("home-empty-pad-x"))
-            .pb(declarations().length("home-empty-pad-y"))
-            .pl(declarations().length("home-empty-pad-x"))
+            .gap(self.look.length("home-empty-gap"))
+            .pt(self.look.length("home-empty-pad-y"))
+            .pr(self.look.length("home-empty-pad-x"))
+            .pb(self.look.length("home-empty-pad-y"))
+            .pl(self.look.length("home-empty-pad-x"))
             .w_full()
             .children(self.children)
     }
@@ -1143,15 +1143,17 @@ impl RenderOnce for HomeRowMetaLine {
 pub struct HomeRowActions {
     selected: bool,
     pinned: bool,
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeRowActions {
     /// new returns the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer.
-    pub fn new(selected: bool, pinned: bool, _look: FrameLook) -> Self {
+    pub fn new(selected: bool, pinned: bool, look: FrameLook) -> Self {
         Self {
             selected,
             pinned,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1172,11 +1174,10 @@ impl ParentElement for HomeRowActions {
 
 impl RenderOnce for HomeRowActions {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .flex_none()
-            .gap(d.length("home-ra-gap"))
+            .gap(self.look.length("home-ra-gap"))
             .when(!(self.selected || self.pinned), |row| {
                 row.opacity(0.)
                     .group_hover("home-row", |style| style.opacity(1.))
@@ -1545,13 +1546,15 @@ pub fn mark_hue(id: &str) -> u32 {
 /// element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct HomeFoot {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeFoot {
     /// new returns the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1572,16 +1575,15 @@ impl ParentElement for HomeFoot {
 
 impl RenderOnce for HomeFoot {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
             .flex_wrap()
-            .gap(d.length("home-foot-gap"))
-            .pt(declarations().length("home-foot-pad-y"))
-            .pr(declarations().length("home-foot-pad-x"))
-            .pb(declarations().length("home-foot-pad-y"))
-            .pl(declarations().length("home-foot-pad-x"))
+            .gap(self.look.length("home-foot-gap"))
+            .pt(self.look.length("home-foot-pad-y"))
+            .pr(self.look.length("home-foot-pad-x"))
+            .pb(self.look.length("home-foot-pad-y"))
+            .pl(self.look.length("home-foot-pad-x"))
             .children(self.children)
     }
 }
@@ -1593,13 +1595,15 @@ impl RenderOnce for HomeFoot {
 /// HomeFootKey is a key hint of the home footer, its key cap and then its label: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct HomeFootKey {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeFootKey {
     /// new returns a key hint of the home footer, its key cap and then its label.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1620,11 +1624,10 @@ impl ParentElement for HomeFootKey {
 
 impl RenderOnce for HomeFootKey {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
-            .gap(d.length("home-kbd-gap"))
+            .gap(self.look.length("home-kbd-gap"))
             .children(self.children)
     }
 }
@@ -1765,16 +1768,15 @@ impl RenderOnce for HomeSearchBox {
         let id = ElementId::Name(self.name.clone());
         let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);
         let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
-        let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
             .track_focus(&focus)
             .flex()
             .items_center()
-            .h(d.length("home-search-h"))
-            .gap(d.length("home-search-gap"))
-            .pr(declarations().length("home-search-pad-end"))
-            .pl(declarations().length("home-search-pad-start"))
+            .h(self.look.length("home-search-h"))
+            .gap(self.look.length("home-search-gap"))
+            .pr(self.look.length("home-search-pad-end"))
+            .pl(self.look.length("home-search-pad-start"))
             .w_full()
             .bg(p.bg)
             .border_t(p.bw)
@@ -1782,12 +1784,12 @@ impl RenderOnce for HomeSearchBox {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("home-search-r"))
+            .rounded(self.look.length("home-search-r"))
             .when(within, |row| {
                 row.border_color(p.rail)
                     .shadow(crate::components::edge_ring(
                         p.acc_soft,
-                        d.length("set-focus-ring"),
+                        self.look.length("set-focus-ring"),
                     ))
             })
             .children(self.children);

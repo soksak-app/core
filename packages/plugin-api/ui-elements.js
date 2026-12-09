@@ -443,6 +443,57 @@ ELEMENTS.set("sok-controls-text-input", (Base) => class extends Base {
 });
 // generated:end controlsTextInput
 
+// generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-chip>: a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is dashed, faded and struck through when its plugin is missing. */
+ELEMENTS.set("sok-controls-chip", (Base) => class extends Base {
+  static observedAttributes = ["name", "label", "tip", "missing", "removable"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get tip() { return this.getAttribute("tip"); }
+  set tip(value) { if (value === null) this.removeAttribute("tip"); else this.setAttribute("tip", value); }
+  get missing() { return this.hasAttribute("missing"); }
+  set missing(value) { this.toggleAttribute("missing", Boolean(value)); }
+  get removable() { return this.hasAttribute("removable"); }
+  set removable(value) { this.toggleAttribute("removable", Boolean(value)); }
+  draw(doc) {
+    const root = shapes.controlsChipElement(doc.createElement("div"), { missing: this.missing, removable: this.removable, label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsChip
+
+// generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-chip-text>: the text of a value chip, on one line. */
+ELEMENTS.set("sok-controls-chip-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsChipTextElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsChipText
+
+// generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-chip-remove>: the remove button at the end of a removable chip. */
+ELEMENTS.set("sok-controls-chip-remove", (Base) => class extends Base {
+  static observedAttributes = ["name", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    return this.pressOn(shapes.controlsChipRemoveElement(doc, { name: this.name, item: this.item, label: this.label, icon: this.icon === null ? null : this.iconOf(this.icon, "design") }));
+  }
+});
+// generated:end controlsChipRemove
+
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
 ELEMENTS.set("sok-controls-number", (Base) => class extends Base {

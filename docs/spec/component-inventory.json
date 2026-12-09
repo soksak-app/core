@@ -1652,10 +1652,6 @@
         {
           "file": "packages/workbench/components-notice.js",
           "symbol": "toastStackElement"
-        },
-        {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "mountNoticeView"
         }
       ],
       "mygo": [
@@ -1666,20 +1662,12 @@
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
           "symbol": "toastStackBehind"
-        },
-        {
-          "file": "packages/workbench-mygo/src/errors_screen.go",
-          "symbol": "drawErrorToasts"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
           "symbol": "ToastStack"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/screens.rs",
-          "symbol": "error_toasts"
         }
       ]
     },
@@ -5644,7 +5632,7 @@
       "name": "controlsChip",
       "family": "controls",
       "summary": "Value chip: text in a small bordered box on bg4, removable (×) and missing (dashed, struck through, faded) states",
-      "spec": null,
+      "spec": "controlsChip",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5678,32 +5666,20 @@
           "symbol": ".set-chip"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip--rm"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip--missing"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formChip"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "chip"
+          "symbol": "controlsChipElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsChip"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Chip"
+          "symbol": "ControlsChip"
         }
       ]
     },
@@ -5711,7 +5687,7 @@
       "name": "controlsChipRemove",
       "family": "controls",
       "summary": "The × remove button at the end of a removable chip",
-      "spec": null,
+      "spec": "controlsChipRemove",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5732,27 +5708,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip__x"
+          "symbol": "button.set-chip__x"
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formChip"
+          "symbol": "controlsChipRemoveElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsChipRemove"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Chip"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "ChipRemove"
+          "symbol": "ControlsChipRemove"
         }
       ]
     },

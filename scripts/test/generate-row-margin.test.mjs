@@ -39,6 +39,6 @@ test("every host keeps the margin: margin on the page, Margin in mygo, the side 
   assert.ok(writerOf("page", 1)(read(row())).includes("margin:0 0 var(--set-actions-margin) 0"));
   assert.ok(writerOf("mygo")(read(row())).includes(".Margin(0, 0, s.metrics.setActionsMargin, 0)"));
   const rust = writerOf("gpuikit")(read(row()));
-  assert.ok(rust.includes('.mb(declarations().length("set-actions-margin"))'), rust);
+  assert.ok(rust.includes('.mb(self.look.length("set-actions-margin"))'), rust);
   assert.ok(!/\.m[trl]\(/.test(rust));
 });

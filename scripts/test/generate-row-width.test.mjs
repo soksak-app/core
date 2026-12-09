@@ -37,6 +37,6 @@ test("a row of one auto-fill track takes as many columns of its least width as f
   const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
   assert.match(read("packages/workbench/settings.css"), /\.set-themes\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
   assert.match(read("packages/workbench-mygo/src/components_settings.go"), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);
-  assert.match(read("packages/workbench-gpuikit/src/components_settings.rs"), /\.child\(crate::components::AutoFillGrid::new\(\n?\s*self\.children,\n?\s*d\.length\("theme-swatch-min-w"\),\n?\s*d\.length\("theme-grid-gap"\),?\n?\s*\)\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_settings.rs"), /\.child\(crate::components::AutoFillGrid::new\(\n?\s*self\.children,\n?\s*self\.look\.length\("theme-swatch-min-w"\),\n?\s*self\.look\.length\("theme-grid-gap"\),?\n?\s*\)\)/);
   assert.ok(!read("packages/workbench-gpuikit/src/components_settings.rs").includes("struct SwatchGrid"), "gpuikit keeps SwatchGrid");
 });

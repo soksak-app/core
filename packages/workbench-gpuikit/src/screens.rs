@@ -7,15 +7,14 @@ use std::{collections::HashMap, rc::Rc};
 use std::time::Instant;
 
 use gpui_kit::{
-    App, ElementId, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, SharedString, StatefulInteractiveElement, Styled, Window, div,
+    App, ElementId, FocusHandle, IntoElement, ParentElement, Pixels, SharedString, Window,
 };
 use jiff::ZonedDateTime;
 use serde_json::json;
 
 use crate::{
     binder::Text,
-    components::FrameLook,
+    components::{FrameLook, Hold},
     components_cards::CardButton,
     components_controls::{ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
@@ -60,10 +59,8 @@ pub fn error_toasts(
     bottom: Pixels,
     height: Pixels,
 ) -> impl IntoElement {
-    let d = declarations();
     let p = draw.palette();
     let model = draw.model;
-    let toast_width = d.length("toast-width");
     let toasts = model.toasts();
     // Each toast and the count are objects of the top layer of the window, which record their boxes with the radius of their looks
     // ([top layer](crate::top_layer)).
@@ -142,47 +139,34 @@ pub fn error_toasts(
         };
         ToastBar::new(left, time, model.toast_held(&toast.id), color, look).into_any_element()
     };
+    // The hold of a toast reports the pointer on it to the shell and keeps the focus handle of the toast, so the focus of its close
+    // control or of its action is in it: the shell holds a toast while the pointer is on it or the focus is in it (the look hold of
+    // ToastBox and ToastLine).
     let hold = |toast: &Toast| {
         let (shell, id) = (draw.shell.clone(), toast.id.clone());
-        move |hovered: &bool, _: &mut Window, cx: &mut App| {
-            shell
-                .update(cx, |shell, cx| shell.point_toast(&id, *hovered, cx))
-                // default: an update fails only for a shell that ended, whose window closed with its toasts.
-                .unwrap_or_default();
-        }
+        Hold::new(
+            ElementId::Name(format!("toast/{}", toast.id).into()),
+            move |hovered: &bool, _: &mut Window, cx: &mut App| {
+                shell
+                    .update(cx, |shell, cx| shell.point_toast(&id, *hovered, cx))
+                    // default: an update fails only for a shell that ended, whose window closed with its toasts.
+                    .unwrap_or_default();
+            },
+            focus.get(&toast.id),
+        )
     };
-    // The element that holds a toast reports the pointer on it to the shell and tracks the focus handle of the toast, so the focus of
-    // its close control or of its action is in it: the shell holds a toast while the pointer is on it or the focus is in it.
-    let holder = |toast: &Toast| {
-        let held = div()
-            .id(ElementId::Name(format!("toast/{}", toast.id).into()))
-            // A press on the toast outside its controls moves no keyboard focus into it, as on the page, where the toast takes no
-            // focus; its close control and its action keep their own focus.
-            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-            .on_hover(hold(toast));
-        match focus.get(&toast.id) {
-            Some(handle) => held.track_focus(handle),
-            None => held,
-        }
-    };
-    // A toast of the card and the deck forms is ToastBox of the spec, the body of its head, its text and its actions (ToastBody), its
-    // close control and its bar, toast-width wide in the element that holds it while the pointer is on it.
+    // A toast of the card and the deck forms is ToastBox of the spec, toast-width wide by its look: the body of its head, its text and
+    // its actions (ToastBody), its close control and its bar.
     let card = |toast: &Toast, look: FrameLook| {
         let body = parts(toast, false, look)
             .into_iter()
             .fold(ToastBody::new(look), |body, part| body.part(part));
-        holder(toast)
-            .w(look.length("toast-width"))
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .child(
-                ToastBox::new(look)
-                    .top(top, format!("toast {}", toast.id))
-                    .part(body)
-                    .part(close(toast, look))
-                    .part(bar(toast, p.fg, look)),
-            )
+        ToastBox::new(look)
+            .top(top, format!("toast {}", toast.id))
+            .hold(hold(toast))
+            .part(body)
+            .part(close(toast, look))
+            .part(bar(toast, p.fg, look))
             .into_any_element()
     };
     let style = model.applied("toastStyle").0;
@@ -230,18 +214,12 @@ pub fn error_toasts(
         let line = toasts
             .first()
             .map_or(ToastLine::new(draw.look.unframed()), |toast| {
-                ToastLine::new(draw.look.unframed()).top(top, format!("toast {}", toast.id))
+                ToastLine::new(draw.look.unframed())
+                    .top(top, format!("toast {}", toast.id))
+                    .hold(hold(toast))
             });
         let line = parts.into_iter().fold(line, |line, part| line.part(part));
-        column.push(match toasts.first() {
-            Some(toast) => holder(toast)
-                .flex_none()
-                .max_w(toast_width)
-                .flex()
-                .child(line)
-                .into_any_element(),
-            None => line.into_any_element(),
-        });
+        column.push(line.into_any_element());
     } else {
         if rest > 0 && style.as_str() == Some("card") {
             column.push(more(format!("+{rest}개 더"), ""));

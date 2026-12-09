@@ -42,7 +42,7 @@ test("every host grows the row from its basis: flex 1 1 basis on the page, Basis
   const look = { grow: true, basis: "set-browse-search-min" };
   assert.ok(writerOf("page", 1)(read(row(look))).includes("flex:1 1 var(--set-browse-search-min);min-width:0"));
   assert.match(writerOf("mygo")(read(row(look))), /\.Grow\(1\)\.Shrink\(1\)\.MinWidth\(0\)\.Basis\(/);
-  assert.match(writerOf("gpuikit")(read(row(look))), /\.flex_1\(\)\s*\.min_w_0\(\)\s*\.flex_basis\(d\.length\("set-browse-search-min"\)\)/);
+  assert.match(writerOf("gpuikit")(read(row(look))), /\.flex_1\(\)\s*\.min_w_0\(\)\s*\.flex_basis\(self\.look\.length\("set-browse-search-min"\)\)/);
 });
 
 test("every host pushes the row to the end: an auto start margin on the page, in mygo and in gpuikit", () => {
