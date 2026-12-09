@@ -2503,3 +2503,33 @@ Wails와 Tauri 호스트의 메인 페이지, mygo 호스트의 workbench, gpuik
 | `grid.minimum.holds-the-minimum-card-width` | `core.grid`는 `minimum`을 `{width: 127, height: 96}`으로 보고한다: 선언이 주는 최소 card 너비와 layout의 높이 최소다([최소 크기](groups.ko.md#최소-크기)). card를 127 point보다 좁게 그릴 `right` 쪽 split은 `card <id> would be <w>x<h>, below its minimum 127x96`으로 거부되고 layout을 바꾸지 않는다. |
 | `files.watch.view-call-passes-to-the-host` | view의 `runtime.files.watch {paths, recursive}`는 call의 surface와 view source generation과 함께(`recursive`가 없으면 `false`) `filesWatch`에 넘어가 답 `{watch}`로 응답하고, `runtime.files.unwatch {watch}`는 `filesUnwatch`에 넘어가 `null`로 응답하며, host의 거부는 call의 오류다. |
 | `files.watch.view-call-refuses-its-form` | 비어 있지 않은 text 배열이 아닌 `paths`, boolean이 아닌 `recursive`, 양의 정수가 아닌 `watch`는 [파일 감시](native-surfaces.ko.md#파일-감시)의 text로 거부되고 host call은 없다. |
+
+## Runtime cases
+
+각 row는 `scripts/check-parity-runtime.mjs`가 모든 application에서 `sok`으로 순서 있는 step으로 실행하는 case이며([실행 parity](host-parity.ko.md#parity-facts)), `Files` 칸은 그것을 담은 shared case file을 말한다. 어떤 workbench test도 이 row를 선언하지 않는다. runner가 그 test이며, application이 case가 말하는 것과 다르게 답하는 workbench는 열린 항목의 `Runtime:` 아래에 그 case를 나열한다([workbench conformance](host-parity.ko.md#workbench-conformance), rule 5). `node scripts/check-parity-runtime.mjs --static`은 이 file의 각 case가 row이고 각 row가 case인지를 판정한다.
+
+| Case | Files | Behavior |
+| --- | --- | --- |
+| `a member of another type than its schema is refused` | `docs/spec/cases/command-params.json` | `core.group.create`의 `command.run`은 `{"card": "main", "side": "right", "plugin": "plain", "request": 7}`로 `invalid params for core.group.create`로 거부된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `numbers of the declared types run` | `docs/spec/cases/command-params.json` | `host.window.move`의 `command.run`은 `{"x": 1.5, "y": 2}`로 실행된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `declared members run` | `docs/spec/cases/command-params.json` | `core.project.open`의 `command.run`은 `{"root": "/tmp/x", "color": "#ffb36b"}`로 실행된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `an omitted member that required does not name runs` | `docs/spec/cases/command-params.json` | `core.project.open`의 `command.run`은 `{"root": "/tmp/x"}`로 실행된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `an unknown member is refused before a missing one` | `docs/spec/cases/command-params.json` | `core.project.open`의 `command.run`은 `{"path": "/tmp/x"}`로 `command core.project.open: unknown parameter path`로 거부된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `the first unknown member in code point order is named` | `docs/spec/cases/command-params.json` | `core.layout.select`의 `command.run`은 `{"tab": "current", "zone": "x", "Card": "y"}`로 `command core.layout.select: unknown parameter Card`로 거부된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `a missing member is named in the order of required` | `docs/spec/cases/command-params.json` | `core.card.split`의 `command.run`은 `{"plugin": "terminal"}`로 `command core.card.split: parameter side is required`로 거부된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `a schema without properties takes no parameter` | `docs/spec/cases/command-params.json` | `host.window.close`의 `command.run`은 `{"force": true}`로 `command host.window.close: unknown parameter force`로 거부된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `a schema without properties runs without parameters` | `docs/spec/cases/command-params.json` | `host.window.close`의 `command.run`은 `{}`로 실행된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `a member of the wrong type is refused after the names` | `docs/spec/cases/command-params.json` | `host.window.move`의 `command.run`은 `{"x": "10", "y": 20}`로 `invalid params for host.window.move`로 거부된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `a member whose schema is an object without properties takes any members` | `docs/spec/cases/command-params.json` | `core.layout.open`의 `command.run`은 `{"card": "main", "plugin": "browser", "params": {"address": "http://localhost:3366", "zoom": 1}}`로 실행된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `view.settings-read.secret-has-no-member` | `docs/spec/cases/runtime/view-calls.json` | view의 `runtime.settings.read`는 plugin 설정의 local key마다 member 하나로 답하며, `label`은 기본값을 갖고 secret 설정 `token`의 member는 없다([view 표면](native-surfaces.ko.md#view-표면)). |
+| `view.tab-footer.refuses-an-empty-text` | `docs/spec/cases/runtime/view-calls.json` | 빈 text의 `tab.footer`는 `a tab footer must be 1 to 1024 characters without control characters`로 거부된다([tab 보고](plugins.ko.md#탭-알림)). |
+| `view.tab-footer.refuses-a-control-character` | `docs/spec/cases/runtime/view-calls.json` | 제어 문자가 있는 text의 `tab.footer`는 같은 text로 거부된다. |
+| `view.tab-footer.refuses-a-text-over-1024-characters` | `docs/spec/cases/runtime/view-calls.json` | 1025자 text의 `tab.footer`는 같은 text로 거부된다. |
+| `grid.card-status.is-the-footer-of-the-active-tab` | `docs/spec/cases/runtime/view-calls.json` | card의 활성 tab이 `tab.footer`를 한 뒤 `core.grid`는 그 text를 card의 `status`로 보고하며 다른 text는 없다([tab 보고](plugins.ko.md#탭-알림)). |
+| `view.page-notify.takes-an-action-of-a-declared-command` | `docs/spec/cases/runtime/view-calls.json` | plugin이 `exposes.commands`에 선언한 `command`를 가진 `action`의 `page.notify`는 notice id로 답한다([plugin notice](notifications.ko.md#플러그인-알림)). |
+| `settings-tab.browse.refuses-an-unknown-maker` | `docs/spec/cases/runtime/commands.json` | 열린 settings tab에서 `core.settings-tab.browse {maker: "x"}`는 -32602 `invalid params for core.settings-tab.browse`로 거부된다. |
+| `settings-tab.search.refuses-a-query-of-another-type` | `docs/spec/cases/runtime/commands.json` | `core.settings-tab.search {query: 7}`는 -32602 `invalid params for core.settings-tab.search`로 거부된다. |
+| `settings.link.refuses-an-unknown-place` | `docs/spec/cases/runtime/commands.json` | enum 밖의 place의 `core.settings.link`는 -32602 `invalid params for core.settings.link`로 거부된다. |
+| `settings.secret-read.refuses-another-caller` | `docs/spec/cases/runtime/commands.json` | endpoint client의 `core.settings.secret.read`는 `secret viewprobe.token is read by viewprobe only`로 거부된다([비밀 설정](settings.ko.md#비밀-설정)). |
+| `settings.secret-read.refuses-an-undeclared-key` | `docs/spec/cases/runtime/commands.json` | secret 설정이 아닌 key의 `core.settings.secret.read`는 `secret viewprobe.label is not a declared secret setting`로 거부된다. |
+| `settings.change.refuses-a-secret-key` | `docs/spec/cases/runtime/commands.json` | secret key의 `core.settings.change`는 `Invalid setting viewprobe.token: secret value is never stored in the settings files`로 거부된다. |

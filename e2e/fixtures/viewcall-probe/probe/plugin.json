@@ -1,0 +1,55 @@
+{
+  "id": "viewprobe",
+  "name": "View call probe",
+  "maker": "soksak fixtures",
+  "description": "Runtime parity fixture: a view that sends a view call named by a command and answers the answer or the refusal.",
+  "events": "events.json",
+  "surface": {
+    "composition": { "kind": "view", "page": "ui/page.html", "regions": [{ "name": "page", "kind": "document", "input": "native" }], "overlays": [] }
+  },
+  "mark": "V",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>",
+  "settings": [
+    {
+      "id": "viewprobe",
+      "label": "View call probe",
+      "description": "The settings that the runtime cases read through runtime.settings.read.",
+      "sections": [
+        {
+          "id": "main",
+          "label": "Main",
+          "items": [
+            { "component": "Text", "kind": "text", "key": "label", "label": "Label", "maxLength": 16, "default": "probe" },
+            { "component": "Text", "kind": "secret", "key": "token", "label": "Token", "consumer": "viewprobe" }
+          ]
+        }
+      ]
+    }
+  ],
+  "exposes": {
+    "status": [
+      {
+        "name": "viewprobe.ready",
+        "description": "true once the view registers its command, false before; the runtime parity runner waits for true before it calls the command.",
+        "schema": { "type": "boolean" }
+      }
+    ],
+    "commands": [
+      {
+        "name": "viewprobe.call",
+        "description": "Sends the view call named call with params through the view channel of this view and answers {answer, refused}: the answer of the workbench and null, or null and the text of its refusal.",
+        "params": {
+          "type": "object",
+          "properties": { "call": { "type": "string" }, "params": {} },
+          "required": ["call"]
+        },
+        "result": {
+          "type": "object",
+          "properties": { "answer": {}, "refused": { "type": ["string", "null"] } },
+          "required": ["answer", "refused"]
+        }
+      }
+    ],
+    "element": []
+  }
+}
