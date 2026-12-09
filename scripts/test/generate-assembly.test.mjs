@@ -180,3 +180,12 @@ test("gpuikit writes the mixed ring and the mixed hover border of a field as the
   assert.ok(native.includes(["                field.border_color(crate::components::mix(", "                    p.fg,",
     '                    declarations().share("set-hover-edge-mix"),', "                    p.edge,", "                ))"].join("\n")), native);
 });
+
+// An input of the page does not take the font of its place unless a rule says so, so the rule of a field starts with font:inherit and
+// letter-spacing:inherit before its own font, as the hand group of the controls of settings.css did (F1987-7.75).
+test("the page rule of a field takes the font of its place before its own font", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const own = css(field).find((line) => line.startsWith("input.sample-filled{")) ?? "";
+  assert.ok(own.startsWith("input.sample-filled{box-sizing:border-box;font:inherit;letter-spacing:inherit;"), own);
+  assert.ok(own.indexOf("font:inherit") < own.indexOf("font-family:"), own);
+});
