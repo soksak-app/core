@@ -139,3 +139,11 @@ test("the chips of Browse are the radios settingsBrowseCategory on the page, eac
   assert.equal(segments[1].el.disabled, true);
   assert.match(read("packages/workbench/settings-plugins.js"), /settingsBrowseCategoryElement\(document, \{/);
 });
+
+test("the box of the status rows is the list settingsStatusList on the page", () => {
+  generated("settingsStatusList", ".set-status");
+  const list = parts.settingsStatusListElement(document.createElement("div"), { label: "상태" });
+  assert.equal(list.getAttribute("role"), "list");
+  assert.equal(list.getAttribute("aria-label"), "상태");
+  assert.match(read("packages/workbench/settings-components.js"), /settingsStatusListElement\(element\("ul", ""\), \{ label \}\)/);
+});

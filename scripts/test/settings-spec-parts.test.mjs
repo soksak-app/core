@@ -159,3 +159,10 @@ test("the chips of Browse are the radios settingsBrowseCategory in mygo and gpui
   assert.match(handOf(RUST), /SettingsBrowseCategory::new\(/);
   assert.ok(!/fn browse_category\(/.test(handOf(RUST)), "gpuikit keeps a hand chip row");
 });
+
+test("the box of the status rows is the list settingsStatusList in mygo and gpuikit", () => {
+  hosts("settingsStatusList");
+  assert.match(handOf(GO), /s\.settingsStatusList\(c, row\.name, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsStatusList::new\(label, look\.unframed\(\)\)/);
+  assert.ok(!handOf(RUST).includes('div().id("status-list")'), "gpuikit keeps a hand status list box");
+});
