@@ -209,10 +209,10 @@ mod regions {
         assert!(place_document(carried, Insets::default(), true).is_err());
     }
 
-    /// A region loads http, https and file addresses, returns false for another scheme and refuses a soksak address.
+    /// A region loads http, https, file and soksak addresses and returns false for another scheme.
     // contract: platform.windows.document.loads-web-and-file-addresses
     #[test]
-    fn a_document_region_loads_web_and_file_addresses_only() {
+    fn a_document_region_loads_web_file_and_soksak_addresses_only() {
         let _desktop = hold_desktop();
         let window = TestWindow::new();
         let surface = TestSurface::new(&window);
@@ -231,7 +231,11 @@ mod regions {
         ] {
             assert_eq!(load_document(document, address), Ok(false), "{address}");
         }
-        assert!(load_document(document, "soksak://test/index.html").is_err());
+        assert_eq!(
+            load_document(document, "soksak://test/index.html"),
+            Ok(true),
+            "a soksak address was not loaded"
+        );
         close_document(document).expect("the region was not closed");
     }
 
@@ -925,5 +929,174 @@ mod channel {
             channel.snapshot_taken(3, Err("boom".into())).is_ok(),
             "a dropped snapshot reported its failure"
         );
+    }
+}
+
+mod scheme {
+    use std::path::PathBuf;
+    use std::time::{Duration, Instant};
+
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
+        TranslateMessage,
+    };
+    use ::windows::core::{BOOL, PWSTR};
+    use webview2_com::take_pwstr;
+
+    use super::super::scheme::{
+        SCHEME, content_type, environment_options, plugin_file, response_headers,
+    };
+    use super::super::{close_document, create_document, load_document};
+    use super::regions::States;
+    use crate::platform::DocumentOptions;
+    use crate::platform::windows::surface::tests::TestSurface;
+    use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+
+    /// Runs the messages of the test thread until ended holds or the test waited ten seconds, and tells whether ended holds.
+    fn run_until(ended: impl Fn() -> bool) -> bool {
+        let wait = Duration::from_secs(10);
+        let start = Instant::now();
+        while !ended() && start.elapsed() < wait {
+            // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without
+            // one.
+            let rest = wait.saturating_sub(start.elapsed()).as_millis() as u32;
+            unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
+            let mut message = MSG::default();
+            while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+                let _translated = unsafe { TranslateMessage(&message) };
+                unsafe { DispatchMessageW(&message) };
+            }
+        }
+        ended()
+    }
+
+    /// The environment of every region registers the scheme soksak as secure, with an authority (the plugin) and no other origin
+    /// that may request it.
+    // contract: platform.windows.document.serves-the-soksak-scheme
+    #[test]
+    fn the_soksak_scheme_is_registered_secure_with_its_authority() {
+        let options = environment_options();
+        let registrations = unsafe { options.scheme_registrations() };
+        assert_eq!(registrations.len(), 1);
+        let registration = registrations[0].clone().expect("the registration is empty");
+        let mut name = PWSTR::null();
+        unsafe { registration.SchemeName(&mut name) }.expect("the scheme name");
+        assert_eq!(take_pwstr(name), SCHEME);
+        assert_eq!(SCHEME, "soksak");
+        let mut secure = BOOL::default();
+        unsafe { registration.TreatAsSecure(&mut secure) }.expect("the secure flag");
+        assert!(secure.as_bool(), "the scheme is not secure");
+        let mut authority = BOOL::default();
+        unsafe { registration.HasAuthorityComponent(&mut authority) }.expect("the authority");
+        assert!(authority.as_bool(), "the scheme has no authority");
+        let mut count = 1u32;
+        let mut origins = std::ptr::null_mut();
+        unsafe { registration.GetAllowedOrigins(&mut count, &mut origins) }.expect("the origins");
+        assert_eq!(count, 0, "another origin may request the scheme");
+    }
+
+    /// A region serves only the files of its own plugin below its folder: another plugin, an empty, . or .. segment, a segment that
+    /// names a drive or a backslash, and a bad escape are refused; the query and the fragment are not part of the file.
+    // contract: platform.windows.document.serves-the-soksak-scheme
+    #[test]
+    fn a_region_serves_the_files_of_its_plugin_only() {
+        let folder = r"C:\plugins\notes";
+        assert_eq!(
+            plugin_file(folder, "notes", "soksak://notes/index.html"),
+            Some(PathBuf::from(folder).join("index.html"))
+        );
+        assert_eq!(
+            plugin_file(folder, "notes", "soksak://notes/a%20b/c.js?x=1#top"),
+            Some(PathBuf::from(folder).join("a b").join("c.js"))
+        );
+        assert_eq!(
+            plugin_file(folder, "notes", "SOKSAK://notes/index.html"),
+            Some(PathBuf::from(folder).join("index.html"))
+        );
+        for refused in [
+            "soksak://other/index.html",
+            "soksak://notes",
+            "soksak://notes/",
+            "soksak://notes/a//b",
+            "soksak://notes/./a",
+            "soksak://notes/../a",
+            "soksak://notes/%2e%2e/a",
+            "soksak://notes/a%2F..%2F..%2Fb",
+            "soksak://notes/..%5Cb",
+            "soksak://notes/C:/b",
+            "soksak://notes/a%00",
+            "soksak://notes/a%zz",
+            "https://notes/index.html",
+        ] {
+            assert_eq!(plugin_file(folder, "notes", refused), None, "{refused}");
+        }
+        assert_eq!(plugin_file("", "notes", "soksak://notes/index.html"), None);
+        assert_eq!(plugin_file(folder, "", "soksak:///index.html"), None);
+    }
+
+    /// The content type follows the table of Linux and the headers name it with the length of the file.
+    // contract: platform.windows.document.serves-the-soksak-scheme
+    #[test]
+    fn a_served_file_carries_its_content_type_and_length() {
+        assert_eq!(content_type("a/index.HTML"), "text/html");
+        assert_eq!(content_type("a.mjs"), "text/javascript");
+        assert_eq!(content_type("a.wasm"), "application/wasm");
+        assert_eq!(content_type("a.d/file"), "application/octet-stream");
+        assert_eq!(content_type("file"), "application/octet-stream");
+        assert_eq!(
+            response_headers("text/html", 12),
+            "Content-Type: text/html\r\nContent-Length: 12"
+        );
+    }
+
+    /// A region loads the page of its plugin from its folder through the scheme.
+    // contract: platform.windows.document.serves-the-soksak-scheme
+    #[test]
+    fn a_region_loads_the_page_of_its_plugin() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let root =
+            std::env::temp_dir().join(format!("soksak-document-scheme-{}", std::process::id()));
+        let folder = root.join("plugin");
+        std::fs::create_dir_all(&folder).expect("the plugin folder");
+        std::fs::write(
+            folder.join("index.html"),
+            "<!doctype html><title>served</title>",
+        )
+        .expect("the page");
+        let directory = root.join("store").to_string_lossy().into_owned();
+        let folder_text = folder.to_string_lossy().into_owned();
+        let states: States = Default::default();
+        let reported = states.clone();
+        let document = create_document(
+            surface.0,
+            DocumentOptions {
+                directory: &directory,
+                folder: &folder_text,
+                plugin: "test",
+                label: "test",
+                channel: None,
+                shares_process: false,
+            },
+            Box::new(move |state| reported.borrow_mut().push(state)),
+        )
+        .expect("the document region was not created");
+        assert_eq!(
+            load_document(document, "soksak://test/index.html"),
+            Ok(true)
+        );
+        let served = || {
+            states.borrow().iter().any(|state| {
+                let state: serde_json::Value = serde_json::from_str(state).expect("the state");
+                state["title"] == "served" && state["url"] == "soksak://test/index.html"
+            })
+        };
+        assert!(
+            run_until(served),
+            "the page was not served: {:?}",
+            states.borrow()
+        );
+        close_document(document).expect("the region was not closed");
     }
 }
