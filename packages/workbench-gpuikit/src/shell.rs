@@ -77,9 +77,12 @@ use crate::{
     shortcuts::window_rows,
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
+    tab_sessions::{self, TabSessions},
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_commands, view_exposure, view_host_calls, view_runtime,
+    view_commands, view_exposure, view_host_calls,
+    view_regions::{self, ViewRegions},
+    view_runtime,
     view_sidecars::{self, ViewSidecars},
     window_ready, window_snapshot,
 };
@@ -2432,6 +2435,20 @@ pub struct Shell {
     /// view_sidecars holds the routes of the sidecar messages, the follows of the sidecar failures and the screen watches of the
     /// views ([view sidecars](crate::view_sidecars)).
     view_sidecars: ViewSidecars,
+    /// view_regions holds the composition revision of the window, the region record of the document regions of the views and the
+    /// region events that the views subscribed to ([view regions](crate::view_regions)).
+    view_regions: ViewRegions,
+    /// tab_sessions holds the stored session history of the document regions of the tabs, the history of the last document state of
+    /// each region and the tabs whose session waits for its write ([tab sessions](crate::tab_sessions)).
+    tab_sessions: TabSessions,
+    /// session_delay holds the delay before the next write of the tab sessions while a navigation commit waits for it.
+    session_delay: Option<Task<()>>,
+    /// memory_timer holds the one timer of the memory saver, armed for the earliest delay deadline memory_armed, because elapsed time
+    /// has no event source; memory_deferred tells that a step of the memory saver waits for the end of the current update
+    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    memory_timer: Option<Task<()>>,
+    memory_armed: Option<std::time::Instant>,
+    memory_deferred: bool,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2532,6 +2549,12 @@ impl Shell {
             view_follows: view_runtime::Follows::default(),
             program_runs: HashSet::new(),
             view_sidecars: ViewSidecars::default(),
+            view_regions: ViewRegions::default(),
+            tab_sessions: TabSessions::default(),
+            session_delay: None,
+            memory_timer: None,
+            memory_armed: None,
+            memory_deferred: false,
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -3398,6 +3421,65 @@ impl Shell {
         &self.model
     }
 
+    /// document_regions returns the names of the document regions that the region record holds for surface.
+    pub fn document_regions(&self, surface: &str) -> Vec<String> {
+        self.view_regions.documents(surface)
+    }
+
+    /// region_event takes payload, the value `{surface, ...}` of the region event name of the host, or that value in an array of
+    /// one, and passes it through `viewEvent` to the last view document of its surface that subscribed to the event, in the order of
+    /// the calls of the views, so a later delivery starts after an earlier one; an event that no view document of its surface
+    /// subscribed to is sent to no view, and an event without a surface shows its error. A delivery that the host refuses shows the
+    /// error `view event <name>: <reason>` while that view document is still the subscriber and the placement holds its surface,
+    /// and is dropped otherwise ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+    pub fn region_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
+        let data = match payload {
+            Value::Array(items) if items.len() == 1 => &items[0],
+            data => data,
+        };
+        let Some(surface) = data["surface"].as_str() else {
+            self.model.fail(
+                "region event",
+                format!("the event {name} {payload} names no surface"),
+            );
+            cx.notify();
+            return;
+        };
+        // A navigation commit of a region writes the session of its tab ([tab sessions](crate::tab_sessions)).
+        if name == "document-state" && self.tab_sessions.navigated(data) {
+            self.store_sessions_later(cx);
+        }
+        let Some(generation) = self.view_regions.subscriber(surface, name) else {
+            return;
+        };
+        let event =
+            json!({"surface": surface, "generation": generation, "event": name, "data": data});
+        let (surface, name) = (surface.to_string(), name.to_string());
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| calls("viewEvent", event),
+            move |shell, sent, cx| {
+                let Err(reason) = sent else {
+                    return;
+                };
+                let current = shell.view_regions.subscriber(&surface, &name) == Some(generation)
+                    && shell
+                        .held
+                        .surfaces
+                        .iter()
+                        .any(|placed| placed["id"] == surface.as_str());
+                // The error is of the workbench, as the page shows a refused delivery of a view event.
+                if current {
+                    shell
+                        .model
+                        .fail("workbench", format!("view event {name}: {reason}"));
+                    cx.notify();
+                }
+            },
+            cx,
+        );
+    }
+
     /// fields returns the text fields of the window.
     pub fn fields(&self) -> &Fields {
         &self.fields
@@ -3424,6 +3506,8 @@ impl Shell {
     /// that changed, and shows each read of a watched status that failed. Every change of the model draws a frame, so the activities
     /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
+        // Each frame can show or hide a tab, so the memory saver observes the tabs after it.
+        self.memory_later(cx);
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
@@ -3825,6 +3909,7 @@ impl Shell {
                         self.services_failed = true;
                         self.model.memory_place_failed(&error);
                         self.model.fail("surface placement", error);
+                        self.memory_later(cx);
                         cx.notify();
                         return;
                     }
@@ -3844,6 +3929,7 @@ impl Shell {
                 self.services_failed = unframed;
                 self.model.memory_place_failed(&error);
                 self.model.fail("surface placement", error);
+                self.memory_later(cx);
                 None
             }
         };
@@ -3860,7 +3946,21 @@ impl Shell {
                 for refusal in &built.refusals {
                     self.model.fail("surface placement", refusal.clone());
                 }
-                self.model.memory_placing(&built.held);
+                // The session file of a tab whose restore begins is read before the view of its new surface attaches a region.
+                for tab in self.model.memory_placing(&built.held) {
+                    self.seed_session(tab, cx);
+                }
+                // The views of the surfaces that the placement leaves out place nothing while it runs
+                // ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+                let leaving: Vec<String> = self
+                    .held
+                    .surfaces
+                    .iter()
+                    .filter_map(|placed| placed["id"].as_str())
+                    .filter(|id| !built.held.surfaces.iter().any(|kept| kept["id"] == *id))
+                    .map(str::to_string)
+                    .collect();
+                self.view_regions.placing(leaving);
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
                 reloads = built.reloads;
@@ -3916,6 +4016,12 @@ impl Shell {
                     }
                     shell.surfaces.placement_ended();
                     shell.last_placement = placed.clone();
+                    match (&placed, &held) {
+                        (Ok(()), Some(held)) => shell.view_regions.placed(true, |surface| {
+                            held.surfaces.iter().any(|kept| kept["id"] == surface)
+                        }),
+                        _ => shell.view_regions.placed(false, |_| true),
+                    }
                     match placed {
                         Ok(()) => {
                             if let Some(held) = held {
@@ -3940,6 +4046,8 @@ impl Shell {
                     if shell.run == (Run::Ending { placed: true }) {
                         shell.end_run(cx);
                     }
+                    // The placement may end an unload or a restore of the memory saver.
+                    shell.memory_later(cx);
                     shell.place(cx);
                     // A placement that the end of this one started is the last placement of each request that waits.
                     if !shell.placing {
@@ -4770,8 +4878,14 @@ impl Shell {
             },
             Route::NativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
-                    self.request_watches
-                        .insert((call.surface.clone(), call.generation));
+                    // default: native_on accepts only a text name, so the empty name is not reached.
+                    match call.params["name"].as_str().unwrap_or_default() {
+                        view_calls::REQUEST_EVENT => {
+                            self.request_watches
+                                .insert((call.surface.clone(), call.generation));
+                        }
+                        event => self.view_regions.subscribe(&call, event),
+                    }
                     Value::Null
                 })
                 .map_err(view_calls::failed),
@@ -4992,6 +5106,29 @@ impl Shell {
                 }
                 Err(error) => Err(view_calls::failed(error)),
             },
+            Route::CompositionDeclaration => {
+                view_regions::declaration(&self.held, &call.surface).map_err(view_calls::failed)
+            }
+            // The host places the snapshot in the order of the calls of the views, so the revisions arrive in their order.
+            // A view whose surface a placement leaves out or left out places nothing, because the host removes its composition
+            // with the place ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+            Route::CompositionPlace if self.view_regions.composition_paused(&call.surface) => {
+                Ok(Value::Null)
+            }
+            Route::CompositionPlace => match self.view_regions.place(&call) {
+                Ok(place) => {
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| calls("compositionPlace", place),
+                        move |shell, placed, cx| {
+                            shell.send_view_reply(&call, &placed.map_err(view_calls::failed), cx)
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             // The close replies before the open call, as the dialog view ends after its close.
             Route::DialogClose => match self.model.close_dialog(&call) {
                 Ok(open) => {
@@ -5001,6 +5138,78 @@ impl Shell {
                         self.send_view_reply(&open, &Ok(result), cx);
                     }
                     cx.notify();
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // A report records the failure of the composition and shows nothing, as the page records it.
+            Route::CompositionReport => view_regions::report(&call.params)
+                .map(|(place, text)| {
+                    self.model.record_error(&place, &text);
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            // The host runs the operations of the regions in the order of the calls of the views.
+            Route::Region => match view_regions::request(&call) {
+                // The first attach of a region of a tab passes the session that the file of the tab stores, once, and a region that
+                // refuses it attaches again without it ([tab sessions](crate::tab_sessions)).
+                Ok(view_regions::Request { region, .. }) if call.command == "document.attach" => {
+                    let stored = self.tab_sessions.stored.clone();
+                    let surface = call.surface.clone();
+                    let document = region.clone();
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| tab_sessions::attach(&stored, calls, &surface, &document),
+                        move |shell, attached, cx| {
+                            // A file that does not read is written to the log and not shown, and the region attaches without a
+                            // session ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+                            if let Some(unread) = &attached.unread {
+                                shell.model.record_error(
+                                    "memory saver",
+                                    &format!("tab {}: session read failed: {unread}", call.surface),
+                                );
+                            }
+                            if let Some(refused) = &attached.refused {
+                                shell.model.restore_refused(&call.surface, refused);
+                            }
+                            let history = attached.history;
+                            let answer = attached
+                                .reply
+                                .and_then(|reply| {
+                                    shell.view_regions.answered(&call, &region, reply)
+                                })
+                                .map(|_| json!({"history": history}));
+                            shell.send_view_reply(&call, &answer.map_err(view_calls::failed), cx);
+                            cx.notify();
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                // The host closed the regions of a surface that a placement it took left out, so a detach or an unsubscribe of its
+                // view closes nothing and answers null ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+                Ok(view_regions::Request { host, .. })
+                    if view_regions::CLOSERS.contains(&host)
+                        && self.view_regions.released(&call.surface) =>
+                {
+                    Ok(Value::Null)
+                }
+                Ok(view_regions::Request {
+                    host,
+                    argument,
+                    region,
+                }) => {
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| calls(host, argument),
+                        move |shell, replied, cx| {
+                            let answer = replied.and_then(|reply| {
+                                shell.view_regions.answered(&call, &region, reply)
+                            });
+                            shell.send_view_reply(&call, &answer.map_err(view_calls::failed), cx)
+                        },
+                        cx,
+                    );
                     return;
                 }
                 Err(error) => Err(view_calls::failed(error)),
@@ -5637,6 +5846,7 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        self.view_regions.view_ended(surface, generation);
         let released = self
             .view_sidecars
             .forget(&self.model, |held, at| held == surface && at <= generation);
@@ -5805,6 +6015,8 @@ impl Shell {
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.status_watches.keep(|surface| placed.contains(surface));
+        self.view_regions.keep(|surface| placed.contains(surface));
+        self.tab_sessions.forget(|surface| placed.contains(surface));
         self.view_scales
             .views
             .retain(|surface, _| placed.contains(surface.as_str()));
@@ -6371,23 +6583,260 @@ impl Shell {
         }
     }
 
-    /// unload_tab unloads the hidden tab tab with trigger, one of `memory_saver::TRIGGERS` (`Model::begin_unload`): the next
-    /// placement leaves its surface out, and the unload ends when the host took that placement. A tab whose surface the last
-    /// placement does not hold has no view to release, so its unload ends at once
-    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    /// unload_tab decides the unload of the hidden tab tab with trigger, one of `memory_saver::TRIGGERS`: a reason other than those
+    /// of its document regions that the trigger waits for refuses it at once (`Model::begin_unload`). The decision asks each
+    /// document region that the region record holds for the tab with `documentQuery`, one after the other in the order of the calls
+    /// of the views; a query that fails gives `media-unknown` and is written to the log. The replies are the region reasons of the
+    /// tab, and an unload that no reason stops marks the tab unloaded: the next placement leaves its surface out, and the unload
+    /// ends when the host took that placement. A tab whose surface the last placement does not hold has no view to release, so its
+    /// unload ends at once ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub fn unload_tab(
         &mut self,
         tab: &str,
         trigger: &'static str,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        self.model.begin_unload(tab, trigger)?;
+        let standing = self.model.unload_standing(tab, trigger, false)?;
+        if !standing.is_empty() {
+            return Err(format!("tab {tab} is protected: {}", standing.join(", ")));
+        }
+        let documents = self.view_regions.documents(tab);
+        if documents.is_empty() {
+            if self.model.decide_unload(tab, trigger, Vec::new()) {
+                self.unload_begun(cx);
+            }
+            self.memory_later(cx);
+            cx.notify();
+            return Ok(());
+        }
+        let surface = tab.to_string();
+        let tab = tab.to_string();
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| {
+                documents
+                    .into_iter()
+                    .map(|document| {
+                        let reply = calls(
+                            "documentQuery",
+                            json!({"surface": surface, "document": document}),
+                        );
+                        (document, reply)
+                    })
+                    .collect::<Vec<_>>()
+            },
+            move |shell, replies, cx| {
+                for (document, reply) in &replies {
+                    if let Err(error) = reply {
+                        shell.model.record_error(
+                            "memory saver",
+                            &format!("tab {tab}: document region {document}: {error}"),
+                        );
+                    }
+                }
+                let replies: Vec<Result<Value, String>> =
+                    replies.into_iter().map(|(_, reply)| reply).collect();
+                let reasons = crate::memory_saver::region_reasons(&replies);
+                if shell.model.unload_admitted(&tab, trigger, reasons.clone()) {
+                    // The session of the tab is written before the placement that closes its regions; the decision runs again
+                    // after the write.
+                    shell.capture_session(
+                        tab.clone(),
+                        move |shell, captured, cx| {
+                            match captured {
+                                Ok(()) => {
+                                    if shell.model.decide_unload(&tab, trigger, reasons) {
+                                        shell.unload_begun(cx);
+                                    }
+                                }
+                                Err(error) => shell.model.unload_unread(&tab, trigger, &error),
+                            }
+                            shell.memory_later(cx);
+                        },
+                        cx,
+                    );
+                }
+                shell.memory_later(cx);
+                cx.notify();
+            },
+            cx,
+        );
+        Ok(())
+    }
+
+    /// seed_session reads the session file of the tab tab whose restore began, in the order of the calls of the views, so the first
+    /// attach of each region of its new surface takes the session that the file stores, and gives the memory saver whether the file
+    /// stores one; a read that fails is written to the log, not shown, and gives no history
+    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    fn seed_session(&mut self, tab: String, cx: &mut Context<Self>) {
+        let stored = self.tab_sessions.stored.clone();
+        let surface = tab.clone();
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| tab_sessions::seed(&stored, calls, &surface),
+            move |shell, seeded, cx| {
+                let history = seeded.unwrap_or_else(|error| {
+                    shell.model.record_error(
+                        "memory saver",
+                        &format!("tab {tab}: session read failed: {error}"),
+                    );
+                    false
+                });
+                shell.model.restore_read(&tab, history);
+                cx.notify();
+            },
+            cx,
+        );
+    }
+
+    /// store_sessions_later writes the sessions of the tabs whose navigation waits for it after [tab_sessions::DELAY], unless a
+    /// delay already runs, so the session of a tab is written at most once per second and each navigation within one second.
+    fn store_sessions_later(&mut self, cx: &mut Context<Self>) {
+        if self.session_delay.is_some() {
+            return;
+        }
+        self.session_delay = Some(cx.spawn(async move |shell, cx| {
+            cx.background_executor().timer(tab_sessions::DELAY).await;
+            shell
+                .update(cx, |shell, cx| shell.store_sessions(cx))
+                // default: an update fails only for a shell that ended, whose window closed before the delay ended.
+                .unwrap_or_default();
+        }));
+    }
+
+    /// store_sessions writes the session of each tab whose navigation waits for it and ends the delay; a write that fails shows its
+    /// error at the place `tab session <tab>`.
+    fn store_sessions(&mut self, cx: &mut Context<Self>) {
+        self.session_delay = None;
+        for tab in self.tab_sessions.take_pending() {
+            self.capture_session(
+                tab.clone(),
+                move |shell, captured, _| {
+                    if let Err(error) = captured {
+                        shell.model.fail(
+                            &format!("tab session {tab}"),
+                            format!("tab session of {tab}: {error}"),
+                        );
+                    }
+                },
+                cx,
+            );
+        }
+    }
+
+    /// capture_session reads the `interactionState` of each document region of the tab tab that the region record holds and writes
+    /// the session of the tab, in the order of the calls of the views, and gives done its outcome
+    /// ([tab sessions](crate::tab_sessions)).
+    fn capture_session(
+        &mut self,
+        tab: String,
+        done: impl FnOnce(&mut Shell, Result<(), String>, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let documents = self.view_regions.documents(&tab);
+        if documents.is_empty() {
+            done(self, Ok(()), cx);
+            return;
+        }
+        let surface = tab.clone();
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| tab_sessions::capture(calls, &surface, &documents),
+            move |shell, captured, cx| {
+                let captured = captured.map(|captured| {
+                    shell.model.session_captured(&tab, &captured);
+                    if captured.stored.is_some() {
+                        shell.tab_sessions.written(&tab);
+                    }
+                });
+                done(shell, captured, cx);
+                cx.notify();
+            },
+            cx,
+        );
+    }
+
+    /// unload_begun places the window without the surface of a tab whose unload began, or ends the unload at once when the last
+    /// placement does not hold its surface.
+    fn unload_begun(&mut self, cx: &mut Context<Self>) {
         match self.model.unload_waits(&self.held) {
             true => self.place(cx),
-            false => self.model.memory_placed(&self.held),
+            false => {
+                self.model.memory_placed(&self.held);
+                self.memory_later(cx);
+            }
         }
+    }
+
+    /// memory_pressure takes payload, the memory pressure report `{level, seq}` of the host, or that report in an array of one, which
+    /// the host sends as the event `memory-pressure`: a level other than normal unloads the hidden tabs one at a time, and a report of
+    /// another form shows its error at the place `memory-pressure` ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+    pub fn memory_pressure(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let report = match payload {
+            Value::Array(items) if items.len() == 1 => &items[0],
+            report => report,
+        };
+        if let Err(error) = self.model.memory_pressure(report) {
+            self.model.fail("memory-pressure", error);
+        }
+        self.memory_later(cx);
         cx.notify();
-        Ok(())
+    }
+
+    /// memory_later runs a step of the memory saver after the current update, once however many changes ask for it in that update, so
+    /// a step that starts an unload never runs inside a placement or an answer.
+    fn memory_later(&mut self, cx: &mut Context<Self>) {
+        if self.memory_deferred {
+            return;
+        }
+        self.memory_deferred = true;
+        let shell = cx.weak_entity();
+        cx.defer(move |cx| {
+            shell
+                .update(cx, |shell, cx| {
+                    shell.memory_deferred = false;
+                    shell.memory_step(cx);
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and a closed window unloads nothing.
+                .unwrap_or_default();
+        });
+    }
+
+    /// memory_step observes the tabs of the window at the time of its clock, starts the next attempt of a run of the pressure or of
+    /// a passed delay deadline while no such attempt runs, and arms the one timer for the earliest deadline. An attempt that the window
+    /// refuses at once ends and is written to the log ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    fn memory_step(&mut self, cx: &mut Context<Self>) {
+        let now = cx.background_executor().now();
+        self.model.memory_observe(now);
+        if let Some((tab, trigger)) = self.model.memory_next(&self.held) {
+            if let Err(error) = self.unload_tab(&tab, trigger, cx) {
+                self.model.attempt_ended(&tab, trigger, false, true);
+                self.model
+                    .record_error("memory saver", &format!("tab {tab}: {error}"));
+                self.memory_later(cx);
+            }
+            cx.notify();
+        }
+        let deadline = self.model.memory_deadline(&self.held);
+        if deadline == self.memory_armed {
+            return;
+        }
+        self.memory_armed = deadline;
+        // timer clock tab hidden time: a tab that stays hidden for the delay of the memory saver is unloaded, so elapsed time is the
+        // input, and the unload records workbench.tab.unloaded.
+        self.memory_timer = deadline.map(|deadline| {
+            let wait = deadline.saturating_duration_since(now);
+            cx.spawn(async move |shell, cx| {
+                cx.background_executor().timer(wait).await;
+                shell
+                    .update(cx, |shell, cx| {
+                        shell.memory_armed = None;
+                        shell.memory_step(cx);
+                    })
+                    // default: an update fails only for a shell that ended, whose window closed before the deadline.
+                    .unwrap_or_default();
+            })
+        });
     }
 
     /// surface_plugin returns the plugin of the view surface that the last placement placed.
@@ -8046,6 +8495,24 @@ impl Shell {
         self.close_step(Some("save"), cx);
         self.store_geometry("window close", cx);
         self.flush_tab_states(cx);
+        // The save of the close writes the session of each tab with document regions before the host closes them
+        // ([tab sessions](crate::tab_sessions)).
+        self.session_delay = None;
+        self.tab_sessions.take_pending();
+        for tab in self.view_regions.surfaces() {
+            self.capture_session(
+                tab.clone(),
+                move |shell, captured, _| {
+                    if let Err(error) = captured {
+                        shell.model.fail(
+                            &format!("tab session {tab}"),
+                            format!("tab session of {tab}: {error}"),
+                        );
+                    }
+                },
+                cx,
+            );
+        }
         let ended = self.orders_ended(cx);
         cx.spawn(async move |shell, cx| {
             for order in ended {

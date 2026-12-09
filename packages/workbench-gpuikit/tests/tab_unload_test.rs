@@ -15,6 +15,7 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
+    time::Duration,
 };
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
@@ -23,6 +24,9 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     shell::{Model, Project, Shell},
 };
+
+/// DELAY is the default of the setting `memorySaverDelay`, 120 minutes.
+const DELAY: Duration = Duration::from_secs(120 * 60);
 
 /// model returns the model of a window that loaded keeper, whose surface declares `surface.unload`, and plain, whose surface does
 /// not, and shows the project p, whose space s1 holds the card a with the keeper tabs a1, active, and a2 and the plain tab a3. The
@@ -69,12 +73,15 @@ fn model() -> Model {
 }
 
 /// Host is what the host of a test window received: the surfaces `{id, visible, start}` of each `syncSurfaces` request and the name
-/// and the fields of each logged event, and whether it refuses the next requests `syncSurfaces`.
+/// and the fields of each logged event, and whether it refuses the next requests `syncSurfaces`; queries holds the argument of each
+/// `documentQuery`, whose reply plays audible media while media is set and fails for the region lost.
 #[derive(Default)]
 struct Host {
     placements: Mutex<Vec<Vec<Value>>>,
     events: Mutex<Vec<(String, Value)>>,
     refuse: AtomicBool,
+    queries: Mutex<Vec<Value>>,
+    media: AtomicBool,
 }
 
 /// Window is a window of the tests: its shell and its host.
@@ -112,6 +119,13 @@ fn open_model(app: &mut TestAppContext, model: Model) -> Window<'_> {
                         .collect();
                     host.placements.lock().expect("the placements").push(surfaces);
                     Ok(json!({"ticket": 1, "placements": []}))
+                }
+                "documentQuery" => {
+                    host.queries.lock().expect("the queries").push(argument.clone());
+                    if argument["document"] == "lost" {
+                        return Err("the document region lost is gone".to_string());
+                    }
+                    Ok(json!({"media": host.media.load(Ordering::SeqCst), "capture": false, "form": false}))
                 }
                 "log" => {
                     let mut events = host.events.lock().expect("the events");
@@ -165,6 +179,29 @@ impl Window<'_> {
         self.update(|shell, cx| shell.unload_tab(tab, "command", cx))
     }
 
+    /// attach attaches the document region name of the view of the tab tab through the view call `document.attach`.
+    fn attach(&mut self, tab: &str, name: &str) {
+        let call = json!({"surface": tab, "plugin": "keeper", "generation": 1, "id": 1, "command": "document.attach", "params": {"name": name}});
+        self.update(|shell, cx| shell.view_call(&call, cx));
+    }
+
+    /// queries takes the argument of each `documentQuery` since the last take.
+    fn queries(&self) -> Vec<Value> {
+        std::mem::take(&mut *self.host.queries.lock().expect("the queries"))
+    }
+
+    /// reasons returns the reasons that protect the tab tab.
+    fn reasons(&mut self, tab: &str) -> Vec<&'static str> {
+        let shell = self.shell.clone();
+        self.cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .model()
+                .memory_reasons(tab)
+                .expect("the reasons of the tab")
+        })
+    }
+
     /// state returns the memory state of the tab tab.
     fn state(&mut self, tab: &str) -> &'static str {
         let shell = self.shell.clone();
@@ -185,6 +222,17 @@ impl Window<'_> {
             .into_iter()
             .filter(|(name, _)| name.starts_with("workbench.tab."))
             .collect()
+    }
+
+    /// later moves the clock of the window by duration and runs the work that it started.
+    fn later(&mut self, duration: Duration) {
+        self.cx.executor().advance_clock(duration);
+        redraw(self.cx);
+    }
+
+    /// pressure gives the window the memory pressure report report of the host.
+    fn pressure(&mut self, report: Value) {
+        self.update(|shell, cx| shell.memory_pressure(&report, cx));
     }
 
     /// failures returns the place and the text of each error that the window shows.
@@ -380,5 +428,176 @@ fn hidden_tabs_mount_at_startup_while_the_memory_saver_is_off(app: &mut TestAppC
             json!({"id": "a3", "visible": false, "start": true}),
         ]),
         "the hidden tabs a2 and a3 mount with their start values"
+    );
+}
+
+/// At a decision the memory saver asks each document region of the tab with `documentQuery`: a region that plays audible media
+/// protects the tab with `media`, so its delay deadline ends the attempt with `workbench.tab.unload.skipped` and gives the tab its
+/// next deadline one delay later, at which a decision that finds no media unloads it; the command `core.tab.unload` does not wait for
+/// the reasons of the regions ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[gpui_kit::test]
+fn a_document_region_that_plays_media_protects_its_tab(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.attach("a1", "page");
+    window.events();
+    window.queries();
+    window.host.media.store(true, Ordering::SeqCst);
+    window.later(DELAY);
+    assert_eq!(
+        window.queries(),
+        [json!({"surface": "a1", "document": "page"})]
+    );
+    assert_eq!(window.state("a1"), "loaded");
+    assert!(window.reasons("a1").contains(&"media"));
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.unload.skipped".to_string(),
+            json!({"trigger": "delay", "seq": 0, "reasons": ["media"]})
+        )]
+    );
+    window.later(DELAY - Duration::from_secs(1));
+    assert_eq!(
+        window.queries(),
+        Vec::<Value>::new(),
+        "the next deadline is one delay later"
+    );
+    assert_eq!(
+        window.update(|shell, cx| shell.unload_tab("a1", "command", cx)),
+        Ok(())
+    );
+    assert_eq!(window.queries().len(), 1);
+    assert_eq!(window.state("a1"), "unloaded");
+}
+
+/// A tab hidden for the delay without a protection is unloaded at its deadline with the trigger `delay`, and not before it; a tab
+/// that the window never mounted has no view to unload ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[gpui_kit::test]
+fn a_hidden_tab_unloads_at_its_delay_deadline(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.events();
+    window.later(DELAY - Duration::from_secs(1));
+    assert_eq!(window.state("a1"), "loaded");
+    assert_eq!(window.events(), []);
+    window.later(Duration::from_secs(1));
+    assert_eq!(window.state("a1"), "unloaded");
+    assert_eq!(
+        window.placed(),
+        Some(vec![json!({"id": "a2", "visible": true, "start": false})]),
+        "the deadline leaves the surface of a1 out"
+    );
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.unloaded".to_string(),
+            json!({"tab": "a1", "plugin": "keeper", "trigger": "delay"})
+        )]
+    );
+}
+
+/// A tab shown again before its deadline is not unloaded at that deadline: its hidden time starts again at its next hide.
+#[gpui_kit::test]
+fn a_shown_tab_starts_its_delay_again(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.later(DELAY / 2);
+    window.select("a1");
+    window.select("a2");
+    window.events();
+    window.later(DELAY / 2);
+    assert_eq!(window.state("a1"), "loaded");
+    assert_eq!(window.events(), []);
+    window.later(DELAY / 2);
+    assert_eq!(window.state("a1"), "unloaded");
+}
+
+/// While the memory pressure level is warn, the window unloads one hidden tab without a protection at a time, least recently shown
+/// first, without waiting for `recent`, until no candidate remains, which is `workbench.tab.unload.skipped` with the seq of the
+/// report; a report of another form shows its error ([memory saver](../../../docs/spec/plugins.md#memory-saver),
+/// [memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+#[gpui_kit::test]
+fn a_pressure_report_unloads_the_least_recently_shown_tabs(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.later(Duration::from_secs(1));
+    window.select("a3");
+    window.events();
+    window.pressure(json!({"level": "warn", "seq": 1}));
+    assert_eq!(window.state("a1"), "unloaded");
+    assert_eq!(window.state("a2"), "unloaded");
+    assert_eq!(
+        window.events(),
+        [
+            (
+                "workbench.tab.unloaded".to_string(),
+                json!({"tab": "a1", "plugin": "keeper", "trigger": "pressure"})
+            ),
+            (
+                "workbench.tab.unloaded".to_string(),
+                json!({"tab": "a2", "plugin": "keeper", "trigger": "pressure"})
+            ),
+            (
+                "workbench.tab.unload.skipped".to_string(),
+                json!({"trigger": "pressure", "seq": 1, "reasons": ["shown", "undeclared"]})
+            ),
+        ]
+    );
+    window.pressure(json!({"level": "high", "seq": 2}));
+    assert!(
+        window.failures().contains(&(
+            "memory-pressure".to_string(),
+            r#"memory pressure report {"level":"high","seq":2} is not {level, seq}"#.to_string()
+        )),
+        "{:?}",
+        window.failures()
+    );
+}
+
+/// A normal report ends the pressure: a later hide unloads nothing before its deadline.
+#[gpui_kit::test]
+fn a_normal_report_ends_the_pressure(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.pressure(json!({"level": "warn", "seq": 1}));
+    window.pressure(json!({"level": "normal", "seq": 2}));
+    window.select("a2");
+    window.events();
+    window.later(Duration::from_secs(1));
+    assert_eq!(window.state("a1"), "loaded");
+    assert_eq!(window.events(), []);
+}
+
+/// A query of a region that fails protects the tab with `media-unknown` and is written to the log without a shown error; a later
+/// decision that finds no media unloads the tab ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[gpui_kit::test]
+fn a_failed_region_query_protects_its_tab_as_media_unknown(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.attach("a1", "lost");
+    window.events();
+    window.queries();
+    assert_eq!(
+        window.update(|shell, cx| shell.unload_tab("a1", "pressure", cx)),
+        Ok(())
+    );
+    assert_eq!(
+        window.queries(),
+        [json!({"surface": "a1", "document": "lost"})]
+    );
+    assert_eq!(window.state("a1"), "loaded");
+    assert!(window.reasons("a1").contains(&"media-unknown"));
+    assert_eq!(window.failures(), []);
+    let skipped: Vec<(String, Value)> = window
+        .events()
+        .into_iter()
+        .filter(|(name, _)| name == "workbench.tab.unload.skipped")
+        .collect();
+    assert_eq!(
+        skipped,
+        [(
+            "workbench.tab.unload.skipped".to_string(),
+            json!({"trigger": "pressure", "seq": 0, "reasons": ["media-unknown"]})
+        )]
     );
 }
