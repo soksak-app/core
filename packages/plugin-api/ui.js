@@ -31,10 +31,11 @@ export function icon(name) {
 }
 
 /** The design icon name as SVG markup in the box and the shape of its declaration, drawn at the named stroke stroke of the declaration,
- * design for the icons of the settings design. Throws for an unknown name or stroke. */
+ * design for the icons of the settings design. Throws for an unknown name, and a TypeError for a stroke that is no name of iconStrokes. */
 export function designIcon(name, stroke = "design") {
   if (!Object.hasOwn(DESIGN_ICONS, name)) throw new Error(`unknown design icon: ${name}`);
-  if (!Object.hasOwn(ICON_STROKES, stroke)) throw new Error(`unknown icon stroke: ${stroke}`);
+  // A width, such as 1.6 or "1.6", is a stroke of another kind since the strokes are named (F1987-6.9): refused, never drawn at no stroke.
+  if (typeof stroke !== "string" || !Object.hasOwn(ICON_STROKES, stroke)) throw new TypeError("designIcon requires stroke as a name of iconStrokes");
   const { svg, box, shape } = DESIGN_ICONS[name];
   return designIconMarkup(svg, box, shape, ICON_STROKES[stroke]);
 }
