@@ -222,8 +222,6 @@ func (e *ShownErrors) showToast(origin errorOrigin, text, detail string) {
 		toast := e.toNewest(at)
 		if toast.closed {
 			e.reopen(toast)
-			// A notice that the person closed starts again with the occurrences that reopen it: the closed ones are not counted.
-			toast.count, toast.origins = 0, map[errorOrigin]struct{}{}
 			e.scheduleToast(toast)
 		}
 		toast.title, toast.text, toast.at, toast.read = title, body, e.now(), false
