@@ -86,9 +86,10 @@ export function endpointMethods(...markdowns) {
 // The document of the plugin.json table.
 export const MANIFEST_SPEC = "docs/spec/plugins.md";
 
-/** The top-level members of the plugin.json table: the first segment of the field of each row. */
+/** The members of the plugin.json table: the field of each row and the first segment of each dotted field. */
 export function specManifestMembers(markdown, file = MANIFEST_SPEC) {
-  return new Set([...specTable(markdown, file, "## plugin.json", "| Field | Required | Meaning |").keys()].map((field) => field.split(".")[0]));
+  const fields = [...specTable(markdown, file, "## plugin.json", "| Field | Required | Meaning |").keys()];
+  return new Set([...fields, ...fields.map((field) => field.split(".")[0])].sort(compare));
 }
 
 // The packages of this repository that draw for plugins and are no workbench: the plugin kit, whose drawing is judged as a workbench's.
@@ -136,7 +137,10 @@ export function auditRequests(facts, requests, methods, exemptions) {
   return failures;
 }
 
-/** Judges the plugin.json members that each workbench reads: a member that the plugin.json table lacks fails (rule 1). */
+/**
+ * Judges the plugin.json members that each workbench reads: a member that the plugin.json table lacks fails (rule 1). A dotted member,
+ * such as exposes.commands, is compared whole, so a read of exposes.command fails beside the stated exposes.commands.
+ */
 export function auditMembers(facts, members) {
   return facts.flatMap(({ workbench, facts: own }) => own.members.filter((member) => !members.has(member))
     .map((member) => `${MANIFEST_SPEC}: ${workbench} reads the plugin.json member ${member}, which the plugin.json table does not state`));

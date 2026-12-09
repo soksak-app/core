@@ -98,7 +98,10 @@ The package holds what every plugin repository needs for those checks, so a plug
 | `accounts` | no | `{ "kinds": [ { "value": "<kind>", "label": "<text>" }, ... ], "programs": { "status": "<program>", "login": "<program>", "logout": "<program>" } }`: the [accounts](#accounts) of the plugin, which the plugin page of the settings tab draws; requires `programs` with the named programs and the data key `accounts` with the scope `plugin` |
 | `categories` | no | `[ "<category>", ... ]`: the [plugin categories](#plugin-categories) of the plugin, each a plugin category of core and listed once; requires `surface` |
 | `requires` | no | `[ "<category>", ... ]`: the [plugin categories](#plugin-categories) that the plugin requires, each a plugin category of core that the plugin does not list in `categories`, listed once; requires `surface` or `sections` |
-| `exposes` | no | `{ "status"?, "command"?, "element"? }`: the statuses, commands and elements that the views of the plugin expose ([exposure declarations](exposure.md#declarations)); requires a surface, sections, a service or tab overlays |
+| `exposes` | no | `{ "status"?, "commands"?, "element"? }`: the statuses, commands and elements that the views of the plugin expose ([exposure declarations](exposure.md#declarations)); requires a surface, sections, a service or tab overlays. Its members are the three rows below and no other: a workbench that reads another member of `exposes`, such as `command`, reads a fact that the contract does not state |
+| `exposes.status` | no | The declared statuses ([exposure declarations](exposure.md#declarations)) |
+| `exposes.commands` | no | The declared commands ([exposure declarations](exposure.md#declarations)) |
+| `exposes.element` | no | The declared elements ([exposure declarations](exposure.md#declarations)) |
 | `settings` | no | `[ <page>, ... ]`: the settings of the plugin as pages of declarations that core draws ([settings declarations](settings.md#declarations)) |
 | `grants` | no | `[ {"sidecar": "<package>", "setting": "<key>"} ]`: the [folder grants](sidecars.md#folder-grant) of the plugin. Each names a sidecar of `dependencies` that declares `grant: true`, and a global folder setting. |
 

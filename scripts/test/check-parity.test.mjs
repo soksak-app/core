@@ -108,9 +108,12 @@ test("the workbench requests: an unstated endpoint method fails, another name is
   ]);
 });
 
-test("a plugin.json member that the table lacks fails, and a dotted field names its first member", () => {
+test("a plugin.json member that the table lacks fails, and a dotted field names itself and its first member", () => {
   const members = specManifestMembers("## plugin.json\n\n| Field | Required | Meaning |\n| --- | --- | --- |\n| `id` | yes | x |\n| `surface.unload` | no | x |\n\n");
-  assert.deepEqual([...members], ["id", "surface"]);
+  assert.deepEqual([...members], ["id", "surface", "surface.unload"]);
+  assert.deepEqual(auditMembers([facts("web", { members: ["surface.unload", "surface.unloads"] })], members), [
+    "docs/spec/plugins.md: web reads the plugin.json member surface.unloads, which the plugin.json table does not state",
+  ]);
   assert.deepEqual(auditMembers([facts("web", { members: ["id", "surface", "settings"] })], members), [
     "docs/spec/plugins.md: web reads the plugin.json member settings, which the plugin.json table does not state",
   ]);

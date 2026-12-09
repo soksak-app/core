@@ -9,7 +9,8 @@
 //!     string patterns of the arms of a match event.
 //!   requests: the dotted strings that == or != compares with method or a field .method, or that a match of them (also through
 //!     .as_str()) has as patterns.
-//!   members: the string index of manifest[...] and the string argument of manifest.get(...).
+//!   members: the string index of manifest[...] and the string argument of manifest.get(...), and exposes.<name> for the string
+//!     index or the string argument of .get(...) of a value named exposes (a path or a field).
 //!   listeners: each function or method that calls a pointer or key listener method of GPUI and builds no binder element
 //!     (Bound::new, Bound::absent or a method bound), with its line; closures belong to the function that holds them.
 //!   drawing: each call of an element builder of GPUI (div, svg, img, canvas, anchored, deferred, list, uniform_list), with the
@@ -82,6 +83,16 @@ fn is_path(expr: &Expr, name: &str) -> bool {
         Expr::Paren(inner) => is_path(&inner.expr, name),
         Expr::Reference(reference) => is_path(&reference.expr, name),
         _ => false,
+    }
+}
+
+/// Whether an expression is the path exposes or a field .exposes, also through a reference or parentheses.
+fn is_exposes(expr: &Expr) -> bool {
+    match expr {
+        Expr::Field(field) => matches!(&field.member, syn::Member::Named(ident) if ident == "exposes"),
+        Expr::Paren(inner) => is_exposes(&inner.expr),
+        Expr::Reference(reference) => is_exposes(&reference.expr),
+        _ => is_path(expr, "exposes"),
     }
 }
 
@@ -298,6 +309,11 @@ impl<'ast> Visit<'ast> for Facts {
         {
             self.members.push(member);
         }
+        if is_exposes(&index.expr)
+            && let Some(member) = string_of(&index.index)
+        {
+            self.members.push(format!("exposes.{member}"));
+        }
         visit::visit_expr_index(self, index);
     }
 
@@ -308,6 +324,12 @@ impl<'ast> Visit<'ast> for Facts {
             && let Some(member) = call.args.first().and_then(string_of)
         {
             self.members.push(member);
+        }
+        if method == "get"
+            && is_exposes(&call.receiver)
+            && let Some(member) = call.args.first().and_then(string_of)
+        {
+            self.members.push(format!("exposes.{member}"));
         }
         if let Some(function) = self.functions.last_mut() {
             if LISTENERS.contains(&method.as_str()) {

@@ -8,7 +8,8 @@
 // - sidecarEvents: a string that ===, !==, == or != compares with a member event.
 // - requests: the first string argument (or the strings of a name, as above) of a call registry.method or <x>.registry.method, and a dotted string that one of those
 //   operators compares with method or a member method.
-// - members: the property name of a member of manifest.
+// - members: the property name of a member of manifest, and <exposes>.<name> for a member of a value named exposes (a variable, a
+//   member of manifest or of another value): the declaration kinds of plugin.json exposes.
 // - drawing: each call of createElement, createElementNS or of a function element (the calls of createElement inside a function
 //   element are that function's own); each CSS rule and custom property of a .css file, of a <style> element of an .html file and of
 //   a string or template that holds CSS text; each style attribute, assignment to a member of style or to cssText, and call of
@@ -242,6 +243,10 @@ export function javascriptRawFacts({ file, text, router = false, test = false })
     if (node.type === "MemberExpression" && isNamed(node.object, "manifest") && unchain(node.object).type === "Identifier") {
       const member = propertyName(node);
       if (member) facts.members.push(member);
+    }
+    if (node.type === "MemberExpression" && isNamed(node.object, "exposes")) {
+      const member = propertyName(node);
+      if (member) facts.members.push(`exposes.${member}`);
     }
   });
   return facts;

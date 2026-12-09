@@ -98,7 +98,10 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `accounts` | 아니오 | `{ "kinds": [ { "value": "<kind>", "label": "<text>" }, ... ], "programs": { "status": "<program>", "login": "<program>", "logout": "<program>" } }`: 설정 탭의 plugin page가 그리는 plugin의 [계정](#accounts)이다. 이름이 붙은 프로그램을 가진 `programs`와 scope가 `plugin`인 data key `accounts`가 필요하다 |
 | `categories` | 아니오 | `[ "<category>", ... ]`: 플러그인의 [plugin categories](#plugin-categories)이며, 각각 core의 plugin category이고 한 번씩 나열한다. `surface`가 필요하다 |
 | `requires` | 아니오 | `[ "<category>", ... ]`: 플러그인이 요구하는 [plugin categories](#plugin-categories)이며, 각각 core의 plugin category이고 플러그인이 `categories`에 나열하지 않은 것이며 한 번씩 나열한다. `surface` 또는 `sections`가 필요하다 |
-| `exposes` | 아니오 | `{ "status"?, "command"?, "element"? }`: plugin의 view가 노출하는 status, command, element([exposure 선언](exposure.ko.md#선언)). surface, sections, service, tab overlay 중 하나가 필요하다 |
+| `exposes` | 아니오 | `{ "status"?, "commands"?, "element"? }`: plugin의 view가 노출하는 status, command, element([exposure 선언](exposure.ko.md#선언)). surface, sections, service, tab overlay 중 하나가 필요하다. 그 member는 아래 세 행뿐이다. `command`처럼 `exposes`의 다른 member를 읽는 workbench는 계약이 말하지 않는 사실을 읽는다 |
+| `exposes.status` | 아니오 | 선언한 status([exposure 선언](exposure.ko.md#선언)) |
+| `exposes.commands` | 아니오 | 선언한 command([exposure 선언](exposure.ko.md#선언)) |
+| `exposes.element` | 아니오 | 선언한 element([exposure 선언](exposure.ko.md#선언)) |
 | `settings` | 아니오 | `[ <page>, ... ]`: core가 그리는 선언의 page로 된 plugin의 설정([설정 선언](settings.ko.md#선언)) |
 | `grants` | 아니오 | `[ {"sidecar": "<패키지>", "setting": "<키>"} ]`: plugin의 [폴더 grant](sidecars.ko.md#폴더-grant). 각 항목은 `grant: true`를 선언한 `dependencies`의 sidecar 하나와 전역 폴더 설정 하나를 적는다. |
 

@@ -12,7 +12,7 @@
 //	requests: the first string argument of a call registry.Method, and the dotted strings that == or != compares with the
 //	  identifier method or a selector .Method, or that a switch of them has as cases.
 //	members: the json names of the fields of the first level of a struct type of a field Manifest or of a type whose name ends in
-//	  Manifest.
+//	  Manifest, and exposes.<name> for the string index of a value named exposes or Exposes (an identifier or a selector).
 //	drawing: each call ui.<Name>, with the declaration that holds it and its line.
 //	strings: in a test file, every string literal.
 //	contracts: in a test file, the ids of each comment // contract: <id>, ....
@@ -284,6 +284,12 @@ func read(src source) facts {
 			case *ast.TypeSpec:
 				if structure, ok := node.Type.(*ast.StructType); ok && strings.HasSuffix(node.Name.Name, "Manifest") {
 					result.Members = append(result.Members, jsonNames(structure)...)
+				}
+			case *ast.IndexExpr:
+				if isIdent(node.X, "exposes") || isIdent(node.X, "Exposes") || isSelector(node.X, "exposes") || isSelector(node.X, "Exposes") {
+					if value, ok := stringOf(node.Index); ok {
+						result.Members = append(result.Members, "exposes."+value)
+					}
 				}
 			case *ast.BasicLit:
 				if value, ok := stringOf(node); ok && src.Test {
