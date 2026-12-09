@@ -1243,3 +1243,9 @@ test("a flag of a gpuikit part has a snake_case identifier", () => {
   assert.doesNotMatch(block, /\biconOnly\b/);
   assert.match(block, /\bicon_only\b/);
 });
+
+// The page file of the controls family imports nothing, so an icon child of its generated code takes the markup of its caller and no
+// designIcon call is written there (F1987-7.112).
+test("the import-free controls page calls no designIcon", () => {
+  assert.doesNotMatch(read("packages/workbench/components-form.js"), /\bdesignIcon\(/);
+});
