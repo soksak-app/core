@@ -2,7 +2,8 @@ package sok
 
 // The length in characters of the address that sok open takes counts Unicode scalar values
 // (docs/spec/cli.md#opening-an-address): the limit url.open of
-// docs/spec/cases/text-lengths.json on the check of sok open.
+// docs/spec/cases/text-lengths.json on the check of sok open, and the cases describeValues on the cut of a status value of the
+// window description (docs/spec/cli.md#window-description).
 
 import (
 	"encoding/json"
@@ -62,5 +63,41 @@ func TestTheAddressLimitOfOpenCountsUnicodeScalarValues(t *testing.T) {
 	}
 	if held != len(checks) {
 		t.Fatalf("text-lengths.json holds %d of the %d address limits of sok open", held, len(checks))
+	}
+}
+
+// TestTheStatusValueOfTheCompactDescriptionIsCutAtWholeScalarValues checks the cases "describeValues": the compact window
+// description cuts the JSON text of a status value to its first characters, Unicode scalar values, with cut when it was cut
+// (docs/spec/cli.md#window-description).
+func TestTheStatusValueOfTheCompactDescriptionIsCutAtWholeScalarValues(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "text-lengths.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases struct {
+		Character      string `json:"character"`
+		DescribeValues []struct {
+			Count int  `json:"count"`
+			Keep  int  `json:"keep"`
+			Cut   bool `json:"cut"`
+		} `json:"describeValues"`
+	}
+	if err := json.Unmarshal(text, &cases); err != nil {
+		t.Fatal(err)
+	}
+	if len(cases.DescribeValues) == 0 {
+		t.Fatal("text-lengths.json holds no describeValues")
+	}
+	for _, item := range cases.DescribeValues {
+		for _, character := range []string{"a", cases.Character} {
+			row := describeRow{fields: map[string]any{}, cutText: strings.Repeat(character, item.Count)}
+			row.setValueText(describeValueChars)
+			if got, want := row.fields["value"], strings.Repeat(character, item.Keep); got != want {
+				t.Errorf("%d of %s is cut to %d characters, want %d", item.Count, character, utf8.RuneCountInString(got.(string)), item.Keep)
+			}
+			if _, cut := row.fields["cut"]; cut != item.Cut {
+				t.Errorf("%d of %s gives cut %t, want %t", item.Count, character, cut, item.Cut)
+			}
+		}
 	}
 }
