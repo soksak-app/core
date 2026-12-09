@@ -78,6 +78,8 @@ export const FAMILIES = Object.freeze({
   // The generic marks of the room that core draws; the room parts themselves are compositions of the clubhouse spec, and the kit copies
   // the page files of the room (docs/spec/host-parity.md#targets-of-the-generator).
   room: workbench("components-room.js", "room.css", "components_room.go", "components_room.rs"),
+  // The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): each component names the kind it draws.
+  generic: workbench("components-generic.js", "app.css", "components_generic.go", "components_generic.rs"),
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
@@ -229,6 +231,9 @@ const OVERLAY_ANCHORS = Object.freeze(["top-start", "top", "top-end", "bottom-st
 // The fields of the look of a breakpoint of a row: below its container width, the row stacks its items or changes its gap (F1987-6.88).
 const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
+// The fields of a look that a modifier of a row draws (docs/spec/spec-renderer.md#generic-kinds): the alignment of its items, its growth
+// to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props.
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
@@ -329,7 +334,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars"]);
+  "targets", "title", "bars", "kind"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -388,12 +393,20 @@ export function readSpec(spec, declaration) {
   };
   const seen = new Set();
   const kits = new Set();
+  const kinds = new Set();
   return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
+    // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds).
+    if ((component.kind !== undefined) !== (component.family === "generic")) refuse(name, "names a kind exactly when its family is generic");
+    if (component.kind !== undefined) {
+      if (typeof component.kind !== "string" || !/^[A-Z][A-Za-z]*$/.test(component.kind)) refuse(name, `has the kind ${component.kind}`);
+      if (kinds.has(component.kind)) refuse(name, `draws the kind ${component.kind}, which another component draws`);
+      kinds.add(component.kind);
+    }
     if (!Object.hasOwn(FAMILIES, component.family ?? "")) refuse(name, `has the family ${component.family}, which is no family of FAMILIES in scripts/generate-components.mjs`);
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
     const params = new Map();
@@ -405,7 +418,10 @@ export function readSpec(spec, declaration) {
         // A number of a field, its rows or its maximum length, may be absent, which the page reads as null (F1987-6.39).
         : param.kind === "number" ? ["name", "kind", "default", "optional"] : param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into"] : [])];
-      onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
+      // A param of a generic kind may read the prop of another name, as the prop size of a Text, whose param would take the name of a
+      // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
+      onlyKeys(name, `the parameter ${param.name}`, param, component.family === "generic" ? [...paramKeys, "prop"] : paramKeys);
+      if (param.prop !== undefined && !/^[a-z][A-Za-z]*$/.test(param.prop)) refuse(name, `the parameter ${param.name} reads the prop ${param.prop}`);
       // A context flag is a flag of the holder of the part, as the owner of the bubble of a mention: nothing is inherited implicitly, the
       // caller passes the flag of its holder in the same parameter in every host, and a plan renderer passes it down itself (F1987-6.87).
       if (param.context !== undefined && param.context !== true) refuse(name, `the flag parameter ${param.name} has the context ${param.context}, which is not true`);
@@ -1077,8 +1093,6 @@ export function readSpec(spec, declaration) {
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
-      // No writer draws a modifier of a row, so a row takes none rather than lose it (F1987-6.94).
-      if ((component.modifiers ?? []).length > 0) refuse(name, "a row has no modifier");
       // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
       // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
       if (value.reveal !== undefined) {
@@ -1501,6 +1515,19 @@ export function readSpec(spec, declaration) {
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
       onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
+      // A modifier of a row draws only the fields of ROW_MODIFIER_KEYS, each one value of the look of a row.
+      if (kind === "row") {
+        const param = params.get(modifier.modifier);
+        if (param?.kind !== "flag" && param?.kind !== "choice") refuse(name, `${where} names no flag and no choice parameter`);
+        if ((param.kind === "choice") !== (modifier.value !== undefined)) refuse(name, `${where} takes a value exactly for a choice`);
+        if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
+        if (modifier.hover !== undefined) refuse(name, `${where} of a row draws no hover`);
+        onlyKeys(name, where, modifier.look, ROW_MODIFIER_KEYS);
+        if (modifier.look.align !== undefined && !["start", "center", "end"].includes(modifier.look.align)) refuse(name, `${where} align ${modifier.look.align} is not start, center or end`);
+        if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
+        if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
+        continue;
+      }
       // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
       for (const key of ["size", "weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -2299,6 +2326,21 @@ function pageKitFactory(component) {
  * The factory of a row on the page: the shell of the page creates the element of the row with its element name, and the factory gives
  * it the class of the row and returns it; the items are appended to it.
  */
+/**
+ * The modifiers of a row with the condition of each on every host (docs/spec/spec-renderer.md#generic-kinds): the page mark after the
+ * selector of the row, the condition of Go and of Rust, and the look that it draws, of the fields of ROW_MODIFIER_KEYS.
+ */
+const rowModifiers = (component) => (component.parts.kind !== "row" ? [] : (component.modifiers ?? []).map((modifier) => ({
+  look: modifier.look,
+  ...(modifier.value === undefined
+    ? { page: `.${component.targets.page.class}--${kebab(modifier.modifier)}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
+    : { page: `[data-${kebab(modifier.modifier)}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
+      rust: `&*self.${rustSnake(modifier.modifier)} == ${JSON.stringify(modifier.value)}` }),
+})));
+
+/** The choice parameters of a row that a modifier reads. */
+const rowChoices = (component) => paramsOf(component, "choice").filter((param) => (component.modifiers ?? []).some((each) => each.modifier === param.name));
+
 function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
@@ -2306,7 +2348,11 @@ function pageRowFactory(component) {
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
   const depths = paramsOf(component, "depth");
   const listbox = component.role === "listbox";
-  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
+  const choices = rowChoices(component);
+  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`),
+    ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
+  // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
+  const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
   return [
     `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
     `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
@@ -2319,6 +2365,8 @@ function pageRowFactory(component) {
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     // A row of reveal marks each flag that shows it, which its rules read (F1987-6.67).
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
+    ...flagModifiers.map((flag) => `  root.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${kebab(flag.name)}`)}, ${flag.name});`),
+    ...choices.map((param) => `  root.dataset.${param.name} = ${param.name};`),
     "  return root;",
     "}",
   ].join("\n") + pageBars(component);
@@ -3812,7 +3860,11 @@ function pageRulesOf(component) {
       : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((step) => `var(--${step})`).join(" + ")})}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown, ...breakpoints, ...overlay].join("\n");
+    // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
+    const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
+      scroll: { y: "overflow-y:auto;min-height:0" } };
+    const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCss[key][String(value)]).join(";")}}`);
+    return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified].join("\n");
   }
   return pageTextRules(component);
 }
@@ -4486,6 +4538,8 @@ function goRow(component) {
   }
   // The flags of a row follow its children, and a row of reveal takes the hover of its group last (F1987-6.67).
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
+  // The choices that a modifier reads follow its flags.
+  for (const param of rowChoices(component)) params.push([param.name, "string"]);
   // The depth of a row of an indent follows its flags.
   const depth = paramsOf(component, "depth")[0]?.name;
   if (depth !== undefined) params.push([depth, "int"]);
@@ -4512,8 +4566,6 @@ function goRow(component) {
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
-  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
-  if (typeof look.height === "string" && paramsOf(component, "size").length === 0) chain += `.Height(${length(look.height)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   // An overlay row is out of the layout of its holder, from the inset of both sides, at its edge or beyond it (100% of the holder) with the
   // inset as its padding toward the edge, and lets the pointer through (F1987-6.90).
@@ -4551,7 +4603,21 @@ function goRow(component) {
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
   const breakpoints = look.breakpoints ?? [];
-  if (focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0) chain = `row := ${chain}`;
+  // A modifier of a row draws over the look while its flag is set or its choice has its value; a row that scrolls on y is a scroll
+  // container of the direction of the row.
+  const modified = rowModifiers(component);
+  const scrolls = modified.filter((each) => each.look.scroll === "y");
+  if (modified.length > 0) {
+    const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
+    const opened = scrolls.length === 0 ? `row := ${chain}`
+      : `row := ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
+    chain = opened;
+    for (const each of modified.filter((one) => one.look.scroll === undefined)) {
+      const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : [])];
+      chain += `\n\tif ${each.go} {\n\t\trow${calls.join("")}\n\t}`;
+    }
+  }
+  if ((focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0) && modified.length === 0) chain = `row := ${chain}`;
   if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
@@ -4577,7 +4643,7 @@ function goRow(component) {
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
-  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0) chain += `\n\t${end}row.Children(${component.parts.children})`;
+  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0) chain += `\n\t${end}row.Children(${component.parts.children})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${component.parts.children})`;
   else chain = `${end}${chain}.Children(${component.parts.children})`;
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
@@ -6352,6 +6418,8 @@ function rustRow(component) {
   // The depth of a row of an indent follows its flags.
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
+  // The choices that a modifier reads follow the depths.
+  const choices = rowChoices(component).map((param) => rustSnake(param.name));
   // The label of a listbox is its accessible name, which the element records (F1987-6.61).
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
@@ -6361,12 +6429,13 @@ function rustRow(component) {
   const item = paramsOf(component, "item")[0]?.name;
   const strings = component.params.filter((param) => (param.kind === "text" && param.name === label) || param.kind === "item").map((param) => rustSnake(param.name));
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook",
-    "children: Vec<gpui_kit::AnyElement>"];
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...choices.map((name) => `${name}: SharedString`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
   const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook"];
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...choices.map((name) => `${name}: impl Into<SharedString>`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`),
-    ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, rustLookValue(look), "children: Vec::new()"];
+    ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), rustLookValue(look), "children: Vec::new()"];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   // The id of a named row: its element name, and its item after a slash when it has one.
@@ -6374,7 +6443,11 @@ function rustRow(component) {
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
-  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
+  // A row that a modifier scrolls on y is stateful by an id, which the scroll of gpui needs: its element name, else its kind.
+  const modified = rowModifiers(component);
+  const scrolled = modified.some((each) => each.look.scroll === "y") && !focused;
+  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []),
+    ...(scrolled ? [bare ? `.id(${JSON.stringify(component.name)})` : `.id(${rowId})`] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "start") calls.push(".items_start()");
@@ -6384,6 +6457,13 @@ function rustRow(component) {
   if (look.grow === true) calls.push(".flex_1()", ".min_w_0()");
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
+  // A modifier of a row draws over the look while its flag is set or its choice has its value.
+  const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
+  for (const each of modified) {
+    const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
+      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : [])];
+    calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
+  }
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
@@ -6403,8 +6483,6 @@ function rustRow(component) {
   const padded = paddedHeight(look);
   const heightFn = `${rustSnake(component.name)}_height`;
   if (padded !== undefined) calls.push(`.h(${heightFn}(&self.look))`);
-  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
-  if (typeof look.height === "string" && !hasSize) calls.push(`.h(${rowLength(look.height)})`);
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
@@ -7468,7 +7546,12 @@ export function componentFindings(root = ROOT) {
 export const SPEC_KIND_FILES = Object.freeze({
   mygo: "packages/workbench-mygo/src/spec_kinds.go",
   gpuikit: "packages/workbench-gpuikit/src/spec_kinds.rs",
+  page: "packages/workbench/spec-kinds.js",
+  kit: "packages/plugin-api/ui-kinds.js",
 });
+
+// The generic kinds that the renderer resolves and that draw no element of their own: Each draws its item once per element of its array.
+export const RESOLVED_KINDS = Object.freeze(["Each"]);
 
 const SPEC_KIND_HEADER = "Code generated by scripts/generate-components.mjs from docs/spec/components; DO NOT EDIT.";
 
@@ -7499,17 +7582,33 @@ const specEvent = (component) => (component.parts.kind === "radios" ? "select" :
 /** The param of component of name, or undefined. */
 const specParam = (component, name) => component.params.find((param) => param.name === name);
 
-/** The value of host of the length default of the param name of component: a theme length or a step; 0 for a param without one. */
+/** The value of host of the length default of the param name of component, a theme length or a step, or undefined for a required one. */
 function specLengthDefault(component, name, host) {
   const value = specParam(component, name)?.default;
-  if (value === undefined) return host === "mygo" ? "0" : "px(0.)";
+  if (value === undefined) return undefined;
   if (value === "bw") return host === "mygo" ? "s.palette.BorderWidth" : "look.palette.bw";
   if (isStep(value)) return host === "mygo" ? `s.step(${JSON.stringify(value)})` : `look.step(${JSON.stringify(value)})`;
   throw new Error(`${component.name}: the length default ${value} of ${name} has no value in ${host}`);
 }
 
-/** The theme token that a missing color prop of the param name of component reads: its default, else the text color fg. */
-const specColorDefault = (component, name) => JSON.stringify(specParam(component, name)?.default ?? "fg");
+/** The theme token that a missing color prop of the param name of component reads, or undefined for a required one. */
+const specColorDefault = (component, name) => {
+  const value = specParam(component, name)?.default;
+  return value === undefined ? undefined : JSON.stringify(value);
+};
+
+/**
+ * The props of component that a spec node of its kind must hold or that name a theme token: a param without a default is required,
+ * except a flag (false), an element (a part name), an item (the key of the row), the item text of a row and an optional param; a tone and
+ * a choice always have their default.
+ */
+export function specProps(component) {
+  const free = ["element", "flag", "item", "children", "tone", "choice"];
+  // The value of a field is the draft of its text widget, which no prop holds.
+  return component.params.filter((param) => !(component.parts.kind === "field" && param.name === component.parts.value))
+    .map((param) => ({ name: param.prop ?? param.name, kind: param.kind, required: param.default === undefined && param.optional !== true && !free.includes(param.kind) && param.name !== "item" }))
+    .filter((prop) => prop.required || prop.kind === "color");
+}
 
 /** The text default of the param name of component, or undefined when it has none or an empty one. */
 const specTextDefault = (component, name) => {
@@ -7517,10 +7616,17 @@ const specTextDefault = (component, name) => {
   return typeof value === "string" && value !== "" ? JSON.stringify(value) : undefined;
 };
 
+/** The prop of a spec node that the param name of component reads: its prop, else its name. */
+const specPropName = (component, name) => specParam(component, name)?.prop ?? name;
+
 export function goSpecArg(component, name, type) {
-  const prop = JSON.stringify(name);
+  const prop = JSON.stringify(specPropName(component, name));
   const event = JSON.stringify(specEvent(component));
   if (name === "c" && type === "*ui.Context") return "c";
+  // The value of a field of a spec node is the draft of its text widget, which the renderer keeps (docs/spec/spec-renderer.md#local-input).
+  if (type === "*string" && component.parts.kind === "field" && name === component.parts.value) return "&n.Draft";
+  // A number of a field, its rows, is a whole number, 0 while the prop is missing.
+  if (type === "int" && specParam(component, name)?.kind === "number") return `specCount(n, ${prop})`;
   if (type === "string") {
     if (name === "command") return `specCommand(n, ${event})`;
     if (name === "item") return "n.Item";
@@ -7536,8 +7642,14 @@ export function goSpecArg(component, name, type) {
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
   if (type === "float32" && (name === "width" || name === "height")) return `specAxis(n, "size", ${name === "width" ? 0 : 1})`;
-  if (type === "float32") return `specLength(n, ${prop}, ${specLengthDefault(component, name, "mygo")})`;
-  if (type === "ui.Color") return `specColor(s, n, ${prop}, ${specColorDefault(component, name)})`;
+  if (type === "float32") {
+    const fallback = specLengthDefault(component, name, "mygo");
+    return fallback === undefined ? `specLength(n, ${prop})` : `specLengthOr(n, ${prop}, ${fallback})`;
+  }
+  if (type === "ui.Color") {
+    const fallback = specColorDefault(component, name);
+    return fallback === undefined ? `specColor(s, n, ${prop})` : `specColorOr(s, n, ${prop}, ${fallback})`;
+  }
   if (type === "func(value string) map[string]any") return "specSelect(n)";
   if (type === "int" && specParam(component, name)?.kind === "depth") return `specDepth(n, ${prop})`;
   // The highlight of a spec node is its flag highlighted; a spec surface moves no keyboard highlight of its own.
@@ -7569,9 +7681,10 @@ const rustCamel = (name) => name.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase(
 
 /** The Rust argument of the new function of component for its parameter name of type type, read from the drawn node n. */
 export function rustSpecArg(component, name, type) {
-  const prop = JSON.stringify(rustCamel(name));
+  const prop = JSON.stringify(specPropName(component, rustCamel(name)));
   if (name === "binder" && type === "&Rc<Binder>") return "&binder";
   if (name === "look" && type === "FrameLook") return "look";
+  if (type === "impl Into<SharedString>" && component.parts.kind === "field" && rustCamel(name) === component.parts.value) return "n.draft.clone()";
   if (type === "impl Into<SharedString>") {
     if (name === "item") return "n.item.clone()";
     if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
@@ -7580,14 +7693,25 @@ export function rustSpecArg(component, name, type) {
     return fallback === undefined ? `spec_text(n, ${prop})` : `spec_text_or(n, ${prop}, ${fallback})`;
   }
   if (type === "bool") return `spec_flag(n, ${prop})`;
+  // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
+  if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
+    return `&spec_input(n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
+  }
+  if (type === "Option<u32>" && specParam(component, rustCamel(name))?.kind === "number") return `spec_count(n, ${prop})`;
   if (type === "Vec<Choice>") return `spec_choices(n, ${prop})`;
   if (type === "Vec<SelectOption>") return `spec_select_options(n, ${prop})`;
   if (type === "Option<SharedString>") return `spec_optional_text(n, ${prop})`;
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === "(Pixels, Pixels)") return `spec_size(n, ${prop})`;
-  if (type === "Pixels") return `spec_length(n, ${prop}, ${specLengthDefault(component, rustCamel(name), "gpuikit")})`;
-  if (type === "Rgba") return `spec_color(&look, n, ${prop}, ${specColorDefault(component, rustCamel(name))})`;
+  if (type === "Pixels") {
+    const fallback = specLengthDefault(component, rustCamel(name), "gpuikit");
+    return fallback === undefined ? `spec_length(n, ${prop})` : `spec_length_or(n, ${prop}, ${fallback})`;
+  }
+  if (type === "Rgba") {
+    const fallback = specColorDefault(component, rustCamel(name));
+    return fallback === undefined ? `spec_color(&look, n, ${prop})` : `spec_color_or(&look, n, ${prop}, ${fallback})`;
+  }
   throw new Error(`${component.name}: the gpuikit parameter ${name} of type ${type} has no reading from a spec node`);
 }
 
@@ -7600,6 +7724,8 @@ function rustSpecBuilder(component, method, name, type) {
   // The focus handle of a part is the keyboard focus of a host list; a spec node shows its highlight by its flag.
   if (method === "focus" && type === "FocusHandle") return null;
   const param = component.params.find((each) => each.name === rustCamel(name));
+  // A slot of children takes the children of the node in one box, as the count of the bell.
+  if (param?.kind === "children") return { call: `.${method}(gpui_kit::div().children(children))` };
   if (param?.kind === "value") return { optional: `spec_now(n, ${JSON.stringify(param.name)})` };
   if (type === "impl Into<SharedString>" || type === "bool") return { call: `.${method}(${rustSpecArg(component, name, type)})` };
   throw new Error(`${component.name}: the gpuikit builder ${method} has no reading from a spec node`);
@@ -7632,19 +7758,185 @@ function rustSpecCall(component) {
   return `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
 }
 
-const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null;
+/** Splits the parameter list of a page factory at its commas outside braces, parentheses and brackets. */
+function pagePieces(list) {
+  const pieces = [];
+  let depth = 0;
+  let piece = "";
+  for (const ch of list) {
+    if ("({[".includes(ch)) depth += 1;
+    if (")}]".includes(ch)) depth -= 1;
+    if (ch === "," && depth === 0) {
+      pieces.push(piece.trim());
+      piece = "";
+    } else piece += ch;
+  }
+  if (piece.trim() !== "") pieces.push(piece.trim());
+  return pieces;
+}
+
+/** The spec kind that component draws: the kind of a generic component, else its name. */
+export const specKindName = (component) => component.kind ?? component.name;
+
+/** The name of the page factory of component: its kit factory, else <name>Element. */
+const pageFactoryName = (component) => component.targets.page.kit ?? `${component.name}Element`;
+
+/**
+ * The JavaScript argument of the page factory of component for its parameter name, read from the drawn node n with the readers of
+ * spec-surface.js; ctx is the context of the renderer, which reports and runs the select of the node.
+ */
+export function pageSpecArg(component, name) {
+  const prop = JSON.stringify(specPropName(component, name));
+  if (name === "doc") return "doc";
+  if (name === "root") return "specRoot(doc, n)";
+  if (name === "report") return "ctx.report";
+  if (name === "choose") return "(value) => ctx.select(n, value)";
+  const { parts } = component;
+  if (parts.kind === "select") {
+    if (name === "chevron") return `designIcon(${JSON.stringify(parts.chevron.icon)}, ${JSON.stringify(parts.chevron.stroke)})`;
+    if (name === "check") return `designIcon(${JSON.stringify(parts.item.check.icon)}, ${JSON.stringify(parts.item.check.stroke)})`;
+    if (name === "gap" || name === "edge") return `parseFloat(CHROME[${JSON.stringify(parts.list.look[name])}])`;
+    if (name === "option") return `specOption(n, ${JSON.stringify(parts.item.element)})`;
+  }
+  if (name === "item") return "n.item";
+  if (component.parts.kind === "field" && name === component.parts.value) return "n.draft";
+  const param = specParam(component, name);
+  if (param === undefined) throw new Error(`${component.name}: the page parameter ${name} has no param of the spec`);
+  if (param.kind === "element") {
+    if (name !== ownElement(component)) return `specName(n, ${prop})`;
+    return param.optional ? "specOwn(n)" : "n.expose";
+  }
+  if (param.kind === "item") return "n.item";
+  // A slot of children takes the children of the node together, as the count of the bell.
+  if (param.kind === "children") return "specSlot(doc, children)";
+  if (param.kind === "flag") return `specFlag(n, ${prop})`;
+  if (param.kind === "depth") return `specDepth(n, ${prop})`;
+  if (param.kind === "tone") return `specNow(n, ${prop})`;
+  if (param.kind === "options") return `specChoices(n, ${prop})`;
+  if (param.kind === "value") return `specChosen(n, ${prop})`;
+  if (param.kind === "fraction") return `specFraction(n, ${prop})`;
+  if (param.kind === "number") return `specCount(n, ${prop})`;
+  if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
+  if (["text", "icon", "svg"].includes(param.kind)) {
+    if (param.optional) return `specNow(n, ${prop})`;
+    return specTextDefault(component, name) === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${specTextDefault(component, name)})`;
+  }
+  throw new Error(`${component.name}: the page parameter ${name} of the kind ${param.kind} has no reading from a spec node`);
+}
+
+/** The JavaScript expression that draws component for the drawn node n, from the signature of the factory that pageFactory emits. */
+function pageSpecCall(component) {
+  const factory = pageFactoryName(component);
+  const signature = new RegExp(`^export function ${factory}\\((.*)\\) \\{$`, "m").exec(pageFactory(component));
+  if (signature === null) throw new Error(`${component.name}: the page writer emits no factory ${factory}`);
+  const args = pagePieces(signature[1]).map((piece) => {
+    if (!piece.startsWith("{")) return pageSpecArg(component, piece);
+    const names = pagePieces(piece.replace(/\s*=\s*\{\}$/, "").replace(/^\{\s*|\s*\}$/g, "")).map((each) => each.replace(/\s*=.*$/, ""));
+    return `{ ${names.map((name) => `${name}: ${pageSpecArg(component, name)}`).join(", ")} }`;
+  });
+  const call = `${factory}(${args.join(", ")})`;
+  if (component.parts.kind === "radios") return `specRadios(ctx, n, ${JSON.stringify(component.parts.item.element)}, ${call})`;
+  if (component.parts.kind === "select") return `specSelectBox(n, ${JSON.stringify(component.parts.value.element)}, ${call})`;
+  if (component.parts.kind === "row") return `specParent(${call}, children)`;
+  return call;
+}
+
+/** The text of spec-kinds.js: the import of each factory from the page file of its family and one drawer per component. */
+function pageSpecKinds(components) {
+  const calls = components.map((component) => [component, pageSpecCall(component)]);
+  const imports = new Map();
+  const add = (file, name) => {
+    if (!imports.has(file)) imports.set(file, new Set());
+    imports.get(file).add(name);
+  };
+  for (const [component, call] of calls) {
+    add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, pageFactoryName(component));
+    for (const [, reader] of call.matchAll(/\b(spec[A-Z]\w*)\(/g)) add("./spec-surface.js", reader);
+    if (call.includes("designIcon(")) add("./icons.js", "designIcon");
+    if (call.includes("CHROME[")) add("./chrome-metrics.js", "CHROME");
+  }
+  const lines = [`// ${SPEC_KIND_HEADER}`, ""];
+  for (const file of [...imports.keys()].sort()) lines.push(`import { ${[...imports.get(file)].sort().join(", ")} } from ${JSON.stringify(file)};`);
+  lines.push("",
+    "/**",
+    " * The drawer of each generated component by its name: the kinds that a spec surface draws on the page (docs/spec/spec-renderer.md).",
+    " * A drawer takes the document doc, the drawn node n, the elements of its children and the context ctx of the renderer, and returns the",
+    " * element that the generated factory of the page creates.",
+    " */",
+    "export const generatedSpecKinds = () => ({");
+  for (const [component, call] of calls) lines.push(`  ${JSON.stringify(specKindName(component))}: (doc, n, children, ctx) => ${call},`);
+  lines.push("});", "");
+  return lines.join("\n");
+}
+
+// A stack is the top layer of a window that holds the toasts of the workbench, and a countdown is the bar of a toast that the timer of
+// the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
+export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
+  && component.parts.kind !== "stack" && component.parts.kind !== "countdown";
+
+/**
+ * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme
+ * colors, or that the chrome colors on light and on dark, as the text on the accent (docs/spec/settings.md#theme-tokens).
+ */
+export function specColorTokens(declaration) {
+  const colored = new Set((declaration.themes ?? []).flatMap((theme) => ["dark", "light"].flatMap((mode) => Object.keys(theme[mode] ?? {}))));
+  const chrome = declaration.chrome ?? {};
+  return (declaration.themeTokens ?? []).map((token) => token.replace(/^--/, ""))
+    .filter((token) => colored.has(token) || (chrome[`${token}-on-light`] !== undefined && chrome[`${token}-on-dark`] !== undefined));
+}
+
+/**
+ * The text of ui-kinds.js of the plugin kit: a builder of each generic kind (docs/spec/spec-renderer.md#generic-kinds). A kind of children
+ * takes them as a container of ui-builder.js does, List is the builder of ui-builder.js, Each takes its items and its item, and any other
+ * kind takes its props.
+ */
+function kitSpecKinds(components) {
+  const generic = components.filter((component) => component.family === "generic");
+  const lines = [`// ${SPEC_KIND_HEADER}`, "", 'import { List, kind, node } from "./ui-builder.js";', "",
+    "const isPlain = (value) => value !== null && typeof value === \"object\" && !Array.isArray(value) && value.kind === undefined;", "",
+    "/** A kind of children: an optional first argument holds its props, as {props, ...members}. */",
+    "const container = (name) => (first, ...rest) => (isPlain(first) ? node(name, first, rest) : node(name, {}, [first, ...rest]));", "",
+    "export { List };", ""];
+  for (const component of generic) {
+    if (component.kind === "List") continue;
+    const children = component.params.some((param) => param.kind === "children");
+    lines.push(`/** ${component.summary.replace(/^./, (ch) => ch.toUpperCase())}. */`,
+      `export const ${component.kind} = ${children ? "container" : "kind"}(${JSON.stringify(component.kind)});`, "");
+  }
+  lines.push("/** Draws item once per element of items, an array value, with the element as the row item:. */",
+    "export const Each = ({ items, item }) => node(\"Each\", { props: { items }, item });", "");
+  return lines.join("\n");
+}
 
 /** The two files of the drawers of the spec kinds for components: path → text. */
-export function specKindFiles(components) {
+export function specKindFiles(components, declaration = JSON.parse(readFileSync(join(ROOT, DECLARATION), "utf8"))) {
+  const tokens = specColorTokens(declaration);
   const drawn = components.filter(SPEC_DRAWN_FAMILIES);
   const goLines = [`// ${SPEC_KIND_HEADER}`, "", "package workbench", "", 'import "github.com/egoist/mygo/ui"', "",
     "// generatedSpecKinds is the drawer of each generated component by its name: the kinds that a spec surface draws (docs/spec/spec-renderer.md).",
     "func generatedSpecKinds() map[string]SpecDrawer {", "\tkinds := map[string]SpecDrawer{}"];
   for (const component of drawn) {
-    goLines.push(`\tkinds[${JSON.stringify(component.name)}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
+    goLines.push(`\tkinds[${JSON.stringify(specKindName(component))}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
   }
-  goLines.push("\treturn kinds", "}", "");
-  const rustLines = [`// ${SPEC_KIND_HEADER}`, "", "use std::{collections::BTreeMap, rc::Rc};", "", "use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Window};", "",
+  goLines.push("\treturn kinds", "}", "",
+    "// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a",
+    "// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
+    "func generatedSpecProps() map[string][]SpecProp {", "\tprops := map[string][]SpecProp{}");
+  for (const component of drawn) {
+    const props = specProps(component);
+    if (props.length === 0) continue;
+    const each = props.map((prop) => `{Name: ${JSON.stringify(prop.name)}, Kind: ${JSON.stringify(prop.kind)}${prop.required ? ", Required: true" : ""}}`);
+    goLines.push(`\tprops[${JSON.stringify(specKindName(component))}] = []SpecProp{${each.join(", ")}}`);
+  }
+  goLines.push("\treturn props", "}", "",
+    "// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).",
+    "func specPaletteColors(p Palette) map[string]ui.Color {", "\treturn map[string]ui.Color{",
+    // gofmt aligns the values of the keys: one space after the colon of the longest key.
+    ...tokens.map((token) => `\t\t${`${JSON.stringify(token)}:`.padEnd(Math.max(...tokens.map((each) => each.length)) + 4)}p.${goName(token, true)},`),
+    "\t}", "}", "",
+    "// specIsToken reports whether name is a theme token that a color prop may name.",
+    "func specIsToken(name string) bool {", "\t_, ok := specPaletteColors(Palette{})[name]", "\treturn ok", "}", "");
+  const rustLines = [`// ${SPEC_KIND_HEADER}`, "", "use std::{collections::BTreeMap, rc::Rc};", "", "use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Rgba, Window};", "",
     "use crate::binder::Binder;", "use crate::components::FrameLook;", "use crate::spec_surface::*;", "",
     "/// generated_spec_kinds is the drawer of each generated component by its name: the kinds that a spec surface draws",
     "/// (docs/spec/spec-renderer.md), with the binder of the elements, the look of the frame and the press that runs an event of a node.",
@@ -7656,12 +7948,34 @@ export function specKindFiles(components) {
     const captured = ["binder", "press"].filter((name) => new RegExp(`&${name}\\b`).test(call));
     const clones = captured.length === 0 ? "" : captured.length === 1 ? `let ${captured[0]} = ${captured[0]}.clone(); `
       : `let (${captured.join(", ")}) = (${captured.map((name) => `${name}.clone()`).join(", ")}); `;
-    const children = call.includes(".children(children)") ? "children" : "_children";
+    const children = /\(children\)/.test(call) ? "children" : "_children";
     const node = /\bn\b/.test(call) ? "n" : "_n";
-    rustLines.push(`    kinds.insert(${JSON.stringify(component.name)}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| ${call}) as SpecDrawer });`);
+    // A drawer of a field reads the window and the app, which keep the input state of the field.
+    const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
+    rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) as SpecDrawer });`);
   }
-  rustLines.push("    kinds", "}", "");
-  return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n") };
+  rustLines.push("    kinds", "}", "",
+    "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
+    "/// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
+    "#[rustfmt::skip]",
+    "pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {",
+    "    let mut props: BTreeMap<&'static str, Vec<SpecProp>> = BTreeMap::new();");
+  for (const component of drawn) {
+    const props = specProps(component);
+    if (props.length === 0) continue;
+    const each = props.map((prop) => `SpecProp { name: ${JSON.stringify(prop.name)}, kind: ${JSON.stringify(prop.kind)}, required: ${prop.required} }`);
+    rustLines.push(`    props.insert(${JSON.stringify(specKindName(component))}, vec![${each.join(", ")}]);`);
+  }
+  rustLines.push("    props", "}", "",
+    "/// SPEC_TOKENS are the theme tokens that a color prop may name (docs/spec/settings.md#theme-tokens); spec_token gives each its color.",
+    "#[rustfmt::skip]",
+    `pub const SPEC_TOKENS: [&str; ${tokens.length}] = [${tokens.map((token) => JSON.stringify(token)).join(", ")}];`, "",
+    "/// spec_token is the color of the theme token name in the palette of look, none for a name that is no token of SPEC_TOKENS.",
+    "#[rustfmt::skip]",
+    "pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {", "    let p = &look.palette;", "    Some(match name {",
+    ...tokens.map((token) => `        ${JSON.stringify(token)} => p.${rustField(token)},`), "        _ => return None,", "    })", "}", "");
+  return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
+    [SPEC_KIND_FILES.kit]: kitSpecKinds(components) };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

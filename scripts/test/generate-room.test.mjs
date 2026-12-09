@@ -145,12 +145,12 @@ test("the state dot of a member is a dot u-3: work rail, wait warn, idle edge, n
   assert.equal(dot.targets.page.class, "room-dot");
 });
 
-// No writer draws a modifier of a row, so the reader refuses one (F1987-6.94).
-test("the reader refuses a modifier of a row", () => {
+// A modifier of a row draws only align, grow and scroll, which every writer draws; another field is refused (F1987-6.94).
+test("the reader refuses a modifier of a row of a field that no writer draws", () => {
   const row = { name: "sampleRow", family: "room", summary: "a sample row", element: null, role: null,
     params: [{ name: "owner", kind: "flag" }, { name: "items", kind: "children" }], parts: { kind: "row", children: "items" },
     look: { direction: "column" }, states: [], behaviors: [], targets: { page: { class: "sample-row" } } };
-  assert.throws(() => one({ ...row, modifiers: [{ modifier: "owner", look: { alignSelf: "end" } }] }), /a row has no modifier/);
+  assert.throws(() => one({ ...row, modifiers: [{ modifier: "owner", look: { alignSelf: "end" } }] }), /alignSelf/);
 });
 
 // Core owns generic kinds only: the bubble, the mention, the head, the unseen pill and the composer are compositions of generic kinds in
