@@ -615,13 +615,13 @@ export function readSpec(spec, declaration) {
         refuse(name, `the look height ${height.space} is no step u- of the scale`);
       }
     };
-    // The self alignment of a text or a row: one of SELF_ALIGNS. The outer element of a button and of a text of a box differs in mygo and
-    // gpuikit, so they refuse it by name until their writers draw it (F1987-6.83).
+    // The self alignment of a text, a button or a row: one of SELF_ALIGNS, on the outer element of the part, which is the box of a text of a
+    // box and the pressed element of a button (F1987-6.83, 6.84). A button of an icon draws it by no writer yet and refuses it by name.
     const selfAlign = (where, value) => {
       if (value.alignSelf === undefined) return;
       if (!Object.hasOwn(SELF_ALIGNS, value.alignSelf)) refuse(name, `${where} alignSelf ${value.alignSelf} is not start, center, end or stretch`);
-      if (!["text", "row"].includes(kind)) refuse(name, `${where} alignSelf needs a text or a row part; the writers of a ${kind} do not draw it yet`);
-      if (value.fill !== undefined) refuse(name, `${where} alignSelf of a text of a box is not written yet`);
+      if (!["text", "row", "button"].includes(kind)) refuse(name, `${where} alignSelf needs a text, a button or a row part; the writers of a ${kind} do not draw it yet`);
+      if (kind === "button" && component.look.icon !== undefined) refuse(name, `${where} alignSelf of a button of an icon is not written yet`);
     };
     // The look of the part itself may also hold an indent, the frame and a self alignment; a state, a modifier and the text look of a row
     // hold none of them.
@@ -764,7 +764,7 @@ export function readSpec(spec, declaration) {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       structure("the look", value);
-      if (kind === "radios" && value.alignSelf !== undefined) refuse(name, "the look alignSelf needs a text or a row part; the writers of a radios do not draw it yet");
+      if (kind === "radios" && value.alignSelf !== undefined) refuse(name, "the look alignSelf needs a text, a button or a row part; the writers of a radios do not draw it yet");
       selfAlign("the look", value);
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.columns !== undefined) {
@@ -1080,12 +1080,14 @@ export function readSpec(spec, declaration) {
       if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
       if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
       for (const key of Object.keys(modifier.look)) {
-        if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key)) {
-          refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS].join(", ").replace(/, (\w+)$/, " and $1")}`);
+        if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "alignSelf") {
+          refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS, "alignSelf"].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
       }
+      // A modifier aligns the part itself, as the room ends the bubble of its owner (F1987-6.84); a row draws no modifier.
+      selfAlign(where, modifier.look);
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, ...rest } = modifier.look;
+      const { background, border, size, height, square, alignSelf, ...rest } = modifier.look;
       if (rest.width === "fill") delete rest.width;
       look(where, rest);
       if (background !== undefined) color(`${where} background`, background);
@@ -3000,7 +3002,7 @@ function goTextMethod(component) {
     // The corner of the look rounds the pressed element and its focus.
     const corner = look.radius === undefined ? "0" : length(look.radius);
     const rounded = look.radius === undefined ? "" : `.Radius(${corner})`;
-    lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}`);
+    lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}${goSelf(look)}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
     lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
     // The height of a button of children, the line of a text step and twice a space step or a chrome metric, on the pressed element.
@@ -3022,7 +3024,8 @@ function goTextMethod(component) {
       if (each.look.width === "fill") calls.push(".FillWidth()");
       else if (each.look.width !== undefined) calls.push(`.Width(${length(each.look.width)})`);
       if (each.look.square === true) calls.push(".AspectRatio(1)");
-      if (calls.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${local}${calls.join("")}`, "\t}");
+      calls.push(goSelf(each.look));
+      if (calls.join("") !== "") lines.push(`\tif ${each.go} {`, `\t\t${local}${calls.join("")}`, "\t}");
     }
     const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
     const boxLine = box.length > 0 ? [`\t${local}${box.join("")}`] : [];
@@ -3055,7 +3058,11 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
-    if (look.fill === undefined) lines.push(`\t${textLine(at)}${tip}${goSelf(look)}`);
+    // A modifier of a self alignment aligns the element while the caller chooses it (F1987-6.84).
+    const aligned = overs.filter((each) => each.state === undefined && each.look.alignSelf !== undefined);
+    const alignLines = (local) => aligned.flatMap((each) => [`\tif ${each.go} {`, `\t\t${local}${goSelf(each.look)}`, "\t}"]);
+    if (look.fill === undefined && aligned.length === 0) lines.push(`\t${textLine(at)}${tip}${goSelf(look)}`);
+    else if (look.fill === undefined) lines.push(`\tline := ${textLine(at)}${tip}${goSelf(look)}`, ...alignLines("line"));
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
       // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
@@ -3074,8 +3081,9 @@ function goTextMethod(component) {
         ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`),
         ...(look.align === "center" ? [".Center()"] : [])].join("");
       const fill = tone === undefined ? goColor(component, look.fill) : "fill";
-      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)}).Background(${fill})${sized}${tip}.Children(func() {`,
-        `\t\t${textLine("c")}`, "\t})");
+      const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)}).Background(${fill})${sized}${tip}${goSelf(look)}`;
+      if (aligned.length === 0) lines.push(`\t${box}.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
+      else lines.push(`\tbox := ${box}`, ...alignLines("box"), "\tbox.Children(func() {", `\t\t${textLine("c")}`, "\t})");
     }
   }
   lines.push("}");
@@ -4805,6 +4813,7 @@ function rustTextComponent(component) {
     if (each.look.square === true) calls.push(".aspect_square()");
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
     if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
+    calls.push(...rustSelf(each.look));
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.
     lines.push(...rustWhen(each.rust, local, calls));

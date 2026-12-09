@@ -1,0 +1,255 @@
+{
+  "description": "The look field alignSelf (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a text, a box text, a button, a row and a modifier of a text or a button place the part on the cross axis of its holder. Each case gives a part of the component spec and, per host, the fragments its writer emits (page CSS rule, mygo call, gpuikit call), or the refusal of the reader. check-parity reads the same part with the readers of each language and compares the plans.",
+  "kind": "alignSelf",
+  "values": {
+    "start": {
+      "page": "flex-start",
+      "mygo": "ui.Start",
+      "gpuikit": "self_start"
+    },
+    "center": {
+      "page": "center",
+      "mygo": "ui.Center",
+      "gpuikit": "self_center"
+    },
+    "end": {
+      "page": "flex-end",
+      "mygo": "ui.End",
+      "gpuikit": "self_end"
+    },
+    "stretch": {
+      "page": "stretch",
+      "mygo": "ui.Stretch",
+      "gpuikit": "self_stretch"
+    }
+  },
+  "cases": [
+    {
+      "name": "text.center",
+      "since": "F1987-6.83",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "alignSelf": "center"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "align-self:center"
+        ],
+        "mygo": [
+          ".AlignSelf(ui.Center)"
+        ],
+        "gpuikit": [
+          ".self_center()"
+        ]
+      }
+    },
+    {
+      "name": "row.end",
+      "since": "F1987-6.83",
+      "part": {
+        "name": "sampleRow",
+        "family": "room",
+        "summary": "a sample row",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "gap": "u-1",
+          "alignSelf": "end"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-row"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "align-self:flex-end"
+        ],
+        "mygo": [
+          ".AlignSelf(ui.End)"
+        ],
+        "gpuikit": [
+          ".self_end()"
+        ]
+      }
+    },
+    {
+      "name": "box-text.end",
+      "since": "F1987-6.84",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "fill": "rail",
+          "padding": [
+            "u-1"
+          ],
+          "radius": "r-3",
+          "alignSelf": "end"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "align-self:flex-end"
+        ],
+        "mygo": [
+          "ui.Box(c)",
+          ".AlignSelf(ui.End)"
+        ],
+        "gpuikit": [
+          ".self_end()"
+        ]
+      }
+    },
+    {
+      "name": "modifier.end",
+      "since": "F1987-6.84",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          },
+          {
+            "name": "own",
+            "kind": "flag"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        },
+        "modifiers": [
+          {
+            "modifier": "own",
+            "look": {
+              "alignSelf": "end"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "page": [
+          ".sample-line--own{align-self:flex-end}"
+        ],
+        "mygo": [
+          "if own {",
+          "line.AlignSelf(ui.End)"
+        ],
+        "gpuikit": [
+          ".when(self.own, |text| text.self_end())"
+        ]
+      }
+    },
+    {
+      "name": "refuses.unknown-value",
+      "since": "F1987-6.83",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "alignSelf": "middle"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "refusal": "the look alignSelf middle is not start, center, end or stretch"
+    }
+  ]
+}

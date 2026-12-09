@@ -70,7 +70,7 @@ const owned = (value) => ({ ...text({ ...SMALL }), params: [{ name: "text", kind
 
 // A text of a box, a button and a modifier draw the self alignment on their outer element (F1987-6.84).
 test("the reader takes alignSelf on a text of a box, a button and a modifier, and refuses another value", () => {
-  assert.doesNotThrow(() => one(text({ scale: "text-small-at-base", fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" })));
+  assert.doesNotThrow(() => one(text({ ...SMALL, fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" })));
   const button = statusButton();
   assert.doesNotThrow(() => one({ ...button, look: { ...button.look, alignSelf: "end" } }));
   assert.doesNotThrow(() => one(owned("end")));
@@ -78,7 +78,7 @@ test("the reader takes alignSelf on a text of a box, a button and a modifier, an
 });
 
 test("the three hosts draw alignSelf of a text of a box and of a button on the outer element", () => {
-  const boxed = one(text({ scale: "text-small-at-base", fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" }));
+  const boxed = one(text({ ...SMALL, fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" }));
   assert.match(pageCss(boxed), /^\.sample-line\{[^}]*align-self:flex-end[;}]/);
   assert.match(mygo(boxed), /\tui\.Box\(c\)[^\n]*\.AlignSelf\(ui\.End\)[^\n]*\.Children\(func\(\) \{/);
   assert.match(gpuikit(boxed), /\n {12}\.self_end\(\)\n/);
