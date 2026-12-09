@@ -590,11 +590,33 @@ fn a_plugin_page_draws_the_sections_of_its_plugin_as_chips() {
         "core.settings-tab.plugin",
         json!({"plugin": "acme"}),
     );
+    let changed: registry::Changed = Rc::new(|_, _| {});
+    let tab = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status(
+                    "status.get",
+                    &json!({"name": "core.settings-tab"}),
+                    &changed,
+                )
+            })
+        })
+        .unwrap_or_else(|refusal| panic!("the status core.settings-tab: {refusal:?}"));
+    assert_eq!(
+        (&tab["page"], &tab["plugin"]),
+        (&json!("plugin"), &json!("acme")),
+        "the tab shows {tab}"
+    );
     let chips: Vec<String> = named(&binder, "core.settings-tab.value-chip")
         .into_iter()
         .map(|chip| chip.facts.text.unwrap_or_default())
         .collect();
-    assert_eq!(chips, ["Tree", "Log"]);
+    let drawn: Vec<String> = binder
+        .tree()
+        .into_iter()
+        .map(|element| element.name)
+        .collect();
+    assert_eq!(chips, ["Tree", "Log"], "the frame drew {drawn:?}");
 }
 
 /// A search that matches the sidebar order shows its Order card as one row of the result: the side list of the four sides, each with
