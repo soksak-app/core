@@ -23,8 +23,8 @@ use crate::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
     components_sidebar::{
-        SetCalls, SidebarHeadLayout, SidebarLook, card_surface, head_fold_absent, head_number,
-        head_spacer, head_title, set_header, sidebar_set,
+        SetCalls, SidebarHeadLayout, SidebarHeadTitle, SidebarLook, card_surface, head_fold_absent,
+        head_number, head_spacer, set_header, sidebar_set,
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -398,7 +398,7 @@ fn window_sidebar(
             &look,
             [
                 Some(head_number(head.number, &look, look.text).into_any_element()),
-                Some(head_title(head.title, &look).into_any_element()),
+                Some(SidebarHeadTitle::new(head.title, draw.frame).into_any_element()),
                 head.badge
                     .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
                 Some(head_spacer().into_any_element()),

@@ -255,11 +255,15 @@ func headNumber(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, color
 	})
 }
 
-// headTitle draws the title of a sidebar in its head at its text width. It shrinks with an ellipsis only when the head is too narrow,
-// and it does not grow, so the free space of the head stays for the spacer after the layout word.
-func headTitle(c *ui.Context, name string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(metrics.HeadText).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
+// generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHeadTitle draws the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in
+// an ellipsis where the head cuts it, showing text in the color fg2. It is no element.
+func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg2)
 }
+
+// generated:end sidebarHeadTitle
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -405,12 +409,8 @@ type SidebarMetrics struct {
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	OrderMin, OrderPad, OrderRadius, OrderText float32
 	OrderWeight                                int
-	// HeadText is the size of the name of a head, HeadWeight and HeadFont its weight and font stack, and HeadNameColor its color; the
-	// layout word of a head is the generated sidebarHeadLayout (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	HeadText      float32
-	HeadWeight    int
-	HeadFont      string
-	HeadNameColor ui.Color
+	// The title and the layout word of a head are the generated sidebarHeadTitle and sidebarHeadLayout
+	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
 	// SectionCapColor its color (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SectionCapText float32
@@ -525,10 +525,10 @@ type ButtonLook struct {
 	Weight                                        float32
 }
 
-// sidebarColors sets the colors of metrics from the tokens of palette: the order badge acc-soft, the name of a head fg2, the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
+// sidebarColors sets the colors of metrics from the tokens of palette: the order badge acc-soft, the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
 // the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
-	metrics.OrderBg, metrics.HeadNameColor = palette.AccSoft, palette.Fg2
+	metrics.OrderBg = palette.AccSoft
 	metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
 }

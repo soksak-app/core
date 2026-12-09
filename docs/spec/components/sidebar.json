@@ -2,6 +2,38 @@
   "family": "sidebar",
   "components": [
     {
+      "name": "sidebarHeadTitle",
+      "family": "sidebar",
+      "summary": "the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an ellipsis where the head cuts it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-small",
+        "mono": true,
+        "weight": "weight-strong",
+        "wrap": "ellipsis",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-head__name"
+        }
+      }
+    },
+    {
       "name": "sidebarHeadLayout",
       "family": "sidebar",
       "summary": "the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line",

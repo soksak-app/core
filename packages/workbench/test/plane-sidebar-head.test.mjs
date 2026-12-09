@@ -97,6 +97,14 @@ test("the head name and layout word draw the design text sizes, weight and color
   assert.match(head, /font-size:var\(--sidebar-head-font-size\)/, "the head text is 11 px at the base size");
   assert.match(head, /font-weight:var\(--sidebar-head-weight\)/, "the head text is weight 600");
   assert.match(head, /color:var\(--fg2\)/, "the head text is fg2");
+  // The name is the generated sidebarHeadTitle: the steps size-small, mono and weight-strong that 11 px and 600 of .sb-h take, in fg2,
+  // one line that ends in an ellipsis where the head cuts it.
+  const name = css.match(/\.sidebar-head__name\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(name, /font-family:var\(--font-mono\)/, "the name states the mono font");
+  assert.match(name, /font-size:var\(--size-small\)/, "the name is the small step of the scale");
+  assert.match(name, /font-weight:var\(--weight-strong\)/, "the name is the strong weight of the scale");
+  assert.match(name, /text-overflow:ellipsis/, "the name ends in an ellipsis where the head cuts it");
+  assert.match(name, /color:var\(--fg2\)/, "the name is fg2");
   const word = css.match(/\.sidebar-head__layout\{([^}]*)\}/)?.[1] ?? "";
   assert.match(word, /font-family:var\(--font-mono\)/, "the layout word states the mono font of the head");
   assert.match(word, /font-size:var\(--size-control\)/, "the layout word is the control step of the scale");

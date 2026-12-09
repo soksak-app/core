@@ -436,7 +436,7 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 	// packages/workbench/components-card.js).
 	setHeader(c, binder, frame, metrics, func() {
 		headNumber(c, frame, metrics, theme.Text)
-		headTitle(c, name, metrics, metrics.HeadNameColor)
+		s.sidebarHeadTitle(c, name)
 		if badge != "" {
 			s.sidebarHeadLayout(c, "", badge)
 		}

@@ -3732,7 +3732,7 @@
       "name": "sidebarHeadTitle",
       "family": "sidebar",
       "summary": "the name in a sidebar head: the set title, or the side name when no set is chosen",
-      "spec": null,
+      "spec": "sidebarHeadTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3743,23 +3743,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".sidebar-head"
+          "symbol": ".sidebar-head__name"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHeadParts"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "headTitle"
+          "symbol": "sidebarHeadTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_title"
+          "symbol": "SidebarHeadTitle"
         }
       ]
     },

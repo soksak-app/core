@@ -70,8 +70,6 @@ type SidebarsOptions struct {
 	Look func() (float32, float32)
 	// OrderText is the text size of the order badge of a head at the size setting.
 	OrderText func() float32
-	// HeadText returns the size of the name of a window sidebar head.
-	HeadText func() float32
 	// SectionCapText returns the size of the caption of a section in a list sidebar.
 	SectionCapText func() float32
 	// Palette returns the palette of the window, whose tokens color the heads, the captions, the tabs, the warnings and the rail mark
@@ -204,11 +202,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	} else {
 		failed = fmt.Errorf("the chrome metric order-badge-weight has no number")
 	}
-	if weight, ok := declared.Metric("sidebar-head-weight"); ok {
-		m.HeadWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric sidebar-head-weight has no number")
-	}
 	if weight, ok := declared.Metric("sidebar-section-weight"); ok {
 		m.SectionCapWeight = int(weight)
 	} else {
@@ -221,14 +214,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		failed = fmt.Errorf("the section caption font %s is not in the font catalog", m.SectionCapFont)
 	} else {
 		m.SectionCapFont = stack
-	}
-	m.HeadFont = declared.ChromeValue("sidebar-head-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.HeadFont); !ok {
-		failed = fmt.Errorf("the sidebar head font %s is not in the font catalog", m.HeadFont)
-	} else {
-		m.HeadFont = stack
 	}
 	m.OrderFont = declared.ChromeValue("order-badge-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -616,7 +601,6 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
 	metrics.OrderText, metrics.SectionCapText = s.options.OrderText(), s.options.SectionCapText()
-	metrics.HeadText = s.options.HeadText()
 	sidebarColors(&metrics, s.options.Palette())
 	return metrics
 }

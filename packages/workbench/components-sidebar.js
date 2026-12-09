@@ -11,6 +11,16 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
+// generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an ellipsis where the head cuts it in the document doc, showing text. */
+export function sidebarHeadTitleElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "sidebar-head__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarHeadTitle
+
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line in the document doc, showing text, exposed when name is a string. */
 export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {

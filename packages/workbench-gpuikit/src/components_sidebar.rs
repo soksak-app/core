@@ -54,12 +54,6 @@ pub struct SidebarLook {
     pub order_weight: f32,
     pub order_font: FontStack,
     pub order_bg: Hsla,
-    /// head_text is the size of the name of a head, head_weight and head_font its weight and font, and head_name_color its color; the
-    /// layout word of a head is the generated SidebarHeadLayout.
-    pub head_text: f32,
-    pub head_weight: f32,
-    pub head_font: FontStack,
-    pub head_name_color: Hsla,
     /// The caption of a section (`sidebar-section-*`): its size, its margins above and below, its line height as a share of the size,
     /// its weight, its font and its color.
     pub section_cap_text: f32,
@@ -152,10 +146,6 @@ impl SidebarLook {
             order_weight: declared.number("order-badge-weight"),
             order_font: font("order-badge-font"),
             order_bg: palette.acc_soft.into(),
-            head_text: text("sidebar-head-at-base"),
-            head_weight: declared.number("sidebar-head-weight"),
-            head_font: font("sidebar-head-font"),
-            head_name_color: palette.fg2.into(),
             section_cap_text: text("sidebar-section-at-base"),
             section_cap_top: length("sidebar-section-mt"),
             section_cap_bottom: length("sidebar-section-mb"),
@@ -858,19 +848,43 @@ pub fn head_number(number: usize, look: &SidebarLook, color: Hsla) -> impl IntoE
         )
 }
 
-/// head_title draws the title of a sidebar in its head at its text width: it shrinks with an ellipsis only when the head is too
-/// narrow and does not grow, so the free space of the head stays for the spacer.
-pub fn head_title(name: impl Into<SharedString>, look: &SidebarLook) -> impl IntoElement {
-    div()
-        .min_w_0()
-        .flex_shrink(1.)
-        .truncate()
-        .text_size(px(look.head_text))
-        .font_weight(FontWeight(look.head_weight))
-        .stack_font(&look.head_font)
-        .text_color(look.head_name_color)
-        .child(name.into())
+// generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarHeadTitle is the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an
+/// ellipsis where the head cuts it, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct SidebarHeadTitle {
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl SidebarHeadTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SidebarHeadTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.step("size-small"))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+// generated:end sidebarHeadTitle
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
