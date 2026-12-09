@@ -4694,6 +4694,7 @@ impl ControlsButton {
             .cursor_pointer()
             .flex()
             .items_center()
+            .flex_none()
             .gap(self.look.step("u-3"))
             .text_color(self.look.palette.fg)
             .pr(declarations().length("set-btn-pad"))
@@ -4747,9 +4748,9 @@ impl ControlsButton {
                     .text_size(declarations().length("set-text-sm"))
                     .h(declarations().length("button-sm-h"))
                     .pt(gpui_kit::px(0.))
-                    .pr(self.look.step("set-btn-sm-pad"))
+                    .pr(declarations().length("set-btn-sm-pad"))
                     .pb(gpui_kit::px(0.))
-                    .pl(self.look.step("set-btn-sm-pad"))
+                    .pl(declarations().length("set-btn-sm-pad"))
             })
             .when(self.icon_only, |button| {
                 button

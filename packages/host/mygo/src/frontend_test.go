@@ -203,16 +203,17 @@ func TestTheTopLayerOfMygoIsTheCoversOfItsViews(t *testing.T) {
 func TestTheTopLayerOfMygoBlendsUnlessLinuxDrawsInMemory(t *testing.T) {
 	for _, step := range []struct {
 		system   string
+		shapes   bool
 		inMemory bool
 		want     bool
 	}{
-		{"linux", true, false},
-		{"linux", false, true},
-		{"darwin", true, true},
-		{"windows", true, true},
-		{"windows", false, true},
+		{"linux", true, true, false},
+		{"linux", true, false, true},
+		{"darwin", false, true, true},
+		{"windows", false, true, true},
+		{"windows", false, false, true},
 	} {
-		if got := topLayerBlended(step.system, step.inMemory); got != step.want {
+		if got := topLayerBlended(step.shapes, step.inMemory); got != step.want {
 			t.Fatalf("%s, drawn in memory %t: blended %t, want %t", step.system, step.inMemory, got, step.want)
 		}
 	}

@@ -747,7 +747,7 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, icon s
 	if selected {
 		background = s.alpha(s.palette.Fg, "alpha-2")
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
 	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
 	button.Height(s.metrics.fieldH)
 	if disabled {
@@ -791,10 +791,10 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, icon s
 // controlsToggle draws the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track
 // and at the end while checked, bound to the element name and labelled by label; the press belongs to the caller.
 func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled bool) ui.Element {
-	width := float32(s.options.Declared.ChromeNumber("set-toggle-w", ""))
-	height := float32(s.options.Declared.ChromeNumber("set-toggle-h", ""))
-	knobSize := float32(s.options.Declared.ChromeNumber("set-knob", ""))
-	inset := float32(s.options.Declared.ChromeNumber("set-knob-inset", ""))
+	width := float32(s.options.Declared.ChromeNumber("set-toggle-w", "px"))
+	height := float32(s.options.Declared.ChromeNumber("set-toggle-h", "px"))
+	knobSize := float32(s.options.Declared.ChromeNumber("set-knob", "px"))
+	inset := float32(s.options.Declared.ChromeNumber("set-knob-inset", "px"))
 	track, ink, left := s.palette.Edge, s.palette.Fg, inset
 	if on {
 		track, ink, left = s.palette.Rail, s.palette.AccFg, width-knobSize-inset

@@ -5315,7 +5315,7 @@ const FEATURE_LINKS = [
   {
     id: "F1324",
     implementation: [
-      { file: "packages/workbench/settings.css", symbol: "font-weight: var(--set-btn-weight);" },
+      { file: "packages/workbench/settings.css", symbol: "font-weight:var(--set-btn-weight)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/settings_button_weight_test.go", id: "TestTheLabelOfASettingsButtonHasTheDeclaredWeight" },

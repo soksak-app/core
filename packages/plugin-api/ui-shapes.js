@@ -121,25 +121,15 @@ export function setFormFolded(section, folded) {
   head.setAttribute("aria-expanded", String(!folded));
 }
 
-/** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its name and title. */
+/** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its
+ * name and title. It is controlsButton of the spec (docs/spec/components/controls.json); the caller gives it its element name. */
 export function formButton(doc, { label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, title = null }) {
   if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
   if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   if (iconOnly && icon === null) throw new Error(`the icon-only button ${label} names no icon`);
-  const el = part(doc, "button", "set-btn");
-  el.type = "button";
-  el.dataset.variant = variant;
-  if (size === "sm") el.classList.add("set-btn--sm");
-  if (icon !== null) el.insertAdjacentHTML("afterbegin", icon);
-  if (iconOnly) {
-    el.classList.add("set-btn--icon");
-    el.setAttribute("aria-label", label);
-    el.title = label;
-  } else {
-    el.append(label);
-    if (title !== null) el.title = title;
-  }
-  el.disabled = disabled;
+  const el = controlsButtonElement(doc, { name: "", label, icon, variant, size, iconOnly, disabled });
+  delete el.dataset.expose;
+  if (!iconOnly && title !== null) el.title = title;
   return el;
 }
 
@@ -298,7 +288,7 @@ export function toastUndoElement(root, { name, text = "" } = {}) {
   root.className = "set-toast";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");
-  root.setAttribute("aria-label", text);
+  if (text !== "") root.setAttribute("aria-label", text);
   return root;
 }
 // generated:end toastUndo
@@ -405,7 +395,7 @@ export function controlsChipElement(root, { name, label = "", tip = "", missing 
   root.className = "set-chip";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   if (tip !== "") root.title = tip;
   root.classList.toggle("set-chip--missing", missing);
   root.classList.toggle("set-chip--removable", removable);
@@ -445,7 +435,7 @@ export function controlsNumberElement(root, { name, label = "", disabled = false
   root.className = "set-stepper";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
   return root;
 }
@@ -513,7 +503,7 @@ export function controlsSliderValueBoxElement(root, { name, label = "", disabled
   root.className = "set-num-w";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
   return root;
 }
@@ -551,7 +541,7 @@ export function controlsSearchBoxElement(root, { name, label = "" } = {}) {
   root.className = "set-search-c";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end controlsSearchBox
