@@ -342,24 +342,6 @@ func styleFoldHover(fold ui.Element, theme *ui.Theme, metrics SidebarMetrics) ui
 	return theme.Text
 }
 
-// paintButton gives the element of a button the look and returns the color of its label, which the pointer over it changes.
-func paintButton(button ui.Element, look ButtonLook) ui.Color {
-	fill, ink := look.Fill, look.Ink
-	if button.Hovered() {
-		if look.Hover.A > 0 {
-			fill = over(fill, look.Hover)
-		}
-		if look.HoverInk.A > 0 {
-			ink = look.HoverInk
-		}
-	}
-	button.Padding(look.PadY, look.PadX).Border(look.Border, look.Edge).Radius(look.Radius).Background(fill).AlignItems(ui.Center)
-	if look.Height > 0 {
-		button.Height(look.Height)
-	}
-	return ink
-}
-
 // drawSidebarEdges draws the button of each hidden side that has a choice at the edge of that side, while the pointer is in the content
 // area of the stage (docs/spec/external-sidebars.md#sidebar-head-and-edge). The edges stand over the stage rectangle stage, in window
 // coordinates.
@@ -530,15 +512,6 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 	tab.Children(func() {
 		setTabLabel(c, section.Name, color, weight, metrics)
 	})
-}
-
-// ButtonLook is the look of a Button of the component set (.set-btn) in one variant and size: the edge, the fill and the label color, the
-// layer that the pointer over it lays on the fill and the label color under the pointer (a zero color changes nothing), and its lengths.
-// A zero Height leaves the height to the padding.
-type ButtonLook struct {
-	Edge, Fill, Ink, Hover, HoverInk              ui.Color
-	Border, Radius, PadY, PadX, Height, Gap, Text float32
-	Weight                                        float32
 }
 
 // sidebarColors sets the colors of metrics from the tokens of palette: the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab

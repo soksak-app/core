@@ -150,7 +150,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 			// The git address that matches no project, with the button that clones it (docs/spec/projects.md#project-folder).
 			s.homeEntry(c, func() {
 				s.homeEntryValue(c, query)
-				s.controlsButton(c, "core.home.clone", "core.home.clone", "git 저장소 가져오기", query, "", map[string]any{"address": query}, false, false, false, "primary", "md")
+				s.controlsButton(c, "core.home.clone", "core.home.clone", "git 저장소 가져오기", query, "", "", map[string]any{"address": query}, false, false, false, "primary", "md")
 			})
 			return
 		}
@@ -161,7 +161,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 	s.homeEntry(c, func() {
 		s.homeEntryHint(c, "이 경로를 프로젝트로 연다:")
 		s.homeEntryValue(c, query)
-		s.controlsButton(c, "core.home.path", "core.home.open-path", "열기", "", "", map[string]any{"path": query}, false, false, false, "primary", "md")
+		s.controlsButton(c, "core.home.path", "core.home.open-path", "열기", "", "", "", map[string]any{"path": query}, false, false, false, "primary", "md")
 	})
 }
 
@@ -242,8 +242,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		s.homeRowConfirm(c, func() {
 			s.homeRowQuestion(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.")
 			s.homeRowConfirmButtons(c, func() {
-				s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
-				s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
+				s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
+				s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
 			})
 		}, separated)
 		return
@@ -259,7 +259,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 			s.homeRowName(c, "core.home.open", "core.home.open", project.Title, project.ID, projectParam{project.ID}, func() {
 				if s.isOpen(project.ID) {
 					// The badge box is keyed by its project, so the tree holds it as the element of the open project.
-					s.drawBadge(c, ui.Box(c.Key("home-open-"+project.ID)), "열림", "acc", "", s.readSettingsPane())
+					s.controlsBadge(c.Key("home-open-"+project.ID), "", "", "열림", "", "acc", "", false)
 				}
 			})
 			// The path is its own element beside the open button, as the design's .ln-path is beside .ln-name. The element tree holds

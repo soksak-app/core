@@ -140,6 +140,9 @@ type metrics struct {
 	homeRowPadY, homeRowMinH                                                                                           float32
 	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon, homeSearchPadStart, homeSearchPadEnd, homeSearchGap      float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
+	// The two gaps of a key line (set-keys-gap-x and set-keys-gap-y), and the height, the padding and the gap of a choice row (set-row-h,
+	// set-row-pad-x, set-row-pad-y and set-row-gap), which the generated controlsKeyLine and controlsChoiceRow read.
+	setKeysGapX, setKeysGapY, setRowH, setRowPadX, setRowPadY, setRowGap float32
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
 	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
@@ -167,6 +170,8 @@ type metrics struct {
 	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
 	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
 	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
+	// The gap between the range and the value box of a Slider (set-slider-gap), which the generated controlsSlider reads.
+	setSliderGap float32
 	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
 	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
 	// padding, the gap before the label and the icon of a segment. The close control of the settings chip (.tchip-x) reads the radius
@@ -177,6 +182,9 @@ type metrics struct {
 	// The chip of the component set and its remove button, which the generated controlsChip and controlsChipRemove read
 	// (docs/spec/components/controls.json): the height, the gap, the end padding of a removable chip and the side of its button.
 	setChipH, setChipGap, setChipRmPad, setChipX float32
+	// The line of a sub row in the box of its section, which the generated settingsRowBranch reads (docs/spec/components/settings.json):
+	// its paddings and the start, the width and the corner of its branch line.
+	setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
@@ -401,6 +409,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-text", &m.setText)
 	read("set-text-help", &m.setTextHelp)
 	read("set-text-xs", &m.setTextXs)
+	read("set-keys-gap-x", &m.setKeysGapX)
+	read("set-keys-gap-y", &m.setKeysGapY)
+	read("set-row-h", &m.setRowH)
+	read("set-row-pad-x", &m.setRowPadX)
+	read("set-row-pad-y", &m.setRowPadY)
+	read("set-row-gap", &m.setRowGap)
 	read("set-text-kbd", &m.setTextKbd)
 	read("set-badge-h", &m.setBadgeH)
 	read("set-badge-pad", &m.setBadgePad)
@@ -444,6 +458,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-range-min-w", &m.setRangeMinW)
 	read("set-range-thumb", &m.setRangeThumb)
 	read("set-range-thumb-ring", &m.setRangeThumbRing)
+	read("set-slider-gap", &m.setSliderGap)
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)
@@ -466,6 +481,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-chip-gap", &m.setChipGap)
 	read("set-chip-rm-pad", &m.setChipRmPad)
 	read("set-chip-x", &m.setChipX)
+	read("set-row-pad-y", &m.setRowPadY)
+	read("set-row-pad-x", &m.setRowPadX)
+	read("set-row-sub-pad", &m.setRowSubPad)
+	read("set-row-sub-branch-x", &m.setRowSubBranchX)
+	read("set-row-sub-branch-w", &m.setRowSubBranchW)
+	read("set-row-sub-branch-r", &m.setRowSubBranchR)
 	read("set-opt-pad-start", &m.setOptPadStart)
 	read("set-opt-hint-gap", &m.setOptHintGap)
 	read("set-unit-in-pad-start", &m.setUnitInPadStart)

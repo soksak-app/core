@@ -512,6 +512,145 @@ ELEMENTS.set("sok-controls-chip-remove", (Base) => class extends Base {
   }
 });
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-text>: the label after the key of a shortcut line, in the help size in muted. */
+ELEMENTS.set("sok-controls-key-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsKeyTextElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-item>: one key of a shortcut line: the key box and its label, in a row. */
+ELEMENTS.set("sok-controls-key-item", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = shapes.controlsKeyItemElement(doc);
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-line>: a wrapping line of key items, each key box followed by its label, then the controls. */
+ELEMENTS.set("sok-controls-key-line", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = shapes.controlsKeyLineElement(doc);
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-text>: the text of a choice, in the row label weight, which wraps between words and inside a long word. */
+ELEMENTS.set("sok-controls-choice-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsChoiceTextElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-body>: the body of a choice: its text and the help caption under it, in a column that takes the rest of the row. */
+ELEMENTS.set("sok-controls-choice-body", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = shapes.controlsChoiceBodyElement(doc);
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-row>: one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice. */
+ELEMENTS.set("sok-controls-choice-row", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = shapes.controlsChoiceRowElement(doc);
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-folder>: the folder control: the folder path, which wraps, and the small Browse button after it. */
+ELEMENTS.set("sok-controls-folder", (Base) => class extends Base {
+  static observedAttributes = ["label"];
+  static required = [];
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsFolderElement(doc, { label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-badge>: Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip. */
+ELEMENTS.set("sok-controls-badge", (Base) => class extends Base {
+  static observedAttributes = ["name", "text", "tone", "tip", "chip"];
+  static required = [];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its text attribute takes the declared default of the parameter.
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get tone() { return this.getAttribute("tone"); }
+  set tone(value) { if (value === null) this.removeAttribute("tone"); else this.setAttribute("tone", value); }
+  get tip() { return this.getAttribute("tip"); }
+  set tip(value) { if (value === null) this.removeAttribute("tip"); else this.setAttribute("tip", value); }
+  get chip() { return this.hasAttribute("chip"); }
+  set chip(value) { this.toggleAttribute("chip", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsBadgeElement(doc, { name: this.name, text: this.text, icon: this.icon === null ? null : this.iconOf(this.icon, "design"), tone: this.tone, tip: this.tip, chip: this.chip });
+  }
+});
+// generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-applied-mark>: the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope. */
+ELEMENTS.set("sok-controls-applied-mark", (Base) => class extends Base {
+  static observedAttributes = ["name", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    return this.pressOn(shapes.controlsAppliedMarkElement(doc, { name: this.name, item: this.item, label: this.label }));
+  }
+});
+// generated:end controlsAppliedMark
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-box>: the key of a shortcut line: its text in the mono font in a small edged box, in fg2. */
+ELEMENTS.set("sok-controls-key-box", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsKeyBoxElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
@@ -753,13 +892,15 @@ if (globalThis.window?.customElements !== undefined) defineElements(globalThis.w
 // generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-button>: the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled. */
 ELEMENTS.set("sok-controls-button", (Base) => class extends Base {
-  static observedAttributes = ["name", "label", "variant", "size", "icon-only", "disabled", "selected"];
+  static observedAttributes = ["name", "label", "tip", "variant", "size", "icon-only", "disabled", "selected"];
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
   // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
+  get tip() { return this.getAttribute("tip"); }
+  set tip(value) { if (value === null) this.removeAttribute("tip"); else this.setAttribute("tip", value); }
   // default: an element without its variant attribute takes the declared default of the parameter.
   get variant() { return this.getAttribute("variant") ?? "secondary"; }
   set variant(value) { this.setAttribute("variant", value); }
@@ -773,7 +914,7 @@ ELEMENTS.set("sok-controls-button", (Base) => class extends Base {
   get selected() { return this.hasAttribute("selected"); }
   set selected(value) { this.toggleAttribute("selected", Boolean(value)); }
   draw(doc) {
-    return this.pressOn(shapes.controlsButtonElement(doc, { name: this.name, label: this.label, item: this.item, icon: this.icon === null ? null : this.iconOf(this.icon, "design"), variant: this.variant, size: this.size, iconOnly: this.iconOnly, disabled: this.disabled, selected: this.selected }));
+    return this.pressOn(shapes.controlsButtonElement(doc, { name: this.name, label: this.label, item: this.item, tip: this.tip, icon: this.icon === null ? null : this.iconOf(this.icon, "design"), variant: this.variant, size: this.size, iconOnly: this.iconOnly, disabled: this.disabled, selected: this.selected }));
   }
 });
 // generated:end controlsButton
@@ -796,3 +937,109 @@ ELEMENTS.set("sok-controls-toggle", (Base) => class extends Base {
   }
 });
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-text-box>: Text: the field and its error line under it, in one column of the width of the field. */
+ELEMENTS.set("sok-controls-text-box", (Base) => class extends Base {
+  static observedAttributes = ["name", "label"];
+  static required = [];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsTextBoxElement(doc, { label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-line>: the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown. */
+ELEMENTS.set("sok-controls-help-line", (Base) => class extends Base {
+  static observedAttributes = ["name", "shown"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get shown() { return this.hasAttribute("shown"); }
+  set shown(value) { this.toggleAttribute("shown", Boolean(value)); }
+  draw(doc) {
+    const root = shapes.controlsHelpLineElement(doc, { shown: this.shown });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-icon>: the warn icon at the start of a help line. */
+ELEMENTS.set("sok-controls-help-icon", (Base) => class extends Base {
+  static observedAttributes = ["tone"];
+  static required = [];
+  get tone() { return this.getAttribute("tone"); }
+  set tone(value) { if (value === null) this.removeAttribute("tone"); else this.setAttribute("tone", value); }
+  draw(doc) {
+    return shapes.controlsHelpIconElement(doc, { icon: this.icon === null ? null : this.iconOf(this.icon, "design"), tone: this.tone });
+  }
+});
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-text>: the message of a help line, in the error or the warn color. */
+ELEMENTS.set("sok-controls-help-text", (Base) => class extends Base {
+  static observedAttributes = ["text", "warn"];
+  static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get warn() { return this.hasAttribute("warn"); }
+  set warn(value) { this.toggleAttribute("warn", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsHelpTextElement(doc, { text: this.text, warn: this.warn });
+  }
+});
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider>: Slider: the range filled in rail up to the value with a round thumb, followed by the value box. */
+ELEMENTS.set("sok-controls-slider", (Base) => class extends Base {
+  static observedAttributes = ["label"];
+  static required = [];
+  // default: an element without its label attribute takes the declared default of the parameter.
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsSliderElement(doc, { label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-range>: the range of a Slider: a track in edge filled in rail up to the value, with a round thumb. */
+ELEMENTS.set("sok-controls-slider-range", (Base) => class extends Base {
+  static observedAttributes = ["name", "value", "min", "max", "step", "label", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get value() { const value = this.getAttribute("value"); return value === null ? 0 : Number(value); }
+  set value(value) { this.setAttribute("value", String(value)); }
+  get min() { const value = this.getAttribute("min"); return value === null ? 0 : Number(value); }
+  set min(value) { this.setAttribute("min", String(value)); }
+  get max() { const value = this.getAttribute("max"); return value === null ? 0 : Number(value); }
+  set max(value) { this.setAttribute("max", String(value)); }
+  get step() { const value = this.getAttribute("step"); return value === null ? 1 : Number(value); }
+  set step(value) { this.setAttribute("step", String(value)); }
+  // default: an element without its label attribute takes the declared default of the parameter.
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsSliderRangeElement(doc, { name: this.name, value: this.value, min: this.min, max: this.max, step: this.step, label: this.label, disabled: this.disabled });
+  }
+});
+// generated:end controlsSliderRange

@@ -104,7 +104,8 @@ test("the Section has the styles of the design's .c-grp, .c-grp-t, .c-grp-d and 
     }
     return null;
   };
-  assert.deepEqual([rule(".set-group", "margin-bottom"), rule(".set-group", "border-bottom-style")], ["var(--set-grp-gap)", null]);
+  // The section is settingsSection of the spec, whose margin is one shorthand.
+  assert.deepEqual([rule(".set-group", "margin"), rule(".set-group", "border-bottom-style")], ["0 0 var(--set-grp-gap) 0", null]);
   assert.deepEqual([rule(".set-group__name", "font-size"), rule(".set-group__name", "font-weight"), rule(".set-group__name", "color")],
     ["var(--set-text-sm)", "var(--set-grp-t-weight)", "var(--fg)"]);
   assert.equal(CHROME["set-grp-t-weight"], "650");

@@ -1500,3 +1500,50 @@ impl Hold {
         }
     }
 }
+
+/// RangeChange is the change of a generated range: it runs with the value at each move of a drag, and with done at the release
+/// ([controls](../../../docs/spec/settings.md#controls)).
+pub type RangeChange = std::rc::Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
+
+/// RangeEvents is the subscription of a generated range to the events of its state, kept in the element state of the range: change
+/// holds the handler of the last frame that drew the range.
+struct RangeEvents {
+    change: std::rc::Rc<RefCell<Option<RangeChange>>>,
+    _subscription: gpui_kit::Subscription,
+}
+
+/// range_change runs change at each event of the range state state: a move gives its value, and the release its value with done. The
+/// subscription is kept once per state, and each frame gives it the handler of that frame.
+pub fn range_change(
+    state: &gpui_kit::Entity<gpui_kit::base::slider::SliderState>,
+    change: RangeChange,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    use gpui_kit::base::slider::SliderEvent;
+    let id = ElementId::Name(format!("range-change/{}", state.entity_id()).into());
+    let events = window.use_keyed_state(id, cx, {
+        let state = state.clone();
+        move |window, cx| {
+            let slot: std::rc::Rc<RefCell<Option<RangeChange>>> = std::rc::Rc::default();
+            let subscription = cx.subscribe_in(&state, window, {
+                let slot = slot.clone();
+                move |_, _, event: &SliderEvent, window, cx| {
+                    let (value, done) = match event {
+                        SliderEvent::Change(moved) => (moved.end(), false),
+                        SliderEvent::Release(released) => (released.end(), true),
+                    };
+                    let handler = slot.borrow().clone();
+                    if let Some(handler) = handler {
+                        handler(value, done, window, cx);
+                    }
+                }
+            });
+            RangeEvents {
+                change: slot,
+                _subscription: subscription,
+            }
+        }
+    });
+    *events.read(cx).change.borrow_mut() = Some(change);
+}

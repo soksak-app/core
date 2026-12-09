@@ -262,7 +262,6 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
                 &description,
                 rows,
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -326,7 +325,6 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
                 "",
                 rows.map(|row| (false, row)),
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -376,7 +374,6 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
                 "",
                 rows,
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -624,7 +621,6 @@ fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
                 "보이는 값.",
                 [(false, div().h(px(20.)))],
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -1174,6 +1170,7 @@ fn an_order_row_puts_the_line_space_2_under_the_card() {
         div()
             .w(px(600.))
             .child(order_row(
+                &look(),
                 Control {
                     binder: binder.clone(),
                     name: "card".into(),
@@ -2095,7 +2092,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, ControlsSegmented, ControlsSelect, ControlsToggle,
+    Button, Chip, Choice, ControlsButton, ControlsSegmented, ControlsSelect, ControlsToggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2144,13 +2141,34 @@ fn sheet_drawn() -> SheetDrawn {
             .w(px(600.))
             .child(button("버튼"))
             .child(button("작은 버튼").small())
-            .child(button("추가").icon("settings-plus").icon_only())
-            .child(
-                button("작은 추가")
-                    .small()
-                    .icon("settings-plus")
-                    .icon_only(),
-            )
+            .child(ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "추가",
+                "",
+                "",
+                Some("settings-plus".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "md",
+                look.unframed(),
+            ))
+            .child(ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "작은 추가",
+                "",
+                "",
+                Some("settings-plus".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "sm",
+                look.unframed(),
+            ))
             .child(ControlsToggle::new(
                 binder,
                 "core.settings-tab.set",
@@ -2893,6 +2911,7 @@ fn a_row_draws_its_scope_marks_after_its_control() {
             ScopeMark::Applied {
                 project: "alpha".into(),
                 value: "forest".into(),
+                key: "theme".into(),
                 press: applied.clone(),
             },
         ]
@@ -3164,7 +3183,6 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         "",
         [(false, row()), (true, row())],
         Vec::<AnyElement>::new(),
-        true,
     );
     let foot = foot(&pane, "저장됨", Some(toast(binder, &pane, "바꿈", div())));
     div()
@@ -3417,7 +3435,6 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
                 "",
                 [(false, div().h(px(20.)))],
                 [SettingsSectionNote::new(note, pane.parts)],
-                true,
             ))
             .into_any_element()
     });
@@ -3566,7 +3583,6 @@ fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppCont
                     "",
                     [(false, row)],
                     Vec::<AnyElement>::new(),
-                    true,
                 ))
                 .into_any_element()
         }),
@@ -3799,7 +3815,6 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "",
                     [(false, row())],
                     Vec::<AnyElement>::new(),
-                    false,
                 ))
                 .child(section(
                     binder,
@@ -3809,7 +3824,6 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "",
                     [(false, row())],
                     Vec::<AnyElement>::new(),
-                    true,
                 ))
                 .into_any_element()
         }),

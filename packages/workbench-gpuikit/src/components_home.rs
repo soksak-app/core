@@ -2547,6 +2547,7 @@ pub struct HomeSearchField {
     look: FrameLook,
     key: SharedString,
     value: Option<crate::binder::Value>,
+    label: Option<SharedString>,
 }
 
 impl HomeSearchField {
@@ -2563,6 +2564,7 @@ impl HomeSearchField {
             look,
             key: SharedString::default(),
             value: None,
+            label: None,
         }
     }
 
@@ -2575,6 +2577,12 @@ impl HomeSearchField {
     /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
     pub fn on_value(mut self, value: crate::binder::Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox).
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 }
@@ -2599,7 +2607,12 @@ impl RenderOnce for HomeSearchField {
             .text_size(declarations().length("home-search-text"))
             .w_full()
             .min_w_0()
-            .child(gpui_kit::base::input::Input::new(&self.state));
+            .child(
+                gpui_kit::base::input::Input::new(&self.state)
+                    .when_some(self.label.clone(), |input, label| {
+                        input.accessibility_label(label)
+                    }),
+            );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus);

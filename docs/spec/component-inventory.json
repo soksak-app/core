@@ -5252,34 +5252,8 @@
         }
       ],
       "page": [],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "buttonLook"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "paintButton"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "button_look"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Variant"
-        }
-      ]
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "controlsIconButton",
@@ -5306,14 +5280,14 @@
       "page": [],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsButton"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Button"
+          "symbol": "ControlsButton"
         }
       ]
     },
@@ -5515,7 +5489,7 @@
       "name": "controlsBadge",
       "family": "controls",
       "summary": "Status pill: text (optional icon) in a tone color on that tone at 15%; tones ok, acc, warn, err, neutral; smaller inside a chip",
-      "spec": null,
+      "spec": "controlsBadge",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5543,44 +5517,9 @@
           "selector": ".c-chip .c-badge"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-badge"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip .set-badge"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formBadge"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "badge"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBadge"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "badgeColor"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Badge"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Tone"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "controlsChip",
@@ -5686,34 +5625,11 @@
       "name": "controlsAppliedMark",
       "family": "controls",
       "summary": "The mark of a project override seen in the common scope, '<project>: <value>', whose press opens the project scope",
-      "spec": null,
+      "spec": "controlsAppliedMark",
       "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "appliedChip"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-applied"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "scope_mark"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "ScopeMark"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "controlsTextInput",
@@ -5774,7 +5690,7 @@
       "name": "controlsTextBox",
       "family": "controls",
       "summary": "Text: the field and its error line under it in the box of the field, which shows the message of a refused value",
-      "spec": null,
+      "spec": "controlsTextBox",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5794,23 +5710,19 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "text"
+          "symbol": "controlsTextBoxElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawTextControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextBox"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Text"
+          "symbol": "ControlsTextBox"
         }
       ]
     },
@@ -5818,7 +5730,7 @@
       "name": "controlsHelpLine",
       "family": "controls",
       "summary": "Help line under a control: icon + message at set-text-help, error (no) or warning (warn) color; empty line hidden",
-      "spec": null,
+      "spec": "controlsHelpLine",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5848,35 +5760,19 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formHelp"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formHelpText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "fieldError"
+          "symbol": "controlsHelpLineElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawTextControl"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "fieldErrorColor"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsHelpLine"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "field_error"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsHelpLine"
         }
       ]
     },
@@ -6059,7 +5955,7 @@
       "name": "controlsSlider",
       "family": "controls",
       "summary": "Slider: range track filled in rail up to the value with a round thumb, followed by the value box",
-      "spec": null,
+      "spec": "controlsSlider",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6083,28 +5979,130 @@
           "symbol": ".set-slider"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-range"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-range::-webkit-slider-thumb"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "slider"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSlider"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSlider"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Slider"
+          "symbol": "ControlsSlider"
+        }
+      ]
+    },
+    {
+      "name": "controlsHelpIcon",
+      "family": "controls",
+      "summary": "the warn icon at the start of a help line, in the error or the warn color",
+      "spec": "controlsHelpIcon",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 794,
+          "selector": ".set-help"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-help__icon"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsHelpIconElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsHelpIcon"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsHelpIcon"
+        }
+      ]
+    },
+    {
+      "name": "controlsHelpText",
+      "family": "controls",
+      "summary": "the message of a help line, in the error or the warn color",
+      "spec": "controlsHelpText",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 794,
+          "selector": ".set-help"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-help__text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsHelpTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsHelpText"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsHelpText"
+        }
+      ]
+    },
+    {
+      "name": "controlsSliderRange",
+      "family": "controls",
+      "summary": "Slider range: track filled in rail up to the value with a round thumb",
+      "spec": "controlsSliderRange",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 218,
+          "selector": ".c-range"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 219,
+          "selector": ".c-range::-webkit-slider-thumb"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-range"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderRangeElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSliderRange"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSliderRange"
         }
       ]
     },
@@ -6540,7 +6538,7 @@
       "name": "controlsKeyLine",
       "family": "controls",
       "summary": "Wrapping line of key boxes each followed by its label (shortcut caption under a box)",
-      "spec": null,
+      "spec": "controlsKeyLine",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6565,40 +6563,24 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsKeyLineElement"
+        },
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-keys"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-keys kbd"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formKeyLine"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "keyLine"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawKeyPair"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsKeyLine"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "key_line"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "KeyPair"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsKeyLine"
         }
       ]
     },
@@ -6704,7 +6686,7 @@
       "name": "controlsChoiceRow",
       "family": "controls",
       "summary": "One choice of a list in a box: text (weight 550) with an optional help caption, and a small Button at the end, primary for the current choice",
-      "spec": null,
+      "spec": "controlsChoiceRow",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6729,32 +6711,26 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsChoiceRowElement"
+        },
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-choice"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-choice"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-choice__body"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-choice__text"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formChoice"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "choiceRow"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsChoiceRow"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsChoiceRow"
+        }
+      ]
     },
     {
       "name": "controlsSearchBox",
@@ -6940,28 +6916,28 @@
       "name": "controlsFolder",
       "family": "controls",
       "summary": "Folder control: the folder path (wraps) and a small Browse button after it in the control column",
-      "spec": null,
+      "spec": "controlsFolder",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "folderBox"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsFolderElement"
         },
         {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "folderPath"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-folder-box"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsFolder"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Folder"
+          "symbol": "ControlsFolder"
         }
       ]
     },
@@ -7514,7 +7490,7 @@
       "name": "settingsSection",
       "family": "settings",
       "summary": "a section (group) of a page: title, description, then the box of rows, then parts after the box; set-grp-gap under it",
-      "spec": null,
+      "spec": "settingsSection",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7534,23 +7510,19 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formSection"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "section"
+          "symbol": "settingsSectionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
+          "symbol": "settingsSection"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "symbol": "SettingsSection"
         }
       ]
     },
@@ -7729,7 +7701,7 @@
     {
       "name": "settingsFold",
       "family": "settings",
-      "summary": "the fold head of a folding section: chevron that turns while the box shows, title, end with the summary while folded; the section hides its box when folded",
+      "summary": "the fold head of a folding section: chevron that turns while the box shows, title, end with the summary while folded",
       "spec": "settingsFold",
       "design": [
         {
@@ -7766,16 +7738,6 @@
           "file": "canvas/Components.dc.html",
           "line": 210,
           "selector": ".set-fold__summary"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 149,
-          "selector": ".set-group__name--fold"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 217,
-          "selector": ".set-group[data-folded=\"true\"] > .set-box"
         }
       ],
       "page": [
@@ -7784,20 +7746,8 @@
           "symbol": "button.set-fold"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-group__name--fold"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
+          "file": "packages/workbench/components-form.js",
           "symbol": "settingsFoldElement"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formSection"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "setFormFolded"
         }
       ],
       "mygo": [
@@ -7810,6 +7760,76 @@
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "SettingsFold"
+        }
+      ]
+    },
+    {
+      "name": "settingsFoldTitle",
+      "family": "settings",
+      "summary": "the title heading of a folding section that holds its fold head",
+      "spec": "settingsFoldTitle",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 149,
+          "selector": ".set-group__name--fold"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-fold-title"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsFoldTitleElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFoldTitle"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFoldTitle"
+        }
+      ]
+    },
+    {
+      "name": "settingsFoldBox",
+      "family": "settings",
+      "summary": "the holder of the box of a folding section: shown while the section is open, no place while folded",
+      "spec": "settingsFoldBox",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 217,
+          "selector": ".set-group[data-folded=\"true\"] > .set-box"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-fold-box"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsFoldBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFoldBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFoldBox"
         }
       ]
     },
@@ -7890,7 +7910,7 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row--indent"
+          "symbol": ".set-box > .set-row"
         },
         {
           "file": "packages/workbench/components-form.js",
@@ -7950,7 +7970,7 @@
       "name": "settingsRowBranch",
       "family": "settings",
       "summary": "the branch line of a sub (indent) row: from the line above down to the row middle, turning toward the row",
-      "spec": null,
+      "spec": "settingsRowBranch",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7963,24 +7983,9 @@
           "selector": ".set-box > .set-row--indent::before"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row--indent::before"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBoxRow"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "settingsRowLabel",
@@ -9619,14 +9624,44 @@
     {
       "name": "settingsOrder",
       "family": "settings",
-      "summary": "an ordered list in one box: number, label, ↑ ↓ buttons per row",
-      "spec": null,
+      "summary": "Order: the box of its rows, the edge border and the set-r corner, the rule line between two rows",
+      "spec": "settingsOrderList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 247,
           "selector": ".c-order"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-order"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsOrderListElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsOrderList"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsOrderList"
+        }
+      ]
+    },
+    {
+      "name": "settingsOrderRow",
+      "family": "settings",
+      "summary": "Order: one row, its number, its label, its buttons up and down",
+      "spec": "settingsOrderRow",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 248,
@@ -9646,51 +9681,56 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-order"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-order-row"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-order__n"
+          "symbol": ".set-order-row__number"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-order__buttons"
-        },
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsOrderRowElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsOrderRow"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsOrderRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsOrderBlock",
+      "family": "settings",
+      "summary": "Order: the box over the line under it, u-4 apart",
+      "spec": "settingsOrderBlock",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-order-block"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "order"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "orderRow"
+          "symbol": "settingsOrderBlockElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawOrderList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawOrderRow"
+          "symbol": "settingsOrderBlock"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "order"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "order_row"
+          "symbol": "SettingsOrderBlock"
         }
       ]
     },
@@ -9838,7 +9878,7 @@
       "name": "settingsStatusRow",
       "family": "settings",
       "summary": "Status: one row, its state badge, its label over its path, and an action button",
-      "spec": null,
+      "spec": "settingsStatusRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9863,35 +9903,27 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-status__l"
+          "symbol": ".set-status__row__title"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-status__p"
+          "symbol": ".set-status__row__path"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "status"
-        },
-        {
-          "file": "packages/workbench/settings-declared.js",
-          "symbol": "pluginStatusRow"
+          "symbol": "settingsStatusRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStatusList"
+          "symbol": "settingsStatusRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "StatusLine"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "status"
+          "symbol": "SettingsStatusRow"
         }
       ]
     },

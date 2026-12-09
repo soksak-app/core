@@ -11,13 +11,14 @@ const here = new URL("../", import.meta.url);
 const files = (extension) => readdirSync(here).filter((name) => name.endsWith(extension));
 // The error color in a place that is not an error. The hover of the tab close button only emphasizes the action of closing and shows no error.
 // The controls that the design draws in the error color: the danger button and its hover, the error badge, an invalid input and its focus,
-// the help error of a field, and the row that confirms a removal (design lines 90, 182, 196, 203, 256 and 452).
 // The selectors are written as the stylesheets write them (a button of the class, as settings.css and app.css name it). The member palette of a
 // Card stands on the hue `no` (the red error token) for its index 5, as docs/spec/spec-renderer.md states, and the spec badge of the err tone is a
 // badge of the design as the set badge is.
 const NOT_ERRORS = new Set([
   "button.tab__x:hover",
+  ".tab__x:hover",
   '.set-btn[data-variant="danger"]',
+  'button.set-btn[data-variant="danger"]',
   '.set-btn[data-variant="danger"]:hover:not(:disabled)',
   'button.set-btn[data-variant="danger"]',
   'button.set-btn[data-variant="danger"]:hover:not(:disabled)',
@@ -26,7 +27,8 @@ const NOT_ERRORS = new Set([
   '.spec-card[data-color="5"]',
   ".set-input.set-input--invalid",
   ".set-input.set-input--invalid:focus",
-  ".set-help--err",
+  ".set-help__icon",
+  ".set-help__text",
   ".home-row-confirm",
 ]);
 // The notice elements of the notification path, which may use the error color: the bell, the toasts, the status line and the center.

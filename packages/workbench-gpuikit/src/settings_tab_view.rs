@@ -13,9 +13,9 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsButton, ControlsSegmented, ControlsSelect,
-        ControlsToggle, Folder, Number, Search, SelectOption, Slider, Text, Tone, Variant,
-        choosing,
+        Badge, Button, Caption, Choice, ControlsButton, ControlsFolder, ControlsPath,
+        ControlsSegmented, ControlsSelect, ControlsToggle, Number, Search, SelectOption, Slider,
+        Text, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
@@ -107,7 +107,6 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .into_any_element();
     }
     let shown = shown_page(model);
-    let count = shown.sections.len();
     // A plugin page shows the group Accounts of a plugin that declares accounts below the heading and above its settings, with the
     // commands of the account list of the agents page ([accounts](../../../docs/spec/plugins.md#accounts)).
     let accounts = match &model.settings.plugin {
@@ -126,7 +125,6 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                     false,
                 ),
                 None::<Caption>,
-                false,
             )
             .into_any_element(),
         ),
@@ -173,19 +171,17 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             "",
             lines,
             None::<Caption>,
-            false,
         )
         .into_any_element()
     });
-    let mut body: Vec<_> = lines
-        .into_iter()
-        .chain(accounts)
-        .chain(shown.sections.iter().enumerate().map(|(index, declared)| {
-            // A plugin page ends with its sidebar groups, so none of its sections is the last one.
-            let last = shown.plugin.is_none() && index + 1 == count;
-            page_section(draw, &look, declared, &shown.prefix, last).into_any_element()
-        }))
-        .collect();
+    let mut body: Vec<_> =
+        lines
+            .into_iter()
+            .chain(accounts)
+            .chain(shown.sections.iter().map(|declared| {
+                page_section(draw, &look, declared, &shown.prefix).into_any_element()
+            }))
+            .collect();
     // A plugin page shows the group Settings with its line only when the plugin declares no settings page
     // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     if shown.plugin.is_some() && shown.sections.is_empty() {
@@ -201,7 +197,6 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                     Caption::new("이 플러그인에는 설정이 없다.", draw.look),
                 )],
                 None::<Caption>,
-                false,
             )
             .into_any_element(),
         );
@@ -227,7 +222,6 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 "이 플러그인이 사이드바에 제공하는 섹션.",
                 [(false, value_chips(draw.binder, draw.look, chips))],
                 None::<Caption>,
-                false,
             )
             .into_any_element(),
         );
@@ -653,7 +647,6 @@ fn page_section(
     look: &SettingsPane,
     declared: &Value,
     prefix: &str,
-    last: bool,
 ) -> impl IntoElement {
     let row = |item: &Value| item_row(draw, look, item, prefix);
     // A section of an Order is the side list of a sidebar group in the box of the section, with the line under the box
@@ -670,7 +663,6 @@ fn page_section(
             text(&declared["label"]),
             text(&declared["description"]),
             &list,
-            last,
         )
         .into_any_element();
     }
@@ -701,7 +693,6 @@ fn page_section(
                 text(&declared["label"]).to_string(),
                 preview_cards(),
             )),
-            last,
         )
         .into_any_element();
     }
@@ -719,7 +710,6 @@ fn page_section(
             text(&declared["description"]),
             Vec::<(bool, Caption)>::new(),
             Some(sets(draw)),
-            last,
         )
         .into_any_element();
     }
@@ -739,7 +729,6 @@ fn page_section(
             text(&declared["description"]),
             Vec::<(bool, Caption)>::new(),
             Some(browse_page(draw, head, list)),
-            last,
         )
         .into_any_element();
     }
@@ -754,7 +743,6 @@ fn page_section(
             text(&declared["description"]),
             Vec::<(bool, Caption)>::new(),
             Some(installed_page(draw, head, list)),
-            last,
         )
         .into_any_element();
     }
@@ -816,7 +804,6 @@ fn page_section(
         text(&declared["description"]),
         rows,
         fix,
-        last,
     )
     .into_any_element()
 }
@@ -1447,16 +1434,26 @@ fn item_row(
         "Folder" => {
             let path = value.as_str()?.to_string();
             let command = item["command"].as_str()?;
-            Folder::new(
+            // The folder control is controlsFolder of the spec: the path controlsPath, then the Browse button, which runs the command.
+            let button = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.choose-folder",
-                path,
-                draw.look,
+                "찾아보기",
+                key.clone(),
+                "",
+                None,
+                false,
+                disabled,
+                false,
+                "secondary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .disabled(disabled)
-            .on_press(draw.press(command, json!({"key": key, "scope": scope})))
-            .into_any_element()
+            .on_press(draw.press(command, json!({"key": key, "scope": scope})));
+            ControlsFolder::new("", draw.look.unframed())
+                .part(ControlsPath::new(path, false, draw.look.unframed()))
+                .part(button)
+                .into_any_element()
         }
         // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
         // is not an accepted address, the field shows the line Starts with http:// or https:// and stores nothing
@@ -1474,6 +1471,10 @@ fn item_row(
                 ));
             if let Some(placeholder) = item["placeholder"].as_str() {
                 text = text.placeholder(placeholder.to_string());
+            }
+            // The label of the field is its accessible name (controlsTextBox).
+            if let Some(label) = item["label"].as_str() {
+                text = text.label(label.to_string());
             }
             // A Text of a maxLength holds that many characters ([controls](../../../docs/spec/settings.md#controls)).
             if let Some(most) = item["maxLength"].as_u64() {
@@ -1528,6 +1529,7 @@ fn item_row(
                 "core.settings-tab.secret-set",
                 "설정",
                 key.clone(),
+                "",
                 None,
                 false,
                 off,
@@ -1542,6 +1544,7 @@ fn item_row(
                 "core.settings-tab.secret-clear",
                 "지우기",
                 key.clone(),
+                "",
                 None,
                 false,
                 off,
@@ -1660,7 +1663,6 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
         &shown,
         PageHead::page(format!("“{}” 찾기", results.query), line),
     );
-    let last = results.groups.len() + usize::from(!results.plugins.is_empty());
     let mut body: Vec<_> = results
         .groups
         .iter()
@@ -1690,8 +1692,12 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                         );
                         return Some((
                             false,
-                            result_row(look, &row.group, order_row(card, None::<Caption>))
-                                .into_any_element(),
+                            result_row(
+                                look,
+                                &row.group,
+                                order_row(&draw.look, card, None::<Caption>),
+                            )
+                            .into_any_element(),
                         ));
                     }
                     let drawn = item_row(draw, look, &row.item, &prefix)?;
@@ -1709,7 +1715,6 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 "",
                 rows,
                 None::<Caption>,
-                index + 1 == last,
             )
             .into_any_element()
         })
@@ -1736,7 +1741,6 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 "",
                 Vec::<(bool, Caption)>::new(),
                 Some(plugin_list(draw.binder, &draw.look, Vec::new(), rows)),
-                true,
             )
             .into_any_element(),
         );
@@ -1936,6 +1940,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
             (Some(sets), "common") => vec![ScopeMark::Applied {
                 project: title,
                 value: format!("세트 {}개", sets.as_array().map_or(0, Vec::len)).into(),
+                key: "sets".into(),
                 press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
             }],
             (Some(_), _) => vec![
@@ -2395,13 +2400,10 @@ fn plugin_side_groups(
     let groups: Vec<_> = std::iter::once(window)
         .chain(surface.then_some(card))
         .collect();
-    let count = groups.len();
     groups
         .into_iter()
-        .enumerate()
-        .map(|(index, (title, description, list))| {
-            order_section(draw, look, title, description, &list, index + 1 == count)
-                .into_any_element()
+        .map(|(title, description, list)| {
+            order_section(draw, look, title, description, &list).into_any_element()
         })
         .collect()
 }
@@ -2415,7 +2417,6 @@ fn order_section(
     title: &str,
     description: &str,
     list: &SideList,
-    last: bool,
 ) -> impl IntoElement {
     let rows = side_rows(draw, list);
     let line = order_line(draw, look, list);
@@ -2426,7 +2427,6 @@ fn order_section(
         description,
         side_list(draw.binder, &draw.look, list.order.clone(), title, rows),
         line,
-        last,
     )
 }
 
@@ -2526,6 +2526,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                         ScopeMark::Applied {
                             project: title,
                             value: value.into(),
+                            key: side.to_string().into(),
                             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
                         },
                     ));
@@ -2687,6 +2688,7 @@ fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl In
         ("common", false, Some(value)) => vec![ScopeMark::Applied {
             project: title,
             value: value_label(item, value).into(),
+            key: key.to_string().into(),
             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
         }],
         // default: a setting that the project does not override in the project scope, and a global setting in the common scope,
@@ -3035,7 +3037,6 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
         "",
         rows,
         [SettingsSectionNote::new(page.note.clone(), look.parts)],
-        true,
     );
     main_column(
         look,

@@ -1646,7 +1646,7 @@ test("gpuikit marks a part of a disabled flag disabled in its accessibility tree
 });
 
 // A row may draw a branch line before its items: from the line above the row down to its middle, turning toward the row, as the sub row
-// of a box draws it (.set-box > .set-row--indent::before of settings.css, drawBoxRow of mygo; F1987-25.21).
+// of a box draws it (settingsRowBranch of the settings spec; F1987-25.21).
 test("a row draws a branch line before its items, on every host", () => {
   const branch = { x: "set-row-sub-branch-x", width: "set-row-sub-branch-w", radius: "set-row-sub-branch-r", color: "edge" };
   const [row] = readSpec({ components: [bareRow({ branch })] }, DECLARATION);
@@ -1654,7 +1654,7 @@ test("a row draws a branch line before its items, on every host", () => {
   assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
   assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
   const go = writerOf("mygo")(row);
-  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-x", "px"\)\)\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-w", "px"\)\)\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-r", "px"\)\)\)/);
+  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(s\.metrics\.setRowSubBranchX\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(s\.metrics\.setRowSubBranchW\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, s\.metrics\.setRowSubBranchR\)/);
   const rust = rustTokens(writerOf("gpuikit")(row));
   assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
   assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);
@@ -1953,4 +1953,28 @@ test("mygo closes the select list on Tab, not when the focus leaves the box", ()
   const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
   assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
   assert.doesNotMatch(block, /trigger\.Focused\(\)/);
+});
+
+// The key line of the controls has a column gap, gap, and a row gap, gapY, which every host writes as its two gaps: CSS column-gap and
+// row-gap, Go GapX and GapY, Rust gap_x and gap_y (F1987-25.34).
+test("a row with a gapY writes its column gap and its row gap on every host", () => {
+  const [row] = readSpec({ components: [{ name: "sampleGapRow", family: "controls", summary: "a row with a column gap and a row gap",
+    element: null, role: null, params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { gap: "set-keys-gap-x", gapY: "set-keys-gap-y" }, states: [], behaviors: [], targets: { page: { class: "sample-gap-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /column-gap:var\(--set-keys-gap-x\)/);
+  assert.match(css, /row-gap:var\(--set-keys-gap-y\)/);
+  assert.match(writerOf("mygo")(row), /\.GapX\(.*\)\.GapY\(/);
+  assert.match(writerOf("gpuikit")(row), /\.gap_x\(.*\)\s*\n?\s*\.gap_y\(/);
+});
+
+// The top line of a choice row is no line of the first row of its holder when skipFirst is set, as the box of the design draws its
+// rows, the first one without a top line (docs/spec/settings.md#controls); the page writes the rule of the first child (F1987-25.36).
+test("a top line with skipFirst is no line of the first child on the page", () => {
+  const [row] = readSpec({ components: [{ name: "sampleTopRow", family: "controls", summary: "a row with a top line but its first child",
+    element: null, role: null, params: [{ name: "topLine", kind: "length", default: "bw" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" }, look: { borderTop: { width: "topLine", color: "rule", skipFirst: true } },
+    states: [], behaviors: [], targets: { page: { class: "sample-top-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /\.sample-top-row:first-child\{border-top-style:none\}/);
 });
