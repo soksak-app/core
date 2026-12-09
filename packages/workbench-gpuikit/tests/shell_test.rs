@@ -1770,7 +1770,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             "status": [{"name": "notes.state", "value": "draft"}],
             "commands": [],
             "element": [{"name": "core.surface.document", "items": [
-                {"index": 0, "role": null, "rect": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5}, "inert": false},
+                {"index": 0, "role": null, "rect": {"x": (3. + origin.0) as i64, "y": (4. + origin.1) as i64, "width": 10, "height": 5}, "inert": false},
             ]}],
         })
     );

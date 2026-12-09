@@ -74,28 +74,32 @@ pub struct Deadlines {
 
 impl Model {
     /// sync_toast_deadlines gives each shown toast whose kind closes by itself the span of its kind from now
-    /// ([places](../../../docs/spec/notifications.md#places)), held when the pointer is on it. A `success` or `info` toast always has
-    /// its 4 seconds; a warning or an error has one only while the setting `autoDismissProblemToasts` is on. It drops the deadline of
-    /// each toast that no longer shows, and starts a deadline again when its span changed.
+    /// ([places](../../../docs/spec/notifications.md#places)), held when the pointer is on it. A `success` or `info` toast has no
+    /// deadline here: its 4 seconds run on the clock of the model. A warning or an error has one only while the setting
+    /// `autoDismissProblemToasts` is on. It drops the deadline of each toast that no longer shows, and starts a deadline again when
+    /// its span changed.
     pub fn sync_toast_deadlines(&mut self, now: Instant) {
         // default: a toast whose kind has no span waits for the person and holds no deadline.
         let spans: Vec<(String, u64)> = self
             .toasts()
             .into_iter()
             .filter_map(|toast| {
+                if matches!(toast.kind.as_str(), "success" | "info") {
+                    return None;
+                }
                 let span = self.toast_span(&toast.kind)?;
                 Some((toast.id, span.max(0) as u64))
             })
             .collect();
+        // A hold stands for each shown toast, with or without a deadline: the focus in a toast holds it too.
+        let shown_ids: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
         let deadlines = &mut self.toast_deadlines;
         deadlines.timers.retain(|id, deadline| {
             spans
                 .iter()
                 .any(|(shown, span)| shown == id && deadline.full == *span)
         });
-        deadlines
-            .held
-            .retain(|id| spans.iter().any(|(shown, _)| shown == id));
+        deadlines.held.retain(|id| shown_ids.contains(id));
         for (id, delay) in spans {
             let held = deadlines.held.contains(&id);
             deadlines.timers.entry(id).or_insert(Deadline {
@@ -461,11 +465,18 @@ impl Model {
             .toasts()
             .into_iter()
             .map(|toast| {
-                let remaining = self
-                    .toast_deadlines
-                    .timers
-                    .get(&toast.id)
-                    .map(|deadline| deadline.remaining(now));
+                // A success or info toast counts on the clock of the model, as its status line does; a warning or an error counts
+                // on its deadline.
+                let remaining = match toast.kind.as_str() {
+                    "success" | "info" => self
+                        .toast_remaining(&toast.id, &toast.kind)
+                        .map(|ms| ms.max(0) as u64),
+                    _ => self
+                        .toast_deadlines
+                        .timers
+                        .get(&toast.id)
+                        .map(|deadline| deadline.remaining(now)),
+                };
                 json!({
                     "id": toast.id, "kind": toast.kind, "title": counted_title(&toast.title, toast.count), "count": toast.count, "remaining": remaining,
                 })
