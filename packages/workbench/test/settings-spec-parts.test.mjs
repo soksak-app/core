@@ -113,3 +113,15 @@ test("the side of the page head is the column settingsHeadScope on the page", ()
   assert.match(handOf(components), /const side = settingsHeadScopeElement\(document\.createElement\("div"\)\);/);
   assert.ok(!handOf(components).includes('element("div", "set-head__scope")'), "the page keeps a hand side of the head");
 });
+
+test("the head of Browse is settingsBrowseHead with its lines and cells on the page", () => {
+  for (const [name, selector] of [["settingsBrowseHead", ".set-browse-head"], ["settingsBrowseTop", ".set-browse-top"], ["settingsBrowseSearch", ".set-browse-search"],
+    ["settingsBrowseSort", ".set-browse-sort"], ["settingsBrowseSub", ".set-browse-sub"], ["settingsBrowseCount", ".set-browse-count"]]) generated(name, selector);
+  assert.match(blockOf(CSS, "settingsBrowseSearch"), /flex:1 1 var\(--set-browse-search-min\);min-width:0/);
+  assert.match(blockOf(CSS, "settingsBrowseSort"), /width:var\(--set-browse-sort-w\)/);
+  assert.match(blockOf(CSS, "settingsBrowseCount"), /margin-inline-start:auto/);
+  assert.ok(!/\.set-browse-(top|sub) > /.test(handOf(CSS)), "a hand rule lays out an item of a line of Browse");
+  const plugins = read("packages/workbench/settings-plugins.js");
+  for (const name of ["Head", "Top", "Search", "Sort", "Sub", "Count"]) assert.match(plugins, new RegExp(`settingsBrowse${name}Element\\(document\\.createElement\\("div"\\)\\)`));
+  assert.ok(!plugins.includes("controlLine(") && !plugins.includes("plugBrowseHead("), "the page keeps a hand line of Browse");
+});

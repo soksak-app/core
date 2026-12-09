@@ -142,3 +142,12 @@ test("the side of the page head is settingsHeadScope in mygo and gpuikit", () =>
   assert.match(handOf(GO), /s\.settingsHeadScope\(c, func\(\) \{/);
   assert.match(handOf(RUST), /SettingsHeadScope::new\(pane\.parts\)/);
 });
+
+test("the head of Browse is settingsBrowseHead with its lines and cells in mygo and gpuikit", () => {
+  for (const name of ["Head", "Top", "Search", "Sort", "Sub", "Count"]) {
+    hosts(`settingsBrowse${name}`);
+    assert.match(handOf(GO), new RegExp(`s\\.settingsBrowse${name}\\(c, func\\(\\) \\{`));
+    assert.match(handOf(RUST), new RegExp(`SettingsBrowse${name}::new\\(look\\.unframed\\(\\)\\)`));
+  }
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /browseHead: true/);
+});
