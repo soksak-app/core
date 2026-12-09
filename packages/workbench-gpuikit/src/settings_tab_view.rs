@@ -20,14 +20,14 @@ use crate::{
     components_settings::{
         Account, BackLink, BrowseCategory, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount,
         OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
-        ScopeMark, SetCard, SetEditor, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName,
-        SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote, SetupHandlers,
-        ThemeSwatch, account_list, account_new, browse_card, browse_head, browse_more,
-        contribution_line, field_error, find_card, foot, key_line, list_section, look_preview,
-        main_column, menu, order_row, page_column, page_head, pane, plugin_list, plugin_row,
-        plugin_tool, result_row, scope_mark, secret_control, section, set_editor, set_list,
-        settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches, toast,
-        value_chips, wide_row,
+        ScopeMark, SetCard, SetEditor, SettingsPane, SettingsPluginActions, SettingsPluginNeed,
+        SettingsPluginNeedName, SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote,
+        SetupHandlers, ThemeSwatch, account_list, account_new, browse_card, browse_head,
+        browse_more, contribution_line, field_error, find_card, foot, key_line, list_section,
+        look_preview, main_column, menu, order_row, page_column, page_head, pane, plugin_list,
+        plugin_row, plugin_tool, result_row, scope_mark, secret_control, section, set_editor,
+        set_list, settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches,
+        toast, value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -35,7 +35,7 @@ use crate::{
     platform::MAC_KEYS,
     plugin_state,
     plugins::LoadedPlugin,
-    settings_catalog::CatalogPage,
+    settings_catalog::{CatalogPage, category_labels, sidecar_text},
     settings_pages,
     settings_plugins::is_address,
     settings_search::SearchResults,
@@ -139,6 +139,12 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                     .into_any_element(),
             )
         })
+        .chain(
+            shown
+                .plugin
+                .iter()
+                .flat_map(|(plugin, _)| plugin_info(draw, &look, &plugin.id)),
+        )
         .chain(shown.plugin.as_ref().map(|(plugin, _)| {
             (
                 false,
@@ -2641,6 +2647,144 @@ fn tone(name: &str) -> Tone {
 /// plugin_removal draws the removal control of the installed plugin, the line SettingsPluginRemoval of the spec: the danger button
 /// 제거… that asks, and while the removal of the plugin is asked the ghost button 취소 and the danger button 제거, each small and running
 /// `core.settings-tab.confirm` with its answer ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// plugin_info returns the rows 사용 and 필요 of the info card of the installed plugin id, above its row 제거: 사용 with the meta line
+/// `<categories> · <package or id> · 설치 <version> · 배포 <latest>` or `· 최신`, `사이드카 <sidecars>` and `<point> <n> · <state>` of
+/// each contribution, and in one line the badge 개발 빌드 of an installed version newer than the release, the switch, the button
+/// `<latest>로 업데이트` and the action of a held operation; then one row 필요 for each missing required plugin with its install
+/// button. While a plugin operation runs, every action is disabled ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_kit::AnyElement)> {
+    let rows = draw.model.plugin_rows();
+    let Some(row) = rows.iter().find(|row| row["id"] == id) else {
+        return Vec::new();
+    };
+    let installed = &row["installed"];
+    let version = text(&installed["version"]);
+    let latest = row["latest"].as_str();
+    // The read of the plugin state refuses a version that is not x.y.z, so both versions compare.
+    let newer = |a: &str, b: &str| plugin_state::newer(a, b).unwrap_or(false);
+    let update = latest.filter(|latest| newer(latest, version));
+    let developing = latest.is_some_and(|latest| newer(version, latest));
+    let release = match update {
+        Some(latest) => format!("설치 {version} · 배포 {latest}"),
+        None => format!("설치 {version} · 최신"),
+    };
+    let sidecars = match row["sidecars"]
+        .as_array()
+        .is_some_and(|all| !all.is_empty())
+    {
+        true => format!("사이드카 {}", sidecar_text(row)),
+        false => String::new(),
+    };
+    let meta: Vec<String> = [
+        category_labels(row).join(", "),
+        // default: a plugin without a registry package shows its id.
+        row["package"].as_str().unwrap_or(id).to_string(),
+        release,
+        sidecars,
+    ]
+    .into_iter()
+    .chain(
+        draw.model
+            .contributions
+            .iter()
+            .filter(|item| item["plugin"] == id)
+            .map(contributions::summary),
+    )
+    .filter(|part| !part.is_empty())
+    .collect();
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    let button = |name: &'static str, key: String, label: String, press| {
+        Button::new(draw.binder, name, label, draw.look)
+            .key(key)
+            .disabled(busy)
+            .on_press(press)
+    };
+    let mut actions = SettingsPluginActions::new(look.parts);
+    if developing {
+        actions = actions.part(
+            Badge::new("개발 빌드", Tone::Warn, draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        );
+    }
+    let enable = draw.press("core.plugins.enable", json!({"plugin": id}));
+    let disable = draw.press("core.plugins.disable", json!({"plugin": id}));
+    actions = actions.part(
+        Toggle::new(
+            draw.binder,
+            "core.settings-tab.plugins.switch",
+            format!("{} 사용", text(&row["name"])),
+            installed["enabled"] != false,
+            draw.look,
+        )
+        .key(format!("plugin:{id}"))
+        .disabled(busy)
+        .on_change(Rc::new(move |on: bool, window, cx| match on {
+            true => enable(window, cx),
+            false => disable(window, cx),
+        })),
+    );
+    if let Some(latest) = update {
+        actions = actions.part(
+            button(
+                "core.settings-tab.plugins.action",
+                format!("{id}:update"),
+                format!("{latest}로 업데이트"),
+                draw.press("core.plugins.update", json!({"plugin": id})),
+            )
+            .small(),
+        );
+    }
+    if let Some((label, press)) = held_action(draw, id) {
+        actions = actions.part(
+            button(
+                "core.settings-tab.plugins.end",
+                format!("{id}:end"),
+                label,
+                press,
+            )
+            .small(),
+        );
+    }
+    let mut info = vec![(
+        false,
+        settings_row(
+            look,
+            "사용",
+            &meta.join(" · "),
+            actions,
+            Vec::<Caption>::new(),
+        )
+        .into_any_element(),
+    )];
+    for need in row["needs"].as_array().into_iter().flatten() {
+        let need = text(need);
+        // default: a required plugin that the state does not list is named by its id.
+        let name = rows
+            .iter()
+            .find(|row| row["id"] == need)
+            .map_or(need, |row| text(&row["name"]));
+        let install = button(
+            "core.settings-tab.plugins.action",
+            format!("{id}:install-dependency"),
+            format!("{name} 설치"),
+            draw.press("core.plugins.install", json!({"plugin": need})),
+        )
+        .variant(Variant::Primary);
+        info.push((
+            false,
+            settings_row(
+                look,
+                "필요",
+                &format!("필요한 {name}({need}) 플러그인이 설치되어 있지 않다."),
+                install,
+                Vec::<Caption>::new(),
+            )
+            .into_any_element(),
+        ));
+    }
+    info
+}
+
 fn plugin_removal(draw: &Draw, look: &SettingsPane, plugin: &str) -> SettingsPluginRemoval {
     let asked = matches!(&draw.model.settings.confirm, Some(Confirm::Plugin(id)) if id == plugin);
     let button = |name: &'static str, key: &'static str, label: &'static str, variant, answer| {

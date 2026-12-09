@@ -37,13 +37,30 @@ fn text(value: &Value) -> &str {
 }
 
 /// category_labels returns the labels of the categories of the registry entry of row.
-fn category_labels(row: &Value) -> Vec<String> {
+pub(crate) fn category_labels(row: &Value) -> Vec<String> {
     row["categories"]
         .as_array()
         .into_iter()
         .flatten()
         .map(|category| declarations().category_label(text(category)).to_string())
         .collect()
+}
+
+/// sidecar_text returns the sidecars of the registry entry of row, each `<name>` or `<name> <range>`, joined by commas, or 없음.
+pub(crate) fn sidecar_text(row: &Value) -> String {
+    let sidecars: Vec<String> = row["sidecars"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|sidecar| match sidecar["range"].as_str() {
+            Some(range) => format!("{} {range}", text(&sidecar["name"])),
+            None => text(&sidecar["name"]).to_string(),
+        })
+        .collect();
+    match sidecars.is_empty() {
+        true => "없음".to_string(),
+        false => sidecars.join(", "),
+    }
 }
 
 impl Model {
@@ -108,19 +125,7 @@ impl Model {
                 // A day that does not read is shown as it is; the read of the plugin state checks the form.
                 day_label(day, self.now().date()).unwrap_or_else(|| day.to_string())
             });
-        let sidecars: Vec<String> = row["sidecars"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|sidecar| match sidecar["range"].as_str() {
-                Some(range) => format!("{} {range}", text(&sidecar["name"])),
-                None => text(&sidecar["name"]).to_string(),
-            })
-            .collect();
-        let sidecars = match sidecars.is_empty() {
-            true => "없음".to_string(),
-            false => sidecars.join(", "),
-        };
+        let sidecars = sidecar_text(row);
         let needs = (!dependencies.is_empty()).then(|| {
             dependencies
                 .iter()

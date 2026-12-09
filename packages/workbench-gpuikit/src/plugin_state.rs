@@ -780,6 +780,6 @@ pub fn status(
 }
 
 /// newer returns whether the version a is newer than the version b, and refuses a version that is not x.y.z.
-fn newer(a: &str, b: &str) -> Result<bool, String> {
+pub(crate) fn newer(a: &str, b: &str) -> Result<bool, String> {
     Ok(parse_version(a)? > parse_version(b)?)
 }

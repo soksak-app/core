@@ -139,6 +139,19 @@ pub fn line(item: &Value) -> String {
     format!("{} 기여 {}: {state}", point(item), number(item))
 }
 
+/// summary returns the part of the resolved item in the meta line of the row 사용 of its plugin page, `<point> <n> · <state>`
+/// with the label of its state, or 오류 for an invalid item ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn summary(item: &Value) -> String {
+    let state = match item["state"].as_str() {
+        Some("connected") => "연결됨",
+        Some("provider-missing") => "제공자 없음",
+        Some("version-mismatch") => "version 불일치",
+        // default: resolve gives each item one of the four states, the last of which is invalid.
+        _ => "오류",
+    };
+    format!("{} {} · {state}", point(item), number(item))
+}
+
 /// place returns the place `plugin <id> contribution <point> <n>` at which the error display shows an invalid item.
 pub fn place(item: &Value) -> String {
     format!(
