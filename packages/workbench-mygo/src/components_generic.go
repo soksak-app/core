@@ -393,6 +393,24 @@ func (s *Shell) genericAvatar(c *ui.Context, text string) {
 
 // generated:end genericAvatar
 
+// generated:begin genericDot by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericDot draws the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and
+// idle in the edge color, in the tone of state, and returns it.
+func (s *Shell) genericDot(c *ui.Context, state string) ui.Element {
+	fill := s.palette.Edge
+	switch state {
+	case "work":
+		fill = s.palette.Rail
+	case "wait":
+		fill = s.palette.Warn
+	}
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end genericDot
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,

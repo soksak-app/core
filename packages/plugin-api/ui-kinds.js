@@ -45,5 +45,8 @@ export const Avatar = kind("Avatar");
 /** A text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link. */
 export const RichText = kind("RichText");
 
+/** The round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and idle in the edge color. */
+export const Dot = kind("Dot");
+
 /** Draws item once per element of items, an array value, with the element as the row item:. */
 export const Each = ({ items, item }) => node("Each", { props: { items }, item });

@@ -1391,6 +1391,39 @@ impl RenderOnce for GenericAvatar {
 
 // generated:end genericAvatar
 
+// generated:begin genericDot by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericDot is the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and
+/// idle in the edge color, in the tone of state.
+#[derive(IntoElement)]
+pub struct GenericDot {
+    state: SharedString,
+    look: FrameLook,
+}
+
+impl GenericDot {
+    pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            state: state.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for GenericDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.state.as_ref() {
+            "work" => self.look.palette.rail,
+            "wait" => self.look.palette.warn,
+            _ => self.look.palette.edge,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end genericDot
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,

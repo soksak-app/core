@@ -292,6 +292,16 @@ export function genericAvatarElement(doc, { text = "" } = {}) {
 }
 // generated:end genericAvatar
 
+// generated:begin genericDot by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and idle in the edge color in the document doc, in the tone of state. */
+export function genericDotElement(doc, { state = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-dot";
+  if (state !== null) el.dataset.state = state;
+  return el;
+}
+// generated:end genericDot
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link in the document doc: the blocks of blocks, each a paragraph, an item of a list or a block of code of its runs. */
 export function genericRichTextElement(doc, { blocks = [], onAccent = false } = {}) {

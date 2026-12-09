@@ -211,6 +211,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["List"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specList(c, n, func(rows func()) { s.genericList(c, rows, specTextOr(n, "layout", "column")) }, func(c *ui.Context, row func()) ui.Element { return s.genericListRow(c, row) })
 	}
+	kinds["Dot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericDot(c, specTextOr(n, "state", "edge"))
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}

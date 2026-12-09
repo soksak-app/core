@@ -1,6 +1,6 @@
 {
   "summary": "The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): one case per kind and per node member. Each case mounts spec with the surface state state (and the windows lists), resolves it, and wants the drawn tree drawn: each node its kind, its resolved props, the events it carries and its children. A host replays every case with its own renderer and its generated drawers: the page writer, mygo and gpuikit.",
-  "kinds": ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText"],
+  "kinds": ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText", "Dot"],
   "cases": [
     {
       "name": "a card draws its tone and its palette color and holds its children",
@@ -255,6 +255,7 @@
       "state": {},
       "row": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }] },
       "drawn": [{ "kind": "RichText", "props": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }], "onAccent": true } }]
-    }
+    },
+    { "name": "a dot draws its state", "member": "Dot", "spec": { "kind": "Dot", "props": { "state": "work" } }, "state": {}, "drawn": [{ "kind": "Dot", "props": { "state": "work" } }] }
   ]
 }

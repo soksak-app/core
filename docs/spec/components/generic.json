@@ -1242,6 +1242,39 @@
           "item": "spec-suggest__row"
         }
       }
+    },
+    {
+      "name": "genericDot",
+      "kind": "Dot",
+      "family": "generic",
+      "summary": "the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and idle in the edge color",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "state",
+          "kind": "tone",
+          "tones": {
+            "work": "rail",
+            "wait": "warn"
+          },
+          "default": "edge"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "state"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-dot"
+        }
+      }
     }
   ]
 }
