@@ -7,9 +7,9 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FontWeight,
-    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Transformation, Window,
+    Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FocusHandle,
+    FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Transformation, Window,
     base::{Button, Radio, RadioGroup},
     div, percentage, point,
     prelude::FluentBuilder,
