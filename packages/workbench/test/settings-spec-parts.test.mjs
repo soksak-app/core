@@ -70,3 +70,16 @@ test("the actions of a plugin row are the line settingsPluginActions in every wo
   assert.match(handOf(GO), /s\.settingsPluginActions\(c, func\(\) \{/);
   assert.match(handOf(RUST), /SettingsPluginActions::new\(look\.unframed\(\)\)/);
 });
+
+test("the sets of a page stand in the column settingsSetList, and the button New set in its line settingsSetNew", () => {
+  generated("settingsSetList", ".sets");
+  generated("settingsSetNew", ".sets__new");
+  assert.match(blockOf(CSS, "settingsSetList"), /\.sets\{display:flex;flex-direction:column;gap:var\(--u-4\);width:var\(--fill\)\}/);
+  const page = read("packages/workbench/settings-components.js");
+  assert.match(page, /const list = settingsSetListElement\(document\.createElement\("div"\)\);/);
+  assert.match(page, /const line = settingsSetNewElement\(document\.createElement\("div"\)\);/);
+  assert.match(handOf(GO), /s\.settingsSetList\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsSetNew\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsSetList::new\(look\.unframed\(\)\)/);
+  assert.match(handOf(RUST), /SettingsSetNew::new\(look\.unframed\(\)\)\.child\(/);
+});
