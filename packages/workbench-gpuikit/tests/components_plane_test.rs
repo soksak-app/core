@@ -13,8 +13,7 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
     components::{Look, Palette},
     components_binder::Root,
-    components_cards::{PlaneDivider, PlaneFocusMark, PlaneRule},
-    components_plane::plane_element,
+    components_cards::{PlaneDivider, PlaneFocusMark, PlaneGutter, PlaneRule},
     declarations::declarations,
     plane_drag::DividerHold,
     settings_controls::Command,
@@ -44,7 +43,13 @@ impl Render for Plane {
         let center =
             |line: usize| Command::new("core.boundary.center", json!({"axis": "x", "line": line}));
         Root::new(binder.clone())
-            .child(plane_element(binder, px(6.), px(400.), px(300.)))
+            .child(PlaneGutter::plane(
+                binder,
+                "core.plane",
+                px(6.),
+                px(400.),
+                px(300.),
+            ))
             .child(PlaneRule::new(
                 rect(206., 6., 1., 300.),
                 false,

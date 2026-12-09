@@ -189,7 +189,7 @@ func (s *Shell) homeEntryHint(c *ui.Context, text string) {
 // homeEntryValue draws the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
 // whole value stays readable, showing text in the color fg2. It is no element.
 func (s *Shell) homeEntryValue(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeEntryValue
@@ -237,43 +237,26 @@ func isGitAddress(query string) bool {
 // drawHomeRow draws one row: the confirm state of a removal, or the letter square, the name, the badge, the path, the space count, the day, and
 // the pin and remove buttons, which show while the row is selected or pinned or under the pointer.
 func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, separated bool) {
-	m := s.metrics
 	if s.home.confirm == project.ID {
-		confirm := ui.Row(c.Key("home-confirm-"+project.ID)).FillWidth().Background(faded(s.palette.No, m.homeConfirmMix)).Gap(m.space2).AlignItems(ui.Center).Padding(m.homeRowPadY, m.space2, m.homeRowPadY, m.space3)
-		if separated {
-			confirm.BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule)
-		}
-		confirm.Children(func() {
-			ui.Text(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.").SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg).FillWidth()
-			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
-			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
-		})
+		// The row asks its removal: the question and the answer buttons, homeRowConfirm of the spec.
+		s.homeRowConfirm(c, func() {
+			s.homeRowQuestion(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.")
+			s.homeRowConfirmButtons(c, func() {
+				s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
+				s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
+			})
+		}, separated)
 		return
 	}
 	// The open button and the pin and remove buttons are siblings: a button element keeps no child in the element tree, so a
-	// button nested in the open button would not be found by its element name.
-	// The selected or hovered background belongs to the line, so it covers the action buttons as the row did before.
-	// The row of the design launcher: the selected row takes acc-soft, an unselected row takes bg4 while it is hovered (.ln-row.hi, .ln-row:hover:not(.hi)).
-	// A row after another row has a rule line on its top edge (.ln-row+.ln-row); a row after a group title has none.
-	// The row box is the design's .ln-row: the padding 7 8 7 12, at least 48 points high, the gap 12 between its columns, no corner radius.
-	line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().MinHeight(m.homeRowMinH).Padding(m.homeRowPadY, m.space2, m.homeRowPadY, m.space3).Gap(m.space3).AlignItems(ui.Center)
-	if separated {
-		line.BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule)
-	}
-	if selected {
-		line.Background(s.palette.AccSoft)
-	} else if line.Hovered() {
-		line.Background(s.palette.Bg4)
-	}
-	line.Children(func() {
+	// button nested in the open button would not be found by its element name. The row, homeRow of the spec, is the design's .ln-row:
+	// on acc-soft while selected, on bg4 under the pointer, and with the rule line on its top edge after another row (.ln-row+.ln-row).
+	s.homeRow(c, func(hovered bool) {
 		// The mark is outside the open button, which holds the name only, as the design's .ln-name button does (docs/design/settings-projects-plugins.html).
 		s.drawMark(c, project.ID, project.Title)
-		ui.Column(c).FillWidth().MinWidth(0).Children(func() {
-			row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
-			// The button is as wide as its name, at most the column, as the web .home-row__name is an inline-flex box.
-			row.AlignSelf(ui.Start).MaxWidthPercent(100).MinWidth(0).Padding(0).AlignItems(ui.Center).Gap(m.homeNameGap).Label(project.Title)
-			row.Children(func() {
-				ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeNameText).FontWeight(600).TextColor(s.palette.Fg)
+		s.homeRowMain(c, func() {
+			// The name button opens the project; the badge of an open project follows the name (homeRowName).
+			s.homeRowName(c, "core.home.open", "core.home.open", project.Title, project.ID, projectParam{project.ID}, func() {
 				if s.isOpen(project.ID) {
 					// The badge box is keyed by its project, so the tree holds it as the element of the open project.
 					s.controlsBadge(c.Key("home-open-"+project.ID), "", "", "열림", "", "acc", "", false)
@@ -309,8 +292,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 			}
 			s.homeRowPin(c, "core.home.pin", "core.home.pin", project.Title+" "+pin, icon, project.ID, projectParam{project.ID}, project.Pinned)
 			s.homeRowRemove(c, "core.home.remove-ask", "core.home.confirm", project.Title+" 목록에서 빼기", "row-close", project.ID, confirmParam{project.ID, "ask"})
-		}, selected, project.Pinned, line.Hovered())
-	})
+		}, selected, project.Pinned, hovered)
+	}, project.Title, selected, separated)
 }
 
 // generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
@@ -326,6 +309,89 @@ func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {
 }
 
 // generated:end homeRowMissing
+
+// generated:begin homeRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRow draws one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the
+// pointer, on acc-soft while selected, with the rule line on its top edge while it follows another row: a row of no element name, and
+// children draws its items.
+func (s *Shell) homeRow(c *ui.Context, children func(hovered bool), label string, selected, separated bool) {
+	row := ui.Grid(c).ColumnTracks(ui.Fixed(float32(s.options.Declared.ChromeNumber("mark", "px"))), ui.Fr(1), ui.FitContent(), ui.FitContent()).MinHeight(s.metrics.homeRowMinH).Cursor(ui.CursorPointer).Padding(s.metrics.homeRowPadY, s.step("u-4"), s.metrics.homeRowPadY, s.step("u-6")).AlignItems(ui.Center).Gap(s.step("u-6")).Role(ui.RoleGroup).Label(label)
+	if selected {
+		row.Background(s.palette.AccSoft)
+	}
+	if separated {
+		row.BorderColor(s.palette.Rule).BorderWidth(s.palette.BorderWidth, 0, 0, 0)
+	}
+	if row.Hovered() && !(selected) {
+		row.Background(s.palette.Bg4)
+	}
+	row.Children(func() {
+		children(row.Hovered())
+	})
+}
+
+// generated:end homeRow
+
+// generated:begin homeRowMain by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowMain draws the column of a project row that holds its name, its path and the notes of a folder or a layout that fails: a row of no
+// element name, and children draws its items.
+func (s *Shell) homeRowMain(c *ui.Context, children func()) {
+	ui.Column(c).MinWidth(0).Children(children)
+}
+
+// generated:end homeRowMain
+
+// generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowName draws the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open
+// project after it, showing label in the color fg. It presses the command command with params under the element name name.
+func (s *Shell) homeRowName(c *ui.Context, name, command, label, item string, params any, badge func()) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).ShowChildren().AlignItems(ui.Center).Gap(s.step("u-3")).AlignSelf(ui.Start)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.homeNameText).FixedLineHeight(lineBox(s.metrics.homeNameText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+		ui.Row(c).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Children(badge)
+	})
+	return button
+}
+
+// generated:end homeRowName
+
+// generated:begin homeRowConfirm by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowConfirm draws a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule
+// line on its top edge while it follows another row: a row of no element name, and children draws its items.
+func (s *Shell) homeRowConfirm(c *ui.Context, children func(), separated bool) {
+	row := ui.Row(c).MinHeight(s.metrics.homeRowMinH).Padding(s.metrics.homeRowPadY, s.step("u-4"), s.metrics.homeRowPadY, s.step("u-6")).AlignItems(ui.Center).Gap(s.step("u-6")).Background(faded(s.palette.No, s.chromePercent("home-confirm-mix")))
+	if separated {
+		row.BorderColor(s.palette.Rule).BorderWidth(s.palette.BorderWidth, 0, 0, 0)
+	}
+	row.Children(children)
+}
+
+// generated:end homeRowConfirm
+
+// generated:begin homeRowQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowQuestion draws the removal question of a project row: its name and that the folder stays, in fg on one line cut with an ellipsis,
+// showing text in the color fg. It is no element.
+func (s *Shell) homeRowQuestion(c *ui.Context, text string) {
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+}
+
+// generated:end homeRowQuestion
+
+// generated:begin homeRowConfirmButtons by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowConfirmButtons draws the answer buttons of the removal question of a project row, Cancel and Remove: a row of no element name, and
+// buttons draws its items.
+func (s *Shell) homeRowConfirmButtons(c *ui.Context, buttons func()) {
+	ui.Row(c).Shrink(0).Gap(s.step("u-3")).Children(buttons)
+}
+
+// generated:end homeRowConfirmButtons
 
 // generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -614,7 +680,7 @@ func (s *Shell) setupControl(c *ui.Context, items func()) {
 // setupFile draws the file of a setup part under its state, muted at the small text, which wraps anywhere, showing text in the color muted.
 // It is no element.
 func (s *Shell) setupFile(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.textSmall()).TextColor(s.palette.Muted)
 }
 
 // generated:end setupFile

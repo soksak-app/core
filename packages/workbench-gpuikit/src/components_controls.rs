@@ -148,17 +148,9 @@ impl Button {
 
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        if self.icon_only && self.icon.is_none() {
-            panic!("the icon-only button {} names no icon", self.label);
-        }
-        // The button is ControlsButton of the spec (docs/spec/components/controls.json); the tip of an icon-only button is its label,
-        // which the part gives it, and another button shows its title as its tip.
-        let tip = if self.icon_only {
-            SharedString::default()
-        } else {
-            // default: a button without a title shows no tip.
-            self.title.unwrap_or_default()
-        };
+        // The button is ControlsButton of the spec (docs/spec/components/controls.json), its title its tip; an icon-only button is the
+        // IconButton of the spec.
+        let tip = self.title.unwrap_or_default();
         let button = ControlsButton::new(
             &self.binder,
             self.name,
@@ -166,7 +158,7 @@ impl RenderOnce for Button {
             self.key,
             tip,
             self.icon,
-            self.icon_only,
+            false,
             self.disabled,
             false,
             self.variant.name(),
@@ -5444,7 +5436,7 @@ impl RenderOnce for ControlsHelpLine {
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
-            .pt(self.look.step("u-2"))
+            .mt(self.look.step("u-2"))
             .when(!(self.shown), |row| row.hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)

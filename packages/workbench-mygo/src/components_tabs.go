@@ -6,7 +6,7 @@ import "github.com/egoist/mygo/ui"
 
 func (s *Shell) drawBarTab(c *ui.Context, tab barTab) {
 	if s.renaming != nil && s.renaming.renameTarget == tab.rename {
-		s.drawRenameField(c, s.frameLength(s.metrics.barTabRootW), s.frameFont(s.textControl()))
+		s.drawRenameField(c, s.frameLength(s.metrics.barTabRootW), s.frameFont(s.textControl()), false)
 		return
 	}
 	m := s.metrics

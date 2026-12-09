@@ -1243,6 +1243,7 @@ impl RenderOnce for SettingsHeadScope {
             .flex()
             .flex_col()
             .items_start()
+            .min_w_0()
             .children(self.children)
     }
 }
@@ -3096,31 +3097,35 @@ pub fn order(
     let key: SharedString = key.into();
     let list_key = key.clone();
     // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
-    let rows = rows.into_iter().enumerate().map(|(index, row)| {
-        let key = SharedString::from(format!("{key}:{index}"));
-        let mut line = SettingsOrderRow::new(
-            binder,
-            "core.settings-tab.order-row",
-            key.clone(),
-            SharedString::from((index + 1).to_string()),
-            row.label.clone(),
-            look.unframed(),
-        );
-        if let Some(note) = row.note {
-            line = line.marks(special_text(
-                div().flex_shrink_0(),
-                note,
-                look.text("text-caption-at-base"),
-                look.palette.muted,
-            ));
-        }
-        for mark in row.marks {
-            line = line.marks(mark);
-        }
-        line.moves(move_buttons(
-            binder, look, &key, &row.label, row.up, row.down,
-        ))
-    });
+    let rows = rows
+        .into_iter()
+        .enumerate()
+        .map(|(index, row)| {
+            let key = SharedString::from(format!("{key}:{index}"));
+            let mut line = SettingsOrderRow::new(
+                binder,
+                "core.settings-tab.order-row",
+                key.clone(),
+                SharedString::from((index + 1).to_string()),
+                row.label.clone(),
+                look.unframed(),
+            );
+            if let Some(note) = row.note {
+                line = line.marks(special_text(
+                    div().flex_shrink_0(),
+                    note,
+                    look.text("text-caption-at-base"),
+                    look.palette.muted,
+                ));
+            }
+            for mark in row.marks {
+                line = line.marks(mark);
+            }
+            line.moves(move_buttons(
+                binder, look, &key, &row.label, row.up, row.down,
+            ))
+        })
+        .collect::<Vec<_>>();
     SettingsOrderList::new("순서", look.unframed())
         .keyed(list_key)
         .children(rows)
@@ -5679,33 +5684,25 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
     div().flex().flex_col().w_full().children(sections)
 }
 
-/// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen: the generated ClosedHint of the spec
-/// with the text `Settings are closed` in `fg2` at `set-text-sm` and the primary small Button Open settings with the settings icon, the element
-/// `core.settings-tab.reopen`, whose press is open. The box is placed `u-8` from the right and `u-8` above bottom, the top of the status
-/// bar ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+/// closed_hint places the hint of the closed settings tab: the generated ClosedHint of the spec with the text Settings are closed and
+/// the primary small Button Open settings with the settings icon, the element `core.settings-tab.reopen`, whose press is open, in a
+/// holder of no size at the bottom right of the work screen, `bottom` above the bottom of the window (the top of the status bar), so the
+/// spec places the hint `u-8` from the right and the bottom of the work screen
+/// ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
 pub fn closed_hint(
     binder: &Rc<Binder>,
     look: &Look,
     bottom: Pixels,
     open: Press,
 ) -> impl IntoElement {
-    let edge = look.unframed().step("u-8");
-    div().absolute().right(edge).bottom(bottom + edge).child(
-        crate::components_chrome::ClosedHint::new(look.unframed())
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(chrome().length("set-text-sm"))
-                    .text_color(look.palette.fg2)
-                    .child("설정이 닫혀 있다"),
-            )
-            .child(
-                controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
-                    .variant(controls::Variant::Primary)
-                    .small()
-                    .icon("settings")
-                    .on_press(open),
-            ),
+    div().absolute().right_0().bottom(bottom).size_0().child(
+        crate::components_chrome::ClosedHint::new("설정이 닫혀 있다", look.unframed()).child(
+            controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
+                .variant(controls::Variant::Primary)
+                .small()
+                .icon("settings")
+                .on_press(open),
+        ),
     )
 }
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block

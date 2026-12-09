@@ -32,7 +32,7 @@ test("the page draws the timeline row from the spec", () => {
   const css = read("packages/workbench/app.css");
   assert.match(css, /generated:begin debugTimelineRow[^\n]*\n\.dbg-card__pick\{display:flex;align-items:flex-start;gap:var\(--u-4\)/);
   assert.doesNotMatch(read("packages/workbench/components-debug.js"), /export function debugPick\(/);
-  assert.match(read("packages/workbench/debug-ui.js"), /const pick = debugTimelineRowElement\(document\.createElement\("div"\)\);/);
+  assert.match(read("packages/workbench/debug-ui.js"), /const pick = debugTimelineRowElement\(document\);/);
 });
 
 test("mygo draws debugTimelineRow aligned at its start", () => {

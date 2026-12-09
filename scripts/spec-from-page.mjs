@@ -964,7 +964,25 @@ function draftOf(part, read, given, seen) {
 
   for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule; the spec needs its flag and state" });
   const holders = [];
+  // A rule over the svg of the part, .base svg, is the look of the icon that the part draws before its other parts: an icon child of an
+  // icon parameter at the size of the rule and the named stroke that the page code draws the icon at (F1987-27.62).
+  let iconChild = null;
+  let iconRule = null;
   for (const each of rules.conditional) {
+    const selector = each.where.slice(each.where.indexOf(": ") + 2).replace(/ ?> ?/g, " > ");
+    if (iconChild !== null || /\(@media/.test(each.where) || !new RegExp(`^\\.${escape(base)}(?: > | )svg$`).test(selector)) continue;
+    const values = Object.fromEntries(each.decls);
+    const size = /^var\(--([\w-]+)\)$/.exec(values.width ?? "")?.[1];
+    if (size === undefined || values.height !== values.width) continue;
+    const rest = each.decls.filter(([property, value]) => !["width", "height"].includes(property) && !(property === "flex" && value === "none"));
+    const drawn = creatorsOf(base, code).map((creator) => /\bdesignIcon\(\s*["'][\w-]+["']\s*(?:,\s*["']([\w-]+)["']\s*)?\)/.exec(creator.body)).find((match) => match);
+    iconChild = { kind: "icon", icon: "icon", look: { size, ...(drawn ? { stroke: drawn[1] ?? "design" } : {}) } };
+    iconRule = each;
+    if (!drawn) todo.push({ kind: "source", where: each.where, what: "icon stroke", why: "no page code of the part draws its icon, so the named stroke is not read" });
+    if (rest.length > 0) todo.push({ kind: "conditional", where: each.where, what: rest.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule over the icon of the part" });
+  }
+  for (const each of rules.conditional) {
+    if (each === iconRule) continue;
     const held = holderOf(each, base, kind, specComponents(read), listing.parts, owners, name);
     if (held.entry !== undefined) holders.push(held.entry);
     todo.push(...held.todo);
@@ -1015,6 +1033,13 @@ function draftOf(part, read, given, seen) {
     const slot = parts.children === "children" ? [{ kind: "slot", children: "children" }] : [];
     parts.children = [...nested, ...slot];
     if (!["button", "row"].includes(kind)) todo.push({ kind: "generator", where: `.${base}`, what: "nested parts", why: `the generator nests parts in a button and a row only, not in a ${kind}` });
+  }
+  if (iconChild !== null) {
+    params.push({ name: "icon", kind: "icon" });
+    if (Array.isArray(parts.children)) parts.children = [iconChild, ...parts.children];
+    else if (parts.children === "children") parts.children = [iconChild, { kind: "slot", children: "children" }];
+    else if (kind === "button") parts.children = [iconChild, { kind: "text", text: parts.text }];
+    else todo.push({ kind: "generator", where: `.${base} svg`, what: "icon child", why: `the generator nests an icon in a button and a row only, not in a ${kind}` });
   }
   for (const { modifier } of modifiers) params.push({ name: modifier, kind: "flag" });
 

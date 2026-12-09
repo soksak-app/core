@@ -33,9 +33,3 @@ export function barTabClose() {
   return x;
 }
 
-/** The input that replaces a tab while it is renamed. */
-export function barRenameField() {
-  const input = document.createElement("input");
-  input.className = "bar-tab__root";
-  return input;
-}

@@ -973,10 +973,14 @@
     {
       "name": "closedHint",
       "family": "menu",
-      "summary": "the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button",
+      "summary": "the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
         {
           "name": "children",
           "kind": "children"
@@ -984,8 +988,21 @@
       ],
       "parts": {
         "kind": "row",
-        "children": "children",
-        "placed": true
+        "children": [
+          {
+            "kind": "text",
+            "text": "text",
+            "look": {
+              "wrap": "none",
+              "size": "set-text-sm",
+              "color": "fg2"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
       },
       "look": {
         "gap": "u-4",
@@ -1011,13 +1028,103 @@
           "color": "line2"
         },
         "radius": "r-1",
-        "shadow": "closed-hint-shadow"
+        "shadow": "closed-hint-shadow",
+        "place": {
+          "anchor": "bottom-right",
+          "x": "u-8",
+          "y": "u-8"
+        },
+        "level": "rail"
       },
       "states": [],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "closed-hint"
+        }
+      }
+    },
+    {
+      "name": "topLayerCopy",
+      "family": "menu",
+      "summary": "a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "markup",
+          "kind": "text"
+        },
+        {
+          "name": "classes",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "markup": "markup",
+        "classes": "classes"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "top-layer__copy"
+        }
+      },
+      "place": {
+        "position": "absolute",
+        "left": "left",
+        "top": "top",
+        "width": "width",
+        "height": "height"
+      }
+    },
+    {
+      "name": "topLayerSheet",
+      "family": "menu",
+      "summary": "the style sheet of the layer document of the top layer, which holds the rules of the main page",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "top-layer__sheet",
+          "tag": "style"
         }
       }
     }

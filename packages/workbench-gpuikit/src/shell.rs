@@ -266,10 +266,7 @@ impl Applied {
     /// the stage to the plane on each side, the border of the stage included, which is the gap setting, or at a gap of 0, where the
     /// stage has no margin, the border width of the theme ([values](../../../docs/spec/settings.md#values)).
     pub fn stage_inset(&self, palette: &Palette) -> f32 {
-        match self.gap {
-            0. => f32::from(palette.bw),
-            gap => gap,
-        }
+        crate::components_cards::PlaneGutter::inset(self.gap, palette)
     }
 
     /// page_theme returns the theme that the views of the window read, `{scheme, tokens}`, as the page workbench sends it with
@@ -10145,9 +10142,28 @@ impl Shell {
     ) -> Result<Value, String> {
         let before = self.model.layout_write();
         let answer = match checked {
-            Checked::Card => self
-                .model
-                .card_command(command, params, &self.binder, self.plane),
+            Checked::Card => {
+                let value = self
+                    .model
+                    .card_command(command, params, &self.binder, self.plane)?;
+                // The pick of a folded choice of a group header asks the owner as a press of its segment does
+                // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+                match value.get("groupChoice") {
+                    Some(choice) => {
+                        match self.model.choice_command(
+                            "core.group.choice",
+                            choice,
+                            &self.caller,
+                        )? {
+                            Asked::Stored => cx.notify(),
+                            Asked::Kept => {}
+                            Asked::Ask { owner, data } => self.ask_owner(owner, data, cx),
+                        }
+                        Ok(Value::Null)
+                    }
+                    None => Ok(value),
+                }
+            }
             Checked::Layout => {
                 self.model
                     .layout_command(command, params, &self.caller, &self.binder, self.plane)

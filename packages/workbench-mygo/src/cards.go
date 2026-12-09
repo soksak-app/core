@@ -10,23 +10,12 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	sok "github.com/soksak-app/core/packages/sok/go/src"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The stage of a project: the cards of the plane with their head, tab strip, slot and status line, as packages/workbench/plane.js
 // draws them.
-
-// stageInset is the space around the plane. With a gap the plane holds the gutter on all four sides (.cards padding of
-// docs/design/settings-projects-plugins.html, shape.gutter). At the seam the gutter is 0 and the plane edge sits on the line of the stage, so the inset is
-// that line (docs/spec/settings.md#values).
-func (s *Shell) stageInset() float32 {
-	if s.palette.Seam() {
-		return s.palette.BorderWidth
-	}
-	return s.palette.Gap
-}
 
 // stageShare is how far the stage reaches over the bottom line of the space bar above it and over the right line of the project column
 // at its left: at the seam the stage shares those lines and draws its own line on them, so the edge of the plane is one line on each
@@ -49,7 +38,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// The stage takes the height that the space row leaves, which is none when the window is lower than the rows, as the flex item of
 	// the page with min-height 0 takes no negative height.
 	stage := max(0, height-s.spaceRowHeight())
-	inset := s.stageInset()
+	inset := s.planeGutterInset()
 	// The plane stands on the device pixel grid, so the stage holds it moved by the part of a device pixel that the rows above and
 	// left of it leave.
 	shiftX, shiftY := s.alignPlane(width, stage)
@@ -79,7 +68,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// The stage around the plane is the frame: a press there makes the frame the scope of the text size, and a press inside the plane
 	// leaves it to the cards (docs/spec/text-size.md#scope).
 	planeX, planeY := shiftX-shareLeft+inset, shiftY-shareTop+inset
-	stageBox(c, width, stage, func(ev ui.InputEvent) {
+	s.planeGutter(c, width, stage, func(ev ui.InputEvent) {
 		inside := ev.X >= planeX && ev.X < planeX+float32(s.planeBox.W) && ev.Y >= planeY && ev.Y < planeY+float32(s.planeBox.H)
 		if ev.Kind == ui.InputPointerDown && !inside {
 			s.pressPlace(FrameScope())
@@ -104,7 +93,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 			// The plane is the element core.plane below every card. The element tree holds only an element with a role, so the role group
 			// shows it there and in the window snapshot.
 			blur = s.binder.Control(c, "core.plane", "core.card.focus", "")
-			planeElement(c, inset, float32(s.planeBox.W), float32(s.planeBox.H))
+			s.planeGutterPlane(c, "core.plane", inset, float32(s.planeBox.W), float32(s.planeBox.H))
 			// Every card of every level in workbench order: a group card stands before the cards inside it, which lie over its rectangle.
 			cards := s.allCards()
 			s.forgetCardReads(cards)
@@ -154,7 +143,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 // how far the plane moved right and down from where the rows and the shared lines leave it. A window whose scale cannot be read shows
 // that failure and keeps the plane where the rows leave it.
 func (s *Shell) alignPlane(width, stage float32) (float32, float32) {
-	inset := s.stageInset()
+	inset := s.planeGutterInset()
 	left, top := s.stageShare()
 	area := layout.Rect{
 		X: float64(s.projectColumnWidth() + inset - left), Y: float64(s.chromeHeight() + s.spaceRowHeight() + inset - top),
@@ -207,9 +196,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 	s.anchored("core.card/"+id, card)
 	// .card: its border says which card has the focus, without an outline. At the seam the card has no border of its own, and the
 	// focus paints the shared line around it (the seam rules of packages/workbench/app.css).
-	if focusBorder && s.palette.Seam() {
-		line := s.palette.BorderWidth
-		focusFrame(c, float32(rect.X)+inset-line, float32(rect.Y)+inset-line, float32(rect.W)+2*line, float32(rect.H)+2*line, line, s.palette.Focus)
+	if focusBorder {
+		s.cardFrameRing(c, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H))
 	}
 	cardFrame(card.FocusRing(false).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)),
 		cardFrameLook(s.palette, border)).Column().Children(func() {
@@ -229,7 +217,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 		// top and bottom sides and the status line under them. The sides follow the slot in the order of the page, top, bottom, left
 		// and right (SIDEBAR_SIDES of packages/workbench/plane.js), so the index of a side element names the same side on each host.
 		left, top, bottom := sides.extent("left"), sides.extent("top"), sides.extent("bottom")
-		cardBody(c, inner, body, func() {
+		// The body is cardBody of the spec.
+		s.cardBody(c, inner, body, func() {
 			cardSlot(c, left, top, width, slot, func() {
 				if active := data.ActiveTab(); active != nil {
 					box := layout.Rect{X: float64(x + left), Y: float64(y + top), W: float64(width), H: float64(slot)}
@@ -348,7 +337,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 				for _, tab := range tabs {
 					on := active != nil && tab.ID == active.ID
 					if fit.Fit == "strip" || on {
-						s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
+						s.cardTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
 					} else {
 						absentSlots(c, func() { s.drawAbsentTabs(c, []layout.Tab{tab}) })
 					}
@@ -590,66 +579,6 @@ func (s *Shell) markedTab(tab layout.Tab) layout.Tab {
 	}
 	tab.Title = mark + " " + tab.Title
 	return tab
-}
-
-// drawTab draws a tab: a pill, filled only on the active tab, with its name cut to width and its close button.
-func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {
-	m := s.metrics
-	name := s.tabName(tab)
-	line := lineBox(size, m.lineHeight)
-	family := s.fontFamily()
-	mark := textWidth(c, tabCloseMark, size, family)
-	holder := tabHolder(c, tab.ID)
-	color := s.cardTabColor(on)
-	if holder.Hovered() {
-		color = s.palette.Fg
-	}
-	if s.dragging != nil && s.dragging.tab == tab.ID {
-		holder.Opacity(m.tabDraggingOpacity)
-	}
-	holder.Children(func() {
-		// The whole tab is the button, so a press on its padding shows the tab. A press leaves the keyboard focus where it is, and the Tab
-		// key still stops here. A control does not hold a control, so the notice and the close button stand over the room it keeps for them.
-		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
-		pill.KeepFocus()
-		tabPill(pill.PaddingY(m.tabPadY).Label(name).Tooltip(s.tabTip(tab.ID, name)), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
-		s.tabContextMenu(pill, tab.ID)
-		pill.HandleInput(s.tabInput(card, tab.ID))
-		s.tabBoxes[tab.ID] = pill.Bounds()
-		s.anchored("core.card.tab/"+tab.ID, pill)
-		start := m.tabPadX
-		// The icon of the activity of the tab stands before the name (docs/spec/activity.md#drawing).
-		// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.
-		tabs, _, _, _ := s.shownActivities()
-		activity, iconAt := tabs[tab.ID], start
-		icon, iconGap := s.activityMark(size)
-		if activity != "" {
-			start += icon + iconGap
-		}
-		pill.Children(func() {
-			// .tab[data-active=true] of the focused card: the border of the active tab takes the focus color of the ring of the card. It
-			// stands over the pill, so it takes no room from the name (docs/spec/example-model.md#card-tabs).
-			if on && card == s.focused {
-				focusRing(c, s.radiusSmall(), s.palette.BorderWidth, s.palette.Focus)
-			}
-			tabTextRow(c, m.tabGap+mark+2*m.tabXPad+m.tabPadX, start, func() {
-				drawCutText(c, name, size, m.lineHeight, family, color, width)
-			})
-		})
-		if activity != "" {
-			absoluteBox(c, iconAt, m.tabPadY+(line-icon)/2, func() {
-				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
-			})
-		}
-		// owned-held: a tab of a card of an owned group shows its close button only when it is closable
-		// (docs/spec/example-model.md#card-tools).
-		if !TabCloseShown(s.ownedOfCard(card) != nil, tabClosable(tab)) {
-			return
-		}
-		// The close mark is the generated cardTabClose of the spec, which draws its own hover and opacity; its placement stays here.
-		closing := s.cardTabClose(c, "core.card.tab-close", "core.tab.close", "✕", tab.ID, "닫기", "닫기", tabParam{tab.ID}, color)
-		closing.Absolute().Top(m.tabPadY + (line-lineBox(size, m.lineHeightTight))/2).Right(m.tabPadX)
-	})
 }
 
 // EmptyCardState is the empty state of the body of an empty card: its line, the label of its button, whether the button is enabled and
@@ -955,17 +884,14 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 		text = "표면 오류"
 		s.errors.Show(where, "표면 오류 · "+reason, "")
 	}
-	// The state shrinks with the status row and cuts its text with an ellipsis, so an error stays on the one line of the row; its whole
-	// text is the label and the tooltip of the text.
-	s.surfaceStatusRow(c, func() {
-		// The ring turns at each refresh of the display that shows the window, whatever its rate, as the CSS animation of the JavaScript
-		// workbench does, and each turn is a frame request of the surface.
-		s.surfaceSpinner(c, phase == "error", color, func() {
-			s.events.Emit(sok.LevelDebug, "workbench.frame.request", func() map[string]any {
-				return map[string]any{"surface": tab, "card": card, "reason": "loading"}
-			}, nil)
-		})
-		s.statusLabel(c, text, color)
+	// The state is cardSurfaceStatus of the spec: the mark, which turns while the view loads and is a dot once it stopped, and the label.
+	s.cardSurfaceStatus(c, func() {
+		icon := "surface-loading"
+		if phase == "error" {
+			icon = "surface-failed"
+		}
+		s.cardSurfaceMark(c, icon, phase == "loading")
+		s.cardStatusText(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).
 			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false)

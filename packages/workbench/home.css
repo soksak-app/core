@@ -2,9 +2,6 @@
 .chrome-bar{order:-1}
 #home[hidden],body[data-screen=workspace] #home,body[data-screen=home] #workarea,
 body[data-screen=home] #projectBar{display:none}
-#home button{cursor:pointer}
-#home button:disabled{cursor:wait}
-#home [hidden]{display:none}
 /* generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-screen{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;background:var(--bg1);overflow:auto}
 /* generated:end homeScreen */
@@ -68,15 +65,37 @@ button.home-action:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-group__title{font-size:var(--set-text-xs);font-weight:var(--home-group-weight);line-height:var(--line-height);padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted)}
 /* generated:end homeGroupTitle */
-/* A project row: letter square, name and path, the space count and the day, and the buttons that show on hover or selection. */
-.home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--u-6);padding:var(--home-row-pad-y) var(--u-4) var(--home-row-pad-y) var(--u-6);border-top:var(--bw) solid var(--rule)}
-.home-row:first-child{border-top:0}
-.home-row[data-selected=true]{background:var(--acc-soft)}
-/* The hover background of an unselected row is bg4 (design: .ln-row:hover:not(.hi)). */
-.home-row:not([data-selected=true]):hover{background:var(--bg4)}
-.home-row:not([data-confirm]){cursor:pointer}
-.home-row__main{min-width:0}
-.home-row__name{display:inline-flex;align-items:center;gap:var(--home-name-gap);max-width:var(--fill);padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--home-name-text);font-weight:600}
+/* generated:begin homeRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row{display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--u-6);min-height:var(--home-row-min-h);padding:var(--home-row-pad-y) var(--u-4) var(--home-row-pad-y) var(--u-6);cursor:pointer}
+.home-row:hover{background:var(--bg4)}
+.home-row.home-row--selected{background:var(--acc-soft)}
+.home-row.home-row--separated{border-color:var(--rule);border-width:var(--bw) 0 0 0;border-style:solid}
+/* generated:end homeRow */
+
+/* generated:begin homeRowMain by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__main{display:flex;flex-direction:column;min-width:0}
+/* generated:end homeRowMain */
+
+/* generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+button.home-row__name{display:flex;align-items:center;gap:var(--u-3);align-self:flex-start;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
+.home-row__name__label{font-size:var(--home-name-text);font-weight:var(--weight-strong);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-row__name__badge{display:flex;align-items:center;margin-inline-start:auto}
+button.home-row__name:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end homeRowName */
+
+/* generated:begin homeRowConfirm by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row-confirm{display:flex;align-items:center;gap:var(--u-6);min-height:var(--home-row-min-h);padding:var(--home-row-pad-y) var(--u-4) var(--home-row-pad-y) var(--u-6);background:color-mix(in srgb, var(--no) var(--home-confirm-mix), transparent)}
+.home-row-confirm.home-row-confirm--separated{border-color:var(--rule);border-width:var(--bw) 0 0 0;border-style:solid}
+/* generated:end homeRowConfirm */
+
+/* generated:begin homeRowQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row-confirm__question{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end homeRowQuestion */
+
+/* generated:begin homeRowConfirmButtons by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row-confirm__buttons{display:flex;gap:var(--u-3);flex:0 0 auto}
+/* generated:end homeRowConfirmButtons */
+
 /* generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
 /* generated:end homeRowPath */
@@ -106,9 +125,6 @@ button.home-row__remove > svg{width:var(--act-icon);height:var(--act-icon)}
 button.home-row__remove:hover{color:var(--fg);background:var(--inset)}
 button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end homeRowRemove */
-.home-row__confirm{grid-column:1/-1;margin:0;color:var(--fg)}
-.home-row[data-confirm]{grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--no) var(--home-confirm-mix),transparent)}
-.home-row__buttons{display:flex;gap:var(--u-4)}
 /* generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-entry{display:flex;align-items:center;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill)}
 /* generated:end homeEntry */

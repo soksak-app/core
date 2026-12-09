@@ -34,43 +34,6 @@ type cardLook struct {
 	borderWidth, radius float32
 }
 
-// cardFrameLook returns the look of a content card whose border has the color border: the card fill, the border width and the
-// corner radius of a card, which are square at the seam (Palette.CardBorder and Palette.CardRadius).
-func cardFrameLook(palette Palette, border ui.Color) cardLook {
-	return cardLook{fill: palette.Card, border: border, borderWidth: palette.CardBorder(), radius: palette.CardRadius()}
-}
-
-// cardFrame applies the look of a content card to its element el: the fill, the border and the radius, clipped to the card.
-func cardFrame(el ui.Element, look cardLook) ui.Element {
-	return el.Background(look.fill).Border(look.borderWidth, look.border).Radius(look.radius).Clip()
-}
-
-// tabPillStyle is the look of the button of a card tab: its corner radius, and its fill, the faded Fg of the chip selection, when the tab
-// is on. An off tab has no fill.
-type tabPillStyle struct {
-	fill   ui.Color
-	filled bool
-	radius float32
-}
-
-// tabPillLook returns the look of the button of a card tab that is on or off, with the chip selection mix and the radius of a small
-// control.
-func tabPillLook(palette Palette, on bool, chipSelMix, radius float32) tabPillStyle {
-	if !on {
-		return tabPillStyle{radius: radius}
-	}
-	return tabPillStyle{fill: faded(palette.Fg, chipSelMix), filled: true, radius: radius}
-}
-
-// tabPill applies the look of a card tab to its button el: the radius, and the fill when the tab is on.
-func tabPill(el ui.Element, look tabPillStyle) ui.Element {
-	el.AlignItems(ui.Center).Radius(look.radius)
-	if look.filled {
-		el.Background(look.fill)
-	}
-	return el
-}
-
 // groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
 // header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
 func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
@@ -94,30 +57,9 @@ func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset
 		Border(line, s.frameColor(id)).PassThrough()
 }
 
-// stageBox draws the stage around the plane: a box of width and stage that reports its presses to observe and holds children.
-func stageBox(c *ui.Context, width, stage float32, observe func(ui.InputEvent), children func()) {
-	ui.Box(c).Size(width, stage).ObserveInput(observe).Children(children)
-}
-
 // blurLayer draws the layer that clears the focus on a press, over the plane: draw paints under its content, drawOver paints over it.
 func blurLayer(c *ui.Context, left, top, width, height float32, observe func(ui.InputEvent), draw, drawOver func(*ui.Painter, ui.Rect), children func()) {
 	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).ObserveInput(observe).Draw(draw).DrawOver(drawOver).Children(children)
-}
-
-// planeElement draws the element of the plane at inset, the element that the role group and the window snapshot show as core.plane.
-func planeElement(c *ui.Context, inset, width, height float32) {
-	ui.Box(c).Absolute().Left(inset).Top(inset).Size(width, height).Role(ui.RoleGroup).Label("core.plane")
-}
-
-// focusFrame draws the line of the focus of a card at the seam, where the card has no border of its own: a box with the border line of
-// width line in color, over the rectangle of the card.
-func focusFrame(c *ui.Context, left, top, width, height, line float32, color ui.Color) {
-	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).Border(line, color).PassThrough()
-}
-
-// cardBody draws the body of a card, which holds the slot, the sides and the status line of the card.
-func cardBody(c *ui.Context, width, height float32, children func()) {
-	ui.Box(c).Size(width, height).Children(children)
 }
 
 // cardSlot draws the slot of a card, the place of its active tab, at the given position inside its body.
@@ -151,78 +93,20 @@ func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
 }
 
-// tabHolder draws the box that holds a tab, which is the element of the tab in the tree and takes no shrink.
-func tabHolder(c *ui.Context, id string) ui.Element {
-	return ui.Box(c.Key("tab-" + id)).Shrink(0)
-}
-
-// focusRing draws the border of the active tab of the focused card: it stands over the tab, with the radius and the border line of the
-// card focus, and takes no room from the name.
-func focusRing(c *ui.Context, radius, line float32, color ui.Color) {
-	ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(radius).Border(line, color).PassThrough()
-}
-
-// tabTextRow draws the row of the name of a tab, which starts at start and ends its padding at right.
-func tabTextRow(c *ui.Context, right, start float32, children func()) {
-	ui.Row(c).Padding(0, right, 0, start).Children(children)
-}
-
-// absoluteBox draws a box at left and top of its parent, which stands out of the flow of the parent.
-func absoluteBox(c *ui.Context, left, top float32, children func()) {
-	ui.Box(c).Absolute().Left(left).Top(top).Children(children)
-}
-
-// surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
-func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
-	m := s.metrics
-	ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap).Margin(0, m.surfaceStatusMargin, 0, 0).Children(children)
-}
-
-// spinnerBox draws the square box of the state of a native surface, size on each side, which draws its mark with draw.
-func spinnerBox(c *ui.Context, size float32, draw func(*ui.Painter, ui.Rect)) {
-	ui.Box(c).Size(size, size).Shrink(0).Draw(draw)
-}
-
-// surfaceSpinner draws the mark of the state of a native surface: a dot while the surface failed, else the ring with its top quarter clear
-// (border-top-color: transparent), which turns once in spinner-turn and asks for the next frame of the display through frame.
-func (s *Shell) surfaceSpinner(c *ui.Context, failed bool, color ui.Color, frame func()) {
-	m := s.metrics
-	size, border, turn := m.spinner, m.spinnerBorder, m.spinnerTurn
-	spinnerBox(c, size, func(p *ui.Painter, r ui.Rect) {
-		cx, cy, radius := r.X+r.W/2, r.Y+r.H/2, r.W/2
-		if failed {
-			var dot ui.Path
-			p.FillPath(dot.Circle(cx, cy, radius), color)
-			return
-		}
-		at := float64(p.Now().UnixNano()%int64(turn)) / float64(turn) * 2 * math.Pi
-		frame()
-		p.AnimationFrame()
-		var ring ui.Path
-		const steps = 24
-		for i := 0; i <= steps; i++ {
-			angle := at + math.Pi/4 + float64(i)/steps*1.5*math.Pi - math.Pi/2
-			x, y := cx+float32(math.Cos(angle))*(radius-border/2), cy+float32(math.Sin(angle))*(radius-border/2)
-			if i == 0 {
-				ring.MoveTo(x, y)
-			} else {
-				ring.LineTo(x, y)
-			}
-		}
-		p.StrokePath(&ring, border, color)
-	})
-}
-
-// statusLabel draws the text of the state of a native surface in color, cut with an ellipsis, labelled and titled with its whole text.
-func (s *Shell) statusLabel(c *ui.Context, text string, color ui.Color) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color).Label(text).Tooltip(text)
-}
-
 // captionMuted draws a line of the caption size in the muted color, such as the label of a button.
 func (s *Shell) captionMuted(c *ui.Context, text string) {
 	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
+// generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardBody draws the body of a content card, which holds the surface of its active tab: a box of width by height whose children draw what
+// it holds.
+func (s *Shell) cardBody(c *ui.Context, width, height float32, children func()) {
+	ui.Box(c).Size(width, height).Children(children)
+}
+
+// generated:end cardBody
 // generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardStatus draws the status line of a content card under its top line in edge, rule at the seam as the element name, which is also its
@@ -241,6 +125,265 @@ func (s *Shell) cardStatusText(c *ui.Context, text string, color ui.Color) {
 }
 
 // generated:end cardStatusText
+// generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSurfaceStatus draws the state of the shown surface at the start of the status line of a card: its mark, its label and, once it
+// failed, its reload button: a row of no element name, and children draws its items.
+func (s *Shell) cardSurfaceStatus(c *ui.Context, children func()) {
+	ui.Row(c).Margin(0, s.metrics.surfaceStatusMargin, 0, 0).AlignItems(ui.Center).Gap(s.metrics.surfaceStatusGap).Clip().Children(children)
+}
+
+// generated:end cardSurfaceStatus
+// generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSurfaceMark draws the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a
+// dot once it failed, drawing the declared icon icon in muted, which turns while turning is set and the motion is not reduced, and returns
+// it.
+func (s *Shell) cardSurfaceMark(c *ui.Context, icon string, turning bool) ui.Element {
+	color := s.palette.Muted
+	size := s.metrics.spinner
+	mark := ui.Icon(c, s.declaredIcon(icon, "spinner")).Size(size, size).Shrink(0).TextColor(color)
+	if turning && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		mark.Rotate(mark.Loop("cardSurfaceMark-turn", s.metrics.spinnerTurn, ui.Linear) * 360)
+	}
+	return mark
+}
+
+// generated:end cardSurfaceMark
+// generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// tabRenameField draws the rename field that replaces a space or project tab or a group name while it is renamed: the text input of value
+// bound to the element name name, width wide or growing into the room of the name it replaces with grow, with the text size size, its
+// border in focus and its selection in focus mixed into bg; Escape runs cancel.
+func (s *Shell) tabRenameField(c *ui.Context, name string, value *string, width, size float32, grow bool, cancel func()) ui.Element {
+	field := s.binder.Bound(ui.TextInputBase(c, value), name).Label(*value).AutoFocus().Height(s.frameLength(s.metrics.barTabRootH)).PaddingX(s.frameLength(s.metrics.barTabRootPad)).
+		Border(s.palette.BorderWidth, s.palette.Focus).Radius(s.step("r-2")).Background(s.palette.Bg).TextColor(s.palette.Fg).
+		FontSize(size).LineHeight(s.metrics.lineHeight).SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).
+		HandleInput(func(event ui.InputEvent) bool {
+			if event.Kind != ui.InputKeyDown || event.Key != ui.KeyEscape {
+				return false
+			}
+			cancel()
+			return true
+		})
+	if grow {
+		field.Grow(1).Shrink(1).MarginStart(s.metrics.tabPadX - s.palette.BorderWidth - s.frameLength(s.metrics.barTabRootPad))
+	} else {
+		field.Shrink(0).Width(width)
+	}
+	return field
+}
+
+// generated:end tabRenameField
+// generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// spaceTab draws a space tab chip in the row of the spaces: its activity icon, its title and its close control: the chip of the key key
+// whose button pick makes, space-tab-h high with the padding space-tab-pad and the radius bar-tab-radius, the title in one line cut with an
+// ellipsis and at most bar-tab-max-w wide, in fg3 on nothing, in fg on acc-soft while on, and on the hover fill while the pointer stands on
+// it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the
+// close button that spaceTabClose draws over the room that the chip keeps for it after the title.
+func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+	size := s.frameFont(s.textControl())
+	pad := s.frameLength(s.metrics.spaceTabPad)
+	high := s.frameLength(s.metrics.spaceTabH)
+	radius := s.metrics.barTabRadius
+	holder := ui.Box(c.Key(key)).Shrink(0)
+	color, fill := s.palette.Fg3, ui.Transparent
+	switch {
+	case on:
+		color, fill = s.palette.Fg, s.palette.AccSoft
+	case holder.Hovered():
+		fill = faded(s.palette.Fg, s.metrics.chipHoverMix)
+	}
+	holder.Children(func() {
+		// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button
+		// stands over the room that the chip keeps for it.
+		chip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)
+		decorate(chip)
+		room := pad
+		if close != nil {
+			mark := spanWidth(c, ui.Span{Text: "✕", Size: size, Font: s.fontFamily()})
+			room = s.frameLength(s.metrics.barTabGap) + mark + 2*s.frameLength(float32(s.options.Declared.ChromeNumber("bar-tab-x-pad", "px"))) + pad
+		}
+		icon, gap := s.activityMark(size)
+		start := pad
+		if activity != nil {
+			start += icon + gap
+		}
+		chip.Children(func() {
+			ui.Row(c).Padding(0, room, 0, start).Children(func() {
+				ui.Text(c, title).SingleLine().Ellipsis("…").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth(s.frameLength(s.metrics.barTabMaxW)).TextColor(color)
+			})
+		})
+		if activity != nil {
+			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })
+		}
+		if close != nil {
+			s.spaceTabClose(c, close(), color, size, high, pad)
+		}
+	})
+}
+
+// generated:end spaceTab
+// generated:begin spaceTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// spaceTabClose draws the close control of a space tab, shown while the project has more than one space: the button closing at the end of
+// its chip, high high with the padding pad, its mark in color at the text size size, centered on the line of that size, with the padding
+// bar-tab-x-pad on each side and the opacity bar-tab-x-opacity until the pointer stands on it.
+func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color, size, high, pad float32) {
+	line := lineBox(size, s.metrics.lineHeight)
+	closing.Absolute().Top((high - line) / 2).Right(pad).Height(line).PaddingX(s.frameLength(float32(s.options.Declared.ChromeNumber("bar-tab-x-pad", "px")))).AlignItems(ui.Center).Label("닫기").Tooltip("닫기")
+	if !closing.Hovered() {
+		closing.Opacity(float32(s.options.Declared.ChromeNumber("bar-tab-x-opacity", "")))
+	}
+	closing.Children(func() {
+		ui.Text(c, "✕").SingleLine().FontSize(size).TextColor(color)
+	})
+}
+
+// generated:end spaceTabClose
+// generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardTabPillStyle is the look of the button of a tab of a card head: its corner radius, and its fill, fg at alpha-2, when the tab is on.
+// An off tab has no fill.
+type cardTabPillStyle struct {
+	fill   ui.Color
+	filled bool
+	radius float32
+}
+
+// cardTabPillLook returns the look of the button of a card tab that is on or off, with the fill fg at alpha-2 and the radius r-2.
+func (s *Shell) cardTabPillLook(on bool) cardTabPillStyle {
+	radius := s.radiusSmall()
+	if !on {
+		return cardTabPillStyle{radius: radius}
+	}
+	return cardTabPillStyle{fill: s.alpha(s.palette.Fg, "alpha-2"), filled: true, radius: radius}
+}
+
+// cardTabColor is the text color of a card tab: fg while the tab is on, fg while the pointer stands on it, and otherwise fg2.
+func (s *Shell) cardTabColor(on, hovered bool) ui.Color {
+	switch {
+	case on:
+		return s.palette.Fg
+	case hovered:
+		return s.palette.Fg
+	}
+	return s.palette.Fg2
+}
+
+// cardTab draws a tab of a card head of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard
+// focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark cardTabClose
+// over the room that it keeps after the name. The active tab of the focused card draws its border in focus over the tab, so it takes no
+// room from the name; a dragged tab stands at tab-dragging-opacity.
+func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {
+	m := s.metrics
+	name := s.tabName(tab)
+	line := lineBox(size, m.lineHeight)
+	family := s.fontFamily()
+	mark := textWidth(c, tabCloseMark, size, family)
+	padY, padX, gap, xPad := s.metrics.tabPadY, s.metrics.tabPadX, s.metrics.tabGap, m.tabXPad
+	holder := ui.Box(c.Key("tab-" + tab.ID)).Shrink(0)
+	color := s.cardTabColor(on, holder.Hovered())
+	if s.dragging != nil && s.dragging.tab == tab.ID {
+		holder.Opacity(s.metrics.tabDraggingOpacity)
+	}
+	look := s.cardTabPillLook(on)
+	holder.Children(func() {
+		// The whole tab is the button, so a press on its padding shows the tab. A control does not hold a control, so the close button
+		// stands over the room it keeps for it.
+		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
+		pill.KeepFocus()
+		pill.PaddingY(padY).Label(name).Tooltip(s.tabTip(tab.ID, name)).AlignItems(ui.Center).Radius(look.radius)
+		if look.filled {
+			pill.Background(look.fill)
+		}
+		s.tabContextMenu(pill, tab.ID)
+		pill.HandleInput(s.tabInput(card, tab.ID))
+		s.tabBoxes[tab.ID] = pill.Bounds()
+		s.anchored("core.card.tab/"+tab.ID, pill)
+		start := padX
+		// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.
+		tabs, _, _, _ := s.shownActivities()
+		activity, iconAt := tabs[tab.ID], start
+		icon, iconGap := s.activityMark(size)
+		if activity != "" {
+			start += icon + iconGap
+		}
+		pill.Children(func() {
+			if on && card == s.focused {
+				ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, s.palette.Focus).PassThrough()
+			}
+			ui.Row(c).Padding(0, gap+mark+2*xPad+padX, 0, start).Children(func() {
+				drawCutText(c, name, size, m.lineHeight, family, color, width)
+			})
+		})
+		if activity != "" {
+			ui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {
+				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
+			})
+		}
+		// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).
+		if !TabCloseShown(s.ownedOfCard(card) != nil, tabClosable(tab)) {
+			return
+		}
+		closing := s.cardTabClose(c, "core.card.tab-close", "core.tab.close", "✕", tab.ID, "닫기", "닫기", tabParam{tab.ID}, color)
+		closing.Absolute().Top(padY + (line-lineBox(size, m.lineHeightTight))/2).Right(padX)
+	})
+}
+
+// generated:end cardTab
+
+// generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardFrameLook returns the look of the frame of a content card whose border has the color border: the fill card, the border width and the
+// corner radius of a card, which are square at the seam (Palette.CardBorder and Palette.CardRadius).
+func cardFrameLook(palette Palette, border ui.Color) cardLook {
+	return cardLook{fill: palette.Card, border: border, borderWidth: palette.CardBorder(), radius: palette.CardRadius()}
+}
+
+// cardFrame applies the look of the frame of a content card to its element el: the fill, the border and the radius, clipped to the card.
+func cardFrame(el ui.Element, look cardLook) ui.Element {
+	return el.Background(look.fill).Border(look.borderWidth, look.border).Radius(look.radius).Clip()
+}
+
+// cardFrameRing draws the focus ring of a card at the seam, where the card has no border of its own: a box one line outside the rectangle
+// at left and top, width by height, with the line of the border width in focus, which takes no pointer. With a gap the border of the card
+// is the ring, and it draws nothing.
+func (s *Shell) cardFrameRing(c *ui.Context, left, top, width, height float32) {
+	if !s.palette.Seam() {
+		return
+	}
+	line := s.palette.BorderWidth
+	ui.Box(c).Absolute().Left(left-line).Top(top-line).Size(width+2*line, height+2*line).Border(line, s.palette.Focus).PassThrough()
+}
+
+// generated:end cardFrame
+
+// generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeGutter draws the stage of the gutter of the stage around the plane: a box width by height that observes the input with observe and
+// holds what children draws.
+func (s *Shell) planeGutter(c *ui.Context, width, height float32, observe func(ui.InputEvent), children func()) {
+	ui.Box(c).Size(width, height).ObserveInput(observe).Children(children)
+}
+
+// planeGutterInset is the inset of the plane in its stage: the gap setting, which holds the line of the stage, and the line alone at the
+// seam.
+func (s *Shell) planeGutterInset() float32 {
+	if s.palette.Seam() {
+		return s.palette.BorderWidth
+	}
+	return s.palette.Gap
+}
+
+// planeGutterPlane draws the element of the plane at inset in its stage, width by height, of the role group and the element name name,
+// which the window snapshot shows.
+func (s *Shell) planeGutterPlane(c *ui.Context, name string, inset, width, height float32) {
+	ui.Box(c).Absolute().Left(inset).Top(inset).Size(width, height).Role(ui.RoleGroup).Label(name)
+}
+
+// generated:end planeGutter
 
 // cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
 // (.chrome and .status of packages/workbench/app.css).
@@ -249,14 +392,6 @@ func (s *Shell) cardLine() ui.Color {
 		return s.palette.Rule
 	}
 	return s.palette.Edge
-}
-
-// cardTabColor is the text colour of a card tab: fg while the tab is on, otherwise fg2 (docs/design/settings-projects-plugins.html, .card-h color fg2).
-func (s *Shell) cardTabColor(on bool) ui.Color {
-	if on {
-		return s.palette.Fg
-	}
-	return s.palette.Fg2
 }
 
 // panelIcon returns the declared icon of a side of a card at the named stroke icon.
@@ -685,3 +820,13 @@ func (s *Shell) cardLineHold(c *ui.Context, children func()) {
 }
 
 // generated:end cardLineHold
+
+// generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSpecSurface draws the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws: a row of no
+// element name, and children draws its items.
+func (s *Shell) cardSpecSurface(c *ui.Context, children func()) {
+	ui.Column(c).Children(children)
+}
+
+// generated:end cardSpecSurface
