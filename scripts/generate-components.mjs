@@ -498,7 +498,7 @@ export function readSpec(spec, declaration) {
   const kits = new Set();
   const kinds = new Set();
   // The row boxes that a List names, parts of it and no kinds of their own.
-  const rowBoxes = new Set(spec.components.flatMap((component) => (typeof component.parts?.rows === "string" ? [component.parts.rows] : [])));
+  const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
   return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
@@ -506,7 +506,8 @@ export function readSpec(spec, declaration) {
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
-    // the suggestion list is a part of the TextArea and the row box a part of the List, which draw them, and no kinds of their own.
+    // the suggestion list is a part of the TextArea and the row box and the scroll box parts of the List, which draw them, and no kinds of
+    // their own.
     if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name))) {
       refuse(name, "names a kind exactly when its family is generic");
     }
@@ -783,9 +784,11 @@ export function readSpec(spec, declaration) {
       // Stepper by the label of its setting (F1987-7.83).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
       if (component.parts.rows !== undefined && (typeof component.parts.rows !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a row box of its rows");
+      // The scroll box of a List is the column of a scroll parameter that its host draws its rows in (F2117).
+      if (component.parts.scroll !== undefined && (typeof component.parts.scroll !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a scroll box");
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
       const { label } = component.parts;
       if (component.role === "listbox" && label === undefined) refuse(name, "a row of the role listbox needs a label");
@@ -2897,7 +2900,7 @@ function pageSuggestFactory(component) {
   return [
     ...commentLines("/**", `Creates ${component.summary} in the document doc: a row of the role option per row {key, children} of rows, the row of the key mark highlighted; a press of a row runs pick(key) and keeps the focus where it is, and the pointer over another row runs hover(key).`).map((line, at) => (at === 0 ? line : line.replace(/^\/\*\*/, " *"))),
     " */",
-    `export function ${component.name}Element(doc, { rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {`,
+    `export function ${component.name}Element(doc, { name = "", rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {`,
     '  const list = doc.createElement("div");',
     `  list.className = ${JSON.stringify(listClass)};`,
     '  list.setAttribute("role", "listbox");',
@@ -2908,6 +2911,10 @@ function pageSuggestFactory(component) {
     '    row.setAttribute("aria-selected", String(key === mark));',
     `    row.classList.toggle(${JSON.stringify(`${itemClass}--hi`)}, key === mark);`,
     "    row.dataset.key = key;",
+    // Each row is the element name of the list, the item of its row key, which a press of the element picks (F2117).
+    '    if (name !== "") {',
+    "      row.dataset.expose = name;",
+    "    }",
     "    row.append(...children);",
     '    row.addEventListener("mousedown", (event) => event.preventDefault());',
     '    row.addEventListener("mousemove", () => {',
@@ -6636,7 +6643,7 @@ function goSuggest(component) {
   const shadow = listLook.shadow;
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}: in the top layer, attached above anchor, the text area, or below it where above overflows more, at no distance from the window edge, a row of the role option per key of keys, the row of mark highlighted, whose content row(index) draws. A press of a row runs pick(key) and keeps the focus in the text area; the pointer over another row runs hover(key).`),
-    `func (s *Shell) ${component.name}(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string)) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, anchor ui.Element, name string, keys []string, mark string, row func(index int), pick, hover func(key string)) {`,
     "\tui.Overlay(c, func() {",
     `\t\tlist := ui.Column(c).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).AttachEdgeMargin(${listLook.edge === "u-0" ? "0" : goLength(listLook.edge)}).Margin(0, 0, ${goLength(listLook.gap)}, 0).KeepFocus().Role(ui.RoleListBox)`,
     `\t\tlist.Padding(${sides(listLook.padding)}).Background(${goColor(component, listLook.background)}).Border(s.palette.BorderWidth, ${goColor(component, listLook.border)}).Radius(${goLength(listLook.radius)}).`
@@ -6645,7 +6652,12 @@ function goSuggest(component) {
     "\t\t\t// The rows past the most height of the list scroll.",
     `\t\t\tui.Scroll(c).FillWidth().MaxHeight(${goLength(listLook.maxHeight)} - ${top === "u-0" ? "0" : goLength(top)} - ${bottom === "u-0" ? "0" : goLength(bottom)} - 2*s.palette.BorderWidth).Children(func() {`,
     "\t\t\t\tfor index, key := range keys {",
-    `\t\t\t\t\toption := ui.ButtonBase(c).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(${sides(itemLook.padding)})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.color === undefined ? "" : `.TextColor(${goColor(component, itemLook.color)})`}.Cursor(ui.CursorPointer)`,
+    "\t\t\t\t\t// Each row is the element name of the list, the item of its row key, which a press of the element picks.",
+    "\t\t\t\t\tat := c",
+    '\t\t\t\t\tif name != "" {',
+    "\t\t\t\t\t\tat = s.binder.Name(c, name, key)",
+    "\t\t\t\t\t}",
+    `\t\t\t\t\toption := ui.ButtonBase(at).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(${sides(itemLook.padding)})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.color === undefined ? "" : `.TextColor(${goColor(component, itemLook.color)})`}.Cursor(ui.CursorPointer)`,
     "\t\t\t\t\tif key == mark {",
     `\t\t\t\t\t\toption.Background(${goColor(component, highlighted.background)})`,
     "\t\t\t\t\t} else if option.Hovered() {",
@@ -8649,6 +8661,7 @@ function rustSuggest(component) {
     "    look: FrameLook,",
     "    pick: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,",
     "    hover: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,",
+    "    named: Option<(Rc<Binder>, SharedString)>,",
     "}",
     "",
     `impl ${type} {`,
@@ -8661,6 +8674,7 @@ function rustSuggest(component) {
     "            look,",
     "            pick: None,",
     "            hover: None,",
+    "            named: None,",
     "        }",
     "    }",
     "",
@@ -8678,17 +8692,24 @@ function rustSuggest(component) {
     "        self.hover = Some(Rc::new(hover));",
     "        self",
     "    }",
+    "",
+    "    /// named names each row the element name, the item of its row key, which a press of the element picks; an empty name names none.",
+    "    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {",
+    "        self.named = Some((binder.clone(), name.into()));",
+    "        self",
+    "    }",
     "}",
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
     "        let d = declarations();",
     "        let p = self.look.palette;",
-    "        let (id, mark, pick, hover) = (",
+    "        let (id, mark, pick, hover, named) = (",
     "            self.id.clone(),",
     "            self.mark.clone(),",
     "            self.pick.clone(),",
     "            self.hover.clone(),",
+    "            self.named.clone(),",
     "        );",
     "        let rows = self",
     "            .rows",
@@ -8697,7 +8718,8 @@ function rustSuggest(component) {
     "            .map(move |(index, (key, content))| {",
     "                let marked = mark.as_ref() == Some(&key);",
     "                let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());",
-    "                div()",
+    "                let (pressed, picked) = (pick.clone(), key.clone());",
+    "                let row = div()",
     '                    .id(ElementId::Name(format!("{id}/row/{index}").into()))',
     "                    .flex()",
     "                    .items_center()",
@@ -8718,7 +8740,21 @@ function rustSuggest(component) {
     "                            pick(&key, window, cx);",
     "                        }",
     "                    })",
-    "                    .child(content)",
+    "                    .child(content);",
+    "                // Each row is the element name of the list, the item of its row key, which a press of the element picks (F2117).",
+    "                match &named {",
+    "                    Some((binder, name)) if !name.is_empty() => {",
+    "                        Bound::new(binder.clone(), name.clone(), row)",
+    '                            .role("option")',
+    "                            .on_press(Rc::new(move |window: &mut Window, cx: &mut App| {",
+    "                                if let Some(pick) = pressed.as_ref() {",
+    "                                    pick(&picked, window, cx);",
+    "                                }",
+    "                            }))",
+    "                            .into_any_element()",
+    "                    }",
+    "                    _ => row.into_any_element(),",
+    "                }",
     "            });",
     "        let pop = div()",
     '            .id(ElementId::Name(format!("{}/list", self.id).into()))',
@@ -10677,7 +10713,7 @@ function goSpecCall(component) {
   const call = `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
   // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
   if (component.parts.rows !== undefined) {
-    return `s.specList(c, n, func(rows func()) { ${call.replace(/\bchildren\b/, "rows")} }, func(row func()) { s.${component.parts.rows}(c, row) })`;
+    return `s.specList(c, n, func(rows func()) { ${call.replace(/\bchildren\b/, "rows")} }, func(c *ui.Context, row func()) ui.Element { return s.${component.parts.rows}(c, row) })`;
   }
   // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
   // A field of a suggestion list shows the suggestions of its surface in it.
@@ -10800,7 +10836,7 @@ function rustSpecCall(component) {
   const drawn = optional.length === 0 ? `${made}${calls.join("")}.into_any_element()` : `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
   // A field of a suggestion list shows the suggestions of its surface, the drawn rows that are its children, in it.
   if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
-    return `spec_suggest_field(&press, n, look, children, ${drawn}, window, cx, |id, anchor, rows| crate::${FAMILIES[component.family].gpuikit.replace(/\.rs$/, "").replace(/^.*\//, "")}::${rustType(component.parts.suggest)}::new(id, anchor, rows, look))`;
+    return `spec_suggest_field(&press, n, look, children, ${drawn}, window, cx, |id, anchor, rows| crate::${FAMILIES[component.family].gpuikit.replace(/\.rs$/, "").replace(/^.*\//, "")}::${rustType(component.parts.suggest)}::new(id, anchor, rows, look).named(&binder, spec_suggest_name(n)))`;
   }
   return drawn;
 }
@@ -10897,7 +10933,7 @@ function pageSpecCall(component) {
   if (component.parts.kind === "row") return `specParent(${call}, children)`;
   // A field of a suggestion list shows the suggestions of its surface in it (docs/spec/spec-renderer.md#generic-kinds).
   if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
-    return `specSuggest(ctx, n, ${call}, (rows, mark, pick, hover) => ${component.parts.suggest}Element(doc, { rows, mark, pick, hover }))`;
+    return `specSuggest(ctx, n, ${call}, (rows, mark, pick, hover) => ${component.parts.suggest}Element(doc, { name: specSuggestName(n), rows, mark, pick, hover }))`;
   }
   return call;
 }

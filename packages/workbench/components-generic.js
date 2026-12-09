@@ -351,13 +351,21 @@ export function genericListRowElement(root) {
 }
 // generated:end genericListRow
 
+// generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Sets the class of root to the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them and returns root. */
+export function genericListScrollElement(root) {
+  root.className = "spec-list__scroll";
+  return root;
+}
+// generated:end genericListScroll
+
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the marked row
  * highlighted, above the field where it fits and else below in the document doc: a row of the role option per row {key, children} of rows,
  * the row of the key mark highlighted; a press of a row runs pick(key) and keeps the focus where it is, and the pointer over another row
  * runs hover(key).
  */
-export function genericSuggestElement(doc, { rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {
+export function genericSuggestElement(doc, { name = "", rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {
   const list = doc.createElement("div");
   list.className = "spec-suggest";
   list.setAttribute("role", "listbox");
@@ -368,6 +376,9 @@ export function genericSuggestElement(doc, { rows = [], mark = null, pick = () =
     row.setAttribute("aria-selected", String(key === mark));
     row.classList.toggle("spec-suggest__row--hi", key === mark);
     row.dataset.key = key;
+    if (name !== "") {
+      row.dataset.expose = name;
+    }
     row.append(...children);
     row.addEventListener("mousedown", (event) => event.preventDefault());
     row.addEventListener("mousemove", () => {

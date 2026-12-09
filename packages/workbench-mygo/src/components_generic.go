@@ -541,12 +541,22 @@ func (s *Shell) genericList(c *ui.Context, children func(), layout string) {
 // generated:begin genericListRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericListRow draws a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end: a row
-// of no element name, and children draws its items.
-func (s *Shell) genericListRow(c *ui.Context, children func()) {
-	ui.Column(c).Padding(0, s.step("u-3"), s.step("u-3"), 0).Children(children)
+// of no element name, and children draws its items. It returns the row, which its caller places.
+func (s *Shell) genericListRow(c *ui.Context, children func()) ui.Element {
+	return ui.Column(c).Padding(0, s.step("u-3"), s.step("u-3"), 0).Children(children)
 }
 
 // generated:end genericListRow
+
+// generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericListScroll draws the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it,
+// in one column that takes the room of its container and scrolls them: a row of no element name, and children draws its items.
+func (s *Shell) genericListScroll(c *ui.Context, children func(), position *ui.ScrollState) {
+	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end genericListScroll
 
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
@@ -555,7 +565,7 @@ func (s *Shell) genericListRow(c *ui.Context, children func()) {
 // where above overflows more, at no distance from the window edge, a row of the role option per key of keys, the row of mark highlighted,
 // whose content row(index) draws. A press of a row runs pick(key) and keeps the focus in the text area; the pointer over another row runs
 // hover(key).
-func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string)) {
+func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, name string, keys []string, mark string, row func(index int), pick, hover func(key string)) {
 	ui.Overlay(c, func() {
 		list := ui.Column(c).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).AttachEdgeMargin(0).Margin(0, 0, s.metrics.setPopGap, 0).KeepFocus().Role(ui.RoleListBox)
 		list.Padding(s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", ""))))
@@ -563,7 +573,12 @@ func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, keys []string, 
 			// The rows past the most height of the list scroll.
 			ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
 				for index, key := range keys {
-					option := ui.ButtonBase(c).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(s.step("u-2"), s.metrics.setInputPad, s.step("u-2"), s.metrics.setInputPad).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).TextColor(s.palette.Fg).Cursor(ui.CursorPointer)
+					// Each row is the element name of the list, the item of its row key, which a press of the element picks.
+					at := c
+					if name != "" {
+						at = s.binder.Name(c, name, key)
+					}
+					option := ui.ButtonBase(at).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(s.step("u-2"), s.metrics.setInputPad, s.step("u-2"), s.metrics.setInputPad).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).TextColor(s.palette.Fg).Cursor(ui.CursorPointer)
 					if key == mark {
 						option.Background(s.palette.AccSoft)
 					} else if option.Hovered() {

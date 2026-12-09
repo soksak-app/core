@@ -66,10 +66,14 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
     drawRows: (nodes) => dispatcher.draw(entry.root.ownerDocument, entry.id, nodes, contextOf(entry)),
     // A drawn List (docs/spec/spec-renderer.md#windowed-lists): its kept scroll, the report of its view, the work that waits for the tree
     // to be placed, and the ui.scroll of the service that it takes.
-    listKept: (node) => entry.lists.get(node.list.id) ?? { row: 0, top: 0, atEnd: true },
+    // The kept list holds the measured height of each row by its key and the key of each drawn index (docs/spec/spec-renderer.md#windowed-lists).
+    listKept: (node) => {
+      if (!entry.lists.has(node.list.id)) entry.lists.set(node.list.id, { row: 0, top: 0, atEnd: true, heights: new Map(), keys: new Map() });
+      return entry.lists.get(node.list.id);
+    },
     listView: (node, view, top) => {
       const kept = entry.lists.get(node.list.id);
-      entry.lists.set(node.list.id, { row: view.row > 0 ? view.row : kept?.row ?? 0, top, atEnd: view.atEnd });
+      entry.lists.set(node.list.id, { ...kept, row: view.row > 0 ? view.row : kept?.row ?? 0, top, atEnd: view.atEnd });
       entry.surface.view(node.list.id, view.first, view.visible);
       if (entry.surface.dirty) schedule();
     },
