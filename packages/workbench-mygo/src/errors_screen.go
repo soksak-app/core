@@ -56,6 +56,9 @@ type ShownErrors struct {
 	revealShown bool
 	// toastListOpen is whether the line form shows the list of its other toasts (core.toasts.list).
 	toastListOpen bool
+	// deadlines are the deadlines of the toasts that are no notice, by id: the undo toast of the settings tab
+	// (docs/spec/settings.md#saving-and-undo). Each runs and holds as the deadline of a toast does, and its end runs when its span ends.
+	deadlines map[string]*errorToast
 }
 
 type errorOrigin struct {
@@ -93,6 +96,8 @@ type errorToast struct {
 	quiet bool
 	// origin is the origin that shows the notice through NotifyFrom, "" for a notice without one.
 	origin string
+	// end is the end of a deadline of a toast that is no notice (StartDeadline), which runs in place of closing a notice.
+	end func()
 }
 
 // NewShownErrors returns the display that writes each line with report.
@@ -265,6 +270,10 @@ func (toast *errorToast) stopTimer() {
 // The window calls it with the pointer or the keyboard focus on the toast, so a person who reads the toast keeps it open.
 func (e *ShownErrors) Hold(id string, held bool) {
 	toast := e.recordOf(id)
+	if toast == nil {
+		// An id that no notice has may be a deadline of another toast, which holds the same way.
+		toast = e.deadlines[id]
+	}
 	if toast == nil || toast.closed {
 		return
 	}
@@ -290,6 +299,30 @@ func (e *ShownErrors) StartToastExpiry(schedule func(int64, func()) func(), expi
 	e.schedule, e.expired = schedule, expired
 	for _, toast := range e.shownToasts() {
 		e.scheduleNotice(toast)
+	}
+	for _, deadline := range e.deadlines {
+		e.scheduleSpan(deadline, deadline.span)
+	}
+}
+
+// StartDeadline times a toast that is no notice, the undo toast of the settings tab, for ms milliseconds on the clock of the toasts, so the
+// pointer and the focus hold it as they hold a toast (Hold); end runs when the span ends. A deadline of the same id is replaced
+// (docs/spec/settings.md#saving-and-undo).
+func (e *ShownErrors) StartDeadline(id string, ms int64, end func()) {
+	e.StopDeadline(id)
+	if e.deadlines == nil {
+		e.deadlines = map[string]*errorToast{}
+	}
+	deadline := &errorToast{id: id, end: end, full: ms}
+	e.deadlines[id] = deadline
+	e.scheduleSpan(deadline, ms)
+}
+
+// StopDeadline drops the deadline id of StartDeadline without running its end.
+func (e *ShownErrors) StopDeadline(id string) {
+	if deadline := e.deadlines[id]; deadline != nil {
+		deadline.stopTimer()
+		delete(e.deadlines, id)
 	}
 }
 
@@ -324,6 +357,15 @@ func (e *ShownErrors) scheduleSpan(toast *errorToast, span int64) {
 	}
 	// timer clock error toast: a toast shows its error for its span, so elapsed time hides it and the screen is drawn again.
 	toast.cancel = e.schedule(span, func() {
+		if toast.end != nil {
+			toast.cancel = nil
+			if e.deadlines[toast.id] == toast {
+				delete(e.deadlines, toast.id)
+			}
+			toast.end()
+			e.expired()
+			return
+		}
 		if at := slices.Index(e.toasts, toast); at >= 0 {
 			e.closeToast(at)
 			e.expired()
@@ -355,6 +397,9 @@ func (e *ShownErrors) stopToastExpiry() {
 	e.schedule = nil
 	for _, toast := range e.toasts {
 		toast.stopTimer()
+	}
+	for _, deadline := range e.deadlines {
+		deadline.stopTimer()
 	}
 }
 

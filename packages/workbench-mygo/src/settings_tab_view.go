@@ -314,6 +314,8 @@ type settingsTab struct {
 	browse  settingsBrowse
 	confirm settingsConfirm
 	undo    *settingsUndo
+	// undoSerial counts the toasts, so each new toast has its own id and deadline.
+	undoSerial int
 	// locale is the language of the frame that the model was built for.
 	locale          string
 	query           string

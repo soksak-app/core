@@ -25,8 +25,9 @@ const FILTER_LABEL = { all: "전체", problems: "오류·경고", progress: "진
 const FILTERS = ["all", "problems", "progress"];
 const TOAST_LIMIT = 3;
 
-// A press on an element that a notice holds: the pointer and the keyboard focus pause the timers of that notice.
-function holdWhile(node, store, id) {
+// A press on an element that a notice holds: the pointer and the keyboard focus pause the timers of that notice. The undo toast of the
+// settings tab holds its deadline of the store the same way (settings-toast.js).
+export function holdWhile(node, store, id) {
   let pointer = false;
   let focus = false;
   const apply = () => store.hold(id, [pointer, focus].some(Boolean));

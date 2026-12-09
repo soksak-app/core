@@ -32,9 +32,10 @@ type settingsConfirm struct {
 	kind, id string
 }
 
-// settingsUndo is the toast of the last change on the tab: the key, the label and the old and new values, with the scope of the change
-// and the cancel of its deadline.
+// settingsUndo is the toast of the last change on the tab: the key, the label and the old and new values, with the scope of the change,
+// the id of its deadline on the clock of the toasts and the cancel of that deadline.
 type settingsUndo struct {
+	id                string
 	key, label, scope string
 	old, new          any
 	// mode is the mode before a theme change, which the undo of the theme restores with the old theme.

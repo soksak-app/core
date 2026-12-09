@@ -179,22 +179,21 @@ func (s *Shell) undoValueText(key string, value any) string {
 	return valueText(value)
 }
 
-// showUndo shows the toast, which replaces the one shown and lasts settingsUndoDelay.
+// showUndo shows the toast, which replaces the one shown and lasts settingsUndoDelay. The delay is a deadline of the clock of the toasts
+// (StartDeadline), so one clock closes every toast and the pointer and the focus hold it as they hold a toast.
 func (s *Shell) showUndo(toast *settingsUndo) {
 	w := &s.settingsTab
 	if w.undo != nil && w.undo.cancel != nil {
 		w.undo.cancel()
 	}
-	if s.tabs != nil {
-		// timer clock undo toast: the toast offers its undo for its span, so elapsed time ends it and the foot of the tab is drawn
-		// again.
-		toast.cancel = s.tabs.after(settingsUndoDelay.Milliseconds(), func() {
-			if w.undo == toast {
-				w.undo = nil
-				s.options.Invalidate()
-			}
-		})
-	}
+	w.undoSerial++
+	toast.id = fmt.Sprintf("settings-undo-%d", w.undoSerial)
+	s.errors.StartDeadline(toast.id, settingsUndoDelay.Milliseconds(), func() {
+		if w.undo == toast {
+			w.undo = nil
+		}
+	})
+	toast.cancel = func() { s.errors.StopDeadline(toast.id) }
 	w.undo = toast
 }
 

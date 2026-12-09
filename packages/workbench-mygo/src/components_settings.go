@@ -1754,12 +1754,16 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width float32, pane settingsPane
 		})
 		// The undo toast is the status row toastUndo of its text and the ghost sm button core.settings-tab.undo
 		// (docs/spec/settings.md#saving-and-undo).
+		// The toast stands in a holder that adds no look: the pointer or the focus on it holds its deadline as on a toast.
 		if toast := s.settingsTab.undo; toast != nil {
-			s.toastUndo(c, "core.settings-tab.toast", toast.text, func() {
-				s.toastUndoText(c, toast.text)
-				s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
-					kind: controlButton, small: true, variant: "ghost"}, pane)
+			holder := ui.Box(c).Children(func() {
+				s.toastUndo(c, "core.settings-tab.toast", toast.text, func() {
+					s.toastUndoText(c, toast.text)
+					s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+						kind: controlButton, small: true, variant: "ghost"}, pane)
+				})
 			})
+			s.errors.Hold(toast.id, holder.Hovered() || holder.FocusWithin())
 		}
 	}).Width(width)
 }
