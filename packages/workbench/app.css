@@ -988,6 +988,11 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 
 /* generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-column{display:flex;flex-direction:column;gap:var(--u-3)}
+.spec-column[data-align="start"]{align-items:flex-start}
+.spec-column[data-align="center"]{align-items:center}
+.spec-column[data-align="end"]{align-items:flex-end}
+.spec-column[data-scroll="y"]{overflow-y:auto;min-height:0}
+.spec-column.spec-column--fill{flex:1 1 0;min-width:0;min-height:0}
 /* generated:end genericColumn */
 
 /* generated:begin genericButton by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */

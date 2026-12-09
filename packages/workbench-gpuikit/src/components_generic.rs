@@ -150,17 +150,29 @@ impl RenderOnce for GenericRow {
 
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-/// GenericColumn is a vertical stack of a spec surface: a row of no element name. Its children are its items.
+/// GenericColumn is a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling
+/// the remaining height by its props: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct GenericColumn {
+    fill: bool,
+    align: SharedString,
+    scroll: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl GenericColumn {
-    /// new returns a vertical stack of a spec surface.
-    pub fn new(look: FrameLook) -> Self {
+    /// new returns a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props.
+    pub fn new(
+        fill: bool,
+        align: impl Into<SharedString>,
+        scroll: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            fill,
+            align: align.into(),
+            scroll: scroll.into(),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -183,8 +195,14 @@ impl ParentElement for GenericColumn {
 impl RenderOnce for GenericColumn {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .id("genericColumn")
             .flex()
             .flex_col()
+            .when(&*self.align == "start", |row| row.items_start())
+            .when(&*self.align == "center", |row| row.items_center())
+            .when(&*self.align == "end", |row| row.items_end())
+            .when(&*self.scroll == "y", |row| row.overflow_y_scroll())
+            .when(self.fill, |row| row.flex_1().min_w_0().min_h_0())
             .gap(self.look.step("u-3"))
             .children(self.children)
     }

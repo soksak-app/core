@@ -69,3 +69,25 @@ test("the plugin kit builds each generic kind", async () => {
   assert.deepEqual(kit.Row(kit.Text({ text: "a" })), { kind: "Row", children: [{ kind: "Text", props: { text: "a" } }] });
   assert.deepEqual(kit.Each({ items: "item:/tags", item: kit.Text({ text: "item:" }) }), { kind: "Each", props: { items: "item:/tags" }, item: { kind: "Text", props: { text: "item:" } } });
 });
+
+test("a modifier of a row draws the alignment, the growth and the scroll on y of a Column on every host", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_generic.go"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_generic.rs"), "utf8");
+  const page = readFileSync(join(REPOSITORY, "packages/workbench/components-generic.js"), "utf8");
+  const css = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
+  assert.match(go, /\tif scroll == "y" \{\n\t\trow = ui\.Scroll\(c\)\.Column\(\)/);
+  assert.match(go, /\tif align == "end" \{\n\t\trow\.AlignItems\(ui\.End\)\n\t\}/);
+  assert.match(go, /\tif fill \{\n\t\trow\.Grow\(1\)/);
+  assert.match(rust, /\.when\(&\*self\.align == "end", \|row\| row\.items_end\(\)\)/);
+  assert.match(rust, /\.when\(&\*self\.scroll == "y", \|row\| row\.overflow_y_scroll\(\)\)/);
+  assert.match(page, /root\.dataset\.align = align;/);
+  assert.match(css, /\.spec-column\[data-align="end"\]\{align-items:flex-end\}/);
+  assert.match(css, /\.spec-column\.spec-column--fill\{flex:1 1 0;min-width:0;min-height:0\}/);
+  const probe = (look) => ({ family: "generic", components: [{ name: "probeColumn", kind: "Probe", family: "generic", summary: "a probe", element: null, role: null,
+    params: [{ name: "fill", kind: "flag" }, { name: "children", kind: "children" }], parts: { kind: "row", children: "children" }, look: {}, states: [], behaviors: [],
+    modifiers: [{ modifier: "fill", look }], targets: { page: { class: "probe" } } }] });
+  assert.throws(() => readSpec(probe({ background: "bg" }), declaration), /the modifier fill has the unknown field background/);
+  assert.throws(() => readSpec(probe({ scroll: "x" }), declaration), /the modifier fill scroll is not y/);
+});

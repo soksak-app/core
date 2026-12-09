@@ -36,7 +36,7 @@ export const generatedSpecKinds = () => ({
   "debugTitle": (doc, n, children, ctx) => debugTitleElement(doc, { text: specText(n, "text") }),
   "Text": (doc, n, children, ctx) => genericTextElement(doc, { name: specOwn(n), text: specText(n, "text"), textSize: specTextOr(n, "size", "default"), tone: specTextOr(n, "tone", "default"), textWeight: specTextOr(n, "weight", "default"), mono: specFlag(n, "mono") }),
   "Row": (doc, n, children, ctx) => specParent(genericRowElement(specRoot(doc, n)), children),
-  "Column": (doc, n, children, ctx) => specParent(genericColumnElement(specRoot(doc, n)), children),
+  "Column": (doc, n, children, ctx) => specParent(genericColumnElement(specRoot(doc, n), { fill: specFlag(n, "fill"), align: specTextOr(n, "align", "stretch"), scroll: specTextOr(n, "scroll", "none") }), children),
   "Button": (doc, n, children, ctx) => genericButtonElement(doc, { name: n.expose, label: specText(n, "label"), tone: specTextOr(n, "tone", "default"), disabled: specFlag(n, "disabled") }),
   "homeList": (doc, n, children, ctx) => specParent(homeListElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),
   "homeGroupTitle": (doc, n, children, ctx) => homeGroupTitleElement(doc, { text: specText(n, "text") }),

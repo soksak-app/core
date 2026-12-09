@@ -39,12 +39,24 @@
     },
     {
       "name": "genericColumn", "kind": "Column", "family": "generic",
-      "summary": "a vertical stack of a spec surface",
+      "summary": "a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props",
       "element": null, "role": null,
-      "params": [{ "name": "children", "kind": "children" }],
+      "params": [
+        { "name": "align", "kind": "choice", "values": ["stretch", "start", "center", "end"], "default": "stretch" },
+        { "name": "scroll", "kind": "choice", "values": ["none", "y"], "default": "none" },
+        { "name": "fill", "kind": "flag" },
+        { "name": "children", "kind": "children" }
+      ],
       "parts": { "kind": "row", "children": "children" },
       "look": { "direction": "column", "gap": "u-3" },
       "states": [], "behaviors": [],
+      "modifiers": [
+        { "modifier": "align", "value": "start", "look": { "align": "start" } },
+        { "modifier": "align", "value": "center", "look": { "align": "center" } },
+        { "modifier": "align", "value": "end", "look": { "align": "end" } },
+        { "modifier": "scroll", "value": "y", "look": { "scroll": "y" } },
+        { "modifier": "fill", "look": { "grow": true } }
+      ],
       "targets": { "page": { "class": "spec-column" } }
     },
     {

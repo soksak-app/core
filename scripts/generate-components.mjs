@@ -214,6 +214,9 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
+// The fields of a look that a modifier of a row draws (docs/spec/spec-renderer.md#generic-kinds): the alignment of its items, its growth
+// to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props.
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
@@ -1398,6 +1401,19 @@ export function readSpec(spec, declaration) {
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
       onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
+      // A modifier of a row draws only the fields of ROW_MODIFIER_KEYS, each one value of the look of a row.
+      if (kind === "row") {
+        const param = params.get(modifier.modifier);
+        if (param?.kind !== "flag" && param?.kind !== "choice") refuse(name, `${where} names no flag and no choice parameter`);
+        if ((param.kind === "choice") !== (modifier.value !== undefined)) refuse(name, `${where} takes a value exactly for a choice`);
+        if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
+        if (modifier.hover !== undefined) refuse(name, `${where} of a row draws no hover`);
+        onlyKeys(name, where, modifier.look, ROW_MODIFIER_KEYS);
+        if (modifier.look.align !== undefined && !["start", "center", "end"].includes(modifier.look.align)) refuse(name, `${where} align ${modifier.look.align} is not start, center or end`);
+        if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
+        if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
+        continue;
+      }
       // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
       for (const key of ["size", "weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -2193,6 +2209,21 @@ function pageKitFactory(component) {
  * The factory of a row on the page: the shell of the page creates the element of the row with its element name, and the factory gives
  * it the class of the row and returns it; the items are appended to it.
  */
+/**
+ * The modifiers of a row with the condition of each on every host (docs/spec/spec-renderer.md#generic-kinds): the page mark after the
+ * selector of the row, the condition of Go and of Rust, and the look that it draws, of the fields of ROW_MODIFIER_KEYS.
+ */
+const rowModifiers = (component) => (component.parts.kind !== "row" ? [] : (component.modifiers ?? []).map((modifier) => ({
+  look: modifier.look,
+  ...(modifier.value === undefined
+    ? { page: `.${component.targets.page.class}--${kebab(modifier.modifier)}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
+    : { page: `[data-${kebab(modifier.modifier)}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
+      rust: `&*self.${rustSnake(modifier.modifier)} == ${JSON.stringify(modifier.value)}` }),
+})));
+
+/** The choice parameters of a row that a modifier reads. */
+const rowChoices = (component) => paramsOf(component, "choice").filter((param) => (component.modifiers ?? []).some((each) => each.modifier === param.name));
+
 function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
@@ -2200,7 +2231,11 @@ function pageRowFactory(component) {
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
   const depths = paramsOf(component, "depth");
   const listbox = component.role === "listbox";
-  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
+  const choices = rowChoices(component);
+  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`),
+    ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
+  // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
+  const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
   return [
     `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
     `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
@@ -2213,6 +2248,8 @@ function pageRowFactory(component) {
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     // A row of reveal marks each flag that shows it, which its rules read (F1987-6.67).
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
+    ...flagModifiers.map((flag) => `  root.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${kebab(flag.name)}`)}, ${flag.name});`),
+    ...choices.map((param) => `  root.dataset.${param.name} = ${param.name};`),
     "  return root;",
     "}",
   ].join("\n") + pageBars(component);
@@ -3479,7 +3516,11 @@ function pageRulesOf(component) {
       : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((step) => `var(--${step})`).join(" + ")})}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown].join("\n");
+    // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
+    const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
+      scroll: { y: "overflow-y:auto;min-height:0" } };
+    const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCss[key][String(value)]).join(";")}}`);
+    return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown, ...modified].join("\n");
   }
   return pageTextRules(component);
 }
@@ -4141,6 +4182,8 @@ function goRow(component) {
   }
   // The flags of a row follow its children, and a row of reveal takes the hover of its group last (F1987-6.67).
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
+  // The choices that a modifier reads follow its flags.
+  for (const param of rowChoices(component)) params.push([param.name, "string"]);
   // The depth of a row of an indent follows its flags.
   const depth = paramsOf(component, "depth")[0]?.name;
   if (depth !== undefined) params.push([depth, "int"]);
@@ -4193,7 +4236,21 @@ function goRow(component) {
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
-  if (focused || framed.length > 0 || reveal !== undefined) chain = `row := ${chain}`;
+  // A modifier of a row draws over the look while its flag is set or its choice has its value; a row that scrolls on y is a scroll
+  // container of the direction of the row.
+  const modified = rowModifiers(component);
+  const scrolls = modified.filter((each) => each.look.scroll === "y");
+  if (modified.length > 0) {
+    const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
+    const opened = scrolls.length === 0 ? `row := ${chain}`
+      : `row := ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
+    chain = opened;
+    for (const each of modified.filter((one) => one.look.scroll === undefined)) {
+      const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : [])];
+      chain += `\n\tif ${each.go} {\n\t\trow${calls.join("")}\n\t}`;
+    }
+  }
+  if ((focused || framed.length > 0 || reveal !== undefined) && modified.length === 0) chain = `row := ${chain}`;
   if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
@@ -4205,7 +4262,7 @@ function goRow(component) {
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
-  if (framed.length > 0 || reveal !== undefined) chain += `\n\t${end}row.Children(${component.parts.children})`;
+  if (framed.length > 0 || reveal !== undefined || modified.length > 0) chain += `\n\t${end}row.Children(${component.parts.children})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${component.parts.children})`;
   else chain = `${end}${chain}.Children(${component.parts.children})`;
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
@@ -5952,6 +6009,8 @@ function rustRow(component) {
   // The depth of a row of an indent follows its flags.
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
+  // The choices that a modifier reads follow the depths.
+  const choices = rowChoices(component).map((param) => rustSnake(param.name));
   // The label of a listbox is its accessible name, which the element records (F1987-6.61).
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
@@ -5961,12 +6020,13 @@ function rustRow(component) {
   const item = paramsOf(component, "item")[0]?.name;
   const strings = component.params.filter((param) => (param.kind === "text" && param.name === label) || param.kind === "item").map((param) => rustSnake(param.name));
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook",
-    "children: Vec<gpui_kit::AnyElement>"];
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...choices.map((name) => `${name}: SharedString`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
   const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook"];
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...choices.map((name) => `${name}: impl Into<SharedString>`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`),
-    ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, rustLookValue(look), "children: Vec::new()"];
+    ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), rustLookValue(look), "children: Vec::new()"];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   // The id of a named row: its element name, and its item after a slash when it has one.
@@ -5974,7 +6034,11 @@ function rustRow(component) {
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
-  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
+  // A row that a modifier scrolls on y is stateful by an id, which the scroll of gpui needs: its element name, else its kind.
+  const modified = rowModifiers(component);
+  const scrolled = modified.some((each) => each.look.scroll === "y") && !focused;
+  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []),
+    ...(scrolled ? [bare ? `.id(${JSON.stringify(component.name)})` : `.id(${rowId})`] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "start") calls.push(".items_start()");
@@ -5984,6 +6048,13 @@ function rustRow(component) {
   if (look.grow === true) calls.push(".flex_1()", ".min_w_0()");
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
+  // A modifier of a row draws over the look while its flag is set or its choice has its value.
+  const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
+  for (const each of modified) {
+    const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
+      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : [])];
+    calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
+  }
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);

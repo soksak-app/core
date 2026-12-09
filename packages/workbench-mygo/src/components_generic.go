@@ -50,9 +50,26 @@ func (s *Shell) genericRow(c *ui.Context, children func()) {
 
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-// genericColumn draws a vertical stack of a spec surface: a row of no element name, and children draws its items.
-func (s *Shell) genericColumn(c *ui.Context, children func()) {
-	ui.Column(c).Gap(s.step("u-3")).Children(children)
+// genericColumn draws a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and
+// filling the remaining height by its props: a row of no element name, and children draws its items.
+func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, scroll string) {
+	row := ui.Column(c).Gap(s.step("u-3"))
+	if scroll == "y" {
+		row = ui.Scroll(c).Column().Gap(s.step("u-3"))
+	}
+	if align == "start" {
+		row.AlignItems(ui.Start)
+	}
+	if align == "center" {
+		row.AlignItems(ui.Center)
+	}
+	if align == "end" {
+		row.AlignItems(ui.End)
+	}
+	if fill {
+		row.Grow(1).Shrink(1).MinWidth(0).MinHeight(0)
+	}
+	row.Children(children)
 }
 
 // generated:end genericColumn

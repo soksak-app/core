@@ -25,9 +25,12 @@ export function genericRowElement(root) {
 // generated:end genericRow
 
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Sets the class of root to a vertical stack of a spec surface and returns root. */
-export function genericColumnElement(root) {
+/** Sets the class of root to a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props and returns root. */
+export function genericColumnElement(root, { fill = false, align = "stretch", scroll = "none" } = {}) {
   root.className = "spec-column";
+  root.classList.toggle("spec-column--fill", fill);
+  root.dataset.align = align;
+  root.dataset.scroll = scroll;
   return root;
 }
 // generated:end genericColumn

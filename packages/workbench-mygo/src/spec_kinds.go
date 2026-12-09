@@ -56,7 +56,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericRow(c, children)
 	}
 	kinds["Column"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericColumn(c, children)
+		s.genericColumn(c, children, specFlag(n, "fill"), specTextOr(n, "align", "stretch"), specTextOr(n, "scroll", "none"))
 	}
 	kinds["Button"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specFlag(n, "disabled"), specTextOr(n, "tone", "default"))
