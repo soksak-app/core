@@ -23,6 +23,7 @@ fn call(command: &str, params: Value) -> Call {
         command: command.to_string(),
         params,
         cids: None,
+        caller: None,
     }
 }
 
@@ -637,6 +638,20 @@ fn a_service_serves_the_spec_surfaces_of_its_plugin() {
     assert_eq!(
         spec_tab_call(&service("runtime.data.get", json!({"key": "rooms"})), spec),
         Ok(None)
+    );
+    // The reply of a call for a spec surface goes to the service that called.
+    let target = spec_tab_call(
+        &service(
+            "tab.title",
+            json!({"surface": "tab-spec1", "title": "Room"}),
+        ),
+        spec,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        reply("main", &target, &Ok(Value::Null))["surface"],
+        json!("service/main/notes")
     );
     assert_eq!(
         spec_tab_call(&service("tab.title", json!({"surface": "tab-spec1"})), spec),
