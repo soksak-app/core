@@ -603,8 +603,16 @@ export function groupHeadElement(doc, { head = "", line = "" } = {}) {
 /** Sets the class and the attributes of groupHead on root, an element that the caller holds, and returns root. */
 export function groupHeadApply(root, { head = "", line = "" } = {}) {
   root.className = "group__head";
-  if (head !== "") root.style.setProperty("--group__head-head", head);
-  if (line !== "") root.style.setProperty("--group__head-line", line);
+  if (head !== "") {
+    root.style.setProperty("--group__head-head", head);
+  } else {
+    root.style.removeProperty("--group__head-head");
+  }
+  if (line !== "") {
+    root.style.setProperty("--group__head-line", line);
+  } else {
+    root.style.removeProperty("--group__head-line");
+  }
   return root;
 }
 // generated:end groupHead

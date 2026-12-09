@@ -2,16 +2,17 @@
 //! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
 
 use gpui_kit::{IntoElement, Pixels, px};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::{
+    components::hex,
     components_bars::{HomeStatusBarValues, WorkStatusBarValues, home_status_bar, work_status_bar},
     components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
         ChromeToolSeparator, SettingsChip,
     },
-    components_tabs::{BarTab, TabClose, TabKind},
+    components_home::{ProjectTab, ProjectTabClose},
     declarations::declarations,
     shell::{Draw, Screen},
     shortcuts::shortcut_hint,
@@ -59,15 +60,21 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 continue;
             }
             bar = bar.tab(
-                BarTab::new(
+                ProjectTab::new(
                     draw.binder,
                     "core.project-tab",
                     project.id.clone(),
                     project.title.clone(),
-                    TabKind::Project,
                     look,
                 )
                 .on(model.shown.as_deref() == Some(project.id.as_str()))
+                .tint(
+                    project
+                        .record
+                        .get("color")
+                        .and_then(Value::as_str)
+                        .and_then(|color| hex(color).ok()),
+                )
                 .activity(
                     "core.activity.project",
                     model.project_activity(&project.id).map(str::to_string),
@@ -77,11 +84,12 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     "core.rename.begin",
                     json!({"kind": "project", "id": project.id}),
                 ))
-                .close(TabClose {
-                    name: "core.project-tab.close".into(),
-                    label: "닫기".into(),
-                    press: draw.press("core.project.close", json!({"id": project.id})),
-                }),
+                .close(ProjectTabClose::new(
+                    draw.binder,
+                    "core.project-tab.close",
+                    draw.press("core.project.close", json!({"id": project.id})),
+                    look,
+                )),
             );
         }
         bar = bar.tab(

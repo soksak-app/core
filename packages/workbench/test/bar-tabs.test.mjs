@@ -43,14 +43,14 @@ test("a draw between a press and its release keeps the pressed project and space
   assert.equal(project.isConnected && space.isConnected, true);
 });
 
-test("the shown project tab has the background of its project, and another project tab has none", () => {
+test("the shown project tab is in front on the color of its project, and another project tab is not in front", () => {
   const { tabs, projectBar } = strips();
   tabs.draw("top");
   const [shown, other] = projectBar.children;
-  assert.equal(shown.dataset.tinted, "true");
-  assert.equal(shown.style.getPropertyValue("--project-color"), "#111");
-  assert.equal(other.dataset.tinted, undefined);
-  assert.equal(other.style.getPropertyValue("--project-color"), "");
+  assert.equal(shown.dataset.on, "true");
+  assert.equal(shown.style.getPropertyValue("--bar-tab-tint"), "#111");
+  assert.equal(shown.style.getPropertyValue("--bar-tab-tint-at-project-tab-mix"), "color-mix(in srgb, #111 var(--project-tab-mix), transparent)");
+  assert.equal(other.dataset.on, "false");
 });
 
 test("the top strip holds the project tabs and the plus button, and the space strip the spaces of the shown project", () => {

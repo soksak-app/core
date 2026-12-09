@@ -665,6 +665,140 @@ func (s *Shell) projectRow(c *ui.Context, children func(), label string) {
 
 // generated:end projectRow
 
+// generated:begin projectTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectTab draws a project tab chip of the title bar or of the row under the work area: its activity icon, its title and its close
+// control, in front on the color of its project: the chip of the key key whose button pick makes, project-chip-h high with the padding
+// project-chip-pad and the radius bar-tab-radius, the title in one line cut with an ellipsis and at most bar-tab-max-w wide, in fg3 on
+// nothing, in fg on [object Object] while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its
+// caller to the chip; activity draws the icon of the activity before the title, and close makes the close button that projectTabClose draws
+// over the room that the chip keeps for it after the title.
+func (s *Shell) projectTab(c *ui.Context, key, title string, on bool, tint ui.Color, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+	size := s.frameFont(s.textControl())
+	pad := s.frameLength(s.metrics.projectChipPad)
+	high := s.frameLength(s.metrics.projectChipH)
+	radius := s.metrics.barTabRadius
+	holder := ui.Box(c.Key(key)).Shrink(0)
+	color, fill := s.palette.Fg3, ui.Transparent
+	switch {
+	case on:
+		color, fill = s.palette.Fg, colorOr(tint, faded(tint, s.chromePercent("project-tab-mix")), s.alpha(s.palette.Rail, "alpha-3"))
+	case holder.Hovered():
+		fill = faded(s.palette.Fg, s.metrics.chipHoverMix)
+	}
+	holder.Children(func() {
+		// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button
+		// stands over the room that the chip keeps for it.
+		chip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)
+		decorate(chip)
+		room := pad
+		if close != nil {
+			mark := spanWidth(c, ui.Span{Text: "✕", Size: size, Font: s.fontFamily()})
+			room = s.frameLength(s.metrics.barTabGap) + mark + 2*s.frameLength(float32(s.options.Declared.ChromeNumber("bar-tab-x-pad", "px"))) + pad
+		}
+		icon, gap := s.activityMark(size)
+		start := pad
+		if activity != nil {
+			start += icon + gap
+		}
+		chip.Children(func() {
+			ui.Row(c).Padding(0, room, 0, start).Children(func() {
+				ui.Text(c, title).SingleLine().Ellipsis("…").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth(s.frameLength(s.metrics.barTabMaxW)).TextColor(color)
+			})
+		})
+		if activity != nil {
+			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })
+		}
+		if close != nil {
+			s.projectTabClose(c, close(), color, size, high, pad)
+		}
+	})
+}
+
+// generated:end projectTab
+
+// generated:begin projectTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectTabClose draws the close control of a project tab: the button closing at the end of its chip, high high with the padding pad, its
+// mark in color at the text size size, centered on the line of that size, with the padding bar-tab-x-pad on each side and the opacity
+// bar-tab-x-opacity until the pointer stands on it.
+func (s *Shell) projectTabClose(c *ui.Context, closing ui.Element, color ui.Color, size, high, pad float32) {
+	line := lineBox(size, s.metrics.lineHeight)
+	closing.Absolute().Top((high - line) / 2).Right(pad).Height(line).PaddingX(s.frameLength(float32(s.options.Declared.ChromeNumber("bar-tab-x-pad", "px")))).AlignItems(ui.Center).Label("닫기").Tooltip("닫기")
+	if !closing.Hovered() {
+		closing.Opacity(float32(s.options.Declared.ChromeNumber("bar-tab-x-opacity", "")))
+	}
+	closing.Children(func() {
+		ui.Text(c, "✕").SingleLine().FontSize(size).TextColor(color)
+	})
+}
+
+// generated:end projectTabClose
+
+// generated:begin projectColumnTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectColumnTab draws a project tab of the column of the project tabs, as wide as the column with its title in the middle and its close
+// control over its top right corner, in front on the color of its project: the chip of the key key whose button pick makes, as wide as
+// width and project-tab-h high with the padding project-tab-pad and the radius bar-tab-radius, the title in the middle in one line cut with
+// an ellipsis, in fg3 on nothing, in fg on [object Object] while on, and on the hover fill while the pointer stands on it. decorate adds
+// the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that
+// projectColumnTabClose draws over the top right corner of the chip.
+func (s *Shell) projectColumnTab(c *ui.Context, key, title string, on bool, tint ui.Color, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+	size := s.frameFont(s.barTabText())
+	pad := s.frameLength(s.metrics.projectTabPad)
+	high := s.frameLength(s.metrics.projectTabH)
+	radius := s.metrics.barTabRadius
+	inset := s.frameLength(s.metrics.projectTabXInset)
+	chip := ui.Box(c.Key(key)).FillWidth().Height(high).Shrink(0).Radius(radius, radius, radius, radius)
+	color, fill := s.palette.Fg3, ui.Transparent
+	switch {
+	case on:
+		color, fill = s.palette.Fg, colorOr(tint, faded(tint, s.chromePercent("project-tab-mix")), s.alpha(s.palette.Rail, "alpha-3"))
+	case chip.Hovered():
+		fill = faded(s.palette.Fg, s.metrics.chipHoverMix)
+	}
+	chip.Background(fill).Children(func() {
+		// The button fills the chip, so a press anywhere on the chip picks it; the close button stands over its corner.
+		name := pick()
+		decorate(name)
+		icon, gap := s.activityMark(size)
+		lead := float32(0)
+		if activity != nil {
+			lead = icon + gap
+		}
+		name.Fill().Padding(0, pad, 0, pad+lead).Center().Label(title).Tooltip(title).Children(func() {
+			ui.Text(c, title).SingleLine().Ellipsis("…").FontSize(size).Font(s.metrics.barTabFont).TextColor(color)
+		})
+		if activity != nil {
+			// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.
+			text := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)
+			ui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(icon) })
+		}
+		if close != nil {
+			s.projectColumnTabClose(c, close(), color, size, inset, chip.Hovered())
+		}
+	})
+}
+
+// generated:end projectColumnTab
+
+// generated:begin projectColumnTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectColumnTabClose draws the close control of a project tab of the column, shown while the pointer or the keyboard focus is on its
+// tab: the button closing over the top right corner of its chip at the inset inset, its mark in color at the text size size, with the
+// padding bar-tab-x-pad on each side, at no opacity until its chip is shown or the keyboard focus is on it.
+func (s *Shell) projectColumnTabClose(c *ui.Context, closing ui.Element, color ui.Color, size, inset float32, shown bool) {
+	closing.Absolute().Top(inset).Right(inset).PaddingX(s.frameLength(float32(s.options.Declared.ChromeNumber("bar-tab-x-pad", "px")))).AlignItems(ui.Center).Label("닫기").Tooltip("닫기")
+	if !shown && !closing.FocusVisible() {
+		closing.Opacity(0)
+	}
+	closing.Children(func() {
+		ui.Text(c, "✕").SingleLine().FontSize(size).TextColor(color)
+	})
+}
+
+// generated:end projectColumnTabClose
+
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 // setupControl draws the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element
