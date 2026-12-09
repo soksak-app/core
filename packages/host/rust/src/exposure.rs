@@ -3615,8 +3615,13 @@ fn hit(window: &Window, x: f64, y: f64) -> Result<Value, Failure> {
         return Ok(owner);
     }
     let hit_view = match (found.view_class, found.view_frame) {
-        (Some(class), Some((x, y, width, height))) => json!({
-            "class": class, "frame": {"x": x, "y": y, "width": width, "height": height}
+        (Some(class), Some(frame)) => json!({
+            "class": class, "frame": {
+                "x": Finite::at("view.frame.x", frame.0).map_err(internal)?,
+                "y": Finite::at("view.frame.y", frame.1).map_err(internal)?,
+                "width": Finite::at("view.frame.width", frame.2).map_err(internal)?,
+                "height": Finite::at("view.frame.height", frame.3).map_err(internal)?,
+            }
         }),
         (None, None) => Value::Null,
         _ => return Err(internal("window hit view class and frame are inconsistent")),

@@ -244,13 +244,14 @@ pub struct DocumentViewportMarker {
 
 #[cfg(feature = "diagnostics")]
 impl DocumentViewportMarker {
-    pub fn payload(&self) -> Value {
-        serde_json::json!({
+    /// The response, or the refusal of a border width JSON cannot carry with its path.
+    pub fn payload(&self) -> Result<Value, String> {
+        Ok(serde_json::json!({
             "enabled": self.enabled,
             "kind": "native",
             "markerColor": self.color,
-            "borderWidthPt": self.border_width_pt,
-        })
+            "borderWidthPt": crate::json_write::Finite::at("borderWidthPt", self.border_width_pt)?,
+        }))
     }
 }
 

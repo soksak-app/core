@@ -81,6 +81,12 @@ pub fn enabled() -> bool {
 /// Builds and stores an observation only while the trace is on, as an event of the event log (`host.trace.<event>`,
 /// `host.sampler.<event>`), and reports an error. The measured operation goes on.
 pub fn observe(layer: &str, fields: impl FnOnce() -> Value) {
+    observe_checked(layer, || Ok(fields()));
+}
+
+/// Like [`observe`], for fields that take a number through `Finite::at` of json_write.rs: a number JSON cannot carry refuses the
+/// observation with its path, which enters the application log, and the measured operation goes on.
+pub fn observe_checked(layer: &str, fields: impl FnOnce() -> Result<Value, String>) {
     if !enabled() {
         return;
     }
@@ -91,7 +97,7 @@ pub fn observe(layer: &str, fields: impl FnOnce() -> Value) {
     ) {
         return;
     }
-    if let Err(error) = crate::event_record::emit_trace(layer, fields()) {
+    if let Err(error) = fields().and_then(|fields| crate::event_record::emit_trace(layer, fields)) {
         crate::application_log::log_error("performance trace", error);
     }
 }

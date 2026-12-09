@@ -9,6 +9,7 @@ use serde::Deserialize;
 
 use crate::exposure;
 use crate::images::{Configure, Images, Key};
+use crate::json_write::Finite;
 use crate::platform::{self, DOMOverlay, Insets};
 use crate::sidecars::WindowSidecars;
 use crate::surfaces;
@@ -134,14 +135,14 @@ fn raster_facts(platform: &dyn platform::Platform, handle: platform::Handle) -> 
 /// the sidecar was determined, and deferred means that the surface is not placed yet, so the size could not be
 /// determined and was postponed (docs/spec/performance-trace.md).
 fn observe_raster(key: &Key, phase: &str, from: &str, raster: Option<&platform::Raster>) {
-    crate::performance::observe("host", || {
-        serde_json::json!({
+    crate::performance::observe_checked("host", || {
+        Ok(serde_json::json!({
             "event": "image.raster", "surface": key.0, "name": key.1, "phase": phase, "from": from,
             // default: a postponed decision has no size, so 0 is written.
             "width": raster.map_or(0, |raster| raster.width),
             "height": raster.map_or(0, |raster| raster.height),
-            "scale": raster.map_or(0.0, |raster| raster.scale),
-        })
+            "scale": Finite::at("image.raster.scale", raster.map_or(0.0, |raster| raster.scale))?,
+        }))
     });
 }
 

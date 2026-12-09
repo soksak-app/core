@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use crate::json_write::Finite;
 use crate::platform::{Delivery, Key, Pointer, PointerHeld, TextInput, TextPhase};
 
 const PHASE_MOVE: i32 = 0;
@@ -116,11 +117,16 @@ impl PressState {
             _ => return Err(Delivery::Rejected(String::new())),
         };
         let mut event = json!({
-            "type": kind, "x": pointer.x, "y": pointer.y, "button": named, "buttons": buttons, "clickCount": count,
+            "type": kind,
+            "x": Finite::at("x", pointer.x).map_err(Delivery::Rejected)?,
+            "y": Finite::at("y", pointer.y).map_err(Delivery::Rejected)?,
+            "button": named, "buttons": buttons, "clickCount": count,
         });
         if pointer.phase == PHASE_SCROLL {
-            event["deltaX"] = json!(pointer.delta_x);
-            event["deltaY"] = json!(pointer.delta_y);
+            event["deltaX"] =
+                json!(Finite::at("deltaX", pointer.delta_x).map_err(Delivery::Rejected)?);
+            event["deltaY"] =
+                json!(Finite::at("deltaY", pointer.delta_y).map_err(Delivery::Rejected)?);
         }
         Ok(Call::new("Input.dispatchMouseEvent", event))
     }

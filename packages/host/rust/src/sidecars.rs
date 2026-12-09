@@ -27,6 +27,7 @@ use crate::buffer_bounds::{HELD_LINES, PendingLines, record_buffer_drop};
 use crate::event_log::Level;
 use crate::event_record::emit_host;
 use crate::framework::Window;
+use crate::json_write::Finite;
 use crate::message_body::{Members, MessageBody, decode_members};
 use crate::platform::{ImageSupplier, OutputPipe, PersistentStream, TransferImage, current};
 use crate::sidecar_reply::{RequestLedger, error_of_body, record_stopped_requests};
@@ -6376,8 +6377,16 @@ fn record_ready(clock: &mut Option<ReadyClock>, sidecar: &str) {
     let Some(clock) = clock.take() else {
         return;
     };
-    // A Duration in milliseconds is finite, so the member needs no refusal.
-    let ms = clock.spawned.elapsed().as_secs_f64() * 1000.0;
+    let ms = match Finite::at(
+        "host.sidecar.first_output.ms",
+        clock.spawned.elapsed().as_secs_f64() * 1000.0,
+    ) {
+        Ok(ms) => ms,
+        Err(error) => {
+            crate::application_log::log_error("host.sidecar.first_output", error);
+            return;
+        }
+    };
     emit_host(
         Level::Info,
         "host.sidecar.first_output",

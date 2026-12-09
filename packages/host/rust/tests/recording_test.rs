@@ -406,14 +406,28 @@ fn the_stop_payload_reports_the_stills() {
             longest_gap: 42.5,
         },
         Some(31),
-    );
+    )
+    .unwrap();
     assert_eq!(
         payload,
         serde_json::json!({"frames": "/tmp/frames", "stills": "/tmp/frames/stills.jsonl", "displayLink": "/tmp/frames/display-link.json", "count": 598, "missed": 2, "late": 5, "longestGap": 42.5, "window": 31})
     );
     // A display recording has no window of its own: the member is null, not absent.
-    let display = stop_payload(Path::new("/tmp/frames"), 3, STILLS, None);
+    let display = stop_payload(Path::new("/tmp/frames"), 3, STILLS, None).unwrap();
     assert_eq!(display.get("window"), Some(&serde_json::Value::Null));
+}
+
+// contract: diagnostics.capture-stop.payload-reports-stills
+#[test]
+fn a_longest_gap_json_cannot_carry_is_refused_with_its_path() {
+    for gap in [f64::NAN, f64::INFINITY] {
+        let stills = StillCounts {
+            longest_gap: gap,
+            ..STILLS
+        };
+        let refusal = stop_payload(Path::new("/tmp/frames"), 3, stills, None).unwrap_err();
+        assert!(refusal.contains("longestGap"), "{refusal}");
+    }
 }
 
 // contract: diagnostics.layout-trace.reply-reports-layouts

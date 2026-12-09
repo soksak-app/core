@@ -8,9 +8,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
-use crate::json_write::json_number;
+use crate::json_write::Finite;
 use crate::platform::LayoutRecord;
 use crate::surfaces::LayoutViewport;
 
@@ -26,16 +26,20 @@ pub struct StillCounts {
 
 /// The response of the request that ended a recording. It holds the frame folder, the record of the stills, the
 /// display-link trace, the number of written frames, the missed and late stills, the longest interval between frames, and
-/// the window server number of the recorded window, null for a display recording.
+/// the window server number of the recorded window, null for a display recording. A longest interval JSON cannot carry, NaN or
+/// Infinity, is refused with its path, `longestGap`.
 pub fn stop_payload(
     directory: &Path,
     count: i32,
     stills: StillCounts,
     window: Option<isize>,
-) -> Value {
+) -> Result<Value, String> {
+    let longest_gap = Finite::at("longestGap", stills.longest_gap)?;
     let still_record = directory.join("stills.jsonl");
     let display_link = directory.join("display-link.json");
-    json!({"frames": directory.to_string_lossy(), "stills": still_record.to_string_lossy(), "displayLink": display_link.to_string_lossy(), "count": count, "missed": stills.missed, "late": stills.late, "longestGap": stills.longest_gap, "window": window})
+    Ok(
+        json!({"frames": directory.to_string_lossy(), "stills": still_record.to_string_lossy(), "displayLink": display_link.to_string_lossy(), "count": count, "missed": stills.missed, "late": stills.late, "longestGap": longest_gap, "window": window}),
+    )
 }
 
 /// Converts the placement transaction records into {ticket, begun, requested, presented, committed, commitPath,
@@ -49,33 +53,37 @@ pub fn layout_trace(
 ) -> Result<Value, String> {
     let mut layouts = Vec::new();
     for (index, record) in records.iter().enumerate() {
-        let stage = |member: &str, value: f64| {
-            if value.is_nan() {
-                Ok(Value::Null)
-            } else {
-                json_number(&format!("[{index}].{member}"), value)
-            }
-        };
         let viewport = match viewports.get(&record.ticket) {
             Some(size) => json!({
-                "width": json_number(&format!("[{index}].viewport.width"), size.width)?,
-                "height": json_number(&format!("[{index}].viewport.height"), size.height)?,
+                "width": Finite::at(&format!("[{index}].viewport.width"), size.width)?,
+                "height": Finite::at(&format!("[{index}].viewport.height"), size.height)?,
             }),
             None => Value::Null,
         };
-        layouts.push(json!({
-            "ticket": record.ticket,
-            "begun": stage("begun", record.begun)?,
-            "requested": stage("requested", record.requested)?,
-            "presented": stage("presented", record.presented)?,
-            "committed": stage("committed", record.committed)?,
-            "commitPath": record.commit_path,
-            "openAtCommit": stage("openAtCommit", record.open_at_commit)?,
-            "flushed": stage("flushed", record.flushed)?,
-            "displayed": stage("displayed", record.displayed)?,
-            "refreshed": stage("refreshed", record.refreshed)?,
-            "viewport": viewport,
-        }));
+        let mut layout = Map::new();
+        layout.insert("ticket".into(), json!(record.ticket));
+        layout.insert("commitPath".into(), json!(record.commit_path));
+        layout.insert("viewport".into(), viewport);
+        let stages = [
+            ("begun", record.begun),
+            ("requested", record.requested),
+            ("presented", record.presented),
+            ("committed", record.committed),
+            ("openAtCommit", record.open_at_commit),
+            ("flushed", record.flushed),
+            ("displayed", record.displayed),
+            ("refreshed", record.refreshed),
+        ];
+        for (member, value) in stages {
+            // A stage that did not happen is NaN and written as null.
+            let stage = if value.is_nan() {
+                Value::Null
+            } else {
+                Value::from(Finite::at(&format!("[{index}].{member}"), value)?)
+            };
+            layout.insert(member.into(), stage);
+        }
+        layouts.push(Value::Object(layout));
     }
     Ok(Value::Array(layouts))
 }

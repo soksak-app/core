@@ -22,6 +22,7 @@ use crate::application_log::log_error;
 use crate::documents::Documents;
 use crate::endpoint::Failure;
 use crate::exposure::{self, Exposure, Host, on_main};
+use crate::json_write::Finite;
 use crate::object_counts::{DocumentObjects, HostObjects, ObjectCounter, ObjectCounts};
 use crate::platform;
 use crate::platform::{DocumentViewportMarker, Handle};
@@ -460,7 +461,7 @@ fn dispatch_document_viewport_marker(
     + 'static,
 ) -> Result<Value, Failure> {
     let result = schedule(Box::new(move || apply(request))).map_err(internal)?;
-    Ok(result.payload())
+    result.payload().map_err(internal)
 }
 
 fn document_viewport_marker(
@@ -1505,7 +1506,7 @@ fn native_drag(
         "from": {"x": from.0, "y": from.1},
         "steps": steps,
         "took": took.as_millis() as u64,
-        "asked": ((plan.times * 2) as f64 * plan.ms).round() as u64,
+        "asked": Finite::at("asked", (plan.times * 2) as f64 * plan.ms).map_err(internal)?.get().round() as u64,
         "pressWaits": press_waits,
         "tripSteps": trip_steps,
         "deliveries": {"press": press_deliveries, "step": step_deliveries, "release": release_deliveries},
@@ -2109,12 +2110,7 @@ fn capture_stop(
         late: recorder.platform.capture_late().map_err(internal)?,
         longest_gap: recorder.platform.capture_longest_gap().map_err(internal)?,
     };
-    Ok(crate::recording::stop_payload(
-        &directory,
-        count,
-        stills,
-        recorded_window,
-    ))
+    crate::recording::stop_payload(&directory, count, stills, recorded_window).map_err(internal)
 }
 
 /// The modal content replies that were held for one window.

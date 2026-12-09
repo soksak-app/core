@@ -35,6 +35,7 @@ use crate::buffer_bounds::record_buffer_drop;
 use crate::endpoint_record::Call;
 use crate::event_log::Level;
 use crate::event_record::emit_host;
+use crate::json_write::Finite;
 use crate::platform::{self, Listener};
 
 pub use crate::platform::Connection;
@@ -2730,10 +2731,18 @@ fn press_text(key: &PressKey) -> String {
 /// 1011 waits for the event that lifts it, and any other refusal finds the press ended already; both are written to the
 /// application log at `info` (docs/spec/exposure.md#methods).
 fn release(shared: &Shared, key: PressKey, press: Press) {
+    let point = Finite::at("x", press.x).and_then(|x| Ok((x, Finite::at("y", press.y)?)));
+    let (x, y) = match point {
+        Ok(point) => point,
+        Err(error) => {
+            log_error("endpoint release", format!("{}: {error}", press_text(&key)));
+            return;
+        }
+    };
     let mut params = Map::new();
     params.insert("pointer".into(), json!(key.pointer));
-    params.insert("x".into(), json!(press.x));
-    params.insert("y".into(), json!(press.y));
+    params.insert("x".into(), json!(x));
+    params.insert("y".into(), json!(y));
     params.insert("phase".into(), json!("up"));
     params.insert(
         "button".into(),

@@ -169,6 +169,7 @@ pub(super) fn tick_text(time: u64) -> Value {
 /// mach ticks of macOS and the timebase 1/1, as the recordings of Linux write them. The capture names no colour space, so colorSpace
 /// is null and the profile file names the space.
 pub(super) fn stills_jsonl(rows: &[StillRow], start: u64, gap: f64) -> Result<Vec<u8>, String> {
+    let requested_gap = crate::json_write::Finite::at("stills.jsonl requestedGap", gap)?;
     let mut lines = Vec::new();
     for (index, row) in rows.iter().enumerate() {
         let written = row.outcome == Outcome::Written;
@@ -189,7 +190,7 @@ pub(super) fn stills_jsonl(rows: &[StillRow], start: u64, gap: f64) -> Result<Ve
             "colorProfile".into(),
             json!(row.profile.as_ref().filter(|_| written)),
         );
-        fields.insert("requestedGap".into(), json!(gap));
+        fields.insert("requestedGap".into(), json!(requested_gap));
         fields.insert("machTimebaseNumerator".into(), json!(1));
         fields.insert("machTimebaseDenominator".into(), json!(1));
         for (name, time) in STAGE_NAMES.iter().zip(row.stages) {

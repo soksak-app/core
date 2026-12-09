@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use gpui::InteractiveElement as _;
 use gpui_kit as gpui;
+use soksak_host::json_write::Finite;
 
 /// The text of the event files-dropped: the JSON of {urls, x, y} that the file drop view writes on the hosts with a main page, with
 /// the drop point x, y in window points from the top-left corner of the content of the window; the workbench parses it. The URL of a
@@ -33,10 +34,8 @@ pub fn file_drop_text(paths: &[PathBuf], x: f64, y: f64) -> Result<String, Strin
         urls.push(url.to_string());
     }
     let refused = |error: String| format!("the drop was refused: {error}");
-    let (x, y) = (
-        soksak_host::json_write::json_number("x", x).map_err(refused)?,
-        soksak_host::json_write::json_number("y", y).map_err(refused)?,
-    );
+    let x = Finite::at("x", x).map_err(refused)?;
+    let y = Finite::at("y", y).map_err(refused)?;
     soksak_host::json_write::write_json_string(&serde_json::json!({ "urls": urls, "x": x, "y": y }))
         .map_err(refused)
 }
