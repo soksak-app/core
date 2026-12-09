@@ -133,3 +133,13 @@ test("the folder caption of the project scope is the paragraph settingsHeadFolde
   assert.equal(caption.querySelectorAll("wbr").length, 3);
   assert.doesNotMatch(read("packages/workbench/settings-components.js"), /function folderCaption\b/);
 });
+
+test("the count at the end of a menu item is the span settingsMenuCount on the page, and no hand function draws it", () => {
+  generated("settingsMenuCount", ".set-count");
+  const count = parts.settingsMenuCountElement(document, { text: "3" });
+  assert.equal(count.tagName, "SPAN");
+  assert.equal(count.className, "set-count");
+  assert.equal(count.textContent, "3");
+  assert.doesNotMatch(read("packages/workbench/settings-components.js"), /export function menuCount\b/);
+  assert.doesNotMatch(read("packages/workbench/settings-ui.js"), /\bmenuCount\(/);
+});

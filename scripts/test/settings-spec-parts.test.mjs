@@ -162,3 +162,13 @@ test("the folder caption of the project scope is the caption settingsHeadFolder 
   assert.equal(spec?.look?.breaks, "path");
   assert.equal(spec?.element, "name");
 });
+
+test("the count at the end of a menu item is settingsMenuCount in mygo and gpuikit, in one line at the help size", () => {
+  hosts("settingsMenuCount");
+  assert.match(handOf(GO), /s\.settingsMenuCount\(c, control\.Badge\)/);
+  assert.doesNotMatch(handOf(GO), /ui\.Text\(c, control\.Badge\)/);
+  assert.match(handOf(RUST), /SettingsMenuCount::new\(count, pane\.parts\)/);
+  assert.doesNotMatch(handOf(RUST), /\.child\(count\.clone\(\)\)/);
+  const spec = JSON.parse(read("docs/spec/components/settings.json")).components.find((component) => component.name === "settingsMenuCount");
+  assert.deepEqual(spec?.look, { size: "set-text-help", wrap: "none", color: "muted" });
+});
