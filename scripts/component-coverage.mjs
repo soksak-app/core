@@ -137,7 +137,8 @@ export function coverage(inventory, read) {
     }
     return { name: part.name, family: part.family, hosts, hand, outside, binding, composition,
       fromSpec: (PLACED.every((host) => hosts[host] === "spec" || (!drawn(host) && hosts[host] === "none"))
-        || PLACED.every((host) => hosts[host] === "none")) && hosts[PLUGIN_HOST] !== "hand"
+        // A part that no workbench draws is from the spec, unless a plugin draws its family, whose part needs its composition.
+        || (PLACED.every((host) => hosts[host] === "none") && OUTSIDE[part.family] === undefined)) && hosts[PLUGIN_HOST] !== "hand"
         && outside.length === 0 };
   });
 }

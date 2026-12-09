@@ -51,9 +51,9 @@ test("a part is from the spec only when every workbench draws it inside its gene
   }, read);
   assert.deepEqual(states, [
     { name: "chip", family: "controls", hosts: { page: "hand", mygo: "spec", gpuikit: "hand", plugin: "none" },
-      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], outside: [], binding: false, fromSpec: false },
+      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], outside: [], binding: false, composition: null, fromSpec: false },
     { name: "row", family: "settings", hosts: { page: "none", mygo: "hand", gpuikit: "none", plugin: "none" }, hand: [{ file: "a.go", symbol: "row", lines: 3 }],
-      outside: [], binding: null, fromSpec: false },
+      outside: [], binding: null, composition: null, fromSpec: false },
   ]);
   assert.deepEqual(families(states), [
     { family: "controls", parts: 1, hand: 1, lines: 4, outside: 0 },
