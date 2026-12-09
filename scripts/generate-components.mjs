@@ -1292,7 +1292,9 @@ function rustLook(component, look, indent) {
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
-  const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
+  // A part of the frame reads a chrome metric at the frame factor through length of the frame look, as step reads a step.
+  const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
+  const size = rustLength(look.size, metric);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
@@ -1309,7 +1311,7 @@ function rustLook(component, look, indent) {
   calls.push(...rustStructure(look, paramsOf(component, "depth")[0]?.name));
   // The box of the text: the radius and the fill on the div of the text, whose padding the structure calls draw.
   if (look.fill !== undefined) {
-    calls.push((isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(declarations().length(${JSON.stringify(look.radius)}))`),
+    calls.push((isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(${metric(look.radius)})`),
       `.bg(${rustColor(component, look.fill)})`);
   }
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
