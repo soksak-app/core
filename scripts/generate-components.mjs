@@ -1079,17 +1079,19 @@ function goField(component) {
   ];
   // The colors that the hover, a modifier or a state draws are variables that start at the look.
   const drawn = (key) => drawsOver(component, key);
-  const variables = [["color", "color", look.color], ["background", "background", look.background], ["border", "edge", look.border]]
+  // The weight starts at the weight of the look, or the regular weight of a look of none.
+  const variables = [["color", "color", look.color && goColor(component, look.color)], ["weight", "weight", goWeight(look.weight ?? "weight-regular")],
+    ["background", "background", look.background && goColor(component, look.background)], ["border", "edge", look.border && goColor(component, look.border)]]
     .filter(([key, , base]) => base !== undefined && drawn(key));
   const valueOf = (key, variable, base) => (variables.some(([each]) => each === key) ? variable : goColor(component, base));
   if (variables.length > 0) {
-    lines.push(`\t${variables.map(([, variable]) => variable).join(", ")} := ${variables.map(([, , base]) => goColor(component, base)).join(", ")}`);
+    lines.push(`\t${variables.map(([, variable]) => variable).join(", ")} := ${variables.map(([, , base]) => base).join(", ")}`);
   }
   const assign = (over, indent) => {
     const names = [];
     const values = [];
-    for (const [key, variable] of [["color", "color"], ["background", "background"], ["border", "edge"]]) {
-      if (over[key] !== undefined) names.push(variable), values.push(goColor(component, over[key]));
+    for (const [key, variable] of [["color", "color"], ["weight", "weight"], ["background", "background"], ["border", "edge"]]) {
+      if (over[key] !== undefined) names.push(variable), values.push(key === "weight" ? goWeight(over[key]) : goColor(component, over[key]));
     }
     return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
   };
@@ -1103,8 +1105,9 @@ function goField(component) {
     if (set.length > 0) lines.push(`\tif ${each.go} {`, ...set, "\t}");
   }
   const height = look.height === undefined ? "" : `.Height(${goLength(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : `${GO_PLUS}2*${goLength(look.height.space)}`})`;
+  const weighted = variables.some(([key]) => key === "weight");
   const { color, background, border, radius, ...text } = look;
-  let chain = `${height}${goStructure(look)}${goText(component, text)}`;
+  let chain = `${height}${goStructure(look)}${goText(component, weighted ? { ...text, weight: undefined } : text)}${weighted ? ".FontWeight(weight)" : ""}`;
   if (color !== undefined) chain += `.TextColor(${valueOf("color", "color", color)})`;
   if (look.placeholder !== undefined) chain += `.PlaceholderColor(${goColor(component, look.placeholder)})`;
   if (background !== undefined) chain += `.Background(${valueOf("background", "background", background)})`;
@@ -1522,7 +1525,15 @@ function rustFieldComponent(component) {
     ...(mixed ? ["        let p = self.look.palette;"] : []),
   ];
   // The color of the text: the look, and the color of each modifier and each state of a flag that the caller chooses.
-  const colored = overs.filter((each) => each.look.color !== undefined);
+  // The frame keeps whether the pointer is over it, and the hover draws while no focus, no modifier and no state of a flag holds.
+  if (hover !== undefined) {
+    lines.push("        let (hovered, on_hover) = crate::components::hovered(", `            gpui_kit::ElementId::Name(format!("{}/hover", self.${element.name}).into()),`,
+      "            window,", "            cx,", "        );");
+    const terms = ["hovered", "!focused", ...overs.map((each) => (each.rust.includes(" == ") ? each.rust.replace(" == ", " != ") : `!${each.rust}`))];
+    const one = `        let hover = ${terms.join(" && ")};`;
+    lines.push(...(one.length <= 100 ? [one] : ["        let hover = hovered", ...terms.slice(1).map((term, at) => `            && ${term}${at === terms.length - 2 ? ";" : ""}`)]));
+  }
+  const colored = [...(hover?.look.color !== undefined ? [{ rust: "hover", look: hover.look }] : []), ...overs.filter((each) => each.look.color !== undefined)];
   const color = look.color === undefined ? "self.look.palette.fg" : paint(look.color);
   lines.push(`        let ${colored.length > 0 ? "mut " : ""}color = ${color};`);
   for (const each of colored) lines.push(`        if ${each.rust} {`, `            color = ${paint(each.look.color)};`, "        }");
@@ -1533,11 +1544,8 @@ function rustFieldComponent(component) {
     lines.push(`        let disabled = self.${flagOf(component, "disabled").name};`, "        self.state.update(cx, |state, cx| {",
       "            state.set_editor_style(editor);", "            state.set_disabled(disabled, cx);", "        });");
   } else lines.push("        self.state.update(cx, |state, _| {", "            state.set_editor_style(editor);", "        });");
-  // The hover takes its colors into its closure as values; a mix or an alpha reads the palette as p.
-  const lets = [...(hover?.look.background !== undefined ? [["hover_background", hover.look.background]] : []),
-    ...(hover?.look.border !== undefined ? [["hover_border", hover.look.border]] : [])]
-    .map(([name, value]) => `        let ${name} = ${paint(value)};`);
-  lines.push(...lets, "        let field = div()", "            .flex()", "            .items_center()");
+  lines.push("        let field = div()", ...(hover === undefined ? [] : [`            .id(gpui_kit::ElementId::Name(self.${element.name}.clone()))`]),
+    "            .flex()", "            .items_center()");
   if (look.height !== undefined) {
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
     lines.push(`            .h(${step(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : ` + ${step(look.height.space)} * 2.`})`);
@@ -1547,12 +1555,8 @@ function rustFieldComponent(component) {
   if (look.background !== undefined) lines.push(`            .bg(${paint(look.background)})`);
   if (look.border !== undefined) lines.push("            .border(self.look.palette.bw)", `            .border_color(${paint(look.border)})`);
   if (look.radius !== undefined) lines.push(`            .rounded(self.look.step(${JSON.stringify(look.radius)}))`);
-  if (hover !== undefined) {
-    const style = [...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
-    const free = ["!focused", ...overs.map((each) => (each.rust.includes(" == ") ? each.rust.replace(" == ", " != ") : `!${each.rust}`))].join(" && ");
-    if (style.length > 0) lines.push(...rustWhen(free, "field", [`.hover(move |style| style${style.join("")})`]));
-  }
-  for (const each of overs) {
+  // The hover, then each modifier and each state of a flag, draws its background, its border and its weight over the look.
+  for (const each of [...(hover === undefined ? [] : [{ rust: "hover", look: hover.look }]), ...overs]) {
     const calls = [];
     if (each.look.background !== undefined) calls.push(`.bg(${paint(each.look.background)})`);
     if (each.look.border !== undefined) calls.push(`.border_color(${paint(each.look.border)})`);
@@ -1561,7 +1565,8 @@ function rustFieldComponent(component) {
     }
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
   }
-  lines.push(...rustWhen("focused", "field", [".shadow(ring)"]), "            .child(gpui_kit::base::input::Input::new(&self.state));",
+  lines.push(...rustWhen("focused", "field", [".shadow(ring)"]), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
+    "            .child(gpui_kit::base::input::Input::new(&self.state));",
     `        Bound::new(self.binder, self.${element.name}, field)`, '            .role("textbox")', "            .focus(&focus)",
     ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name})`]), "    }", "}");
   return lines.join("\n");
