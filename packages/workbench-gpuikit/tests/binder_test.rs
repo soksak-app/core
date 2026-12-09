@@ -391,3 +391,22 @@ fn a_refused_frame_of_cards_keeps_the_cards_of_the_last_good_frame() {
     assert_eq!(kept, good);
     assert_eq!(binder.drawn_cards(), good);
 }
+
+#[test]
+fn a_reported_rectangle_json_cannot_carry_is_the_error_of_its_element_with_its_path() {
+    let binder = Binder::default();
+    binder.begin();
+    binder.report_bounds(
+        "core.stage".into(),
+        "area".into(),
+        Bounds::new(point(px(0.), px(0.)), size(px(f32::NAN), px(10.))),
+    );
+    assert_eq!(
+        binder.take_failures(),
+        vec![(
+            "core.stage".to_string(),
+            "core.stage.area.w is NaN, which JSON cannot carry".to_string()
+        )],
+        "the size of a view that JSON cannot carry is refused with its path"
+    );
+}

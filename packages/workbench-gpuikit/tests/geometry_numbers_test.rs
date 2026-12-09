@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use soksak_workbench_gpuikit::layout::geometry::{Cell, Plane, dividers};
+use soksak_workbench_gpuikit::layout::geometry::{Cell, Plane, dividers, rule_list, rules};
 
 /// card returns the card id between the columns c0 and c1 of the one row.
 fn card(id: &str, c0: usize, c1: usize) -> Cell {
@@ -43,5 +43,46 @@ fn a_divider_refuses_a_number_json_cannot_carry_with_its_path() {
         dividers(&plane(f64::NAN), 8.),
         Err("dividers[0].x is NaN, which JSON cannot carry".to_string()),
         "a divider whose position JSON cannot carry is refused, not written as null"
+    );
+}
+
+#[test]
+fn a_rule_refuses_a_number_json_cannot_carry_with_its_path_and_the_drawing_keeps_its_rects() {
+    let cards = [card("a", 0, 1), card("b", 1, 2)];
+    let frames = HashMap::new();
+    let plane = |width: f64| Plane {
+        xs: &[0., 0.5, 1.],
+        ys: &[0., 1.],
+        cards: &cards,
+        width,
+        height: 600.,
+        gap: 8.,
+        min_width: 100.,
+        min_height: 100.,
+        frames: &frames,
+        unit: None,
+        at: None,
+    };
+    let written = rules(&plane(800.)).expect("the rules of a finite plane");
+    let drawn = rule_list(&plane(800.));
+    assert_eq!(
+        written.len(),
+        drawn.len(),
+        "one JSON rule for each drawn rule"
+    );
+    assert_eq!(
+        written[0]["y"],
+        serde_json::json!(0),
+        "a virtual rule starts at the integer 0"
+    );
+    assert_eq!(
+        written[0]["w"],
+        serde_json::json!(1),
+        "a rule of the axis x is the integer 1 wide"
+    );
+    let refused = rules(&plane(f64::NAN)).expect_err("a plane of width NaN");
+    assert!(
+        refused.starts_with("rules[") && refused.ends_with("is NaN, which JSON cannot carry"),
+        "a rule whose position JSON cannot carry is refused with its path, not written as null: {refused}"
     );
 }
