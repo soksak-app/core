@@ -430,3 +430,11 @@ test("a space tab is the generated spaceTab chip with the generated spaceTabClos
   assert.match(read("packages/workbench-mygo/src/components_spaces.go"), /s\.spaceTab\(c, /);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /SpaceTab::new\(/);
 });
+
+test("the gutter of the stage around the plane is the generated planeGutter in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeGutter");
+  assert.equal(component.parts.kind, "gutter");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func stageBox\(/m);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneGutter::stage\(/);
+});
