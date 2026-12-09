@@ -73,7 +73,10 @@ func TestASurfaceHostIsRaisedAtEachChangeOfTheRaiseOfItsSurface(t *testing.T) {
 	s := &Surfaces{}
 	view := &nativeWebview{owner: s, handle: unsafe.Pointer(new(byte))}
 	step := func(task func()) { task() }
-	for _, seat := range []struct{ layer, raise int }{{20, 3}, {20, 3}, {20, 4}, {20, 4}, {10, 5}, {20, 5}} {
+	for _, seat := range []struct {
+		layer int
+		raise float64
+	}{{20, 3}, {20, 3}, {20, 4}, {20, 4}, {10, 5}, {20, 5}} {
 		if err := s.takeSeat(step, view, seat.layer, seat.raise); err != nil {
 			t.Fatalf("the seat %v answered %v", seat, err)
 		}
