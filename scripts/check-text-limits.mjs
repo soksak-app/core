@@ -113,6 +113,12 @@ const OTHER_UNITS = /encode_utf16\b|utf16\.Encode\(|\butf16Length\(|\butf16_leng
 // The mark of a use whose unit a platform or another program sets, which a comment on the line or on one of the three lines above
 // states with the unit and its reason, such as the selection offsets of an input method or the hash of a design.
 const PLATFORM_UNIT = /platform unit:/;
+// The length of a JavaScript string, in UTF-16 code units, compared with a limit: a name that ends in LIMIT or MAX, a maxLength or a
+// number of two digits or more, on either side. The length of spread characters, [...text].length, counts characters and is left out.
+const JS_LENGTH = /(?<!\])\.length\s*(?:[<>]=?|===?)\s*(?:[\w$.]*(?:LIMIT|MAX|[Mm]axLength)\b|\d{2,})|(?:[\w$.]*(?:LIMIT|MAX|[Mm]axLength)\b|\d{2,})\s*(?:[<>]=?|===?)\s*[\w$.]*(?<!\])\.length\b/;
+// The mark of a JavaScript length that counts the items of a list, such as the arguments of a program or characters spread from a
+// text, on the line or on one of the three lines above.
+const ITEM_COUNT = /counts items:/;
 
 /**
  * unitProblems returns the lines of the sources of root, the tracked files that UNIT_SOURCES names without tests, that count UTF-16
@@ -124,8 +130,10 @@ export function unitProblems(root, files) {
   for (const file of files.filter((path) => UNIT_SOURCES.some((source) => source.test(path)) && !/(_test\.(go|rs)|\/tests?\/|\/platform\/)/.test(path))) {
     const lines = readFileSync(join(root, file), "utf8").split("\n");
     lines.forEach((line, index) => {
-      if (!OTHER_UNITS.test(line)) return;
-      if (lines.slice(Math.max(0, index - 3), index + 1).some((text) => PLATFORM_UNIT.test(text))) return;
+      const above = lines.slice(Math.max(0, index - 3), index + 1);
+      const length = file.endsWith(".js") && JS_LENGTH.test(line) && !above.some((text) => ITEM_COUNT.test(text));
+      if (!OTHER_UNITS.test(line) && !length) return;
+      if (above.some((text) => PLATFORM_UNIT.test(text))) return;
       problems.push(`${file}:${index + 1} counts UTF-16 code units, not characters: ${line.trim()}`);
     });
   }

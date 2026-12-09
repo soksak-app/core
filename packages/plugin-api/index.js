@@ -1095,6 +1095,7 @@ function checkPrograms(where, programs) {
       throw new Error(`${at} program plugin path must be a relative path of / separated segments that are not empty, . or .., without a backslash`);
     }
     if (entry.args === undefined) continue;
+    // counts items: the argument slots of a program.
     if (!Array.isArray(entry.args) || entry.args.length > PROGRAM_SLOTS_MAX) {
       throw new Error(`${at} args must be an array of at most ${PROGRAM_SLOTS_MAX} slots`);
     }
@@ -1315,6 +1316,7 @@ const TAB_OVERLAY_APP_MAX = 64;
  * surface.composition (docs/spec/plugins.md#tab-overlays).
  */
 function checkTabOverlays(where, overlays, sidecars) {
+  // counts items: the tab overlays of a plugin.
   if (!Array.isArray(overlays) || overlays.length === 0 || overlays.length > TAB_OVERLAYS_MAX) {
     throw new Error(`${where}: tabOverlays must be a list of 1 to ${TAB_OVERLAYS_MAX} overlays`);
   }
@@ -1464,6 +1466,7 @@ export function validateManifest(manifest, options = {}) {
     if (surface.presentations !== undefined) checkPresentations(where, surface.presentations);
     // The context menu of the surface (docs/spec/plugins.md#pluginjson).
     if (surface.menu !== undefined) {
+      // counts items: the entries of the surface menu.
       if (!Array.isArray(surface.menu) || surface.menu.length === 0 || surface.menu.length > 16) {
         throw new Error(`${where}: surface menu must be an array of 1 to 16 items`);
       }

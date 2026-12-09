@@ -648,6 +648,7 @@ export function olderDebugTimeline() {
     const current = timeline;
     if (current === null || !current.older || current.rows.length === 0) return;
     try {
+      // counts items: the rows of the timeline.
       if (current.rows.length >= HOLD_LIMIT) throw new Error(`the timeline holds ${HOLD_LIMIT} rows; narrow the filter or the time`);
       const limit = Math.min(PAGE_ROWS, HOLD_LIMIT - current.rows.length);
       const page = await pageOf({ ...queryOf(current.filter), order: "desc", limit, after: keyOf(current.rows[0]) });

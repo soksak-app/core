@@ -318,6 +318,7 @@ function cutAtLength(input, maxLength) {
   let composing = false;
   const cut = () => {
     const characters = [...input.value];
+    // counts items: the characters spread from the text.
     if (characters.length <= maxLength) return;
     // default: a field without a caret, such as one that is not focused, keeps the caret at the end of the cut.
     const caret = input.selectionStart ?? input.value.length;
