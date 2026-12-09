@@ -161,6 +161,25 @@
         {"run":"core.accounts.login-cancel","params":{"plugin":7,"id":"x"},"code":-32602,"error":"invalid params for core.accounts.login-cancel"},
         {"run":"core.accounts.logout","params":{"plugin":"viewprobe","id":7},"code":-32602,"error":"invalid params for core.accounts.logout"}
       ]
+    },
+    {
+      "name": "projects.browse-and-flush.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.projects.browse","params":{},"result":null},
+        {"run":"core.projects.flush","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "project.refuses-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.project.activate","params":{"id":7},"code":-32602,"error":"invalid params for core.project.activate"},
+        {"run":"core.project.close","params":{"id":7},"code":-32602,"error":"invalid params for core.project.close"},
+        {"run":"core.project.move","params":{"id":"x","delta":"1"},"code":-32602,"error":"invalid params for core.project.move"},
+        {"run":"core.project.pin","params":{"id":"x","pinned":"yes"},"code":-32602,"error":"invalid params for core.project.pin"},
+        {"run":"core.project.rename","params":{"id":"x","title":7},"code":-32602,"error":"invalid params for core.project.rename"}
+      ]
     }
   ]
 }
