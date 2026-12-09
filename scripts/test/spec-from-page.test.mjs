@@ -51,3 +51,23 @@ test("a part that the inventory does not list is refused", () => {
   assert.throws(() => convertPart("noSuchPart"), /noSuchPart/);
 });
 
+// The inner elements of a part are named parts of its spec, nested in its parts in the child format that the generator reads (a text
+// child {kind, text, look}); a todo of an inner element names that part (F1987-11.04).
+const childOf = (component, text) => (Array.isArray(component.parts.children) ? component.parts.children : []).find((child) => child.text === text);
+const innerTodo = (todo) => todo.filter((item) => item.what === "inner part");
+
+test("the title and the path of a status row are nested text parts of its draft", () => {
+  const { component, todo } = convertPart("settingsStatusRow");
+  assert.deepEqual(childOf(component, "title"), { kind: "text", text: "title", look: { font: "ui-font", size: "set-text", weight: "weight-strong" } });
+  assert.deepEqual(childOf(component, "path"), { kind: "text", text: "path", look: { color: "muted", font: "ui-mono-font", size: "set-text-xs", wrap: "ellipsis" } });
+  for (const name of ["title", "path"]) assert.ok(component.params.some((param) => param.name === name && param.kind === "text"), name);
+  assert.deepEqual(innerTodo(todo), []);
+});
+
+test("the title of a browse card is a nested text part, and a todo of an inner element names its part", () => {
+  const { component, todo } = convertPart("settingsBrowseCard");
+  assert.deepEqual(childOf(component, "title"), { kind: "text", text: "title", look: { size: "set-text", weight: "weight-strong" } });
+  assert.deepEqual(innerTodo(todo), []);
+  const text = todo.filter((item) => item.part === ".set-browse-card__text");
+  assert.ok(text.length > 0, "the box of the text keeps its todo on its part");
+});
