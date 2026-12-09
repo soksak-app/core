@@ -118,7 +118,7 @@ const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "under
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
 // The icon of a button part: the size at which it draws the declared icon, a text step or a chrome metric, the named stroke of
 // iconStrokes of that place, and the box of the button, a width and a height of chrome metrics (F1987-6.9).
-const ICON_LOOK_KEYS = Object.freeze(["size", "stroke", "width", "height"]);
+const ICON_LOOK_KEYS = Object.freeze(["size", "stroke", "width", "height", "scale"]);
 // The named values of the theme that are no theme token and no step of the scale, which the head buttons of every host draw: the small
 // radius r-xs, the radius of the theme times r-xs-ratio, and the color inset, fg at inset-mix over the background (F1987-6.9).
 export const THEME_RADII = Object.freeze(["r-xs"]);
@@ -441,6 +441,8 @@ export function readSpec(spec, declaration) {
     const color = (where, value) => {
       // A color of a mix step mixes two theme colors, and a color of an alpha step is a theme color at that opacity.
       if (value !== null && typeof value === "object") {
+        // A mode color is the color of an icon of a scale only, which the button of the icon reads before its look (F1987-6.12).
+        if (value.mode !== undefined) refuse(name, `${where} color mode ${value.mode} needs an icon of a scale`);
         const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
         if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
         onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
@@ -591,12 +593,32 @@ export function readSpec(spec, declaration) {
       // and the frame (F1987-6.9).
       const { icon, radius, frame, ...rest } = component.look;
       onlyKeys(name, "the look", rest, ["color"]);
-      look("the look", rest);
+      // An icon of a scale is an image of its own colors, whose current color is a mode color: the chrome value <mode>-dark or
+      // <mode>-light of the palette mode (F1987-6.12).
+      const moded = rest.color !== null && typeof rest.color === "object" && rest.color.mode !== undefined;
+      if (moded) {
+        onlyKeys(name, "the look color", rest.color, ["mode"]);
+        const mode = rest.color.mode;
+        if (icon?.scale === undefined) refuse(name, `the look color mode ${mode} needs an icon of a scale`);
+        if (typeof chrome[`${mode}-dark`] !== "string" || typeof chrome[`${mode}-light`] !== "string") {
+          refuse(name, `the look color mode ${mode} has no chrome values ${mode}-dark and ${mode}-light`);
+        }
+      }
+      look("the look", moded ? {} : rest);
       if (icon === undefined) refuse(name, "a button of an icon needs the look icon");
       onlyKeys(name, "the look icon", icon, ICON_LOOK_KEYS);
-      if (icon.size === undefined) refuse(name, "the look icon needs a size");
-      metric(name, "size", icon.size, "the look icon");
-      if (!Object.hasOwn(declaration.iconStrokes ?? {}, icon.stroke ?? "")) refuse(name, `the look icon stroke ${icon.stroke} is no named stroke of iconStrokes`);
+      if (icon.scale !== undefined) {
+        if (icon.size !== undefined) refuse(name, "the look icon has both size and scale");
+        if (icon.stroke !== undefined) refuse(name, "the look icon of a scale has no stroke");
+        if (!(String(icon.scale).endsWith("-at-base") && Object.hasOwn(chrome, icon.scale))) refuse(name, `the look icon scale ${icon.scale} is no chrome metric -at-base`);
+        if (!moded) refuse(name, "the look color of an icon of a scale is no mode color");
+        const hover = component.states.find((state) => state.state === "hover");
+        if (hover?.look.color !== undefined) refuse(name, "the state hover of an icon of a scale draws no color");
+      } else {
+        if (icon.size === undefined) refuse(name, "the look icon needs a size");
+        metric(name, "size", icon.size, "the look icon");
+        if (!Object.hasOwn(declaration.iconStrokes ?? {}, icon.stroke ?? "")) refuse(name, `the look icon stroke ${icon.stroke} is no named stroke of iconStrokes`);
+      }
       if ((icon.width === undefined) !== (icon.height === undefined)) refuse(name, "the look icon needs both a width and a height or neither");
       for (const key of ["width", "height"]) if (icon[key] !== undefined) metric(name, key, icon[key], "the look icon");
       if (radius !== undefined && !THEME_RADII.includes(radius) && !(steps.has(radius) && radius.startsWith("r-"))) {
@@ -1831,6 +1853,7 @@ function goTextMethod(component) {
  * hover draws the icon color and the background over the look.
  */
 function goIconMethod(component) {
+  if (component.look.icon.scale !== undefined) return "";
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const { icon, radius, color, frame } = component.look;
@@ -2261,6 +2284,7 @@ function rustLetLines(name, value) {
  * takes its color as a value, and the element records its text as its name, its tooltip and a flag state as checked.
  */
 function rustIconComponent(component) {
+  if (component.look.icon.scale !== undefined) return "";
   const type = rustType(component.name);
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
