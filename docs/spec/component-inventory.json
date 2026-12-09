@@ -5511,7 +5511,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Toggle"
+          "symbol": "ControlsToggle"
         }
       ]
     },

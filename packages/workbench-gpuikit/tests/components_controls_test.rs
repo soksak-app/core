@@ -21,7 +21,7 @@ use soksak_workbench_gpuikit::{
     components_cards::CardButton,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
-        ControlsSelect, Number, Search, SelectOption, Slider, Text, Toggle, Tone, Variant,
+        ControlsSelect, Number, Search, SelectOption, Slider, Text, ControlsToggle, Tone, Variant,
         button_look, choosing,
     },
     declarations::declarations,
@@ -321,13 +321,13 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
                 })
             };
             vec![
-                Toggle::new(binder, "core.settings-tab.set", "켜기", false, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "켜기", false, look())
                     .on_change(change.clone())
                     .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "끄기", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "끄기", true, look())
                     .on_change(change.clone())
                     .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "막힘", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "막힘", true, look())
                     .disabled(true)
                     .on_change(change)
                     .into_any_element(),

@@ -13,8 +13,8 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsSegmented, ControlsSelect, Folder, Number, Search,
-        SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
+        Badge, Button, Caption, Choice, ControlsSegmented, ControlsSelect, ControlsToggle, Folder,
+        Number, Search, SelectOption, Slider, Text, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
@@ -1271,15 +1271,10 @@ fn item_row(
     if text(&item["component"]) == "Toggle" && item["command"] == "core.settings.debug" {
         let on = draw.model.debug_on();
         let press = draw.press("core.settings.debug", json!({"on": !on}));
-        let switch = Toggle::new(
-            draw.binder,
-            "core.settings-tab.debug",
-            name.to_string(),
-            on,
-            draw.look,
-        )
-        .key("debug")
-        .on_change(Rc::new(move |_, window, cx| press(window, cx)));
+        let switch =
+            ControlsToggle::new(draw.binder, "core.settings-tab.debug", name.to_string(), on)
+                .key("debug")
+                .on_change(Rc::new(move |_, window, cx| press(window, cx)));
         return Some(
             settings_row(look, name, description, switch, None::<Caption>).into_any_element(),
         );
@@ -1371,17 +1366,11 @@ fn item_row(
         "Toggle" => {
             let on = value.as_bool()?;
             let press = change(&json!(!on));
-            Toggle::new(
-                draw.binder,
-                "core.settings-tab.set",
-                name.to_string(),
-                on,
-                draw.look,
-            )
-            .key(key.clone())
-            .disabled(disabled)
-            .on_change(Rc::new(move |_, window, cx| press(window, cx)))
-            .into_any_element()
+            ControlsToggle::new(draw.binder, "core.settings-tab.set", name.to_string(), on)
+                .key(key.clone())
+                .disabled(disabled)
+                .on_change(Rc::new(move |_, window, cx| press(window, cx)))
+                .into_any_element()
         }
         "Segmented" if chosen => ControlsSegmented::new(
             draw.binder,
@@ -2541,12 +2530,11 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
             if list.switches {
                 let press = change(side, Value::Bool(!on));
                 row = row.control(
-                    Toggle::new(
+                    ControlsToggle::new(
                         draw.binder,
                         "core.settings-tab.side",
                         format!("{name} 사이드바 보이기"),
                         on,
-                        draw.look,
                     )
                     .key(side.to_string())
                     .on_change(Rc::new(move |_, window, cx| press(window, cx))),
@@ -2798,12 +2786,11 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
     let enable = draw.press("core.plugins.enable", json!({"plugin": id}));
     let disable = draw.press("core.plugins.disable", json!({"plugin": id}));
     actions = actions.part(
-        Toggle::new(
+        ControlsToggle::new(
             draw.binder,
             "core.settings-tab.plugins.switch",
             format!("{} 사용", text(&row["name"])),
             installed["enabled"] != false,
-            draw.look,
         )
         .key(format!("plugin:{id}"))
         .disabled(busy)

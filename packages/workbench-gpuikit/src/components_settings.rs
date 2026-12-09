@@ -4387,12 +4387,11 @@ fn plugin_action(
         )
         .small()
         .into_any_element(),
-        PluginAction::Switch(on, change) => controls::Toggle::new(
+        PluginAction::Switch(on, change) => controls::ControlsToggle::new(
             binder,
             "core.settings-tab.plugins.switch",
             format!("{name} 사용"),
             on,
-            *look,
         )
         .key(format!("plugin:{key}"))
         .disabled(busy)
@@ -5110,12 +5109,11 @@ pub fn browse_head(
                     .on_choose(controls::choosing(head.on_maker)),
                 )
                 .child(
-                    controls::Toggle::new(
+                    controls::ControlsToggle::new(
                         binder,
                         "core.settings-tab.browse-hide",
                         "설치한 것 숨기기",
                         head.hide,
-                        *look,
                     )
                     .key("hideInstalled")
                     .on_change(head.on_hide),
