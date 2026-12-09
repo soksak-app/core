@@ -1690,7 +1690,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                         );
                         return Some((
                             false,
-                            result_row(look, &row.group, order_row(card, None::<Caption>))
+                            result_row(look, &row.group, order_row(look, card, None::<Caption>))
                                 .into_any_element(),
                         ));
                     }

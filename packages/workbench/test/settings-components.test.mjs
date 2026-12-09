@@ -321,7 +321,7 @@ test("Order draws one row per item with ↑ and ↓ that write the whole order",
   // The order is one card, and its rows are the list of the card; the caller places the card (docs/spec/settings.md#order-rows).
   assert.equal(list.classList.contains("set-order"), true);
   const rows = [...list.querySelectorAll(".set-order-row")];
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-order-row__label").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
   assert.equal(style(rows[0]).height, "var(--set-order-row-h)");
   const [up, down] = rows[1].querySelectorAll("button");
   assert.deepEqual([up.getAttribute("aria-label"), down.getAttribute("aria-label")], ["오른쪽 위로", "오른쪽 아래로"]);

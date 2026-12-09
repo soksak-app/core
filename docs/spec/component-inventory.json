@@ -9649,14 +9649,44 @@
     {
       "name": "settingsOrder",
       "family": "settings",
-      "summary": "an ordered list in one box: number, label, ↑ ↓ buttons per row",
-      "spec": null,
+      "summary": "Order: the box of its rows, the edge border and the set-r corner, the rule line between two rows",
+      "spec": "settingsOrderList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 247,
           "selector": ".c-order"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-order"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsOrderListElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsOrderList"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsOrderList"
+        }
+      ]
+    },
+    {
+      "name": "settingsOrderRow",
+      "family": "settings",
+      "summary": "Order: one row, its number, its label, its buttons up and down",
+      "spec": "settingsOrderRow",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 248,
@@ -9676,51 +9706,56 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-order"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-order-row"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-order__n"
+          "symbol": ".set-order-row__number"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-order__buttons"
-        },
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsOrderRowElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsOrderRow"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsOrderRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsOrderBlock",
+      "family": "settings",
+      "summary": "Order: the box over the line under it, u-4 apart",
+      "spec": "settingsOrderBlock",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-order-block"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "order"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "orderRow"
+          "symbol": "settingsOrderBlockElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawOrderList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawOrderRow"
+          "symbol": "settingsOrderBlock"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "order"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "order_row"
+          "symbol": "SettingsOrderBlock"
         }
       ]
     },

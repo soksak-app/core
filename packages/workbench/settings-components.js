@@ -665,21 +665,17 @@ function orderLabel(key, labels, item) {
  * label and the buttons ↑ and ↓. labels maps an item to its name.
  */
 export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common" }) {
-  const card = element("div", "set-order");
-  const list = element("ol", "set-order__list");
-  list.setAttribute("aria-label", "순서");
+  // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
+  const list = settingsOrderListElement(document.createElement("ol"), { label: "순서" });
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);
-    const row = element("li", "set-order-row");
+    const row = settingsOrderRowElement(document.createElement("li"), { name: "core.settings-tab.order-row", number: String(index + 1), label,
+      moves: moveButtons({ key, now, index, label, disabled, command, scope }) });
     row.dataset.key = `${key}:${item}`;
-    const buttons = element("span", "set-order__buttons");
-    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
-    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", label), buttons);
     list.append(row);
   });
-  card.append(list);
-  return card;
+  return list;
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
@@ -721,7 +717,7 @@ export function sideList({ key, label, now, labels, disabled = false, command = 
 
 /** OrderRow: an Order card as one row of a list of rows, such as a search result, which carries key as data-row, so a change of key draws it again. */
 export function orderRow(key, card) {
-  const block = element("div", "set-order-block");
+  const block = settingsOrderBlockElement(document.createElement("div"));
   block.dataset.row = key;
   block.append(card);
   return block;
@@ -804,6 +800,51 @@ export function settingsStatusRowElement(root, { badge = [], children = [], name
   return root;
 }
 // generated:end settingsStatusRow
+// generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart, a group labelled by label and returns root. */
+export function settingsOrderRowElement(root, { number, marks = [], moves = [], children = [], name, label = "" } = {}) {
+  root.className = "set-order-row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  root.setAttribute("aria-label", label);
+  const doc = root.ownerDocument;
+  const nEl = doc.createElement("div");
+  nEl.className = "set-order-row__n";
+  const numberEl = doc.createElement("span");
+  numberEl.className = "set-order-row__number";
+  numberEl.textContent = number;
+  nEl.append(numberEl);
+  const nameEl = doc.createElement("div");
+  nameEl.className = "set-order-row__name";
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-order-row__label";
+  labelEl.textContent = label;
+  nameEl.append(labelEl, ...marks);
+  const movesEl = doc.createElement("div");
+  movesEl.className = "set-order-row__moves";
+  movesEl.append(...moves);
+  root.append(nEl, nameEl, movesEl, ...children);
+  return root;
+}
+// generated:end settingsOrderRow
+// generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two, a list named label, and returns root. */
+export function settingsOrderListElement(root, { label = "" } = {}) {
+  root.className = "set-order";
+  if (label !== "") {
+    root.setAttribute("role", "list");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsOrderList
+// generated:begin settingsOrderBlock by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart and returns root. */
+export function settingsOrderBlockElement(root) {
+  root.className = "set-order-block";
+  return root;
+}
+// generated:end settingsOrderBlock
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status), in a list

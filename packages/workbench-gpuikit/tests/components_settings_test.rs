@@ -1174,6 +1174,7 @@ fn an_order_row_puts_the_line_space_2_under_the_card() {
         div()
             .w(px(600.))
             .child(order_row(
+                &look(),
                 Control {
                     binder: binder.clone(),
                     name: "card".into(),

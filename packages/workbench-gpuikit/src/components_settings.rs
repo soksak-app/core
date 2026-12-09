@@ -3142,69 +3142,35 @@ pub fn order(
     key: impl Into<SharedString>,
     rows: Vec<OrderItem>,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
     let key: SharedString = key.into();
+    // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
     let rows = rows.into_iter().enumerate().map(|(index, row)| {
         let key = SharedString::from(format!("{key}:{index}"));
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .h(d.length("set-order-row-h"))
-            .flex_shrink_0()
-            .gap(d.length("u-4"))
-            .pl(d.length("set-order-pad-start"))
-            .pr(d.length("set-order-pad-end"))
-            .when(index > 0, |line| line.border_t(p.bw).border_color(p.rule))
-            .child(special_text(
-                div()
-                    .w(d.length("set-order-n"))
-                    .flex_shrink_0()
-                    .stack_font(&mono_font()),
-                SharedString::from((index + 1).to_string()),
-                d.length("set-text-xs"),
-                p.muted,
-            ))
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .flex_grow(1.)
-                    .flex_basis(px(0.))
-                    .min_w(px(0.))
-                    .gap(d.length("u-2"))
-                    .child(special_text(
-                        div().flex_grow(1.),
-                        row.label.clone(),
-                        d.length("set-text"),
-                        p.fg,
-                    ))
-                    .when_some(row.note, |line, note| {
-                        line.child(special_text(
-                            div().flex_shrink_0(),
-                            note,
-                            look.text("text-caption-at-base"),
-                            p.muted,
-                        ))
-                    })
-                    .children(row.marks),
-            )
-            .child(move_buttons(
-                binder, look, &key, &row.label, row.up, row.down,
-            ))
+        let mut line = SettingsOrderRow::new(
+            binder,
+            "core.settings-tab.order-row",
+            key.clone(),
+            SharedString::from((index + 1).to_string()),
+            row.label.clone(),
+            look.unframed(),
+        );
+        if let Some(note) = row.note {
+            line = line.marks(special_text(
+                div().flex_shrink_0(),
+                note,
+                look.text("text-caption-at-base"),
+                look.palette.muted,
+            ));
+        }
+        for mark in row.marks {
+            line = line.marks(mark);
+        }
+        line.moves(move_buttons(
+            binder, look, &key, &row.label, row.up, row.down,
+        ))
     });
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .border(p.bw)
-        .border_color(p.line2)
-        .rounded(d.length("set-r"))
-        .bg(p.card)
-        .overflow_hidden()
+    SettingsOrderList::new("순서", look.unframed())
+        .keyed(key)
         .children(rows)
 }
 
@@ -3354,12 +3320,13 @@ pub fn side_list(
 
 /// order_row draws an Order card as one row of a list of rows, such as a search result: the card and the line under its box, such as
 /// the shortcut line, u-4 apart ([frame components](../../../docs/spec/settings.md#frame-components)).
-pub fn order_row(card: impl IntoElement, after: Option<impl IntoElement>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(chrome().length("u-4"))
+pub fn order_row(
+    look: &Look,
+    card: impl IntoElement,
+    after: Option<impl IntoElement>,
+) -> impl IntoElement {
+    // The block is settingsOrderBlock of the spec (F1987-31.03).
+    SettingsOrderBlock::new(look.unframed())
         .child(card)
         .children(after)
 }
@@ -6567,6 +6534,249 @@ impl RenderOnce for SettingsStatusRow {
 }
 
 // generated:end settingsStatusRow
+// generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsOrderRow is one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its
+/// buttons up and down side by side, and the further controls of the caller, u-4 apart: a row, recorded as the element of its name keyed by
+/// its item with the role listitem and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsOrderRow {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    number: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    marks: Vec<gpui_kit::AnyElement>,
+    moves: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsOrderRow {
+    /// new returns one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        number: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            number: number.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            marks: Vec::new(),
+            moves: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// marks adds part as the next part of the marks of the row.
+    pub fn marks(mut self, part: impl IntoElement) -> Self {
+        self.marks.push(part.into_any_element());
+        self
+    }
+
+    /// moves adds part as the next part of the moves of the row.
+    pub fn moves(mut self, part: impl IntoElement) -> Self {
+        self.moves.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsOrderRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsOrderRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "listitem", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(self.look.length("set-order-row-h"))
+            .gap(self.look.step("u-4"))
+            .pr(self.look.length("set-order-pad-end"))
+            .pl(self.look.length("set-order-pad-start"))
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .w(self.look.length("set-order-n"))
+                    .flex_none()
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .text_size(declarations().length("set-text-xs"))
+                            .text_color(self.look.palette.muted)
+                            .child(self.number.clone()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .items_center()
+                    .gap(self.look.step("u-2"))
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(declarations().length("set-text"))
+                            .text_color(self.look.palette.fg)
+                            .child(self.label.clone()),
+                    )
+                    .children(self.marks),
+            )
+            .child(div().flex().flex_none().children(self.moves))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("listitem")
+            .text(self.label)
+    }
+}
+
+// generated:end settingsOrderRow
+// generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsOrderList is the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on
+/// the background color, the rule line between two: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsOrderList {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsOrderList {
+    /// new returns the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsOrderList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsOrderList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "list", self.label.clone())
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.length("set-r"))
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
+    }
+}
+
+// generated:end settingsOrderList
+// generated:begin settingsOrderBlock by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsOrderBlock is the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line,
+/// u-4 apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsOrderBlock {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsOrderBlock {
+    /// new returns the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsOrderBlock {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsOrderBlock {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsOrderBlock
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and

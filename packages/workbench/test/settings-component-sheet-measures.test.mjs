@@ -182,7 +182,7 @@ const MAP = {
     "row-padding-right": { sel: ".set-order-row", prop: "padding-right" },
     "row-gap": { sel: ".set-order-row", prop: "gap" },
     "row-font-size": { sel: ".set-order-row", prop: "font-size" },
-    "number-width": { sel: ".set-order__n", prop: "width" },
+    "number-width": { sel: ".set-order-row__n", prop: "width" },
     "list-radius": { sel: ".set-order", prop: "border-radius" },
     "list-border-width": { sel: ".set-order", prop: "border" },
   },

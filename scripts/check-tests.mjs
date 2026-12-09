@@ -10548,7 +10548,7 @@ const FEATURE_LINKS = [
   {
     id: "F721",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.name).FontSize(s.settingsText(\"set-text\")).TextColor(s.palette.Fg)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsOrderRow(c, \"core.settings-tab.order-row\", row.number, row.number, row.name, marks, func() {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/design_match_test.go", id: "TestTheButtonsOfAnOrderRowStandAfterTheNameOfItsValueAtTheBodySize" },

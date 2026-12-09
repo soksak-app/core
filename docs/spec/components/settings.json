@@ -2085,6 +2085,207 @@
           "class": "set-status__row"
         }
       }
+    },
+    {
+      "name": "settingsOrderBlock",
+      "family": "settings",
+      "summary": "the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-order-block"
+        }
+      }
+    },
+    {
+      "name": "settingsOrderList",
+      "family": "settings",
+      "summary": "the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "clip": true,
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-order"
+        }
+      }
+    },
+    {
+      "name": "settingsOrderRow",
+      "family": "settings",
+      "summary": "one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart",
+      "element": "name",
+      "role": "listitem",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "number",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "marks",
+          "kind": "children"
+        },
+        {
+          "name": "moves",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "n",
+            "look": {
+              "width": "set-order-n",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "number",
+                "look": {
+                  "font": "ui-mono-font",
+                  "size": "set-text-xs",
+                  "color": "muted",
+                  "wrap": "none"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "name",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "u-2"
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "label",
+                "look": {
+                  "font": "ui-font",
+                  "size": "set-text",
+                  "color": "fg",
+                  "wrap": "ellipsis"
+                }
+              },
+              {
+                "kind": "slot",
+                "children": "marks"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "moves",
+            "look": {
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "moves"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "height": "set-order-row-h",
+        "padding": [
+          "u-0",
+          "set-order-pad-end",
+          "u-0",
+          "set-order-pad-start"
+        ],
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-order-row"
+        }
+      }
     }
   ]
 }
