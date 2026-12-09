@@ -138,6 +138,9 @@ pub struct SettingsTab {
     /// undo is the undo toast of the last change that the tab made, or None
     /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
     pub undo: Option<settings_tab_state::Undo>,
+    /// opened_once is whether the window has opened its settings tab, so the work screen shows the hint of the closed tab
+    /// ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+    pub opened_once: bool,
 }
 
 /// Confirm is the open confirmation of the settings tab, the status `confirm` `{kind, id}`: the set whose row shows the confirmation
@@ -615,6 +618,7 @@ impl Model {
                 query: String::new(),
                 browse: settings_tab_state::Browse::default(),
                 undo: None,
+                opened_once: false,
             },
             // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
             notices: Notices::new(issue_id("ntc-", &|_| false, Random(system_random))?),
@@ -1842,6 +1846,7 @@ impl Model {
             }
             ModelCommand::SettingsOpen => {
                 self.settings.open = true;
+                self.settings.opened_once = true;
                 self.settings.front = true;
             }
             // core.plugins.browse opens the settings tab on Installed, and core.plugins.show-updates on Installed with the filter updates
@@ -1849,6 +1854,7 @@ impl Model {
             ModelCommand::PluginsBrowse | ModelCommand::PluginsShowUpdates => {
                 self.picker = None;
                 self.settings.open = true;
+                self.settings.opened_once = true;
                 self.settings.front = true;
                 self.settings.page = "installed".to_string();
                 self.settings.plugin = None;
@@ -1891,6 +1897,7 @@ impl Model {
                     }
                 }
                 self.settings.open = true;
+                self.settings.opened_once = true;
                 self.settings.front = true;
                 self.settings.page = page;
                 self.settings.plugin = None;
@@ -8471,6 +8478,17 @@ impl Render for Shell {
             )),
             (Screen::Work, Some(project)) => {
                 let root = root.part(cards::work(&draw, project, width, content));
+                // After the settings tab of the window was closed, the work screen shows the hint that opens it again
+                // ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+                let root = match !model.settings.open && model.settings.opened_once {
+                    true => root.part(crate::components_settings::closed_hint(
+                        draw.binder,
+                        &draw.look,
+                        bar,
+                        draw.press("core.settings.open", json!({})),
+                    )),
+                    false => root,
+                };
                 let anchor = model.picker_anchor(&self.binder, self.plane);
                 match card_commands::layer(&draw, anchor, height) {
                     Some(layer) => root.part(layer),

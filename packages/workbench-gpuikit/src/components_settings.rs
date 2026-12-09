@@ -3963,3 +3963,59 @@ impl gpui_kit::Element for SwatchGrid {
 pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div().flex().flex_col().w_full().children(sections)
 }
+
+/// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen, the design `.closed-hint`: the text
+/// `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
+/// `core.settings-tab.reopen`, whose press is open, in a box `space-4` from the right and `space-4` above bottom, the top of the status
+/// bar, with the paddings `closed-hint-pad-y`, `closed-hint-pad-start` and `closed-hint-pad-end`, the border `line2`, the radius
+/// `closed-hint-radius`, the surface `bg2` and the shadow `closed-hint-shadow` ([opening and
+/// closing](../../../docs/spec/settings.md#opening-and-closing)).
+pub fn closed_hint(
+    binder: &Rc<Binder>,
+    look: &Look,
+    bottom: Pixels,
+    open: Press,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = &look.palette;
+    let edge = d.length("space-4");
+    let pad_y = d.length("closed-hint-pad-y");
+    let shadow = d.shadow("closed-hint-shadow", false);
+    div()
+        .absolute()
+        .right(edge)
+        .bottom(bottom + edge)
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(d.length("space-2"))
+        .pt(pad_y)
+        .pb(pad_y)
+        .pl(d.length("closed-hint-pad-start"))
+        .pr(d.length("closed-hint-pad-end"))
+        .border(p.bw)
+        .border_color(p.line2)
+        .rounded(d.length("closed-hint-radius"))
+        .bg(p.bg2)
+        .shadow(vec![gpui_kit::BoxShadow {
+            color: mix(gpui_kit::rgba(0x000000ff), shadow.alpha, transparent()).into(),
+            offset: gpui_kit::point(px(0.), shadow.y),
+            blur_radius: shadow.blur,
+            spread_radius: px(0.),
+            inset: false,
+        }])
+        .child(
+            div()
+                .whitespace_nowrap()
+                .text_size(d.length("set-text-sm"))
+                .text_color(p.fg2)
+                .child("설정이 닫혀 있다"),
+        )
+        .child(
+            controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
+                .variant(controls::Variant::Primary)
+                .small()
+                .icon("settings")
+                .on_press(open),
+        )
+}
