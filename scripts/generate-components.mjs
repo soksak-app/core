@@ -187,7 +187,8 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
 // A row of reveal keeps its place at no opacity and shows while a flag of its own is set or the pointer is over the row of its group
 // (F1987-6.67).
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "clip", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "reveal", ...STRUCTURE_KEYS,
+// A row of wrap starts a new line of its items when they do not fit (F1987-6.70).
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "clip", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "reveal", "wrap", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -793,6 +794,8 @@ export function readSpec(spec, declaration) {
       // A row of clip cuts what its items draw outside its box, as a list of a radius cuts the backgrounds of its rows (F1987-6.61).
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
+      if (value.wrap !== undefined && value.wrap !== true) refuse(name, "the look wrap is not true");
+      if (value.wrap === true && (value.direction === "column" || value.columns !== undefined)) refuse(name, "a column does not wrap");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
       if (value.borderTop !== undefined) {
@@ -2154,6 +2157,7 @@ function pageRules(component) {
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
+    if (look.wrap === true) out.push("flex-wrap:wrap");
     if (look.align === "center") out.push("align-items:center");
     if (look.align === "end") out.push("align-items:flex-end");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
@@ -2821,6 +2825,7 @@ function goRow(component) {
   if (look.align === "end") chain += ".AlignItems(ui.End)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.clip === true) chain += ".Clip()";
+  if (look.wrap === true) chain += ".Wrap()";
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
@@ -4408,6 +4413,7 @@ function rustRow(component) {
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "end") calls.push(".items_end()");
   if (look.fixed === true) calls.push(".flex_none()");
+  if (look.wrap === true) calls.push(".flex_wrap()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
