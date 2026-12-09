@@ -29,7 +29,7 @@ export { createLinkBridge } from "./links.js";
 export { drawList } from "./list.js";
 export { createOperationCids } from "./operation.js";
 export { causeCids, commandCaller, createCalls, ENDED_CALLS_KEPT, isCommandCaller, PEER_LOST_REASONS } from "./calls.js";
-export { checkNotice, checkNoticeDone, checkNoticeProgress, NOTICE_KINDS, scalarLength } from "./tab-notice.js";
+export { checkNotice, checkNoticeDone, checkNoticeProgress, NOTICE_KINDS, NOTICE_LABEL_LIMIT, NOTICE_TEXT_LIMIT, NOTICE_TITLE_LIMIT, scalarLength } from "./tab-notice.js";
 
 export const ENVIRONMENT = "environment.json";
 export const MANIFEST = "plugin.json";

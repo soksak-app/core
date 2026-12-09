@@ -1,10 +1,14 @@
-import { checkNotice, checkNoticeDone, checkNoticeProgress, isAbsolutePath, originFault, scalarLength } from "@soksak/plugin-api";
+import { checkNotice, checkNoticeDone, checkNoticeProgress, isAbsolutePath, NOTICE_TEXT_LIMIT, originFault, scalarLength } from "@soksak/plugin-api";
 import { log, report } from "./host.js";
 import { createNotices } from "./notices.js";
 import { onSettingsChange, value as settingValue } from "./settings.js";
 import { tabName } from "./card-data.js";
 import { mapStateCards, stateCards } from "./layout-tree.js";
 import { hasPlugin, plugin } from "./registry.js";
+
+/** The most characters of the title and of the footer text of a tab (docs/spec/plugins.md#tab-reports). */
+const TAB_TITLE_LIMIT = 256;
+const TAB_FOOTER_LIMIT = 1024;
 
 // The tab title, the bottom text, and the working directory that a surface reported (docs/spec/plugins.md#tab-reports). They are not stored in the layout.
 const labels = new Map();
@@ -93,8 +97,8 @@ export function reportTitle(tabId, text) {
     if (labels.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > 256 || CONTROL.test(text)) {
-    throw new TypeError("a tab title must be 1 to 256 characters without control characters");
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > TAB_TITLE_LIMIT || CONTROL.test(text)) {
+    throw new TypeError(`a tab title must be 1 to ${TAB_TITLE_LIMIT} characters without control characters`);
   }
   if (labels.get(tabId) === text) return;
   labels.set(tabId, text);
@@ -119,8 +123,8 @@ export function reportError(tabId, text) {
     if (errors.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > 1024 || CONTROL.test(text)) {
-    throw new TypeError("a tab error must be 1 to 1024 characters without control characters, or null");
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > NOTICE_TEXT_LIMIT || CONTROL.test(text)) {
+    throw new TypeError(`a tab error must be 1 to ${NOTICE_TEXT_LIMIT} characters without control characters, or null`);
   }
   if (errors.get(tabId) === text) return;
   errors.set(tabId, text);
@@ -129,15 +133,14 @@ export function reportError(tabId, text) {
 
 /**
  * The shown text of a failed operation of a tab: prefix and the cause, each control character of the cause written as a space, cut by
- * characters with an ellipsis to the tab error limit (docs/spec/plugins.md#tab-reports).
+ * characters with an ellipsis to the text limit of a notice (docs/spec/plugins.md#tab-reports).
  */
 export function refusalText(prefix, cause) {
   const plain = cause.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
-  const limit = 1024;
   const shown = `${prefix}${plain}`;
-  if (scalarLength(shown) <= limit) return shown;
+  if (scalarLength(shown) <= NOTICE_TEXT_LIMIT) return shown;
   // The ellipsis takes one character of the limit; the cause keeps whole scalar values.
-  let room = limit - scalarLength(prefix) - 1;
+  let room = NOTICE_TEXT_LIMIT - scalarLength(prefix) - 1;
   let kept = "";
   for (const character of plain) {
     if (room <= 0) break;
@@ -284,8 +287,8 @@ export function reportFooter(tabId, text) {
     if (footers.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > 1024 || CONTROL.test(text)) {
-    throw new TypeError("a tab footer must be 1 to 1024 characters without control characters");
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > TAB_FOOTER_LIMIT || CONTROL.test(text)) {
+    throw new TypeError(`a tab footer must be 1 to ${TAB_FOOTER_LIMIT} characters without control characters`);
   }
   if (footers.get(tabId) === text) return;
   footers.set(tabId, text);

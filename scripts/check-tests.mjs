@@ -22790,7 +22790,7 @@ const FEATURE_LINKS = [
   {
     id: "F1785",
     implementation: [
-      { file: "packages/workbench/shown-errors.js", symbol: "if (colon > 0 && colon <= TITLE_MAX) return { title: part(0, colon), text: part(colon + 2, colon + 2 + TEXT_MAX) };" },
+      { file: "packages/workbench/shown-errors.js", symbol: "if (colon > 0 && colon <= NOTICE_TITLE_LIMIT) return { title: part(0, colon), text: part(colon + 2, colon + 2 + NOTICE_TEXT_LIMIT) };" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "s.errors.ShowFrom(workbenchErrorPlace, \"installed plugin \"+refusal.Plugin, refusal.Text, \"\")" },
     ],
     tests: [
