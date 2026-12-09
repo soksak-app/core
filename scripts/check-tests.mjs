@@ -3169,8 +3169,8 @@ const FEATURE_LINKS = [
     id: "F1701",
     expected: "A button of the home action row centres its icon and its label vertically, and the primary button is filled with the accent.",
     implementation: [
-      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}" },
-      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}" },
+      { file: "docs/spec/components/home.json", symbol: "\"name\": \"homeActionButton\"" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeActionButtonElement(" },
     ],
     tests: [
       { file: "packages/workbench/test/home-button-look.test.mjs", id: "a button of the home action row centres its icon and its label vertically" },
@@ -3195,8 +3195,8 @@ const FEATURE_LINKS = [
     id: "F1698",
     expected: "The project home draws the soksak logo of the title bar in the brand text colour of the mode, with no other mark or name beside it.",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeBrand(" },
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.drawLogoAt(c, m.homeBrandMark)" },
+      { file: "packages/workbench/home.js", symbol: "parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' })" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: 's.homeLogo(c, "brand-logo", "soksak")' },
     ],
     tests: [
       { file: "packages/workbench/test/home-design-pass.test.mjs", id: "the home brand draws the soksak logo of the title bar and no mark or name of the design" },
@@ -4740,7 +4740,7 @@ const FEATURE_LINKS = [
     id: "F1290-23-9",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) drawHomeRow(" },
-      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawLogoAt(" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeLogo(" },
       { file: "packages/workbench-mygo/src/home_page.go", symbol: "func (s *Shell) drawHomeRows(" },
     ],
     tests: [
@@ -6700,7 +6700,7 @@ const FEATURE_LINKS = [
   {
     id: "F1145",
     implementation: [
-      { file: "packages/workbench/home.js", symbol: "expose: 'core.home.add', command: 'core.home.add'" },
+      { file: "packages/workbench/home.js", symbol: "['core.home.add', '새 프로젝트', 'plus', true]" },
     ],
     tests: [
       { file: "packages/workbench/test/home.test.mjs", id: "each pressable element of the project home carries the parameters that its command requires" },

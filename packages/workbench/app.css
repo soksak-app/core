@@ -82,7 +82,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
    is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
 :root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
-:root[data-frame-text] .workarea > .tabs--project,:root[data-frame-text] .workarea > .project-column{zoom:var(--frame-text)}
+:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
    such rounding for the plane: the stage puts the plane on the device pixel grid (alignPlane of device-grid.js). */
@@ -208,8 +208,6 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
 .workarea{display:flex;flex:1 1 auto;min-height:0}
 .work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
-.project-column{display:flex;flex-direction:column;gap:var(--project-column-gap);width:var(--project-column-w);flex:0 0 auto;
-  padding:var(--project-column-pad);background:var(--card);border-right:var(--bw) solid var(--edge)}
 .project-column .bar-tab{position:relative;width:var(--fill);height:var(--project-tab-h);justify-content:center;padding:0 var(--project-tab-pad)}
 .project-column .bar-tab__name{max-width:var(--fill);text-align:center}
 .project-column .bar-tab__root{width:var(--fill)}
@@ -218,11 +216,7 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 .project-column .bar-tab__x{position:absolute;top:var(--project-tab-x-inset);right:var(--project-tab-x-inset);opacity:0}
 .project-column .bar-tab:hover .bar-tab__x,
 .project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
-/* The right column stands after the work area, so its border is on its left line (settings projectTabs = right). */
-.project-column--right{border-right:0;border-left:var(--bw) solid var(--edge)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
-.tabs--bottom{align-self:stretch;flex:0 0 auto;padding:var(--project-column-pad);border-top:var(--bw) solid var(--edge)}
-.tabs--bottom[hidden]{display:none}
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
 .closed-hint{position:absolute;right:var(--u-8);bottom:var(--u-8);z-index:3}
@@ -585,9 +579,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
-.set-setup{display:flex;flex-direction:column;gap:var(--set-caption-gap);min-width:0}
-.set-setup > .set-caption{margin:0;overflow-wrap:anywhere}
-.set-setup__state{font-size:var(--text-control)}
 
 /* The layer of the debug view covers the whole plane and holds the card. While the view is open, the layer blocks the divider drag
    behind it. It paints no dim: native surfaces are composited above this document, so only part of the screen would be darkened, and

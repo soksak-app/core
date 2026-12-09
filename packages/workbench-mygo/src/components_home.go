@@ -2,26 +2,42 @@ package workbench
 
 import (
 	"fmt"
-	"math"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// drawHomeFrame draws the project home frame of width by height: the launcher column in a scroll area (docs/design/settings-projects-plugins.html, .ln and
-// .ln-in), whose last child is the key hint line, so the line scrolls with the list.
-// drawHomeStart draws the logo and the start line that asks where to start.
-func (s *Shell) drawHomeStart(c *ui.Context) {
-	m := s.metrics
-	ui.Row(c).Gap(m.homeBrandGap).Margin(0, 0, m.homeBrandBelow, 0).AlignItems(ui.Center).Children(func() {
-		// The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home).
-		ui.Box(c).Shrink(0).Role(ui.RoleImage).Label("soksak").Children(func() {
-			s.drawLogoAt(c, m.homeBrandMark)
-		})
-		ui.Text(c, "어디서 시작할까?").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted)
+// generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeBrand draws the brand line of the launcher: the soksak logo and the question where to start: a row of no element name, and items
+// draws its items.
+func (s *Shell) homeBrand(c *ui.Context, items func()) {
+	ui.Row(c).Margin(0, 0, s.metrics.homeBrandBelow, 0).AlignItems(ui.Center).Gap(s.metrics.homeBrandGap).Children(items)
+}
+
+// generated:end homeBrand
+
+// generated:begin homeLogo by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeLogo draws the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high,
+// drawing the declared image icon icon in the chrome color brand-text of the mode, and returns it.
+func (s *Shell) homeLogo(c *ui.Context, icon, label string) ui.Element {
+	return ui.Box(c).Shrink(0).Role(ui.RoleImage).Label(label).Children(func() {
+		s.drawImageIcon(c, icon, s.modeValue("brand-text"), s.metrics.homeBrandMark)
 	})
 }
+
+// generated:end homeLogo
+
+// generated:begin homeQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeQuestion draws the question of the launcher, where to start, muted at set-text, showing text in the color muted. It is no element.
+func (s *Shell) homeQuestion(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Muted)
+}
+
+// generated:end homeQuestion
 
 // drawHomeSearch draws the search field, which takes the focus when the home is shown. Each change runs core.home.search. The parts are the
 // components homeSearchBox, homeSearchIcon and homeSearchField of docs/spec/components/home.json and the key hint controlsSearchKey with
@@ -55,12 +71,53 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 
 // drawHomeButtons draws the primary button core.home.add, the button core.home.open-folder and the button core.home.import (docs/spec/projects.md#project-home).
 func (s *Shell) drawHomeButtons(c *ui.Context) {
-	ui.Row(c).Gap(s.metrics.homeActsGap).Children(func() {
-		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.add", "", nil).Height(s.metrics.homeActsH), s.homeIcon("plus"), "새 프로젝트", true)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.open-folder", "", nil).Height(s.metrics.homeActsH), s.homeIcon("folder"), "폴더 열기", false)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.import", "", nil).Height(s.metrics.homeActsH), s.homeIcon("refresh"), "git 저장소 가져오기", false)
+	s.homeActions(c, func() {
+		s.homeActionButton(c, "core.home.add", "core.home.add", "새 프로젝트", "plus", nil, true)
+		s.homeActionButton(c, "core.home.open-folder", "core.home.open-folder", "폴더 열기", "folder", nil, false)
+		s.homeActionButton(c, "core.home.import", "core.home.import", "git 저장소 가져오기", "refresh", nil, false)
 	})
 }
+
+// generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeActions draws the row of the launcher buttons, which starts a new line when they do not fit: a row of no element name, and buttons
+// draws its items.
+func (s *Shell) homeActions(c *ui.Context, buttons func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Gap(s.metrics.homeActsGap).Children(buttons)
+}
+
+// generated:end homeActions
+
+// generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeActionButton draws a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its
+// label, primary when it is the first action, showing label in the color fg. It presses the command command with params under the element
+// name name.
+func (s *Shell) homeActionButton(c *ui.Context, name, command, label, icon string, params any, primary bool) ui.Element {
+	color, background, edge := s.palette.Fg, s.palette.Card, s.palette.Edge
+	if primary {
+		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
+	}
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad).Radius(s.metrics.setR)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
+	button.Height(s.metrics.homeActsH)
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html:176 .c-btn:hover:not(:disabled)).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+		if primary {
+			background = s.palette.Rail
+		}
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "home")).Size(s.metrics.actIcon, s.metrics.actIcon).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-btn-weight", ""))).TextColor(color)
+	})
+	return button
+}
+
+// generated:end homeActionButton
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -93,7 +150,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 			// The git address that matches no project, with the button that clones it (docs/spec/projects.md#project-folder).
 			s.homeEntry(c, func() {
 				s.homeEntryValue(c, query)
-				s.uiButton(c, s.binder.Press(c, "core.home.clone", "core.home.clone", query, map[string]any{"address": query}), "git 저장소 가져오기", true)
+				s.controlsButton(c, "core.home.clone", "core.home.clone", "git 저장소 가져오기", query, "", map[string]any{"address": query}, false, false, false, "primary", "md")
 			})
 			return
 		}
@@ -104,7 +161,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 	s.homeEntry(c, func() {
 		s.homeEntryHint(c, "이 경로를 프로젝트로 연다:")
 		s.homeEntryValue(c, query)
-		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", "", map[string]any{"path": query}), "열기", true)
+		s.controlsButton(c, "core.home.path", "core.home.open-path", "열기", "", "", map[string]any{"path": query}, false, false, false, "primary", "md")
 	})
 }
 
@@ -188,8 +245,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		}
 		confirm.Children(func() {
 			ui.Text(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.").SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg).FillWidth()
-			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID, confirmParam{project.ID, "no"}), "취소", false)
-			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID+":yes", confirmParam{project.ID, "yes"}), "빼기", true)
+			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
+			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
 		})
 		return
 	}
@@ -366,58 +423,18 @@ func (s *Shell) homeRowRemove(c *ui.Context, name, command, label, icon, item st
 
 // generated:end homeRowRemove
 
-// drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
-// radius of the design (docs/design/settings-projects-plugins.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
+// drawMark draws the mark of a project or a plugin, the design .p-ic: the component projectMark of the capital first letter of the name on
+// the hue of the id (projects.md#mark).
 func (s *Shell) drawMark(c *ui.Context, id, name string) {
-	m := s.metrics
-	letter := ""
+	s.projectMark(c, markInitial(name), id)
+}
+
+// markInitial is the capital first letter of a name, the text of its mark; an empty name has none.
+func markInitial(name string) string {
 	for _, r := range name {
-		letter = strings.ToUpper(string(r))
-		break
+		return strings.ToUpper(string(r))
 	}
-	ui.Box(c).Size(m.markSize, m.markSize).Radius(m.markRadius).Background(markColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
-		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(m.setTextSm).TextColor(ui.Hex(m.markFg))
-	})
-}
-
-// markColor is the colour of the mark of an id: the hue of markHue at the saturation and lightness of the design, converted from
-// HSL to RGB (docs/design/settings-projects-plugins.html, pIcon: hsl(hue 42% 42%)).
-func markColor(id string, saturation, lightness float32) ui.Color {
-	chroma := (1 - math.Abs(2*float64(lightness)-1)) * float64(saturation)
-	hp := float64(markHue(id)) / 60
-	x := chroma * (1 - math.Abs(math.Mod(hp, 2)-1))
-	m := float64(lightness) - chroma/2
-	var r, g, b float64
-	switch int(hp) {
-	case 0:
-		r, g, b = chroma, x, 0
-	case 1:
-		r, g, b = x, chroma, 0
-	case 2:
-		r, g, b = 0, chroma, x
-	case 3:
-		r, g, b = 0, x, chroma
-	case 4:
-		r, g, b = x, 0, chroma
-	default:
-		r, g, b = chroma, 0, x
-	}
-	return ui.Color{R: uint8(math.Round((r + m) * 255)), G: uint8(math.Round((g + m) * 255)), B: uint8(math.Round((b + m) * 255)), A: 255}
-}
-
-// markHue is the hue of an id in degrees: the hash of docs/design/settings-projects-plugins.html (pIcon), which folds the first UTF-16 code unit
-// of each code point of the id with the multiplier 31 modulo 360.
-func markHue(id string) int {
-	hue := 0
-	for _, r := range id {
-		// platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-		unit := r
-		if r >= 0x10000 {
-			unit = 0xD800 + ((r - 0x10000) >> 10)
-		}
-		hue = (hue*31 + int(unit)) % 360
-	}
-	return hue
+	return ""
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
@@ -461,52 +478,32 @@ func (s *Shell) homeFootLabel(c *ui.Context, text string) {
 
 // generated:end homeFootLabel
 
-// uiButton gives a pressable element the look of .ui-button, and the primary look of the home buttons with primary.
-func (s *Shell) uiButton(c *ui.Context, button ui.Element, label string, primary bool) {
-	s.uiIconButton(c, button, nil, label, primary)
+// generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeScreen draws the screen of the project home on bg1, which scrolls the launcher: a row of no element name, and items draws its items.
+func (s *Shell) homeScreen(c *ui.Context, items func()) {
+	ui.Scroll(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).Children(items)
 }
 
-// uiIconButton is uiButton with an icon before the label, when icon is not nil. The icon has the size act-icon, and the label
-// starts after the gap home-acts-gap (docs/design/settings-projects-plugins.html, .ln-acts .c-btn with its icon).
-func (s *Shell) uiIconButton(c *ui.Context, button ui.Element, icon *ui.SVG, label string, primary bool) {
-	m := s.metrics
-	edge := s.palette.Edge
-	if button.Hovered() || primary {
-		edge = s.palette.Rail
-	}
-	fill, ink := s.palette.Bg, s.palette.Fg
-	if primary {
-		// The primary look of .c-btn.primary: the accent in full, and the text on the accent (acc-fg).
-		fill, ink = s.palette.Rail, s.palette.AccFg
-	}
-	button.Padding(m.fieldPadY, m.space3, m.fieldPadY, m.space3).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).
-		Label(label).Children(func() {
-		if icon == nil {
-			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(ink)
-			return
-		}
-		ui.Row(c).Gap(m.homeActsGap).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, icon).Size(m.actIcon, m.actIcon).Shrink(0).TextColor(ink)
-			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(ink)
-		})
-	})
+// generated:end homeScreen
+
+// generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homePad draws the column that centres the launcher inside the home padding: a row of no element name, and items draws its items.
+func (s *Shell) homePad(c *ui.Context, items func()) {
+	ui.Column(c).Padding(s.metrics.homePadTop, s.metrics.homePadX, s.metrics.homePadBottom, s.metrics.homePadX).FillWidth().AlignItems(ui.Center).Children(items)
 }
 
-// homeIcon is the declared icon name of the home, drawn in the stroke of the design (docs/design/settings-projects-plugins.html, .ico).
-func (s *Shell) homeIcon(name string) *ui.SVG {
-	return s.declaredIcon(name, "home")
+// generated:end homePad
+
+// generated:begin homePanel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homePanel draws the launcher column of the home width, whose parts stand u-6 apart: a row of no element name, and items draws its items.
+func (s *Shell) homePanel(c *ui.Context, items func()) {
+	ui.Column(c).FillWidth().MaxWidth(s.metrics.homeW).Gap(s.step("u-6")).Children(items)
 }
 
-func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body func()) {
-	m := s.metrics
-	ui.Column(c).Size(width, height).Background(s.palette.Bg1).Children(func() {
-		ui.Scroll(c).FillWidth().Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Padding(m.homePadTop, m.homePadX, m.homePadBottom, m.homePadX).AlignItems(ui.Center).Children(func() {
-				ui.Column(c).FillWidth().MaxWidth(m.homeW).Gap(m.space3).Children(body)
-			})
-		})
-	})
-}
+// generated:end homePanel
 
 // generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -563,3 +560,61 @@ func (s *Shell) setupSummary(c *ui.Context, children func()) {
 }
 
 // generated:end setupSummary
+
+// generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectMark draws the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id, showing text in the
+// color the chrome color mark-fg. It is no element.
+func (s *Shell) projectMark(c *ui.Context, text, id string) {
+	height := float32(s.options.Declared.ChromeNumber("mark", "px"))
+	pad := [4]float32{0, 0, 0, 0}
+	ui.Box(c).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(float32(s.options.Declared.ChromeNumber("mark-r", "px"))).Background(hueColor(id, s.chromePercent("mark-saturation"), s.chromePercent("mark-lightness"))).Height(height).Width(float32(s.options.Declared.ChromeNumber("mark", "px"))).Center().Children(func() {
+		ui.Text(c, text).FontSize(s.metrics.setTextSm).FixedLineHeight(height).FontWeight(int(s.options.Declared.ChromeNumber("mark-weight", ""))).TextColor(ui.Hex(s.options.Declared.ChromeValue("mark-fg")))
+	})
+}
+
+// generated:end projectMark
+
+// generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectColumn draws the column of the project tabs at the left or the right side of the work area, with its line on the inner edge as the
+// element name labelled by label: a row, and children draws its items.
+func (s *Shell) projectColumn(c *ui.Context, name string, children func(), label, place string) {
+	row := ui.Column(s.binder.Name(c, name, "")).Shrink(0).Padding(s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad)).Width(s.frameLength(s.metrics.projectColumnW)).Gap(s.frameLength(s.metrics.projectColumnGap)).Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip().Role(ui.RoleGroup).Label(label)
+	if place == "right" {
+		row.BorderWidth(0, 0, 0, s.palette.BorderWidth)
+	}
+	row.Children(children)
+}
+
+// generated:end projectColumn
+
+// generated:begin projectRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectRow draws the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the
+// line: a row of no element name, and children draws its items.
+func (s *Shell) projectRow(c *ui.Context, children func(), label string) {
+	ui.Row(c).Shrink(0).Padding(s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad)).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Edge).Clip().Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end projectRow
+
+// generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// setupControl draws the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element
+// name, and items draws its items.
+func (s *Shell) setupControl(c *ui.Context, items func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(s.step("u-4"), 0, s.step("u-4"), 0).AlignItems(ui.Start).Gap(float32(s.options.Declared.ChromeNumber("set-caption-gap", "px"))).Children(items)
+}
+
+// generated:end setupControl
+
+// generated:begin setupFile by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// setupFile draws the file of a setup part under its state, muted at the small text, which wraps anywhere, showing text in the color muted.
+// It is no element.
+func (s *Shell) setupFile(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+}
+
+// generated:end setupFile

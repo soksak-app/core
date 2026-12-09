@@ -2,7 +2,8 @@
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
 import { planeDropPreviewElement, planeFocusMarkElement, planeRailElement, planeStageElement, spaceRowElement } from "./components-card.js";
-import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
+import { projectRowElement } from "./components-home.js";
+import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -82,8 +83,8 @@ export function workArea(doc = document) {
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
-  const bottom = part("div", "projectRow", "tabs tabs--project tabs--bottom", {}, doc);
-  bottom.hidden = true;
+  // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
+  const bottom = projectRowElement(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
   work.append(hint, spaceRowElement(part("div", "spaceBar", null, {}, doc)), stage, bottom);
   area.append(settingsTab, work);
   return area;
@@ -104,13 +105,6 @@ export function shell(doc = document) {
   const fragment = doc.createDocumentFragment();
   fragment.append(appBackground(doc), projectHome(doc), chromeBar(doc), workArea(doc), ...statusBars(doc));
   return fragment;
-}
-
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
-export function drawBrandLogo(logo) {
-  const { svg, box } = declaredIcon("brand-logo");
-  logo.setAttribute("viewBox", box);
-  logo.innerHTML = svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */

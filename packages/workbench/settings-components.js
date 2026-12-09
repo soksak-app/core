@@ -11,7 +11,7 @@ import { formBadge, formCaption, formChip, formChoice, formField, formLink, form
   controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
-import { setupStatusElement } from "./components-home.js";
+import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -27,18 +27,12 @@ function element(tag, className, text = null) {
 }
 
 /**
- * letterMark draws the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the capital first letter of
- * the name on the hue of the id, which the stylesheet draws as hsl(hue mark-saturation mark-lightness).
+ * letterMark composes the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the generated projectMark of
+ * the capital first letter of the name on the hue of the id.
  */
 export function letterMark({ name, id }) {
   // default: a name without characters shows an empty mark.
-  const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
-  el.setAttribute("aria-hidden", "true");
-  let hue = 0;
-  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  el.style.setProperty("--mark-hue", String(hue));
-  return el;
+  return projectMarkElement(document, { text: ([...name][0] ?? "").toUpperCase(), id });
 }
 
 /**

@@ -381,7 +381,9 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // (F1987-6.98);
 // flow wrap lays a column out as lines of its items that wrap, as the layout grid of a List takes them.
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "opacity", "strike", "padEnd", "flow", ...ROW_BOUND_KEYS]);
+// sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
+// column of the project tabs at the right draws its line on its left edge (F1987-34.16).
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "flow", ...ROW_BOUND_KEYS]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -390,7 +392,7 @@ const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
 const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
 // The look of a mark: the size and the named stroke of its icon and its color, a theme token, a color parameter or a tone (F1987-6.33).
-const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color"]);
+const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color", "image"]);
 // The look of a paragraph of runs: its text scale and color, and the looks of a mention, a code and a link run (F1987-6.95).
 const RICH_LOOK_KEYS = Object.freeze(["scale", "color", "mention", "code", "link", "gap"]);
 // The look of a countdown: the height of its bar (a chrome metric), its color (a theme token or a color parameter) and its opacity (a
@@ -1066,11 +1068,16 @@ export function readSpec(spec, declaration) {
     } else if (kind === "mark") {
       // A mark draws the declared icon of an icon parameter, and may turn while a flag parameter is set, as the mark of a progress notice
       // turns while the work runs (F1987-6.33).
-      onlyKeys(name, "the part", component.parts, ["kind", "icon", "turn"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "turn", "label"]);
       if (params.get(component.parts.icon)?.kind !== "icon") refuse(name, `its mark draws ${component.parts.icon}, which is no icon parameter`);
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
-      if (component.role !== null) refuse(name, "a mark has no role");
+      // A mark of an image may be an image of the role image named by its label, as the logo of the home is soksak (F1987-34.07).
+      const { label } = component.parts;
+      if (label !== undefined || component.role !== null) {
+        if (component.role !== "image" || component.look.image !== true) refuse(name, "only a mark of an image has a role, image");
+        if (params.get(label)?.kind !== "text" || params.get(label).optional === true) refuse(name, `its image is named by ${label}, which is no text parameter that is always given`);
+      }
     } else if (kind === "divider") {
       // A divider draws the text of its label between two lines; a divider of an empty label draws one line (F1987-6.98).
       onlyKeys(name, "the part", component.parts, ["kind", "label"]);
@@ -1197,7 +1204,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "separator" && kind !== "divider" && kind !== "seam") refuse(name, "the role separator needs a divider or a seam part");
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
-    if (component.role === "image" && kind !== "dot" && kind !== "image") refuse(name, "the role image needs a dot or an image part");
+    if (component.role === "image" && kind !== "dot" && kind !== "image" && !(kind === "mark" && component.look.image === true)) refuse(name, "the role image needs a dot, an image part or a mark of an image");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -1268,7 +1275,7 @@ export function readSpec(spec, declaration) {
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress"
-      && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined)) {
+      && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined) && !(kind === "mark" && component.role === "image")) {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
@@ -1286,6 +1293,20 @@ export function readSpec(spec, declaration) {
       if (value !== null && typeof value === "object") {
         // A mode color is the color of an icon of a scale only, which the button of the icon reads before its look (F1987-6.24).
         if (value.mode !== undefined) refuse(name, `${where} color mode ${value.mode} needs an icon of a scale`);
+        // A chrome color is a declared color of the chrome, the same in every theme, as the letter of a mark is mark-fg (F1987-34.05).
+        if (value.chrome !== undefined) {
+          onlyKeys(name, `${where} color`, value, ["chrome"]);
+          if (!/^#[0-9a-f]{6}$/i.test(String(chrome[value.chrome]))) refuse(name, `${where} color chrome ${value.chrome} is no chrome color`);
+          return;
+        }
+        // A hue color is the hue of the hash of a text parameter at a chrome share of saturation and of lightness, as the mark of a
+        // project draws the hue of its id (F1987-34.05).
+        if (value.hue !== undefined) {
+          onlyKeys(name, `${where} color`, value, ["hue", "saturation", "lightness"]);
+          if (params.get(value.hue)?.kind !== "text" || params.get(value.hue).optional === true) refuse(name, `${where} color hue ${value.hue} is no text parameter that is always given`);
+          for (const key of ["saturation", "lightness"]) if (!/%$/.test(chrome[value[key]] ?? "")) refuse(name, `${where} color ${key} ${value[key]} is no chrome share`);
+          return;
+        }
         const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
         if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
         onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
@@ -1341,7 +1362,8 @@ export function readSpec(spec, declaration) {
         // The width fill is as wide as the holder, which each host draws itself (F1987-6.68, F1987-7.38).
         const fill = key === "width" && value[key] === "fill";
         // The width of a row may be a chrome metric, as the action column of a plugin row is set-control-w wide (F1987-8.04).
-        const rowMetric = key === "width" && component.parts.kind === "row" && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        // The maxWidth of a row may be a chrome metric too, as the launcher column of the home is at most home-w wide (F1987-34.09).
+        const rowMetric = (key === "width" || key === "maxWidth") && component.parts.kind === "row" && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         if (value[key] !== undefined && !boxMetric && !fill && !rowMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${isBox(value) ? " and no chrome metric" : ""}${key === "width" ? " and not fill" : ""}`);
         }
@@ -2053,11 +2075,24 @@ export function readSpec(spec, declaration) {
       const { size, stroke, color: ink } = component.look;
       if (size === undefined) refuse(name, "the look of a mark needs a size");
       metric(name, "size", size);
-      if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
-      const tone = params.get(ink);
-      if (tone?.kind === "tone") {
-        if (typeof tone.default === "object") refuse(name, `the look color ${ink} is a tone of objects, which only the box of a button reads`);
-      } else color("the look", ink);
+      // A mark of an image draws a declared icon of its own colors at the height size, its current color the chrome color of the mode,
+      // as the logo of the home draws brand-text (F1987-34.07).
+      if (component.look.image !== undefined) {
+        if (component.look.image !== true) refuse(name, "the look image is not true");
+        if (stroke !== undefined) refuse(name, "a mark of an image has no stroke");
+        const mode = ink?.mode;
+        if (typeof chrome[`${mode}-dark`] !== "string" || typeof chrome[`${mode}-light`] !== "string") refuse(name, "a mark of an image needs a color mode of a chrome color on dark and on light");
+        onlyKeys(name, "the look color", ink, ["mode"]);
+        if (component.states.length > 0) refuse(name, "a mark has no state");
+        if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
+        if (component.parts.turn !== undefined) refuse(name, "a mark of an image does not turn");
+      } else {
+        if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
+        const tone = params.get(ink);
+        if (tone?.kind === "tone") {
+          if (typeof tone.default === "object") refuse(name, `the look color ${ink} is a tone of objects, which only the box of a button reads`);
+        } else color("the look", ink);
+      }
       if (component.states.length > 0) refuse(name, "a mark has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
     } else if (kind === "divider") {
@@ -2606,8 +2641,16 @@ export function readSpec(spec, declaration) {
         for (const key of ["background", "border"]) {
           if (modifier.look[key] !== undefined && !tokens.has(modifier.look[key])) refuse(name, `${where} ${key} ${modifier.look[key]} is no theme token`);
         }
-        for (const key of ["border", "dashed"]) {
+        for (const key of ["border", "dashed", "sides"]) {
           if (modifier.look[key] !== undefined && component.look.border === undefined) refuse(name, `${where} ${key} needs a border of the look`);
+        }
+        if (modifier.look.sides !== undefined) {
+          const { sides } = modifier.look;
+          if (!Array.isArray(sides) || sides.length === 0) refuse(name, `${where} sides names no side`);
+          for (const [at, side] of sides.entries()) {
+            if (!BORDER_SIDES.includes(side)) refuse(name, `${where} side ${side} is not top, right, bottom or left`);
+            if (sides.indexOf(side) !== at) refuse(name, `${where} names the side ${side} twice`);
+          }
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
         // opacity, a chrome ratio, fades the row; strike strikes its text through in a color; padEnd, a chrome metric, is its end padding,
@@ -3991,6 +4034,7 @@ const markToneOf = (component) => paramsOf(component, "tone").find((param) => pa
 const markWords = (component, none) => {
   const tone = markToneOf(component);
   const { icon, turn } = component.parts;
+  if (component.look.image === true) return `, drawing the declared image icon ${icon} in the chrome color ${component.look.color.mode} of the mode`;
   return `, drawing the declared icon ${icon}${tone === undefined ? ` in ${colorWords(component.look.color)}` : ` in the tone of ${tone.name}`}`
     + `${turn === undefined ? "" : `, which turns while ${turn} is set${none}`}`;
 };
@@ -4010,7 +4054,8 @@ function pageMarkFactory(component) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(tone === undefined ? [] : [`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`]),
     ...(turn === undefined ? [] : [`  if (${turn}) el.dataset.turning = "";`]),
-    `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
+    ...(component.parts.label === undefined ? [] : ['  el.setAttribute("role", "img");', `  el.setAttribute("aria-label", ${component.parts.label});`]),
+    component.look.image === true ? `  el.innerHTML = iconMarkup(${icon});` : `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
     "  return el;",
     "}",
   ].join("\n");
@@ -4033,6 +4078,11 @@ function pageRuleRules(component) {
  */
 function pageMarkRules(component) {
   const selector = `.${component.targets.page.class}`;
+  if (component.look.image === true) {
+    const { size, color: { mode } } = component.look;
+    return [`${selector}{display:inline-grid;place-items:center;flex:none;height:${pageLength(size)};color:var(--${mode}-dark)}`,
+      `:root[data-mode=light] ${selector}{color:var(--${mode}-light)}`, `${selector} > svg{display:block;height:${pageLength(size)};width:auto}`].join("\n");
+  }
   const tone = markToneOf(component);
   const { size, color } = component.look;
   const base = tone === undefined ? pageColor(component, color) : cssColor(tone.default);
@@ -4061,6 +4111,11 @@ function goMark(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}${markWords(component, " and the motion is not reduced")}, and returns it.`),
     `func (s *Shell) ${component.name}(${params}) ui.Element {`,
   ];
+  if (component.look.image === true) {
+    const named = component.parts.label === undefined ? "" : `.Role(ui.RoleImage).Label(${component.parts.label})`;
+    lines.push(`\treturn ui.Box(c).Shrink(0)${named}.Children(func() {`, `\t\ts.drawImageIcon(c, ${icon}, s.modeValue(${JSON.stringify(color.mode)}), ${goLength(size)})`, "\t})", "}");
+    return lines.join("\n");
+  }
   if (tone === undefined) lines.push(`\tcolor := ${goColor(component, color)}`);
   else {
     lines.push(`\tcolor := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
@@ -4108,6 +4163,15 @@ function rustMark(component) {
     // A mark that turns reads the reduced motion of its window (F1987-6.34).
     `    fn render(self, ${turn === undefined ? "_" : "window"}: &mut Window, ${turn === undefined ? "_" : "cx"}: &mut App) -> impl IntoElement {`,
   ];
+  if (component.look.image === true) {
+    // An image icon that its declaration cannot draw draws nothing; the declaration is checked when it is read.
+    lines.push(`        let size = ${rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`)};`,
+      `        let icon = crate::components::ImageIcon::new(self.${icon}.clone(), format!("${color.mode}-{}", self.look.palette.mode), size).ok(); // silent: a declaration that cannot draw the icon draws none`,
+      component.parts.label === undefined ? "        div().flex_none().children(icon)"
+        : `        crate::components::accessible(div().id(gpui_kit::ElementId::Name(self.${component.parts.label}.clone())), "img", self.${component.parts.label}.clone()).flex_none().children(icon)`,
+      "    }", "}");
+    return lines.join("\n");
+  }
   if (tone === undefined) lines.push(`        let color = ${rustColor(component, color)};`);
   else {
     lines.push(`        let color = match self.${tone.name}.as_ref() {`);
@@ -6268,6 +6332,12 @@ function pageTextFactory(component, kit = false) {
     // A text of a path breaks after each space, hyphen, slash and backslash, a wbr after each of them (F1987-8.18).
     lines.push(`  el.replaceChildren(...${text.name}.split(/(?<=[ \\-/\\\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));`);
   } else lines.push(`  el.textContent = ${text.name};`);
+  // A fill of a hue is the hue of the hash of its text parameter, which folds the first UTF-16 code unit of each code point with the
+  // multiplier 31 modulo 360, as the design (pIcon) reads a string (F1987-34.05).
+  const hue = typeof component.look.fill === "object" ? component.look.fill.hue : undefined;
+  if (hue !== undefined) {
+    lines.push("  let hue = 0;", `  for (const ch of ${hue}) hue = (hue * 31 + ch.charCodeAt(0)) % 360;`, '  el.style.setProperty("--hue", String(hue));');
+  }
   lines.push("  return el;", "}");
   return lines.join("\n");
 }
@@ -6419,6 +6489,9 @@ function pageBox(component, look) {
 function cssColor(value) {
   if (value === "none") return "transparent";
   if (typeof value === "string") return `var(--${value})`;
+  if (value.chrome !== undefined) return `var(--${value.chrome})`;
+  // The factory sets --hue on the element from the hash of its text parameter (F1987-34.05).
+  if (value.hue !== undefined) return `hsl(var(--hue) var(--${value.saturation}) var(--${value.lightness}))`;
   if (value.mix !== undefined) return `color-mix(in srgb, var(--${value.of}) var(--${value.mix}), var(--${value.with}))`;
   // An alpha step and a chrome share are both a percentage on the page (scaleProperties writes alpha-k as a percentage).
   return `color-mix(in srgb, var(--${value.of}) var(--${value.alpha}), transparent)`;
@@ -6427,6 +6500,8 @@ function cssColor(value) {
 /** The words of a color in a comment: its token, or the mix or the alpha step and its theme colors. */
 function colorWords(value) {
   if (value === undefined || typeof value === "string") return `${value}`;
+  if (value.chrome !== undefined) return `the chrome color ${value.chrome}`;
+  if (value.hue !== undefined) return `the hue of ${value.hue}`;
   return value.mix !== undefined ? `${value.of} mixed with ${value.with} at ${value.mix}` : `${value.of} at ${value.alpha}`;
 }
 
@@ -6979,7 +7054,10 @@ function pagePartRules(component) {
       scroll: { y: "overflow-y:auto;min-height:0" }, flow: { wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`, border: () => `border-color:${cssColor(value)}`,
-      dashed: () => "border-style:dashed", opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
+      dashed: () => "border-style:dashed",
+      // The sides of a modifier draw the line of the look on those sides alone.
+      sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border.style ?? "solid"};border-color:${cssColor(look.border.color)}`,
+      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
@@ -7222,6 +7300,8 @@ function commentLines(prefix, text) {
 /** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
 function goColor(component, value) {
   if (typeof value === "object") {
+    if (value.chrome !== undefined) return `ui.Hex(s.options.Declared.ChromeValue(${JSON.stringify(value.chrome)}))`;
+    if (value.hue !== undefined) return `hueColor(${value.hue}, s.chromePercent(${JSON.stringify(value.saturation)}), s.chromePercent(${JSON.stringify(value.lightness)}))`;
     // A mix of a chrome share mixes at the percentage of the metric (F1987-6.20).
     if (value.mix !== undefined && !isStep(value.mix)) return `mixed(${goColor(component, value.of)}, ${goColor(component, value.with)}, s.chromePercent(${JSON.stringify(value.mix)}))`;
     return value.mix !== undefined ? `s.mix(${goColor(component, value.of)}, ${JSON.stringify(value.mix)}, ${goColor(component, value.with)})`
@@ -8104,6 +8184,7 @@ function goRow(component) {
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
         ...(each.look.border === undefined ? [] : [`.BorderColor(${goColor(component, each.look.border)})`]), ...(each.look.dashed === true ? [".BorderStyle(ui.BorderDashed)"] : []),
+        ...(each.look.sides === undefined ? [] : [`.BorderWidth(${BORDER_SIDES.map((side) => (each.look.sides.includes(side) ? "s.palette.BorderWidth" : "0")).join(", ")})`]),
         ...(each.look.opacity === undefined ? [] : [`.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.opacity)}, "")))`]),
         ...(each.look.strike === undefined ? [] : [`.Strikethrough().DecorationColor(${goColor(component, each.look.strike)})`]),
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`])];
@@ -8876,6 +8957,8 @@ const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
 function rustColor(component, value, palette = "self.look.palette") {
   if (typeof value === "object") {
+    if (value.chrome !== undefined) return `crate::components::chrome_color(${JSON.stringify(value.chrome)})`;
+    if (value.hue !== undefined) return `crate::components::hue_color(&self.${value.hue}, declarations().share(${JSON.stringify(value.saturation)}), declarations().share(${JSON.stringify(value.lightness)}))`;
     // A mix of a chrome share mixes at the share of the metric (F1987-6.20).
     if (value.mix !== undefined && !isStep(value.mix)) {
       return `crate::components::mix(${rustColor(component, value.of, palette)}, declarations().share(${JSON.stringify(value.mix)}), ${rustColor(component, value.with, palette)})`;
@@ -11146,6 +11229,7 @@ function rustRow(component) {
   for (const each of modified) {
     const over = [...(each.look.background === undefined ? [] : [`.bg(${rustColor(component, each.look.background, "p")})`]),
       ...(each.look.border === undefined ? [] : [`.border_color(${rustColor(component, each.look.border, "p")})`]), ...(each.look.dashed === true ? [".border_dashed()"] : []),
+      ...(each.look.sides === undefined ? [] : BORDER_SIDES.map((side, at) => `.${["border_t", "border_r", "border_b", "border_l"][at]}(${each.look.sides.includes(side) ? "p.bw" : "gpui_kit::px(0.)"})`)),
       ...(each.look.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(each.look.opacity)}))`]),
       ...(each.look.strike === undefined ? [] : [".line_through()", `.text_decoration_color(${rustColor(component, each.look.strike, "p")})`]),
       ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`])];

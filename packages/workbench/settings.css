@@ -368,22 +368,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-plugin-row__lab{display:flex;align-items:center;gap:var(--set-plugin-lab-gap);flex-wrap:wrap;min-height:var(--set-plugin-lab-min-h)}
 /* generated:end settingsPluginLab */
 
-/* The Mark of a project and a plugin (.p-ic, docs/spec/projects.md#mark): the design draws the first letter in mark-fg on a hue of the id,
-   not in a theme token. */
-.mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--mark);
-  height: var(--mark);
-  border-radius: var(--mark-r);
-  background: hsl(var(--mark-hue) var(--mark-saturation) var(--mark-lightness));
-  color: var(--mark-fg);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-sm);
-  font-weight: 700;
-}
-
 /* A lead element before the name of a row (the .c-l of the plugin card row: display flex, gap 12px, centered). */
 .set-row__lead {
   display: flex;
@@ -518,15 +502,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
   display: flex;
   align-items: center;
   gap: var(--u-4);
-}
-
-/* The control of a setup part stacks its state and its file (docs/spec/settings.md#agents). */
-.set-setup {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--set-caption-gap);
-  padding: var(--u-4) 0;
 }
 
 /* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */

@@ -2,6 +2,322 @@
   "family": "home",
   "components": [
     {
+      "name": "homeScreen",
+      "family": "home",
+      "summary": "the screen of the project home on bg1, which scrolls the launcher",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "background": "bg1",
+        "scroll": true,
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-screen"
+        }
+      }
+    },
+    {
+      "name": "homePad",
+      "family": "home",
+      "summary": "the column that centres the launcher inside the home padding",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "align": "center",
+        "padding": [
+          "home-pad-top",
+          "home-pad-x",
+          "home-pad-bottom",
+          "home-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home"
+        }
+      }
+    },
+    {
+      "name": "homePanel",
+      "family": "home",
+      "summary": "the launcher column of the home width, whose parts stand u-6 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-6",
+        "width": "fill",
+        "maxWidth": "home-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__panel"
+        }
+      }
+    },
+    {
+      "name": "homeBrand",
+      "family": "home",
+      "summary": "the brand line of the launcher: the soksak logo and the question where to start",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "home-brand-gap",
+        "margin": [
+          "u-0",
+          "u-0",
+          "home-brand-below",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__brand"
+        }
+      }
+    },
+    {
+      "name": "homeLogo",
+      "family": "home",
+      "summary": "the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high",
+      "element": null,
+      "role": "image",
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "label": "label"
+      },
+      "look": {
+        "size": "home-brand-mark",
+        "image": true,
+        "color": {
+          "mode": "brand-text"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__logo"
+        }
+      }
+    },
+    {
+      "name": "homeQuestion",
+      "family": "home",
+      "summary": "the question of the launcher, where to start, muted at set-text",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text",
+        "line": "line-height",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__question"
+        }
+      }
+    },
+    {
+      "name": "homeActions",
+      "family": "home",
+      "summary": "the row of the launcher buttons, which starts a new line when they do not fit",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "buttons",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "buttons"
+      },
+      "look": {
+        "gap": "home-acts-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__actions"
+        }
+      }
+    },
+    {
+      "name": "homeActionButton",
+      "family": "home",
+      "summary": "a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its label, primary when it is the first action",
+      "element": "name",
+      "role": "button",
+      "behaviors": [
+        "press"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "primary",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "act-icon",
+              "stroke": "home"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text",
+              "weight": "set-btn-weight",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "home-acts-h",
+        "padding": [
+          "u-0",
+          "set-btn-pad"
+        ],
+        "gap": "u-3",
+        "radius": "set-r",
+        "edge": true,
+        "border": "edge",
+        "background": "card",
+        "color": "fg",
+        "fixed": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:176 .c-btn:hover:not(:disabled)"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "primary",
+          "look": {
+            "border": "rail",
+            "background": "rail",
+            "color": "acc-fg"
+          },
+          "hover": {
+            "background": "rail"
+          },
+          "design": "docs/design/settings-projects-plugins.html:177 .c-btn.primary"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "home-action"
+        }
+      }
+    },
+    {
       "name": "homeList",
       "family": "home",
       "summary": "the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows",
@@ -892,6 +1208,233 @@
       "targets": {
         "page": {
           "class": "set-actions"
+        }
+      }
+    },
+    {
+      "name": "projectMark",
+      "family": "home",
+      "summary": "the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "id",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "weight": "mark-weight",
+        "align": "center",
+        "color": {
+          "chrome": "mark-fg"
+        },
+        "fill": {
+          "hue": "id",
+          "saturation": "mark-saturation",
+          "lightness": "mark-lightness"
+        },
+        "padding": [
+          "u-0"
+        ],
+        "width": "mark",
+        "height": "mark",
+        "radius": "mark-r"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "mark"
+        }
+      }
+    },
+    {
+      "name": "projectColumn",
+      "family": "home",
+      "summary": "the column of the project tabs at the left or the right side of the work area, with its line on the inner edge",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "place",
+          "kind": "choice",
+          "values": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "project-column-gap",
+        "width": "project-column-w",
+        "padding": [
+          "project-column-pad"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "edge"
+        },
+        "fixed": true,
+        "clip": true,
+        "frame": true
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "place",
+          "value": "right",
+          "look": {
+            "sides": [
+              "left"
+            ]
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "project-column"
+        }
+      }
+    },
+    {
+      "name": "projectRow",
+      "family": "home",
+      "summary": "the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "tabs-gap",
+        "padding": [
+          "project-column-pad"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "edge"
+        },
+        "fixed": true,
+        "clip": true,
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "project-row"
+        }
+      }
+    },
+    {
+      "name": "setupControl",
+      "family": "home",
+      "summary": "the control of a setup row: the state badge of the part over its file, set-caption-gap apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start",
+        "gap": "set-caption-gap",
+        "padding": [
+          "u-4",
+          "u-0"
+        ],
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-setup"
+        }
+      }
+    },
+    {
+      "name": "setupFile",
+      "family": "home",
+      "summary": "the file of a setup part under its state, muted at the small text, which wraps anywhere",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-setup__file"
         }
       }
     }

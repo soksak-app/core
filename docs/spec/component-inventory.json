@@ -5251,32 +5251,28 @@
       "name": "homeActionButton",
       "family": "home",
       "summary": "The buttons of the home launcher: the workbench button with an icon before its label, the primary tone and the height of the home actions",
-      "spec": null,
+      "spec": "homeActionButton",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button"
+          "symbol": "button.home-action"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeButton"
+          "symbol": "homeActionButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiIconButton"
+          "symbol": "homeActionButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_actions"
+          "symbol": "HomeActionButton"
         }
       ]
     },
@@ -8030,12 +8026,20 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawSettingsRow"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "drawSetupRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "settings_row"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_setup.rs",
+          "symbol": "setup_row"
         }
       ]
     },
@@ -9797,8 +9801,8 @@
     {
       "name": "homeScreen",
       "family": "home",
-      "summary": "the project home frame: scroll area on bg1 with the centred launcher column (max 660) whose parts stand u-6 apart",
-      "spec": null,
+      "summary": "the screen of the project home on bg1, which scrolls the launcher column homePad",
+      "spec": "homeScreen",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9814,39 +9818,89 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": "#home"
+          "symbol": ".home-screen"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeScreenElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeScreen"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeScreen"
+        }
+      ]
+    },
+    {
+      "name": "homePad",
+      "family": "home",
+      "summary": "the column that centres the launcher inside the home padding",
+      "spec": "homePad",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homePadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homePad"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomePad"
+        }
+      ]
+    },
+    {
+      "name": "homePanel",
+      "family": "home",
+      "summary": "the launcher column of the home width, whose parts stand u-6 apart",
+      "spec": "homePanel",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home__panel"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeScreen"
+          "symbol": "homePanelElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeFrame"
+          "symbol": "homePanel"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_frame"
+          "symbol": "HomePanel"
         }
       ]
     },
     {
       "name": "homeBrand",
       "family": "home",
-      "summary": "the brand line: soksak logo and the question 'where to start'",
-      "spec": null,
+      "summary": "the brand line of the launcher: a row of the logo homeLogo and the question homeQuestion",
+      "spec": "homeBrand",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9870,28 +9924,78 @@
           "symbol": ".home__brand"
         },
         {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeBrandElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeBrand"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeBrand"
+        }
+      ]
+    },
+    {
+      "name": "homeLogo",
+      "family": "home",
+      "summary": "the soksak logo of the title bar in the brand text color of the mode, home-brand-mark high",
+      "spec": "homeLogo",
+      "design": [],
+      "page": [
+        {
           "file": "packages/workbench/home.css",
           "symbol": ".home__logo"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeLogoElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeLogo"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeLogo"
+        }
+      ]
+    },
+    {
+      "name": "homeQuestion",
+      "family": "home",
+      "summary": "the question of the launcher, where to start, muted at set-text",
+      "spec": "homeQuestion",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home__question"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeBrand"
+          "symbol": "homeQuestionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeStart"
+          "symbol": "homeQuestion"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_start"
+          "symbol": "HomeQuestion"
         }
       ]
     },
@@ -10019,7 +10123,7 @@
       "name": "homeActions",
       "family": "home",
       "summary": "the row of launcher buttons: primary New project, Open folder, Import git repository, each with an icon",
-      "spec": null,
+      "spec": "homeActions",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10038,36 +10142,20 @@
           "symbol": ".home__actions"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button.primary"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeButton"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRegion"
+          "symbol": "homeActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeButtons"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiIconButton"
+          "symbol": "homeActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_actions"
+          "symbol": "HomeActions"
         }
       ]
     },
@@ -10693,7 +10781,7 @@
       "name": "projectMark",
       "family": "home",
       "summary": "the letter square of a project (and a plugin): capital first letter on the hue of the id",
-      "spec": null,
+      "spec": "projectMark",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10703,32 +10791,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".mark"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "letterMark"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectMarkElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawMark"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "markColor"
+          "symbol": "projectMark"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "mark"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "mark_color"
+          "symbol": "ProjectMark"
         }
       ]
     },
@@ -10736,7 +10816,7 @@
       "name": "projectColumn",
       "family": "home",
       "summary": "the column of project tabs at the left or right of the work area",
-      "spec": null,
+      "spec": "projectColumn",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10756,28 +10836,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".project-column"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".project-column--right"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "projectColumn"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectColumnElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_projects.go",
-          "symbol": "drawProjectColumn"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectColumn"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_projects.rs",
-          "symbol": "project_column"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectColumn"
         }
       ]
     },
@@ -10842,7 +10918,7 @@
       "name": "projectRow",
       "family": "home",
       "summary": "the row of project tabs under the work area (projectTabs = bottom), tabs in one line then the add button",
-      "spec": null,
+      "spec": "projectRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10857,28 +10933,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".tabs--bottom"
+          "file": "packages/workbench/home.css",
+          "symbol": ".project-row"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".tabs"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "workArea"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectRowElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_projects.go",
-          "symbol": "drawProjectRow"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectRow"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_projects.rs",
-          "symbol": "project_row"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectRow"
         }
       ]
     },
@@ -10957,8 +11029,8 @@
     {
       "name": "setupRow",
       "family": "home",
-      "summary": "the row of one setup part: name, state badge over the file path, and its action (Install / Repair / On / Off)",
-      "spec": null,
+      "summary": "the control of the row of one setup part: the state badge over the file path, a column in the control area of the settings row, which the action follows",
+      "spec": "setupControl",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10983,44 +11055,61 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".set-setup"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-setup > .set-caption"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-setup__state"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "setupControl"
-        },
-        {
-          "file": "packages/workbench/settings-declared.js",
-          "symbol": "setupRow"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "setupControlElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSetupRow"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "setupControl"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_row"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "SetupControl"
+        }
+      ]
+    },
+    {
+      "name": "setupFile",
+      "family": "home",
+      "summary": "the file of a setup part under its state, muted at the small text, which wraps anywhere",
+      "spec": "setupFile",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".set-setup__file"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "setupFileElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "setupFile"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "SetupFile"
         }
       ]
     },
     {
       "name": "setupStateBadge",
       "family": "home",
-      "summary": "the state badge of a setup part: Error err, Off neutral, Installed ok, Differs warn, None err",
-      "spec": null,
+      "summary": "the state badge of a setup part: a placement of controlsBadge, the Badge of the view kit, whose label and tone each host picks from its table of the state (Error err, Off neutral, Installed ok, Differs warn, None err)",
+      "spec": "controlsBadge",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11033,24 +11122,9 @@
           "selector": ".set-badge"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/setup-badge.js",
-          "symbol": "setupStateBadge"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_setup.go",
-          "symbol": "setupStateTone"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_state_tone"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "debugScrim",
