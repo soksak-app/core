@@ -288,6 +288,8 @@ fn open(
                 );
             }
             "sidecarsOutdated" => return Ok(json!([])),
+            // A shown plugin page syncs the surfaces of its plugin, as the host answers it.
+            "syncSurfaces" => return Ok(json!({"ticket": 1, "placements": []})),
             _ if roles::is_read(name, &argument) => return Ok(roles::status()),
             _ => {}
         }
