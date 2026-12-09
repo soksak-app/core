@@ -116,3 +116,32 @@ fn a_card_size_json_cannot_carry_is_refused_and_a_finite_one_is_written_as_it_is
         "the stored tree writes the size: {stored}"
     );
 }
+
+#[test]
+fn a_cut_share_json_cannot_carry_is_refused_with_its_path() {
+    use soksak_workbench_gpuikit::layout::state::{Axis, Card, Node};
+
+    let card = |id: &str| {
+        Node::Card(Card {
+            id: id.into(),
+            data: None,
+            fixed: false,
+            width: None,
+            height: None,
+        })
+    };
+    let refused = Node::Cut {
+        axis: Axis::X,
+        kids: vec![(0.5, card("a")), (f64::NAN, card("b"))],
+    }
+    .to_json()
+    .expect_err("a share of NaN");
+    assert_eq!(refused, "kids[1].share is NaN, which JSON cannot carry");
+    let written = Node::Cut {
+        axis: Axis::X,
+        kids: vec![(0.5, card("a")), (0.5, card("b"))],
+    }
+    .to_json()
+    .expect("finite shares");
+    assert_eq!(written["kids"][1]["share"], serde_json::json!(0.5));
+}
