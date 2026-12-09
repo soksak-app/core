@@ -95,7 +95,7 @@
       "space": "spc-bbbbbb",
       "card": "main",
       "save": true,
-      "unsaved": null
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
      },
      {
       "surface": "tab-bbbbb3",
@@ -103,7 +103,7 @@
       "space": "spc-bbbbbb",
       "card": "card-b2",
       "save": true,
-      "unsaved": null
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
      },
      {
       "surface": "spc-bbbbbb/left/kanban.detail",
@@ -119,7 +119,7 @@
       "space": "spc-aaaaaa",
       "card": "main",
       "save": true,
-      "unsaved": null
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
      },
      {
       "surface": "tab-ccccc1",
@@ -127,7 +127,7 @@
       "space": "spc-cccccc",
       "card": "main",
       "save": true,
-      "unsaved": null
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
      }
     ],
     "settled": true
@@ -361,7 +361,7 @@
       "space": "spc-aaaaaa",
       "card": "main",
       "save": true,
-      "unsaved": null
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
      },
      {
       "surface": "spc-aaaaaa/right/kanban.detail",
@@ -426,7 +426,7 @@
       "space": "spc-aaaaaa",
       "card": "main",
       "save": true,
-      "unsaved": null
+      "unsaved": "저장하지 못했습니다 · notes.save left the tab modified"
      },
      {
       "surface": "spc-aaaaaa/left/notes.draft",
@@ -434,7 +434,7 @@
       "space": "spc-aaaaaa",
       "sidebar": "left",
       "save": true,
-      "unsaved": null
+      "unsaved": "저장하지 못했습니다 · notes.save left the section modified"
      },
      {
       "surface": "spc-aaaaaa/left/kanban.detail",
