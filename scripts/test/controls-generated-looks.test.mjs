@@ -28,3 +28,14 @@ test("the Badge is drawn from the spec in every host", async () => {
   assert.match(block(read("packages/workbench-mygo/src/components_controls.go"), "controlsBadge"), /\.Row\(\)\.AlignItems\(ui\.Center\)/);
   assert.match(block(read("packages/workbench/settings.css"), "controlsBadge"), /\.set-badge > svg\{[^}]*flex:none\}/);
 });
+
+// The applied mark of a project override in the common scope is the warn badge whose press opens the project scope
+// (docs/spec/settings.md#scope-of-a-control); each host draws it only in the generated block of controlsAppliedMark.
+test("the applied mark is drawn from the spec in every host", async () => {
+  const { repositoryCoverage } = await import("../component-coverage.mjs");
+  const mark = repositoryCoverage().find((state) => state.name === "controlsAppliedMark");
+  assert.ok(mark.fromSpec, `controlsAppliedMark is drawn by hand: ${JSON.stringify(mark.hosts)}`);
+  assert.match(block(read("packages/workbench/settings.css"), "controlsAppliedMark"),
+    /button\.set-applied\{[^}]*background:color-mix\(in srgb, var\(--warn\) var\(--set-badge-mix\), transparent\)[^}]*color:var\(--warn\)/);
+  assert.match(read("packages/workbench/settings-components.js"), /controlsAppliedMarkElement\(document, \{ name: "core\.settings-tab\.applied", item: key, label: text \}\)/);
+});
