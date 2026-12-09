@@ -446,3 +446,11 @@ test("the frame of a content card is the generated cardFrame with its focus ring
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func focusFrame\(/m);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardFrameRing\(c, /);
 });
+
+test("a tab of a card head is the generated cardTab with its focus ring in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardTab");
+  assert.equal(component.parts.kind, "tab");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/cards.go"), /^func \(s \*Shell\) drawTab\(/m);
+  assert.match(read("packages/workbench/components-card.js"), /cardTabElement\(document, \{ name, title: name \}\)/);
+});
