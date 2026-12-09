@@ -417,6 +417,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2078",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/sidebar_missing.rs", symbol: "    pub fn missing_tip(&self, plugin: &str) -> String {" },
+      { file: "packages/workbench-gpuikit/src/settings_tab_view.rs", symbol: "fn set_sections(draw: &Draw, set: &Value) -> Vec<(String, Option<SharedString>)> {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/sidebar_missing_test.rs", id: "the_chip_of_a_missing_section_names_its_plugin_by_its_catalog_name" },
+    ],
+    expected: "The gpuikit chip of a missing section has the tooltip <name>(<id>) 플러그인 필요 with the name of the plugin row, or the id without a row, as the page and mygo do.",
+    levels: ["unit"],
+  },
+  {
     id: "F2074",
     implementation: [
       { file: "packages/workbench-gpuikit/src/sidebar_missing.rs", symbol: "pub fn missing_lines(sidebar: &DrawnSidebar, rows: &[Value]) -> Vec<MissingLine> {" },

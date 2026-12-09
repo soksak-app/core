@@ -361,3 +361,18 @@ fn a_refused_plugin_is_an_error_until_its_state_changes_and_a_warning_follows_it
     );
     assert_eq!(sidebar_notices(&model), [disabled(1)], "the entry is kept");
 }
+
+/// The chip of a missing section names its plugin by the name of the plugin row, which the catalog gives, and by its id when no row
+/// lists the plugin ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+#[test]
+fn the_chip_of_a_missing_section_names_its_plugin_by_its_catalog_name() {
+    let mut model = model();
+    model.plugin_state = Some(StateRead::read(&plugins_state(json!({})), &json!([])));
+    assert_eq!(
+        (model.missing_tip("beacon"), model.missing_tip("ghost")),
+        (
+            "Beacon(beacon) 플러그인 필요".to_string(),
+            "ghost(ghost) 플러그인 필요".to_string()
+        )
+    );
+}
