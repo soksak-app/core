@@ -9,7 +9,6 @@ import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement,
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
-import { chromeRow, drawnFrameText } from "./frame-text.js";
 
 // The glyph of each kind; the color is never the only mark (docs/spec/notifications.md#notices).
 const GLYPH = { success: "notice-success", info: "notice-info", warning: "notice-warning", error: "notice-error", progress: "notice-progress" };
@@ -253,8 +252,9 @@ export function mountNoticeView(document, store) {
     const panel = { name: "core.notices.panel", label: "알림", style: status.style };
     if (center) noticePanelApply(center, panel);
     else center = noticePanelElement(document, panel);
-    const below = chromeRow(drawnFrameText());
-    noticePanelPlace(center, { below, room: Math.max(0, document.defaultView.innerHeight - below), style: status.style });
+    // The place names the drawn row and the window as CSS lengths, so a resize of the window or a change of the frame text factor
+    // moves and sizes the open center with no redraw and no listener (F1987-42.11).
+    noticePanelPlace(center, { below: "var(--chrome-row)", room: "calc(100vh - var(--chrome-row))", style: status.style });
     const head = noticeHeadApply(document.createElement("header"));
     head.append(noticeHeadingElement(document, { text: "알림" }), noticeSpacerElement(document));
     // The read-all control is an icon button of the head, named by its label; it is disabled while no notice is unread, as the design

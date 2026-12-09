@@ -3307,7 +3307,7 @@ function pageRadiosRules(component) {
     ...longPadding(item.look.padding ?? ["u-0"]), item.look.border === undefined ? "border:0" : `border:var(--bw) solid ${cssColor(item.look.border)}`,
     ...(item.look.radius === undefined ? [] : [`border-radius:${pageLength(item.look.radius)}`]),
     `background:${item.look.background === undefined ? "transparent" : cssColor(item.look.background)}`, `color:${cssColor(item.look.color)}`, ...(item.look.font === undefined ? [] : [`font-family:var(--${item.look.font})`]),
-    `font-size:${pageLength(item.look.size)}`, ...(item.look.wrap === "none" ? ["white-space:nowrap"] : []), "cursor:pointer"];
+    `font-size:${item.look.scale === undefined ? pageLength(item.look.size) : pageScale(item.look.scale)}`, ...(item.look.wrap === "none" ? ["white-space:nowrap"] : []), "cursor:pointer"];
   const over = (state) => {
     const out = [];
     if (state.look.background !== undefined) out.push(`background:${cssColor(state.look.background)}`);
@@ -3652,8 +3652,11 @@ const placeNames = (component) => {
   return names;
 };
 /** The page value of a length of a place: a text of px of a parameter, a custom property of a chrome length, or "" for none. */
-const pagePlaceValue = (component, value) => (value === undefined || value === null ? '""' : typeof value === "object" ? `\`min(${pagePlaceValue(component, value.min[0]).slice(1, -1)}, \${${value.min[1]}}px)\``
-  : placeParam(component, value) ? `\`\${${value}}px\`` : value === "u-0" ? '"0px"' : `"var(--${value})"`);
+// A length param of a place is a number of pixels or a CSS length, which the page keeps current itself: var(--chrome-row) follows the
+// frame text factor and 100vh the window, with no redraw (F1987-42.11).
+const pageParamLength = (name) => `\${typeof ${name} === "number" ? \`\${${name}}px\` : ${name}}`;
+const pagePlaceValue = (component, value) => (value === undefined || value === null ? '""' : typeof value === "object" ? `\`min(${pagePlaceValue(component, value.min[0]).slice(1, -1)}, ${pageParamLength(value.min[1])})\``
+  : placeParam(component, value) ? `\`${pageParamLength(value)}\`` : value === "u-0" ? '"0px"' : `"var(--${value})"`);
 /** The Go value of a length of a place. */
 const goPlaceValue = (component, value) => (typeof value === "object" ? `min(${goPlaceValue(component, value.min[0])}, ${value.min[1]})`
   : placeParam(component, value) ? value : value === "u-0" ? "0" : goLength(value));
@@ -7681,6 +7684,8 @@ function goRadios(component) {
   if (itemLook.background !== undefined) lines.push(`\t\t\tbutton.Background(${goColor(component, itemLook.background)})`);
   if (count !== undefined) lines.push(`\t\t\tcountColor := ${goColor(component, count.look?.color ?? itemLook.color)}`);
   lines.push("\t\t\tif on {");
+  // The checked radio carries its weight on its own node as well as on its text, as its node carries its size (F1987-42.10).
+  if (checked.weight !== undefined) lines.push(`\t\t\t\tbutton.FontWeight(${goWeight(checked.weight)})`);
   if (checked.color !== undefined) lines.push(`\t\t\t\tcolor = ${goColor(component, checked.color)}`);
   if (checked.border !== undefined && itemLook.border !== undefined) lines.push(`\t\t\t\tborder = ${goColor(component, checked.border)}`);
   if (countChecked?.color !== undefined) lines.push(`\t\t\t\tcountColor = ${goColor(component, countChecked.color)}`);
@@ -7694,7 +7699,7 @@ function goRadios(component) {
     ...(hover.border === undefined || itemLook.border === undefined ? [] : [`\t\t\t\tborder = ${goColor(component, hover.border)}`])];
   if (hovered.length > 0) lines.push(`\t\t\tif !on && !dead && button.Hovered() {`, ...hovered, "\t\t\t}");
   lines.push(
-    `\t\t\tsize := ${goLength(itemLook.size)}`,
+    `\t\t\tsize := ${itemLook.scale === undefined ? goLength(itemLook.size) : goScale(itemLook.scale)}`,
     `\t\t\tbutton.Row()${itemLook.height === undefined ? "" : `.Height(${goLength(itemLook.height)})`}.Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.border === undefined ? "" : ".Border(s.palette.BorderWidth, border)"}.AlignItems(ui.Center).FontSize(size).Children(func() {`,
     '\t\t\t\tif option.Icon != "" {',
     "\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)",
@@ -9521,7 +9526,7 @@ function rustRadios(component) {
     ".flex()", ".items_center()", ...(itemLook.gap === undefined ? [] : [`.gap(${length(itemLook.gap)})`]), ...itemPadding,
     ...(itemLook.radius === undefined ? [] : [`.rounded(${length(itemLook.radius)})`]),
     ...(itemLook.font === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(itemLook.font)})))`]),
-    `.text_size(${length(itemLook.size)})`, ".text_color(ink)", ...(itemLook.wrap === "none" ? [".whitespace_nowrap()"] : []),
+    `.text_size(${itemLook.scale === undefined ? length(itemLook.size) : `self.look.text(${JSON.stringify(itemLook.scale)})`})`, ".text_color(ink)", ...(itemLook.wrap === "none" ? [".whitespace_nowrap()"] : []),
     // An item may be a pill of its own height, edge and background (F1987-17.01).
     ...(itemLook.height === undefined ? [] : [`.h(${length(itemLook.height)})`]),
     ...(itemLook.border === undefined ? [] : [".border(p.bw)", ".border_color(line)"]),

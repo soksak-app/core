@@ -125,10 +125,10 @@ func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
 // noticeClearAllButton draws the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line, showing
 // text in the color rail. It presses the command command with params under the element name name.
 func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, params any) ui.Element {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption())
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(s.weight("weight-regular"))
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Rail)
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(s.weight("weight-regular")).TextColor(s.palette.Rail)
 	})
 	return button
 }
@@ -377,17 +377,17 @@ func (s *Shell) noticeHeadButton(c *ui.Context, name, command, text, icon string
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
-// noticeHeadGear draws the settings gear of the head of the notice center, at the size of the title bar gear: the declared icon icon at the
-// named stroke icon in the color fg2, and text is its name and its tooltip. It presses the command command with params under the element
-// name name.
+// noticeHeadGear draws the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct: the declared
+// icon icon at the named stroke act in the color fg2, and text is its name and its tooltip. It presses the command command with params
+// under the element name name.
 func (s *Shell) noticeHeadGear(c *ui.Context, name, command, text, icon string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
-	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
-	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(s.metrics.actW, s.metrics.actH).Shrink(0).Center().Radius(s.step("r-2"))
 	color := s.palette.Fg2
 	button.Children(func() {
 		size := s.metrics.actIcon
-		ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).TextColor(color)
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
 	})
 	return button
 }
@@ -399,7 +399,7 @@ func (s *Shell) noticeHeadGear(c *ui.Context, name, command, text, icon string, 
 // noticeFilters draws the filter row of the notice center above a rule: its filters, a space, the quiet label and switch: a row of no
 // element name, and children draws its items.
 func (s *Shell) noticeFilters(c *ui.Context, children func()) {
-	ui.Row(c).Height(s.metrics.noticeSegH).Shrink(0).Padding(0, float32(s.options.Declared.ChromeNumber("notice-bar-pad-right", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-left", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Children(children)
+	ui.Row(c).Shrink(0).Padding(0, float32(s.options.Declared.ChromeNumber("notice-bar-pad-right", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-left", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Children(children)
 }
 
 // generated:end noticeFilters
@@ -432,9 +432,10 @@ func (s *Shell) noticeFilter(c *ui.Context, name, choice, label, item string, op
 			button.Disabled(dead)
 			color := s.palette.Muted
 			if on {
+				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
 			}
-			size := s.step("size-caption")
+			size := s.textCaption()
 			button.Row().Height(s.metrics.noticeSegH).Padding(0, float32(s.options.Declared.ChromeNumber("notice-filter-pad-x", "px")), 0, float32(s.options.Declared.ChromeNumber("notice-filter-pad-x", "px"))).AlignItems(ui.Center).FontSize(size).Children(func() {
 				if option.Icon != "" {
 					ui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)

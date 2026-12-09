@@ -1422,8 +1422,8 @@ impl RenderOnce for NoticeHeadButton {
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
-/// NoticeHeadGear is the settings gear of the head of the notice center, at the size of the title bar gear: the declared icon icon at the
-/// named stroke icon in the color fg2. It is the element of its name with the role button, and text is its name and its tooltip.
+/// NoticeHeadGear is the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct: the declared icon
+/// icon at the named stroke act in the color fg2. It is the element of its name with the role button, and text is its name and its tooltip.
 #[derive(IntoElement)]
 pub struct NoticeHeadGear {
     binder: Rc<Binder>,
@@ -1490,7 +1490,7 @@ impl RenderOnce for NoticeHeadGear {
         let ring = crate::components::part_focus(&self.look);
         let color = self.look.palette.fg2;
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1498,9 +1498,9 @@ impl RenderOnce for NoticeHeadGear {
             .flex_none()
             .items_center()
             .justify_center()
-            .w(self.look.length("notice-icon-box"))
-            .h(self.look.length("notice-icon-box"))
-            .rounded(self.look.length("notice-radius-sm"))
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.step("r-2"))
             .tipped(self.text.clone(), self.look.look())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1564,7 +1564,6 @@ impl RenderOnce for NoticeFilters {
             .flex()
             .items_center()
             .flex_none()
-            .h(self.look.length("notice-seg-h"))
             .gap(self.look.length("toast-gap"))
             .pr(self.look.length("notice-bar-pad-right"))
             .pb(self.look.length("notice-bar-pad-bottom"))
@@ -1741,7 +1740,7 @@ impl RenderOnce for NoticeFilter {
                 .flex()
                 .items_center()
                 .px(d.length("notice-filter-pad-x"))
-                .text_size(self.look.step("size-caption"))
+                .text_size(self.look.text("text-caption-at-base"))
                 .text_color(ink)
                 .whitespace_nowrap()
                 .h(d.length("notice-seg-h"))
@@ -1936,6 +1935,7 @@ impl NoticeClearAllButton {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {

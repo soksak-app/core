@@ -157,10 +157,10 @@ export function noticePanelApply(root, { name, label = "", style = "popover" } =
 }
 /** Places el, an element of noticePanel, at the lengths below, room in px by style, and returns el. */
 export function noticePanelPlace(el, { below, room, style = "popover" } = {}) {
-  el.style.top = `${below}px`;
-  el.style.height = style === "drawer" ? `${room}px` : "";
+  el.style.top = `${typeof below === "number" ? `${below}px` : below}`;
+  el.style.height = style === "drawer" ? `${typeof room === "number" ? `${room}px` : room}` : "";
   el.style.right = style === "drawer" ? "0px" : "var(--toast-right)";
-  el.style.maxHeight = style === "drawer" ? "" : `min(var(--notice-center-max-h), ${room}px)`;
+  el.style.maxHeight = style === "drawer" ? "" : `min(var(--notice-center-max-h), ${typeof room === "number" ? `${room}px` : room})`;
   return el;
 }
 // generated:end noticePanel
@@ -481,7 +481,7 @@ export function noticeHeadButtonElement(doc, { name, text, icon, disabled = fals
 // generated:end noticeHeadButton
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the settings gear of the head of the notice center, at the size of the title bar gear in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+/** Creates the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
 export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {}) {
   const el = doc.createElement("button");
   el.className = "notice-center__gear";
@@ -489,7 +489,7 @@ export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {
   el.dataset.expose = name;
   el.title = text;
   el.setAttribute("aria-label", text);
-  el.innerHTML = designIcon(icon, "icon");
+  el.innerHTML = designIcon(icon, "act");
   return el;
 }
 // generated:end noticeHeadGear
