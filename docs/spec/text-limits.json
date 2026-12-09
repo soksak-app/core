@@ -73,8 +73,6 @@
     {"spec": "plugins.md", "where": "| `<plugin>: tab overlay <overlay> label must be 1 to", "number": 16, "class": "text", "manifest": {"cases": ["tab-overlays.label"], "hosts": ["plugin-api", "sok-go", "sok-rust"]}},
     {"spec": "plugins.md", "where": "| `apps` that is not a list of 1 or more texts of 1 to", "number": 64, "class": "text", "manifest": {"cases": ["tab-overlays.apps"], "hosts": ["plugin-api", "sok-go", "sok-rust"]}},
     {"spec": "plugins.md", "where": "<overlay> apps must be a list of program names of 1 to", "number": 64, "class": "text", "manifest": {"cases": ["tab-overlays.apps"], "hosts": ["plugin-api", "sok-go", "sok-rust"]}},
-    {"spec": "plugins.md", "where": "`plus`, `settings` and `more`; `label` is a string of 1 to", "number": 40, "class": "text"},
-    {"spec": "plugins.md", "where": "one of the four values, `label` is empty or longer than", "number": 40, "class": "text"},
     {"spec": "plugins.md", "where": "`[a-z][a-z0-9-]*` and is unique, and each `label` is 1 to", "number": 40, "class": "text", "manifest": {"cases": ["accounts.kind-label"], "hosts": ["plugin-api", "sok-go", "sok-rust"]}},
     {"spec": "plugins.md", "where": "`kind <value> repeats`, `kind <value> label must be 1 to", "number": 40, "class": "text", "manifest": {"cases": ["accounts.kind-label"], "hosts": ["plugin-api", "sok-go", "sok-rust"]}},
     {"spec": "plugins.md", "where": "the login, such as an environment authentication, of 1 to", "number": 80, "class": "text"},
