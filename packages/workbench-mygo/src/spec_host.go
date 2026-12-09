@@ -268,6 +268,14 @@ func (s *Shell) specInertRefusal(name string) error {
 	return nil
 }
 
+// specGroupOf gives the element names of the mounted spec surface id and whether it is inert, and false for any other surface.
+func (s *Shell) specGroupOf(id string) ([]string, bool, bool) {
+	if s.spec == nil || s.spec.surfaces[id] == nil {
+		return nil, false, false
+	}
+	return s.spec.elements.Groups()[id], s.spec.surfaces[id].Inert(), true
+}
+
 // specPress runs the event of the element name in the row item of a spec surface, and tells whether name is an element of one. The
 // surface gives the command, its params and the drawn revision, and runs nothing while it is inert; params, the params that the drawn
 // part gives at the press (the value of a select), replace those of the slot.

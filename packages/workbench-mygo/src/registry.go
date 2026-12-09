@@ -115,6 +115,9 @@ type Registry struct {
 	awaitDrawn func(run func())
 	// specInert refuses an action on an element of an inert spec surface (SpecInert).
 	specInert func(name string) error
+	// specGroup gives the element names of a mounted spec surface and whether it is inert, and false for any other surface
+	// (SpecGroup).
+	specGroup func(surface string) (names []string, inert bool, ok bool)
 	// caller is the caller of the later command whose handler runs now, which Caller gives it
 	// (docs/spec/exposure.md#the-caller-of-a-command), and nil outside such a run.
 	caller json.RawMessage
@@ -484,6 +487,12 @@ func (r *Registry) AwaitDrawn(drawn func(run func())) {
 // (docs/spec/plugin-ui.md#service-end).
 func (r *Registry) SpecInert(refuse func(name string) error) {
 	r.specInert = refuse
+}
+
+// SpecGroup installs what gives the element names of a mounted spec surface, which core registered from its drawn tree, and whether
+// it is inert (docs/spec/exposure.md#window-snapshot).
+func (r *Registry) SpecGroup(group func(surface string) (names []string, inert bool, ok bool)) {
+	r.specGroup = group
 }
 
 // followed is answer of the command name that starts now.
