@@ -948,10 +948,15 @@ export function navButton({ label, iconName, expose, command, params = {}, key, 
   return item;
 }
 
-/** The count at the end of a menu item. */
-export function menuCount(text) {
-  return element("span", "set-count", text);
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc) in the document doc, showing text. */
+export function settingsMenuCountElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-count";
+  el.textContent = text;
+  return el;
 }
+// generated:end settingsMenuCount
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {

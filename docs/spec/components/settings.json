@@ -151,6 +151,35 @@
       }
     },
     {
+      "name": "settingsMenuCount",
+      "family": "settings",
+      "summary": "the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-count"
+        }
+      }
+    },
+    {
       "name": "settingsSectionNote",
       "family": "settings",
       "summary": "the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps within the reading width",

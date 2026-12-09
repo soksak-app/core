@@ -774,8 +774,8 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 			}
 			s.drawBadge(c, box, control.Badge, control.tone, "", pane)
 		case control.Badge != "":
-			// A count without a tone is plain muted text (docs/spec/settings.md#menu).
-			ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+			// A count without a tone is the plain count settingsMenuCount (docs/spec/settings.md#menu).
+			s.settingsMenuCount(c, control.Badge)
 		}
 	})
 }
@@ -1950,3 +1950,12 @@ func (s *Shell) settingsMenuDot(c *ui.Context, name, label, item string) ui.Elem
 }
 
 // generated:end settingsMenuDot
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuCount draws the plain count at the end of a menu item when no badge tone applies, the description text of the design
+// (.c-desc), showing text in the color muted. It is no element.
+func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+}
+
+// generated:end settingsMenuCount

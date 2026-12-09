@@ -13,7 +13,7 @@ import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, CHOICE_KEYS, MENU, ORDER_KEYS, SIDE_KEYS, STORED_KEYS, THEME_KEYS, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
 import { editable } from "./settings-controls.js";
-import { badge, backLink, foot, mainColumn, menu, menuCount, menuGroup, navButton, pageHead, pane, search as searchField, settingsMenuDotElement, shortcutText } from "./settings-components.js";
+import { badge, backLink, foot, mainColumn, menu, menuGroup, navButton, pageHead, pane, search as searchField, settingsMenuCountElement, settingsMenuDotElement, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
 import { headScope, scopeSegment, setupWarnings } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
@@ -210,8 +210,8 @@ function menuEl() {
   // The end of an item: the setup count of agents, the state of Installed and the catalog count of Browse; the other pages show none.
   const trailing = {
     agents: () => agentsBadge(),
-    installed: () => (inst.tone ? badge({ text: inst.text, tone: inst.tone, title: inst.title }) : inst.text === null ? null : menuCount(inst.text)),
-    browse: () => menuCount(String(catalog)),
+    installed: () => (inst.tone ? badge({ text: inst.text, tone: inst.tone, title: inst.title }) : inst.text === null ? null : settingsMenuCountElement(document, { text: inst.text })),
+    browse: () => settingsMenuCountElement(document, { text: String(catalog) }),
   };
   // The groups and their pages are the declared menu (docs/spec/settings.md#menu).
   for (const group of MENU) {

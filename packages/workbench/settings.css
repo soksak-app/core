@@ -823,11 +823,9 @@
 .set-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}
 /* generated:end settingsMenuDot */
 
-/* A plain count of the menu: the description text of the design (.c-desc). */
-.set-count {
-  color: var(--muted);
-  font-size: var(--set-text-help);
-}
+/* generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-count{font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end settingsMenuCount */
 
 .set-confirm {
   display: flex;
