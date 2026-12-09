@@ -79,6 +79,9 @@ mod capture_frame;
 mod capture_recording;
 #[path = "child_process.rs"]
 mod child_process;
+#[cfg(feature = "diagnostics")]
+#[path = "color_space.rs"]
+mod color_space;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "deep_links.rs"]
