@@ -105,7 +105,7 @@ impl Layer {
 
     /// id returns the tab id of the layer.
     pub fn id(&self) -> &str {
-        // default: a layer takes only a stored tab, whose id the reader of the layout requires as text.
+        // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
         self.tab["id"].as_str().unwrap_or_default()
     }
 }
@@ -882,6 +882,7 @@ fn close_layers(node: &mut Value, layered: &[String]) {
         if tab.get("layer").is_none() {
             continue;
         }
+        // default: a stored tab may have no plugin (checkStoredTab checks it only when present).
         let plugin = tab["plugin"].as_str().unwrap_or_default().to_string();
         if layered.contains(&plugin) {
             tab["layer"]["shown"] = json!(false);
