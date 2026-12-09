@@ -223,7 +223,13 @@ pub(crate) fn status<P: TopLayerPlatform + ?Sized>(layer: &Layer, platform: &P) 
 
 /// owner is the answer of `host.hit` for the point (x, y) of the window of layer: the workbench of the top layer for a point that
 /// goes to it, and `None` for every other point, which answers as without the top layer.
-pub(crate) fn owner(layer: &Layer, x: f64, y: f64) -> Option<serde_json::Value> {
+/// The point is in window coordinates, and the platform names the origin of the items in them.
+pub(crate) fn owner<P: TopLayerPlatform + ?Sized>(
+    layer: &Layer,
+    _platform: &P,
+    x: f64,
+    y: f64,
+) -> Option<serde_json::Value> {
     hit(&layer.held().state.items, x, y)
         .then(|| serde_json::json!({"kind": "workbench", "topLayer": true}))
 }

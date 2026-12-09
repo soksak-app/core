@@ -675,6 +675,12 @@ pub trait TopLayerPlatform {
     fn top_layer_blended(&self, layer: Handle) -> bool;
     /// Removes the layer when its window closes.
     fn destroy_top_layer(&self, layer: Handle) -> Result<(), String>;
+    /// The place in window coordinates of the origin of the items of the layer, the coordinates of `host.hit`: the place where
+    /// the layer draws the point (0, 0) of its items. The layer and the hit test read this one origin, so a point names the item
+    /// that the person sees under it. A window whose items start at its own origin answers (0, 0).
+    fn top_layer_origin(&self, _layer: Handle) -> (f64, f64) {
+        (0.0, 0.0)
+    }
 }
 
 /// The refusal of a platform whose native top layer does not exist yet.

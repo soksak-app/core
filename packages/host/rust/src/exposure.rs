@@ -3587,7 +3587,12 @@ fn hit(window: &Window, x: f64, y: f64) -> Result<Value, Failure> {
     .map_err(native_failure(window.label(), -32603))?;
     // The top layer lies above every view of the window, and the system hit test of a window does not know it on every host
     // (docs/spec/native-surfaces.md#top-layer).
-    if let Some(owner) = crate::top_layer::owner(&context.top_layer, x, y) {
+    if let Some(owner) = crate::top_layer::owner(
+        &context.top_layer,
+        crate::top_layer::platform_of(crate::top_layer::provided(), platform),
+        x,
+        y,
+    ) {
         return Ok(owner);
     }
     let documents = context.documents.names();
