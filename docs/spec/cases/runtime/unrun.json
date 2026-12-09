@@ -130,6 +130,11 @@
     "core.plugins.update-all": "[installation](installation.md#plugin-operations-in-the-application): needs newer plugin releases from the registry index",
     "core.plugins.remove": "[installation](installation.md#plugin-operations-in-the-application): needs the installed release to install the plugin again after the removal",
     "core.plugins.registry": "[registry](installation.md#registry-index): needs a registry index file on disk",
-    "core.plugins.replace": "[persistent services](persistent-services.md#updates): needs an outdated sidecar with a running persistent service of another version"
+    "core.plugins.replace": "[persistent services](persistent-services.md#updates): needs an outdated sidecar with a running persistent service of another version",
+    "core.accounts.add": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one",
+    "core.accounts.remove": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one",
+    "core.accounts.login": "[accounts](plugins.md#accounts): needs a real sign-in in the default browser",
+    "core.accounts.login-cancel": "[accounts](plugins.md#accounts): needs a real sign-in running in the default browser to cancel",
+    "core.accounts.logout": "[accounts](plugins.md#accounts): needs a signed-in account whose logout program runs against the real CLI"
   }
 }

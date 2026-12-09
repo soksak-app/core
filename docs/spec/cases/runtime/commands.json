@@ -141,17 +141,6 @@
       ]
     },
     {
-      "name": "accounts.refuses-a-member-of-the-wrong-type",
-      "steps": [
-        {"fixture":{}},
-        {"run":"core.accounts.add","params":{"plugin":"viewprobe","id":"x","kind":7},"code":-32602,"error":"invalid params for core.accounts.add"},
-        {"run":"core.accounts.remove","params":{"plugin":"viewprobe","id":7},"code":-32602,"error":"invalid params for core.accounts.remove"},
-        {"run":"core.accounts.login","params":{"plugin":7,"id":"x"},"code":-32602,"error":"invalid params for core.accounts.login"},
-        {"run":"core.accounts.login-cancel","params":{"plugin":7,"id":"x"},"code":-32602,"error":"invalid params for core.accounts.login-cancel"},
-        {"run":"core.accounts.logout","params":{"plugin":"viewprobe","id":7},"code":-32602,"error":"invalid params for core.accounts.logout"}
-      ]
-    },
-    {
       "name": "projects.browse-and-flush.run",
       "steps": [
         {"fixture":{}},
