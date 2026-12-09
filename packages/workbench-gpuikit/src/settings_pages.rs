@@ -1,0 +1,304 @@
+//! The rows of the plugin pages of the settings tab, Browse and Installed, which the window reads from the status `core.plugins` and the
+//! registry index of the last plugin state ([browse](../../../docs/spec/settings.md#browse),
+//! [installed](../../../docs/spec/settings.md#installed)).
+
+use std::cmp::Ordering;
+
+use serde_json::{Value, json};
+
+use crate::{declarations::declarations, shell::Model};
+
+/// BrowseRows are the catalog rows of Browse: every row of the catalog in the chosen order, the rows that the search, the maker and the
+/// switch keep with the count of each chip among them, the rows that the chosen category keeps from those, and whether a filter
+/// applies, which the count line shows ([browse](../../../docs/spec/settings.md#browse)).
+pub struct BrowseRows {
+    pub total: usize,
+    pub counts: Vec<(String, usize)>,
+    pub matched: Vec<Value>,
+    pub filtered: bool,
+}
+
+/// text returns value as text, empty when it is none.
+fn text(value: &Value) -> &str {
+    // default: a member that the status leaves null is the empty text.
+    value.as_str().unwrap_or_default()
+}
+
+/// in_category returns whether row is a plugin of category, every row being one of all.
+fn in_category(row: &Value, category: &str) -> bool {
+    category == "all"
+        || row["categories"]
+            .as_array()
+            .is_some_and(|categories| categories.iter().any(|item| item == category))
+}
+
+/// by_name orders two rows by their names, as the page orders them with localeCompare: without regard to the letter case first.
+fn by_name(a: &Value, b: &Value) -> Ordering {
+    let (a, b) = (text(&a["name"]), text(&b["name"]));
+    a.to_lowercase()
+        .cmp(&b.to_lowercase())
+        .then_with(|| a.cmp(b))
+}
+
+/// order returns the comparison of the rows of Browse of sort: installs puts the most installs first and a row without a count last,
+/// updated the newest update date first and a row without a date last, and name the names; a tie is ordered by name.
+fn order(sort: &str) -> impl Fn(&Value, &Value) -> Ordering {
+    let sort = sort.to_string();
+    move |a: &Value, b: &Value| {
+        let first = match sort.as_str() {
+            "installs" => match (a["installs"].as_u64(), b["installs"].as_u64()) {
+                (Some(a), Some(b)) => b.cmp(&a),
+                (Some(_), None) => Ordering::Less,
+                (None, Some(_)) => Ordering::Greater,
+                (None, None) => Ordering::Equal,
+            },
+            // A date has the form YYYY-MM-DD, so its text orders as the day; a row without a date has the empty text, the last.
+            "updated" => text(&b["updated"]).cmp(text(&a["updated"])),
+            _ => Ordering::Equal,
+        };
+        first.then_with(|| by_name(a, b))
+    }
+}
+
+/// installs_label returns the count of installs in the form of the design: the plain count below 1000, else thousands with one decimal
+/// below 10000 and none from 10000 on ([browse](../../../docs/spec/settings.md#browse)).
+pub fn installs_label(count: u64) -> String {
+    match count {
+        0..1000 => count.to_string(),
+        1000..10000 => format!("{:.1}k", count as f64 / 1000.),
+        // A whole thousand rounds half up, as the page rounds it with toFixed.
+        _ => format!("{}k", (count as f64 / 1000.).round() as u64),
+    }
+}
+
+impl Model {
+    /// plugin_rows returns the rows of the status `core.plugins`, each with the member `installs`, the installs of its entry of the
+    /// registry index or null, or no row when the plugin state did not read.
+    pub fn plugin_rows(&self) -> Vec<Value> {
+        let rows = match self.plugins_status() {
+            // default: a status without the list holds no row.
+            Ok(status) => status["plugins"].as_array().cloned().unwrap_or_default(),
+            // silent: the status core.plugins carries the failed read of the plugin state, which the page head shows.
+            Err(_) => Vec::new(),
+        };
+        let index = self
+            .plugin_state
+            .as_ref()
+            .and_then(|read| read.as_ref().ok())
+            .and_then(|read| read.index.as_ref())
+            .and_then(|index| index.as_ref().ok());
+        rows.into_iter()
+            .map(|mut row| {
+                let installs = index.and_then(|index| {
+                    index
+                        .plugins
+                        .iter()
+                        .find(|plugin| row["id"] == plugin.id.as_str())
+                        .map(|plugin| plugin.installs)
+                });
+                row["installs"] = json!(installs);
+                row
+            })
+            .collect()
+    }
+
+    /// browse_rows returns the catalog rows of Browse for the state that its controls chose: the query, matched without case against
+    /// the name, the id, the package, the description and the maker; the maker, official for the maker soksak and community for every
+    /// other; the switch, which keeps the plugins that are not installed; and the category of the chips.
+    pub fn browse_rows(&self) -> BrowseRows {
+        let browse = &self.settings.browse;
+        let mut all = self.plugin_rows();
+        all.sort_by(order(&browse.sort));
+        let query = browse.query.trim().to_lowercase();
+        let base: Vec<Value> = all
+            .iter()
+            .filter(|row| !browse.hide_installed || row["installed"].is_null())
+            .filter(|row| match browse.maker.as_str() {
+                "official" => row["maker"] == "soksak",
+                "community" => row["maker"] != "soksak",
+                _ => true,
+            })
+            .filter(|row| {
+                query.is_empty()
+                    || ["name", "id", "package", "description", "maker"]
+                        .iter()
+                        .any(|member| text(&row[*member]).to_lowercase().contains(&query))
+            })
+            .cloned()
+            .collect();
+        let counts = std::iter::once("all".to_string())
+            .chain(declarations().category_names())
+            .map(|category| {
+                let count = base
+                    .iter()
+                    .filter(|row| in_category(row, &category))
+                    .count();
+                (category, count)
+            })
+            .collect();
+        let matched = base
+            .into_iter()
+            .filter(|row| in_category(row, &browse.category))
+            .collect();
+        BrowseRows {
+            total: all.len(),
+            counts,
+            matched,
+            filtered: !query.is_empty()
+                || browse.hide_installed
+                || browse.maker != "all"
+                || browse.category != "all",
+        }
+    }
+
+    /// browse_shown returns the rows of Browse that show: the first rows of the matched rows up to the number that More reached.
+    pub fn browse_shown(&self) -> Vec<Value> {
+        self.browse_rows()
+            .matched
+            .into_iter()
+            .take(self.settings.browse.limit)
+            .collect()
+    }
+}
+
+/// day_label returns the update date of a registry entry, a day of the form YYYY-MM-DD, as the relative day from today in the forms of
+/// the project list: 오늘, 어제, `<n>일 전` within the last week and `<M>월 <D>일` for an older day, or None for another text.
+pub fn day_label(updated: &str, today: jiff::civil::Date) -> Option<String> {
+    let day: jiff::civil::Date = updated.parse().ok()?;
+    let days = day.until(today).ok()?.get_days();
+    Some(match days {
+        ..=0 => "오늘".to_string(),
+        1 => "어제".to_string(),
+        2..7 => format!("{days}일 전"),
+        _ => format!("{}월 {}일", day.month(), day.day()),
+    })
+}
+
+/// browse_meta returns the meta line of a row of Browse: the category labels of its registry entry while every category shows, its
+/// maker, `설치 <installs>`, `업데이트 <day>` and the line that no version fits the running core; a part without a value is left out
+/// ([browse](../../../docs/spec/settings.md#browse)).
+pub fn browse_meta(row: &Value, every: bool, today: jiff::civil::Date, core: &str) -> String {
+    let categories = match every {
+        true => row["categories"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|category| declarations().category_label(text(category)).to_string())
+            .collect::<Vec<String>>()
+            .join(", "),
+        false => String::new(),
+    };
+    let installs = row["installs"]
+        .as_u64()
+        .map(|count| format!("설치 {}", installs_label(count)));
+    let updated = day_label(text(&row["updated"]), today).map(|day| format!("업데이트 {day}"));
+    let incompatible = (row["incompatible"] == true && row["latest"].is_null())
+        .then(|| format!("core {core}에 맞는 버전 없음"));
+    [Some(categories), Some(text(&row["maker"]).to_string())]
+        .into_iter()
+        .flatten()
+        .chain(installs)
+        .chain(updated)
+        .chain(incompatible)
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<String>>()
+        .join(" · ")
+}
+
+/// InstalledRows are the rows of Installed: the installed and loaded plugins in the order of the page, a problem first, then an update,
+/// then the rest, each group by name; the updates of the status; the count of each filter of the tool row, in the order all, active,
+/// disabled, updates and problems; and the rows that the chosen filter and the search keep
+/// ([installed](../../../docs/spec/settings.md#installed)).
+pub struct InstalledRows {
+    pub updates: Vec<Value>,
+    pub counts: [usize; 5],
+    pub shown: Vec<Value>,
+}
+
+/// INSTALLED_FILTERS are the filters of Installed in the order of their choices.
+const INSTALLED_FILTERS: [&str; 5] = ["all", "active", "disabled", "updates", "problems"];
+
+impl Model {
+    /// installed_rows returns the rows of Installed for the filter and the search that the tab keeps: a row has a problem when it
+    /// misses a required plugin or its state is requires or refused, and the search matches without case the name, the id, the
+    /// description and the label of each category of the row.
+    pub fn installed_rows(&self) -> InstalledRows {
+        let updates = match self.plugins_status() {
+            // default: a status without the list holds no update.
+            Ok(status) => status["updates"].as_array().cloned().unwrap_or_default(),
+            // silent: the status core.plugins carries the failed read of the plugin state, which the page head shows.
+            Err(_) => Vec::new(),
+        };
+        let update = |row: &Value| updates.iter().any(|update| update["id"] == row["id"]);
+        let problem = |row: &Value| {
+            row["state"] == "requires"
+                || row["state"] == "refused"
+                || row["needs"]
+                    .as_array()
+                    .is_some_and(|needs| !needs.is_empty())
+        };
+        let passes = |filter: &str, row: &Value| match filter {
+            "active" => row["state"] == "loaded",
+            "disabled" => !row["installed"].is_null() && row["installed"]["enabled"] == false,
+            "updates" => update(row),
+            "problems" => problem(row),
+            _ => true,
+        };
+        let rank = |row: &Value| match (problem(row), update(row)) {
+            (true, _) => 0,
+            (false, true) => 1,
+            (false, false) => 2,
+        };
+        let mut rows: Vec<Value> = self
+            .plugin_rows()
+            .into_iter()
+            .filter(|row| row["state"] != "available")
+            .collect();
+        rows.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| by_name(a, b)));
+        let counts =
+            INSTALLED_FILTERS.map(|filter| rows.iter().filter(|row| passes(filter, *row)).count());
+        let query = self.settings.query.trim().to_lowercase();
+        let categories = |row: &Value| -> Vec<String> {
+            let id = text(&row["id"]);
+            match &row["categories"] {
+                Value::Array(categories) => categories
+                    .iter()
+                    .map(|name| text(name).to_string())
+                    .collect(),
+                _ => self
+                    .plugins
+                    .iter()
+                    .find(|plugin| plugin.id == id)
+                    .map(|plugin| plugin.categories.clone())
+                    // default: a plugin that is not loaded and not registered has no categories.
+                    .unwrap_or_default(),
+            }
+        };
+        let shown = rows
+            .iter()
+            .filter(|row| passes(&self.settings.filter, *row))
+            .filter(|row| {
+                query.is_empty()
+                    || [
+                        text(&row["name"]),
+                        text(&row["id"]),
+                        text(&row["description"]),
+                    ]
+                    .into_iter()
+                    .map(str::to_string)
+                    .chain(
+                        categories(*row)
+                            .iter()
+                            .map(|name| declarations().category_label(name).to_string()),
+                    )
+                    .any(|part| part.to_lowercase().contains(&query))
+            })
+            .cloned()
+            .collect();
+        InstalledRows {
+            updates,
+            counts,
+            shown,
+        }
+    }
+}

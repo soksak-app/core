@@ -3,9 +3,14 @@
 //! `setup-parts.js` and the mygo workbench in `setup_parts.go`. The host reads, installs and changes the parts; the window keeps the
 //! parts of the last answer and the kinds of the operation that runs.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 
-use crate::components_setup::SetupPart;
+use crate::{
+    components_setup::{SetupPart, setup_status},
+    shell::Model,
+};
 
 /// KINDS are the kinds of parts that the application installs on request.
 pub const KINDS: [&str; 2] = ["skill", "mcp"];
@@ -23,6 +28,9 @@ pub struct Setup {
     pub parts: Vec<Value>,
     pub running: Option<Vec<String>>,
     last: u64,
+    /// inline holds the line `<part name> 없음` of each absent part by its place `setup:<part>:<file>`, which the error display draws
+    /// in its inline form and records once, when it appears ([agents](../../../docs/spec/settings.md#agents)).
+    pub inline: BTreeMap<String, String>,
 }
 
 /// Call is a host call of a setup command: the name of the host call, its argument, and the number of its order among the reads
@@ -152,5 +160,54 @@ pub fn install_kinds(value: &Value) -> Result<Vec<String>, String> {
         Err(format!(
             "parts must be a non-empty list of skill and mcp without repetition: {value}"
         ))
+    }
+}
+
+impl Model {
+    /// show_part_errors shows the error lines of the setup parts of the last answer at the place `setup:<part>:<file>` of each: the
+    /// error of a part in state error through the error display path, and the line `<part name> 없음` of an absent part in the inline
+    /// form, whose record the application log receives once, when it appears, with no toast; a part without such a line withdraws the
+    /// line of its place ([agents](../../../docs/spec/settings.md#agents)).
+    pub fn show_part_errors(&mut self) {
+        // silent: the agents page shows the error of parts of another form in place of their rows.
+        let Ok(state) = self
+            .setup
+            .shown_parts()
+            .and_then(|parts| setup_status(&parts))
+        else {
+            return;
+        };
+        let mut failed: Vec<(String, String)> = Vec::new();
+        let mut inline = BTreeMap::new();
+        for row in &state.rows {
+            match (&row.error, row.absent) {
+                (Some(error), _) => failed.push((row.key.clone(), error.clone())),
+                (None, true) => {
+                    inline.insert(row.key.clone(), format!("{} 없음", row.name));
+                }
+                (None, false) => {}
+            }
+        }
+        self.withdraw(|failure| {
+            failure.place.starts_with("setup:")
+                && !failed
+                    .iter()
+                    .any(|(place, text)| *place == failure.place && *text == failure.text)
+        });
+        for (place, text) in failed {
+            if !self
+                .failures
+                .iter()
+                .any(|failure| failure.place == place && failure.text == text)
+            {
+                self.fail(&place, text);
+            }
+        }
+        for (place, text) in &inline {
+            if self.setup.inline.get(place) != Some(text) {
+                self.record_error(place, text);
+            }
+        }
+        self.setup.inline = inline;
     }
 }

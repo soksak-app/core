@@ -1849,6 +1849,14 @@ pub fn setup_status_rows(
             )
             .into_any_element(),
         );
+        // The error of a failed part and the line of an absent part stand under its row, the inline form of the error display
+        // ([agents](../../../docs/spec/settings.md#agents)).
+        let line = match (&row.error, row.absent) {
+            (Some(error), _) => Some(error.clone()),
+            (None, true) => Some(format!("{} 없음", row.name)),
+            (None, false) => None,
+        };
+        rows.extend(line.map(|line| field_error(binder, look, line).into_any_element()));
     }
     rows
 }

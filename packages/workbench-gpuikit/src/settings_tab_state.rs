@@ -428,7 +428,7 @@ impl Model {
         // The rows of the installed plugins that a search shows hold their actions in document order: an install of each missing
         // required plugin, then the update.
         let busy = crate::plugin_state::running(self.plugin_operation.as_ref());
-        let actions: Vec<Value> = results
+        let mut actions: Vec<Value> = results
             .iter()
             .flat_map(|results| {
                 results.plugins.iter().flat_map(|row| {
@@ -444,6 +444,38 @@ impl Model {
                 })
             })
             .collect();
+        // Browse lists the rows that show, each with the install of a plugin that is not installed, and Installed the rows that its
+        // filter and search keep ([status](../../../docs/spec/settings.md#status)).
+        let listed: Vec<Value> = match (results.is_some(), self.settings.page.as_str()) {
+            (false, "browse") => {
+                let shown = self.browse_shown();
+                actions.extend(shown.iter().filter(|row| row["installed"].is_null()).map(
+                    |row| json!({"plugin": row["id"], "action": "install", "disabled": busy}),
+                ));
+                shown.iter().map(|row| row["id"].clone()).collect()
+            }
+            (false, "installed") => {
+                let installed = self.installed_rows();
+                for row in &installed.shown {
+                    let needs = row["needs"].as_array().map_or(0, Vec::len);
+                    let update = installed
+                        .updates
+                        .iter()
+                        .any(|update| update["id"] == row["id"]);
+                    actions.extend(
+                        std::iter::repeat_n("install-dependency", needs)
+                            .chain(update.then_some("update"))
+                            .map(|action| json!({"plugin": row["id"], "action": action, "disabled": busy})),
+                    );
+                }
+                installed
+                    .shown
+                    .iter()
+                    .map(|row| row["id"].clone())
+                    .collect()
+            }
+            _ => Vec::new(),
+        };
         let rows: Vec<Value> = match (&self.settings.plugin, self.settings.page.as_str()) {
             (Some(plugin), "plugin") => self
                 .plugin_pages
@@ -466,13 +498,23 @@ impl Model {
                 .collect(),
             _ => Vec::new(),
         };
+        // The error lines of the tab are its own failures, those of the setup parts among them, and the inline lines of the absent
+        // setup parts ([agents](../../../docs/spec/settings.md#agents)).
         let errors: Vec<Value> = self
             .failures
             .iter()
             .filter(|failure| {
-                failure.place.starts_with("plugin ") || failure.place.starts_with("settings ")
+                failure.place.starts_with("plugin ")
+                    || failure.place.starts_with("settings ")
+                    || failure.place.starts_with("setup:")
             })
             .map(|failure| json!({"key": failure.place, "text": failure.text}))
+            .chain(
+                self.setup
+                    .inline
+                    .iter()
+                    .map(|(key, text)| json!({"key": key, "text": text})),
+            )
             .collect();
         let missing: Vec<&str> = self.missing().map(|(key, _)| key).collect();
         let browse = &self.settings.browse;
@@ -493,8 +535,7 @@ impl Model {
                 "shown": named("core.settings-tab.browse-row"),
             }),
         );
-        // The gpuikit settings tab draws no row of Installed or Browse outside a search yet, so it lists no plugin.
-        status.insert("listed".into(), json!([]));
+        status.insert("listed".into(), json!(listed));
         status.insert("actions".into(), json!(actions));
         status.insert(
             "plugin".into(),

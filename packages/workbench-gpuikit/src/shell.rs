@@ -2094,6 +2094,10 @@ pub enum Screen {
 pub struct Fields {
     pub home_search: FieldState,
     pub settings_find: FieldState,
+    /// plugin_query is the search field of Installed and browse_query the search field of Browse
+    /// ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
+    pub plugin_query: FieldState,
+    pub browse_query: FieldState,
     /// settings_numbers holds the value field of each Number and Slider item of the settings pages that the tab showed, by its key.
     pub settings_numbers: HashMap<String, FieldState>,
     /// settings_texts holds the field of each Text item of the settings pages that the tab showed, by its key.
@@ -2523,6 +2527,12 @@ impl Shell {
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
+                plugin_query: FieldState::with_placeholder(window, cx, "설치된 플러그인 찾기"),
+                browse_query: FieldState::with_placeholder(
+                    window,
+                    cx,
+                    "이름, 기능, 만든 이로 찾기",
+                ),
                 settings_numbers: HashMap::new(),
                 settings_texts: HashMap::new(),
                 settings_secrets: HashMap::new(),
@@ -3189,8 +3199,9 @@ impl Shell {
             "core.setup.check",
             move |calls| calls(name, argument),
             move |model, answer| {
-                if let Err(error) = model.setup.answered(&call, answer) {
-                    model.fail(crate::setup::PLACE, error);
+                match model.setup.answered(&call, answer) {
+                    Ok(_) => model.show_part_errors(),
+                    Err(error) => model.fail(crate::setup::PLACE, error),
                 }
                 Ok(())
             },
@@ -6632,6 +6643,7 @@ impl Shell {
                                 match model.setup.answered(&call, answer) {
                                     Ok(value) => {
                                         model.answers.insert(answered, value);
+                                        model.show_part_errors();
                                     }
                                     Err(error) => model.fail(crate::setup::PLACE, error),
                                 }

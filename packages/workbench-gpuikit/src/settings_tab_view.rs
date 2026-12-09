@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{IntoElement, SharedString};
+use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder};
 use serde_json::{Value, json};
 
 use crate::{
@@ -18,19 +18,21 @@ use crate::{
     },
     components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PluginRow, PreviewCard,
-        PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers,
-        ThemeSwatch, account_list, account_new, contribution_line, field_error, find_card, foot,
-        look_preview, main_column, menu, page_column, page_head, pane, plugin_list, result_row,
-        scope_mark, secret_control, section, set_editor, set_list, settings_row,
+        Account, BackLink, BrowseCategory, BrowseHead, MenuGroup, MenuItem, NewAccount, PageHead,
+        PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
+        SetEditor, SettingsPane, SetupHandlers, ThemeSwatch, account_list, account_new,
+        browse_card, browse_head, browse_more, contribution_line, field_error, find_card, foot,
+        look_preview, main_column, menu, page_column, page_head, pane, plugin_list, plugin_tool,
+        result_row, scope_mark, secret_control, section, set_editor, set_list, settings_row,
         settings_tab as tab, setup_status_rows, theme_swatches, toast, wide_row,
     },
     components_setup::setup_status,
     contributions,
     declarations::declarations,
-    plugin_state,
+    plugin_state, settings_pages,
     settings_plugins::is_address,
     settings_search::SearchResults,
+    settings_tab_state::BROWSE_PAGE,
     shell::{Confirm, Draw, InstalledPlugin, Model},
 };
 
@@ -383,7 +385,12 @@ fn shown_page(model: &Model) -> ShownPage {
 /// page named by back, the plugin name and its description ([page head](../../../docs/spec/settings.md#page-head)).
 fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
     let Some((plugin, description)) = &shown.plugin else {
-        return PageHead::page(text(&shown.page["title"]), text(&shown.page["description"]));
+        // The description of Browse names the count of the catalog ([browse](../../../docs/spec/settings.md#browse)).
+        let catalog = draw.model.plugin_rows().len().to_string();
+        return PageHead::page(
+            text(&shown.page["title"]),
+            text(&shown.page["description"]).replace("<N>", &catalog),
+        );
     };
     let label = match draw.model.settings.back.as_str() {
         "browse" => "찾아보기",
@@ -524,6 +531,37 @@ fn page_section(
         )
         .into_any_element();
     }
+    // A section of BrowseHead and BrowseRow is the head of the catalog, its rows and the button of the next rows, which stand on the
+    // page without the box of a group ([browse](../../../docs/spec/settings.md#browse)).
+    let component = |name: &str| {
+        declared["items"]
+            .as_array()
+            .and_then(|items| items.iter().find(|item| item["component"] == name))
+    };
+    if let (Some(head), Some(list)) = (component("BrowseHead"), component("BrowseRow")) {
+        return section(
+            look,
+            text(&declared["label"]),
+            text(&declared["description"]),
+            Vec::<(bool, Caption)>::new(),
+            Some(browse_page(draw, head, list)),
+            last,
+        )
+        .into_any_element();
+    }
+    // A section of PluginHead and InstalledList is the tool row of Installed, the rows that its filter and search keep and the card
+    // that opens Browse ([installed](../../../docs/spec/settings.md#installed)).
+    if let (Some(head), Some(list)) = (component("PluginHead"), component("InstalledList")) {
+        return section(
+            look,
+            text(&declared["label"]),
+            text(&declared["description"]),
+            Vec::<(bool, Caption)>::new(),
+            Some(installed_page(draw, head, list)),
+            last,
+        )
+        .into_any_element();
+    }
     let rows: Vec<_> = declared["items"]
         .as_array()
         .map(|items| {
@@ -562,6 +600,239 @@ fn page_section(
         last,
     )
     .into_any_element()
+}
+
+/// declared_command returns the command at position of the `commands` of item, the declaration of a special component, which declares
+/// it by position ([special components](../../../docs/spec/settings.md#special-components)).
+fn declared_command(item: &Value, position: usize) -> &str {
+    match item["commands"][position].as_str() {
+        Some(command) => command,
+        None => panic!(
+            "the {} item has no command {}",
+            text(&item["component"]),
+            position + 1
+        ),
+    }
+}
+
+/// browse_page draws Browse from its items BrowseHead, whose one command is the browse, and BrowseRow, whose three commands are the
+/// install, the plugin page and the next rows: the head with the search core.settings-tab.browse-search, the sort, the chips of the
+/// categories with their counts, the segment of the maker, the switch and the count line; the rows that show, each with its name
+/// button core.settings-tab.browse-row, the badge 공식 of the maker soksak, the badges of its missing required plugins, its
+/// description, its meta line and the install of a plugin that is not installed or the badge of its install state; the line of no
+/// match; and the button of the next rows while more rows match ([browse](../../../docs/spec/settings.md#browse)).
+fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
+    let model = draw.model;
+    let browse = &model.settings.browse;
+    let command = declared_command(head, 0);
+    if command != "core.settings-tab.browse" {
+        panic!(
+            "the BrowseHead item declares the command {command} in place of core.settings-tab.browse"
+        );
+    }
+    let (install, open, more) = (
+        declared_command(list, 0),
+        declared_command(list, 1),
+        declared_command(list, 2),
+    );
+    let rows = model.browse_rows();
+    let presses = |member: &str, values: Vec<String>| -> Vec<(String, Press)> {
+        values
+            .into_iter()
+            .map(|value| {
+                let press = draw.press(command, json!({ member: value }));
+                (value, press)
+            })
+            .collect()
+    };
+    let categories: Vec<String> = rows.counts.iter().map(|(name, _)| name.clone()).collect();
+    let hide = browse.hide_installed;
+    let hide_press = draw.press(command, json!({"hideInstalled": !hide}));
+    let search = Search::new(
+        draw.binder,
+        "core.settings-tab.browse-search",
+        draw.fields.browse_query.state(),
+        draw.look,
+    )
+    .key("browse-search")
+    .on_query(draw.input("core.settings-tab.browse", "query"));
+    let head = BrowseHead {
+        sort: browse.sort.clone().into(),
+        on_sort: choose(presses(
+            "sort",
+            ["installs", "updated", "name"].map(str::to_string).to_vec(),
+        )),
+        categories: rows
+            .counts
+            .iter()
+            .map(|(name, count)| BrowseCategory {
+                value: name.clone().into(),
+                text: match name.as_str() {
+                    "all" => "전체".into(),
+                    name => declarations().category_label(name).to_string().into(),
+                },
+                count: *count,
+            })
+            .collect(),
+        category: browse.category.clone().into(),
+        on_category: choose(presses("category", categories)),
+        maker: browse.maker.clone().into(),
+        on_maker: choose(presses(
+            "maker",
+            ["all", "official", "community"]
+                .map(str::to_string)
+                .to_vec(),
+        )),
+        hide,
+        on_hide: Rc::new(
+            move |_: bool, window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                hide_press(window, cx)
+            },
+        ),
+        total: rows.total,
+        matched: rows.filtered.then_some(rows.matched.len()),
+    };
+    // default: a plugin state that did not read names no running core.
+    let core = model
+        .plugins_status()
+        .ok()
+        .and_then(|status| status["core"].as_str().map(str::to_string))
+        .unwrap_or_default();
+    let today = model.now().date();
+    let busy = plugin_state::running(model.plugin_operation.as_ref());
+    let shown: Vec<&Value> = rows.matched.iter().take(browse.limit).collect();
+    let plugins: Vec<PluginRow> = shown
+        .iter()
+        .map(|row| {
+            let id = text(&row["id"]).to_string();
+            let name = text(&row["name"]).to_string();
+            let mut plugin = PluginRow::catalog(
+                id.clone(),
+                name.clone(),
+                mark(&id, &name, &HomeLook::declared(&draw.look)),
+                draw.press(open, json!({"plugin": id})),
+            );
+            let badge = |label: String, tone: Tone| {
+                Badge::new(label, tone, draw.look).named(draw.binder, "core.settings-tab.badge")
+            };
+            if row["maker"] == "soksak" {
+                plugin = plugin.badge(badge("공식".to_string(), Tone::Neutral));
+            }
+            for need in row["needs"].as_array().into_iter().flatten() {
+                plugin = plugin.badge(badge(format!("{} 필요", text(need)), Tone::Warn));
+            }
+            if let Some(about) = row["description"]
+                .as_str()
+                .filter(|about| !about.is_empty())
+            {
+                plugin = plugin.about(about.to_string());
+            }
+            plugin = plugin.meta(settings_pages::browse_meta(
+                row,
+                browse.category == "all",
+                today,
+                &core,
+            ));
+            let installed = &row["installed"];
+            match (installed.is_null(), installed["enabled"] == true) {
+                (true, _) => plugin.install_plugin(draw.press(install, json!({"plugin": id}))),
+                (false, true) => plugin.state(badge("설치됨".to_string(), Tone::Ok)),
+                (false, false) => plugin.state(badge("설치됨 · 꺼짐".to_string(), Tone::Neutral)),
+            }
+            .busy(busy)
+        })
+        .collect();
+    let next = rows
+        .matched
+        .len()
+        .saturating_sub(shown.len())
+        .min(BROWSE_PAGE);
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(declarations().length("space-3"))
+        .child(browse_head(draw.binder, &draw.look, search, head))
+        .child(plugin_list(draw.binder, &draw.look, Vec::new(), plugins))
+        .when(next > 0, |page| {
+            page.child(browse_more(
+                draw.binder,
+                &draw.look,
+                next,
+                draw.press(more, json!({"more": true})),
+            ))
+        })
+}
+
+/// installed_page draws Installed from its items PluginHead, whose commands are by position the search, the filter and the update of
+/// all, and InstalledList, whose sixth command opens Browse: the tool row with the search core.settings-tab.search, the filter with
+/// the count of each choice and the button 모두 업데이트 while rows have an update; the rows that the filter and the search keep, as
+/// installed_row draws them, or the line of no match; and the card that opens Browse with the count of the catalog and of the catalog
+/// plugins that are not installed ([installed](../../../docs/spec/settings.md#installed)).
+fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
+    let model = draw.model;
+    if declared_command(head, 0) != "core.settings-tab.search" {
+        panic!("the PluginHead item declares no search core.settings-tab.search first");
+    }
+    let (filter, update_all, browse) = (
+        declared_command(head, 1),
+        declared_command(head, 2),
+        declared_command(list, 5),
+    );
+    let rows = model.installed_rows();
+    let busy = plugin_state::running(model.plugin_operation.as_ref());
+    let search = Search::new(
+        draw.binder,
+        "core.settings-tab.search",
+        draw.fields.plugin_query.state(),
+        draw.look,
+    )
+    .key("query")
+    .on_query(draw.input("core.settings-tab.search", "query"));
+    let presses: Vec<(&str, Press)> = ["all", "active", "disabled", "updates", "problems"]
+        .into_iter()
+        .map(|choice| (choice, draw.press(filter, json!({"filter": choice}))))
+        .collect();
+    let mut tool = PluginTool::new(
+        search,
+        model.settings.filter.clone(),
+        rows.counts,
+        choose(presses),
+    )
+    .busy(busy);
+    if !rows.updates.is_empty() {
+        tool = tool.update_all(rows.updates.len(), draw.press(update_all, json!({})));
+    }
+    let plugins: Vec<PluginRow> = rows
+        .shown
+        .iter()
+        .map(|row| {
+            let update = rows
+                .updates
+                .iter()
+                .find(|update| update["id"] == row["id"])
+                .and_then(|update| update["latest"].as_str());
+            installed_row(draw, row, update)
+        })
+        .collect();
+    let catalog = model.plugin_rows();
+    let available = catalog
+        .iter()
+        .filter(|row| row["state"] == "available")
+        .count();
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .child(plugin_tool(draw.binder, &draw.look, tool))
+        .child(plugin_list(draw.binder, &draw.look, Vec::new(), plugins))
+        .child(browse_card(
+            draw.binder,
+            &draw.look,
+            catalog.len(),
+            available,
+            draw.press(browse, json!({"page": "browse"})),
+        ))
 }
 
 /// setup_rows draws the SetupStatus item of the agents page: the summary row and the row of each setup part of the last read, whose
