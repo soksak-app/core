@@ -175,3 +175,16 @@ test("a List scrolls its rows in the generated scroll part of the list on every 
   assert.match(body(rust, "pub fn spec_list("), /GenericListScroll::new\(&scroll\)/);
   assert.doesNotMatch(body(rust, "pub fn spec_list("), /overflow_y_scroll/);
 });
+
+test("each row of a suggestion list is the element <expose>.suggest of the item of its row key on every host, which the surface declares", () => {
+  const generic = (host) => readFileSync(join(REPOSITORY, {
+    page: "packages/workbench/components-generic.js", mygo: "packages/workbench-mygo/src/components_generic.go",
+    gpuikit: "packages/workbench-gpuikit/src/components_generic.rs" }[host]), "utf8");
+  assert.match(generic("page"), /if \(name !== ""\) \{\n      row\.dataset\.expose = name;/);
+  assert.match(generic("mygo"), /at = s\.binder\.Name\(c, name, key\)/);
+  assert.match(generic("gpuikit"), /Bound::new\(binder\.clone\(\), name\.clone\(\), row\)/);
+  assert.match(files[SPEC_KIND_FILES.page], /genericSuggestElement\(doc, \{ name: specSuggestName\(n\), rows, mark, pick, hover \}\)/);
+  assert.match(files[SPEC_KIND_FILES.gpuikit], /GenericSuggest::new\(id, anchor, rows, look\)\.named\(&binder, spec_suggest_name\(n\)\)/);
+  const surfaces = { page: "packages/workbench/spec-surface.js", mygo: "packages/workbench-mygo/src/spec_surface.go", gpuikit: "packages/workbench-gpuikit/src/spec_surface.rs" };
+  for (const [host, path] of Object.entries(surfaces)) assert.match(readFileSync(join(REPOSITORY, path), "utf8"), /\.suggest`|"\.suggest"|\{\}\.suggest/, host);
+});
