@@ -17,13 +17,8 @@ const workbenchErrorPlace = "workbench"
 // homeErrorPlace is the place of the error line of the project home.
 const homeErrorPlace = "home"
 
-// The limits of a notice of packages/workbench/notices.js: the title has at most toastTitleMax characters and the text toastTextMax (splitNotice).
-const (
-	toastTitleMax = 120
-	toastTextMax  = 1024
-	// toastCardLimit is the number of toasts that the card form shows before it counts the rest (TOAST_LIMIT of notice-view.js).
-	toastCardLimit = 3
-)
+// toastCardLimit is the number of toasts that the card form shows before it counts the rest (TOAST_LIMIT of notice-view.js).
+const toastCardLimit = 3
 
 // ShownErrors records the error of an origin when it appears and holds the error notices that the window displays.
 type ShownErrors struct {
@@ -143,30 +138,30 @@ func (toast *errorToast) held() bool {
 
 // splitNotice returns the title and the text of an error, as titleAndText of packages/workbench/shown-errors.js does
 // (docs/spec/notifications.md#notices): the control characters, the line breaks included, become " · "; the title is the text before the
-// first ": " when it has 1 to toastTitleMax characters, else the words of the line that fit in toastTitleMax characters, or its first
-// toastTitleMax characters when its first word is longer; the text is the rest after the title and its separator, cut to toastTextMax.
+// first ": " when it has 1 to noticeTitleLimit characters, else the words of the line that fit in noticeTitleLimit characters, or its first
+// noticeTitleLimit characters when its first word is longer; the text is the rest after the title and its separator, cut to noticeTextLimit.
 func splitNotice(message string) (title, text string) {
 	line := []rune(controlRuns.ReplaceAllString(message, " · "))
 	if len(line) == 0 {
 		return "error", ""
 	}
 	cut := func(runes []rune) string {
-		return string(runes[:min(len(runes), toastTextMax)])
+		return string(runes[:min(len(runes), noticeTextLimit)])
 	}
 	if colon := strings.Index(string(line), ": "); colon > 0 {
-		if at := utf8.RuneCountInString(string(line)[:colon]); at <= toastTitleMax {
+		if at := utf8.RuneCountInString(string(line)[:colon]); at <= noticeTitleLimit {
 			return string(line[:at]), cut(line[at+2:])
 		}
 	}
-	if len(line) <= toastTitleMax {
+	if len(line) <= noticeTitleLimit {
 		return string(line), ""
 	}
-	for space := toastTitleMax; space > 0; space-- {
+	for space := noticeTitleLimit; space > 0; space-- {
 		if line[space] == ' ' {
 			return string(line[:space]), cut(line[space+1:])
 		}
 	}
-	return string(line[:toastTitleMax]), cut(line[toastTitleMax:])
+	return string(line[:noticeTitleLimit]), cut(line[noticeTitleLimit:])
 }
 
 // controlRuns matches each run of control characters of an error, which the notice shows as " · ".
