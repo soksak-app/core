@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastHeadElement, toastLineElement, toastCloseElement, toastLineCloseElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeClearAllButtonElement, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastHeadElement, toastLineElement, toastCloseElement, toastLineCloseElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -291,7 +291,9 @@ export function mountNoticeView(document, store) {
     }
     const foot = noticeCenterFoot(document);
     foot.append(noticeFootTextElement(document, { text: "오류는 지울 때까지, 나머지는 7일 동안 남는다" }));
-    foot.append(noticeButton(document, "notice-center__clear-all", "모두 지우기", "core.notices.clear-all", "core.notices.clear-all", {}));
+    const clearAll = noticeClearAllButtonElement(document, { name: "core.notices.clear-all", text: "모두 지우기" });
+    bind(clearAll, "core.notices.clear-all", {});
+    foot.append(clearAll);
     if (groups.childElementCount === 0) {
       // The empty state of the list: the bell and the text of the filter.
       const empty = noticeCenterEmpty(document);

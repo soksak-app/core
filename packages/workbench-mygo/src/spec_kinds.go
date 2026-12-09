@@ -358,6 +358,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeProgressBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeProgressBar(c, specFraction(n, "fraction"))
 	}
+	kinds["noticeClearAllButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeClearAllButton(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"))
+	}
 	kinds["roomStateDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.roomStateDot(c, specText(n, "state"))
 	}
@@ -666,6 +669,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeEmptyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeQuietLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["noticeClearAllButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

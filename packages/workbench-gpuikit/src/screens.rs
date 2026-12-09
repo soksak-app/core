@@ -30,12 +30,12 @@ use crate::{
         toast_close,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
-        NoticeGroupName, NoticeHeading, NoticeProgressBar, NoticeQuietLabel, NoticeSource,
-        NoticeTime, NoticeUnreadDot, Section, notice_action, notice_bar, notice_column,
-        notice_empty, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
-        notice_icon, notice_kind_color, notice_meta_row, notice_panel, notice_ring, notice_scroll,
-        notice_spacer, notice_text_button,
+        FilterChoice, HeadButton, NoticeButton, NoticeClearAllButton, NoticeEntryText,
+        NoticeEntryTitle, NoticeFootText, NoticeGroupName, NoticeHeading, NoticeProgressBar,
+        NoticeQuietLabel, NoticeSource, NoticeTime, NoticeUnreadDot, Section, notice_action,
+        notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
+        notice_head_button, notice_icon, notice_kind_color, notice_meta_row, notice_panel,
+        notice_ring, notice_scroll, notice_spacer, notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -433,15 +433,13 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
                     .into_any_element(),
                 notice_spacer().into_any_element(),
-                notice_text_button(
+                NoticeClearAllButton::new(
                     draw.binder,
-                    &draw.look,
-                    NoticeButton::ClearAll,
                     "core.notices.clear-all",
-                    json!({}),
                     "모두 지우기",
-                    draw.press("core.notices.clear-all", json!({})),
+                    draw.frame,
                 )
+                .on_press(draw.press("core.notices.clear-all", json!({})))
                 .into_any_element(),
             ],
         )

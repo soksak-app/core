@@ -725,6 +725,13 @@ impl RenderOnce for ${type} {
   }
 });
 
+test("the clear-all button of the foot is the generated part of the notice spec", async () => {
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const el = factories.noticeClearAllButtonElement(fakeDocument(), { name: "core.notices.clear-all", text: "모두 지우기" });
+  assert.equal(String(el), '<button class="notice-center__clear-all" type="button" data-expose="core.notices.clear-all">모두 지우기</button>');
+  assert.equal(read("packages/workbench/app.css").includes(".notice-center__foot button"), false);
+});
+
 test("the notice pieces have no hand-written helper beside their generated blocks", () => {
   const go = read("packages/workbench-mygo/src/components_notice.go");
   const rust = read("packages/workbench-gpuikit/src/components_notice.rs");

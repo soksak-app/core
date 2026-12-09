@@ -378,6 +378,22 @@
           "class": "notice-center__progress"
         }
       }
+    },
+    {
+      "name": "noticeClearAllButton",
+      "family": "notice",
+      "summary": "the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "text", "kind": "text" }
+      ],
+      "parts": { "kind": "button", "text": "text" },
+      "look": { "scale": "text-caption-at-base", "wrap": "none", "color": "rail" },
+      "states": [],
+      "behaviors": ["press"],
+      "targets": { "page": { "class": "notice-center__clear-all" } }
     }
   ]
 }

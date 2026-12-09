@@ -390,6 +390,18 @@ export function noticeUnreadDotElement(doc, { kind = null } = {}) {
 }
 // generated:end noticeUnreadDot
 
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */
+export function noticeClearAllButtonElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__clear-all";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeClearAllButton
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");

@@ -262,8 +262,7 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
 	noticeFootRow(c, s, func() {
 		s.noticeFootText(c, "", noticeFootText)
-		// .notice-center__foot button: rail in the caption size of the foot.
-		noticeTextButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", s.textCaption(), 400, s.palette.Rail)
+		s.noticeClearAllButton(c, "core.notices.clear-all", "core.notices.clear-all", "모두 지우기", nil)
 	})
 }
 

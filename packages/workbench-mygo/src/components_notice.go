@@ -192,6 +192,21 @@ func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
 
 // generated:end noticeFootText
 
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeClearAllButton draws the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line, showing
+// text in the color rail. It presses the command command with params under the element name name.
+func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption())
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Rail)
+	})
+	return button
+}
+
+// generated:end noticeClearAllButton
+
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeEmptyText draws the text of the empty state of the notice center in one line, showing text in the color muted. A nonempty name

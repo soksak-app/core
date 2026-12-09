@@ -1402,32 +1402,28 @@
       "name": "noticeClearAllButton",
       "family": "notice",
       "summary": "text button 모두 지우기 of the foot (core.notices.clear-all)",
-      "spec": null,
+      "spec": "noticeClearAllButton",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__foot button"
+          "symbol": "button.notice-center__clear-all"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeClearAllButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeTextButton"
+          "symbol": "noticeClearAllButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_text_button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_button_look"
+          "symbol": "NoticeClearAllButton"
         }
       ]
     },
