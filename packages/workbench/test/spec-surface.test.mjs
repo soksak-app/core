@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { SPEC_EMPTY_ROW, SpecDispatcher, SpecSurface, checkSpecNode, specLoadOf } from "../spec-surface.js";
+import { SPEC_EMPTY_ROW, SpecDispatcher, SpecSurface, checkSpecNode, specLoadOf, specTimesOf } from "../spec-surface.js";
 import { generatedSpecKinds } from "../spec-kinds.js";
 
 const SPEC = {
@@ -154,11 +154,38 @@ test("the elements of a spec and the load of its plugin", () => {
   assert.deepEqual(surface.elements(), ["probe.go", "probe.line", "probe.text", "probe.title"]);
   offer(surface, "ui.state", STATE);
   surface.frame();
-  const [load] = specLoadOf([surface]);
+  const [load] = specLoadOf([surface], () => "service", surface.now());
   assert.equal(load.plugin, "probe");
   assert.equal(load.surfaces, 1);
-  assert.equal(load.applied, 1);
+  assert.equal(load.appliedPerSecond, 1);
   assert.ok(load.stateBytes > 0);
+});
+
+test("the load counts per second per service process and times the last 256 applies and layouts", () => {
+  let now = 1000;
+  const clock = () => now;
+  const one = mounted(SPEC, { clock }).surface;
+  const two = new SpecSurface("probe", "tab-2", SPEC, { clock });
+  offer(one, "ui.state", STATE);
+  offer(one, "ui.state", STATE);
+  one.frame();
+  now = 1500;
+  offer(two, "ui.state", { ...STATE, surface: "tab-2" });
+  two.frame();
+  const process = (surface) => ({ "tab-1": "svc-a", "tab-2": "svc-b" })[surface.surface];
+  const [load] = specLoadOf([two, one], process, 1500);
+  assert.deepEqual([load.surfaces, load.updatesPerSecond, load.appliedPerSecond], [2, 3, 2]);
+  assert.deepEqual(load.processes, [
+    { surfaces: ["tab-1"], updatesPerSecond: 2, appliedPerSecond: 1 },
+    { surfaces: ["tab-2"], updatesPerSecond: 1, appliedPerSecond: 1 },
+  ]);
+  const [later] = specLoadOf([one, two], process, 2200);
+  assert.deepEqual([later.updatesPerSecond, later.appliedPerSecond, later.processes[0].updatesPerSecond], [1, 1, 0]);
+  assert.deepEqual(Object.keys(later), ["plugin", "processes", "surfaces", "updatesPerSecond", "appliedPerSecond", "refused", "nodes", "stateBytes", "applyMs", "layoutMs"]);
+  assert.deepEqual(Object.keys(later.layoutMs), ["p50", "p95"]);
+  // The last 256 of 300 samples are 45..300: p50 is the 128th (172), p95 the 244th (288), max 300.
+  assert.deepEqual(specTimesOf(Array.from({ length: 300 }, (_, i) => i + 1)), { p50: 172, p95: 288, max: 300 });
+  assert.deepEqual(specTimesOf([]), { p50: 0, p95: 0, max: 0 });
 });
 
 test("the dispatcher draws each kind with its generated factory, marks names, keys and presses, and reports a gap once", () => {
