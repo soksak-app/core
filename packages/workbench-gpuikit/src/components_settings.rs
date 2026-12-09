@@ -5933,7 +5933,10 @@ impl SettingsBackLink {
             .hover(move |style| style.underline())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 crate::components::Icon::new(
@@ -6154,7 +6157,10 @@ impl SettingsMenuItem {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 crate::components::Icon::new(
@@ -6564,7 +6570,10 @@ impl SettingsFold {
             .hover(move |style| style.bg(hover_background))
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 crate::components::Icon::new(

@@ -334,7 +334,10 @@ impl StatusButton {
             .hover(move |style| style.text_color(fg).underline())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(self.label.clone());
         let bound = Bound::new(self.binder, self.name, button)

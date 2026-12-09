@@ -1805,7 +1805,10 @@ impl ControlsLink {
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, link)
@@ -1941,7 +1944,10 @@ impl ControlsOverlayToggle {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 div()
@@ -3524,7 +3530,12 @@ impl ControlsStepButton {
             .focus_visible(move |style| style.shadow(ring))
             .when_some(
                 self.press.clone().filter(|_| !self.disabled),
-                |button, press| button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) }),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
             )
             .child(self.label.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -4534,7 +4545,12 @@ impl ControlsButton {
             .focus_visible(move |style| style.shadow(ring))
             .when_some(
                 self.press.clone().filter(|_| !self.disabled),
-                |button, press| button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) }),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
             )
             .when_some(self.icon.clone(), |button, icon| {
                 button.child(

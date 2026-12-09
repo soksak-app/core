@@ -1300,7 +1300,10 @@ impl RenderOnce for HomeRowPin {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -1423,7 +1426,10 @@ impl RenderOnce for HomeRowRemove {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
