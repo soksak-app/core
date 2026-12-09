@@ -89,7 +89,8 @@ test("the row shows its login as a badge, its kind value as a caption and its re
   const badgeSecond = second.querySelector(".set-badge");
   assert.deepEqual([badgeSecond?.textContent, badgeSecond?.dataset.tone], ["로그인 안 됨", "neutral"], "the login of personal is not a badge with tone neutral");
   const loginSecond = second.querySelector('[data-expose="core.settings-tab.account-login"]');
-  assert.ok(loginSecond?.classList.contains("set-btn--sm"), "the login button of personal is not the small button");
+  // The button of the component set marks its size with data-size (controlsButtonElement, settings.css `button.set-btn[data-size="sm"]`).
+  assert.equal(loginSecond?.dataset.size, "sm", "the login button of personal is not the small button");
 });
 
 test("an account row has no rename", async () => {

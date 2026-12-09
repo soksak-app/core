@@ -8,6 +8,11 @@ import { pageMemorySaver } from "./support/memory-saver.mjs";
 import { selectPageWire } from "@soksak/runtime";
 let pageMarkup;
 
+// The start of the window is the page-wire case settings-start (docs/spec/cases/page-wire/README.md), selected before the settings module is imported.
+const startWire = selectPageWire("settings-tab");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
+// The page is built from the markup, so the document is made after the markup module is imported.
 const dom = new JSDOM(pageMarkup(), { url: "http://localhost/" });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;
@@ -19,10 +24,6 @@ globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
 globalThis.PointerEvent = dom.window.PointerEvent;
 globalThis.MouseEvent = dom.window.MouseEvent;
 
-// The start of the window is the page-wire case settings-start (docs/spec/cases/page-wire/README.md), selected before the settings module is imported.
-const startWire = selectPageWire("settings-tab");
-// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
-({ pageMarkup } = await import("./support/page-markup.mjs"));
 const memory = { common: {}, projects: [], refusals: 0 };
 const settings = await import("../settings.js");
 settings.setPluginSettings([{ id: "demo", surface: {} }]);

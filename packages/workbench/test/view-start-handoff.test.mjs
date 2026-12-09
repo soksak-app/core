@@ -33,6 +33,9 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
   // The plane aligns itself to the device pixel grid of this scale on every draw (device-grid.js).
   globalThis.devicePixelRatio = dom.window.devicePixelRatio;
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+  // The host module reads the viewport as the bare globals of a page (host.js, topLayerOfPlacement).
+  globalThis.innerWidth = dom.window.innerWidth;
+  globalThis.innerHeight = dom.window.innerHeight;
   globalThis.CSS = dom.window.CSS;
   globalThis.PointerEvent = dom.window.PointerEvent;
   globalThis.MouseEvent = dom.window.MouseEvent;
