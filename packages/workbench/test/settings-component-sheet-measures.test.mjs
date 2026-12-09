@@ -141,11 +141,10 @@ const MAP = {
     "thumb-size": { sel: ".set-range::-webkit-slider-thumb", prop: "width" },
     "thumb-border": { sel: ".set-range::-webkit-slider-thumb", prop: "border" },
     "value-box-width": { sel: ".set-num-w", prop: "width" },
-    "value-box-height": { sel: ".set-input", prop: "height" },
-    "value-box-padding-left": { sel: ".set-num-box", prop: "padding-left" },
-    "value-box-padding-right": { sel: ".set-num-box", prop: "padding-right" },
-    "value-box-font-size": { sel: ".set-num-box", prop: "font-size" },
-    "unit-inset-right": { sel: ".set-unit", prop: "right" },
+    "value-box-height": { sel: ".set-num-w", prop: "height" },
+    "value-box-padding-left": { sel: "input.set-num-box", prop: "padding", part: 3 },
+    "value-box-font-size": { sel: "input.set-num-box", prop: "font-size" },
+    "unit-inset-right": { sel: ".set-num-w", prop: "padding", part: 1 },
     "unit-font-size": { sel: ".set-unit", prop: "font-size" },
     "disabled-opacity": { sel: ".set-range:disabled", prop: "opacity" },
   },
@@ -206,11 +205,12 @@ const MAP = {
 };
 
 // Measures that are no part of a component: the widths that the design sheet gives the wrapper of a demonstration row, which the
-// settings tab sets by its control column (docs/spec/settings.md#rows), and the thumb of the Gecko range, which no host draws: the
-// Wails and Tauri hosts draw the page in WebKit.
+// settings tab sets by its control column (docs/spec/settings.md#rows), the thumb of the Gecko range, which no host draws: the
+// Wails and Tauri hosts draw the page in WebKit, and the end padding of the value of a Slider, the room that the design keeps for the
+// unit laid over the input, as the box draws the unit after its field (controlsSliderValueBox).
 const NOT_COMPONENT = new Set([
   "Select design-width", "Select design-width.disabled", "Text design-width", "Text design-width.disabled", "Slider design-width",
-  "Search design-width", "Order design-width", "Slider thumb-size.moz",
+  "Search design-width", "Order design-width", "Slider thumb-size.moz", "Slider value-box-padding-right",
 ]);
 
 function declared(sel, prop, part = 0) {

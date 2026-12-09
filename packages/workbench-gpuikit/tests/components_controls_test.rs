@@ -898,7 +898,10 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (120, 80, 400, 1),
                 "pt",
@@ -910,7 +913,10 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[1],
                 (4, 0, 32, 1),
                 "px",
@@ -928,8 +934,12 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
     let range = ranges[0].bounds.unwrap();
     assert_eq!(range.size.height, px(sheet("Slider", "track-height")));
     let values = named(&binder, "core.settings-tab.number-value");
-    assert!(values.iter().all(|value| value.role == Some("textbox")));
-    let value = values[0].bounds.unwrap();
+    assert!(values.iter().all(|value| value.role == Some("spinbutton")));
+    // The value stands in its box, controlsSliderValueBox, which has the size of the .c-num-w of the design.
+    let boxes = named(&binder, "core.settings-tab.number-box");
+    assert!(boxes.iter().all(|each| each.role == Some("group")));
+    let value = boxes[0].bounds.unwrap();
+    assert!(values[0].bounds.unwrap().right() <= value.right());
     assert_eq!(
         (value.size.width, value.size.height),
         (
@@ -967,15 +977,10 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
         d.number("set-range-thumb-ring"),
         sheet("Slider", "thumb-border")
     );
-    assert_eq!(
-        d.number("set-num-box-pad-start"),
-        sheet("Slider", "value-box-padding-left")
-    );
-    assert_eq!(
-        d.number("set-num-box-pad-end"),
-        sheet("Slider", "value-box-padding-right")
-    );
-    assert_eq!(d.number("set-unit-x"), sheet("Slider", "unit-inset-right"));
+    // The value field starts after u-3 and the unit ends u-4 before the end of the box (controlsSliderValue, controlsStepUnitText).
+    let steps = d.scale_steps(13., 10.);
+    assert_eq!(steps["u-3"], sheet("Slider", "value-box-padding-left"));
+    assert_eq!(steps["u-4"], sheet("Slider", "unit-inset-right"));
     assert_eq!(
         d.number("set-disabled-opacity"),
         sheet("Slider", "disabled-opacity")
@@ -991,7 +996,10 @@ fn the_thumb_of_a_slider_stands_in_a_ring_of_bg1(app: &mut TestAppContext) {
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (120, 80, 400, 1),
                 "pt",
@@ -1157,7 +1165,10 @@ fn the_values_of_code_take_the_ui_mono_font() {
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[4],
                 (120, 80, 400, 1),
                 "pt",

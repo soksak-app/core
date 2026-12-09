@@ -218,9 +218,11 @@ test("Slider has its value box of the design beside the range, and the box follo
   const sl = place(sc.slider({ key: "gap", now: 12, min: 0, max: 32, step: 1, unit: "px", label: "통로" }));
   const [range, boxWrap] = sl.children;
   assert.equal(style(sl).gap, "var(--set-slider-gap)");
-  assert.equal(style(boxWrap).width, "var(--set-num-w)");
+  // The box is controlsSliderValueBox, a group of the design width w-number-box, and its value the spin button controlsSliderValue.
+  assert.equal(style(boxWrap).width, "var(--w-number-box)");
+  assert.deepEqual([boxWrap.getAttribute("role"), boxWrap.dataset.expose], ["group", "core.settings-tab.number-box"]);
   const box = boxWrap.querySelector("input");
-  assert.equal(box.dataset.expose, "core.settings-tab.number-value");
+  assert.deepEqual([box.dataset.expose, box.type, box.disabled], ["core.settings-tab.number-value", "number", false]);
   assert.equal(boxWrap.querySelector(".set-unit").textContent, "px");
   assert.equal(range.style.getPropertyValue("--fill-to"), "37.5%");
   range.value = "16";

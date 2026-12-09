@@ -311,3 +311,23 @@ test("a row of a label is labelled by it in each host", () => {
   assert.ok(go(readSpec({ components: [stepperBox()] }, DECLARATION)[0]).includes(".Role(ui.RoleGroup).Label(name)"));
   assert.throws(() => readSpec({ components: [{ ...labelled, params: stepperBox().params }] }, DECLARATION), /label/);
 });
+
+// The value box of a Slider (.c-num-w of docs/design/settings-projects-plugins.html:222 around a .c-input) draws the hover of a field on
+// its frame: its border in fg mixed with the edge while the pointer is over it, not while it is disabled, and under the focus of a field,
+// which draws over it (F1987-7.84).
+test("a framed row draws the hover of a field under its focus in each host", () => {
+  const hover = { state: "hover", look: { border: { mix: "set-hover-edge-mix", of: "fg", with: "edge" } } };
+  const hovered = { ...stepperBox(), params: [...stepperBox().params, { name: "item", kind: "item" }], states: [hover, ...stepperBox().states] };
+  const [row] = readSpec({ components: [hovered] }, DECLARATION);
+  const rules = css(row);
+  const at = rules.indexOf('.sample-stepper-box:hover:not([aria-disabled="true"]){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}');
+  assert.ok(at > 0 && at < rules.findIndex((rule) => rule.startsWith(".sample-stepper-box:focus-within")), rules.join("\n"));
+  const drawn = go(row);
+  const over = drawn.indexOf('\tif row.Hovered() && !disabled {\n\t\trow.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))\n\t}');
+  assert.ok(over > 0 && over < drawn.indexOf("\tif row.FocusWithin() {"), drawn);
+  const native = rust(row);
+  assert.ok(native.includes('ElementId::Name(format!("{}/{}/hover", self.name, self.item).into())') && native.includes("let hover = hovered && !self.disabled;")
+    && native.includes(".on_hover(on_hover)") && native.indexOf(".when(hover, |row|") > 0 && native.indexOf(".when(hover, |row|") < native.indexOf(".when(within, |row|"), native);
+  assert.throws(() => readSpec({ components: [{ ...hovered, states: [{ state: "hover", look: { color: "fg" } }] }] }, DECLARATION), /hover/);
+  assert.throws(() => readSpec({ components: [{ ...hovered, look: { ...hovered.look, border: undefined, focusWithin: undefined } }] }, DECLARATION), /hover/);
+});

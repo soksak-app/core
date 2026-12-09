@@ -148,12 +148,12 @@ var sheetReaders = map[string]sheetReader{
 		if err != nil {
 			return 0, err
 		}
-		box, err := d.node("core.settings-tab.number-value", "componentsheet.gutter")
+		box, err := d.node("core.settings-tab.number-box", "componentsheet.gutter")
 		return box.Bounds.X - track.Bounds.X - track.Bounds.W, err
 	},
 	"Slider track-height":        sheetRead("core.settings-tab.set", "componentsheet.gutter", drawnHeight),
-	"Slider value-box-width":     sheetRead("core.settings-tab.number-value", "componentsheet.gutter", drawnWidth),
-	"Slider value-box-height":    sheetRead("core.settings-tab.number-value", "componentsheet.gutter", drawnHeight),
+	"Slider value-box-width":     sheetRead("core.settings-tab.number-box", "componentsheet.gutter", drawnWidth),
+	"Slider value-box-height":    sheetRead("core.settings-tab.number-box", "componentsheet.gutter", drawnHeight),
 	"Slider value-box-font-size": sheetRead("core.settings-tab.number-value", "componentsheet.gutter", drawnFontSize),
 	"Search height":              sheetRead("core.settings-tab.item-search", "componentsheet.search", drawnHeight),
 	"Chip height":                sheetRead("core.settings-tab.value-chip", "dom", drawnHeight),
@@ -206,7 +206,7 @@ var sheetReaders = map[string]sheetReader{
 		if !ok {
 			return 0, fmt.Errorf("no unit px of the slider")
 		}
-		box, err := d.node("core.settings-tab.number-value", "componentsheet.gutter")
+		box, err := d.node("core.settings-tab.number-box", "componentsheet.gutter")
 		return box.Bounds.X + box.Bounds.W - unit.Bounds.X - unit.Bounds.W, err
 	},
 }

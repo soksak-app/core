@@ -37,8 +37,8 @@ func TestTheControlColumnEndsAtOneXInEveryRow(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	font := exposedNodeOf(f, "core.settings-tab.choice", "font").Bounds
 	end := font.X + font.W
-	// The slider of gap ends with its value box, the input core.settings-tab.number-value that holds the value and the unit (docs/spec/settings.md#rows).
-	value := exposedNodeOf(f, "core.settings-tab.number-value", "gap").Bounds
+	// The slider of gap ends with its value box, the box core.settings-tab.number-box that holds the value field and the unit (docs/spec/settings.md#rows).
+	value := exposedNodeOf(f, "core.settings-tab.number-box", "gap").Bounds
 	if got := value.X + value.W; math.Abs(float64(got-end)) > 0.5 {
 		t.Fatalf("the value box of gap ends at x %v, the select of font at %v", got, end)
 	}
