@@ -489,3 +489,23 @@ test("the state badge of a setup part is a placement of controlsBadge that draws
   assert.equal(part.spec, "controlsBadge");
   for (const host of ["page", "mygo", "gpuikit"]) assert.deepEqual(part[host], [], `setupStateBadge names a place of ${host}`);
 });
+
+// The mark of a project and a plugin (F1987-34.04, design .p-ic): projectMark is a text of the family home, the capital first letter in
+// the chrome color mark-fg on the hue of the hash of the id at mark-saturation and mark-lightness, mark square, mark-r round. Each host
+// drew it by hand: letterMark with the rule .mark, drawMark with markColor, mark with mark_color.
+test("the mark of a project is the text projectMark of the family home on the hue of its id", () => {
+  const mark = repositorySpec().find((component) => component.name === "projectMark");
+  assert.deepEqual(mark?.look.fill, { hue: "id", saturation: "mark-saturation", lightness: "mark-lightness" });
+  assert.deepEqual(mark?.look.color, { chrome: "mark-fg" });
+  const factory = pageFactory("projectMark");
+  const styled = {};
+  const doc = { createElement: () => ({ dataset: {}, style: { setProperty: (key, value) => { styled[key] = value; } } }) };
+  assert.equal(factory(doc, { text: "A", id: "alpha" }).textContent, "A");
+  assert.equal(styled["--hue"], "38");
+  assert.equal(declarationsOf(read(CSS), ".mark").get("background"), "hsl(var(--hue) var(--mark-saturation) var(--mark-lightness))");
+  assert.equal(read("packages/workbench/settings.css").includes(".mark {"), false, "settings.css keeps the hand rule .mark");
+  assert.match(blockOf(MYGO, "projectMark"), /hueColor\(id, s\.chromePercent\("mark-saturation"\), s\.chromePercent\("mark-lightness"\)\)/);
+  assert.equal(read(MYGO).includes("func markColor("), false, "mygo keeps markColor");
+  assert.match(blockOf(GPUIKIT, "projectMark"), /crate::components::hue_color\(/);
+  assert.equal(read(GPUIKIT).includes("pub fn mark_color("), false, "gpuikit keeps mark_color");
+});
