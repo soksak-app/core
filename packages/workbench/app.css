@@ -32,20 +32,19 @@
      from it, so when a theme changes --r, all five move together.
        --r       card, sidebar
        --r-sm    modal, picker list
-       --r-xs    tab name, icon group, controls inside it
+       --r-2     tab name, icon group, controls inside it: the radius step r-2 of the scale, --r less two units
        --r-rail  rail and plane that wrap the cards from outside the passage
 
-     Multiplying by the ratios produces fractions. With --r of 10px the results are 7.5px and 5px, and 7.5px
-     falls between pixels at a scale of 1. The values are rounded to whole pixels. */
+     Multiplying by the ratio produces fractions. With --r of 10px the result is 7.5px, which falls between
+     pixels at a scale of 1. The value is rounded to whole pixels. */
   --r-sm:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));
-  --r-xs:round(calc(var(--r) * var(--r-xs-ratio)),var(--pixel));
   --r-rail:calc(var(--r) + var(--half-gap));
 
   /* Background of a chip. A literal gray would be the same color in every theme. */
-  --chip:color-mix(in srgb,var(--fg) var(--chip-mix),transparent);
-  --chip-hover:color-mix(in srgb,var(--fg) var(--chip-hover-mix),transparent);
-  --chip-on:color-mix(in srgb,var(--rail) var(--chip-on-mix),transparent);
-  --chip-sel:color-mix(in srgb,var(--fg) var(--chip-sel-mix),transparent);
+  --chip:color-mix(in srgb,var(--fg) var(--alpha-1),transparent);
+  --chip-hover:color-mix(in srgb,var(--fg) var(--alpha-2),transparent);
+  --chip-on:color-mix(in srgb,var(--rail) var(--alpha-3),transparent);
+  --chip-sel:color-mix(in srgb,var(--fg) var(--alpha-2),transparent);
   --inset:color-mix(in srgb,var(--fg) var(--inset-mix),transparent);
 
   /* The view draws the line and the divider. This document specifies only the color; the view owns the shape and the cursor. */
@@ -90,17 +89,17 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    because there is no window. */
 :root{--controls-w:0px}
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
-   is higher, the row follows that height. */
+   is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
 :root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
-:root[data-frame-text] .chrome-bar__acts,:root[data-frame-text] .tabs--space,
-:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
+:root[data-frame-text] .tabs--space,
+:root[data-frame-text] .workarea > .tabs--project,:root[data-frame-text] .workarea > .project-column{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
    such rounding for the plane: the stage puts the plane on the device pixel grid (alignPlane of device-grid.js). */
 /* The root holds it, so the toasts and the notice center below the row read the same height. */
 :root{--chrome-row:round(nearest,max(var(--chrome-h),calc(var(--chrome-row-h) * var(--frame-text))),var(--pixel))}
 .chrome-bar{position:relative;flex:0 0 var(--chrome-row);height:var(--chrome-row);display:flex;align-items:center;
-  gap:var(--title-bar-gap);padding:0 var(--title-bar-pad-r) 0 calc(var(--space-3) + var(--controls-w));
+  gap:var(--u-6);padding:0 var(--u-4) 0 calc(var(--u-6) + var(--controls-w));
   border-bottom:var(--bw) solid var(--edge);background:var(--card);user-select:none}
 /* Area that drags the window. It covers the whole bar, and the tabs and buttons are placed above it.
 
@@ -111,13 +110,45 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar .tabs{pointer-events:none}
 .chrome-bar .tabs > *{pointer-events:auto}
 /* This text does not receive presses. A press reaches the drag area below. */
-/* The letters of the soksak logo are light in dark mode and dark in light mode. The color of the icon tile is fixed to the logo. */
-.brand{flex:0 0 auto;color:var(--brand-text-dark);margin-right:var(--brand-gap);display:flex;align-items:center}
-:root[data-mode=light] .brand{color:var(--brand-text-light)}
-.brand__logo{display:block;height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}
+/* The logo, chromeBrand, keeps u-1 after it in the bar. */
+.chrome-bar > .brand{margin-right:var(--u-1)}
 
 
-.chrome-bar__acts{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}
+/* generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}
+:root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
+/* generated:end chromeTools */
+/* generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.settings-chip{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--u-1) 0 0;border-radius:var(--r-2)}
+:root[data-frame-text] .settings-chip{zoom:var(--frame-text)}
+.settings-chip[data-active]{background:var(--bg4);border:var(--bw) solid var(--line2)}
+/* generated:end chromeSettingsChip */
+/* generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.settings-chip__open{display:flex;align-items:center;gap:var(--u-3);padding:0 var(--u-6);border:var(--bw) solid transparent;background:none;border-radius:var(--r-2);height:calc(var(--line-base) + var(--u-1) + var(--u-1));box-sizing:border-box;color:var(--fg2);cursor:pointer}
+button.settings-chip__open > svg{width:var(--act-icon);height:var(--act-icon);flex:none}
+.settings-chip__open__label{font-family:var(--ui-mono-font);font-size:var(--size-control);flex:none;white-space:nowrap}
+button.settings-chip__open[data-active]{color:var(--fg)}
+button.settings-chip__open:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeSettingsChipOpen */
+/* generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:calc(var(--size-control) + var(--u-2) + var(--u-2));height:calc(var(--size-control) + var(--u-2) + var(--u-2));padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
+button.settings-chip__close > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+button.settings-chip__close:hover{color:var(--fg);background:var(--line2)}
+button.settings-chip__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeSettingsChipClose */
+/* generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.bar-tab-add{font-family:var(--font-mono);font-size:var(--size-title);flex:none;white-space:nowrap;padding:0 var(--u-4);border:0;background:none;border-radius:var(--bar-tab-radius);box-sizing:border-box;color:var(--muted);cursor:pointer}
+button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}
+button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}
+button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}
+button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}
+button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeBarAdd */
+
+/* generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.notice-bell__count{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);min-width:var(--notice-badge-min);display:inline-block;height:var(--notice-badge-min);line-height:var(--notice-badge-min);text-align:center;border-radius:var(--notice-badge-radius);background:var(--focus);color:var(--bg)}
+.notice-bell__count[data-tone="problem"]{background:var(--no)}
+/* generated:end chromeBellCount */
 
 /* Project tab row. Its height is set by --chrome-row-h. */
 .tabs{display:flex;align-items:stretch;gap:var(--tabs-gap);flex:1 1 auto;min-width:0;
@@ -131,7 +162,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
   align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
-.tabs--space .bar-tab--add{padding:0 var(--bar-tab-add-pad)}
 .tabs--space .bar-tab[data-on=true]{background:var(--acc-soft)}
 
 .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;
@@ -143,25 +173,41 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .bar-tab__name{overflow:hidden;text-overflow:ellipsis}
 .bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
 .bar-tab__x:hover{opacity:var(--opaque)}
-.bar-tab--add{background:transparent;color:var(--muted);font-size:var(--bar-tab-add-text);line-height:var(--line-height-tight);padding:0 var(--bar-tab-add-pad)}
-.bar-tab--add:hover{background:var(--chip-hover)}
-.bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-xs);
+.bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-2);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 
-/* Icon switches. */
+/* The logo of the title bar: chromeBrand of docs/spec/components/menu.json, a button of the image brand-logo in the brand text of the mode. */
+/* generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.brand{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;border:0;background:none;color:var(--brand-text-dark);cursor:pointer}
+:root[data-mode=light] button.brand{color:var(--brand-text-light)}
+button.brand > svg{height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}
+button.brand:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeBrand */
+
+/* The icon buttons of the title bar: chromeAct, the settings button, and chromeSwitch, a side switch, of docs/spec/components/menu.json, the
+   ghost button of the design (.c-btn.ghost.sm.icon), fg2 at rest and when pressed and fg over inset when hovered. */
+/* generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.chrome-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
+button.chrome-act > svg{width:var(--act-icon);height:var(--act-icon)}
+button.chrome-act:hover{color:var(--fg);background:var(--inset)}
+button.chrome-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeAct */
+/* generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.tb-tg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
+button.tb-tg > svg{width:var(--act-icon);height:var(--act-icon)}
+button.tb-tg:hover{color:var(--fg);background:var(--inset)}
+button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeSwitch */
+/* The other icon buttons of the class act: the close button of the debug panel and the pin and the remove button of a home row are muted
+   and fg over inset when hovered; the bell is the ghost button of the design, fg2 at rest and while the notice center is open. */
 .act{display:inline-flex;align-items:center;justify-content:center;width:var(--act-w);height:var(--act-h);
-  flex:0 0 auto;padding:0;border:0;border-radius:var(--r-xs);background:transparent;
+  flex:0 0 auto;padding:0;border:0;border-radius:var(--r-2);background:transparent;
   color:var(--muted);cursor:pointer}
-.act--text{width:auto;padding:0 var(--space-2);font-size:var(--text-control)}
 .act:hover{color:var(--fg);background:var(--inset)}
-.act[data-on=true]{color:var(--focus)}
-/* The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered (docs/design/settings-projects-plugins.html). */
-.act.tb-tg{color:var(--fg2)}
-.act.tb-tg[data-on=true]{color:var(--fg2)}
-.act.tb-tg:hover{color:var(--fg)}
-/* The gear of the settings tab chip is drawn as the gear of the title bar. */
-.act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--act-stroke);
+.act.notice-bell{color:var(--fg2)}
+.act.notice-bell:hover{color:var(--fg)}
+.act svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
   stroke-linecap:round;stroke-linejoin:round}
 
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
@@ -177,7 +223,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .project-column .bar-tab__x{position:absolute;top:var(--project-tab-x-inset);right:var(--project-tab-x-inset);opacity:0}
 .project-column .bar-tab:hover .bar-tab__x,
 .project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
-.project-column .bar-tab--add{width:var(--fill);height:var(--project-tab-add-h);justify-content:center}
 /* The right column stands after the work area, so its border is on its left line (settings projectTabs = right). */
 .project-column--right{border-right:0;border-left:var(--bw) solid var(--edge)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
@@ -185,14 +230,29 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .tabs--bottom[hidden]{display:none}
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
-.closed-hint{position:absolute;right:var(--space-4);bottom:var(--space-4);z-index:3;display:flex;align-items:center;gap:var(--space-2);padding:var(--closed-hint-pad-y) var(--closed-hint-pad-end) var(--closed-hint-pad-y) var(--closed-hint-pad-start);border:var(--bw) solid var(--line2);border-radius:var(--closed-hint-radius);background:var(--bg2);font-size:var(--set-text-sm);color:var(--fg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-alpha))}
+.closed-hint{position:absolute;right:var(--u-8);bottom:var(--u-8);z-index:3;display:flex;align-items:center;gap:var(--u-4);padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);font-size:var(--set-text-sm);color:var(--fg2);box-shadow:0 var(--u-4) var(--u-12) rgb(0 0 0 / var(--closed-hint-shadow-alpha))}
 .closed-hint[hidden]{display:none}
 /* The status bar at the bottom of the main window (docs/spec/external-sidebars.md#status-bar). */
+/* generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar{display:flex;align-items:center;gap:var(--statusbar-gap);flex:0 0 auto;height:var(--statusbar-h);padding:0 var(--statusbar-pad);border-top:var(--bw) solid var(--line);background:var(--bg2);font-family:var(--ui-mono-font);font-size:var(--statusbar-text);color:var(--fg3)}
+/* generated:end statusBar */
 .statusbar[hidden],.statusbar__item[hidden]{display:none}
+/* generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar__spacer{flex:1 1 auto}
-.statusbar button{border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
-.statusbar button:hover{color:var(--fg);text-decoration:underline}
+/* generated:end statusSpacer */
+/* generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.status-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--edge)}
+.status-dot[data-state="work"]{background:var(--rail)}
+.status-dot[data-state="wait"]{background:var(--warn)}
+/* generated:end statusDot */
+/* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap}
+/* generated:end statusText */
+/* generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+button.statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
+button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
+button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end statusButton */
 
 /* Plane */
 /* The stage holds the gutter around the plane with its border, as .cards of docs/design/settings-projects-plugins.html pads the cards by --gut, and pads it
@@ -305,7 +365,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* Card head */
 .chrome{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);overflow:hidden;
   border-bottom:var(--bw) solid var(--line)}
-.chrome__dot{flex:none;width:var(--card-head-dot);height:var(--card-head-dot);border-radius:var(--card-head-dot-radius);background:var(--rail)}
+/* generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail)}
+/* generated:end cardHeadDot */
 /* The tab list scrolls horizontally when it overflows. Tabs are not removed or shrunk. The header height is
    32px, so a scrollbar would be thicker than the tabs and is not shown. */
 .chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 auto;min-width:0;
@@ -318,21 +380,21 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
      ham    shows no tab
    Tabs are not removed when the level goes down. */
 .chrome__ham{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
-  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-xs);
+  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-2);
   cursor:pointer}
-.chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
+.chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
 .chrome__ham:hover{background:var(--inset);color:var(--fg)}
 .chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
 /* A full-screen card shows the space app button at the start of the head and does not show its own tab list button. The space list holds those tabs. */
 .chrome__apps{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;flex:0 0 auto;
-  background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
-.chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
+  background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
+.chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
 .chrome__apps:hover{background:var(--inset);color:var(--fg)}
 .card[data-fullscreen=true] .chrome__apps{display:grid}
 .card[data-fullscreen=true] .chrome__ham{display:none}
 /* When the tools do not fit in one line, ⋯ is shown instead of the tool row. The menu lists the same buttons and commands. */
 .chrome__more{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;margin-left:auto;
-  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
+  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
 .chrome__more svg{width:var(--card-icon);height:var(--card-icon);fill:currentColor;stroke:none}
 .chrome__more:hover{background:var(--inset);color:var(--fg)}
 /* The folded head keeps the fullscreen toggle and, on the leader, the leader mark beside ⋯ (docs/spec/example-model.md#card-tools); a
@@ -346,7 +408,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome[data-fit=ham] .chrome__tabs{display:none}
 /* A tab is at most 200 points wide, so one long title leaves the width of the strip to the other tabs; the name is cut with
    an ellipsis inside that bound, and the tab shows the whole name as its tooltip (docs/spec/example-model.md#card-tabs). */
-.tab{display:flex;align-items:center;gap:var(--tab-gap);padding:var(--tab-pad-y) var(--tab-pad-x);border-radius:var(--r-xs);
+.tab{display:flex;align-items:center;gap:var(--tab-gap);padding:var(--tab-pad-y) var(--tab-pad-x);border-radius:var(--r-2);
   font-family:var(--card-tab-font-stack);font-size:var(--card-tab-font-size);color:var(--fg2);cursor:grab;user-select:none;white-space:nowrap;
   flex:0 0 auto;max-width:var(--tab-max-w)}
 .tab:hover{color:var(--fg)}
@@ -365,7 +427,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
 .group__head .activity + .group__name{padding-left:0}
 .bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
-.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--activity-stroke);stroke-linecap:round;stroke-linejoin:round}
+.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-activity);stroke-linecap:round;stroke-linejoin:round}
 .activity[data-activity=attention]{color:var(--focus)}
 .activity[data-activity=failed]{color:var(--fail)}
 .activity[data-activity=running]{color:var(--rail)}
@@ -374,40 +436,40 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 .chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}
 .tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
-  font-size:var(--text-small);border-radius:var(--r-xs);opacity:var(--tab-x-opacity);cursor:pointer}
+  font-size:var(--text-small);border-radius:var(--r-2);opacity:var(--tab-x-opacity);cursor:pointer}
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
-/* The overlay toggles of the shown tab stand after the tab strip and before the card tools, with the frame and the fill of the workbench
-   button at the height of a card button; the shown overlay fills its toggle with chip-on over bg (docs/spec/plugins.md#tab-overlays). */
+/* The overlay toggles of the shown tab stand after the tab strip and before the card tools; each is the OverlayToggle of the view kit,
+   which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
 .chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
 .chrome[data-overlays=menu] > .chrome__overlays{display:none}
 .chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
-/* The toggle takes the frame and fill of .ui-button, which this rule follows in the cascade, and the size of a card button: it overrides
-   the field padding of .ui-button with its own and centres its label. */
-.chrome__overlays > .chrome__overlay{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--card-button);
-  padding:0 var(--space-2);font-size:var(--text-small);line-height:var(--line-height-tight);white-space:nowrap;flex:0 0 auto}
-.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--chip-on-mix),var(--bg));border-color:var(--rail)}
-.chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-xs);
+/* The badge of the owner stands at the end of the head, after the tabs and before the tools: the room after the tabs pushes it to
+   the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
+.chrome__badge{margin-left:auto}
+.chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
+.chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-2);
   flex:0 0 auto;border:var(--bw) solid var(--edge)}
 /* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons
    (docs/spec/groups.md#headers). */
 .chrome__pair{display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-group-frame-pad);border-radius:var(--card-group-frame-radius);
   border:var(--bw) solid var(--edge)}
 .chrome__act{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
-  background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
-.chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);
+  background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
+.chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);
   stroke-linecap:round;stroke-linejoin:round}
 .chrome__act .half{fill:currentColor;stroke:none;opacity:var(--card-act-half-opacity)}
 .chrome__act:hover:not(:disabled){background:var(--inset);color:var(--fg)}
 .chrome__act:disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
-/* A pressed toggle (full screen) is drawn in the focus color, like the toggle in the window head (.act[data-on=true]). */
+/* A pressed toggle (full screen) of a card head is drawn in the focus color. */
 .chrome__act[aria-pressed=true],.chrome__act[aria-pressed=true]:hover{color:var(--focus)}
 /* `[hidden]` does not override display:grid, so it is stated explicitly here. */
 .chrome__act[hidden]{display:none}
 .slot{position:relative}
 /* The seat of the dialog of the window covers the content below the title bar, sidebars included (docs/spec/plugins.md#dialogs). */
 .slot.dialog-seat{position:fixed;left:0;right:0;bottom:0;z-index:30}
+.slot.layer-seat{position:fixed;z-index:20}
 /* Places the sidebars on four sides and the content slot inside a card in rows and columns. */
 .card:has(> .card-sidebar){
   grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);
@@ -468,7 +530,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .card-sidebar__grip:hover::after,.card-sidebar__grip:active::after{color:var(--sp-grip-active)}
 /* The status line stays on one line when the card becomes narrow. If it wrapped, it would be cut off within 22px,
    the second line would disappear, and the vertical alignment of the first line would also shift. */
-.status{display:flex;align-items:center;padding:0 var(--space-2);font-size:var(--text-caption);
+.status{display:flex;align-items:center;padding:0 var(--u-4);font-size:var(--text-caption);
   border-top:var(--bw) solid var(--edge);color:var(--muted);
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .status__text{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -526,30 +588,30 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 
 /* The picker layer is a DOM element. Its z is lower than the surface and only the overlapping surface is hidden.
    A higher z would be hidden by the surface in the application. */
-.picker{position:absolute;z-index:41;min-width:var(--picker-min-w);max-width:var(--picker-max-w);max-height:var(--picker-max-h);
-  overflow-y:auto;scrollbar-width:thin;padding:var(--picker-outer-pad);
+.picker{position:absolute;z-index:41;min-width:calc(var(--w-picker-min) * var(--frame-text));max-width:calc(var(--w-picker) * var(--frame-text));max-height:calc(var(--picker-max-h) * var(--frame-text));
+  overflow-y:auto;scrollbar-width:thin;padding:calc(var(--u-2) * var(--frame-text));
   background:var(--card);border-radius:var(--r-sm);
-  border:var(--bw) solid var(--edge);box-shadow:0 var(--picker-shadow-y) var(--picker-shadow-blur) rgb(0 0 0 / var(--picker-shadow-alpha))}
+  border:var(--bw) solid var(--edge);box-shadow:0 calc(var(--u-6) * var(--frame-text)) calc(var(--u-16) * var(--frame-text)) rgb(0 0 0 / var(--picker-shadow-alpha))}
 .picker[hidden]{display:none}
-.picker__head{padding:var(--picker-head-pad-top) var(--picker-head-pad-x) var(--picker-head-pad-bottom);font-size:var(--text-caption);color:var(--muted);letter-spacing:var(--section-tracking)}
+.picker__head{padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));font-size:calc(var(--text-caption) * var(--frame-text));color:var(--muted);letter-spacing:var(--section-tracking)}
 /* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
-.picker--grouped{max-width:var(--picker-grouped-max-w);max-height:min(var(--picker-grouped-max-h),calc(var(--viewport-h) - var(--picker-grouped-margin)))}
-.picker--grouped .picker__group svg,.picker--grouped .picker__item svg{width:var(--picker-grouped-icon)}
-/* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one chrome metric. */
-.picker__group{display:flex;align-items:center;gap:var(--picker-gap);
-  padding:var(--picker-group-pad-top) var(--picker-pad) var(--picker-group-pad-bottom) calc(var(--picker-pad) + var(--depth,0) * var(--picker-indent));
-  font-size:var(--text-caption);color:var(--muted)}
-.picker__group svg{width:var(--picker-icon);height:var(--picker-icon-h);flex:0 0 auto}
+.picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
+.picker--grouped .picker__group svg,.picker--grouped .picker__item svg{width:calc(var(--u-12) * var(--frame-text))}
+/* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
+.picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));
+  padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc((var(--u-4) + var(--depth,0) * var(--u-6)) * var(--frame-text));
+  font-size:calc(var(--text-caption) * var(--frame-text));color:var(--muted)}
+.picker__group svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto}
 .picker__group rect{fill:none;stroke:currentColor;stroke-width:var(--picker-group-stroke)}
 .picker__group rect[data-own=true]{fill:currentColor}
-.picker__item{display:flex;align-items:center;gap:var(--picker-gap);width:var(--fill);
-  padding:var(--picker-item-pad-y) var(--picker-pad) var(--picker-item-pad-y) calc(var(--picker-pad) + var(--depth,0) * var(--picker-indent));
-  border:0;border-radius:var(--r-xs);background:transparent;color:var(--fg);
-  font:inherit;font-size:var(--text-control);text-align:left;cursor:pointer}
-.picker__item svg{width:var(--picker-icon);height:var(--picker-icon-h);flex:0 0 auto;fill:none;stroke:currentColor;
-  stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));width:var(--fill);
+  padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text)) calc((var(--u-4) + var(--depth,0) * var(--u-6)) * var(--frame-text));
+  border:0;border-radius:var(--r-2);background:transparent;color:var(--fg);
+  font:inherit;font-size:calc(var(--text-control) * var(--frame-text));text-align:left;cursor:pointer}
+.picker__item svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto;fill:none;stroke:currentColor;
+  stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .picker__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.picker__item small{margin-left:auto;padding-left:var(--picker-item-note-gap);color:var(--muted);font-size:var(--text-caption);flex:0 0 auto}
+.picker__item small{margin-left:auto;padding-left:calc(var(--u-4) * var(--frame-text));color:var(--muted);font-size:calc(var(--text-caption) * var(--frame-text));flex:0 0 auto}
 .picker__item[data-active=true]{color:var(--fg);background:var(--chip-sel)}
 .picker__item:hover,.picker__item:focus-visible{outline:0;color:var(--fg);
   background:var(--chip-hover)}
@@ -578,15 +640,15 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* The current section has a mark on the left in the same color as the rail. It has the same
    meaning as the line that joins a sidebar to a card. */
 .set-nav{position:relative;text-align:left;padding:var(--set-nav-item-pad-y) var(--set-nav-item-pad-x);border:0;
-  border-radius:var(--r-xs);background:transparent;color:var(--muted);
+  border-radius:var(--r-2);background:transparent;color:var(--muted);
   font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-nav:hover{color:var(--fg);background:var(--inset)}
 .set-nav[data-on=true]{background:var(--chip-sel);color:var(--fg)}
 .set-nav[data-on=true]::before{content:"";position:absolute;left:0;top:var(--set-nav-mark-inset);bottom:var(--set-nav-mark-inset);
   width:var(--set-nav-mark-w);border-radius:var(--set-nav-mark-r);background:var(--rail)}
 
-.set-scope-tabs{display:flex;gap:var(--space-4);margin-bottom:var(--space-4);border-bottom:var(--bw) solid var(--edge)}
-.set-scope-tabs button{padding:var(--space-2) var(--space-1);margin-bottom:calc(0px - var(--bw));border:0;border-bottom:var(--scope-tab-mark) solid transparent;
+.set-scope-tabs{display:flex;gap:var(--u-8);margin-bottom:var(--u-8);border-bottom:var(--bw) solid var(--edge)}
+.set-scope-tabs button{padding:var(--u-4) var(--u-2);margin-bottom:calc(0px - var(--bw));border:0;border-bottom:var(--scope-tab-mark) solid transparent;
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
@@ -608,29 +670,29 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
 .dbg-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h)}
 .dbg-row__path{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
-.dbg-row__acts{display:grid;grid-template-columns:repeat(3,var(--dbg-act-w));gap:var(--space-2)}
+.dbg-row__acts{display:grid;grid-template-columns:repeat(3,var(--dbg-act-w));gap:var(--u-4)}
 .dbg-row__acts .ui-button{width:var(--fill)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
-.dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--space-3);padding:var(--space-1) 0;min-height:var(--dbg-row-h);background:var(--card)}
+.dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
 .dbg-card__path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
 .dbg-card__cut{font-size:var(--text-small);color:var(--muted)}
-.dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-xs)}
+.dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 .dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
-.dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0 0 var(--space-3)}
+.dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
 .dbg-card__filters .set-text{flex:1 1 auto;min-width:0}
 .dbg-card__rows{font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}
-.dbg-card__pick{display:flex;gap:var(--space-2);align-items:flex-start}
+.dbg-card__pick{display:flex;gap:var(--u-4);align-items:flex-start}
 .dbg-card__pick .ui-button{flex:none}
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
-.dbg-card__save{display:flex;gap:var(--space-2);align-items:center}
+.dbg-card__save{display:flex;gap:var(--u-4);align-items:center}
 .dbg-card__warning{font-size:var(--text-small);color:var(--muted)}
 .dbg-row__facts{font-size:var(--text-small);color:var(--muted);font-variant-numeric:tabular-nums}
 
-.text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--space-2);
-  border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
+.text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
+  border:var(--bw) solid var(--edge);border-radius:var(--r-2);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control)}
 .text-field:hover{border-color:var(--rail)}
 .text-field:focus-visible{outline:0;border-color:var(--focus)}
@@ -639,7 +701,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* On/off value. */
 
 
-.ui-button{justify-self:start;padding:var(--field-pad-y) var(--space-3);border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
+.ui-button{justify-self:start;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);border-radius:var(--r-2);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}
 .ui-button:hover{border-color:var(--rail)}
 .ui-button:focus-visible{outline:var(--bw) solid var(--focus)}
@@ -668,7 +730,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 #toasts[data-style="line"] .toast { width: max-content; max-width: var(--toast-width); height: var(--toast-line-h); padding-block: 0; align-items: center; border-radius: var(--toast-line-h); }
 .toast[hidden] { display: none; }
 .toast__mark { display: inline-grid; place-items: center; width: var(--notice-glyph); height: var(--notice-glyph); color: var(--focus); }
-.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 .toast[data-kind="success"] .toast__mark { color: var(--ok); }
 .toast[data-kind="warning"] .toast__mark { color: var(--warn); }
 .toast[data-kind="error"] .toast__mark { color: var(--no); }
@@ -693,10 +755,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 :root[data-reduce-motion="true"] .toast__bar { animation: none; }
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 .notice-bell { position: relative; }
-.notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.notice-bell__count { position: absolute; top: 0; right: 0; min-width: var(--notice-badge-min); height: var(--notice-badge-min); padding: 0 var(--toast-more-pad-x);
-  border-radius: var(--toast-line-h); background: var(--focus); color: var(--bg); font-size: var(--text-caption); line-height: var(--notice-badge-min); text-align: center; }
-.notice-bell[data-tone="problem"] .notice-bell__count { background: var(--no); }
+.notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
+/* The count is the badge chromeBellCount of the spec; its place over the corner of the bell stays here. */
+.notice-bell > .notice-bell__count { position: absolute; top: 0; right: 0; }
 .notice-bell__count[hidden] { display: none; }
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
 .notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);
@@ -704,7 +765,10 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   background: var(--card); color: var(--fg); border: var(--bw) solid var(--line2); border-radius: var(--notice-radius); box-shadow: 0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha)); font-size: var(--text-caption); }
 .notice-center[data-style="drawer"] { top: var(--chrome-row); right: 0; bottom: 0; max-height: none; border-radius: 0; box-shadow: var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha)); }
 .notice-center__head { display: flex; align-items: center; gap: var(--toast-gap); padding: var(--notice-head-pad); }
-.notice-center__head strong { flex: 1; font-size: var(--notice-title-size); font-weight: 650; }
+.notice-center__head strong { flex: 1; }
+/* generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__heading{font-size:var(--notice-title-size);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg)}
+/* generated:end noticeHeading */
 .notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close { display: inline-flex; align-items: center; justify-content: center; width: var(--notice-icon-box); height: var(--notice-icon-box); border: 0; border-radius: var(--notice-radius-sm); background: none; color: var(--fg2); cursor: pointer; padding: 0; }
 .notice-center__read svg, .notice-center__close svg { width: var(--notice-glyph); height: var(--notice-glyph); }
 /* The gear of the notice center is the settings icon of the title bar gear, at its size and stroke (docs/spec/notifications.md#notice-center). */
@@ -714,31 +778,60 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
 .notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
 .notice-center__spacer { flex: 1; }
-.notice-center__quiet { display: inline-flex; align-items: center; gap: var(--toast-gap); border: 0; background: none; color: var(--fg2); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0; }
+/* generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__quiet-label{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--fg2)}
+/* generated:end noticeQuietLabel */
 .notice-center__label { display: flex; align-items: center; justify-content: space-between; color: var(--fg3); font-size: var(--text-caption); font-weight: 650; padding: var(--notice-group-pad); }
+/* generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__group-name{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end noticeGroupName */
 .notice-center__label button { border: 0; background: none; color: var(--fg3); font: inherit; cursor: pointer; padding: 0; }
 .notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
 /* The entry that core.notices.show marked as the shown entry (docs/spec/notifications.md#commands-and-statuses). */
 .notice-center__entry[data-shown="true"] { background: var(--bg); }
-.notice-center__entry[data-read="false"]::before { content: ""; position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); width: var(--notice-entry-dot-size); height: var(--notice-entry-dot-size); border-radius: var(--circle); background: var(--rail); }
-.notice-center__entry[data-read="false"][data-kind="error"]::before { background: var(--no); }
+/* The unread dot (noticeUnreadDot) stands at notice-dot-left and notice-dot-top of its entry; the spec has no field of a place yet. */
+.notice-center__entry > .notice-center__dot { position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); }
 .notice-center__entry[data-kind="error"] .notice-center__mark { color: var(--no); }
 .notice-center__entry[data-kind="warning"] .notice-center__mark { color: var(--warn); }
 .notice-center__entry[data-kind="success"] .notice-center__mark { color: var(--ok); }
 .notice-center__mark { width: var(--notice-glyph); height: var(--notice-glyph); color: var(--rail); }
-.notice-center__title { font-weight: 600; font-size: var(--text-small); }
-.notice-center__text { color: var(--fg2); font-size: var(--text-small); margin-top: var(--notice-meta-top); }
+/* generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__title{font-size:var(--text-small);font-weight:var(--weight-strong);color:var(--fg)}
+/* generated:end noticeEntryTitle */
+/* generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__text{font-size:var(--text-small);color:var(--fg2)}
+/* generated:end noticeEntryText */
+.notice-center__text { margin-top: var(--notice-meta-top); }
 .notice-center__meta { display: flex; align-items: center; gap: var(--notice-meta-gap); margin-top: var(--notice-meta-top); color: var(--fg3); font-size: var(--text-caption); }
-.notice-center__source { font-family: var(--font-mono); font-size: var(--notice-src-size); padding: var(--notice-chip-pad); border-radius: var(--notice-radius-xs); background: var(--bg4); color: var(--fg2); }
+/* generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__source{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;padding:0 var(--u-3);border-radius:var(--notice-radius-xs);background:var(--bg4);color:var(--fg2)}
+/* generated:end noticeSource */
 .notice-center__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
-.notice-center__side time { font-family: var(--font-mono); font-size: var(--notice-src-size); color: var(--fg3); white-space: nowrap; }
+/* generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__time{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end noticeTime */
 .notice-center__remove { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; opacity: 0; }
 .notice-center__entry:hover .notice-center__remove, .notice-center__remove:focus-visible { opacity: var(--notice-remove-shown-opacity); }
 .notice-center__remove svg { width: var(--notice-glyph); height: var(--notice-glyph); }
 .notice-center__actions { display: flex; gap: var(--notice-act-gap); margin-top: var(--notice-act-top); }
-.notice-center__progress { display: block; width: var(--notice-prog-width); height: var(--notice-prog-h); border-radius: var(--notice-prog-radius); margin-top: var(--notice-act-top); accent-color: var(--rail); }
+/* generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__progress{display:flex;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
+.notice-center__progress-fill{border-radius:inherit;background:var(--rail)}
+/* generated:end noticeProgressBar */
+/* The place of the bar in the body of an entry stays by hand: the body is a block of the page and a column of mygo and gpuikit. */
+.notice-center__body > .notice-center__progress { margin-top: var(--notice-act-top); }
 .notice-center__empty { display: flex; flex-direction: column; align-items: center; gap: var(--toast-gap); padding: var(--notice-empty-pad); color: var(--muted); text-align: center; }
+/* generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__empty-text{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end noticeEmptyText */
 .notice-center__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--toast-gap); padding: var(--notice-foot-pad); border-top: var(--bw) solid var(--rule); color: var(--muted); font-size: var(--text-caption); }
+/* generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__foot-text{font-size:var(--text-caption);color:var(--muted)}
+/* generated:end noticeFootText */
+/* generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail)}
+.notice-center__dot[data-kind="error"]{background:var(--no)}
+/* generated:end noticeUnreadDot */
 .notice-center__foot button { border: 0; background: none; color: var(--rail); font: inherit; white-space: nowrap; cursor: pointer; padding: 0; }
 /* The status line of a card notice in the content foot (docs/spec/notifications.md#card-status-line). */
 .notice-line { display: flex; align-items: center; gap: var(--notice-line-gap); height: var(--notice-line-h); min-width: 0; padding: 0 var(--notice-line-gap);
@@ -771,7 +864,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
 .set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
-.sidebar-head__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-xs);
+.sidebar-head__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-2);
   background:transparent;color:var(--muted);cursor:pointer}
 .sidebar-head__fold:hover{background:var(--inset);color:var(--fg)}
 /* The × of the head is drawn only while the pointer is over the window sidebar or the sidebar has focus; otherwise it takes no box, so
@@ -784,9 +877,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .sidebar-head__spacer{flex:1 1 auto}
 .sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}
 .sidebar-head > .sidebar-head__fold{margin-left:0}
-.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
-  padding:0 var(--space-2);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
+  padding:0 var(--u-4);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
   white-space:nowrap;overflow:hidden}
 /* The head has the height of the card head, so the bottom line of the first sidebar head and the bottom line of the neighboring card head lie in one line. */
 .set__head,.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
@@ -801,7 +894,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .set__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (docs/design/settings-projects-plugins.html,
    .sb-tabs and .sb-tab). */
-.set__tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-bottom:var(--sidebar-tabs-mb)}
+.set__tabs{display:flex;flex-wrap:wrap;gap:var(--u-2);margin-bottom:var(--sidebar-tabs-mb)}
 .set__tab{flex:0 0 auto;height:auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;border-radius:var(--sidebar-tab-r);
   font-family:var(--font-mono);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--fg2);background:var(--bg4)}
 .set__tab[aria-selected=true]{background:var(--chip-on);color:var(--fg);font-weight:600;box-shadow:inset 0 0 0 var(--set-tab-ring-w) color-mix(in srgb,var(--rail) var(--set-tab-ring-mix),transparent)}

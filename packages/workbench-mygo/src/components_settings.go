@@ -139,7 +139,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 }
 
 // drawWideRow draws a row of a wide component (Theme, Order, Chip) as the design's .c-row.wide: the label area over the control,
-// space-2 apart, and the control across the whole row (docs/spec/settings.md#rows).
+// u-4 apart, and the control across the whole row (docs/spec/settings.md#rows).
 func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Column(c).FillWidth().Gap(pane.rowGap).Disabled(row.disabled).DimDisabled(false).Children(func() {
 		if row.name != "" || row.description != "" {
@@ -156,7 +156,7 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 			})
 		default:
-			// .c-chips: the controls in the flow of a line, space-1 apart.
+			// .c-chips: the controls in the flow of a line, u-2 apart.
 			ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
 				for _, control := range row.controls {
 					s.drawControl(c, control, pane)
@@ -284,7 +284,8 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		s.drawAccountRow(c, control, pane)
 	case controlChip:
 		// The chip of a section: its name in a box of the card edge (docs/spec/settings.md#pages). A section of a plugin that is
-		// not loaded has a dashed edge in the muted tone and its name struck through, with the tooltip that names the plugin.
+		// not loaded is .set-chip--missing: a dashed edge, the whole chip at set-miss-opacity and its name struck through in fg at
+		// set-miss-line-mix, with the tooltip that names the plugin (docs/spec/plugins.md#missing-plugins).
 		// A chip is the .set-chip of the component set: chipH high, the border of the rule color, the chipR corner, and the set-text-help name.
 		// A removable chip ends set-chip-rm-pad after its × (.set-chip--rm).
 		end := pane.fieldPadX
@@ -294,12 +295,12 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, end, 0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
 			BorderColor(s.palette.Rule).Background(s.palette.Bg4).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
 		if control.missingTip != "" {
-			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
+			chip.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber("set-miss-opacity", ""))).Tooltip(control.missingTip)
 		}
 		chip.Row().AlignItems(ui.Center).Gap(pane.chipGap).Children(func() {
 			name := ui.Text(c, control.Label).NoWrap().FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
 			if control.missingTip != "" {
-				name.Strikethrough().TextColor(s.palette.Muted)
+				name.Strikethrough().DecorationColor(faded(s.palette.Fg, s.chromePercent("set-miss-line-mix")))
 			}
 			// The × of a removable chip runs its command with the value of the chip (docs/spec/settings.md#controls).
 			if remove := control.remove; remove != nil {
@@ -378,7 +379,6 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
 		button.Tooltip(control.title)
 	}
-	paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
 	if control.iconOnly {
 		// The square icon button (.set-btn--icon): as wide as it is high, with its label as its tip and its accessible name
 		// (docs/spec/settings.md#controls).
@@ -387,7 +387,7 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 			side = pane.buttonSmH
 		}
 		button.Label(control.Label).Size(side, side).Shrink(0).Padding(0).Justify(ui.Center).Tooltip(control.Label).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
+			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
 		})
 		return
 	}
@@ -398,7 +398,7 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		}
 		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
+			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
 			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
 		})
 	})
@@ -472,7 +472,7 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Size(pane.toggleW, pane.toggleH).Label(control.Label)
+	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Label(control.Label)
 	if body.Changed() {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
@@ -481,17 +481,23 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		params[control.param] = on
 		run(params)
 	}
-	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
-	if on {
-		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
-	}
 	// A disabled switch stands at the disabled opacity of the settings (.set-toggle:disabled).
 	if control.Disabled {
 		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
 	body.FocusRingOffset(-pane.focusOutline)
-	body.Radius(pane.toggleH / 2).Background(track).Children(func() {
+	s.toggleLook(c, body, on, pane)
+}
+
+// toggleLook draws body as the Toggle of the component set, the .set-toggle of packages/workbench/settings.css: set-toggle-w by
+// set-toggle-h, the track in edge and the knob in fg at the start while off, the track in rail and the knob in acc-fg at the end while on.
+func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane settingsPane) {
+	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
+	if on {
+		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
+	}
+	body.Size(pane.toggleW, pane.toggleH).Radius(pane.toggleH / 2).Background(track).Children(func() {
 		ui.Box(c).Absolute().Left(left).Top(pane.knobInset).Size(pane.knob, pane.knob).Radius(pane.knob / 2).Background(knob)
 	})
 }
@@ -674,9 +680,8 @@ func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane setti
 			AlignItems(ui.Center).Gap(pane.backGap).Padding(pane.backPadY, 0).Margin(0, 0, pane.backSpace, 0).
 			FontSize(s.settingsText("set-text-sm")).Cursor(ui.CursorPointer)
 		hovered := link.Hovered()
-		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
 		link.Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons["settings-left"])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Rail)
+			ui.Icon(c, s.designIcon("settings-left")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Rail)
 			label := ui.Text(c, control.Label).SingleLine().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Rail)
 			if hovered {
 				label.Underline()
@@ -689,12 +694,7 @@ func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane setti
 // (docs/spec/settings.md#page-head).
 func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane settingsPane) {
 	ui.Row(c).FillWidth().Children(func() {
-		s.segmentBox(c, "scope", "설정 범위", pane).Children(func() {
-			for _, control := range model.scopes {
-				button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-				s.segmentChoice(c, button, control.Label, control.On != nil && *control.On, pane)
-			}
-		})
+		s.pressedSegments(c, "scope", "설정 범위", model.scopes)
 	})
 }
 
@@ -761,8 +761,8 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		}
 		ui.Box(c).Grow(1)
 		if control.dot {
-			// The dot of an enabled plugin is in the ok token, as .c-dot of the design and .set-dot of the web tab; it stands at the end.
-			s.exposedBox(c, "core.settings-tab.dot", "", control.item()).Role(ui.RoleImage).Label("사용 중").Size(pane.navDot, pane.navDot).Radius(pane.navDot / 2).Background(s.palette.Ok)
+			// The dot of an enabled plugin, settingsMenuDot, stands at the end.
+			s.settingsMenuDot(c, "core.settings-tab.dot", "사용 중", control.item())
 		}
 		switch {
 		case control.Badge != "" && control.tone != "":
@@ -860,9 +860,8 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	headH := float32(s.options.Declared.ChromeNumber("head-h", "px"))
 	headPad := float32(s.options.Declared.ChromeNumber("card-head-pad", "px"))
 	headGap := float32(s.options.Declared.ChromeNumber("card-head-gap", "px"))
-	dot := float32(s.options.Declared.ChromeNumber("card-head-dot", "px"))
 	padY := float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px"))
-	padX := float32(s.options.Declared.ChromeNumber("space-3", "px"))
+	padX := float32(s.options.Declared.ChromeNumber("u-6", "px"))
 	lineHeight, err := strconv.ParseFloat(s.options.Declared.ChromeValue("set-preview-line-height"), 64)
 	if err != nil {
 		panic(fmt.Sprintf("set-preview-line-height is not a number: %v", err))
@@ -884,7 +883,7 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	card := func(name string, lines ...[]span) {
 		ui.Column(c).Grow(1).MinWidth(0).Border(bw, look.CardBorder).Radius(radius).Background(look.CardBackground).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(headH).Gap(headGap).Padding(0, headPad, 0, headPad).Children(func() {
-				ui.Box(c).Size(dot, dot).Radius(dot / 2).Background(s.palette.Rail).AlignSelf(ui.Center)
+				s.cardHeadDot(c).AlignSelf(ui.Center)
 				ui.Text(c, name).Font(look.HeadFont).FontSize(look.HeadSize).TextColor(look.HeadColor).AlignSelf(ui.Center)
 			})
 			ui.Box(c).FillWidth().Height(bw).Background(look.HeadRule)
@@ -988,7 +987,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 	})
 }
 
-// drawBareRows draws the rows of a group without its card, space-2 apart, as the design's .sets: a set card and the line of the button New
+// drawBareRows draws the rows of a group without its card, u-4 apart, as the design's .sets: a set card and the line of the button New
 // set stand on the page, and each run of other rows, the editor of the edited set, stands in one card with the padding of a row
 // (docs/spec/settings.md#sidebar-sets).
 func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner settingsPane) {
@@ -1051,7 +1050,7 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setCardR).Background(s.palette.Bg)
 	card.Children(func() {
 		// .set-set__body: the lines stand set-card-line-gap apart; the head holds its controls set-card-name-gap apart, and each other line
-		// wraps its controls with the gap space-1 of the chips. .set-set__actions: the actions with the gap space-1.
+		// wraps its controls with the gap u-2 of the chips. .set-set__actions: the actions with the gap u-2.
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.setCardLineGap).Children(func() {
 			for index, line := range row.lines {
 				gap := pane.nameGap
@@ -1090,7 +1089,7 @@ func (s *Shell) drawSideList(c *ui.Context, rows []settingsRow, pane settingsPan
 
 // drawSideRow draws a row of a side list as the grid of the design's .sl-r: the number in set-side-n, the side name in
 // set-side-name-w, the badges and the note in the remaining width, then the set select of set-order-select-w, each further control and
-// the order buttons, space-2 apart, with the padding set-side-pad-y, set-side-pad-end and set-side-pad-start.
+// the order buttons, u-4 apart, with the padding set-side-pad-y, set-side-pad-end and set-side-pad-start.
 func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
 	ui.Row(c).FillWidth().MinHeight(height).Padding(pane.sidePadY, pane.sidePadEnd, pane.sidePadY, pane.sidePadStart).Gap(pane.rowGap).AlignItems(ui.Center).
 		Role(ui.RoleListItem).Children(func() {
@@ -1146,7 +1145,7 @@ func (s *Shell) drawOrderList(c *ui.Context, name string, rows []settingsRow, pa
 	})
 }
 
-// drawOrderRow draws a row of the design's .c-order-row: the number, the label that fills the row and the order buttons, space-2 apart.
+// drawOrderRow draws a row of the design's .c-order-row: the number, the label that fills the row and the order buttons, u-4 apart.
 func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
 	ui.Row(c).FillWidth().Height(height).Padding(0, pane.orderPadEnd, 0, pane.orderPadStart).Gap(pane.rowGap).AlignItems(ui.Center).
 		Role(ui.RoleListItem).Children(func() {
@@ -1304,12 +1303,16 @@ func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown str
 	})
 }
 
-// drawSegment draws a segment of two or three listed values: one button per value in the declared order, the current value pressed. Each
-// button runs the setting command with its value.
+// drawSegment draws a segment of two or three listed values as the Segmented of the component set (controlsSegmented): one radio per
+// value in the declared order, the current value checked. Each radio runs the setting command with its value.
 func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	s.segmentBox(c, control.item(), control.Label, pane).Children(func() {
-		for _, value := range control.Options {
+	options := make([]RadioChoice, 0, len(control.Options))
+	for _, value := range control.Options {
+		options = append(options, RadioChoice{Value: value, Text: control.labels[value]})
+	}
+	s.controlsSegmented(c, "core.settings-tab.segmented", control.Name, control.Label, control.item(), options, control.Value, control.Disabled,
+		control.Command.Name, func(value string) map[string]any {
 			params := make(map[string]any, len(control.Command.Params)+1)
 			for key, param := range control.Command.Params {
 				params[key] = param
@@ -1317,9 +1320,27 @@ func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settin
 			if control.param != "" {
 				params[control.param] = value
 			}
-			s.segmentChoice(c, s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params), control.labels[value], value == *control.Value, pane)
+			return params
+		})
+}
+
+// pressedSegments draws the pressed buttons run of one group as the Segmented of the component set (controlsSegmented): the item of
+// each button is <group>:<value>, the button that is on is the checked radio, and a radio runs the command of the run with the params
+// of its button.
+func (s *Shell) pressedSegments(c *ui.Context, group, label string, run []*SettingsControl) {
+	options := make([]RadioChoice, 0, len(run))
+	params := make(map[string]map[string]any, len(run))
+	var now *string
+	for _, control := range run {
+		value := strings.TrimPrefix(control.item(), group+":")
+		options = append(options, RadioChoice{Value: value, Text: control.Label})
+		params[value] = control.Command.Params
+		if control.On != nil && *control.On {
+			now = &value
 		}
-	})
+	}
+	s.controlsSegmented(c, "core.settings-tab.segmented", run[0].Name, label, group, options, now, false, run[0].Command.Name,
+		func(value string) map[string]any { return params[value] })
 }
 
 // drawChips draws the chips of a choice with their counts, the chip row of the web page (.set-cats): one button per value in the declared
@@ -1378,42 +1399,6 @@ func (s *Shell) chipButton(c *ui.Context, button ui.Element, label string, count
 	})
 }
 
-// segmentBox is the box of the Segmented of the component set (.set-segmented), exposed as core.settings-tab.segmented with the item of
-// its control: one row of the field height on the page color inside the edge of the set-r corner, which holds its segments side by side
-// set-seg-pad apart and set-seg-pad inside its border (docs/spec/settings.md#controls).
-func (s *Shell) segmentBox(c *ui.Context, item, label string, pane settingsPane) ui.Element {
-	box := s.exposedBox(c, "core.settings-tab.segmented", "", item).Row().Shrink(0).Role(ui.RoleGroup).Height(pane.fieldH).Gap(pane.segPad).Padding(pane.segPad).
-		AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg)
-	if label != "" {
-		box.Label(label)
-	}
-	return box
-}
-
-// segmentChoice draws one segment of a Segmented on its pressed element (.set-segmented__b): the muted label at set-text-sm with
-// set-seg-b-pad on each side in the set-r-in corner, the text color under the pointer, and while it is the chosen one the chip-on fill,
-// the rail ring of set-seg-on-mix inside its edge and the weight 600.
-func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on bool, pane settingsPane) {
-	color := s.palette.Fg2
-	if on {
-		color = s.palette.Fg
-		ring := faded(s.palette.Rail, pane.segOnMix)
-		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix)).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-			painter.Stroke(box, ring, pane.segR, s.palette.BorderWidth)
-		})
-	} else if button.Hovered() {
-		color = s.palette.Fg
-	}
-	// The button holds the size of its label, because the element tree folds the label into it.
-	size := s.settingsText("set-text-sm")
-	button.Row().Padding(0, pane.segSide).Gap(pane.segLabelGap).Radius(pane.segR).AlignItems(ui.Center).Label(label).FontSize(size).Children(func() {
-		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(size).TextColor(color)
-		if on {
-			text.FontWeight(600)
-		}
-	})
-}
-
 // buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail
 // with the text acc-fg, ghost no edge and the fg2 text on the page that the pointer turns to the text color, and danger the no color
 // mixed into the edge; a hover lays bg4 over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
@@ -1437,8 +1422,8 @@ func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPan
 	return look
 }
 
-// drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap space-2 and the margin
-// space-3 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
+// drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap u-4 and the margin
+// u-6 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
 // and the room that is left stands before the other buttons, so they end at the end of the line.
 // drawBrowseCard draws the browse card of Installed as the web .set-browse-card: one line of the title and its text on the left and the
 // button on the right, set-browse-card-gap apart, in a dashed box of the line2 token with the radius set-browse-card-r, the padding
@@ -1459,7 +1444,7 @@ func (s *Shell) drawBrowseCard(c *ui.Context, row settingsRow, pane settingsPane
 }
 
 func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
-	// .set-tool: the line wraps with the gap space-2 (docs/spec/settings.md#installed).
+	// .set-tool: the line wraps with the gap u-4 (docs/spec/settings.md#installed).
 	ui.Row(c).FillWidth().Wrap().Gap(pane.rowGap).AlignItems(ui.Center).Margin(0, 0, pane.toolMargin, 0).Children(func() {
 		controls := row.controls
 		filled := false
@@ -1480,12 +1465,7 @@ func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
 				if !found {
 					panic(fmt.Sprintf("the item %q of a choice has no group separator", run[0].item()))
 				}
-				s.segmentBox(c, group, "", pane).Children(func() {
-					for _, choice := range run {
-						button := s.binder.Press(c, choice.Name, choice.Command.Name, choice.item(), choice.Command.Params)
-						s.segmentChoice(c, button, choice.Label, *choice.On, pane)
-					}
-				})
+				s.pressedSegments(c, group, "", run)
 				controls = controls[end:]
 			default:
 				if !filled {
@@ -1522,7 +1502,7 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
 		s.drawStepNumber(c, control, pane, &focused)
 		// The unit in the small muted text (.set-unit-in).
-		// .set-unit-in: set-unit-in-pad-start before the unit and space-2 after it, then the rule line before the up step.
+		// .set-unit-in: set-unit-in-pad-start before the unit and u-4 after it, then the rule line before the up step.
 		if control.unit != "" {
 			ui.Row(c).Shrink(0).AlignItems(ui.Center).Padding(0, pane.unitInPadR, 0, pane.unitInPadL).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
 				ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
@@ -1800,14 +1780,14 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane sett
 // opens it (docs/spec/settings.md#opening-and-closing). The hint stands above the status bar, so the status line keeps its own content.
 func (s *Shell) drawClosedHint(c *ui.Context) {
 	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
-	// The box is the design's .closed-hint, as .closed-hint of packages/workbench/app.css draws it: space-4 from the right and from the
+	// The box is the design's .closed-hint, as .closed-hint of packages/workbench/app.css draws it: u-8 from the right and from the
 	// status bar, its padding, the border line2, the surface bg2 and its shadow, and its text at set-text-sm in fg2.
-	edge, padY := metric("space-4"), metric("closed-hint-pad-y")
+	edge, padY := s.step("u-8"), s.step("u-4")
 	box := ui.Box(c).Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 	// The hint sets no font of its own on the page, so its text has the UI font of the page.
-	box.Font(s.settingsFont()).Row().AlignItems(ui.Center).Gap(metric("space-2")).Padding(padY, metric("closed-hint-pad-end"), padY, metric("closed-hint-pad-start")).
-		Border(s.palette.BorderWidth, s.palette.Line2).Radius(metric("closed-hint-radius")).Background(s.palette.Bg2).
-		Shadow(0, metric("closed-hint-shadow-y"), metric("closed-hint-shadow-blur"), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-alpha", ""))))
+	box.Font(s.settingsFont()).Row().AlignItems(ui.Center).Gap(s.step("u-4")).Padding(padY, s.step("u-6"), padY, s.step("u-8")).
+		Border(s.palette.BorderWidth, s.palette.Line2).Radius(s.step("r-1")).Background(s.palette.Bg2).
+		Shadow(0, s.step("u-4"), s.step("u-12"), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-alpha", ""))))
 	box.Children(func() {
 		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
 		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
@@ -1815,13 +1795,6 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
 			Command: &ControlCommand{Name: "core.settings.open"}}, s.readSettingsPane())
 	})
-}
-
-// settingsGearIcon is the gear of the settings icon, the declared settings icon in the stroke of the title bar gear
-// (docs/spec/settings.md#opening-and-closing).
-func (s *Shell) settingsGearIcon() *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.actStroke)
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["settings"])
 }
 
 // drawSelect draws a select as wide as its longest option, and reports that the value changed.
@@ -1898,7 +1871,7 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 }
 
 // drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): the key in the mono font at set-text-kbd in fg2,
-// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding space-1, then a space and the label at
+// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding u-2, then a space and the label at
 // set-text-help in fg3, as the design's .lay-cap.
 func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
 	ui.Row(c).AlignItems(ui.Center).Children(func() {
@@ -1920,9 +1893,8 @@ func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon strin
 			return
 		}
 		// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
-		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.badgeGap).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[icon])).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
+			ui.Icon(c, s.designIcon(icon)).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
 			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
 		})
 	})
@@ -1935,11 +1907,15 @@ func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
 		PlaceholderColor(s.palette.Muted)
 }
 
-// designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
+// designIcon is the declared icon name in its box and shape at the named stroke design of the settings design, the designIcon of
 // packages/workbench/icons.js.
 func (s *Shell) designIcon(name string) *ui.SVG {
-	return s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons[name])
+	return s.declaredIcon(name, "design")
 }
+
+// badgeTones are the tones of the Badge, one table for every badge that the window draws: those of the Badge of the view component kit
+// (docs/spec/plugins.md#view-component-kit) and of the form component set (docs/spec/settings.md#controls).
+var badgeTones = []string{"ok", "warn", "err", "acc", "neutral"}
 
 // badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc
 // uses rail, warn uses warn, err uses no and neutral uses fg2. An unknown tone is rejected by the caller that builds the badge.
@@ -1956,3 +1932,15 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 	}
 	return s.palette.Fg2
 }
+
+// generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuDot draws the ok dot at the end of a menu item of an enabled plugin as the element name of the item item with the role image
+// and the label label, and returns it.
+func (s *Shell) settingsMenuDot(c *ui.Context, name, label, item string) ui.Element {
+	fill := s.palette.Ok
+	diameter := s.step("u-3")
+	return ui.Box(s.binder.Name(c, name, item)).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Role(ui.RoleImage).Label(label).Tooltip(label)
+}
+
+// generated:end settingsMenuDot

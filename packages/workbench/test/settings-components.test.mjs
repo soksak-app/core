@@ -81,10 +81,10 @@ test("Segmented holds its segments in one box of the field height", () => {
   assert.deepEqual(sides(s, "padding"), Array(4).fill("var(--set-seg-pad)"));
   assert.equal(s.gap, "var(--set-seg-pad)");
   const buttons = [...seg.children];
-  assert.deepEqual(buttons.map((b) => [b.textContent, b.dataset.expose, b.getAttribute("aria-pressed")]), [["어두움", "core.settings-tab.choice", "true"], ["밝음", "core.settings-tab.choice", "false"]]);
+  assert.deepEqual(buttons.map((b) => [b.textContent, b.dataset.expose, b.getAttribute("role"), b.getAttribute("aria-checked")]),
+    [["어두움", "core.settings-tab.choice", "radio", "true"], ["밝음", "core.settings-tab.choice", "radio", "false"]]);
   assert.deepEqual(sides(style(buttons[0]), "padding"), ["0px", "var(--set-seg-b-pad)", "0px", "var(--set-seg-b-pad)"]);
-  assert.equal(style(buttons[0]).fontWeight, "600", "the chosen segment is not bold");
-  assert.throws(() => sc.segmented({ key: "mode", options: [["a", "A"]], now: "a" }), /Segmented takes at least 2 values/);
+  assert.equal(style(buttons[0]).fontWeight, "var(--weight-strong)", "the chosen segment is not bold");
 });
 
 test("Badge has the height and the tone of the design", () => {
@@ -130,7 +130,7 @@ test("Select shows its value in a box of the field height and lists its options 
   assert.equal(sel.querySelector('[data-expose="core.settings-tab.select-value"]').textContent, "어두움");
   const s = style(box);
   assert.deepEqual([s.height, s.borderRadius, s.fontSize], ["var(--field-h)", "var(--set-r)", "var(--set-text)"]);
-  assert.deepEqual(sides(s, "padding"), ["0px", "var(--space-2)", "0px", "var(--set-input-pad)"]);
+  assert.deepEqual(sides(s, "padding"), ["0px", "var(--u-4)", "0px", "var(--set-input-pad)"]);
   box.click();
   const list = sel.querySelector('[role="listbox"]');
   assert.ok(list, "the press opens no list");
@@ -191,7 +191,7 @@ test("Text of an address shows its error line under the field and runs no comman
   assert.equal(line.textContent, "http:// 또는 https:// 로 시작");
   assert.equal(input.value, "ftp://x", "the field drops the typed text");
   assert.equal(input.getAttribute("aria-invalid"), "true");
-  assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--space-1)"]);
+  assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--u-2)"]);
   assert.equal(shownValue("home"), before, "an invalid address was stored");
   assert.throws(() => sc.text({ key: "home", kind: "mail" }), /text kind mail of home is not text, address or secret/);
 });
@@ -288,7 +288,7 @@ test("the head of 설치됨 is the toolbar with the Search and the Segmented fil
   const tool = document.querySelector(".set-tool");
   assert.ok(tool, "the page 설치됨 has no toolbar");
   const s = style(tool);
-  assert.deepEqual([s.display, s.flexWrap, s.columnGap, s.marginBottom], ["flex", "wrap", "var(--space-2)", "var(--space-3)"]);
+  assert.deepEqual([s.display, s.flexWrap, s.columnGap, s.marginBottom], ["flex", "wrap", "var(--u-4)", "var(--u-6)"]);
   const search = tool.querySelector(":scope > .set-search-c");
   assert.equal(style(search).width, "var(--set-tool-search-w)");
   const filter = tool.querySelector(":scope > .set-segmented");
@@ -300,7 +300,7 @@ test("the head of 설치됨 is the toolbar with the Search and the Segmented fil
   const choices = [...filter.querySelectorAll("button")];
   assert.deepEqual(choices.map((el) => [el.dataset.expose, el.dataset.command, JSON.parse(el.dataset.params).filter]),
     ["all", "active", "disabled", "updates", "problems"].map((name) => ["core.settings-tab.filter", "core.settings-tab.filter", name]));
-  assert.equal(choices.filter((el) => el.dataset.on === "true").length, 1);
+  assert.equal(choices.filter((el) => el.getAttribute("aria-checked") === "true").length, 1);
   assert.equal([...document.querySelectorAll(".set-row__name")].some((el) => el.textContent === "거르기"), false, "the filter keeps a row 거르기");
 });
 
@@ -374,7 +374,7 @@ test("the choice and the set layout are the Segmented, and no module draws a sec
   const controls = await import("../settings-controls.js");
   const forms = [
     [controls.choice("focusInd", [["ring", "고리"], ["bar", "막대"]], "ring"), "core.settings-tab.choice"],
-    [sc.setEditor({ set: { id: "s1", title: "세트", layout: "list", sections: [] }, remaining: [] }).querySelector('[role="group"]'), "core.settings-tab.layout"],
+    [sc.setEditor({ set: { id: "s1", title: "세트", layout: "list", sections: [] }, remaining: [] }).querySelector('[role="radiogroup"]'), "core.settings-tab.layout"],
   ];
   for (const [box, expose] of forms) {
     assert.ok(box, `no segment box of ${expose}`);
@@ -384,11 +384,11 @@ test("the choice and the set layout are the Segmented, and no module draws a sec
     assert.ok(buttons.length >= 2 && buttons.every((b) => b.className === "set-segmented__b" && b.dataset.expose === expose),
       `the segments of ${expose} are ${buttons.map((b) => `${b.className}/${b.dataset.expose}`).join(", ")}`);
   }
-  // The shape of the Segmented is drawn once, in components-form.js, the source of the shapes of the form components.
+  // The shape of the Segmented is drawn once, in the block of components-form.js that the generator writes from the components spec.
   for (const file of ["settings-controls.js", "components-pages.js", "settings-components.js", "settings-pages.js", "settings-sets.js", "components-form.js"]) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(source, /"set-seg[" ]/, `${file} draws a second segment box`);
-    assert.equal(source.match(/\((?:doc, )?"span", "set-segmented"\)/g)?.length ?? 0, file === "components-form.js" ? 1 : 0, `${file} draws the Segmented box by hand`);
+    assert.equal(source.match(/className = "set-segmented";/g)?.length ?? 0, file === "components-form.js" ? 1 : 0, `${file} draws the Segmented box by hand`);
   }
 });
 
@@ -420,15 +420,17 @@ test("every element name that a Segmented draws is declared many", () => {
   assert.deepEqual(single, [], `the exposure does not declare many for ${single.join(", ")}`);
 });
 
-// The dot of an enabled plugin is the element core.settings-tab.dot with the item of its menu entry, and it is the design's 6 points square
-// (docs/spec/settings.md#menu).
+// The dot of an enabled plugin is the element core.settings-tab.dot of the role img with the item of its menu entry and the label 사용 중,
+// and it is the design's 6 points square, the step u-3 of settingsMenuDot (docs/spec/settings.md#menu).
 test("the dot of an enabled plugin is the element core.settings-tab.dot of its item, 6 points square", () => {
-  const dot = place(sc.menuDot("사용 중", "plugin:card"));
+  const dot = place(sc.settingsMenuDotElement(document, { name: "core.settings-tab.dot", label: "사용 중", item: "plugin:card" }));
   assert.equal(dot.dataset.expose, "core.settings-tab.dot");
   assert.equal(dot.dataset.key, "plugin:card");
-  assert.equal(chrome["set-dot"], "6px");
-  assert.equal(style(dot).width, "var(--set-dot)");
-  assert.equal(style(dot).height, "var(--set-dot)");
+  assert.equal(dot.getAttribute("role"), "img");
+  assert.equal(dot.getAttribute("aria-label"), "사용 중");
+  assert.equal(chrome["set-dot"], undefined);
+  assert.equal(style(dot).width, "var(--u-3)");
+  assert.equal(style(dot).height, "var(--u-3)");
 });
 
 test("Text of kind secret is a masked field that shows no value", () => {

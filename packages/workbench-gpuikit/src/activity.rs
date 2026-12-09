@@ -130,10 +130,23 @@ pub fn window_activity(
             let mut cards = Map::new();
             let mut groups = Map::new();
             held_activity(&root, tabs, (&mut cards, &mut groups), &mut out.tabs);
-            let space_activity = cards
+            let mut space_activity = cards
                 .values()
                 .filter_map(activity)
                 .fold(None, |found, activity| highest(found, Some(activity)));
+            // A layer without a home is a tab of the space and no tab of a card, so it counts in the space only
+            // ([layers](../../../docs/spec/plugins.md#layers)).
+            let loose = space["layout"]["layers"].as_array().into_iter().flatten();
+            for tab in loose {
+                let Some((id, found)) = tab["id"]
+                    .as_str()
+                    .and_then(|id| tabs.get(id).map(|found| (id, *found)))
+                else {
+                    continue;
+                };
+                out.tabs.insert(id.to_string(), json!(found));
+                space_activity = highest(space_activity, Some(found));
+            }
             if let Some(space_activity) = space_activity {
                 held.insert(
                     id.to_string(),
@@ -395,6 +408,14 @@ impl Model {
             .map(|name| (name.as_str(), values.get(name)))
             .collect();
         tab_activity(&plugin, tab, &statuses)
+    }
+
+    /// tab_activity_of returns the activity of the tab, the activity of the statuses of its surface or else the activity of its
+    /// background session, None when it has none ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
+    pub fn tab_activity_of(&self, tab: &str) -> Option<&'static str> {
+        self.surface_activity(tab)
+            .0
+            .or_else(|| self.activities.background.get(tab).copied())
     }
 
     /// activity_source returns the plugin of the tab and the statuses that it declares with `activity`, in the order of their

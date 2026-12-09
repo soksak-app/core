@@ -6,7 +6,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     mem,
     rc::{Rc, Weak},
 };
@@ -48,7 +48,9 @@ pub struct Element {
 /// its font weight, its four corner radii from the top left clockwise and the params of its command. The binder element reads the
 /// font and the corner radii from the style that GPUI draws the element with; the text, the disabled state and the params are
 /// facts that the binder cannot read from that element, so the component states them. A fact that is not known is None, and an
-/// item leaves it out.
+/// item leaves it out. level is the rank of a heading, one to six, which mygo records with the role heading and the page draws as
+/// the tag h<level>, checked is the state of a radio, which mygo marks Checked and the page sets as aria-checked, and expanded is
+/// the state of a button that opens a list, which mygo marks Expanded and the page sets as aria-expanded; an item carries each.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     pub text: Option<String>,
@@ -56,6 +58,9 @@ pub struct Facts {
     pub font: Option<(f32, u16)>,
     pub radius: Option<[f32; 4]>,
     pub params: Option<serde_json::Value>,
+    pub level: Option<u8>,
+    pub checked: Option<bool>,
+    pub expanded: Option<bool>,
 }
 
 /// TEXT_LENGTH is the number of Unicode scalar values to which the text of an item is cut.
@@ -134,6 +139,8 @@ pub struct Binder {
     last_reports: RefCell<Vec<Report>>,
     dialogs: Cell<usize>,
     commands: RefCell<HashMap<usize, Commanded>>,
+    failures: RefCell<Vec<(String, String)>>,
+    failed: RefCell<HashSet<String>>,
 }
 
 /// address returns the address of the closure of press, which every handle of the press shares.
@@ -148,6 +155,20 @@ impl Binder {
         self.frame.borrow_mut().clear();
         self.reports.borrow_mut().clear();
         self.dialogs.set(0);
+    }
+
+    /// fail queues the error text of a part at the place place, once for each text, as a part draws each frame; the shell takes the
+    /// queue after the frame and reports each error as `fail` of its model, which shows it and writes its record
+    /// ([host parity](../../../docs/spec/host-parity.md)).
+    pub fn fail(&self, place: &str, text: String) {
+        if self.failed.borrow_mut().insert(text.clone()) {
+            self.failures.borrow_mut().push((place.to_string(), text));
+        }
+    }
+
+    /// take_failures returns the errors that the parts queued through fail and empties the queue.
+    pub fn take_failures(&self) -> Vec<(String, String)> {
+        mem::take(&mut *self.failures.borrow_mut())
     }
 
     /// report adds to the frame the value that the component of the element of the name name reports for the object key.

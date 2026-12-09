@@ -135,7 +135,7 @@ test("the foot draws the declared ok icon in the ok tone before the line of savi
   // The design draws ico('ok'), the icon badge-ok of workbench.json on the 16 viewBox.
   const icons = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).icons;
   const expected = ctx.document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  expected.innerHTML = icons["badge-ok"];
+  expected.innerHTML = icons["badge-ok"].svg;
   assert.equal(mark.querySelector("svg")?.innerHTML, expected.innerHTML);
   // .c-foot .ico{color:var(--ok)}: the ok token of the applied theme, the token of the design's ok Badge (.t-ok{--t:var(--ok)}).
   assert.equal(declared(".set-foot__ok", "color"), "var(--ok)");
@@ -163,13 +163,13 @@ test("the plain counts of the menu are the muted description text of the design'
 test("the foot and its undo toast have the box of the design's .c-foot and .c-toast", async () => {
   // .c-foot{height:34px;gap:8px;padding:0 16px;border-top:1px;font-size:11.5px;color:var(--fg3)}: the height holds the top border.
   assert.deepEqual([chrome["set-foot-h"], chrome["set-toast-h"], chrome["set-toast-pad-l"]], ["34px", "26px", "10px"]);
-  const foot = [["height", "var(--set-foot-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--space-2)"], ["padding-top", "0px"],
-    ["padding-right", "var(--space-4)"], ["padding-bottom", "0px"], ["padding-left", "var(--space-4)"], ["font-size", "var(--set-text-help)"],
+  const foot = [["height", "var(--set-foot-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--u-4)"], ["padding-top", "0px"],
+    ["padding-right", "var(--u-8)"], ["padding-bottom", "0px"], ["padding-left", "var(--u-8)"], ["font-size", "var(--set-text-help)"],
     ["color", "var(--muted)"]];
   assert.deepEqual(foot.map(([property]) => [property, declared(".set-foot", property)]), foot);
   // .c-toast{height:26px;gap:8px;padding:0 4px 0 10px;border-radius:6px}, inside the foot.
-  const toast = [["height", "var(--set-toast-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--space-2)"], ["padding-top", "0px"],
-    ["padding-right", "var(--space-1)"], ["padding-bottom", "0px"], ["padding-left", "var(--set-toast-pad-l)"], ["border-radius", "var(--set-r)"]];
+  const toast = [["height", "var(--set-toast-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--u-4)"], ["padding-top", "0px"],
+    ["padding-right", "var(--u-2)"], ["padding-bottom", "0px"], ["padding-left", "var(--set-toast-pad-l)"], ["border-radius", "var(--set-r)"]];
   assert.deepEqual(toast.map(([property]) => [property, declared(".set-toast", property)]), toast);
   // The undo button is UI.button of size sm and variant ghost in the design: the component Button.
   await openSettingsTab(ctx);

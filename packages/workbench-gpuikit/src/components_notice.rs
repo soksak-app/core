@@ -7,9 +7,9 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, Axis, BoxShadow, Edges, ElementId, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Rgba, SharedString, StatefulInteractiveElement, Styled,
-    Transformation,
+    Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FontWeight,
+    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window,
     base::{Button, Radio, RadioGroup},
     div, percentage, point,
     prelude::FluentBuilder,
@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -55,10 +55,10 @@ fn shadow(prefix: &str, across: bool) -> Vec<BoxShadow> {
     }]
 }
 
-/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon on the box 24 with the
-/// stroke width icon-stroke, as the page workbench draws the icons of the notices.
+/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon in the box of its
+/// declaration at the named stroke icon, as the page workbench draws the icons of the notices.
 pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
-    Icon::new(SharedString::from(name.to_string()), size, color).drawn("24", "icon-stroke")
+    Icon::new(SharedString::from(name.to_string()), size, color).drawn("icon")
 }
 
 /// notice_panel draws the panel of the center below the title bar of height top, named `core.notices.panel` with the role `group`,
@@ -81,6 +81,9 @@ pub fn notice_panel(
         .overflow_hidden()
         .bg(look.palette.card)
         .rounded(declared.length("notice-radius"))
+        .when_some(notice_line(look, NoticeLine::Panel), |panel, line| {
+            panel.border(look.palette.bw).border_color(line)
+        })
         .map(|panel| {
             if drawer {
                 panel.h(body).shadow(shadow("notice-drawer-shadow", true))
@@ -102,6 +105,82 @@ pub fn notice_panel(
             }
         })
         .child(Bound::new(binder.clone(), "core.notices.panel", panel).role("group"))
+}
+
+/// NoticeLine is a line of the center: the border of its panel, or the line under the filter row, above an entry or above the foot.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NoticeLine {
+    Panel,
+    Filters,
+    Entry,
+    Foot,
+}
+
+/// notice_line returns the color of the line of the border width that the center draws at line in look, or none where it draws none:
+/// the border of the panel in line2 (`.notice-center`), and the line under the filter row and above an entry and the foot in rule
+/// (`.notice-center__filters`, `.notice-center__entry`, `.notice-center__foot`).
+pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
+    let p = &look.palette;
+    Some(match line {
+        NoticeLine::Panel => p.line2,
+        NoticeLine::Filters | NoticeLine::Entry | NoticeLine::Foot => p.rule,
+    })
+}
+
+/// NoticeButton is a text button of the center: the clear button of a group, the clear-all button of the foot or the action of an
+/// entry.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NoticeButton {
+    Clear,
+    ClearAll,
+    Action,
+    /// The action of the status line of a card, which keeps its look until the line moves to the page.
+    LineAction,
+}
+
+/// NoticeButtonLook is the look of a text button of the center: the size of its label, its weight or none for the regular weight, its
+/// color, and its color while the pointer is over it, if it changes.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct NoticeButtonLook {
+    pub size: Pixels,
+    pub weight: Option<f32>,
+    pub color: Rgba,
+    pub hover: Option<Rgba>,
+}
+
+/// notice_button_look returns the look of the text button button of the center in look, the text buttons of the page without a frame,
+/// a fill or a hover: the clear button of a group in fg3 at the caption size and weight 650 of its label (`.notice-center__label
+/// button`), the clear-all button in rail at the caption size of the foot (`.notice-center__foot button`), and an action in focus at the
+/// small size and weight 600 (`.toast__action`).
+pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {
+    let p = &look.palette;
+    let caption = look.text("text-caption-at-base");
+    match button {
+        NoticeButton::Clear => NoticeButtonLook {
+            size: caption,
+            weight: Some(650.),
+            color: p.fg3,
+            hover: None,
+        },
+        NoticeButton::ClearAll => NoticeButtonLook {
+            size: caption,
+            weight: None,
+            color: p.rail,
+            hover: None,
+        },
+        NoticeButton::LineAction => NoticeButtonLook {
+            size: caption,
+            weight: None,
+            color: p.rail,
+            hover: None,
+        },
+        NoticeButton::Action => NoticeButtonLook {
+            size: look.text("text-small-at-base"),
+            weight: Some(600.),
+            color: p.focus,
+            hover: None,
+        },
+    }
 }
 
 /// notice_scroll draws the scroll area of the center, which holds its parts: its head, filters, groups and foot.
@@ -128,9 +207,10 @@ pub enum Section {
     Foot,
 }
 
-/// notice_bar draws a row of the items of a section of the center with the padding of that section and the gap `toast-gap`, its
-/// items centered on the cross axis.
+/// notice_bar draws a row of the items of a section of the center in look with the padding of that section and the gap `toast-gap`,
+/// its items centered on the cross axis, and the line of the filter row under it or of the foot above it.
 pub fn notice_bar(
+    look: &Look,
     section: Section,
     items: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
@@ -149,6 +229,17 @@ pub fn notice_bar(
             .gap(declarations().length("toast-gap")),
         pad,
     )
+    .map(|bar| match section {
+        Section::Bar => match notice_line(look, NoticeLine::Filters) {
+            Some(line) => bar.border_b(look.palette.bw).border_color(line),
+            None => bar,
+        },
+        Section::Foot => match notice_line(look, NoticeLine::Foot) {
+            Some(line) => bar.border_t(look.palette.bw).border_color(line),
+            None => bar,
+        },
+        Section::Head | Section::Group => bar,
+    })
     .children(items)
 }
 
@@ -167,32 +258,457 @@ pub fn notice_spacer() -> impl IntoElement {
     div().flex_1()
 }
 
-/// notice_heading draws the title of the center in fg on one line, in the size `notice-title-size`.
-pub fn notice_heading(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(declarations().length("notice-title-size"))
-        .text_color(look.palette.fg)
-        .child(text.into())
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeHeading is the title of the head of the notice center in one line, showing text in the color fg. A named item is the element of
+/// its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeHeading {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// notice_muted_line draws one line of muted text, such as a group label, a source or a time.
-pub fn notice_muted_line(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_color(look.palette.muted)
-        .child(text.into())
+impl NoticeHeading {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
 }
 
-/// notice_body_text draws a wrapped muted text, the text of an entry or the rule of the lifetime of the entries.
-pub fn notice_body_text(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.muted).child(text.into())
+impl RenderOnce for NoticeHeading {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("notice-title-size"))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .text_color(self.look.palette.fg)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
 }
 
-/// notice_title_text draws the title of an entry, wrapped, in fg.
-pub fn notice_title_text(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.fg).child(text.into())
+// generated:end noticeHeading
+
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeGroupName is the name of a group of the notice center in one line, showing text in the color fg3. A named item is the element of
+/// its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeGroupName {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl NoticeGroupName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeGroupName {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeGroupName
+
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntryTitle is the title of an entry of the notice center, which wraps, showing text in the color fg. A named item is the element
+/// of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeEntryTitle {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeEntryTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeEntryTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.look.palette.fg)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeEntryTitle
+
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntryText is the text of an entry of the notice center, which wraps, showing text in the color fg2. A named item is the element of
+/// its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeEntryText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeEntryText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeEntryText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeEntryText
+
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeTime is the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A named item is the
+/// element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeTime {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeTime {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeTime {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("notice-src-size"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeTime
+
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeSource is the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in the
+/// color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeSource {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeSource {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeSource {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("notice-src-size"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-3"))
+            .pl(self.look.step("u-3"))
+            .rounded(declarations().length("notice-radius-xs"))
+            .bg(self.look.palette.bg4)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeSource
+
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeFootText is the rule of the lifetime of the entries in the foot of the notice center, which wraps, showing text in the color
+/// muted. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeFootText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeFootText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeFootText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeFootText
+
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEmptyText is the text of the empty state of the notice center in one line, showing text in the color muted. A named item is the
+/// element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeEmptyText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeEmptyText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeEmptyText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeEmptyText
+
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeQuietLabel is the label of the quiet switch of the notice center in one line, showing text in the color fg2. A named item is the
+/// element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeQuietLabel {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeQuietLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeQuietLabel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeQuietLabel
+
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeUnreadDot is the unread dot at the left of an unread entry, in the tone of kind.
+#[derive(IntoElement)]
+pub struct NoticeUnreadDot {
+    kind: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeUnreadDot {
+    pub fn new(kind: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            kind: kind.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for NoticeUnreadDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.kind.as_ref() {
+            "error" => self.look.palette.no,
+            _ => self.look.palette.rail,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end noticeUnreadDot
 
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
@@ -237,10 +753,8 @@ pub fn notice_head_button(
             button.on_click(move |_, window, cx| press(window, cx))
         })
         .child(match head.tool {
-            // A tool of the title bar draws its icon with the stroke act-stroke.
-            Some(size) => {
-                Icon::new(head.icon.clone(), size, look.palette.muted).drawn("24", "act-stroke")
-            }
+            // A tool of the title bar draws its icon at the named stroke act.
+            Some(size) => Icon::new(head.icon.clone(), size, look.palette.muted).drawn("act"),
             None => notice_icon(
                 &head.icon,
                 declared.length("notice-glyph"),
@@ -258,8 +772,12 @@ pub fn notice_head_button(
 }
 
 /// notice_empty draws the empty state of the list: the bell above the text of the filter in the muted color, centered with the
-/// padding `notice-empty-pad` and the gap `toast-gap`.
-pub fn notice_empty(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
+/// padding `notice-empty-pad` and the gap `toast-gap`; frame is the look of the text.
+pub fn notice_empty(
+    look: &Look,
+    frame: FrameLook,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
     let declared = declarations();
     padded(
         div()
@@ -275,24 +793,23 @@ pub fn notice_empty(look: &Look, text: impl Into<SharedString>) -> impl IntoElem
         declared.length("notice-glyph"),
         look.palette.muted,
     ))
-    .child(notice_muted_line(look, text))
+    .child(NoticeEmptyText::new(text, frame))
 }
 
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
 /// when a person or the binder presses it: a row with the padding `notice-item-pad` and the gap `toast-gap`, on the bg color while
-/// the entry is shown. While the entry is unread, dot is the color of its unread dot of `notice-entry-dot-size` at
-/// `notice-dot-left` and `notice-dot-top`.
+/// the entry is shown. While the entry is unread, dot is its unread dot, NoticeUnreadDot, which stands at `notice-dot-left` and
+/// `notice-dot-top`.
 pub fn notice_entry(
     binder: &Rc<Binder>,
     look: &Look,
     id: impl Into<SharedString>,
     shown: bool,
-    dot: Option<Rgba>,
+    dot: Option<NoticeUnreadDot>,
     press: Press,
     content: impl IntoElement,
 ) -> impl IntoElement {
     let declared = declarations();
-    let size = declared.length("notice-entry-dot-size");
     let click = press.clone();
     let id: SharedString = id.into();
     let entry = padded(
@@ -306,16 +823,18 @@ pub fn notice_entry(
         edges("notice-item-pad"),
     )
     .when(shown, |entry| entry.bg(look.palette.bg))
+    .when_some(notice_line(look, NoticeLine::Entry), |entry, line| {
+        entry.border_t(look.palette.bw).border_color(line)
+    })
     .on_click(move |_, window, cx| click(window, cx))
-    .when_some(dot, |entry, color| {
+    .when_some(dot, |entry, dot| {
+        // The spec has no field of a place yet, so the entry places its unread dot by hand.
         entry.child(
             div()
                 .absolute()
                 .left(declared.length("notice-dot-left"))
                 .top(declared.length("notice-dot-top"))
-                .size(size)
-                .rounded(size / 2.)
-                .bg(color),
+                .child(dot),
         )
     })
     .child(content);
@@ -325,41 +844,80 @@ pub fn notice_entry(
         .on_press(press)
 }
 
-/// notice_progress draws the bar of a progress entry, `notice-prog-h` high with the radius `notice-prog-radius`: the track in the
-/// edge color with the done part of fraction, between 0 and 1, in the focus color.
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeProgressBar is the progress bar of a progress entry, filled by the share fraction of 0 to 1, or empty while fraction is None.
+#[derive(IntoElement)]
+pub struct NoticeProgressBar {
+    fraction: Option<f32>,
+    look: FrameLook,
+}
+
+impl NoticeProgressBar {
+    pub fn new(fraction: Option<f32>, look: FrameLook) -> Self {
+        Self { fraction, look }
+    }
+}
+
+impl RenderOnce for NoticeProgressBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (height, radius) = (self.look.step("u-2"), self.look.step("u-1"));
+        let share = self.fraction.map(|share| share.clamp(0., 1.));
+        let id = ElementId::Name("noticeProgressBar".into());
+        crate::components::progressbar(div().id(id), share)
+            .w_full()
+            .h(height)
+            .flex()
+            .flex_row()
+            .rounded(radius)
+            .bg(self.look.palette.line2)
+            .child(
+                div()
+                    .w(relative(share.unwrap_or(0.)))
+                    .h_full()
+                    .rounded(radius)
+                    .bg(self.look.palette.rail),
+            )
+    }
+}
+
+// generated:end noticeProgressBar
+
+/// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
+/// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
+/// in `rail`. `gpui_base::Progress` around it reports its value, so it has no role of its own; the debug family moves it to the spec.
 pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
     let declared = declarations();
-    let (height, radius) = (
-        declared.length("notice-prog-h"),
-        declared.length("notice-prog-radius"),
-    );
+    let (height, radius) = (declared.length("u-2"), declared.length("u-1"));
     div()
         .w_full()
         .h(height)
         .flex()
         .flex_row()
-        .bg(look.palette.edge)
+        .bg(look.palette.line2)
         .rounded(radius)
         .child(
             div()
                 .w(relative(fraction.clamp(0., 1.)))
                 .h_full()
-                .bg(look.palette.focus)
+                .bg(look.palette.rail)
                 .rounded(radius),
         )
 }
 
-/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the caption size
-/// and the accent color rail, which runs press when a person or the binder presses it. id is the id of the notice and label the text
+/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the look of
+/// `notice_button_look` for kind, `Action` in a toast and an entry (`.toast__action`), which runs press when a person or the binder presses it. id is the id of the notice and label the text
 /// of the action.
 pub fn notice_action(
     binder: &Rc<Binder>,
     look: &Look,
+    kind: NoticeButton,
     id: impl Into<SharedString>,
     label: impl Into<SharedString>,
     press: Press,
 ) -> impl IntoElement {
     let (id, label): (SharedString, SharedString) = (id.into(), label.into());
+    let drawn = notice_button_look(look, kind);
     let click = press.clone();
     let button = Button::new(SharedString::from(format!(
         "core.notices.action:{id}:{label}"
@@ -367,8 +925,11 @@ pub fn notice_action(
     .flex_none()
     .whitespace_nowrap()
     .cursor_pointer()
-    .text_size(look.text("text-caption-at-base"))
-    .text_color(look.palette.rail)
+    .text_size(drawn.size)
+    .when_some(drawn.weight, |button, weight| {
+        button.font_weight(FontWeight(weight))
+    })
+    .text_color(drawn.color)
     .on_click(move |_, window, cx| click(window, cx))
     .child(label);
     Bound::new(binder.clone(), "core.notices.action", button)
@@ -428,10 +989,34 @@ pub struct FilterChoice {
     pub press: Press,
 }
 
-/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high on the bg fill with the radius
-/// `notice-radius-sm` and an inset of the border width: each choice is a radio named `core.notices.filter` with the parameter
-/// `filter`, the side padding `notice-filter-pad` and the radius `notice-radius-xs` in the caption size, the checked one in fg on the
-/// card fill and the others in muted, which runs its press when a person or the binder presses it.
+/// NoticeFilterLook is the look of the filter segment of the center: the fill of the group and its inset, and for one choice its fill,
+/// the color of its label and its weight, or none for the regular weight.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct NoticeFilterLook {
+    pub group_fill: Option<Rgba>,
+    pub group_inset: Pixels,
+    pub fill: Option<Rgba>,
+    pub ink: Rgba,
+    pub weight: Option<f32>,
+}
+
+/// notice_filter_look returns the look of the filter segment in look for a choice that is checked when on, the look of
+/// `.notice-center__filters button` of the page: no group fill and no inset, no fill of a choice, the checked choice in fg at weight
+/// 600 and the others in muted.
+pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {
+    let p = &look.palette;
+    NoticeFilterLook {
+        group_fill: None,
+        group_inset: px(0.),
+        fill: None,
+        ink: if on { p.fg } else { p.muted },
+        weight: on.then_some(600.),
+    }
+}
+
+/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high in the look of `notice_filter_look`: each
+/// choice is a radio named `core.notices.filter` with the parameter `filter` and the side padding `notice-filter-pad` in the caption
+/// size, which runs its press when a person or the binder presses it.
 pub fn notice_filters(
     binder: &Rc<Binder>,
     look: &Look,
@@ -441,18 +1026,19 @@ pub fn notice_filters(
     let declared = declarations();
     let count = choices.len();
     let pad = edges("notice-filter-pad");
+    let outer = notice_filter_look(look, false);
     let mut group = RadioGroup::new("notice-filters")
         .axis(Axis::Horizontal)
         .flex()
         .flex_none()
         .items_center()
         .h(declared.length("notice-seg-h"))
-        .p(look.palette.bw)
-        .rounded(declared.length("notice-radius-sm"))
-        .bg(look.palette.bg)
+        .p(outer.group_inset)
+        .when_some(outer.group_fill, |segment, fill| segment.bg(fill))
         .aria_label(SharedString::from("알림 필터"));
     for (index, choice) in choices.into_iter().enumerate() {
         let on = choice.filter.as_ref() == now;
+        let drawn = notice_filter_look(look, on);
         let click = choice.press.clone();
         let segment = Radio::new(ElementId::Name(
             format!("core.notices.filter/{index}").into(),
@@ -465,16 +1051,14 @@ pub fn notice_filters(
         .items_center()
         .pl(pad.left)
         .pr(pad.right)
-        .rounded(declared.length("notice-radius-xs"))
         .whitespace_nowrap()
         .cursor_pointer()
         .text_size(look.text("text-caption-at-base"))
-        .text_color(if on {
-            look.palette.fg
-        } else {
-            look.palette.muted
+        .text_color(drawn.ink)
+        .when_some(drawn.weight, |segment, weight| {
+            segment.font_weight(FontWeight(weight))
         })
-        .when(on, |segment| segment.bg(look.palette.card))
+        .when_some(drawn.fill, |segment, fill| segment.bg(fill))
         .on_change(move |_, _, window, cx| click(window, cx))
         .child(choice.text.clone());
         group = group.child(
@@ -488,12 +1072,13 @@ pub fn notice_filters(
     group
 }
 
-/// notice_text_button draws a text button of the center, named name with the role `button` and the params params, in the caption size
-/// and the muted color, fg while the pointer is over it, which runs press when a person or the binder presses it: the button
-/// Clear of a group and the button Clear all of the foot.
+/// notice_text_button draws the text button kind of the center in the look of `notice_button_look`, named name with the role `button`
+/// and the params params, which runs press when a person or the binder presses it: the button Clear of a group and the button Clear all
+/// of the foot.
 pub fn notice_text_button(
     binder: &Rc<Binder>,
     look: &Look,
+    kind: NoticeButton,
     name: &str,
     params: serde_json::Value,
     label: impl Into<SharedString>,
@@ -501,14 +1086,19 @@ pub fn notice_text_button(
 ) -> impl IntoElement {
     let label: SharedString = label.into();
     let click = press.clone();
-    let fg = look.palette.fg;
+    let drawn = notice_button_look(look, kind);
     let button = Button::new(SharedString::from(format!("{name}:{params}")))
         .flex_none()
         .whitespace_nowrap()
         .cursor_pointer()
-        .text_size(look.text("text-caption-at-base"))
-        .text_color(look.palette.muted)
-        .hover(move |button| button.text_color(fg))
+        .text_size(drawn.size)
+        .when_some(drawn.weight, |button, weight| {
+            button.font_weight(FontWeight(weight))
+        })
+        .text_color(drawn.color)
+        .when_some(drawn.hover, |button, hover| {
+            button.hover(move |button| button.text_color(hover))
+        })
         .on_click(move |_, window, cx| click(window, cx))
         .child(label.clone());
     Bound::new(binder.clone(), SharedString::from(name.to_string()), button)
@@ -541,20 +1131,6 @@ pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoEleme
         div().flex_none().child(ring),
     )
     .role("img")
-}
-
-/// notice_chip draws the source chip of an entry: its text in the size `notice-src-size` and the muted color on the bg fill, with the
-/// padding `notice-chip-pad` and the radius `notice-radius-xs`.
-pub fn notice_chip(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    let declared = declarations();
-    padded(div(), edges("notice-chip-pad"))
-        .flex_none()
-        .whitespace_nowrap()
-        .rounded(declared.length("notice-radius-xs"))
-        .bg(look.palette.bg)
-        .text_size(declared.length("notice-src-size"))
-        .text_color(look.palette.muted)
-        .child(text.into())
 }
 
 /// notice_meta_row draws a row of the parts of an entry under its text, its source chip and its actions, with the gap

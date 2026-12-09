@@ -8,13 +8,14 @@ use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext,
 use serde_json::json;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{Icon, Look, Palette},
+    components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, Section, notice_bar, notice_card_line, notice_chip,
-        notice_column, notice_entry, notice_filters, notice_head_button, notice_heading,
-        notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_text_button,
-        notice_title_text,
+        FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeEntryTitle,
+        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeSource, NoticeUnreadDot, Section,
+        notice_bar, notice_card_line, notice_column, notice_entry, notice_filter_look,
+        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
+        notice_ring, notice_scroll, notice_text_button,
     },
     declarations::declarations,
 };
@@ -23,6 +24,15 @@ fn look() -> Look {
     Look {
         palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
+    }
+}
+
+/// frame is the frame look of look at the frame factor 1, the look of the text pieces of the center.
+fn frame(look: &Look) -> FrameLook {
+    FrameLook {
+        palette: look.palette,
+        size: look.size,
+        frame: 1.,
     }
 }
 
@@ -58,9 +68,10 @@ impl Render for Notices {
                 px(600.),
                 notice_scroll([div()
                     .child(notice_bar(
+                        &look,
                         Section::Head,
                         [div()
-                            .child(notice_heading(&look, "Notices"))
+                            .child(NoticeHeading::new("Notices", frame(&look)))
                             .child(notice_head_button(
                                 binder,
                                 &look,
@@ -79,9 +90,9 @@ impl Render for Notices {
                         &look,
                         "n1",
                         false,
-                        Some(look.palette.focus),
+                        Some(NoticeUnreadDot::new("info", frame(&look))),
                         self.press("entry"),
-                        notice_column([notice_title_text(&look, "The build ended.")]),
+                        notice_column([NoticeEntryTitle::new("The build ended.", frame(&look))]),
                     ))]),
             ))
             .child(notice_card_line(
@@ -188,6 +199,7 @@ impl Render for Bar {
             .child(notice_text_button(
                 binder,
                 &look,
+                NoticeButton::Clear,
                 "core.notices.clear",
                 json!({"group": "today"}),
                 "Clear",
@@ -206,7 +218,7 @@ impl Render for Bar {
                 press("settings"),
             ))
             .child(notice_ring(binder, &look, "n1"))
-            .child(notice_meta_row([notice_chip(&look, "build")]))
+            .child(notice_meta_row([NoticeSource::new("build", frame(&look))]))
     }
 }
 
@@ -215,6 +227,9 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
     let binder = Rc::new(Binder::default());
     let log = Rc::new(RefCell::new(Vec::new()));
     let mut app = TestAppContext::single();
+    // The source chip draws in the font stack of mono-system, so the font families of the text system are read first, as the shell
+    // of a window reads them before a component draws.
+    app.update(|cx| read_font_families(cx));
     let (_, cx) = app.add_window_view(|_, _| Bar {
         binder: binder.clone(),
         log: log.clone(),
@@ -282,8 +297,8 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
     assert_eq!(*log.borrow(), ["all", "clear", "settings"]);
 }
 
-/// A notice icon is the declared icon of `workbench.json` on the box 24 with the stroke width icon-stroke, as the page workbench draws
-/// the icons of the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
+/// A notice icon is the declared icon of `workbench.json` in its box at the named stroke icon, as the page workbench draws the icons of
+/// the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
 #[test]
 fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
     let look = look();
@@ -291,8 +306,81 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
     for name in ["bell", "notice-read", "close"] {
         assert_eq!(
             notice_icon(name, size, look.palette.muted),
-            Icon::new(name, size, look.palette.muted).drawn("24", "icon-stroke"),
+            Icon::new(name, size, look.palette.muted).drawn("icon"),
             "{name}"
         );
+    }
+}
+
+/// The filters of the center draw the look of the page rule `.notice-center__filters button` (`packages/workbench/app.css`): no box
+/// around the group, no fill and no inset, and each choice without a fill, muted, the checked one in fg at weight 600. No design file
+/// draws the notice filters, so the page is the reference (F2011-3).
+#[test]
+fn the_notice_filters_draw_the_look_of_the_page() {
+    let look = look();
+    let p = look.palette;
+    for (on, ink, weight) in [(true, p.fg, Some(600.)), (false, p.muted, None)] {
+        assert_eq!(
+            notice_filter_look(&look, on),
+            NoticeFilterLook {
+                group_fill: None,
+                group_inset: px(0.),
+                fill: None,
+                ink,
+                weight,
+            },
+            "on {on}"
+        );
+    }
+}
+
+/// The center draws the lines and the text buttons of the page (`packages/workbench/app.css`, F2011-4): the border of its panel in
+/// line2 (`.notice-center`), a line in rule under the filter row and above each entry and the foot (`.notice-center__filters`,
+/// `.notice-center__entry`, `.notice-center__foot`), the clear button of a group in fg3 at the caption size and weight 650
+/// (`.notice-center__label button`), the clear-all button in rail at the caption size (`.notice-center__foot button`), and an action
+/// in focus at the small size and weight 600 (`.toast__action`), none of which changes under the pointer.
+#[test]
+fn the_notice_lines_and_text_buttons_draw_the_look_of_the_page() {
+    let look = look();
+    let p = look.palette;
+    for (line, color) in [
+        (NoticeLine::Panel, p.line2),
+        (NoticeLine::Filters, p.rule),
+        (NoticeLine::Entry, p.rule),
+        (NoticeLine::Foot, p.rule),
+    ] {
+        assert_eq!(notice_line(&look, line), Some(color), "{line:?}");
+    }
+    let caption = look.text("text-caption-at-base");
+    for (button, want) in [
+        (
+            NoticeButton::Clear,
+            NoticeButtonLook {
+                size: caption,
+                weight: Some(650.),
+                color: p.fg3,
+                hover: None,
+            },
+        ),
+        (
+            NoticeButton::ClearAll,
+            NoticeButtonLook {
+                size: caption,
+                weight: None,
+                color: p.rail,
+                hover: None,
+            },
+        ),
+        (
+            NoticeButton::Action,
+            NoticeButtonLook {
+                size: look.text("text-small-at-base"),
+                weight: Some(600.),
+                color: p.focus,
+                hover: None,
+            },
+        ),
+    ] {
+        assert_eq!(notice_button_look(&look, button), want, "{button:?}");
     }
 }

@@ -23,7 +23,7 @@ func TestTheSelectBoxShowsTheLabelOfItsChosenOptionAsItsValueElement(t *testing.
 }
 
 // The select box is .set-select of the web tab and .c-select of the design: the value starts set-input-pad (10) inside the border and
-// ends a gap of space-2 (8) before the chevron icon settings-down of set-menu-icon (16), which ends space-2 (8) inside the border.
+// ends a gap of u-4 (8) before the chevron icon settings-down of set-menu-icon (16), which ends u-4 (8) inside the border.
 func TestTheSelectBoxHoldsItsValueAndTheChevronIconWithTheDesignInsets(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})

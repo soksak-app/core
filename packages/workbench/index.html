@@ -36,7 +36,7 @@ import "./shell-mount.js";
 import { defaultRegistry, installEnvironment, showInstallErrors, starterPack } from "./environment.js";
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { installExposure } from "./exposure.js";
-import { storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
+import { memoryShownTabs, storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
 import { endNotices } from "./tab-reports.js";
 /* The declaration files and the installed list are imported as a module graph so that the first screen is drawn before the first await (docs/spec/native-host.md#page-start). */
 import exposureFile from "./exposure.json" with { type: "json" };
@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, seatedId, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -113,7 +113,6 @@ import { bind, run } from "./commands.js";
 import { createBell } from "./notice-view.js";
 import { titleTools } from "./title-tools.js";
 import { notificationStore } from "./tab-reports.js";
-import { icon } from "./icons.js";
 import { adopt, capture, clear, onDrag } from "./plane.js";
 import { checkStoredLayout } from "./stored-layout.js";
 import { mountPlacedSections, onChoicesChange, restoreSection, unloadedSections, unloadSections } from "./sidebar-sections.js";
@@ -123,7 +122,7 @@ import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
 import { createHomeStatusBar, createStatusBar } from "./statusbar.js";
 import { gripMetrics, installChromeMetrics, installRowWidthRules } from "./chrome-metrics.js";
-import { drawBrandLogo } from "./components-shell.js";
+import { chromeActElement, chromeSwitchElement } from "./components-shell.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
    that stops the start read every length of the stylesheets (chrome-metrics.js). */
@@ -234,7 +233,8 @@ function dormant(shown, holders = null) {
       surface,
       ...(surface.composition?.kind === "view" ? {
         // A cold retained view starts outside the current plane. Preserve its stored card factor for its first text-size read.
-        retainedTextSize: () => value("textSize") * (card.data?.textSize ?? 1),
+        // default: a layer without a home has no card, whose factor it could take.
+        retainedTextSize: () => value("textSize") * (card?.data?.textSize ?? 1),
       } : {}),
     });
   };
@@ -257,6 +257,11 @@ function dormant(shown, holders = null) {
     held.push({ tab: t, card, holder: "the current plane" });
     add(t, card, "the current plane");
   }
+  // The layers without a home of the current plane, which no card holds (docs/spec/plugins.md#layers).
+  for (const t of looseLayerTabs()) {
+    held.push({ tab: t, card: null, holder: "the layers of the current plane" });
+    add(t, null, "the layers of the current plane");
+  }
   // Tabs of the other spaces. For the active space, the plane above is correct, not the stored layout.
   const here = projects.active();
   const current = (p, space) => !projects.inHome() && p === here && space.id === here.activeSpaceId;
@@ -271,7 +276,8 @@ function dormant(shown, holders = null) {
     seen.add(surface.surfaceId);
     holders?.set(surface.surfaceId, `the overlays of tab ${tab} of ${holder}`);
     out.push({ id: surface.surfaceId, plugin: surface.pluginId, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface,
-      retainedTextSize: () => value("textSize") * (card.data?.textSize ?? 1) });
+      // default: a layer without a home has no card, whose factor it could take.
+      retainedTextSize: () => value("textSize") * (card?.data?.textSize ?? 1) });
   }
   return out;
 }
@@ -341,12 +347,7 @@ onDocumentState((event) => projects.tabSessionStore()?.navigated(event.surface, 
 /** Gives the memory saver the shown tabs and every layout tab of a loaded plugin of a commit. */
 function observeMemory(record, all) {
   if (!memoryObserved) return;
-  // A seated tab is shown. A section surface has a seat while it is folded or in an unselected tab, so only its visible seat is
-  // shown (docs/spec/plugins.md#sections).
-  // A tab whose shown overlay holds its seat is shown, so the memory saver keeps it as the person sees its overlay
-  // (docs/spec/plugins.md#tab-overlays).
-  memorySaver.observe(new Set(record.surfaces.filter((surface) => surfaceKindOf(surface.surface).kind === "tab" || surface.visible)
-    .map((surface) => surface.surface.overlay?.tab ?? surface.id)),
+  memorySaver.observe(memoryShownTabs(record.surfaces, hiddenLayer),
     all.map((surface) => ({ id: surface.id, plugin: surface.plugin, kind: surfaceKindOf(surface.surface).kind,
       unload: Boolean(surface.surface.unload) })));
 }
@@ -388,6 +389,7 @@ onCommit((record) => {
     for (const card of currentGrid()?.cards ?? []) {
       for (const tab of tabsOf(card)) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
     }
+    for (const tab of looseLayerTabs()) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
     // The surfaces that the place leaves out are released only after it succeeds; a failed place keeps them mounted.
     // A refused view keeps its tab in the layout, which shows its text (docs/spec/projects.md#tab-origin), as a placeholder does.
     const refusedViews = new Set(all.filter((entry) => entry.refused).map((entry) => entry.surface.surfaceId));
@@ -395,7 +397,8 @@ onCommit((record) => {
     record.surfaces = record.surfaces.filter(({ id }) => !refusedViews.has(id));
     const placed = all.filter((entry) => !entry.refused);
     // The seat of a shown tab holds its shown overlay (docs/spec/plugins.md#tab-overlays).
-    const activeIds = new Set((currentGrid()?.cards ?? []).map((card) => activeTab(card)).filter(Boolean).map(seatedId));
+    // A shown layer is active as the active tab of a card is (docs/spec/plugins.md#layers).
+    const activeIds = new Set([...(currentGrid()?.cards ?? []).map((card) => activeTab(card)).filter(Boolean).map(seatedId), ...shownLayerIds()]);
     // The keyboard can go to every surface that the host holds, a retained view outside the record included.
     let hostHeld = [];
     const answer = await placeSurfaces(() => placeCompositorRecord(record, placed,
@@ -529,18 +532,6 @@ function presentedControls() {
   return committed && committed.row > 0 && committed.controls.w > 0 ? committed.controls : null;
 }
 
-/** Creates one icon button of the chrome row. When pressed, it runs command with params. */
-function act(name, title, on, command, params, expose) {
-  const b = document.createElement("button");
-  b.className = "act";
-  b.dataset.expose = expose;
-  b.type = "button";
-  b.title = title;
-  b.dataset.on = String(on);
-  b.innerHTML = icon(name);
-  bind(b, command, params);
-  return b;
-}
 
 const barTabs = createBarTabs({ projects, projectBar, projectRow: document.getElementById("projectRow"), spaceBar, workarea, bind, run, redraw: () => drawBars(), keyboardOwed, changed: () => coreChanged(),
   activities: activityState, groups: groupRenames });
@@ -567,7 +558,7 @@ function drawBars() {
   if (tools.length !== chromeActs.children.length || tools.some((button, index) => chromeActs.children[index] !== button)) {
     chromeActs.replaceChildren(...tools);
   }
-  for (const { side, button } of sidebarSwitches) button.dataset.on = String(value(side));
+  for (const { side, button } of sidebarSwitches) button.setAttribute("aria-pressed", String(value(side)));
   // The project home and the settings tab in front have no window sidebar, so they show no edge.
   sideEdges.draw(browsing || chip.front);
   // The status bar shows on the work screen and in the settings tab, not on the project home.
@@ -576,7 +567,6 @@ function drawBars() {
 }
 
 /* The logo is one declaration for both workbenches. */
-drawBrandLogo(document.querySelector(".brand__logo"));
 
 /* Window tools (docs/spec/external-sidebars.md#window-tools). The logo is the first element of the row and runs core.projects.browse. */
 // The settings module draws the content and holds the state of the settings tab (docs/spec/settings.md#opening-and-closing). Its tab is
@@ -589,8 +579,9 @@ bind(document.querySelector(".brand"), "core.projects.browse", {});
 // The switch of each side shows or hides its window sidebar, in the order left, right, top, bottom. Its command is core.settings.change with the
 // key, the negated applied value and the scope that the applied value comes from (docs/spec/settings.md#scope-of-a-control).
 const sidebarSwitches = chromeSwitches().map(({ side, icon: name, title, expose }) => {
-  const button = act(name, title, value(side), "core.settings.change", () => ({ key: side, value: !value(side), scope: appliedPatch(side, !value(side)).scope }), expose);
-  button.classList.add("tb-tg"); // the design .tb-tg of the side switch: its colours come from app.css
+  // The side switch is chromeSwitch of docs/spec/components/menu.json, the design .tb-tg pressed while its sidebar shows.
+  const button = chromeSwitchElement(document, { name: expose, label: title, icon: name, pressed: value(side) });
+  bind(button, "core.settings.change", () => ({ key: side, value: !value(side), scope: appliedPatch(side, !value(side)).scope }));
   return { side, button };
 });
 // The edge of a hidden side that has a choice shows its + <side> button (docs/spec/external-sidebars.md#sidebar-head-and-edge).
@@ -598,7 +589,9 @@ const sideEdges = createSidebarEdges(document.getElementById("sidebarEdges"), { 
 const separator = document.createElement("span");
 separator.className = "chrome-sep";
 separator.setAttribute("aria-hidden", "true");
-const settingsButton = act("settings", "설정 열기", false, "core.settings.open", {}, "core.chrome.settings");
+// The settings button is chromeAct of docs/spec/components/menu.json, a plain button of the design that is no toggle.
+const settingsButton = chromeActElement(document, { name: "core.chrome.settings", label: "설정 열기", icon: "settings" });
+bind(settingsButton, "core.settings.open", {});
 // The bell is the last element of the title bar on every screen (docs/spec/external-sidebars.md#window-tools).
 const bell = createBell(document, notificationStore());
 

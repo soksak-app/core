@@ -34,13 +34,49 @@ func noticeColumn(c *ui.Context, s *Shell, children func()) {
 	ui.Column(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
 }
 
-// noticeSpacer draws the empty box that takes the free width of a row.
-// noticeFilterRow draws the row of the notice filters: a radio group that stands with the padding of the filters, and holds children.
+// noticeFilterRow draws the row of the notice filters: a radio group with the padding notice-bar-pad of .notice-center__filters above a
+// line of the border width in rule, which holds children.
 func noticeFilterRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(s.metrics.noticeFilterPad[0], s.metrics.noticeFilterPad[1],
-		s.metrics.noticeFilterPad[2], s.metrics.noticeFilterPad[3]).Role(ui.RoleRadioGroup).Label("거르기").Children(children)
+	pad := s.metrics.noticeBarPad
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
+		BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Role(ui.RoleRadioGroup).Label("거르기").Children(children)
 }
 
+// noticeFilterChoice draws a filter of the center as the page draws .notice-center__filters button: no fill and no ring, notice-seg-h
+// high, its label at the caption size with notice-filter-pad at each side, muted, and the chosen filter in fg at weight 600.
+func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {
+	m := s.metrics
+	pad := m.noticeFilterPad
+	color, weight := s.palette.Muted, 400
+	if on {
+		color, weight = s.palette.Fg, 600
+	}
+	// The button holds the size and the weight of its label, because the element tree folds the label into it.
+	button.Row().Height(m.noticeSegH).Padding(pad[0], pad[1], pad[2], pad[3]).AlignItems(ui.Center).Label(label).FontSize(s.textCaption()).
+		FontWeight(weight).Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.textCaption()).FontWeight(weight).TextColor(color)
+	})
+}
+
+// noticeFootRow draws the foot of the center: a row with the padding notice-foot-pad below a line of the border width in rule
+// (.notice-center__foot), which holds children.
+func noticeFootRow(c *ui.Context, s *Shell, children func()) {
+	pad := s.metrics.noticeFootPad
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
+		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// noticeTextButton draws button as a text button of the center without a frame or a fill, its label in one line at size and weight in
+// color: the clear button of a group (.notice-center__label button), the clear-all button of the foot (.notice-center__foot button) and
+// the action of an entry (.toast__action).
+func noticeTextButton(c *ui.Context, button ui.Element, label string, size float32, weight int, color ui.Color) {
+	// The button holds the size and the weight of its label, because the element tree folds the label into it.
+	button.Row().AlignItems(ui.Center).Shrink(0).Label(label).FontSize(size).FontWeight(weight).Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(size).FontWeight(weight).TextColor(color)
+	})
+}
+
+// noticeSpacer draws the empty box that takes the free width of a row.
 func noticeSpacer(c *ui.Context) {
 	ui.Box(c).Grow(1)
 }
@@ -55,29 +91,163 @@ func noticeIconRoom(c *ui.Context, s *Shell) {
 	ui.Box(c).Size(s.metrics.noticeGlyph, 0).Shrink(0)
 }
 
-// noticeHeading draws the title of the center.
-func noticeHeading(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().TextColor(s.palette.Fg)
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeHeading draws the title of the head of the notice center in one line, showing text in the color fg. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeHeading(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg)
 }
 
-// noticeMutedLine draws one line of muted text, such as a group label, a source or a time.
-func noticeMutedLine(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().TextColor(s.palette.Muted)
+// generated:end noticeHeading
+
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeGroupName draws the name of a group of the notice center in one line, showing text in the color fg3. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
 }
 
-// noticeBodyText draws a wrapped muted text, the body of an entry or the rule of the lifetime of the entries.
-func noticeBodyText(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).Wrap().TextColor(s.palette.Muted)
+// generated:end noticeGroupName
+
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryTitle draws the title of an entry of the notice center, which wraps, showing text in the color fg. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeEntryTitle(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
 }
 
-// noticeTitleText draws the title of an entry, with its label.
-func noticeTitleText(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text)
+// generated:end noticeEntryTitle
+
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryText draws the text of an entry of the notice center, which wraps, showing text in the color fg2. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeEntryText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
 }
 
-// noticeReadIcon draws the read-all icon of the head: the declared notice-read icon on the 24 viewBox.
+// generated:end noticeEntryText
+
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeTime draws the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeTime(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)
+}
+
+// generated:end noticeTime
+
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeSource draws the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in
+// the color fg2. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeSource(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	pad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
+	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg2)
+	})
+}
+
+// generated:end noticeSource
+
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeFootText draws the rule of the lifetime of the entries in the foot of the notice center, which wraps, showing text in the color
+// muted. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// generated:end noticeFootText
+
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEmptyText draws the text of the empty state of the notice center in one line, showing text in the color muted. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeEmptyText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// generated:end noticeEmptyText
+
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeQuietLabel draws the label of the quiet switch of the notice center in one line, showing text in the color fg2. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeQuietLabel(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Fg2)
+}
+
+// generated:end noticeQuietLabel
+
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeUnreadDot draws the unread dot at the left of an unread entry, in the tone of kind, and returns it.
+func (s *Shell) noticeUnreadDot(c *ui.Context, kind string) ui.Element {
+	fill := s.palette.Rail
+	switch kind {
+	case "error":
+		fill = s.palette.No
+	}
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end noticeUnreadDot
+
+// fontStack is the stack of the font id of the font catalog, which the build holds: the font mono-system of a spec look is the
+// --font-mono of the page, whatever font the settings choose.
+func (s *Shell) fontStack(id string) string {
+	stack, ok := s.settings.Catalog.FontStack(id)
+	if !ok {
+		panic("the font " + id + " has no stack in the catalog")
+	}
+	return stack
+}
+
+// noticeReadIcon draws the read-all icon of the head: the declared notice-read icon at the named stroke icon.
 func noticeReadIcon(c *ui.Context, s *Shell) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["notice-read"])).
+	ui.Icon(c, s.declaredIcon("notice-read", "icon")).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 }
 
@@ -85,9 +255,9 @@ func noticeReadIcon(c *ui.Context, s *Shell) {
 func noticeEmpty(c *ui.Context, s *Shell, text string) {
 	pad := s.metrics.noticeEmptyPad
 	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
-		ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["bell"])).
+		ui.Icon(c, s.declaredIcon("bell", "icon")).
 			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
-		noticeMutedLine(c, s, text)
+		s.noticeEmptyText(c, "", text)
 	})
 }
 
@@ -98,7 +268,7 @@ func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
 
 // noticeCloseIcon draws the close glyph of the center and of a card notice.
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["close"])).
+	ui.Icon(c, s.declaredIcon("close", "icon")).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
 }
 
@@ -107,28 +277,27 @@ func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color u
 	return ui.Icon(c, s.noticeGlyph(kind)).Size(size, size).Shrink(0).TextColor(color)
 }
 
-// noticeDot draws the unread dot of an entry.
-func noticeDot(c *ui.Context, s *Shell, color ui.Color) {
-	m := s.metrics
-	ui.Box(c).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop).Size(m.noticeEntryDot, m.noticeEntryDot).Radius(m.noticeEntryDot / 2).Background(color)
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeProgressBar draws the progress bar of a progress entry, filled by the share fraction of 0 to 1, or empty while fraction is nil, and
+// returns it.
+func (s *Shell) noticeProgressBar(c *ui.Context, fraction *float64) ui.Element {
+	height, radius := s.step("u-2"), s.step("u-1")
+	bar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
+	share := float32(0)
+	if fraction != nil {
+		share = float32(min(max(*fraction, 0), 1))
+		bar = bar.Range(0, 1, float64(share))
+	}
+	return bar.Children(func() {
+		if share > 0 {
+			ui.Box(c).Grow(share).Height(height).Radius(radius).Background(s.palette.Rail)
+		}
+		ui.Box(c).Grow(1 - share)
+	})
 }
 
-// noticeProgressBar draws the track of the bar of a progress entry.
-func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
-	m := s.metrics
-	return ui.Row(c).FillWidth().Height(m.noticeProgH).Background(s.palette.Edge).Radius(m.noticeProgRadius)
-}
-
-// noticeProgressFill draws the done part of the bar of a progress entry.
-func noticeProgressFill(c *ui.Context, s *Shell, fraction float32) {
-	m := s.metrics
-	ui.Box(c).Grow(fraction).Height(m.noticeProgH).Background(s.palette.Focus).Radius(m.noticeProgRadius)
-}
-
-// noticeProgressRest draws the part of the bar of a progress entry that is not done.
-func noticeProgressRest(c *ui.Context, fraction float32) {
-	ui.Box(c).Grow(1 - fraction)
-}
+// generated:end noticeProgressBar
 
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.
@@ -157,7 +326,8 @@ func noticePanel(c *ui.Context, s *Shell, drawer bool, top, body float32, childr
 	} else {
 		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body)).Shadow(0, m.noticeShadowY, m.noticeShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeShadowAlpha))
 	}
-	panel.Role(ui.RoleGroup).Label("알림").Children(children)
+	// The panel draws its border of the border width in line2 inside its box (.notice-center).
+	panel.Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleGroup).Label("알림").Children(children)
 }
 
 // noticeHeadButton draws an icon button of the head of the center with its label and tooltip. A disabled button takes no press and
@@ -188,18 +358,20 @@ func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children
 		entry.Background(s.palette.Bg)
 	}
 	pad := m.noticeItemPad
-	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
+	// An entry stands below a line of the border width in rule (.notice-center__entry).
+	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
+		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
 }
 
-// noticeGlyph is the declared icon of a kind. A kind without a declared icon is reported as an error and draws no icon.
+// noticeGlyph is the declared icon of a kind at the named stroke icon. A kind without a declared icon is reported as an error and draws
+// no icon: the box of the info icon without its elements.
 func (s *Shell) noticeGlyph(kind string) *ui.SVG {
-	paint := s.noticeIconPaint()
 	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
 	if err != nil {
 		s.fail(err)
-		return s.declaredIcon("0 0 24 24", paint, "")
+		return s.parsedIcon(s.iconDocument("notice-info", "icon", ""))
 	}
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[name])
+	return s.declaredIcon(name, "icon")
 }
 
 // noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element

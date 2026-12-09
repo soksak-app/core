@@ -13,7 +13,7 @@ use crate::{
 
 impl Model {
     /// surface_window answers `{space}` of the space whose layout holds the tab `surface` among the spaces of the projects that the
-    /// window opened, and null for a tab that no such space holds. A missing, empty or other `surface` is refused with -32602, and a
+    /// window opened, in a card or as a layer without a home ([layers](../../../docs/spec/plugins.md#layers)), and null for a tab that no such space holds. A missing, empty or other `surface` is refused with -32602, and a
     /// layout that does not read fails with its space and its error.
     pub fn surface_window(&self, params: &Value) -> Result<Value, Refusal> {
         let Some(surface) = params["surface"]
@@ -45,7 +45,9 @@ impl Model {
                         .is_some_and(|tabs| {
                             tabs.iter().any(|tab| tab["id"].as_str() == Some(surface))
                         })
-                });
+                }) || space["layout"]["layers"]
+                    .as_array()
+                    .is_some_and(|tabs| tabs.iter().any(|tab| tab["id"].as_str() == Some(surface)));
                 if held {
                     return Ok(json!({"space": id}));
                 }

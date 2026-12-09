@@ -141,7 +141,7 @@ func TestCoreCardSplitRefuses(t *testing.T) {
 		if _, err := f.answer("core.card.split", map[string]string{"card": card, "side": "right", "plugin": "textprobe"}); err != nil {
 			// The refusal names the card that a half would draw below the minimum and the size that it would get; the window sidebars keep
 			// their drawn widths (packages/soksak/docs/layout.md#cuts).
-			if want := regexp.MustCompile(`^card ` + regexp.QuoteMeta(card) + ` cannot split toward right: card \S+ would be \d+x\d+, below its minimum 127x96$`); !want.MatchString(err.Error()) {
+			if want := regexp.MustCompile(`^card ` + regexp.QuoteMeta(card) + ` cannot split toward right: card \S+ would be \d+x\d+, below its minimum 126x96$`); !want.MatchString(err.Error()) {
 				t.Fatalf("the split failed with %v, want %s", err, want)
 			}
 			return
@@ -151,7 +151,7 @@ func TestCoreCardSplitRefuses(t *testing.T) {
 }
 
 // thinRefusal is the refusal of a split of the card thin, which names the card that a half would draw below the minimum and its size.
-var thinRefusal = regexp.MustCompile(`^card thin cannot split toward right: card \S+ would be \d+x\d+, below its minimum 127x96$`)
+var thinRefusal = regexp.MustCompile(`^card thin cannot split toward right: card \S+ would be \d+x\d+, below its minimum 126x96$`)
 
 // A split that the minimum size refuses names no tab, so the number of the next new tab of the layout is the number that it would have had
 // without the refused split, and the stored project does not change.
@@ -985,14 +985,14 @@ func TestTheChromeBarHoldsTheLogoAndTheSwitchesOfThePage(t *testing.T) {
 }
 
 // The chrome bar keeps the window button area that windowControls answers, as applyControls of packages/workbench/index.html: the logo
-// starts at the end of the buttons (x + w) after the padding space-3, and not at the title bar inset of the project home. The fixture
+// starts at the end of the buttons (x + w) after the padding u-6, and not at the title bar inset of the project home. The fixture
 // answers the buttons at x 7 with width 52.
 func TestTheChromeBarKeepsTheWindowButtonAreaOfTheAnswer(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, _ := declared.Metric("space-3")
+	pad, _ := declared.Metric("u-6")
 	f := projectWithPlugins(t)
 	if got, want := f.box("core.chrome.projects", "").X, float32(pad)+7+52; got != want {
 		t.Fatalf("the logo starts at x %v, want %v", got, want)
@@ -1012,7 +1012,7 @@ func TestTheChromeBarKeepsTheButtonAreaOfTheLastAnswerWithButtons(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, _ := declared.Metric("space-3")
+	pad, _ := declared.Metric("u-6")
 	f, stored := placingShell(t)
 	resized(f, 1100)
 	inset := func() float64 {

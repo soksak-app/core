@@ -3,26 +3,28 @@
 //! the layout model gives them. Each card shows its head with its tabs and its tools ([card tools](../../../docs/spec/example-model.md#card-tools)),
 //! its body and its status line.
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, Size, px};
+use gpui_kit::{AnyElement, Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
     binder::Binder,
+    card_badge,
+    card_sidebars::DrawnSides,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status, card_status_row,
-        dragged, group_card, group_focus_color, stage, status_note,
+        NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
+        card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
     },
-    components_chrome::BarAdd,
+    components_chrome::ChromeBarAdd,
     components_controls::WorkbenchButton,
     components_errors::toast_close,
-    components_notice::{notice_action, notice_card_line, notice_icon},
+    components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
     components_plane::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
     components_sidebar::{
-        SidebarLook, card_surface, head_badge, head_fold_absent, head_number, head_spacer,
-        head_title, set_header,
+        SetCalls, SidebarLook, card_surface, head_badge, head_fold_absent, head_number,
+        head_spacer, head_title, set_header, sidebar_set,
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -37,7 +39,8 @@ use crate::{
     },
     notices::{Line, Notice},
     program_state::ProgramState,
-    shell::{Draw, Model, Project},
+    shell::{Draw, Model, Project, Screen},
+    sidebar_sections::DrawnSidebar,
     tab_overlays::TabOverlayState,
 };
 
@@ -125,13 +128,8 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
         row = row.part(tab);
     }
     row.part(
-        BarAdd::new(
-            draw.binder,
-            "core.space-tab.add",
-            TabKind::Space,
-            draw.frame,
-        )
-        .on_press(draw.press("core.space.add", json!({}))),
+        ChromeBarAdd::new(draw.binder, "core.space-tab.add", "+", "space", draw.frame)
+            .on_press(draw.press("core.space.add", json!({}))),
     )
 }
 
@@ -171,6 +169,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             );
         }
         Some(Ok(tree)) => {
+            let sidebars = match draw.model.drawn_sidebars(Some(plane)) {
+                Ok(sidebars) => sidebars,
+                // silent: the status core.sidebars reads the same sidebars and fails with this error, so the sidebars draw no sections
+                // and the error stays observable there.
+                Err(_) => Vec::new(),
+            };
             let grid = tree.grid();
             let fullscreen = draw.model.fullscreen.as_deref();
             let at = |x: f64, y: f64, w: f64, h: f64| Bounds {
@@ -216,6 +220,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             }
             for (id, rect) in shown_cards(&tree, fullscreen) {
                 let tools = head_tools(draw, &tree, &id, fullscreen);
+                let drawn = (rect.w, rect.h);
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
                 if tree.is_group(&id) {
                     parts.push(group(draw, &tree, &id, rect, seam, tools).into_any_element());
@@ -240,8 +245,24 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     },
                     size: mark.size,
                 });
+                // The sides of a card draw in its drawn rectangle, that of a fullscreen card included.
+                let sides = match draw.model.drawn_sides(&tree, &id, drawn) {
+                    Ok(sides) => sides,
+                    // silent: the status core.grid reads the same presentation of the sides and fails with this error, so the card
+                    // draws without sides and the error stays observable there.
+                    Err(_) => DrawnSides::default(),
+                };
                 parts.push(
-                    card(draw, &id, &data, rect, (seam, whole), (tools, mark)).into_any_element(),
+                    card(
+                        draw,
+                        &id,
+                        &data,
+                        rect,
+                        (seam, whole),
+                        (tools, mark),
+                        (sides, &sidebars),
+                    )
+                    .into_any_element(),
                 );
             }
             // A fullscreen card hides the window sidebars with the other cards.
@@ -249,7 +270,9 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 for id in tree.cards().into_iter().filter(|id| is_place(id)) {
                     if let Some(rect) = tree.rect(&id) {
                         let rect = at(rect.x, rect.y, rect.w, rect.h);
-                        parts.push(window_sidebar(draw, &id, rect, seam).into_any_element());
+                        parts.push(
+                            window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element(),
+                        );
                     }
                 }
             }
@@ -335,11 +358,32 @@ fn plane_divider(
 /// word of the set, and the fold control, which runs `core.settings.change {key: side, value: false, scope}` with the scope of the
 /// applied value of the side and stands out of the layout, as while the pointer is not on the sidebar
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)). A head that the settings do not give
-/// shows its error.
-fn window_sidebar(draw: &Draw, side: &str, rect: Bounds<Pixels>, seam: bool) -> impl IntoElement {
+/// shows its error. Below the head the set of the sidebar among sidebars shows its sections ([sections](../../../docs/spec/plugins.md#sections)).
+fn window_sidebar(
+    draw: &Draw,
+    side: &str,
+    rect: Bounds<Pixels>,
+    seam: bool,
+    sidebars: &[DrawnSidebar],
+) -> impl IntoElement {
     let p = draw.palette();
     let look = SidebarLook::declared(&draw.frame);
     let frame = Frame::content(&p, seam, false);
+    let border = f32::from(frame.border);
+    let set = sidebars
+        .iter()
+        .find(|sidebar| sidebar.window && sidebar.sidebar == side)
+        .and_then(|sidebar| {
+            section_set(
+                draw,
+                &look,
+                sidebar,
+                (
+                    f32::from(rect.size.width) - 2. * border,
+                    f32::from(rect.size.height) - 2. * border - look.head_h,
+                ),
+            )
+        });
     let scope = draw.model.applied(side).1;
     let fold = head_fold_absent(
         draw.binder,
@@ -373,9 +417,39 @@ fn window_sidebar(draw: &Draw, side: &str, rect: Bounds<Pixels>, seam: bool) -> 
         f32::from(frame.border),
         f32::from(frame.radius),
         &look,
-        [head],
+        [head].into_iter().chain(set),
     )
     .into_any_element()
+}
+
+/// section_set draws the set of the sections of sidebar in a set area of (width, room) with the native views of its section
+/// surfaces and the presses that select its tabs ([sections](../../../docs/spec/plugins.md#sections)).
+fn section_set(
+    draw: &Draw,
+    look: &SidebarLook,
+    sidebar: &DrawnSidebar,
+    area: (f32, f32),
+) -> Option<AnyElement> {
+    let seat = |surface: &str| {
+        NativeView::new(draw.surfaces.clone(), surface.to_string()).into_any_element()
+    };
+    let select = |section: &str| {
+        draw.press(
+            "core.sidebar.section.select",
+            json!({"sidebar": sidebar.sidebar, "section": section}),
+        )
+    };
+    sidebar_set(
+        draw.binder,
+        look,
+        sidebar,
+        area,
+        draw.palette().rail.into(),
+        SetCalls {
+            seat: &seat,
+            select: &select,
+        },
+    )
 }
 
 /// focus_mark_rect returns the rectangle of the focus mark of the content card at rect whose frame has the border width border: the
@@ -525,6 +599,40 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         .active_space()
         .and_then(|space| space["layout"]["focusedId"].as_str());
     let shown = shown_cards(&tree, fullscreen);
+    // describe returns the entry of the tab of the card data data in core.grid, with visible, whether the person sees it now.
+    let describe = |data: &Value, tab: &Value, visible: bool| -> Option<Value> {
+        let tab_id = tab["id"].as_str()?;
+        let label = model.labels.get(tab_id).map(String::as_str);
+        let mut entry = card_data::tab_description(data, tab_id, label)?;
+        let program = model
+            .program(tab_id)
+            .map_or(Value::Null, ProgramState::value);
+        let overlays = model
+            .tab_overlay_states(tab)
+            .iter()
+            .map(TabOverlayState::value)
+            .collect::<Vec<_>>();
+        for (key, value) in [
+            ("label", label.map_or(Value::Null, |label| json!(label))),
+            ("footer", Value::Null),
+            ("modified", json!(model.modified.contains(tab_id))),
+            (
+                "error",
+                model
+                    .tab_error(tab_id)
+                    .map_or(Value::Null, |error| Value::String(error.text.clone())),
+            ),
+            ("program", program),
+            ("overlays", Value::Array(overlays)),
+            ("layer", json!(card_data::is_layer_tab(tab))),
+            ("visible", json!(visible)),
+        ] {
+            entry[key] = value;
+        }
+        Some(entry)
+    };
+    // The window shows the work screen by the state of the window and not by what a frame drew.
+    let work = model.screen() == Screen::Work;
     let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
     for id in tree.cards() {
         if is_place(&id) {
@@ -559,39 +667,24 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             .ok_or_else(|| format!("card {id} is no card of the grid"))?;
         // default: a card without data has the data null.
         let data = cell.data.clone().unwrap_or(Value::Null);
+        let acts = binder.reported("core.card.header", &id);
+        let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
+        // The arrangement shows the card by the state of the window and not by what a frame drew.
+        let arranged = shown.iter().any(|(card, _)| *card == id);
         let tabs = card_data::tabs_of(&data)
             .iter()
             .filter_map(|tab| {
-                let tab_id = tab["id"].as_str()?;
-                let mut entry = card_data::tab_description(&data, tab_id, None)?;
-                let program = model
-                    .program(tab_id)
-                    .map_or(Value::Null, ProgramState::value);
-                let overlays = model
-                    .tab_overlay_states(tab)
-                    .iter()
-                    .map(TabOverlayState::value)
-                    .collect::<Vec<_>>();
-                for (key, value) in [
-                    ("label", Value::Null),
-                    ("footer", Value::Null),
-                    ("modified", json!(model.modified.contains(tab_id))),
-                    (
-                        "error",
-                        model
-                            .tab_error(tab_id)
-                            .map_or(Value::Null, |error| Value::String(error.text.clone())),
-                    ),
-                    ("program", program),
-                    ("overlays", Value::Array(overlays)),
-                ] {
-                    entry[key] = value;
-                }
-                Some(entry)
+                // The tab of a layer stays among the tabs of its home card with layer true; visible tells whether the person sees the
+                // tab now, the tab of a shown layer or the active tab of a card that the arrangement shows
+                // ([layers](../../../docs/spec/plugins.md#layers)).
+                let visible = work
+                    && match tab.get("layer") {
+                        Some(mark) => mark["shown"] == json!(true),
+                        None => arranged && active.as_ref() == Some(&tab["id"]),
+                    };
+                describe(&data, tab, visible)
             })
             .collect::<Vec<_>>();
-        let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-        let acts = binder.reported("core.card.header", &id);
         let shown = acts.as_ref().map(|_| {
             pane += 1;
             pane - 1
@@ -607,9 +700,22 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
             "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status, "notice": notice,
-            "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
+            "active": active, "acts": acts, "sidebars": model.card_sides(&tree, &id)?, "parent": parent, "leader": leader,
+            "badge": model.badge_value(&id),
         }));
     }
+    // The tabs of the layers without a home of the space, which no card holds and no card selects, with the members of a tab of a
+    // card ([layers](../../../docs/spec/plugins.md#layers)).
+    let layers = project
+        .active_space()
+        .and_then(|space| space["layout"]["layers"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|tab| {
+            let data = json!({"tabs": [tab], "activeId": null});
+            describe(&data, tab, work && tab["layer"]["shown"] == json!(true))
+        })
+        .collect::<Vec<_>>();
     Ok(json!({
         "fullscreen": fullscreen,
         "width": grid.width(),
@@ -620,6 +726,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         "lines": {"x": lines(Axis::X), "y": lines(Axis::Y)},
         "cards": cards,
         "groups": groups,
+        "layers": layers,
     }))
 }
 
@@ -664,6 +771,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             notice_action(
                 draw.binder,
                 &draw.look,
+                NoticeButton::LineAction,
                 entry.id.clone(),
                 // default: check_action_form requires a text label of each action.
                 action["label"].as_str().unwrap_or_default().to_string(),
@@ -838,7 +946,141 @@ pub fn tool_states(tree: &GroupTree, id: &str, fullscreen: Option<&str>) -> Vec<
         close.title = d.card_tool("close-refused").to_string();
     }
     tools.push(changes(close, closes));
+    // The row follows the table of card_tool_row over the holds of the card: owned-held hides the tools that the nearest owned group
+    // does not declare ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    let row = card_tool_row(&CardToolState {
+        fullscreen: held,
+        owned: tree.owned_tools(id),
+        can: CardToolCan {
+            close: closes,
+            x: succeeds(&|tree| tree.split(id, "right").is_ok()),
+            y: succeeds(&|tree| tree.split(id, "bottom").is_ok()),
+            gx: succeeds(&|tree| tree.create(id, "right").is_ok()),
+            gy: succeeds(&|tree| tree.create(id, "bottom").is_ok()),
+        },
+        leads: leads >= 2,
+        leader: false,
+    });
     tools
+        .into_iter()
+        .filter_map(|mut tool| {
+            let shown = row.iter().find(|shown| shown.key == tool.key)?;
+            // The fullscreen toggle keeps its state: it restores the arrangement only on the fullscreen card itself.
+            if tool.key != "fullscreen" {
+                tool.enabled = shown.enabled;
+                tool.title = shown.title.clone();
+            }
+            Some(tool)
+        })
+        .collect()
+}
+
+/// CardToolState is the holds of a card that its tool row follows (`docs/spec/cases/card-tools.json`): fullscreen, layout-held; owned,
+/// None for a card of the person or `Some(tools)` of the nearest owned group, `None` tools when it stores none, owned-held; can,
+/// whether each close, split and group split would succeed; leads, whether the level of the card holds two or more members; and
+/// leader, whether the card leads it, which presses the leader tool and does not change the row.
+pub struct CardToolState {
+    pub fullscreen: bool,
+    pub owned: Option<Option<Vec<String>>>,
+    pub can: CardToolCan,
+    pub leads: bool,
+    pub leader: bool,
+}
+
+/// CardToolCan tells whether the close, the splits and the group splits of a card would succeed.
+pub struct CardToolCan {
+    pub close: bool,
+    pub x: bool,
+    pub y: bool,
+    pub gx: bool,
+    pub gy: bool,
+}
+
+/// ShownTool is a shown tool of the row: its key, whether it is enabled and its tooltip.
+pub struct ShownTool {
+    pub key: &'static str,
+    pub enabled: bool,
+    pub title: String,
+}
+
+/// CARD_TOOL_TABLE is the tool table of the card head in the order of the row: the key of each tool, its name in `cardTools` and
+/// whether it changes the layout, which layout-held disables ([card tools](../../../docs/spec/example-model.md#card-tools)).
+const CARD_TOOL_TABLE: [(&str, &str, bool); 8] = [
+    ("add", "add", true),
+    ("x", "split-x", true),
+    ("y", "split-y", true),
+    ("gx", "group-x", true),
+    ("gy", "group-y", true),
+    ("leader", "leader", true),
+    ("fullscreen", "fullscreen", false),
+    ("close", "close", true),
+];
+
+/// card_tool_row returns the tool row of a card over its holds: each shown tool in the order of the row with whether it is enabled
+/// and its tooltip, as `cardToolRow` of `packages/workbench/card-tools.js` does. An owned group that stores no tools shows the
+/// fullscreen tool alone, because the owner arranges its group.
+pub fn card_tool_row(state: &CardToolState) -> Vec<ShownTool> {
+    let d = declarations();
+    let declared = state.owned.as_ref().map(|tools| {
+        tools
+            .clone()
+            // default: an owned group that stores no tools shows the fullscreen tool alone.
+            .unwrap_or_else(|| vec!["fullscreen".to_string()])
+    });
+    let can = |key: &str| match key {
+        "close" => state.can.close,
+        "x" => state.can.x,
+        "y" => state.can.y,
+        "gx" => state.can.gx,
+        "gy" => state.can.gy,
+        _ => true,
+    };
+    CARD_TOOL_TABLE
+        .iter()
+        .filter(|(key, ..)| *key != "leader" || state.leads)
+        .filter(|(key, ..)| {
+            declared
+                .as_ref()
+                .is_none_or(|tools| tools.iter().any(|tool| tool.as_str() == *key))
+        })
+        .map(|&(key, name, layout)| {
+            let (enabled, title) = if state.fullscreen && layout {
+                (false, d.card_tool("layout-held"))
+            } else if key == "fullscreen" && state.fullscreen {
+                (true, d.card_tool("restore"))
+            } else if key == "close" && !can(key) {
+                (false, d.card_tool("close-refused"))
+            } else {
+                (can(key), d.card_tool(name))
+            };
+            ShownTool {
+                key,
+                enabled,
+                title: title.to_string(),
+            }
+        })
+        .collect()
+}
+
+/// tab_close_shown tells whether a tab shows its close button: every tab of a card of the person, and only a closable tab of a card
+/// of an owned group ([card tools](../../../docs/spec/example-model.md#card-tools)).
+pub fn tab_close_shown(owned: bool, closable: bool) -> bool {
+    !owned || closable
+}
+
+/// in_owned_group tells whether the card id of the stored tree node stands inside a group that a plugin owns, at any depth, where
+/// owned tells whether a box above node is owned; None when node does not hold the card.
+fn in_owned_group(node: &Value, id: &str, owned: bool) -> Option<bool> {
+    if node["card"] == id {
+        return Some(owned);
+    }
+    if let Some(inner) = node.get("inner") {
+        return in_owned_group(inner, id, owned || node["data"].get("owner").is_some());
+    }
+    node["kids"]
+        .as_array()?
+        .iter()
+        .find_map(|kid| in_owned_group(&kid["node"], id, owned))
 }
 
 /// fullscreen_tool returns the fullscreen toggle tool, pressed with the title and the icon of the restore while whole is true. The
@@ -1117,6 +1359,7 @@ fn card(
     rect: Bounds<Pixels>,
     (seam, fullscreen): (bool, bool),
     (tools, mark): (Vec<HeadTool>, Option<Bounds<Pixels>>),
+    (sides, sidebars): (DrawnSides, &[DrawnSidebar]),
 ) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
@@ -1142,24 +1385,42 @@ fn card(
         // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
         // activity.
         .unwrap_or_default();
-    let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
+    // owned-held: a tab of a card of an owned group shows its close button only when it is closable
+    // ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    let owned = draw
+        .model
+        .opened()
+        .and_then(Project::active_space)
+        .and_then(|space| in_owned_group(&space["layout"]["state"]["root"], id, false))
+        // default: a card that the stored tree does not hold is a card of the person.
+        .unwrap_or(false);
+    // The tab row draws the tabs of the card without the tabs of its layers ([layers](../../../docs/spec/plugins.md#layers)).
+    let tabs = card_data::drawn_tabs(data).into_iter().map(|tab| {
         // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
+        let closes = tab_close_shown(owned, tab["closable"] == true);
         let activity = activities
             .get(&key)
             .and_then(Value::as_str)
             .map(str::to_string);
-        CardTab::new(
+        let chip = CardTab::new(
             draw.binder,
             key.clone(),
-            card_data::tab_name(&tab, None, draw.model.modified.contains(&key)),
+            card_data::tab_name(
+                &tab,
+                draw.model.labels.get(&key).map(String::as_str),
+                draw.model.modified.contains(&key),
+            ),
             draw.look,
         )
         .on(key == active_id)
         .focused(focused == Some(id))
         .activity(activity)
-        .on_press(draw.press("core.tab.select", json!({"tab": key})))
-        .on_close(draw.press("core.tab.close", json!({"tab": key})))
+        .on_press(draw.press("core.tab.select", json!({"tab": key})));
+        match closes {
+            true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),
+            false => chip,
+        }
     });
     // The head draws the toggles of the overlays of the shown tab of a loaded plugin
     // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
@@ -1197,9 +1458,92 @@ fn card(
     // The status line shows the newest notice of the card that is not closed, and else the status text of the card.
     let status = match draw.model.card_line(id) {
         Some((line, entry)) => notice_line(draw, line, entry, data).into_any_element(),
-        None => card_status(draw.binder, &draw.look, status_text(data), p.muted, failed)
-            .into_any_element(),
+        None => {
+            // The content footer names the sides folded for lack of space in place of the status text
+            // ([example model](../../../docs/spec/example-model.md#example-model)).
+            let text = match &sides.fold {
+                Some(fold) => fold.clone(),
+                None => status_text(data),
+            };
+            card_status(draw.binder, &draw.look, text, p.muted, failed).into_any_element()
+        }
     };
+    let side_params = |side: &str| json!({"card": id, "side": side});
+    let side_tools = sides
+        .sides
+        .iter()
+        .map(|drawn| {
+            let open = !drawn.folded;
+            let tool = HeadTool {
+                name: "core.card.sidebar.fold",
+                command: "core.card.sidebar.toggle",
+                status: drawn.side,
+                icon: match drawn.side {
+                    "top" => "panel-top",
+                    "bottom" => "panel-bottom",
+                    "left" => "panel-left",
+                    _ => "panel-right",
+                },
+                title: format!(
+                    "{} 사이드바 {}",
+                    drawn.name,
+                    if open { "접기" } else { "펼치기" }
+                )
+                .into(),
+                enabled: true,
+                pressed: Some(open),
+                press: draw.press("core.card.sidebar.toggle", side_params(drawn.side)),
+            };
+            (SharedString::from(format!("{id}:{}", drawn.side)), tool)
+        })
+        .collect();
+    // The set area of a side is its column without its border, the band of its grip and its status line; a top or bottom side lies
+    // between the left and the right side ([example model](../../../docs/spec/example-model.md#example-model)).
+    let sidebar_look = SidebarLook::declared(&draw.frame);
+    let (bw, divider, foot) = (
+        f32::from(p.bw),
+        f32::from(d.length("divider")),
+        f32::from(d.length("foot-h")),
+    );
+    let body_h =
+        f32::from(rect.size.height) - 2. * f32::from(border) - f32::from(d.length("head-h"));
+    let across = f32::from(inner)
+        - sides
+            .sides
+            .iter()
+            .filter(|drawn| matches!(drawn.side, "left" | "right"))
+            .map(|drawn| drawn.extent as f32)
+            .sum::<f32>();
+    let columns: Vec<SideColumn> = sides
+        .sides
+        .iter()
+        .map(|drawn| {
+            let extent = drawn.extent as f32;
+            let area = match drawn.side {
+                "top" | "bottom" => (across, extent - bw - divider - foot),
+                _ => (extent - bw - divider, body_h - foot),
+            };
+            let key = format!("{id}:{}", drawn.side);
+            let set = sidebars
+                .iter()
+                .find(|sidebar| !sidebar.window && sidebar.sidebar == key)
+                .and_then(|sidebar| section_set(draw, &sidebar_look, sidebar, area));
+            SideColumn::new(
+                draw.binder,
+                draw.look,
+                (id.to_string(), drawn.side),
+                (drawn.folded, drawn.auto),
+                drawn.extent,
+                drawn.status.clone(),
+                (
+                    draw.press("core.card.sidebar.toggle", side_params(drawn.side)),
+                    draw.amount("core.card.sidebar.size", side_params(drawn.side), "size"),
+                ),
+                sides.limits,
+            )
+            .set(set)
+        })
+        .collect();
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);
     // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
@@ -1217,7 +1561,8 @@ fn card(
         .map(|tab| {
             NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
         });
-    let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
+    // A card whose every tab is a layer tab draws the empty state ([empty card](../../../docs/spec/example-model.md#empty-card)).
+    let empty = empty_card_body(card_data::drawn_tabs(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
             let button =
@@ -1260,10 +1605,25 @@ fn card(
                     .overlays(overlays)
                     .tools(tools)
                     .fullscreen(fullscreen)
+                    .badge(
+                        draw.model.card_badge(id).map(|badge| {
+                            (badge.text.clone().into(), card_badge::tone(&badge.tone))
+                        }),
+                    )
+                    .sides(side_tools)
                     .into_any_element(),
-                    card_body(empty.or(shown)).into_any_element(),
-                    card_status_row(draw.binder, &draw.look, p.line, d.length("foot-h"), status)
-                        .into_any_element(),
+                    sided(
+                        columns,
+                        card_body(empty.or(shown)),
+                        card_status_row(
+                            draw.binder,
+                            &draw.look,
+                            p.line,
+                            d.length("foot-h"),
+                            status,
+                        ),
+                    )
+                    .into_any_element(),
                 ],
             ),
         ),

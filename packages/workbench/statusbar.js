@@ -12,10 +12,10 @@ import { shortcutText } from "./settings-components.js";
 export function createStatusBar(root, { project, cards, theme, mode }) {
   const doc = root.ownerDocument;
   statusBarElement(root);
-  const projectItem = statusTextElement(doc, "", "core.statusbar.project");
-  const cardsItem = statusTextElement(doc, "", "core.statusbar.cards");
-  const themeItem = statusTextElement(doc, "", "core.statusbar.theme");
-  root.append(statusButtonElement(doc, "홈", "core.statusbar.home", "statusbar__home"), projectItem, cardsItem, themeItem, statusSpacerElement(doc));
+  const projectItem = statusTextElement(doc, { text: "", name: "core.statusbar.project" });
+  const cardsItem = statusTextElement(doc, { text: "", name: "core.statusbar.cards" });
+  const themeItem = statusTextElement(doc, { text: "", name: "core.statusbar.theme" });
+  root.append(statusButtonElement(doc, { label: "홈", name: "core.statusbar.home" }), projectItem, cardsItem, themeItem, statusSpacerElement(doc));
   // The key hint is the key of core.settings.open in the key text of the platform, and no hint while that key is empty.
   const settingsKey = shortcutText("core.settings.open");
   if (settingsKey !== null) root.append(statusKeyElement(doc, `${settingsKey} 설정`));
@@ -41,12 +41,12 @@ export function createStatusBar(root, { project, cards, theme, mode }) {
 export function createHomeStatusBar(root, { count, open, plugins, canReturn }) {
   const doc = root.ownerDocument;
   statusBarElement(root);
-  const projectsItem = statusTextElement(doc, "", "core.home.status.projects");
-  const openItem = statusTextElement(doc, "", "core.home.status.open");
-  const pluginsItem = statusTextElement(doc, "", "core.home.status.plugins");
-  const backItem = statusButtonElement(doc, "← 작업 화면으로", "core.home.status.back");
+  const projectsItem = statusTextElement(doc, { text: "", name: "core.home.status.projects" });
+  const openItem = statusTextElement(doc, { text: "", name: "core.home.status.open" });
+  const pluginsItem = statusTextElement(doc, { text: "", name: "core.home.status.plugins" });
+  const backItem = statusButtonElement(doc, { label: "← 작업 화면으로", name: "core.home.status.back" });
   root.append(projectsItem, statusSeparatorElement(doc, "·"), openItem, pluginsItem, backItem, statusSpacerElement(doc),
-    statusButtonElement(doc, "+ 새 창", "core.home.status.new"));
+    statusButtonElement(doc, { label: "+ 새 창", name: "core.home.status.new" }));
   return {
     draw(visible) {
       root.hidden = !visible;

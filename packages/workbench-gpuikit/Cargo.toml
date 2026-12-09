@@ -73,6 +73,11 @@ path = "tests/layout_cases_test.rs"
 harness = false
 
 [[test]]
+name = "layer_grid_cases_test"
+path = "tests/layer_grid_cases_test.rs"
+harness = false
+
+[[test]]
 name = "home_search_cases_test"
 path = "tests/home_search_cases_test.rs"
 harness = false
@@ -125,6 +130,11 @@ harness = false
 [[test]]
 name = "group_close_menu_cases_test"
 path = "tests/group_close_menu_cases_test.rs"
+harness = false
+
+[[test]]
+name = "card_tools_cases_test"
+path = "tests/card_tools_cases_test.rs"
 harness = false
 
 [[test]]

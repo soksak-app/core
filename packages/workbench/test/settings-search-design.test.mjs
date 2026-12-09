@@ -54,8 +54,8 @@ test("the focused input has the rail border and the 3 px ring of the design focu
 test("the shortcut hint is the 18 px mono key box 6 px from the end, with 4 px side padding and a 4 px corner", () => {
   assert.equal(valueOf(".set-kbd", "right"), "var(--set-kbd-x)");
   assert.equal(valueOf(".set-kbd", "height"), "var(--set-kbd-h)");
-  assert.equal(valueOf(".set-kbd", "padding-left"), "var(--space-1)");
-  assert.equal(valueOf(".set-kbd", "padding-right"), "var(--space-1)");
+  assert.equal(valueOf(".set-kbd", "padding-left"), "var(--u-2)");
+  assert.equal(valueOf(".set-kbd", "padding-right"), "var(--u-2)");
   assert.equal(valueOf(".set-kbd", "border"), "var(--bw) solid var(--edge)");
   assert.equal(valueOf(".set-kbd", "border-radius"), "var(--set-r-in)");
   assert.equal(valueOf(".set-kbd", "color"), "var(--muted)");

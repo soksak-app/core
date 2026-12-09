@@ -141,7 +141,7 @@ func TestAPlanOfACountAnswersTheMostEvenGridAndChangesNothing(t *testing.T) {
 	// The plane stands above the status bar of the window (docs/spec/external-sidebars.md#status-bar), so its height is the window height less statusbar-h.
 	// The stage holds the gutter of 12 points on each side, 5 points more than the 7 points it held before, so the plane is 10 points
 	// smaller in each direction.
-	if *plan.Plane != (plannedSize{772, 712 - float64(statusBarHeight(t)) + spaceStripLoss - 10}) || *plan.Minimum != (plannedSize{127, 96}) {
+	if *plan.Plane != (plannedSize{772, 712 - float64(statusBarHeight(t)) + spaceStripLoss - 10}) || *plan.Minimum != (plannedSize{126, 96}) {
 		t.Fatalf("the plane is %v and the minimum %v", *plan.Plane, *plan.Minimum)
 	}
 	// Of the grids of 1 to 10 rows, three rows of 4, 3 and 3 cards are nearest to a square in a plane of 772 × (712 less statusbar-h).
@@ -229,14 +229,14 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
 	before := f.described()
 	plan := f.mustPlan(terminalRow(30))
-	// 30 cards of 127 points and 29 corridors of 12 points need 4158 points across.
+	// 30 cards of 126 points and 29 corridors of 12 points need 4128 points across.
 	// The plane is 24 points lower than the window: the status bar takes the height statusbar-h (docs/spec/external-sidebars.md#status-bar).
-	want := "card 1 of the tree would be 14 × 683 points, below the minimum 127 × 96 points; the tree needs a plane of 4158 × 96 points and " +
+	want := "card 1 of the tree would be 14 × 683 points, below the minimum 126 × 96 points; the tree needs a plane of 4128 × 96 points and " +
 		"the plane is 772 × 683 points"
 	if plan.Feasible || plan.Reason == nil || *plan.Reason != want {
 		t.Fatalf("the plan is feasible %v with the reason %v", plan.Feasible, plan.Reason)
 	}
-	if *plan.Needed != (plannedSize{4158, 96}) {
+	if *plan.Needed != (plannedSize{4128, 96}) {
 		t.Fatalf("the plan needs %v", *plan.Needed)
 	}
 	if got := rowSizes(plan.Proposal.Cards); !slices.Equal(got, []int{5, 5, 5, 5, 5, 5}) {
@@ -249,7 +249,7 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 		t.Fatalf("the apply answered %v", err)
 	}
 	// Of more cards than any grid fits, the proposal is the most even grid of the largest count that fits, five across and six down, at the
-	// minimum of 127 points across the plane of 772 points: six across would draw a card of (772 - 5 × 12) / 6 ≈ 119 points, below it.
+	// minimum of 126 points across the plane of 772 points: six across would draw a card of (772 - 5 × 12) / 6 ≈ 119 points, below it.
 	// Its last card takes the rest; the plan is of the grid nearest to a square.
 	many := f.mustPlan(`{"count":60,"plugin":"notes"}`)
 	if many.Feasible || many.Proposal == nil {
@@ -698,5 +698,349 @@ func TestThePlaneOfTheLayoutPlanLeavesTheBottomRowItsHeight(t *testing.T) {
 	want := "the cards of the tree have no extent in the plane of 772 × " + strconv.Itoa(683-rowHeight) + " points"
 	if plan.Feasible || plan.Reason == nil || *plan.Reason != want {
 		t.Fatalf("the plan with the bottom row is feasible %v with the reason %v, want %q", plan.Feasible, plan.Reason, want)
+	}
+}
+
+// describedGroup is a group card of the description with its frame and members.
+type describedGroup struct {
+	Card    string   `json:"card"`
+	Name    string   `json:"name"`
+	Leading bool     `json:"leading"`
+	Members []string `json:"members"`
+	Frame   struct {
+		X      float64 `json:"x"`
+		Y      float64 `json:"y"`
+		Width  float64 `json:"width"`
+		Height float64 `json:"height"`
+	} `json:"frame"`
+}
+
+// describedGroups is the group cards of the description of the window.
+func (f *tabShell) describedGroups() []describedGroup {
+	f.t.Helper()
+	var out struct {
+		Groups []describedGroup `json:"groups"`
+	}
+	if err := json.Unmarshal([]byte(f.described()), &out); err != nil {
+		f.t.Fatal(err)
+	}
+	return out.Groups
+}
+
+// cardFrame is the frame of the content card id in the description, as text.
+func (f *tabShell) cardFrame(id string) string {
+	f.t.Helper()
+	node, ok := f.layout().card(id)
+	if !ok || node.Frame == nil {
+		f.t.Fatalf("the layout has no card %s", id)
+	}
+	return fmt.Sprintf("%v", *node.Frame)
+}
+
+// groupWithMember is the group card of the description that holds the card id as a member.
+func (f *tabShell) groupWithMember(id string) describedGroup {
+	f.t.Helper()
+	for _, group := range f.describedGroups() {
+		if slices.Contains(group.Members, id) {
+			return group
+		}
+	}
+	f.t.Fatalf("no group card holds %s: %s", id, f.described())
+	return describedGroup{}
+}
+
+// twoCardSpace is the space of the cards a, of 0.3 of the plane, and b, of 0.7, side by side; b holds two tabs.
+func twoCardSpace() map[string]any {
+	return treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+		kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"), tab("tab-cccccc", "plain")))))
+}
+
+// contract: layout.apply.group-scope
+func TestALayoutApplyWithAGroupReplacesOnlyTheMembersOfThatGroupCard(t *testing.T) {
+	f := layoutShell(t, twoCardSpace())
+	if _, err := f.apply("core.group.create", `{"card":"b","side":"right","plugin":"notes"}`); err != nil {
+		t.Fatal(err)
+	}
+	group := f.groupWithMember("b")
+	outside := f.cardFrame("a")
+	tree := `{"direction":"row","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	request := `{"group":"` + group.Card + `","tree":` + tree + `}`
+	before := f.described()
+	plan := f.mustPlan(request)
+	if f.described() != before {
+		t.Fatal("the plan changed the layout")
+	}
+	var answered struct {
+		Group *string `json:"group"`
+	}
+	text, err := f.apply("core.layout.plan", request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(text), &answered); err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Feasible || plan.Reason != nil || answered.Group == nil || *answered.Group != group.Card {
+		t.Fatalf("the plan of the group is %s", text)
+	}
+	// The plane of a group is the rectangle of its group card, and its cards are those of the group, kept or new.
+	if *plan.Plane != (plannedSize{group.Frame.Width, group.Frame.Height}) {
+		t.Fatalf("the plane is %v, want the group card %v", *plan.Plane, group.Frame)
+	}
+	if len(plan.Cards) != 3 || plan.Cards[0].Card == nil || *plan.Cards[0].Card != "b" {
+		t.Fatalf("the plan holds the cards %v", planned(plan.Cards))
+	}
+	for k, card := range plan.Cards {
+		if card.Group == nil || *card.Group != group.Card {
+			t.Fatalf("card %d of the plan is in the group %v, not %s", k+1, card.Group, group.Card)
+		}
+	}
+	// The tab of b that the tree does not name stays at the end of the first card; the tab of card a is no tab of the group.
+	if !slices.Equal(plan.Kept, []string{"tab-cccccc"}) || len(plan.Closed) != 0 {
+		t.Fatalf("the plan keeps %v and closes %v", plan.Kept, plan.Closed)
+	}
+	answer, layout := f.twice("core.layout.apply", request)
+	if answer["group"] != group.Card {
+		t.Fatalf("the apply answered the group %v", answer["group"])
+	}
+	// Card a and the group card keep their frames; the group keeps its identifier and name and holds the three cards in one row.
+	if got := f.cardFrame("a"); got != outside {
+		t.Fatalf("card a moved from %s to %s", outside, got)
+	}
+	after := f.groupWithMember("b")
+	if after.Card != group.Card || after.Name != group.Name || len(after.Members) != 3 || after.Frame != group.Frame {
+		t.Fatalf("the group card is %+v, was %+v", after, group)
+	}
+	width := -1.0
+	for _, id := range after.Members {
+		node, ok := layout.card(id)
+		if !ok || node.Frame == nil {
+			t.Fatalf("the layout has no member %s of the group card %s: %s", id, after.Card, f.described())
+		}
+		if width >= 0 && math.Abs(node.Frame.Width-width) > 1e-6 {
+			t.Fatalf("the members of the group are drawn at other widths: %s", f.described())
+		}
+		width = node.Frame.Width
+	}
+	if layout.focusedCard() != "b" {
+		t.Fatalf("the focus is on %s", layout.focusedCard())
+	}
+	// A tab outside the group card and a tree of one card are reasons of the plan, and the apply changes nothing.
+	described := f.described()
+	for _, refusal := range []struct{ tree, reason string }{
+		{`{"direction":"row","children":[{"tabs":[{"tab":"tab-aaaaaa"}]},{"tabs":[{"plugin":"notes"}]}]}`, "tab tab-aaaaaa is not a tab of the group " + group.Card},
+		{`{"tabs":[{"tab":"tab-bbbbbb"}]}`, "a group of the tree holds at least two cards"},
+	} {
+		asked := `{"group":"` + group.Card + `","tree":` + refusal.tree + `}`
+		if plan := f.mustPlan(asked); plan.Feasible || plan.Reason == nil || *plan.Reason != refusal.reason {
+			t.Fatalf("the plan of %s answered %v, want %q", refusal.tree, plan.Reason, refusal.reason)
+		}
+		if _, err := f.apply("core.layout.apply", asked); err == nil || err.Error() != refusal.reason {
+			t.Fatalf("the apply of %s answered %v", refusal.tree, err)
+		}
+	}
+	// A group that names no group card of the active space, and a group of another form, fail the request.
+	for _, refusal := range []struct{ group, error string }{
+		{`"card-zzz"`, "group card-zzz is not a group card of the active space"},
+		{`"a"`, "group a is not a group card of the active space"},
+		{`{"card":"a"}`, "group must be a group card identifier or {name, card}"},
+		{`{"name":"Room","card":"a","owner":true}`, "group has the unknown member owner"},
+		{`{"name":"Room","card":"` + group.Card + `"}`,
+			"card " + group.Card + " is a group card; a new group card takes the place of a content card"},
+	} {
+		for _, name := range []string{"core.layout.plan", "core.layout.apply"} {
+			if _, err := f.apply(name, `{"group":`+refusal.group+`,"tree":`+tree+`}`); err == nil || err.Error() != refusal.error {
+				t.Fatalf("%s of the group %s answered %v, want %q", name, refusal.group, err, refusal.error)
+			}
+		}
+	}
+	if _, err := f.apply("core.layout.plan", `{"group":"`+group.Card+`","count":2,"plugin":"notes"}`); err == nil ||
+		err.Error() != "core.layout.plan takes group with tree, not count" {
+		t.Fatalf("a plan of a group and a count answered %v", err)
+	}
+	if f.described() != described {
+		t.Fatal("a refused plan or apply changed the layout")
+	}
+}
+
+// contract: layout.apply.group-create
+func TestALayoutApplyWithANewGroupMakesAGroupCardInThePlaceOfTheCard(t *testing.T) {
+	// A group card drawn in the place of card a or card b has the frame of the group card that core.group.create makes there, and the
+	// other card the frame that it has beside that group card: a group card draws its own frame, and the shares stay.
+	reference := func(cards ...string) (*tabShell, []describedGroup) {
+		f := layoutShell(t, twoCardSpace())
+		var out []describedGroup
+		for _, card := range cards {
+			if _, err := f.apply("core.group.create", `{"card":"`+card+`","side":"bottom","plugin":"notes"}`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, card := range cards {
+			out = append(out, f.groupWithMember(card))
+		}
+		return f, out
+	}
+	one, placeB := reference("b")
+	outside := one.cardFrame("a")
+	_, both := reference("a", "b")
+	f := layoutShell(t, twoCardSpace())
+	place := f.layout()
+	b, _ := place.card("b")
+	tree := `{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	request := `{"group":{"name":"Room","card":"b"},"tree":` + tree + `}`
+	text, err := f.apply("core.layout.plan", request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan struct {
+		plannedLayout
+		Group json.RawMessage `json:"group"`
+	}
+	if err := json.Unmarshal([]byte(text), &plan); err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Feasible || plan.Reason != nil || string(plan.Group) != "null" {
+		t.Fatalf("the plan of a new group is %s", text)
+	}
+	if *plan.Plane != (plannedSize{b.Frame.Width, b.Frame.Height}) {
+		t.Fatalf("the plane is %v, want card b %v", *plan.Plane, *b.Frame)
+	}
+	// The tab of card b that the tree does not name stays at the end of the first card; a new group card has no identifier in the plan.
+	if got := planned(plan.Cards); !slices.Equal(got, []string{"b:tab-bbbbbb,tab-cccccc", "-:-"}) || !slices.Equal(plan.Kept, []string{"tab-cccccc"}) {
+		t.Fatalf("the plan holds %v and keeps %v", got, plan.Kept)
+	}
+	for k, card := range plan.Cards {
+		if card.Group != nil {
+			t.Fatalf("card %d of the plan names the group %s", k+1, *card.Group)
+		}
+	}
+	answer, _ := f.twice("core.layout.apply", request)
+	groups := f.describedGroups()
+	if len(groups) != 1 || groups[0].Name != "Room" || len(groups[0].Members) != 2 || answer["group"] != groups[0].Card {
+		t.Fatalf("the apply answered %v with the group cards %+v", answer["group"], groups)
+	}
+	for k, card := range answer["cards"].([]any) {
+		if got := card.(map[string]any)["group"]; got != groups[0].Card {
+			t.Fatalf("card %d of the apply is in the group %v", k+1, got)
+		}
+	}
+	// The group card takes the place of card b, and card a keeps its frame.
+	if groups[0].Frame != placeB[0].Frame || f.cardFrame("a") != outside {
+		t.Fatalf("the group card is drawn at %v and card a at %s, want %v and %s", groups[0].Frame, f.cardFrame("a"), placeB[0].Frame, outside)
+	}
+	// A tab outside the card is a reason of the plan, and a card that is not in the layout fails the request.
+	foreign := `{"direction":"column","children":[{"tabs":[{"tab":"tab-aaaaaa"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	refused := f.mustPlan(`{"group":{"name":"Other","card":"a"},"tree":{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}}`)
+	if refused.Feasible || refused.Reason == nil || *refused.Reason != "tab tab-bbbbbb is not a tab of card a" {
+		t.Fatalf("the plan of a tab outside the card answered %v", refused.Reason)
+	}
+	if _, err := f.apply("core.layout.plan", `{"group":{"name":"Other","card":"card-zzz"},"tree":`+foreign+`}`); err == nil {
+		t.Fatal("a plan of a card that is not in the layout answered")
+	}
+	// A new group card in the place of the leader of the root level leads that level.
+	leading, err := f.apply("core.layout.apply", `{"group":{"name":"Left","card":"a"},"tree":`+foreign+`}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := f.groupWithMember("a")
+	if left.Name != "Left" || !left.Leading || len(left.Members) != 2 || !strings.Contains(leading, `"group":"`+left.Card+`"`) {
+		t.Fatalf("the group card Left is %+v after the apply %s", left, leading)
+	}
+	if left.Frame != both[0].Frame || f.groupWithMember("b").Frame != both[1].Frame {
+		t.Fatalf("the group cards are drawn at %v and %v, want %v and %v", left.Frame, f.groupWithMember("b").Frame, both[0].Frame, both[1].Frame)
+	}
+}
+
+// contract: layout.apply.weights
+func TestAWeightOfAChildOfASplitGivesItThatShareAndABalanceMakesTheSplitEvenAgain(t *testing.T) {
+	near := func(what string, got, want float64) {
+		t.Helper()
+		if math.Abs(got-want) > 1e-6 {
+			t.Fatalf("%s is %v, want %v", what, got, want)
+		}
+	}
+	room := func(first, second string) string {
+		return `{"group":{"name":"Room","card":"main"},"tree":{"direction":"row","children":[{"tabs":[{"tab":"tab-aaaaaa"}]` + first +
+			`},{"tabs":[{"plugin":"notes"}]` + second + `}]}}`
+	}
+	weight := func(value string) string { return `,"weight":` + value }
+	f := layoutShellOfWidth(t, windowOfPlane(t, 1600), oneCard(tab("tab-aaaaaa", "plain")))
+	even := f.mustPlan(room("", ""))
+	roomWidth, workWidth := even.Cards[0].Frame.Width, even.Cards[1].Frame.Width
+	near("the room card of the even row", roomWidth, workWidth)
+	// The room card of the clubhouse is 660 points wide in its group card: the weights 660 and the rest of the row give it 660 points.
+	rest := strconv.FormatFloat(roomWidth+workWidth-660, 'g', -1, 64)
+	request := room(weight("660"), weight(rest))
+	plan := f.mustPlan(request)
+	if !plan.Feasible || plan.Reason != nil {
+		t.Fatalf("the plan of the weights is %+v", plan)
+	}
+	near("the planned room card", plan.Cards[0].Frame.Width, 660)
+	near("the planned work card", plan.Cards[1].Frame.Width, roomWidth+workWidth-660)
+	// The tree of the plan keeps the weights, so the apply of that tree builds the same row.
+	var tree struct {
+		Children []struct {
+			Weight float64 `json:"weight"`
+		} `json:"children"`
+	}
+	if err := json.Unmarshal(plan.Tree, &tree); err != nil {
+		t.Fatal(err)
+	}
+	if len(tree.Children) != 2 || tree.Children[0].Weight != 660 || strconv.FormatFloat(tree.Children[1].Weight, 'g', -1, 64) != rest {
+		t.Fatalf("the tree of the plan is %s", plan.Tree)
+	}
+	f.twice("core.layout.apply", request)
+	applied, err := f.plan("core.layout.apply", request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, card := range applied.Cards {
+		if card.Frame != plan.Cards[k].Frame {
+			t.Fatalf("card %d of the apply is drawn at %+v, want the plan %+v", k+1, card.Frame, plan.Cards[k].Frame)
+		}
+	}
+	// core.layout.balance gives every child of every cut an equal share, so it resets the weights.
+	if _, err := f.apply("core.layout.balance", `{}`); err != nil {
+		t.Fatal(err)
+	}
+	for k, want := range []float64{roomWidth, workWidth} {
+		node, ok := f.layout().card(*applied.Cards[k].Card)
+		if !ok || node.Frame == nil {
+			t.Fatalf("the layout has no card %d of the apply", k+1)
+		}
+		near(fmt.Sprintf("the balanced card %d", k+1), node.Frame.Width, want)
+	}
+	// Without group, the weights divide a split of the plane in the same way.
+	whole := layoutShellOfWidth(t, windowOfPlane(t, 1600), oneCard(tab("tab-aaaaaa", "plain")))
+	row, _ := whole.twice("core.layout.apply", `{"tree":{"direction":"row","children":[{"tabs":[{"tab":"tab-aaaaaa"}],"weight":2},`+
+		`{"tabs":[{"plugin":"notes"}],"weight":1}]}}`)
+	cards := row["cards"].([]any)
+	width := func(k int) float64 { return cards[k].(map[string]any)["frame"].(map[string]any)["width"].(float64) }
+	near("the card of the weight 2", width(0), 2*width(1))
+	// A card below the minimum states the plane that its weights need: a card of the weight w of the weights W is drawn at w / W of what
+	// the row shares, so the plane at which it meets the minimum is the plane less W / w times what it lacks.
+	narrowShell := layoutShellOfWidth(t, windowOfPlane(t, 1600), oneCard(tab("tab-aaaaaa", "plain")))
+	narrow := narrowShell.mustPlan(room(weight("1"), weight("1000")))
+	if narrow.Feasible || narrow.Reason == nil || !strings.HasPrefix(*narrow.Reason, "card 1 of the tree would be ") || narrow.Needed == nil {
+		t.Fatalf("the plan of the weights 1 and 1000 is %+v", narrow)
+	}
+	lacking := narrow.Cards[0].Frame.Width - narrow.Minimum.Width
+	if want := math.Ceil(math.Round((narrow.Plane.Width-1001*lacking)*1e6) / 1e6); narrow.Needed.Width != want {
+		t.Fatalf("the plan needs a plane %v wide, want %v", narrow.Needed.Width, want)
+	}
+	// A weight that is no number above 0 is a reason of the plan, and the apply fails with it and changes nothing.
+	described := narrowShell.described()
+	const reason = "tree.children[0].weight must be a finite number above 0"
+	for _, value := range []string{"0", "-1", `"2"`, "null"} {
+		refused := narrowShell.mustPlan(room(weight(value), weight("1")))
+		if refused.Feasible || refused.Reason == nil || *refused.Reason != reason {
+			t.Fatalf("the plan of the weight %s answered %v", value, refused.Reason)
+		}
+		if _, err := narrowShell.apply("core.layout.apply", room(weight(value), weight("1"))); err == nil || err.Error() != reason {
+			t.Fatalf("the apply of the weight %s answered %v", value, err)
+		}
+	}
+	if narrowShell.described() != described {
+		t.Fatal("a refused weight changed the layout")
 	}
 }

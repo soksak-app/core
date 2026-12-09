@@ -524,7 +524,9 @@ func (s *Shell) closeGroupAsked(id string) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		for _, tab := range data.TabList() {
+		// The close asks only about the tabs that the cards draw, which close; their layers stay without a home
+		// (docs/spec/plugins.md#layers).
+		for _, tab := range data.DrawnTabs() {
 			if s.tabModified(tab.ID) {
 				modified = append(modified, asked{card, tab})
 			}

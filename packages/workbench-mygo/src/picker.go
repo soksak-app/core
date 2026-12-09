@@ -62,22 +62,56 @@ type picker struct {
 	keyedItem *int
 }
 
-// pickerMetrics are the chrome metrics of the layer.
+// pickerMetrics are the lengths of the layer, the texts of its question, its headings and its items, and the opacity of its shadow and
+// the stroke of its maps.
 type pickerMetrics struct {
 	anchorGap, minW, maxW, maxH, outerPad, pad, icon, iconH, gap, itemPadY, headTop, headX, headBottom, noteGap, shadowY, shadowBlur, shadowAlpha float32
 	indent, groupedMaxW, groupedMaxH, groupedMargin, groupedIcon, groupTop, groupBottom, groupStroke                                              float32
+	caption, control                                                                                                                              float32
+}
+
+// pickerSteps names the step of the scale of each length of the layer by its name in the case docs/spec/cases/picker-lengths.json, and
+// pickerHeights the chrome metric of each height limit, which stays a metric until the scale has height roles.
+var (
+	pickerSteps = map[string]string{"minW": "w-picker-min", "maxW": "w-picker", "groupedMaxW": "w-picker-grouped", "groupedMargin": "u-12",
+		"anchorGap": "u-3", "outerPad": "u-2", "shadowY": "u-6", "shadowBlur": "u-16", "headTop": "u-2", "headX": "u-4", "headBottom": "u-3",
+		"gap": "u-4", "groupTop": "u-3", "groupBottom": "u-2", "pad": "u-4", "indent": "u-6", "icon": "size-lead", "iconH": "size-lead",
+		"groupedIcon": "u-12", "itemPadY": "u-3", "noteGap": "u-4"}
+	pickerHeights = map[string]string{"maxH": "picker-max-h", "groupedMaxH": "picker-grouped-max-h"}
+)
+
+// pickerLengths returns the lengths and the texts of the layer by their names in the case docs/spec/cases/picker-lengths.json at the
+// text size size, the radius radius and the frame factor frame: the picker is chrome in no card, so each is its step of the scale, its
+// chrome metric or the size setting times the chrome ratio of its text, times the frame factor (docs/spec/text-size.md#rendering).
+func pickerLengths(declared *Declarations, size, radius, frame float64) map[string]float32 {
+	steps := declared.Scale.Steps(size, radius)
+	out := map[string]float32{}
+	for name, step := range pickerSteps {
+		value, ok := steps[step]
+		if !ok {
+			panic(fmt.Sprintf("the scale has no step %s of the picker length %s", step, name))
+		}
+		out[name] = float32(value * frame)
+	}
+	for name, metric := range pickerHeights {
+		out[name] = float32(declared.ChromeNumber(metric, "px") * frame)
+	}
+	base := declared.ChromeNumber("text-base", "")
+	out["caption"] = float32(size * declared.ChromeNumber("text-caption-at-base", "") / base * frame)
+	out["control"] = float32(size * declared.ChromeNumber("text-control-at-base", "") / base * frame)
+	return out
 }
 
 func (s *Shell) readPickerMetrics() pickerMetrics {
-	metric := func(name string) float32 {
-		return float32(s.options.Declared.ChromeNumber("picker-"+name, "px"))
-	}
-	return pickerMetrics{anchorGap: metric("anchor-gap"), minW: metric("min-w"), maxW: metric("max-w"), maxH: metric("max-h"), outerPad: metric("outer-pad"), pad: metric("pad"),
-		icon: metric("icon"), iconH: metric("icon-h"), gap: metric("gap"), itemPadY: metric("item-pad-y"), headTop: metric("head-pad-top"),
-		headX: metric("head-pad-x"), headBottom: metric("head-pad-bottom"), noteGap: metric("item-note-gap"), shadowY: metric("shadow-y"),
-		shadowBlur: metric("shadow-blur"), shadowAlpha: metric("shadow-alpha"), indent: metric("indent"), groupedMaxW: metric("grouped-max-w"),
-		groupedMaxH: metric("grouped-max-h"), groupedMargin: metric("grouped-margin"), groupedIcon: metric("grouped-icon"),
-		groupTop: metric("group-pad-top"), groupBottom: metric("group-pad-bottom"), groupStroke: metric("group-stroke")}
+	declared := s.options.Declared
+	l := pickerLengths(declared, s.settings.Value("size").(float64), s.settings.Value("radius").(float64), s.text.Frame())
+	return pickerMetrics{anchorGap: l["anchorGap"], minW: l["minW"], maxW: l["maxW"], maxH: l["maxH"], outerPad: l["outerPad"], pad: l["pad"],
+		icon: l["icon"], iconH: l["iconH"], gap: l["gap"], itemPadY: l["itemPadY"], headTop: l["headTop"], headX: l["headX"],
+		headBottom: l["headBottom"], noteGap: l["noteGap"], shadowY: l["shadowY"], shadowBlur: l["shadowBlur"],
+		shadowAlpha: float32(declared.ChromeNumber("picker-shadow-alpha", "")), indent: l["indent"], groupedMaxW: l["groupedMaxW"],
+		groupedMaxH: l["groupedMaxH"], groupedMargin: l["groupedMargin"], groupedIcon: l["groupedIcon"], groupTop: l["groupTop"],
+		groupBottom: l["groupBottom"], groupStroke: float32(declared.ChromeNumber("picker-group-stroke", "")), caption: l["caption"],
+		control: l["control"]}
 }
 
 // anchored records element as the anchor key of this frame.
@@ -235,7 +269,8 @@ func (s *Shell) openEmptyCardMenu(card string) error {
 	if err != nil {
 		return err
 	}
-	if len(data.TabList()) > 0 {
+	// A card whose every tab is a layer tab draws the empty state, whose button works (docs/spec/example-model.md#empty-card).
+	if len(data.DrawnTabs()) > 0 {
 		return fmt.Errorf("card %s is not empty", card)
 	}
 	if err := s.layoutChangeable(card); err != nil {
@@ -290,7 +325,7 @@ func (s *Shell) openCardTools(card string) error {
 	}
 	overlayItems := make([]pickerItem, 0, len(toggles))
 	for i, overlay := range toggles {
-		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: overlayToggleTitle(overlay), Active: overlay.Shown})
+		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: controlsOverlayToggleTitle(overlay.Label, overlay.Shown), Active: overlay.Shown})
 	}
 	items = append(overlayItems, items...)
 	for _, tool := range tools {
@@ -355,7 +390,8 @@ func (s *Shell) openTabList(card string) error {
 	if err != nil {
 		return err
 	}
-	tabs := data.TabList()
+	// The tab list shows the tabs that the card draws (docs/spec/plugins.md#layers).
+	tabs := data.DrawnTabs()
 	active := data.ActiveTab()
 	items := make([]pickerItem, 0, len(tabs))
 	for _, tab := range tabs {
@@ -403,7 +439,7 @@ func (s *Shell) openSpaceApps(id string) error {
 		}
 		groups = append(groups, pickerGroup{ID: card.ID, Name: fmt.Sprintf("카드 %d", index+1), Depth: max(0, card.Cuts-1), Map: s.planeMap(order, card.ID, metrics)})
 		active := data.ActiveTab()
-		for _, tab := range data.TabList() {
+		for _, tab := range data.DrawnTabs() {
 			item := pickerItem{Key: card.ID + "/" + tab.ID, Name: s.tabName(tab), Group: card.ID,
 				Active: card.ID == id && active != nil && tab.ID == active.ID}
 			if plugin := s.loadedPlugin(tab.Plugin); plugin != nil {
@@ -429,7 +465,7 @@ func (s *Shell) showFullscreen(card, tab string) error {
 	if err != nil {
 		return err
 	}
-	if !slices.ContainsFunc(data.TabList(), func(held layout.Tab) bool { return held.ID == tab }) {
+	if !slices.ContainsFunc(data.DrawnTabs(), func(held layout.Tab) bool { return held.ID == tab }) {
 		return fmt.Errorf("no tab %s in card %s", tab, card)
 	}
 	data.SelectTab(tab)
@@ -498,6 +534,10 @@ func pointerOf(element ui.Element) (float32, float32) {
 
 // tabOf returns the tab id of the shown plane.
 func (s *Shell) tabOf(id string) (layout.Tab, error) {
+	// The tab of a layer without a home is a tab of the space that no card holds (docs/spec/plugins.md#layers).
+	if index := s.looseIndex(id); index >= 0 {
+		return s.looseLayers[index], nil
+	}
 	card := s.cardOfTab(id)
 	if card == "" {
 		return layout.Tab{}, fmt.Errorf("no tab %s", id)

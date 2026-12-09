@@ -138,6 +138,7 @@ pub struct Bound {
     child: Option<AnyElement>,
     parts: Vec<Bound>,
     report: Option<(SharedString, serde_json::Value)>,
+    measure: Option<SharedString>,
     facts: Facts,
     style: StyleRefinement,
 }
@@ -162,6 +163,7 @@ impl Bound {
             child: Some(child.into_any_element()),
             parts: Vec::new(),
             report: None,
+            measure: None,
             facts: Facts::default(),
             style,
         }
@@ -180,6 +182,7 @@ impl Bound {
             child: None,
             parts: Vec::new(),
             report: None,
+            measure: None,
             facts: Facts::default(),
             style: StyleRefinement::default(),
         }
@@ -188,6 +191,24 @@ impl Bound {
     /// role sets the ARIA role that the component of the element reports.
     pub fn role(mut self, role: &'static str) -> Self {
         self.role = Some(role);
+        self
+    }
+
+    /// level sets the rank of a heading, one to six, which the element records with its role heading ([Facts]).
+    pub fn level(mut self, level: u8) -> Self {
+        self.facts.level = Some(level);
+        self
+    }
+
+    /// checked sets the checked state of a radio, which the element records ([Facts]).
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.facts.checked = Some(checked);
+        self
+    }
+
+    /// expanded sets whether a button that opens a list holds it open, which the element records ([Facts]).
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.facts.expanded = Some(expanded);
         self
     }
 
@@ -263,6 +284,13 @@ impl Bound {
         self
     }
 
+    /// measure reports for the object key the rectangle that the element draws in, `{x, y, w, h}` in points of the window, which the
+    /// binder keeps with the tree of the frame ([Binder::reported]); an element out of the layout reports none.
+    pub fn measure(mut self, key: impl Into<SharedString>) -> Self {
+        self.measure = Some(key.into());
+        self
+    }
+
     /// drawn sets the font and the corner radii of the facts to those that GPUI draws the element with in window: the font of its
     /// style over the font that it inherits, as the element itself computes it, and the corner radii of its style in points.
     fn drawn(&mut self, window: &Window) {
@@ -303,6 +331,15 @@ impl Bound {
             self.facts.clone(),
         );
         if let Some((key, value)) = self.report.take() {
+            self.binder.report(self.name.clone(), key, value);
+        }
+        if let (Some(key), Some(bounds)) = (self.measure.take(), bounds) {
+            let value = serde_json::json!({
+                "x": f32::from(bounds.origin.x),
+                "y": f32::from(bounds.origin.y),
+                "w": f32::from(bounds.size.width),
+                "h": f32::from(bounds.size.height),
+            });
             self.binder.report(self.name.clone(), key, value);
         }
         for part in &mut self.parts {
@@ -389,4 +426,99 @@ fn declared(name: SharedString) -> SharedString {
         panic!("element name {name} is not declared");
     }
     name
+}
+
+/// Measured is an element without an element name that reports the rectangle that its child draws in, `{x, y, w, h}` in points of
+/// the window, under the report name name for the object key, which the binder keeps with the tree of the frame
+/// ([Binder::reported]). It measures a place that the workbench reports and that no declared element draws, such as the set area of a
+/// sidebar that shows no set.
+pub struct Measured {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    child: Option<AnyElement>,
+}
+
+impl Measured {
+    /// new returns the element that reports the rectangle of child under name for key.
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        child: impl IntoElement,
+    ) -> Self {
+        Self {
+            binder,
+            name: name.into(),
+            key: key.into(),
+            child: Some(child.into_any_element()),
+        }
+    }
+}
+
+impl Element for Measured {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let mut child = self
+            .child
+            .take()
+            // default: new always holds a child until the layout takes it, so an empty box stands only for a second layout.
+            .unwrap_or_else(|| div().into_any_element());
+        (child.request_layout(window, cx), Some(child))
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.binder.report(
+            self.name.clone(),
+            self.key.clone(),
+            serde_json::json!({
+                "x": f32::from(bounds.origin.x),
+                "y": f32::from(bounds.origin.y),
+                "w": f32::from(bounds.size.width),
+                "h": f32::from(bounds.size.height),
+            }),
+        );
+        if let Some(child) = child {
+            child.prepaint(window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            child.paint(window, cx);
+        }
+    }
 }

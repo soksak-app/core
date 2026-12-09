@@ -41,7 +41,7 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 	muted := s.palette.Muted
 	s.statusBar(c, workStatusBar, width, height, topLine, func() {
 		// The entry Home runs core.home.show, which shows the project home in the window (docs/spec/external-sidebars.md#status-bar).
-		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", s.palette.Fg2)
+		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", nil, s.palette.Fg2)
 		s.statusText(c, "core.statusbar.project", project.Title, s.palette.Fg3)
 		s.statusText(c, "core.statusbar.cards", fmt.Sprintf("카드 %d", s.statusCards()), s.palette.Fg3)
 		s.statusText(c, "core.statusbar.theme", theme+" · "+mode, s.palette.Fg3)
@@ -97,9 +97,9 @@ func (s *Shell) drawHomeStatus(c *ui.Context, width, height, topLine float32) {
 		s.statusText(c, "core.home.status.open", fmt.Sprintf("열림 %d", open), muted)
 		s.statusText(c, "core.home.status.plugins", fmt.Sprintf("플러그인 %d/%d", enabled, installed), muted)
 		if s.returnable() != nil {
-			s.statusButton(c, "core.home.status.back", "core.home.back", "← 작업 화면으로", s.palette.Fg2)
+			s.statusButton(c, "core.home.status.back", "core.home.back", "← 작업 화면으로", nil, s.palette.Fg2)
 		}
 		statusSpacer(c)
-		s.statusButton(c, "core.home.status.new", "core.window.new", "+ 새 창", s.palette.Fg2)
+		s.statusButton(c, "core.home.status.new", "core.window.new", "+ 새 창", nil, s.palette.Fg2)
 	})
 }
