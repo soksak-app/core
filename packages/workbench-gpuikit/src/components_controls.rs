@@ -3903,7 +3903,7 @@ pub struct ControlsButton {
     name: SharedString,
     label: SharedString,
     icon: Option<SharedString>,
-    iconOnly: bool,
+    icon_only: bool,
     disabled: bool,
     variant: SharedString,
     size: SharedString,
@@ -3917,7 +3917,7 @@ impl ControlsButton {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         icon: Option<SharedString>,
-        iconOnly: bool,
+        icon_only: bool,
         disabled: bool,
         variant: impl Into<SharedString>,
         size: impl Into<SharedString>,
@@ -3928,7 +3928,7 @@ impl ControlsButton {
             name: name.into(),
             label: label.into(),
             icon,
-            iconOnly,
+            icon_only,
             disabled,
             variant: variant.into(),
             size: size.into(),
@@ -4035,7 +4035,7 @@ impl RenderOnce for ControlsButton {
                     .pb(gpui_kit::px(0.))
                     .pl(self.look.step("set-btn-sm-pad"))
             })
-            .when(self.iconOnly, |button| {
+            .when(self.icon_only, |button| {
                 button
                     .pt(gpui_kit::px(0.))
                     .pr(gpui_kit::px(0.))
@@ -4063,7 +4063,7 @@ impl RenderOnce for ControlsButton {
                     .drawn("design"),
                 )
             })
-            .when(!self.iconOnly, |button| {
+            .when(!self.icon_only, |button| {
                 button.child(
                     div()
                         .stack_font(&FontStack::declared(declarations().token("ui-font")))

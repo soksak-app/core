@@ -247,11 +247,11 @@ function overLooks(component) {
     // The Rust name of a modifier, the prefix of the values of its hover.
     id: rustSnake(modifier.modifier) + (modifier.value === undefined ? "" : `_${rustField(modifier.value)}`),
     ...(modifier.value === undefined
-      ? { page: `.${page}--${modifier.modifier}`, go: modifier.modifier, rust: `self.${modifier.modifier}` }
+      ? { page: `.${page}--${modifier.modifier}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
       : { page: `[data-${modifier.modifier}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
-        rust: `&*self.${modifier.modifier} == ${JSON.stringify(modifier.value)}` }) }));
+        rust: `&*self.${rustSnake(modifier.modifier)} == ${JSON.stringify(modifier.value)}` }) }));
   const states = flagStates(component).map((state) => ({ look: state.look, page: FLAG_STATES[state.state].selector, go: flagOf(component, state.state).name,
-    rust: `self.${flagOf(component, state.state).name}`, state }));
+    rust: `self.${rustSnake(flagOf(component, state.state).name)}`, state }));
   return [...modifiers, ...states];
 }
 
@@ -5171,7 +5171,7 @@ function rustTextComponent(component) {
   const flagged = flagStates(component);
   const disabled = flagged.some((state) => state.state === "disabled");
   // The field of the flag that sets a state, by the name of the flag.
-  const flagName = (state) => flagOf(component, state).name;
+  const flagName = (state) => rustSnake(flagOf(component, state).name);
   // A text of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === undefined;
   const named = element?.optional === true;
@@ -5185,7 +5185,7 @@ function rustTextComponent(component) {
     ...optionalTexts.map((name) => `${name}: Option<SharedString>`),
     ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
-    ...flags.map((name) => `${name}: bool`),
+    ...flags.map((name) => `${rustSnake(name)}: bool`),
     ...choices.map((name) => `${name}: SharedString`),
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
@@ -5199,7 +5199,7 @@ function rustTextComponent(component) {
     ...optionalTexts.map((name) => `${name}: Option<SharedString>`),
     ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
-    ...flags.map((name) => `${name}: bool`),
+    ...flags.map((name) => `${rustSnake(name)}: bool`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`),
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
@@ -5210,7 +5210,7 @@ function rustTextComponent(component) {
     ...optionalTexts,
     ...svgs,
     ...colors,
-    ...flags,
+    ...flags.map(rustSnake),
     ...choices.map((name) => `${name}: ${name}.into()`),
     ...depths,
     rustLookValue(look),
@@ -5393,7 +5393,7 @@ function rustTextComponent(component) {
   const HOVER_CALLS = Object.freeze({ color: "text_color", background: "bg", border: "border_color" });
   // A disabled part draws no hover, as the design draws its hover by :hover:not(:disabled), so it takes its hover while its flag is not
   // set (F1987-6.15).
-  const off = flagStates(component).some((state) => state.state === "disabled") ? `self.${flagOf(component, "disabled").name}` : undefined;
+  const off = flagStates(component).some((state) => state.state === "disabled") ? `self.${rustSnake(flagOf(component, "disabled").name)}` : undefined;
   // The hover of calls in a when of condition, or alone with no condition.
   const hoverOf = (condition, calls) => {
     if (condition === undefined) return [`            .hover(move |style| style${calls.join("")})`];
@@ -5516,10 +5516,10 @@ function rustTextComponent(component) {
       const textAs = textAsFlag(component);
       if (textAs !== undefined && child.kind === "text" && child.name === undefined) {
         const inner = `div()${calls.join("")}`;
-        const oneWhen = `            .when(!self.${textAs}, |button| button.child(${inner}))${end}`;
+        const oneWhen = `            .when(!self.${rustSnake(textAs)}, |button| button.child(${inner}))${end}`;
         if (oneWhen.length <= 100 && inner.length <= 60) lines.push(oneWhen);
-        else if (inner.length <= 60) lines.push(`            .when(!self.${textAs}, |button| {`, "                button.child(", `                    ${inner},`, "                )", `            })${end}`);
-        else lines.push(`            .when(!self.${textAs}, |button| {`, "                button.child(", "                    div()", ...calls.map((call, index) => `                        ${call}${index === calls.length - 1 ? "," : ""}`), "                )", `            })${end}`);
+        else if (inner.length <= 60) lines.push(`            .when(!self.${rustSnake(textAs)}, |button| {`, "                button.child(", `                    ${inner},`, "                )", `            })${end}`);
+        else lines.push(`            .when(!self.${rustSnake(textAs)}, |button| {`, "                button.child(", "                    div()", ...calls.map((call, index) => `                        ${call}${index === calls.length - 1 ? "," : ""}`), "                )", `            })${end}`);
         return;
       }
       if (child.name !== undefined) {
