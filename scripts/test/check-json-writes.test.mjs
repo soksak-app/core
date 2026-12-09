@@ -51,28 +51,47 @@ test("a serde_json write or conversion of Rust product code outside json_write.r
 
 const floats = (files) => jsonFloatMembers(Object.keys(files), (file) => files[file]).map((line) => line.split(": ")[0]);
 
-test("a json! member that makes a float without json_number is a finding, and a literal, an integer cast and a test are not", () => {
+test("a json! member whose binding, parameter or field is declared f32 or f64 is a finding, and Finite, an integer and a test are not", () => {
   assert.deepEqual(floats({
     "packages/workbench-gpuikit/src/a.rs": [
-      'let a = json!({"x": f64::from(f32::from(bounds.origin.x))});',
-      'let b = json!({"x": json_number("x", f64::from(f32::from(bounds.origin.x)))?, "w": 0.});',
-      "let c = json!({",
-      '    "id": id,',
-      '    "ms": clock.elapsed().as_secs_f64() * 1000.0,',
-      "});",
-      'let d = json!({"x": place - hit / 2.0});',
-      'let e = json!({"asked": ((plan.times * 2) as f64 * plan.ms).round() as u64});',
-      'let f = json!([f32::from(plane.width), 1]);',
-      '// json!({"x": f64::from(x)}) turns NaN into null.',
-      'let g = json!({"x": x as f64 / scale});',
+      "struct Rect { x: f32, w: Option<f64>, id: u64 }",
+      "struct Size { width: Finite }",
+      "fn a(rect: Rect, scale: f64, count: u32, size: Size, place: Finite) -> Result<Value, String> {",
+      "    let half = scale / 2.0;",
+      '    let a = json!({"x": rect.x});',
+      '    let b = json!({"id": rect.id, "count": count, "x": place, "w": size.width, "s": "f64"});',
+      '    let c = json!({"scale": scale});',
+      '    let d = json!({"half": half});',
+      '    let e = json!({"x": f64::from(count)});',
+      '    let f = json!({"ms": clock.elapsed().as_secs_f64()});',
+      '    let g = json!({"w": json_number("w", rect.w.unwrap_or(0.0))?});',
+      '    // json!({"x": rect.x}) turns NaN into null.',
+      '    let h = json!({"w": rect.w});',
+      "}",
     ].join("\n"),
-    "packages/host/rust/src/json_write.rs": 'json!({"x": f64::from(x)})\n',
-    "packages/host/rust/src/a_test.rs": 'json!({"x": f64::from(x)})\n',
-    "packages/workbench-gpuikit/tests/b_test.rs": 'json!({"x": 1.5 * 2.0})\n',
+    "packages/host/rust/src/json_write.rs": "fn a(x: f64) { json!({\"x\": x}) }\n",
+    "packages/host/rust/src/a_test.rs": "fn a(x: f64) { json!({\"x\": x}) }\n",
   }), [
-    "packages/workbench-gpuikit/src/a.rs:1", "packages/workbench-gpuikit/src/a.rs:5", "packages/workbench-gpuikit/src/a.rs:7",
-    "packages/workbench-gpuikit/src/a.rs:9", "packages/workbench-gpuikit/src/a.rs:11",
+    "packages/workbench-gpuikit/src/a.rs:5", "packages/workbench-gpuikit/src/a.rs:7", "packages/workbench-gpuikit/src/a.rs:8",
+    "packages/workbench-gpuikit/src/a.rs:9", "packages/workbench-gpuikit/src/a.rs:10", "packages/workbench-gpuikit/src/a.rs:13",
   ]);
+});
+
+test("a field read through self or a binding of another struct takes the type of that struct's field", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/b.rs": [
+      "struct Bar { progress: f32, x: Finite }",
+      "struct Grid { x: u32 }",
+      "impl Bar {",
+      "    fn a(&self, grid: Grid) -> Value {",
+      '        json!({"p": self.progress})',
+      "    }",
+      "    fn b(&self, grid: Grid) -> Value {",
+      '        json!({"x": self.x, "g": grid.x})',
+      "    }",
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/b.rs:5"]);
 });
 
 test("the product code builds no json! float without json_number", () => {
