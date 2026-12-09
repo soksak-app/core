@@ -15,7 +15,9 @@ use gpui_kit::{
         Button,
         input::{Input, InputState},
     },
-    div, px, rgb,
+    div,
+    prelude::FluentBuilder,
+    px, rgb,
 };
 
 use crate::{
@@ -74,7 +76,6 @@ pub struct HomeLook {
     pub row_gap: f32,
     pub name_text: f32,
     pub name_gap: f32,
-    pub ra_gap: f32,
     pub act_w: f32,
     pub act_h: f32,
     pub act_icon: f32,
@@ -151,7 +152,6 @@ impl HomeLook {
             row_gap: length("u-6"),
             name_text: length("home-name-text"),
             name_gap: length("home-name-gap"),
-            ra_gap: length("home-ra-gap"),
             act_w: length("act-w"),
             act_h: length("button-sm-h"),
             act_icon: length("act-icon"),
@@ -811,11 +811,12 @@ pub fn home_row(
         selected,
         separated,
     } = state;
-    let group = SharedString::from(format!("home-row-{}", project.id));
     let bg4 = look.bg4;
+    // Every row is the group home-row, whose hover shows its buttons (homeRowActions); the hover of a group is that of the row that
+    // holds the element.
     let mut line = div()
-        .id(ElementId::Name(group.clone()))
-        .group(group.clone())
+        .id(ElementId::Name(format!("home-row-{}", project.id).into()))
+        .group("home-row")
         .flex()
         .flex_row()
         .items_center()
@@ -884,8 +885,6 @@ pub fn home_row(
         look,
         &press.pin,
         icons.0,
-        selected || project.pinned,
-        &group,
     );
     let remove = home_row_button(
         binder,
@@ -895,8 +894,6 @@ pub fn home_row(
         look,
         &press.remove,
         icons.1,
-        selected,
-        &group,
     );
     line.child(mark(&project.id, &project.title, look))
         .child(
@@ -925,11 +922,7 @@ pub fn home_row(
         )
         .child(meta)
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_shrink_0()
-                .gap(px(look.ra_gap))
+            HomeRowActions::new(selected, project.pinned, look.frame)
                 .child(pin)
                 .child(remove),
         )
@@ -1108,9 +1101,62 @@ impl RenderOnce for HomeRowMetaLine {
 
 // generated:end homeRowMetaLine
 
+// generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowActions is the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under
+/// the pointer: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowActions {
+    selected: bool,
+    pinned: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowActions {
+    /// new returns the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer.
+    pub fn new(selected: bool, pinned: bool, look: FrameLook) -> Self {
+        Self {
+            selected,
+            pinned,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_none()
+            .gap(d.length("home-ra-gap"))
+            .when(!(self.selected || self.pinned), |row| {
+                row.opacity(0.)
+                    .group_hover("home-row", |style| style.opacity(1.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowActions
+
 /// home_row_button draws a pin or remove button of a row: a button of the action size with the small radius that centres its icon.
-/// It shows while shown holds or the pointer is on the row of group.
-#[allow(clippy::too_many_arguments)]
+/// HomeRowActions shows it.
 fn home_row_button(
     binder: &Rc<Binder>,
     name: &'static str,
@@ -1119,22 +1165,15 @@ fn home_row_button(
     look: &HomeLook,
     press: &Press,
     icon: impl IntoElement,
-    shown: bool,
-    group: &SharedString,
 ) -> impl IntoElement {
     let run = press.clone();
-    let mut button = Button::new(ElementId::Name(id.into()))
+    let button = Button::new(ElementId::Name(id.into()))
         .accessibility_label(title)
         .w(px(look.act_w))
         .h(px(look.act_h))
         .rounded(px(look.radius))
         .on_click(move |_, window, cx| run(window, cx))
         .child(div().size(px(look.act_icon)).flex_shrink_0().child(icon));
-    if !shown {
-        button = button
-            .opacity(0.)
-            .group_hover(group.clone(), |style| style.opacity(1.));
-    }
     Bound::new(binder.clone(), name, button)
         .role("button")
         .text("")

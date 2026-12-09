@@ -10248,7 +10248,7 @@
       "name": "homeRowActions",
       "family": "home",
       "summary": "the pin and remove buttons of a row, hidden until the row is hovered or selected, kept on a pinned row",
-      "spec": null,
+      "spec": "homeRowActions",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10267,32 +10267,20 @@
           "symbol": ".home-row__actions"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row__pin"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row:hover .home-row__pin"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row[data-pinned=true] .home-row__remove"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowActions"
+          "symbol": "homeRowActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_row"
+          "symbol": "HomeRowActions"
         }
       ]
     },

@@ -183,7 +183,7 @@ func isGitAddress(query string) bool {
 }
 
 // drawHomeRow draws one row: the confirm state of a removal, or the letter square, the name, the badge, the path, the space count, the day, and
-// the pin and remove buttons, which show on hover or selection and stay on a pinned row.
+// the pin and remove buttons, which show while the row is selected or pinned or under the pointer.
 func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, separated bool) {
 	m := s.metrics
 	if s.home.confirm == project.ID {
@@ -246,19 +246,12 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 				s.homeRowMetaLine(c, s.homeDay(time.UnixMilli(int64(project.LastOpened))))
 			}
 		})
-		// The buttons stand together, home-ra-gap apart (.home-row__actions). They keep their place while they are hidden, as the web
-		// row draws them at opacity 0, so a hover or a selection moves nothing in the row.
-		hidden := !(selected || line.Hovered())
-		ui.Row(c).Shrink(0).Gap(m.homeRaGap).Children(func() {
-			pin := s.drawHomePin(c, project)
-			remove := s.drawHomeRemove(c, project)
-			if hidden {
-				remove.Opacity(0)
-				if !project.Pinned {
-					pin.Opacity(0)
-				}
-			}
-		})
+		// The buttons keep their place while they are hidden and show while the row is selected or pinned or under the pointer
+		// (homeRowActions), so a hover or a selection moves nothing in the row.
+		s.homeRowActions(c, func() {
+			s.drawHomePin(c, project)
+			s.drawHomeRemove(c, project)
+		}, selected, project.Pinned, line.Hovered())
 	})
 }
 
@@ -305,6 +298,20 @@ func (s *Shell) homeRowMetaLine(c *ui.Context, text string) {
 }
 
 // generated:end homeRowMetaLine
+
+// generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowActions draws the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or
+// under the pointer: a row of no element name, and buttons draws its items.
+func (s *Shell) homeRowActions(c *ui.Context, buttons func(), selected, pinned, hovered bool) {
+	row := ui.Row(c).Shrink(0).Gap(s.metrics.homeRaGap)
+	if !(selected || pinned || hovered) {
+		row.Opacity(0)
+	}
+	row.Children(buttons)
+}
+
+// generated:end homeRowActions
 
 // drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
 // radius of the design (docs/design/settings-projects-plugins.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).

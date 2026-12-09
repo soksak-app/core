@@ -222,13 +222,6 @@ export function homeRowConfirmButtons(projectId) {
   return buttons;
 }
 
-/** The actions of a row: the pin and the removal, which show on hover or selection. */
-export function homeRowActions(buttons) {
-  const actions = element("div", "home-row__actions");
-  actions.append(...buttons);
-  return actions;
-}
-
 /** The main part of a row: the name, the path and the missing-folder note. */
 export function homeRowMain(children) {
   const main = element("div", "home-row__main");
@@ -290,6 +283,15 @@ export function homeRowMetaLineElement(doc, { text } = {}) {
   return el;
 }
 // generated:end homeRowMetaLine
+// generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer and returns root. */
+export function homeRowActionsElement(root, { selected = false, pinned = false } = {}) {
+  root.className = "home-row__actions";
+  root.dataset.selected = String(selected);
+  root.dataset.pinned = String(pinned);
+  return root;
+}
+// generated:end homeRowActions
 
 /** A row action button with an icon: the pin and the removal of a row. */
 export function homeRowAction({ className, iconName, pressed = null, title, label, expose, command = null, params = null }) {

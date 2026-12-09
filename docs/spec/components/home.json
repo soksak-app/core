@@ -399,6 +399,49 @@
       }
     },
     {
+      "name": "homeRowActions",
+      "family": "home",
+      "summary": "the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "buttons",
+          "kind": "children"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        },
+        {
+          "name": "pinned",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "buttons"
+      },
+      "look": {
+        "gap": "home-ra-gap",
+        "fixed": true,
+        "reveal": {
+          "flags": [
+            "selected",
+            "pinned"
+          ],
+          "hover": "home-row"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row__actions"
+        }
+      }
+    },
+    {
       "name": "homeFoot",
       "family": "home",
       "summary": "the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit",

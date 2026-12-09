@@ -62,12 +62,11 @@ body[data-screen=home] #projectBar{display:none}
 /* generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row__meta-line{font-size:var(--set-text-help);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end homeRowMetaLine */
-.home-row__actions{display:flex;gap:var(--home-ra-gap)}
-.home-row__pin,.home-row__remove{opacity:0}
-.home-row:hover .home-row__pin,.home-row:hover .home-row__remove,.home-row[data-selected=true] .home-row__pin,.home-row[data-selected=true] .home-row__remove{opacity:var(--opaque)}
-.home-row__pin[aria-pressed=true],.home-row[data-pinned=true] .home-row__pin{opacity:var(--opaque);color:var(--focus)}
-/* A pinned row shows its removal button too (design: .ln-ra.pinned). */
-.home-row[data-pinned=true] .home-row__remove{opacity:var(--opaque)}
+/* generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__actions{display:flex;gap:var(--home-ra-gap);flex:0 0 auto;opacity:0}
+.home-row__actions[data-selected="true"],.home-row__actions[data-pinned="true"],.home-row:hover .home-row__actions{opacity:1}
+/* generated:end homeRowActions */
+.home-row__pin[aria-pressed=true]{color:var(--focus)}
 /* The row buttons are the design's small icon button (.c-btn.sm.icon, 24 points), and their icons stroke 1.6 (.ln-ra svg). */
 .home-row .home-row__pin,.home-row .home-row__remove{width:var(--act-w);height:var(--button-sm-h)}
 .home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--icon-stroke-home)}

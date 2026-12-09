@@ -204,7 +204,10 @@ export function createHome(root) {
     const meta = parts.homeRowMetaElement(document.createElement('div'));
     meta.append(parts.homeRowMetaLineElement(document, { text: `스페이스 ${project.spaces.length}` }));
     if (day !== '') meta.append(parts.homeRowMetaLineElement(document, { text: day }));
-    row.append(letterMark({ name: project.title, id: project.id }), main, meta, parts.homeRowActions([pin, remove]));
+    // The buttons keep their place and show while the row is selected or pinned or under the pointer (homeRowActions).
+    const actions = parts.homeRowActionsElement(document.createElement('div'), { selected: selected === project.id, pinned: Boolean(project.pinned) });
+    actions.append(pin, remove);
+    row.append(letterMark({ name: project.title, id: project.id }), main, meta, actions);
     return row;
   }
 

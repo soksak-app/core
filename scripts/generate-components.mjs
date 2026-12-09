@@ -4449,8 +4449,10 @@ function rustRow(component) {
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
   if (look.reveal !== undefined) {
-    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`,
-      `    row.opacity(0.).group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`, "})");
+    // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
+    const hover = `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`;
+    const shown = `row.opacity(0.)${hover}`.length <= 60 ? [`    row.opacity(0.)${hover}`] : ["    row.opacity(0.)", `        ${hover}`];
+    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`, ...shown, "})");
   }
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
