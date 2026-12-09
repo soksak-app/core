@@ -24,3 +24,7 @@ test("the actions of the debug list and the save row of the timeline are written
   fromSpec("debugActions");
   fromSpec("debugSaveRow");
 });
+
+test("the groups of lines of the debug view are written from the spec", () => {
+  fromSpec("debugRows");
+});

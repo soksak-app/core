@@ -795,7 +795,18 @@ const FEATURE_LINKS = [
     ],
     expected: "The actions of the debug list and the save row of the timeline are rows of the spec in the page, mygo and gpuikit.",
     levels: ["unit"],
+  },  {
+    id: "F1987-8.43",
+    implementation: [
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugRowsElement(root) {" },
+    ],
+    tests: [
+      { file: "scripts/test/component-parts-moved.test.mjs", id: "the groups of lines of the debug view are written from the spec" },
+    ],
+    expected: "The groups of lines of the debug view are a column of the spec in the page, mygo and gpuikit.",
+    levels: ["unit"],
   },
+
   {
     id: "F1987-6.71",
     implementation: [
