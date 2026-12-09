@@ -167,13 +167,22 @@ fn a_text_area_suggests_the_rows_of_a_list_for_a_word_that_starts_with_at() {
                 answer["caret"].as_u64().map(|caret| caret as usize),
                 "answer caret"
             );
-            assert_eq!(surface.draft(&expose, ""), answer["text"].as_str().unwrap(), "answer text");
+            assert_eq!(
+                surface.draft(&expose, ""),
+                answer["text"].as_str().unwrap(),
+                "answer text"
+            );
         }
     }
     for place in each["place"].as_array().unwrap() {
         let at = |value: &Value| value.as_f64().unwrap() as f32;
         assert_eq!(
-            spec_suggest_side(at(&place["caret"]["top"]), at(&place["caret"]["bottom"]), at(&place["list"]), at(&place["window"])),
+            spec_suggest_side(
+                at(&place["caret"]["top"]),
+                at(&place["caret"]["bottom"]),
+                at(&place["list"]),
+                at(&place["window"])
+            ),
             place["side"].as_str().unwrap(),
             "{place}"
         );

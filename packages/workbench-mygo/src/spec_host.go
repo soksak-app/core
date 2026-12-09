@@ -43,6 +43,9 @@ type specHost struct {
 	// focused holds the text widgets of a commit that held the focus at the last frame, by element name and row item, whose loss of the
 	// focus commits on blur.
 	focused map[string]bool
+	// carets holds the caret, in code points, that the answer of a suggestion gave a text widget, by element name and row item, which its
+	// next frame places.
+	carets map[string]int
 }
 
 // specCalls are the view calls of the protocol that a service makes.
@@ -295,12 +298,41 @@ func (s *Shell) specDraft(n SpecDrawn) *string {
 	return &n.Draft
 }
 
+// specSuggestDraw draws a suggestion list of the generated components (genericSuggest) attached to anchor: a row of the content row(index)
+// per key of keys, the row of mark highlighted; pick runs at the press of a row and hover at the pointer over another.
+type specSuggestDraw func(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string))
+
+// specSuggestKeys is the name of each key that an open suggestion list takes, as the surface names it.
+var specSuggestKeys = map[ui.Key]string{ui.KeyDown: "ArrowDown", ui.KeyUp: "ArrowUp", ui.KeyEscape: "Escape", ui.KeyEnter: "Enter", ui.KeyTab: "Tab"}
+
 // specField makes field, the text input of n, commit through its surface: an Enter of no modifier commits the draft (Shift+Enter breaks
 // the line; the keys of a composition stay with the input method), the loss of the focus commits on blur, and a commit that ran clears
-// the draft (docs/spec/spec-renderer.md#generic-kinds).
-func (s *Shell) specField(n SpecDrawn, field ui.Element) {
+// the draft (docs/spec/spec-renderer.md#generic-kinds). A field of a suggest shows the suggestions of its surface in suggest, a generated
+// suggestion list, while it holds the focus: the arrows, Escape, Enter and Tab are the keys of the open list, a chosen row runs the
+// command of the suggest, and its answer {text, caret} sets the draft and the caret.
+func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest specSuggestDraw) {
 	expose, item := n.Expose, n.Item
+	id, surface := s.specElementOf(expose)
+	suggesting := surface != nil && suggest != nil && n.suggest != nil
+	// The caret, in code points, is the end of the selection of the field.
+	caret := func() int {
+		_, end := field.TextSelection()
+		return end
+	}
 	field.OnTextKey(func(k ui.TextKey) bool {
+		if name := specSuggestKeys[k.Key]; suggesting && name != "" && k.Mods == 0 {
+			// The key sees the text as typed, ahead of the bound draft.
+			surface.SetDraft(expose, item, k.Text())
+			if len(surface.Suggestions(expose, item, caret()).Rows) > 0 {
+				if call, ok := surface.SuggestKey(expose, item, name, caret()); ok {
+					s.runSpecSuggest(id, surface, expose, item, call)
+				}
+				if s.options.Invalidate != nil {
+					s.options.Invalidate()
+				}
+				return true
+			}
+		}
 		if k.Key != ui.KeyEnter {
 			return false
 		}
@@ -319,6 +351,10 @@ func (s *Shell) specField(n SpecDrawn, field ui.Element) {
 		s.spec.focused = map[string]bool{}
 	}
 	key := draftKey(expose, item)
+	if at, ok := s.spec.carets[key]; ok {
+		delete(s.spec.carets, key)
+		field.SetTextSelection(at, at)
+	}
 	focused := field.Focused()
 	if s.spec.focused[key] && !focused {
 		s.specCommit(expose, item, "blur", false)
@@ -328,6 +364,71 @@ func (s *Shell) specField(n SpecDrawn, field ui.Element) {
 	} else {
 		delete(s.spec.focused, key)
 	}
+	if !suggesting || !focused {
+		return
+	}
+	shown := surface.Suggestions(expose, item, caret())
+	if len(shown.Rows) == 0 {
+		return
+	}
+	keys := make([]string, len(shown.Rows))
+	for i, row := range shown.Rows {
+		keys[i] = row.Key
+	}
+	suggest(c, field, keys, shown.Mark, func(index int) {
+		s.spec.dispatcher.Draw(s, c, id, shown.Rows[index].Nodes)
+	}, func(row string) {
+		if call, ok := surface.SuggestPick(expose, item, row, caret()); ok {
+			s.runSpecSuggest(id, surface, expose, item, call)
+		}
+	}, func(row string) {
+		if surface.SuggestMark(expose, item, row, caret()) && s.options.Invalidate != nil {
+			s.options.Invalidate()
+		}
+	})
+}
+
+// runSpecSuggest runs the suggestion call of the text widget name in the row item; its answer {text, caret} sets the draft, and the next
+// frame places the caret.
+func (s *Shell) runSpecSuggest(id string, surface *SpecSurface, name, item string, call SpecCall) {
+	params, err := json.Marshal(call.Params)
+	if err != nil {
+		s.binder.fail(call.Command, err)
+		return
+	}
+	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
+	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(result any, err error) {
+		if err != nil {
+			s.binder.fail(call.Command, err)
+			return
+		}
+		// The answer is read as JSON, whatever shape the reply gave it.
+		var answer any
+		text, err := json.Marshal(result)
+		if err == nil {
+			err = json.Unmarshal(text, &answer)
+		}
+		if err != nil {
+			s.binder.fail(call.Command, err)
+			return
+		}
+		placed := func() {
+			if at, ok := surface.Suggested(name, item, answer); ok {
+				if s.spec.carets == nil {
+					s.spec.carets = map[string]int{}
+				}
+				s.spec.carets[draftKey(name, item)] = at
+			}
+			if s.options.Invalidate != nil {
+				s.options.Invalidate()
+			}
+		}
+		if s.options.Post == nil {
+			placed()
+			return
+		}
+		s.options.Post(placed)
+	})
 }
 
 // specCommitKey commits the draft of the text widget name in the row item on the key key and tells whether it ran a commit, which then
@@ -346,6 +447,9 @@ func (s *Shell) specCommitKey(name, item, key string) bool {
 }
 
 // runSpecCommit runs the commit call of the text widget name in the row item and clears its draft on the frame after the command succeeded.
+// The draft is the bound value of the text input: written outside its key callback, the next build of the input takes it, as the input of
+// mygo replaces its text by a bound value that changed since the last frame (textInputBase and applyString of ui of the fork), even over
+// what was typed in between.
 func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string, call SpecCall) {
 	params, err := json.Marshal(call.Params)
 	if err != nil {
