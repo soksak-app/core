@@ -931,8 +931,9 @@ export function readSpec(spec, declaration) {
       // cut at its start, so the end of the text stays after … (F1987-6.7).
       if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
       if (ELIDES.includes(value.wrap) && isBox(value)) refuse(name, `${where}: a text that elides draws no box`);
-      // breaks keep shows each newline of the text as a break of its lines (F1987-7.26); a text of one line has no breaks to keep.
-      if (value.breaks !== undefined && value.breaks !== "keep") refuse(name, `${where} breaks ${value.breaks} is not keep`);
+      // breaks keep shows each newline of the text as a break of its lines (F1987-7.26); breaks path breaks a path after each space, hyphen,
+      // slash and backslash (F1987-8.18); a text of one line has no breaks to keep.
+      if (value.breaks !== undefined && value.breaks !== "keep" && value.breaks !== "path") refuse(name, `${where} breaks ${value.breaks} is not keep or path`);
       if (value.breaks !== undefined && (value.wrap === "none" || ELIDES.includes(value.wrap))) refuse(name, `${where}: a text of one line keeps no breaks`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
@@ -3973,6 +3974,9 @@ function pageTextFactory(component, kit = false) {
     // A text that keeps its breaks is one paragraph, which holds no blank line: each line without the space at its ends and with one
     // space between words, and no empty line (F1987-7.29).
     lines.push(`  el.textContent = ${text.name}.split("\\n").map((line) => line.replace(/\\s+/g, " ").trim()).filter((line) => line !== "").join("\\n");`);
+  } else if (component.look.breaks === "path") {
+    // A text of a path breaks after each space, hyphen, slash and backslash, a wbr after each of them (F1987-8.18).
+    lines.push(`  el.replaceChildren(...${text.name}.split(/(?<=[ \\-/\\\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));`);
   } else lines.push(`  el.textContent = ${text.name};`);
   lines.push("  return el;", "}");
   return lines.join("\n");
@@ -5557,7 +5561,8 @@ function goTextMethod(component) {
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, undefined, undefined, framed)}`
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
   // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
-  const shown = look.breaks === "keep" ? `keptLines(${text.name})` : text.name;
+  // A text of a path draws the zero-width space after each separator (F1987-8.18); the binder keeps the text.
+  const shown = look.breaks === "keep" ? `keptLines(${text.name})` : look.breaks === "path" ? `pathBreaks(${text.name})` : text.name;
   const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, textLook, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
@@ -8028,6 +8033,9 @@ function rustTextComponent(component) {
       if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
       else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
     });
+  } else if (component.look.breaks === "path") {
+    // A text of a path draws a zero-width space after each separator, and its binder keeps the text as it is (F1987-8.18).
+    lines.push(bare ? `            .child(crate::components::path_breaks(self.${text.name}.clone()))` : `            .child(crate::components::path_breaks(self.${text.name}.clone()));`);
   } else lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (broken) lines.splice(chainStart, lines.length - chainStart, ...lines.slice(chainStart).map((line) => line.slice(4)));
   if (named && !press && component.role !== null) {

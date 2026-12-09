@@ -31,3 +31,9 @@ func keptLines(text string) string {
 	}
 	return strings.Join(kept, "\n")
 }
+
+// pathBreaks returns the drawn text of a generated text of a path with a zero-width space after each space, hyphen, slash and backslash,
+// so the line breaks after them (docs/spec/settings.md#page-head).
+func pathBreaks(text string) string {
+	return strings.NewReplacer(" ", " \u200b", "-", "-\u200b", "/", "/\u200b", "\\", "\\\u200b").Replace(text)
+}

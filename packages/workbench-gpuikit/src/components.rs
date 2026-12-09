@@ -317,6 +317,21 @@ pub fn kept_lines(text: SharedString) -> SharedString {
         .into()
 }
 
+/// path_breaks returns the drawn text of a generated text of a path with a zero-width space after each space, hyphen, slash and
+/// backslash, so the line breaks after them ([settings page head](../../../docs/spec/settings.md#page-head)).
+pub fn path_breaks(text: SharedString) -> SharedString {
+    text.chars()
+        .flat_map(|c| {
+            if matches!(c, ' ' | '-' | '/' | '\\') {
+                vec![c, '\u{200b}']
+            } else {
+                vec![c]
+            }
+        })
+        .collect::<String>()
+        .into()
+}
+
 /// SelectState is the state of a generated select between frames ([host parity](../../../docs/spec/host-parity.md)): whether its list is
 /// open, the highlighted option, the bounds of its box, under which the list opens, and the focus of its box.
 pub struct SelectState {
