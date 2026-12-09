@@ -1581,3 +1581,12 @@ test("a row takes the height of a chrome metric between its padding and a border
   assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "nowhere-h" } })] }, DECLARATION), /the look height metric nowhere-h is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "space-tab-h", text: "small" } })] }, DECLARATION), /names either a text, a line or a metric/);
 });
+
+// A row in a grid may span every column, as the confirm of a home row takes the full row (home.css grid-column:1/-1, F1987-25.10).
+test("a row spans every column of its grid, on every host", () => {
+  const [row] = readSpec({ components: [bareRow({ span: "all" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(row), /^\.sample-tools\{[^}]*grid-column:1\/-1[^}]*\}$/m);
+  assert.match(writerOf("mygo")(row), /ui\.Row\(c\)[^\n]*\.ColumnSpan\(-1\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.col_span_full\(\)/);
+  assert.throws(() => readSpec({ components: [bareRow({ span: 2 })] }, DECLARATION), /the look span 2 is not all/);
+});
