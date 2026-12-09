@@ -119,3 +119,37 @@ test("mygo and gpuikit draw the grouped bounds while the flag is set", () => {
   const cards = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/cards.go"), "utf8");
   assert.ok(cards.includes("func (s *Shell) windowLess(c *ui.Context, length float32) float32"), "mygo has no windowLess");
 });
+
+const source = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+
+test("the page scrolls a row of the page target scroll, which the other hosts scroll in an inner list, and keeps a ratio radius unscaled", () => {
+  const rules = writerOf("page", 1)(readOne(card({ radius: { ratio: "r-sm-ratio" } }, { targets: { page: { class: "sample-card", frame: "carried", scroll: true } } })));
+  for (const declaration of ["overflow-y:auto", "scrollbar-width:thin", "border-radius:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel))"]) {
+    assert.ok(rules.includes(declaration), `the rules lack ${declaration}:\n${rules}`);
+  }
+  assert.throws(() => readOne(card({}, { targets: { page: { class: "sample-card", scroll: "y" } } })), /the page scroll is not true/);
+});
+
+test("the picker layer is the generated pickerLayer card inside the placement of each host", async () => {
+  const spec = JSON.parse(source("docs/spec/components/menu.json")).components.find((component) => component.name === "pickerLayer");
+  assert.ok(spec !== undefined, "menu.json has no pickerLayer");
+  assert.deepEqual(spec.look.shadow, STEP_SHADOW);
+  assert.equal(spec.look.maxHeight, "picker-max-h");
+  assert.deepEqual(spec.modifiers, [GROUPED]);
+  assert.equal(spec.targets.page.class, "picker");
+  assert.ok(source("packages/workbench/plane.js").includes("pickerLayerElement(pickerEl, {"), "plane.js does not mark the picker by the generated factory");
+  const css = source("packages/workbench/app.css");
+  assert.ok(!css.includes(".picker{position:absolute;z-index:41;min-width"), "app.css keeps the hand picker card");
+  const go = source("packages/workbench-mygo/src/components_picker.go");
+  assert.ok(go.includes("ui.PopoverBase(") && go.includes('s.pickerLayer(c, "core.picker.layer", layer.title,'), "mygo does not hold the generated card in its popover");
+  assert.ok(!go.includes(".Shadow(0, metrics.shadowY"), "mygo keeps the hand card");
+  const rust = source("packages/workbench-gpuikit/src/components_picker.rs");
+  assert.ok(rust.includes("PickerLayer::new(") && rust.includes("Positioner::side(") && rust.includes("deferred("), "gpuikit does not hold the generated card in its positioner");
+  assert.ok(!rust.includes("pub fn picker_size(") && !rust.includes(".shadow(vec![BoxShadow {"), "gpuikit keeps the hand card");
+  const exposure = JSON.parse(source("packages/workbench/exposure.json"));
+  assert.ok(JSON.stringify(exposure).includes('"name":"core.picker.layer"'), "the exposure declares no element core.picker.layer");
+  const { coverage } = await import("../component-coverage.mjs");
+  const inventory = JSON.parse(source("docs/spec/component-inventory.json"));
+  const state = coverage(inventory, source).find((part) => part.name === "pickerLayer");
+  assert.equal(state.fromSpec, true, `pickerLayer is drawn by hand: ${JSON.stringify(state.hand)}`);
+});

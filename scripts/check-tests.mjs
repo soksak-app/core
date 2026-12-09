@@ -1411,6 +1411,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-8.68",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const ROW_MODIFIER_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the page scrolls a row of the page target scroll, which the other hosts scroll in an inner list, and keeps a ratio radius unscaled" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the picker layer is the generated pickerLayer card inside the placement of each host" },
+    ],
+    expected: "The popover card of the picker layer is pickerLayer, a generated row, inside the placement of the page plane, the mygo PopoverBase and the gpuikit Positioner; no hand card remains.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-8.64",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
