@@ -155,3 +155,29 @@ test("a design width is a width step outside the role step, and a name of both i
   assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, width: { step: 24 } }), /design width step is a width of the role step too/);
   assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, designWidth: { step: 0 } }), /design width step 0 is no length/);
 });
+
+// Every opacity that a component spec names resolves: an alpha step of the scale or a chrome number, as gpuikit and mygo read it
+// (docs/spec/host-parity.md#the-scale).
+test("every opacity of the component specs is an alpha step of the scale or a chrome number", async () => {
+  const { scaleOf } = await scaleModule();
+  const { readdirSync } = await import("node:fs");
+  const steps = scaleOf({ size: 13, radius: 10 });
+  const { chrome } = declared();
+  const folder = new URL("../../../docs/spec/components/", import.meta.url);
+  const names = new Set();
+  const walk = (value) => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") {
+      for (const [key, inner] of Object.entries(value)) {
+        if (key === "opacity" && typeof inner === "string") names.add(inner);
+        walk(inner);
+      }
+    }
+  };
+  for (const file of readdirSync(folder)) walk(JSON.parse(readFileSync(new URL(file, folder), "utf8")));
+  assert.ok(names.size > 0, "the specs name opacities");
+  for (const name of names) {
+    const opacity = name.startsWith("alpha-") ? steps[name] : Number(String(chrome[name] ?? "").replace(/px$/, "") || NaN);
+    assert.ok(opacity > 0 && opacity <= 1, `the opacity ${name} resolves to ${opacity}`);
+  }
+});
