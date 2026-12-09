@@ -191,21 +191,20 @@ pub struct SpecSurface {
     updates: usize,
     applied: usize,
     refused: BTreeMap<String, usize>,
-}
-
-/// text is the text of a value as a case name or a format reads it: a text as it is, any other value as JSON.
-fn text(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        other => other.to_string(),
-    }
+    /// texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
+    texts: RefCell<HashMap<String, String>>,
+    /// problems are the errors of drawing, each reported once.
+    problems: RefCell<Vec<String>>,
 }
 
 impl SpecSurface {
     /// new returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies.
     pub fn new(plugin: &str, surface: &str, spec: &str, apply: SpecApply) -> Result<Self, String> {
-        let spec: SpecNode =
+        let raw: Value =
             serde_json::from_str(spec).map_err(|error| format!("ui {surface}: spec: {error}"))?;
+        check_node(surface, &raw, "")?;
+        let spec: SpecNode =
+            serde_json::from_value(raw).map_err(|error| format!("ui {surface}: spec: {error}"))?;
         Ok(Self {
             plugin: plugin.into(),
             surface: surface.into(),
@@ -224,6 +223,8 @@ impl SpecSurface {
             updates: 0,
             applied: 0,
             refused: BTreeMap::new(),
+            texts: RefCell::default(),
+            problems: RefCell::default(),
         })
     }
 
@@ -412,33 +413,44 @@ impl SpecSurface {
         self.builds += 1;
         let mut nodes = 0;
         let spec = self.spec.clone();
-        let tree = self.resolve(&spec, &Value::Null, "", "0", &mut nodes);
+        let tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
         (tree, nodes)
     }
 
-    /// resolve returns the drawn nodes of node: none when its when test fails or a Switch has no case, else one.
+    /// resolve returns the drawn nodes of node: none when its when test fails or a Switch has no case, else one. path is the drawn
+    /// path and at the JSON pointer of the node in the spec.
+    #[allow(clippy::too_many_arguments)]
     fn resolve(
         &self,
         node: &SpecNode,
         row: &Value,
         item: &str,
         path: &str,
+        at: &str,
         nodes: &mut usize,
     ) -> Vec<SpecDrawn> {
         if let Some(test) = &node.when
-            && !self.test(test, row)
+            && !self.test(test, row, &format!("{at}/when"), path)
         {
             return Vec::new();
         }
         if node.kind == "Switch" {
-            let on = text(&self.value(&node.on, row));
-            if let Some(chosen) = node.cases.get(&on) {
-                return self.resolve(chosen, row, item, &format!("{path}/{on}"), nodes);
+            let on = self.value(&node.on, row, &format!("{at}/on"), path);
+            if let Some(on) = word(&on).filter(|_| !on.is_null())
+                && let Some(chosen) = node.cases.get(&on)
+            {
+                let case_at = format!("{at}/cases/{}", token(&on));
+                return self.resolve(chosen, row, item, &format!("{path}/{on}"), &case_at, nodes);
             }
             return match &node.default {
-                Some(default) => {
-                    self.resolve(default, row, item, &format!("{path}/default"), nodes)
-                }
+                Some(default) => self.resolve(
+                    default,
+                    row,
+                    item,
+                    &format!("{path}/default"),
+                    &format!("{at}/default"),
+                    nodes,
+                ),
                 None => Vec::new(),
             };
         }
@@ -451,23 +463,17 @@ impl SpecSurface {
             inert: self.state.inert,
             ..SpecDrawn::default()
         };
-        let mut formats = Vec::new();
         for (name, value) in &node.props {
-            if let Some(template) = value.get("format").and_then(Value::as_str) {
-                formats.push((name.clone(), template.to_string()));
-                continue;
-            }
-            drawn.props.insert(name.clone(), self.value(value, row));
-        }
-        for (name, template) in formats {
-            let formatted = format_template(&template, &drawn.props);
-            drawn.props.insert(name, Value::String(formatted));
+            let value_at = format!("{at}/props/{}", token(name));
+            drawn
+                .props
+                .insert(name.clone(), self.value(value, row, &value_at, path));
         }
         for (name, event) in [("press", &node.press), ("select", &node.select)] {
             if let Some(event) = event {
                 let call = SpecCall {
                     command: event.command.clone(),
-                    params: self.params(&event.params, row),
+                    params: self.params(&event.params, row, &format!("{at}/{name}/params"), path),
                     revision: self.state.revision,
                 };
                 drawn.events.insert(name.into(), call);
@@ -476,14 +482,19 @@ impl SpecSurface {
         if node.commit.is_some() || node.kind == "Field" || node.kind == "TextArea" {
             drawn.draft = self.draft(&node.expose, item);
             drawn.commit = node.commit.as_ref().map(|commit| SpecCommit {
-                params: self.params(&commit.params, row),
+                params: self.params(&commit.params, row, &format!("{at}/commit/params"), path),
                 ..commit.clone()
             });
         }
         for (i, child) in node.children.iter().enumerate() {
-            drawn
-                .children
-                .extend(self.resolve(child, row, item, &format!("{path}/{i}"), nodes));
+            drawn.children.extend(self.resolve(
+                child,
+                row,
+                item,
+                &format!("{path}/{i}"),
+                &format!("{at}/children/{i}"),
+                nodes,
+            ));
         }
         if let (true, false, Some(template)) = (node.kind == "List", node.id.is_empty(), &node.item)
         {
@@ -491,6 +502,7 @@ impl SpecSurface {
             let held = self.state.lists.get(&node.id).cloned().unwrap_or_default();
             drawn.props.insert("length".into(), held.length.into());
             drawn.props.insert("from".into(), from.into());
+            let item_at = format!("{at}/item");
             for index in from..end {
                 let row_path = format!("{path}/{index}");
                 match index
@@ -502,6 +514,7 @@ impl SpecSurface {
                         &held_row.value,
                         &held_row.key,
                         &row_path,
+                        &item_at,
                         nodes,
                     )),
                     None => {
@@ -520,9 +533,11 @@ impl SpecSurface {
         vec![drawn]
     }
 
-    /// value resolves a slot: a pointer into the state, a pointer into the value of the row, a literal text or a literal.
-    fn value(&self, value: &Value, row: &Value) -> Value {
+    /// value resolves a value (docs/spec/plugin-ui.md#surface-spec): a pointer into the state, a pointer into the value of the row
+    /// (item: alone reads the whole row), a literal text, a format, or a literal. at is its JSON pointer in the spec.
+    fn value(&self, value: &Value, row: &Value, at: &str, path: &str) -> Value {
         match value {
+            Value::String(slot) if slot == "item:" => row.clone(),
             Value::String(slot) if slot.starts_with("item:/") => row
                 .pointer(&slot["item:".len()..])
                 .cloned()
@@ -533,29 +548,101 @@ impl SpecSurface {
             {
                 object["text"].clone()
             }
+            Value::Object(object) if object.len() == 2 => {
+                match (
+                    object.get("format").and_then(Value::as_str),
+                    object.get("values").and_then(Value::as_object),
+                ) {
+                    (Some(template), Some(values)) => {
+                        Value::String(self.format(template, values, row, at, path))
+                    }
+                    _ => value.clone(),
+                }
+            }
             other => other.clone(),
         }
     }
 
-    /// params resolves each slot of the params of an event.
-    fn params(&self, params: &Map<String, Value>, row: &Value) -> Map<String, Value> {
+    /// params resolves each value of the params of an event.
+    fn params(
+        &self,
+        params: &Map<String, Value>,
+        row: &Value,
+        at: &str,
+        path: &str,
+    ) -> Map<String, Value> {
         params
             .iter()
-            .map(|(name, value)| (name.clone(), self.value(value, row)))
+            .map(|(name, value)| {
+                let value_at = format!("{at}/{}", token(name));
+                (name.clone(), self.value(value, row, &value_at, path))
+            })
             .collect()
     }
 
-    /// test evaluates a when test: eq, ne and in compare the value of a slot with literals, empty holds for no value or an empty value,
-    /// and not negates a test.
-    fn test(&self, test: &Map<String, Value>, row: &Value) -> bool {
+    /// format writes template with each {name} replaced by the text of its value; a value that is no text, number, boolean or null
+    /// is reported once and the format keeps its last text.
+    fn format(
+        &self,
+        template: &str,
+        values: &Map<String, Value>,
+        row: &Value,
+        at: &str,
+        path: &str,
+    ) -> String {
+        let key = format!("{path}\u{0}{at}");
+        // A template with a lone brace was refused by new, so it has pieces.
+        let pieces = template_pieces(template).unwrap_or_default();
+        let mut text = String::new();
+        for (piece, is_name) in pieces {
+            if !is_name {
+                text.push_str(&piece);
+                continue;
+            }
+            let value_at = format!("{at}/values/{}", token(&piece));
+            let value = self.value(
+                values.get(&piece).unwrap_or(&Value::Null),
+                row,
+                &value_at,
+                path,
+            );
+            let Some(each) = word(&value) else {
+                self.problem(format!(
+                    "ui {}: format at {at} value {piece} is not a text, number, boolean or null",
+                    self.surface
+                ));
+                return self.texts.borrow().get(&key).cloned().unwrap_or_default();
+            };
+            text.push_str(&each);
+        }
+        self.texts.borrow_mut().insert(key, text.clone());
+        text
+    }
+
+    /// problem records an error of drawing once.
+    fn problem(&self, text: String) {
+        let mut problems = self.problems.borrow_mut();
+        if !problems.contains(&text) {
+            problems.push(text);
+        }
+    }
+
+    /// problems are the errors of drawing so far, each once, in their order.
+    pub fn problems(&self) -> Vec<String> {
+        self.problems.borrow().clone()
+    }
+
+    /// test evaluates a when test: eq and ne compare two values as JSON values, in looks for a value in an array, empty holds for
+    /// null, "", [] and {}, and not negates a test.
+    fn test(&self, test: &Map<String, Value>, row: &Value, at: &str, path: &str) -> bool {
         let Some((op, operand)) = test.iter().next() else {
             return false;
         };
         match op.as_str() {
             "not" => !operand
                 .as_object()
-                .is_some_and(|inner| self.test(inner, row)),
-            "empty" => match self.value(operand, row) {
+                .is_some_and(|inner| self.test(inner, row, &format!("{at}/not"), path)),
+            "empty" => match self.value(operand, row, &format!("{at}/empty"), path) {
                 Value::Null => true,
                 Value::String(text) => text.is_empty(),
                 Value::Array(items) => items.is_empty(),
@@ -563,16 +650,17 @@ impl SpecSurface {
                 _ => false,
             },
             "eq" | "ne" | "in" => {
-                let Some([slot, literal]) = operand.as_array().map(Vec::as_slice) else {
+                let Some([a, b]) = operand.as_array().map(Vec::as_slice) else {
                     return false;
                 };
-                let value = text(&self.value(slot, row));
+                let a = self.value(a, row, &format!("{at}/{op}/0"), path);
+                let b = self.value(b, row, &format!("{at}/{op}/1"), path);
                 match op.as_str() {
-                    "in" => literal
+                    "in" => b
                         .as_array()
-                        .is_some_and(|choices| choices.iter().any(|choice| text(choice) == value)),
-                    "eq" => value == text(literal),
-                    _ => value != text(literal),
+                        .is_some_and(|choices| choices.iter().any(|choice| json_equal(&a, choice))),
+                    "eq" => json_equal(&a, &b),
+                    _ => !json_equal(&a, &b),
                 }
             }
             _ => false,
@@ -687,24 +775,222 @@ fn state_pointer(state: &Map<String, Value>, pointer: &str) -> Value {
     found.cloned().unwrap_or(Value::Null)
 }
 
-/// format_template replaces each {name} of template with the resolved prop name.
-fn format_template(template: &str, props: &Map<String, Value>) -> String {
-    let mut formatted = String::new();
-    let mut rest = template;
-    while let Some(open) = rest.find('{') {
-        let Some(close) = rest[open..].find('}') else {
-            break;
-        };
-        formatted.push_str(&rest[..open]);
-        if let Some(value) = props
-            .get(&rest[open + 1..open + close])
-            .filter(|value| !value.is_null())
-        {
-            formatted.push_str(&text(value));
+/// json_equal reports whether a and b are equal JSON values: numbers by value and objects by members.
+fn json_equal(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(a), Value::Number(b)) => {
+            match (a.as_i64(), b.as_i64(), a.as_u64(), b.as_u64()) {
+                (Some(a), Some(b), _, _) => a == b,
+                (_, _, Some(a), Some(b)) => a == b,
+                _ => a.as_f64() == b.as_f64(),
+            }
         }
-        rest = &rest[open + close + 1..];
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| json_equal(a, b))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .all(|(name, a)| b.get(name).is_some_and(|b| json_equal(a, b)))
+        }
+        _ => a == b,
     }
-    formatted + rest
+}
+
+/// word is the text of a value: a text, a number in the shortest form that reads back as the same number, true or false, and the
+/// empty text for null; none for an array or an object.
+fn word(value: &Value) -> Option<String> {
+    match value {
+        Value::Null => Some(String::new()),
+        Value::String(text) => Some(text.clone()),
+        Value::Bool(flag) => Some(flag.to_string()),
+        Value::Number(number) => Some(match (number.as_i64(), number.as_u64(), number.as_f64()) {
+            (Some(int), _, _) => int.to_string(),
+            (_, Some(int), _) => int.to_string(),
+            // JSON writes an integral number without a fraction (2, not 2.0).
+            (_, _, Some(float)) if float.fract() == 0.0 && float.abs() < 1e21 => {
+                format!("{float:.0}")
+            }
+            _ => number.to_string(),
+        }),
+        _ => None,
+    }
+}
+
+/// token is name as a token of a JSON pointer.
+fn token(name: &str) -> String {
+    name.replace('~', "~0").replace('/', "~1")
+}
+
+/// template_pieces splits a format template into texts and names (true); {{ and }} write one brace, and a lone brace gives none.
+fn template_pieces(template: &str) -> Option<Vec<(String, bool)>> {
+    let mut pieces = Vec::new();
+    let mut text = String::new();
+    let mut chars = template.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '{' | '}' if chars.peek() == Some(&ch) => {
+                chars.next();
+                text.push(ch);
+            }
+            '{' => {
+                let mut name = String::new();
+                loop {
+                    match chars.next()? {
+                        '}' => break,
+                        '{' => return None,
+                        each => name.push(each),
+                    }
+                }
+                pieces.push((std::mem::take(&mut text), false));
+                pieces.push((name, true));
+            }
+            '}' => return None,
+            each => text.push(each),
+        }
+    }
+    pieces.push((text, false));
+    Some(pieces)
+}
+
+/// MEMBERS are the members of a node of a surface spec.
+const MEMBERS: [&str; 19] = [
+    "kind",
+    "props",
+    "children",
+    "id",
+    "item",
+    "on",
+    "cases",
+    "default",
+    "when",
+    "expose",
+    "press",
+    "commit",
+    "select",
+    "region",
+    "virtual",
+    "stick",
+    "suggest",
+    "keys",
+    "autoFocus",
+];
+
+/// check_node refuses a node at the pointer at with a member that a node does not have, a when that is not one test, or a format
+/// that names no value or has a lone brace, and checks the nodes inside it.
+fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
+    let empty = Map::new();
+    let object = node.as_object().unwrap_or(&empty);
+    if let Some(name) = object.keys().find(|name| !MEMBERS.contains(&name.as_str())) {
+        return Err(format!("ui {surface}: node at {at} has no member {name}"));
+    }
+    if let Some(when) = object.get("when") {
+        check_test(surface, when, at, &format!("{at}/when"))?;
+    }
+    let mut values = BTreeMap::new();
+    for (name, value) in object
+        .get("props")
+        .and_then(Value::as_object)
+        .unwrap_or(&empty)
+    {
+        values.insert(format!("{at}/props/{}", token(name)), value);
+    }
+    if let Some(on) = object.get("on") {
+        values.insert(format!("{at}/on"), on);
+    }
+    for slot in ["press", "select", "commit"] {
+        let params = object
+            .get(slot)
+            .and_then(|event| event.get("params"))
+            .and_then(Value::as_object);
+        for (name, value) in params.unwrap_or(&empty) {
+            values.insert(format!("{at}/{slot}/params/{}", token(name)), value);
+        }
+    }
+    for (pointer, value) in values {
+        check_value(surface, value, &pointer)?;
+    }
+    let mut nested = BTreeMap::new();
+    for (i, child) in object
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        nested.insert(format!("{at}/children/{i}"), child);
+    }
+    if let Some(item) = object.get("item") {
+        nested.insert(format!("{at}/item"), item);
+    }
+    for (name, each) in object
+        .get("cases")
+        .and_then(Value::as_object)
+        .unwrap_or(&empty)
+    {
+        nested.insert(format!("{at}/cases/{}", token(name)), each);
+    }
+    if let Some(each) = object.get("default") {
+        nested.insert(format!("{at}/default"), each);
+    }
+    for (pointer, each) in nested {
+        check_node(surface, each, &pointer)?;
+    }
+    Ok(())
+}
+
+/// check_test refuses a when test of the node at node that is not exactly one of eq, ne, in, empty and not.
+fn check_test(surface: &str, test: &Value, node: &str, at: &str) -> Result<(), String> {
+    let refused = || format!("ui {surface}: when at {node} must be one of eq, ne, in, empty, not");
+    let Some((op, operand)) = test
+        .as_object()
+        .filter(|object| object.len() == 1)
+        .and_then(|object| object.iter().next())
+    else {
+        return Err(refused());
+    };
+    match op.as_str() {
+        "not" => check_test(surface, operand, node, &format!("{at}/not")),
+        "empty" => check_value(surface, operand, &format!("{at}/empty")),
+        "eq" | "ne" | "in" => {
+            let pair = operand
+                .as_array()
+                .filter(|pair| pair.len() == 2)
+                .ok_or_else(refused)?;
+            for (i, value) in pair.iter().enumerate() {
+                check_value(surface, value, &format!("{at}/{op}/{i}"))?;
+            }
+            Ok(())
+        }
+        _ => Err(refused()),
+    }
+}
+
+/// check_value refuses a format at the pointer at whose template has a lone brace or names no value of its values.
+fn check_value(surface: &str, value: &Value, at: &str) -> Result<(), String> {
+    let Some(object) = value.as_object().filter(|object| object.len() == 2) else {
+        return Ok(());
+    };
+    let (Some(template), Some(values)) = (
+        object.get("format").and_then(Value::as_str),
+        object.get("values").and_then(Value::as_object),
+    ) else {
+        return Ok(());
+    };
+    let pieces = template_pieces(template)
+        .ok_or_else(|| format!("ui {surface}: format at {at} has an unclosed brace"))?;
+    if let Some((name, _)) = pieces
+        .iter()
+        .find(|(name, is_name)| *is_name && !values.contains_key(name))
+    {
+        return Err(format!(
+            "ui {surface}: format at {at} names no value {name}"
+        ));
+    }
+    for (name, each) in values {
+        check_value(surface, each, &format!("{at}/values/{}", token(name)))?;
+    }
+    Ok(())
 }
 
 /// SpecPluginLoad is the entry of a plugin in the status core.ui.load: its surfaces, the messages received and applied, the refusals

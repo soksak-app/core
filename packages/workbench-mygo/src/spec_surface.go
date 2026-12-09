@@ -161,6 +161,11 @@ type SpecSurface struct {
 	updates         int
 	applied         int
 	refused         map[string]int
+	// texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
+	texts map[string]string
+	// problems are the errors of drawing, each reported once.
+	problems []string
+	reported map[string]bool
 }
 
 // NewSpecSurface returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies.
@@ -169,11 +174,16 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, apply SpecAppl
 	if err := json.Unmarshal(spec, &root); err != nil {
 		return nil, fmt.Errorf("ui %s: spec: %w", surface, err)
 	}
+	var raw any
+	_ = json.Unmarshal(spec, &raw) // silent: the same bytes decoded into root above.
+	if err := checkSpecNode(surface, raw, ""); err != nil {
+		return nil, err
+	}
 	return &SpecSurface{
 		plugin: plugin, surface: surface, spec: root, apply: apply,
 		state: SpecState{State: map[string]any{}, Lists: map[string]SpecWindow{}},
 		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
-		drafts: map[string]string{}, refused: map[string]int{},
+		drafts: map[string]string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
 
@@ -337,56 +347,50 @@ func (s *SpecSurface) Tree() []SpecDrawn {
 func (s *SpecSurface) build() ([]SpecDrawn, int) {
 	s.builds++
 	nodes := 0
-	tree := s.resolve(s.spec, nil, "", "0", &nodes)
+	tree := s.resolve(s.spec, nil, "", "0", "", &nodes)
 	return tree, nodes
 }
 
-// resolve returns the drawn nodes of node: none when its when test fails or a Switch has no case, else one.
-func (s *SpecSurface) resolve(node specNode, row any, item, path string, nodes *int) []SpecDrawn {
-	if node.When != nil && !s.test(node.When, row) {
+// resolve returns the drawn nodes of node: none when its when test fails or a Switch has no case, else one. path is the drawn path
+// and at the JSON pointer of the node in the spec.
+func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nodes *int) []SpecDrawn {
+	if node.When != nil && !s.test(node.When, row, at+"/when", path) {
 		return nil
 	}
 	if node.Kind == "Switch" {
-		on := fmt.Sprint(s.value(node.On, row))
-		if chosen, ok := node.Cases[on]; ok {
-			return s.resolve(chosen, row, item, path+"/"+on, nodes)
+		value := s.value(node.On, row, at+"/on", path)
+		on, ok := specWord(value)
+		if chosen, found := node.Cases[on]; ok && value != nil && found {
+			return s.resolve(chosen, row, item, path+"/"+on, at+"/cases/"+specToken(on), nodes)
 		}
 		if node.Default != nil {
-			return s.resolve(*node.Default, row, item, path+"/default", nodes)
+			return s.resolve(*node.Default, row, item, path+"/default", at+"/default", nodes)
 		}
 		return nil
 	}
 	*nodes++
 	drawn := SpecDrawn{Kind: node.Kind, Path: path, Props: map[string]any{}, Expose: node.Expose, Item: item, Inert: s.state.Inert}
-	var formats []string
 	for name, value := range node.Props {
-		object, _ := value.(map[string]any) // silent: a prop that is no object has no format.
-		if template, ok := object["format"].(string); ok {
-			formats = append(formats, name)
-			drawn.Props[name] = template
-			continue
-		}
-		drawn.Props[name] = s.value(value, row)
-	}
-	for _, name := range formats {
-		drawn.Props[name] = s.format(drawn.Props[name].(string), drawn.Props)
+		drawn.Props[name] = s.value(value, row, at+"/props/"+specToken(name), path)
 	}
 	for name, event := range map[string]*specEvent{"press": node.Press, "select": node.Select} {
 		if event != nil {
 			if drawn.Events == nil {
 				drawn.Events = map[string]SpecCall{}
 			}
-			drawn.Events[name] = SpecCall{Command: event.Command, Params: s.params(event.Params, row), Revision: s.state.Revision}
+			params := s.params(event.Params, row, at+"/"+name+"/params", path)
+			drawn.Events[name] = SpecCall{Command: event.Command, Params: params, Revision: s.state.Revision}
 		}
 	}
 	if node.Commit != nil || node.Kind == "Field" || node.Kind == "TextArea" {
 		drawn.Draft = s.drafts[draftKey(node.Expose, item)]
 		if node.Commit != nil {
-			drawn.commit = &specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: s.params(node.Commit.Params, row)}
+			params := s.params(node.Commit.Params, row, at+"/commit/params", path)
+			drawn.commit = &specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: params}
 		}
 	}
 	for i, child := range node.Children {
-		drawn.Children = append(drawn.Children, s.resolve(child, row, item, path+"/"+strconv.Itoa(i), nodes)...)
+		drawn.Children = append(drawn.Children, s.resolve(child, row, item, path+"/"+strconv.Itoa(i), at+"/children/"+strconv.Itoa(i), nodes)...)
 	}
 	if node.Kind == "List" && node.ID != "" && node.Item != nil {
 		from, end := s.window(node.ID)
@@ -400,16 +404,20 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path string, nodes *
 				continue
 			}
 			held := held.Rows[index-held.From]
-			drawn.Children = append(drawn.Children, s.resolve(*node.Item, held.Value, held.Key, rowPath, nodes)...)
+			drawn.Children = append(drawn.Children, s.resolve(*node.Item, held.Value, held.Key, rowPath, at+"/item", nodes)...)
 		}
 	}
 	return []SpecDrawn{drawn}
 }
 
-// value resolves a slot: a pointer into the state, a pointer into the value of the row, a literal text or a literal.
-func (s *SpecSurface) value(value any, row any) any {
+// value resolves a value (docs/spec/plugin-ui.md#surface-spec): a pointer into the state, a pointer into the value of the row
+// (item: alone reads the whole row), a literal text, a format, or a literal. at is its JSON pointer in the spec.
+func (s *SpecSurface) value(value any, row any, at, path string) any {
 	switch value := value.(type) {
 	case string:
+		if value == "item:" {
+			return row
+		}
 		if strings.HasPrefix(value, "item:/") {
 			return specPointer(row, strings.TrimPrefix(value, "item:"))
 		}
@@ -420,47 +428,66 @@ func (s *SpecSurface) value(value any, row any) any {
 		if text, ok := value["text"].(string); ok && len(value) == 1 {
 			return text
 		}
+		template, isFormat := value["format"].(string)
+		if values, ok := value["values"].(map[string]any); isFormat && ok && len(value) == 2 {
+			return s.format(template, values, row, at, path)
+		}
 	}
 	return value
 }
 
-// params resolves each slot of the params of an event.
-func (s *SpecSurface) params(params map[string]any, row any) map[string]any {
+// params resolves each value of the params of an event.
+func (s *SpecSurface) params(params map[string]any, row any, at, path string) map[string]any {
 	resolved := make(map[string]any, len(params))
 	for name, value := range params {
-		resolved[name] = s.value(value, row)
+		resolved[name] = s.value(value, row, at+"/"+specToken(name), path)
 	}
 	return resolved
 }
 
-// format replaces each {name} of template with the resolved prop name.
-func (s *SpecSurface) format(template string, props map[string]any) string {
+// format writes template with each {name} replaced by the text of its value; a value that is no text, number, boolean or null is
+// reported once and the format keeps its last text.
+func (s *SpecSurface) format(template string, values map[string]any, row any, at, path string) string {
+	key := path + "\x00" + at
+	pieces, _ := specTemplate(template) // silent: NewSpecSurface refused a template with an unclosed brace.
 	var text strings.Builder
-	for {
-		open := strings.IndexByte(template, '{')
-		closing := strings.IndexByte(template[max(open, 0):], '}')
-		if open < 0 || closing < 0 {
-			return text.String() + template
+	for _, piece := range pieces {
+		if !piece.name {
+			text.WriteString(piece.text)
+			continue
 		}
-		name := template[open+1 : open+closing]
-		text.WriteString(template[:open])
-		if value, ok := props[name]; ok && value != nil {
-			text.WriteString(fmt.Sprint(value))
+		word, ok := specWord(s.value(values[piece.text], row, at+"/values/"+specToken(piece.text), path))
+		if !ok {
+			s.problem(fmt.Sprintf("ui %s: format at %s value %s is not a text, number, boolean or null", s.surface, at, piece.text))
+			return s.texts[key]
 		}
-		template = template[open+closing+1:]
+		text.WriteString(word)
+	}
+	s.texts[key] = text.String()
+	return text.String()
+}
+
+// problem records an error of drawing once.
+func (s *SpecSurface) problem(text string) {
+	if !s.reported[text] {
+		s.reported[text] = true
+		s.problems = append(s.problems, text)
 	}
 }
 
-// test evaluates a when test: eq, ne and in compare the value of a slot with literals, empty holds for no value or an empty value, and
-// not negates a test.
-func (s *SpecSurface) test(test map[string]any, row any) bool {
+// Problems are the errors of drawing so far, each once, in their order.
+func (s *SpecSurface) Problems() []string { return slices.Clone(s.problems) }
+
+// test evaluates a when test: eq and ne compare two values as JSON values, in looks for a value in an array, empty holds for null,
+// "", [] and {}, and not negates a test.
+func (s *SpecSurface) test(test map[string]any, row any, at, path string) bool {
 	for op, operand := range test {
 		switch op {
 		case "not":
 			inner, _ := operand.(map[string]any)
-			return !s.test(inner, row)
+			return !s.test(inner, row, at+"/not", path)
 		case "empty":
-			switch value := s.value(operand, row).(type) {
+			switch value := s.value(operand, row, at+"/empty", path).(type) {
 			case nil:
 				return true
 			case string:
@@ -476,15 +503,201 @@ func (s *SpecSurface) test(test map[string]any, row any) bool {
 			if len(pair) != 2 {
 				return false
 			}
-			value := s.value(pair[0], row)
+			a, b := s.value(pair[0], row, at+"/"+op+"/0", path), s.value(pair[1], row, at+"/"+op+"/1", path)
 			if op == "in" {
-				choices, _ := pair[1].([]any)
-				return slices.ContainsFunc(choices, func(choice any) bool { return fmt.Sprint(choice) == fmt.Sprint(value) })
+				choices, _ := b.([]any)
+				return slices.ContainsFunc(choices, func(choice any) bool { return specEqual(a, choice) })
 			}
-			return (fmt.Sprint(value) == fmt.Sprint(pair[1])) == (op == "eq")
+			return specEqual(a, b) == (op == "eq")
 		}
 	}
 	return false
+}
+
+// specEqual reports whether a and b are equal JSON values: numbers by value and objects by members, as their JSON texts with sorted
+// members compare.
+func specEqual(a, b any) bool {
+	left, _ := json.Marshal(a) // silent: a value read from JSON encodes.
+	right, _ := json.Marshal(b)
+	return string(left) == string(right)
+}
+
+// specWord is the text of a value: a text, a number in its JSON form, true or false, and the empty text for null; ok is false for an
+// array or an object.
+func specWord(value any) (string, bool) {
+	switch value := value.(type) {
+	case nil:
+		return "", true
+	case string:
+		return value, true
+	case bool, float64, int, int64:
+		encoded, _ := json.Marshal(value) // silent: a number or a boolean encodes.
+		return string(encoded), true
+	}
+	return "", false
+}
+
+// specToken is name as a token of a JSON pointer.
+func specToken(name string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(name, "~", "~0"), "/", "~1")
+}
+
+// specPiece is a piece of a format template: a text, or the name of a value when name.
+type specPiece struct {
+	text string
+	name bool
+}
+
+// specTemplate splits a format template into texts and names; {{ and }} write one brace, and unclosed reports a lone brace.
+func specTemplate(template string) (pieces []specPiece, unclosed bool) {
+	var text strings.Builder
+	for i := 0; i < len(template); i++ {
+		ch := template[i]
+		switch {
+		case (ch == '{' || ch == '}') && i+1 < len(template) && template[i+1] == ch:
+			text.WriteByte(ch)
+			i++
+		case ch == '{':
+			end := strings.IndexByte(template[i+1:], '}')
+			if end < 0 || strings.ContainsRune(template[i+1:i+1+end], '{') {
+				return nil, true
+			}
+			pieces = append(pieces, specPiece{text: text.String()}, specPiece{text: template[i+1 : i+1+end], name: true})
+			text.Reset()
+			i += end + 1
+		case ch == '}':
+			return nil, true
+		default:
+			text.WriteByte(ch)
+		}
+	}
+	return append(pieces, specPiece{text: text.String()}), false
+}
+
+// specMembers are the members of a node of a surface spec.
+var specMembers = map[string]bool{"kind": true, "props": true, "children": true, "id": true, "item": true, "on": true, "cases": true,
+	"default": true, "when": true, "expose": true, "press": true, "commit": true, "select": true, "region": true, "virtual": true,
+	"stick": true, "suggest": true, "keys": true, "autoFocus": true}
+
+// specNames are the member names of object, sorted.
+func specNames(object map[string]any) []string {
+	names := make([]string, 0, len(object))
+	for name := range object {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// checkSpecNode refuses a node at the pointer at with a member that a node does not have, a when that is not one test, or a format
+// that names no value or has a lone brace, and checks the nodes inside it.
+func checkSpecNode(surface string, node any, at string) error {
+	object, _ := node.(map[string]any)
+	for _, name := range specNames(object) {
+		if !specMembers[name] {
+			return fmt.Errorf("ui %s: node at %s has no member %s", surface, at, name)
+		}
+	}
+	if when, ok := object["when"]; ok {
+		if err := checkSpecTest(surface, when, at, at+"/when"); err != nil {
+			return err
+		}
+	}
+	values := map[string]any{}
+	props, _ := object["props"].(map[string]any)
+	for name, value := range props {
+		values[at+"/props/"+specToken(name)] = value
+	}
+	if on, ok := object["on"]; ok {
+		values[at+"/on"] = on
+	}
+	for _, slot := range []string{"press", "select", "commit"} {
+		event, _ := object[slot].(map[string]any)
+		params, _ := event["params"].(map[string]any)
+		for name, value := range params {
+			values[at+"/"+slot+"/params/"+specToken(name)] = value
+		}
+	}
+	for _, pointer := range specNames(values) {
+		if err := checkSpecValue(surface, values[pointer], pointer); err != nil {
+			return err
+		}
+	}
+	children, _ := object["children"].([]any)
+	nested := map[string]any{}
+	for i, child := range children {
+		nested[at+"/children/"+strconv.Itoa(i)] = child
+	}
+	if item, ok := object["item"]; ok {
+		nested[at+"/item"] = item
+	}
+	cases, _ := object["cases"].(map[string]any)
+	for name, each := range cases {
+		nested[at+"/cases/"+specToken(name)] = each
+	}
+	if each, ok := object["default"]; ok {
+		nested[at+"/default"] = each
+	}
+	for _, pointer := range specNames(nested) {
+		if err := checkSpecNode(surface, nested[pointer], pointer); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkSpecTest refuses a when test of the node at node that is not exactly one of eq, ne, in, empty and not.
+func checkSpecTest(surface string, test any, node, at string) error {
+	refused := fmt.Errorf("ui %s: when at %s must be one of eq, ne, in, empty, not", surface, node)
+	object, _ := test.(map[string]any)
+	if len(object) != 1 {
+		return refused
+	}
+	for op, operand := range object {
+		switch op {
+		case "not":
+			return checkSpecTest(surface, operand, node, at+"/not")
+		case "empty":
+			return checkSpecValue(surface, operand, at+"/empty")
+		case "eq", "ne", "in":
+			pair, ok := operand.([]any)
+			if !ok || len(pair) != 2 {
+				return refused
+			}
+			for i, value := range pair {
+				if err := checkSpecValue(surface, value, at+"/"+op+"/"+strconv.Itoa(i)); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}
+	return refused
+}
+
+// checkSpecValue refuses a format at the pointer at whose template has a lone brace or names no value of its values.
+func checkSpecValue(surface string, value any, at string) error {
+	object, _ := value.(map[string]any)
+	template, isFormat := object["format"].(string)
+	values, ok := object["values"].(map[string]any)
+	if !isFormat || !ok || len(object) != 2 {
+		return nil
+	}
+	pieces, unclosed := specTemplate(template)
+	if unclosed {
+		return fmt.Errorf("ui %s: format at %s has an unclosed brace", surface, at)
+	}
+	for _, piece := range pieces {
+		if _, found := values[piece.text]; piece.name && !found {
+			return fmt.Errorf("ui %s: format at %s names no value %s", surface, at, piece.text)
+		}
+	}
+	for _, name := range specNames(values) {
+		if err := checkSpecValue(surface, values[name], at+"/values/"+specToken(name)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // specPointer returns the value at the JSON pointer pointer of value, or nil.

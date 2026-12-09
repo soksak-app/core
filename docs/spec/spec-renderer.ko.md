@@ -16,9 +16,9 @@ mount된 각 spec surface는 shadow tree 하나를 가진다. 그것은 surface 
 node는 그려지기 전에 state에 대해 해석된다.
 
 - `/`로 시작하는 문자열 prop 값은 `state`를 가리키는 JSON Pointer이고, `item:/`로 시작하면 list의 현재 row의 `value`를 가리키는 pointer다. 아무것도 가리키지 않는 pointer는 값이 없다. 객체 `{"text": "..."}`는 그 글자 그대로다. 그 밖의 값은 literal이다.
-- `when`은 그 test가 성립하는 동안만 node를 남긴다. `eq`, `ne`, `in`은 pointer의 값을 literal과 비교하고, `empty`는 값 없음, 빈 글자, 빈 list, 빈 객체에서 성립하며, `not`은 test를 뒤집는다.
+- `when`은 그 test가 성립하는 동안만 node를 남기고, `Switch`는 `on` 값의 글자인 case를 그리며, 값은 state, row, literal 글자, `format`을 읽는다. 모두 [surface spec](plugin-ui.ko.md#surface-스펙)이 정한 대로다. renderer는 node에 다른 member가 있거나, `when`이 test 하나가 아니거나, `format`이 없는 값을 부르거나 짝 없는 중괄호를 가진 spec을 그 절의 글자로 surface가 mount될 때 거부한다.
 - `Switch`는 `on`의 값이 이름 붙인 case를 그리고, 없으면 `default`를, 그것도 없으면 아무것도 그리지 않는다.
-- `format` template은 각 `{name}`을 해석된 prop `name`으로 바꾼다.
+- 그릴 때 값이 배열이나 객체인 `format`은 그 절의 글자로 한 번 보고되고, format은 마지막 글자를 유지한다.
 - event slot의 params도 node를 그릴 때 같은 방식으로 해석된다.
 
 ## Dispatcher

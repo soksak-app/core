@@ -16,9 +16,9 @@ Each mounted spec surface has one shadow tree: the surface spec, the surface sta
 A node is resolved against the state before it is drawn:
 
 - A prop value that is a string starting with `/` is a JSON Pointer into `state`, and one starting with `item:/` is a pointer into the `value` of the current row of a list. A pointer to nothing gives no value. An object `{"text": "..."}` is the literal text. Every other value is a literal.
-- `when` keeps a node only while its test holds: `eq`, `ne` and `in` compare the value of a pointer with literals, `empty` holds for no value, an empty text, an empty list or an empty object, and `not` negates a test.
+- `when` keeps a node only while its test holds, a `Switch` draws the case of the text of its `on` value, and a value reads the state, the row, a literal text or a `format`, all as [surface spec](plugin-ui.md#surface-spec) defines them. The renderer refuses a spec whose node has another member, whose `when` is not one test or whose `format` names no value or has a lone brace, with the texts of that section, when the surface mounts.
 - `Switch` draws the case named by the value of `on`, else its `default`, else nothing.
-- A `format` template replaces each `{name}` with the resolved prop `name`.
+- A `format` whose value is an array or an object when drawn is reported once with its text of that section, and the format keeps its last text.
 - The params of an event slot are resolved the same way when the node is drawn.
 
 ## Dispatcher
