@@ -235,6 +235,20 @@ test("a call of a function or method whose every declaration returns a float is 
   }), ["packages/workbench-gpuikit/src/j.rs:10", "packages/workbench-gpuikit/src/j.rs:11", "packages/workbench-gpuikit/src/j.rs:13"]);
 });
 
+test("a call of a function whose every declaration returns Result of a float is a float when ? unwraps it", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/l.rs": [
+      "fn factor(name: &str) -> Result<f64, String> { Ok(1.0) }",
+      "fn a() -> Result<Value, String> {",
+      '    let f = json!({"f": factor("frame")?});',
+      '    let ok = json!({"ok": factor("frame").is_ok()});',
+      '    let next = factor("card")?;',
+      '    let n = json!({"n": next});',
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/l.rs:3", "packages/workbench-gpuikit/src/l.rs:6"]);
+});
+
 test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
