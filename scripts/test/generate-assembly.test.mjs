@@ -205,3 +205,26 @@ test("a gpuikit field takes the key of its item and a value hook", () => {
   assert.ok(hovered.includes('gpui_kit::ElementId::Name(format!("{}/{}/hover", self.name, self.key).into())'), hovered);
   assert.ok(hovered.includes("        match self.value {\n            Some(value) if !disabled => bound.on_value(value),\n            _ => bound,\n        }"), hovered);
 });
+
+// A field of gpuikit that fills its container keeps a minimum width of 0, as the page rule of the field does, so a long text does not
+// widen its row (F1987-7.78).
+test("a gpuikit field that fills its container has a minimum width of 0", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const native = rust(field).split("\n").map((line) => line.trim());
+  const at = native.indexOf(".w_full()");
+  assert.ok(at >= 0 && native.includes(".min_w_0()"), native.join("\n"));
+});
+
+// A flag of a field that checks the value (parts check) is read in mygo from the value after the edit of the frame, so the field draws the
+// look of a refused value in the frame of the key that typed it, never a frame late (F1987-7.79).
+const checked = { ...filled, name: "sampleChecked", targets: { page: { class: "sample-checked" } }, parts: { ...filled.parts, check: "invalid" } };
+
+test("a mygo field reads its checked flag from the value after the edit", () => {
+  const [field] = readSpec({ components: [checked] }, DECLARATION);
+  const drawn = go(field);
+  assert.ok(drawn.includes("mono bool, invalidOf func(string) bool, disabled bool"), drawn);
+  const base = drawn.indexOf("\tfield := s.binder.Bound(");
+  const read = drawn.indexOf("\tinvalid := invalidOf != nil && invalidOf(*now)");
+  assert.ok(base >= 0 && read > base && read < drawn.indexOf("\tif field.Hovered()"), drawn);
+  assert.throws(() => readSpec({ components: [{ ...checked, parts: { ...checked.parts, check: "value" } }] }, DECLARATION), /check/);
+});

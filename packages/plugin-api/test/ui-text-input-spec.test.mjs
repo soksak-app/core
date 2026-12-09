@@ -85,7 +85,10 @@ test("the native Text draws the generated field of the spec", async () => {
   const read = (path) => readFileSync(new URL(path, root), "utf8");
   const body = (source, start) => source.slice(source.indexOf(start), source.indexOf("\n}\n", source.indexOf(start)));
   const mygo = body(read("packages/workbench-mygo/src/components_settings.go"), "func (s *Shell) drawTextControl(");
-  assert.ok(mygo.includes("s.controlsTextInput(c, control.Name, &value, control.Label, key, control.masked, control.mono, invalid, false, 0, 0)"), mygo);
+  // The field reads its invalid look from the value after the edit of the frame through the check of the spec (F1987-7.79).
+  assert.ok(mygo.includes("s.controlsTextInput(c, control.Name, &value, control.Label, key, control.masked, control.mono, refused, false, 0, 0)"), mygo);
+  assert.ok(!mygo.includes("invalid := "), mygo);
+  assert.equal(fieldOf().parts.check, "invalid");
   assert.ok(!mygo.includes("settingsInput") && !mygo.includes(".field(c"), mygo);
   const gpuikit = body(read("packages/workbench-gpuikit/src/components_controls.rs"), "impl RenderOnce for Text {");
   assert.ok(gpuikit.includes("ControlsTextInput::new(") && gpuikit.includes(".key(self.key.clone())") && gpuikit.includes(".on_value(set_text("), gpuikit);
