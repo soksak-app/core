@@ -42,10 +42,10 @@
   --r-rail:calc(var(--r) + var(--half-gap));
 
   /* Background of a chip. A literal gray would be the same color in every theme. */
-  --chip:color-mix(in srgb,var(--fg) var(--chip-mix),transparent);
-  --chip-hover:color-mix(in srgb,var(--fg) var(--chip-hover-mix),transparent);
-  --chip-on:color-mix(in srgb,var(--rail) var(--chip-on-mix),transparent);
-  --chip-sel:color-mix(in srgb,var(--fg) var(--chip-sel-mix),transparent);
+  --chip:color-mix(in srgb,var(--fg) calc(var(--alpha-1) * 100%),transparent);
+  --chip-hover:color-mix(in srgb,var(--fg) calc(var(--alpha-2) * 100%),transparent);
+  --chip-on:color-mix(in srgb,var(--rail) calc(var(--alpha-3) * 100%),transparent);
+  --chip-sel:color-mix(in srgb,var(--fg) calc(var(--alpha-2) * 100%),transparent);
   --inset:color-mix(in srgb,var(--fg) var(--inset-mix),transparent);
 
   /* The view draws the line and the divider. This document specifies only the color; the view owns the shape and the cursor. */
@@ -407,7 +407,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    the field padding of .ui-button with its own and centres its label. */
 .chrome__overlays > .chrome__overlay{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--card-button);
   padding:0 var(--u-4);font-size:var(--text-small);line-height:var(--line-height-tight);white-space:nowrap;flex:0 0 auto}
-.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--chip-on-mix),var(--bg));border-color:var(--rail)}
+.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--mix-3),var(--bg));border-color:var(--rail)}
 .chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-xs);
   flex:0 0 auto;border:var(--bw) solid var(--edge)}
 /* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons
