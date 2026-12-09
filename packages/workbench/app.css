@@ -364,27 +364,16 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
      one    shows the one active tab
      ham    shows no tab
    Tabs are not removed when the level goes down. */
-.chrome__ham{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
-  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-2);
-  cursor:pointer}
-.chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
-.chrome__ham:hover{background:var(--inset);color:var(--fg)}
 .chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
 /* A full-screen card shows the space app button at the start of the head and does not show its own tab list button. The space list holds those tabs. */
-.chrome__apps{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;flex:0 0 auto;
-  background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
-.chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
-.chrome__apps:hover{background:var(--inset);color:var(--fg)}
-.card[data-fullscreen=true] .chrome__apps{display:grid}
-.card[data-fullscreen=true] .chrome__ham{display:none}
+.chrome > .chrome__apps{display:none}
+.card[data-fullscreen=true] > .chrome > .chrome__apps{display:inline-flex}
+.card[data-fullscreen=true] > .chrome > .chrome__ham{display:none}
 /* When the tools do not fit in one line, ⋯ is shown instead of the tool row. The menu lists the same buttons and commands. */
-.chrome__more{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;margin-left:auto;
-  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
-.chrome__more svg{width:var(--card-icon);height:var(--card-icon);fill:currentColor;stroke:none}
-.chrome__more:hover{background:var(--inset);color:var(--fg)}
+:is(.chrome,.group__head) > .chrome__more{display:none;margin-left:auto}
 /* The folded head keeps the fullscreen toggle and, on the leader, the leader mark beside ⋯ (docs/spec/example-model.md#card-tools); a
    group header folds by the same rule (docs/spec/groups.md#headers). */
-:is(.chrome,.group__head):is([data-tools=menu],[data-tools=all]) .chrome__more{display:grid;margin-left:0}
+:is(.chrome,.group__head):is([data-tools=menu],[data-tools=all]) > .chrome__more{display:inline-flex;margin-left:0}
 /* In the stage all the kept tools fold into ⋯ as well, so a part of the tab stays (docs/spec/example-model.md#card-tabs). */
 :is(.chrome,.group__head)[data-tools=all] .chrome__acts{display:none}
 :is(.chrome,.group__head)[data-tools=menu] .chrome__acts{display:flex;gap:var(--card-head-gap);padding:0;border-color:transparent}
@@ -403,7 +392,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}
 .tab[data-dragging=true]{opacity:var(--tab-dragging-opacity)}
 .tab__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.chrome__ham{position:relative}
+.chrome > .chrome__ham{position:relative}
 /* The icon of an activity before the name of a tab, a group header, a space tab or a project tab (docs/spec/activity.md#drawing).
    The icon and its gap to the name are shares of the text size of the name, the same in every holder: the icon takes the text
    size of its holder, and its margin adds to the gap of the holder what the share needs. No activity uses the error color. */
@@ -429,17 +418,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
 .chrome__badge{margin-left:auto}
 .chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
-.chrome__act{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
-  background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
-.chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);
-  stroke-linecap:round;stroke-linejoin:round}
-.chrome__act .half{fill:currentColor;stroke:none;opacity:var(--card-act-half-opacity)}
-.chrome__act:hover:not(:disabled){background:var(--inset);color:var(--fg)}
-.chrome__act:disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
-/* A pressed toggle (full screen) of a card head is drawn in the focus color. */
-.chrome__act[aria-pressed=true],.chrome__act[aria-pressed=true]:hover{color:var(--focus)}
-/* `[hidden]` does not override display:grid, so it is stated explicitly here. */
-.chrome__act[hidden]{display:none}
 .slot{position:relative}
 /* The seat of the dialog of the window covers the content below the title bar, sidebars included (docs/spec/plugins.md#dialogs). */
 .slot.dialog-seat{position:fixed;left:0;right:0;bottom:0;z-index:30}
@@ -1174,6 +1152,17 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .tabs--space{display:flex;align-items:center;gap:var(--space-tabs-gap);flex:0 0 auto;position:relative;overflow:hidden;height:var(--space-row-height);box-sizing:border-box;padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);border-bottom:var(--bw) solid var(--line);background:var(--bg1)}
 :root[data-frame-text] .tabs--space{zoom:var(--frame-text)}
 /* generated:end spaceRow */
+/* generated:begin cardHeadButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+button.chrome__act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--card-button);height:var(--card-button);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--muted);cursor:pointer}
+button.chrome__act[hidden]{display:none}
+button.chrome__act > svg{width:var(--card-icon);height:var(--card-icon)}
+button.chrome__act[aria-pressed="true"]{color:var(--focus)}
+button.chrome__act:disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
+button.chrome__act:hover:not(:disabled){color:var(--fg);background:var(--inset)}
+button.chrome__act[aria-pressed="true"]:hover{color:var(--focus)}
+button.chrome__act .half{fill:currentColor;stroke:none;opacity:var(--card-act-half-opacity)}
+button.chrome__act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end cardHeadButton */
 /* generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__meta{display:flex;align-items:center;gap:var(--notice-meta-gap);margin:var(--notice-meta-top) 0 0 0;font-size:var(--text-caption);color:var(--fg3)}
 /* generated:end noticeMeta */

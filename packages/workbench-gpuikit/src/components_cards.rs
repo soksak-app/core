@@ -10,8 +10,7 @@ use gpui_kit::{
     AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
     GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
     ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
-    Style, Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px,
-    relative,
+    Style, Styled, Window, div, prelude::FluentBuilder, px, relative,
 };
 use serde_json::{Map, Value, json};
 
@@ -130,158 +129,72 @@ impl HeadTool {
     }
 }
 
-/// HeadButton is a button of a card head with a declared icon, the `.chrome__ham`, `.chrome__apps`, `.chrome__act` and
-/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-2 that draws its icon at `card-icon` with the
-/// named stroke `icon` and the half of a split icon filled at `card-act-half-opacity`, or filled by its shape, as the tool menu
-/// `card-more`, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
-/// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
-/// name and its Tooltip, which a disabled button shows too. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
-#[derive(IntoElement)]
-pub struct HeadButton {
-    binder: Rc<Binder>,
-    name: &'static str,
-    command: &'static str,
+/// head_button composes the button of the element name name of the card key, cardHeadButton of the spec, which runs command with press
+/// and draws the declared icon icon under the title title, the tooltip tip in place of the title when it has one. A head that does not
+/// show the button keeps it out of the layout with its press, so a request still presses it; a press on a shown button starts no drag
+/// of the head that holds it.
+#[allow(clippy::too_many_arguments)]
+fn head_button(
+    binder: &Rc<Binder>,
+    (name, command): (&'static str, &'static str),
     key: SharedString,
-    icon: &'static str,
-    title: SharedString,
+    (icon, title): (&'static str, SharedString),
     tip: Option<SharedString>,
-    enabled: bool,
-    pressed: Option<bool>,
-    shown: bool,
+    (enabled, pressed, shown): (bool, Option<bool>, bool),
     look: Look,
     press: Press,
-}
-
-impl HeadButton {
-    /// new returns the button of the element name name of the card key, which runs the command command with press and draws the
-    /// declared icon icon under the title title.
-    pub fn new(
-        binder: &Rc<Binder>,
-        (name, command): (&'static str, &'static str),
-        key: impl Into<SharedString>,
-        (icon, title): (&'static str, impl Into<SharedString>),
-        look: Look,
-        press: Press,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name,
-            command,
-            key: key.into(),
-            icon,
-            title: title.into(),
-            tip: None,
-            enabled: true,
-            pressed: None,
-            shown: true,
-            look,
-            press,
-        }
-    }
-
-    /// tool returns the button of the tool tool of the card key.
-    pub fn tool(
-        binder: &Rc<Binder>,
-        key: impl Into<SharedString>,
-        tool: HeadTool,
-        look: Look,
-    ) -> Self {
-        Self {
-            enabled: tool.enabled,
-            pressed: tool.pressed,
-            ..Self::new(
-                binder,
-                (tool.name, tool.command),
-                key,
-                (tool.icon, tool.title),
-                look,
-                tool.press,
-            )
-        }
-    }
-
-    /// tip gives the button the tooltip tip in place of its title, which stays its accessible name.
-    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
-        self.tip = Some(tip.into());
-        self
-    }
-
-    /// shown keeps the button in the layout when shown is true and out of it otherwise.
-    pub fn shown(mut self, shown: bool) -> Self {
-        self.shown = shown;
-        self
-    }
-}
-
-impl RenderOnce for HeadButton {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let press = self.enabled.then_some(self.press);
-        if !self.shown {
-            let absent = Bound::absent(self.binder, self.name)
-                .role("button")
-                .text("")
-                .disabled(!self.enabled)
-                .command(self.command);
-            return match press {
-                Some(press) => absent.on_press(press),
-                None => absent,
-            };
-        }
-        let p = self.look.palette;
-        let id = format!("{}/{}", self.name, self.key);
-        let (hover, on_hover) = hovered(ElementId::Name(format!("{id}/hover").into()), window, cx);
-        let hover = hover && self.enabled;
-        let color = match (self.pressed, hover) {
-            (Some(true), _) => p.focus,
-            (_, true) => p.fg,
-            _ => p.muted,
-        };
-        let button = ButtonBase::new(ElementId::Name(id.into()))
-            .accessibility_label(self.title.clone())
-            .disabled(!self.enabled)
-            .when_some(self.pressed, |button, pressed| {
-                button.aria_toggled(if pressed {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                })
-            })
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(d.length("card-button"))
-            .rounded(radius_xs(&self.look))
-            .when(hover, |button| {
-                button.bg(mix(p.fg, d.share("inset-mix"), transparent()))
-            })
-            .when(!self.enabled, |button| {
-                button.opacity(d.number("disabled-opacity"))
-            })
-            .on_hover(on_hover)
-            // A press on a head button is the press of that button and starts no drag of the header that holds it.
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            // default: a button without its own tooltip shows its title.
-            .tipped(
-                // default: a button without its own tooltip shows its title.
-                self.tip.clone().unwrap_or_else(|| self.title.clone()),
-                self.look,
-            )
-            .when_some(press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
-            })
-            .child(Icon::new(self.icon, d.length("card-icon"), color).head("icon"));
-        let bound = Bound::new(self.binder, self.name, button)
+) -> AnyElement {
+    if !shown {
+        let absent = Bound::absent(binder.clone(), name)
             .role("button")
             .text("")
-            .disabled(!self.enabled)
-            .command(self.command);
-        match press {
-            Some(press) => bound.on_press(press),
-            None => bound,
+            .disabled(!enabled)
+            .command(command);
+        return match enabled {
+            true => absent.on_press(press),
+            false => absent,
         }
+        .into_any_element();
     }
+    div()
+        .flex_none()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(
+            CardHeadButton::new(
+                binder,
+                name,
+                title,
+                // default: a button without its own tooltip shows its title.
+                tip.unwrap_or_default(),
+                icon,
+                key,
+                pressed.unwrap_or(false),
+                !enabled,
+                head_dot_look(look),
+            )
+            .on_press(press),
+        )
+        .into_any_element()
+}
+
+/// head_tool composes the button of the head tool tool of the card key, in the layout while shown.
+fn head_tool(
+    binder: &Rc<Binder>,
+    key: SharedString,
+    tool: HeadTool,
+    look: Look,
+    shown: bool,
+) -> AnyElement {
+    head_button(
+        binder,
+        (tool.name, tool.command),
+        key,
+        (tool.icon, tool.title),
+        None,
+        (tool.enabled, tool.pressed, shown),
+        look,
+        tool.press,
+    )
 }
 
 /// HeadPresses are the presses of the buttons that every card head has: ≡, the space apps button and ⋯.
@@ -462,13 +375,22 @@ impl RenderOnce for CardHead {
         });
         let binder = self.binder.clone();
         let key = self.key.clone();
-        let button = |names, icon, title: &'static str, press: Press| {
-            HeadButton::new(&binder, names, key.clone(), (icon, title), look, press)
+        let button = |names, icon, title: &'static str, tip, shown, press: Press| {
+            head_button(
+                &binder,
+                names,
+                key.clone(),
+                (icon, title.into()),
+                tip,
+                (true, None, shown),
+                look,
+                press,
+            )
         };
-        let sides: Vec<HeadButton> = self
+        let sides: Vec<AnyElement> = self
             .sides
             .into_iter()
-            .map(|(side_key, tool)| HeadButton::tool(&binder, side_key, tool, look))
+            .map(|(side_key, tool)| head_tool(&binder, side_key, tool, look, true))
             .collect();
         let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
         let row = div()
@@ -484,25 +406,22 @@ impl RenderOnce for CardHead {
             .border_b(look.palette.bw)
             .border_color(self.line)
             .child(CardHeadDot::new(head_dot_look(look)))
-            .child(
-                button(
-                    ("core.card.space-apps", "core.space.apps"),
-                    "card-tabs",
-                    SPACE_APPS,
-                    self.presses.space_apps,
-                )
-                .shown(self.fullscreen),
-            )
-            .child(
-                button(
-                    ("core.card.tab-list", "core.card.tab-list"),
-                    "card-tabs",
-                    TAB_LIST,
-                    self.presses.tab_list,
-                )
-                .tip(self.tab_list_tip.clone())
-                .shown(!self.fullscreen),
-            )
+            .child(button(
+                ("core.card.space-apps", "core.space.apps"),
+                "card-tabs",
+                SPACE_APPS,
+                None,
+                self.fullscreen,
+                self.presses.space_apps,
+            ))
+            .child(button(
+                ("core.card.tab-list", "core.card.tab-list"),
+                "card-tabs",
+                TAB_LIST,
+                Some(self.tab_list_tip.clone()),
+                !self.fullscreen,
+                self.presses.tab_list,
+            ))
             .child(CardTabStrip::new(&strip, head_dot_look(look)).children(tabs))
             .map(|row| match overlays {
                 OverlaysFit::Bar if !toggles.is_empty() => {
@@ -516,15 +435,14 @@ impl RenderOnce for CardHead {
             })
             .children(sides)
             .children(tools)
-            .child(
-                button(
-                    ("core.card.tools", "core.card.tools"),
-                    "card-more",
-                    CARD_TOOLS,
-                    self.presses.tools,
-                )
-                .shown(tools_fit != ToolsFit::Bar),
-            );
+            .child(button(
+                ("core.card.tools", "core.card.tools"),
+                "card-more",
+                CARD_TOOLS,
+                None,
+                tools_fit != ToolsFit::Bar,
+                self.presses.tools,
+            ));
         Bound::new(binder, "core.card.header", row)
             .item(key.clone())
             .role("group")
@@ -608,9 +526,8 @@ fn tool_parts(
     tools_fit: ToolsFit,
 ) -> Vec<AnyElement> {
     let pair = paired(&tools);
-    let tool_button = |tool: HeadTool, shown: bool| {
-        HeadButton::tool(binder, key.clone(), tool, look).shown(shown)
-    };
+    let tool_button =
+        |tool: HeadTool, shown: bool| head_tool(binder, key.clone(), tool, look, shown);
     match tools_fit {
         ToolsFit::Bar => {
             let mut row = Vec::new();
@@ -1215,15 +1132,16 @@ impl RenderOnce for GroupHead {
             Some(field) => field.into_any_element(),
             None => name.into_any_element(),
         };
-        let more = HeadButton::new(
+        let more = head_button(
             &self.binder,
             ("core.card.tools", "core.card.tools"),
             self.key.clone(),
-            ("card-more", CARD_TOOLS),
+            ("card-more", CARD_TOOLS.into()),
+            None,
+            (true, None, tools_fit != ToolsFit::Bar),
             look,
             self.presses.tools,
-        )
-        .shown(tools_fit != ToolsFit::Bar);
+        );
         let choices = self.choices.map(|offered| {
             let choices = offered
                 .choices
@@ -3129,6 +3047,163 @@ pub fn space_row_height(look: &FrameLook) -> Pixels {
 }
 
 // generated:end spaceRow
+
+// generated:begin cardHeadButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardHeadButton is a button of a card or group head, the declared icon in the box of card-button: the declared icon icon at the named
+/// stroke icon in the color muted, which the hover draws in fg and the background in inset. It is the element of its name with the role
+/// button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct CardHeadButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    tip: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    pressed: bool,
+    disabled: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl CardHeadButton {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        pressed: bool,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            tip: tip.into(),
+            icon: icon.into(),
+            item: item.into(),
+            pressed,
+            disabled,
+            look,
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled =
+            self.disabled || (self.press.is_none() && self.commands.press().is_none());
+        vec![control]
+    }
+}
+
+impl RenderOnce for CardHeadButton {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let hover = hovered && !self.disabled;
+        let color = if self.pressed {
+            self.look.palette.focus
+        } else if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.muted
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("card-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).head("icon");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .aria_disabled(self.disabled)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("card-button"))
+            .h(self.look.length("card-button"))
+            .rounded(self.look.step("r-2"))
+            .tipped(
+                if self.tip.is_empty() {
+                    self.label.clone()
+                } else {
+                    self.tip.clone()
+                },
+                self.look.look(),
+            )
+            .when(self.disabled, |button| {
+                button
+                    .opacity(declarations().number("disabled-opacity"))
+                    .cursor_not_allowed()
+            })
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
+            )
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end cardHeadButton
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 

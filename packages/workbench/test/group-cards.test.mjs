@@ -123,12 +123,12 @@ test("a group card is one container at its drawn rectangle with the fill of its 
   probe.style.borderBottomColor = currentGroupLook(1).line;
   assert.equal(header.style.borderBottomColor, probe.style.borderBottomColor, "the header draws the line below it in the color of groupLook");
   assert.equal(header.querySelector('[data-expose="core.group.name"]').textContent, "그룹 1");
-  assert.deepEqual([...header.querySelectorAll(".chrome__act")].map((button) => button.dataset.expose),
+  assert.deepEqual([...header.querySelectorAll(".chrome__acts .chrome__act")].map((button) => button.dataset.expose),
     ["core.group.split-x", "core.group.split-y", "core.group.group-x", "core.group.group-y", "core.card.leader", "core.group.fullscreen",
       "core.group.close"]);
-  assert.deepEqual([...header.querySelectorAll(".chrome__act")].map((button) => button.dataset.command),
+  assert.deepEqual([...header.querySelectorAll(".chrome__acts .chrome__act")].map((button) => button.dataset.command),
     ["core.card.menu", "core.card.menu", "core.card.menu", "core.card.menu", "core.group.leader", "core.card.fullscreen", "core.group.menu"]);
-  assert.deepEqual([...header.querySelectorAll(".chrome__act")].slice(0, 4).map((button) => JSON.parse(button.dataset.params).menu),
+  assert.deepEqual([...header.querySelectorAll(".chrome__acts .chrome__act")].slice(0, 4).map((button) => JSON.parse(button.dataset.params).menu),
     ["split-x", "split-y", "group-x", "group-y"], "a group header holds the four split buttons and no add button");
   // The frames stand below the cards.
   const order = [...planeElement.children];

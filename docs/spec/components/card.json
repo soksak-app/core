@@ -287,6 +287,95 @@
       }
     },
     {
+      "name": "cardHeadButton",
+      "family": "card",
+      "summary": "a button of a card or group head, the declared icon in the box of card-button",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "tip",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "card-icon",
+          "stroke": "icon",
+          "width": "card-button",
+          "height": "card-button",
+          "half": "card-act-half-opacity"
+        },
+        "radius": "r-2",
+        "color": "muted",
+        "hidden": true
+      },
+      "states": [
+        {
+          "state": "pressed",
+          "look": {
+            "color": "focus"
+          },
+          "over": "hover"
+        },
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          }
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "disabled-opacity",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "chrome__act"
+        }
+      }
+    },
+    {
       "name": "cardToolPair",
       "family": "card",
       "summary": "the rounded frame around the two group split buttons inside the tool row of a card or group head",

@@ -22,6 +22,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["spaceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.spaceRow(c, children)
 	}
+	kinds["cardHeadButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardHeadButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "tip"), specText(n, "icon"), n.Item, specParams(n, "press"), specFlag(n, "pressed"), specFlag(n, "disabled"))
+	}
 	kinds["cardToolPair"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardToolPair(c, specText(n, "label"), children)
 	}
@@ -673,6 +676,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props := map[string][]SpecProp{}
 	props["cardStatusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["cardHeadButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}

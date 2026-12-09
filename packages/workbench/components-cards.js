@@ -2,9 +2,8 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
-import { cardToolRowElement, groupNameElement } from "./components-card.js";
+import { cardHeadButtonElement, cardToolRowElement, groupNameElement } from "./components-card.js";
 import { formSegmented } from "./components-form.js";
-import { iconMarkup } from "./icons.js";
 import { showError } from "./shown-errors.js";
 
 /** Whether the event e is a left press on no button, tool menu or field of the group card. */
@@ -30,13 +29,8 @@ export function groupCardElement(id) {
   const name = groupNameElement(document, { name: "core.group.name", text: "" });
   mark(name, "core.card.focus", { card: null });
   const acts = cardToolRowElement(document.createElement("span"));
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "chrome__more";
-  more.dataset.expose = "core.card.tools";
-  more.title = "카드 도구";
-  more.setAttribute("aria-label", more.title);
-  more.innerHTML = iconMarkup("card-more");
+  const more = cardHeadButtonElement(document, { name: "core.card.tools", label: "카드 도구", icon: "card-more" });
+  more.classList.add("chrome__more");
   bind(more, "core.card.tools", { card: id });
   head.append(name, acts, more);
   el.append(head);
@@ -92,21 +86,6 @@ export function drawGroupFocus(el, share) {
   if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
 }
 
-/** Creates the button of one head tool of a group header, bound to the command of the tool. */
-export function groupToolButton(tool) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "chrome__act";
-  button.dataset.do = tool.do;
-  button.dataset.expose = tool.expose;
-  bind(button, tool.command, tool.params);
-  return button;
-}
-
-/** Sets the icon of a head tool button of a group header to the declared icon named name. */
-export function setToolIcon(button, name) {
-  button.innerHTML = iconMarkup(name);
-}
 
 /** Creates the element of the native surface id, placed in the plane by its drawing module. */
 export function nativeSurfaceElement(id) {

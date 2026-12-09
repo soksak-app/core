@@ -1,8 +1,7 @@
 // Manages the display and the command bindings of the card header tools.
 import { bind } from "./commands.js";
-import { cardToolbarElement, cardToolElement, setCardToolIcon } from "./components-bars.js";
-import { cardToolPairElement } from "./components-card.js";
-import { iconMarkup } from "./icons.js";
+import { cardToolbarElement } from "./components-bars.js";
+import { cardHeadButtonElement, cardToolPairElement } from "./components-card.js";
 import declaration from "./workbench.json" with { type: "json" };
 
 /** The names of the card tools and the reasons of their refusals, declared in workbench.json for both workbenches (docs/spec/example-model.md#card-tools). */
@@ -31,10 +30,15 @@ export function emptyCardBody({ tabs, fullscreen }) {
   return { line: names.empty, action: names.add, enabled: !fullscreen, title: fullscreen ? names["layout-held"] : null };
 }
 
+/** The icon of a head button of the declared icon name, as cardHeadButton draws it. */
+export const iconOf = (name) => cardHeadButtonElement(document, { name: "", label: "", icon: name }).querySelector(":scope > svg");
+
 export function createCardTools(card) {
   const toolbar = cardToolbarElement(document);
   for (const [action, title, expose, iconName] of definitions) {
-    const button = cardToolElement(document, action, title, expose, iconMarkup(iconName));
+    const button = cardHeadButtonElement(document, { name: expose, label: title, icon: iconName });
+    button.dataset.do = action;
+    button.dataset.title = title;
     const menu = CARD_TOOL_MENUS[action];
     if (menu) bind(button, "core.card.menu", { card, menu });
     else if (action === "leader") bind(button, "core.group.leader", { card });
@@ -120,7 +124,8 @@ export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGr
     if (action === "fullscreen") {
       const pressed = String(fullscreen);
       if (button.getAttribute("aria-pressed") !== pressed) {
-        setCardToolIcon(button, iconMarkup(fullscreen ? "card-restore" : "card-expand"));
+        // The toggle shows the restore icon on a fullscreen card: the icon of a head button of that icon takes the place of its icon.
+        button.querySelector(":scope > svg").replaceWith(iconOf(fullscreen ? "card-restore" : "card-expand"));
         button.setAttribute("aria-pressed", pressed);
       }
     }

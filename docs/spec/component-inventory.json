@@ -2336,7 +2336,7 @@
       "name": "cardHeadButton",
       "family": "card",
       "summary": "an icon button of a card or group head: ≡ tab list, space apps, ⋯ tools, and each card tool (split, group, fullscreen, side, leader...)",
-      "spec": null,
+      "spec": "cardHeadButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2347,83 +2347,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".chrome__act"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__ham"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__apps"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__more"
+          "symbol": "button.chrome__act"
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeHam"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "chromeApps"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "chromeMore"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sideToggle"
-        },
-        {
-          "file": "packages/workbench/components-bars.js",
-          "symbol": "cardToolElement"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "groupToolButton"
+          "symbol": "cardHeadButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "dressHeadButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headButtonLook"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headIconColor"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "iconMark"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawTabList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawSpaceApps"
+          "symbol": "cardHeadButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "HeadButton"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "HeadTool"
+          "symbol": "CardHeadButton"
         }
       ]
     },

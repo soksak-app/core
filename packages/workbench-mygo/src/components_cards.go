@@ -5,6 +5,7 @@ package workbench
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -159,11 +160,6 @@ func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
 }
 
-// iconMark draws the icon of a card head button or a card part in color, at the icon size of the metrics.
-func (s *Shell) iconMark(c *ui.Context, icon *ui.SVG, color ui.Color) {
-	ui.Icon(c, icon).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
-}
-
 // tabHolder draws the box that holds a tab, which is the element of the tab in the tree and takes no shrink.
 func tabHolder(c *ui.Context, id string) ui.Element {
 	return ui.Box(c.Key("tab-" + id)).Shrink(0)
@@ -252,31 +248,6 @@ func (s *Shell) cardStatusText(c *ui.Context, text string, color ui.Color) {
 
 // generated:end cardStatusText
 
-// headButtonStyle is the look of a button of a card head: its corner radius, and its fill, the faded Fg of the inset mix, when the
-// pointer is over the button. A button at rest has no fill.
-type headButtonStyle struct {
-	fill   ui.Color
-	filled bool
-	radius float32
-}
-
-// headButtonLook returns the look of a button of a card head, hovered or at rest, with the inset mix and the radius of a small control.
-func headButtonLook(palette Palette, hovered bool, insetMix, radius float32) headButtonStyle {
-	if !hovered {
-		return headButtonStyle{radius: radius}
-	}
-	return headButtonStyle{fill: faded(palette.Fg, insetMix), filled: true, radius: radius}
-}
-
-// headButton applies the look of a button of a card head to its element el: the radius, and the fill when the button is hovered.
-func headButton(el ui.Element, look headButtonStyle) ui.Element {
-	el.Radius(look.radius)
-	if look.filled {
-		el.Background(look.fill)
-	}
-	return el
-}
-
 // cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
 // (.chrome and .status of packages/workbench/app.css).
 func (s *Shell) cardLine() ui.Color {
@@ -292,48 +263,6 @@ func (s *Shell) cardTabColor(on bool) ui.Color {
 		return s.palette.Fg
 	}
 	return s.palette.Fg2
-}
-
-// headButton draws a button of a card head with an icon. A pressed switch is drawn in the focus color, also under the pointer
-// (.chrome__act[aria-pressed=true] of packages/workbench/app.css).
-func (s *Shell) headButton(c *ui.Context, name, command, item string, params any, title string, icon *ui.SVG, enabled, pressed bool) ui.Element {
-	button := s.binder.Press(c, name, command, item, params)
-	s.anchored(name+"/"+item, button)
-	s.dressHeadButton(button, title, !enabled)
-	color := s.headIconColor(button)
-	if pressed {
-		color = s.palette.Focus
-	}
-	button.Children(func() {
-		s.iconMark(c, icon, color)
-	})
-	return button
-}
-
-// dressHeadButton gives a button its size, its title and its hover, or the look of a button that waits.
-func (s *Shell) dressHeadButton(button ui.Element, title string, disabled bool) {
-	button.Size(s.metrics.cardButton, s.metrics.cardButton).Center().Label(title).Tooltip(title)
-	if disabled {
-		headButton(button, headButtonLook(s.palette, false, s.metrics.insetMix, s.radiusSmall()))
-		button.Disabled(true).Opacity(s.metrics.disabledOpacity).Cursor(ui.CursorNotAllowed)
-		return
-	}
-	button.Cursor(ui.CursorPointer)
-	headButton(button, headButtonLook(s.palette, button.Hovered(), s.metrics.insetMix, s.radiusSmall()))
-}
-
-// headIconColor is the color of the icon of a button of a head.
-func (s *Shell) headIconColor(button ui.Element) ui.Color {
-	if button.Hovered() {
-		return s.palette.Fg
-	}
-	return s.palette.Muted
-}
-
-// headIcon returns the declared icon name as a button of a card head draws it: in the box and the shape of its declaration, its lines at
-// the named stroke icon and the half of a split icon filled.
-func (s *Shell) headIcon(name string) *ui.SVG {
-	return s.parsedIcon(s.iconDocument(name, "icon", s.headIconElements(name)))
 }
 
 // panelIcon returns the declared icon of a side of a card at the named stroke icon.
@@ -369,6 +298,13 @@ func iconDocument(declared *Declarations, name, stroke, elements string) string 
 // declaredIcon returns the declared icon name in the box and the shape of its declaration at the named stroke stroke of iconStrokes.
 func (s *Shell) declaredIcon(name, stroke string) *ui.SVG {
 	return s.parsedIcon(s.iconDocument(name, stroke, s.options.Declared.Icons[name].SVG))
+}
+
+// halfIcon returns the declared icon name at the named stroke stroke of iconStrokes, with the half of a split icon (its elements of the
+// class half) filled in the current color at the chrome ratio half, as a button of a card head draws its tool (F1987-32.05).
+func (s *Shell) halfIcon(name, stroke, half string) *ui.SVG {
+	fill := fmt.Sprintf(`fill="currentColor" stroke="none" opacity="%g"`, s.options.Declared.ChromeNumber(half, ""))
+	return s.parsedIcon(s.iconDocument(name, stroke, strings.ReplaceAll(s.options.Declared.Icons[name].SVG, `class="half"`, fill)))
 }
 
 // svgIcon returns the icon of the SVG elements elements of a plugin in the view box box, lines in the current color at the width of the
@@ -663,6 +599,43 @@ func (s *Shell) spaceRowHeight() float32 {
 }
 
 // generated:end spaceRow
+
+// generated:begin cardHeadButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeadButton draws a button of a card or group head, the declared icon in the box of card-button: the declared icon icon at the named
+// stroke icon in the color muted, and label is its name and its tooltip. It presses the command command with params under the element name
+// name.
+func (s *Shell) cardHeadButton(c *ui.Context, name, command, label, tip, icon, item string, params any, pressed, disabled bool) ui.Element {
+	tooltip := label
+	if tip != "" {
+		tooltip = tip
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(tooltip).Cursor(ui.CursorPointer).Checked(pressed).Disabled(disabled).DimDisabled(false)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(s.metrics.cardButton, s.metrics.cardButton).Shrink(0).Center().Radius(s.step("r-2"))
+	color := s.palette.Muted
+	if disabled {
+		button.Opacity(float32(s.options.Declared.ChromeNumber("disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
+	}
+	if pressed {
+		color = s.palette.Focus
+	}
+	// The hover draws the icon in the token fg and the background in inset.
+	if button.Hovered() && !disabled {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	if pressed {
+		color = s.palette.Focus
+	}
+	button.Children(func() {
+		size := s.metrics.cardIcon
+		ui.Icon(c, s.halfIcon(icon, "icon", "card-act-half-opacity")).Size(size, size).TextColor(color)
+	})
+	return button
+}
+
+// generated:end cardHeadButton
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 

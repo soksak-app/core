@@ -2,7 +2,7 @@
 // these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 
 import { mark } from "./commands.js";
-import { designIcon, icon, iconMarkup } from "./icons.js";
+import { designIcon } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
@@ -72,39 +72,8 @@ export function cardStatus() {
   return status;
 }
 
-/** The tab-list button of a card head, with the declared icon iconName. */
-export function chromeHam(iconName) {
-  const ham = element("button", "chrome__ham");
-  ham.dataset.expose = "core.card.tab-list";
-  ham.type = "button";
-  ham.title = "탭 목록";
-  // The tooltip may end with the denied line of the system notifications, so the accessible name stays the label.
-  ham.setAttribute("aria-label", ham.title);
-  ham.innerHTML = iconMarkup(iconName);
-  return ham;
-}
 
-/** The space app button of a card head, with the declared icon iconName. */
-export function chromeApps(iconName) {
-  const apps = element("button", "chrome__apps");
-  apps.dataset.expose = "core.card.space-apps";
-  apps.type = "button";
-  apps.title = "스페이스 앱";
-  apps.setAttribute("aria-label", apps.title);
-  apps.innerHTML = iconMarkup(iconName);
-  return apps;
-}
 
-/** The menu button that replaces the tools of a narrow card head, with the declared icon iconName. */
-export function chromeMore(iconName) {
-  const more = element("button", "chrome__more");
-  more.dataset.expose = "core.card.tools";
-  more.type = "button";
-  more.title = "카드 도구";
-  more.setAttribute("aria-label", more.title);
-  more.innerHTML = iconMarkup(iconName);
-  return more;
-}
 
 /** One tab of the strip: its name and its close button. The press selects the tab by its command. */
 export function chromeTab({ id, name }) {
@@ -172,15 +141,6 @@ export function sidebarFold({ side, title, iconName }) {
   return fold;
 }
 
-/** The side button of a card head: it folds or unfolds its side. */
-export function sideToggle(side, iconName) {
-  const button = element("button", "chrome__act chrome__side");
-  button.type = "button";
-  button.dataset.side = side;
-  button.dataset.expose = "core.card.sidebar.fold";
-  button.innerHTML = icon(iconName);
-  return button;
-}
 
 /** The body of a sidebar of a card: its section and its status line. */
 export function cardSidebarBody(side) {
@@ -457,6 +417,23 @@ export function spaceRowElement(root) {
   return root;
 }
 // generated:end spaceRow
+
+// generated:begin cardHeadButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates a button of a card or group head, the declared icon in the box of card-button in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function cardHeadButtonElement(doc, { name, label, tip, icon, item = "", pressed = false, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "chrome__act";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.title = tip || label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end cardHeadButton
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */

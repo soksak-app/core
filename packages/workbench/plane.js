@@ -377,14 +377,16 @@ function updateCard(el, card, rect) {
   const key = tabs.map((t) => `${t.id}\u0000${tabName(t)}`).join("\u0001");
   let ham = chrome.querySelector(".chrome__ham");
   if (!ham) {
-    ham = parts.chromeHam("card-tabs");
+    ham = parts.cardHeadButtonElement(document, { name: "core.card.tab-list", label: "탭 목록", icon: "card-tabs" });
+    ham.classList.add("chrome__ham");
     bind(ham, "core.card.tab-list", () => ({ card: el.dataset.cardId }));
     // The head begins with the accent dot (cardHead), so the buttons stand after it, as the design .card-h orders them.
     chrome.querySelector(":scope > .chrome__dot").after(ham);
   }
   // The space app button at the very start of the head of a fullscreen card. CSS hides it when the card is not fullscreen (docs/spec/example-model.md).
   if (!chrome.querySelector(".chrome__apps")) {
-    const apps = parts.chromeApps("card-tabs");
+    const apps = parts.cardHeadButtonElement(document, { name: "core.card.space-apps", label: "스페이스 앱", icon: "card-tabs" });
+    apps.classList.add("chrome__apps");
     bind(apps, "core.space.apps", () => ({ card: el.dataset.cardId }));
     ham.before(apps);
   }
@@ -431,7 +433,8 @@ function updateCard(el, card, rect) {
     acts = createCardTools(card.id);
     chrome.appendChild(acts);
     // The menu button that replaces the tools in a narrow head where the tools do not fit in one row. It is placed after the tools.
-    const more = parts.chromeMore("card-more");
+    const more = parts.cardHeadButtonElement(document, { name: "core.card.tools", label: "카드 도구", icon: "card-more" });
+    more.classList.add("chrome__more");
     bind(more, "core.card.tools", () => ({ card: el.dataset.cardId }));
     chrome.appendChild(more);
   }
@@ -4118,7 +4121,9 @@ function drawSideToggles(acts, el, cardId) {
       continue;
     }
     if (!button) {
-      button = parts.sideToggle(side, `panel-${side}`);
+      button = parts.cardHeadButtonElement(document, { name: "core.card.sidebar.fold", label: "", icon: `panel-${side}` });
+      button.classList.add("chrome__side");
+      button.dataset.side = side;
       bind(button, "core.card.sidebar.toggle", { card: cardId, side });
     }
     button.setAttribute("aria-pressed", String(shown === "open"));
