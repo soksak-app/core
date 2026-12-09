@@ -79,3 +79,18 @@ test("gpuikit draws the number of a box at the end of its line with no focus of 
   // A bare field of no hover reads nothing of the window, so the render names it unused.
   assert.ok(drawn.includes("    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {"), drawn);
 });
+
+// The field of a text of the settings (.set-input): the height field-h and the radius set-r of the chrome, as the box of a select
+// (F1987-7.70).
+const input = part("sampleInput", "field", { element: "name", role: "textbox",
+  params: [ELEMENT, { name: "now", kind: "text" }, { name: "placeholder", kind: "text", optional: true }], parts: { kind: "field", value: "now", type: "text", placeholder: "placeholder" },
+  look: { font: "ui-font", size: "set-text", color: "fg", height: "field-h", padding: ["u-0", "set-input-pad"], border: "edge", background: "bg", radius: "set-r", placeholder: "muted" } });
+
+test("a field takes a chrome metric for its height and its radius, which each host draws", () => {
+  const [field] = readSpec({ components: [input] }, DECLARATION);
+  assert.ok(css(field).some((line) => line.includes("height:var(--field-h)") && line.includes("border-radius:var(--set-r)")), css(field).join("\n"));
+  assert.ok(go(field).includes(".Height(s.metrics.fieldH)") && go(field).includes(".Radius(s.metrics.setR)"), go(field));
+  assert.ok(go(field).includes("s.partFocus(field, field.Focused(), s.metrics.setR)"), go(field));
+  const drawn = rust(field).split("\n").map((line) => line.trim());
+  assert.ok(drawn.includes('.h(declarations().length("field-h"))') && drawn.includes('.rounded(declarations().length("set-r"))'), rust(field));
+});

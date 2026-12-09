@@ -34,9 +34,20 @@ var toolSides = map[string]string{"x": "right", "y": "bottom", "gx": "right", "g
 // 16-unit view box.
 type pickerItem struct {
 	Key, Name, Mark, Icon, Expose string
-	Active                        bool
+	// ViewBox is the view box of the elements of Icon, the box of its declared icon; "" is the 16-unit box of a plugin mark.
+	ViewBox string
+	Active  bool
 	// Group is the id of the group heading of the item in a grouped layer.
 	Group string
+}
+
+// iconBox is the view box in which the item draws its icon: the box of its icon, or the 16-unit box of a plugin mark, the default bounds
+// of pickerItemElement of the page.
+func (item pickerItem) iconBox() string {
+	if item.ViewBox == "" {
+		return "0 0 16 16"
+	}
+	return item.ViewBox
 }
 
 // picker is the open layer. An anchored layer stands below the element of anchor, on its start with start and on its end
@@ -330,7 +341,8 @@ func (s *Shell) openCardTools(card string) error {
 	items = append(overlayItems, items...)
 	for _, tool := range tools {
 		if tool.Enabled && !keeps(kept, tool.Do) {
-			items = append(items, pickerItem{Key: tool.Do, Name: tool.Title, Icon: s.headIconElements(tool.Icon), Active: tool.Pressed})
+			items = append(items, pickerItem{Key: tool.Do, Name: tool.Title, Icon: s.headIconElements(tool.Icon),
+				ViewBox: s.options.Declared.Icons[tool.Icon].Box, Active: tool.Pressed})
 		}
 	}
 	s.focusCard(s.planes.Focusable(card))

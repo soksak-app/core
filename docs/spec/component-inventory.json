@@ -5007,9 +5007,19 @@
       "name": "pickerGroup",
       "family": "menu",
       "summary": "A group heading inside a grouped picker: the map of the plane (own card filled) and the group name, indented by tree depth; not pressable.",
-      "spec": null,
-      "design": [],
+      "spec": "pickerGroup",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 397,
+          "selector": ".vs-qp-g"
+        }
+      ],
       "page": [
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "pickerGroupElement"
+        },
         {
           "file": "packages/workbench/app.css",
           "symbol": ".picker__group"
@@ -5029,6 +5039,10 @@
       ],
       "mygo": [
         {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerGroup"
+        },
+        {
           "file": "packages/workbench-mygo/src/components_picker.go",
           "symbol": "drawPickerGroup"
         },
@@ -5039,6 +5053,10 @@
       ],
       "gpuikit": [
         {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "PickerGroup"
+        },
+        {
           "file": "packages/workbench-gpuikit/src/components_picker.rs",
           "symbol": "picker_group"
         }
@@ -5047,9 +5065,19 @@
     {
       "name": "pickerItem",
       "family": "menu",
-      "summary": "One pressable row of a picker (also the items of the tab context menu): icon cell, name, and a right-aligned note or mark.",
-      "spec": null,
+      "summary": "One pressable row of a picker (also the items of the tab context menu): icon cell, name, and a right-aligned note or mark; the active row keeps acc-soft under the hover.",
+      "spec": "pickerItem",
       "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 399,
+          "selector": ".vs-qp-i"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 400,
+          "selector": ".vs-qp-i.hi"
+        },
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 213,
@@ -5063,63 +5091,23 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item svg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__name"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item small"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item[data-active=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item:hover"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "pickerItem"
+          "symbol": "pickerItemElement"
         },
         {
-          "file": "packages/workbench/tab-menu.js",
-          "symbol": "tabMenuItems"
+          "file": "packages/workbench/app.css",
+          "symbol": "button.picker__item"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerItem"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "pickerIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/picker.go",
-          "symbol": "tabMenuItems"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerItem"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_item"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "item_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "PickerItem"
         }
       ]
@@ -6380,7 +6368,7 @@
       "name": "controlsLink",
       "family": "controls",
       "summary": "Web address link in the accent color, underlined; opens through core.url.open",
-      "spec": null,
+      "spec": "controlsLink",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6396,14 +6384,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formLink"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "link"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsLink"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsLink"
+        }
+      ]
     },
     {
       "name": "controlsKeyLine",
@@ -6541,7 +6535,7 @@
       "name": "controlsValue",
       "family": "controls",
       "summary": "Read-only value of a row on one line in the text color, mono form at set-text-sm; ellipsis at the end",
-      "spec": null,
+      "spec": "controlsValue",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6566,14 +6560,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formValue"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "value"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsValue"
+        }
+      ]
     },
     {
       "name": "controlsChoiceRow",

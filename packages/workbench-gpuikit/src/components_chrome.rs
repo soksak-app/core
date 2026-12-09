@@ -8,7 +8,7 @@ use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
     Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
     StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
-    prelude::FluentBuilder, px,
+    prelude::FluentBuilder, px, svg,
 };
 
 use crate::{
@@ -659,8 +659,8 @@ impl RenderOnce for ChromeBrand {
 // generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeAct is an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
-/// which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label is its name and
-/// its tooltip.
+/// which the hover draws in fg and the background in bg4. It is the element of its name with the role button, and label is its name and its
+/// tooltip.
 #[derive(IntoElement)]
 pub struct ChromeAct {
     binder: Rc<Binder>,
@@ -710,11 +710,7 @@ impl RenderOnce for ChromeAct {
         } else {
             self.look.palette.fg2
         };
-        let background = crate::components::mix(
-            self.look.palette.fg,
-            declarations().share("inset-mix"),
-            crate::components::transparent(),
-        );
+        let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
@@ -752,7 +748,7 @@ impl RenderOnce for ChromeAct {
 // generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeSwitch is a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
-/// in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label
+/// in the color fg2, which the hover draws in fg and the background in bg4. It is the element of its name with the role button, and label
 /// is its name and its tooltip.
 #[derive(IntoElement)]
 pub struct ChromeSwitch {
@@ -806,11 +802,7 @@ impl RenderOnce for ChromeSwitch {
         } else {
             self.look.palette.fg2
         };
-        let background = crate::components::mix(
-            self.look.palette.fg,
-            declarations().share("inset-mix"),
-            crate::components::transparent(),
-        );
+        let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
@@ -1198,7 +1190,7 @@ impl RenderOnce for ChromeSettingsChipClose {
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
-/// hover draws the background in fg at alpha-2. It is the element of its name with the role button.
+/// hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct ChromeBarAdd {
     binder: Rc<Binder>,
@@ -1238,8 +1230,7 @@ impl ChromeBarAdd {
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
-        let p = self.look.palette;
-        let hover_background = self.look.alpha(p.fg, "alpha-2");
+        let hover_background = self.look.palette.bg4;
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1291,3 +1282,217 @@ impl RenderOnce for ChromeBarAdd {
 }
 
 // generated:end chromeBarAdd
+
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct PickerGroup {
+    depth: u32,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl PickerGroup {
+    /// new returns the heading of a group of the picker, the map of its plane and its name at the depth of the group.
+    pub fn new(depth: u32, look: FrameLook) -> Self {
+        Self {
+            depth,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for PickerGroup {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for PickerGroup {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-2"))
+            .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end pickerGroup
+
+// generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerItem is an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group, showing label in
+/// the color fg, which the hover draws the background in bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct PickerItem {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    mark: SharedString,
+    icon: Option<SharedString>,
+    active: bool,
+    highlighted: bool,
+    grouped: bool,
+    depth: u32,
+    look: FrameLook,
+    press: Option<Press>,
+    focus: Option<FocusHandle>,
+}
+
+impl PickerItem {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        mark: impl Into<SharedString>,
+        icon: Option<SharedString>,
+        active: bool,
+        highlighted: bool,
+        grouped: bool,
+        depth: u32,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            label: label.into(),
+            mark: mark.into(),
+            icon,
+            active,
+            highlighted,
+            grouped,
+            depth,
+            look,
+            press: None,
+            focus: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    pub fn focus(mut self, focus: FocusHandle) -> Self {
+        self.focus = Some(focus);
+        self
+    }
+}
+
+impl RenderOnce for PickerItem {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let focus = self
+            .focus
+            .clone()
+            .unwrap_or_else(|| crate::components::part_focus_handle(id.clone(), true, window, cx));
+        let hover_background = self.look.palette.bg4;
+        let highlighted_hover_background = self.look.palette.bg4;
+        let active_hover_background = self.look.palette.acc_soft;
+        let slot = if self.grouped {
+            self.look.step("u-12")
+        } else {
+            self.look.step("size-lead")
+        };
+        let color = self.look.palette.fg;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .text_color(self.look.palette.fg)
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
+            .w_full()
+            .rounded(self.look.step("r-2"))
+            .hover(move |style| style.bg(hover_background))
+            .when(self.highlighted, |button| {
+                button.hover(move |style| style.bg(highlighted_hover_background))
+            })
+            .when(self.active, |button| {
+                button.hover(move |style| style.bg(active_hover_background))
+            })
+            .when(self.highlighted, |button| button.bg(self.look.palette.bg4))
+            .when(self.active, |button| button.bg(self.look.palette.acc_soft))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(Bound::new(
+                self.binder.clone(),
+                "core.picker.item-icon",
+                div()
+                    .w(slot)
+                    .h(self.look.step("size-lead"))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .when_some(self.icon.clone(), |slot, path| {
+                        slot.child(
+                            svg()
+                                .path(path)
+                                .w(self.look.step("size-lead"))
+                                .h(self.look.step("size-lead"))
+                                .text_color(color),
+                        )
+                    }),
+            ))
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.item-name",
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(self.look.text("text-control-at-base"))
+                        .child(self.label.clone()),
+                )
+                .text(self.label.clone()),
+            )
+            .child(
+                div()
+                    .ml_auto()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-caption-at-base"))
+                    .text_color(self.look.palette.muted)
+                    .pl(self.look.step("u-4"))
+                    .child(self.mark.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end pickerItem
