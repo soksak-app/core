@@ -125,7 +125,7 @@ test("the section caption draws the design caption size, weight, font and color"
   assert.match(name, /font-family:var\(--font-mono\)/, "the caption reads the mono font of the design");
   assert.match(name, /font-size:calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\)\)/, "the caption size is the chrome metric sidebar-section-at-base, 10.5 px at the base size");
   assert.match(name, /font-weight:var\(--sidebar-section-weight\)/, "the caption weight is the chrome metric sidebar-section-weight, 600");
-  assert.match(name, /line-height:var\(--line-caption\)/, "the caption line is the line step of caption");
+  assert.match(name, /line-height:var\(--sidebar-section-line\)/, "the caption line is the chrome metric sidebar-section-line");
   assert.match(name, /color:var\(--fg3\)/, "the caption is fg3");
   assert.match(name, /text-overflow:ellipsis/, "a long name ends in an ellipsis");
 });
