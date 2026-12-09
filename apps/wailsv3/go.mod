@@ -45,7 +45,9 @@ require (
 // handlers on the main thread and holds the macOS and Windows changes
 // above; it is revisited at each Wails release, and each patch branch
 // is removed when that release carries its change.
-replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-soksak.6
+// While F1798-420-3 is developed, the forks are the local worktrees beside this one; a tag of each fork replaces them after the
+// local build proves it.
+replace github.com/wailsapp/wails/v3 => ../../../wails-no-cgo-darwin-F1798-420-3/v3
 
 // The replacement adds two hooks to purego: a callback that C enters
 // calls an installed function in place of crosscall2, and a call of a
@@ -56,4 +58,4 @@ replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-sok
 // Upstream purego offers no hook at these entries, so the replacement
 // is permanent; it is revisited when purego offers such hooks or
 // WebKitGTK installs its suspend handler with SA_ONSTACK.
-replace github.com/ebitengine/purego => github.com/min-0-max/purego v0.11.1-soksak.2
+replace github.com/ebitengine/purego => ../../../purego-no-cgo-darwin-F1798-420-3

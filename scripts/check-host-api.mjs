@@ -1,7 +1,7 @@
 // Native headers own the outbound ABI. Clang resolves declarations and constant expressions.
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync} from 'node:fs';
-import {resolve, dirname, basename} from 'node:path';
+import {resolve, dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {hostApiDeclaration} from './host-api-declaration.mjs';
@@ -20,7 +20,7 @@ function clang(header,source){
 function nodes(ast){const all=[];function visit(node){all.push(node);for(const child of node.inner??[])visit(child);}visit(ast);return all;}
 function format(source){return execFileSync('gofmt',{input:source,encoding:'utf8'});}
 
-export function createHostApi(header,manifest,{abiImport=ABI,pkgConfig="soksak-darwin"}={}){
+export function createHostApi(header,manifest,{abiImport=ABI}={}){
  const all=nodes(clang(header));
  const declarations=new Map(all.filter(n=>n.kind==='FunctionDecl').map(n=>[n.name,n]));
  const typedefs=new Map(all.filter(n=>n.kind==='TypedefDecl').map(n=>[n.name,n]));
@@ -98,41 +98,6 @@ export function createHostApi(header,manifest,{abiImport=ABI,pkgConfig="soksak-d
   const imports=[...(!diagnostics&&records.length?['"structs"']:[]),...(fns.length?['"fmt"']:[]),...(body.includes('unsafe.')?['"unsafe"']:[])];
   return render('abi',imports,body,diagnostics);
  }
- function ctype(c){return c.startsWith('struct ')?'C.struct_'+c.slice(7):'C.'+({void:'void',_Bool:'bool',bool:'bool','signed char':'schar','unsigned char':'uchar',short:'short','unsigned short':'ushort','unsigned int':'uint',long:'long','unsigned long':'ulong','long long':'longlong','unsigned long long':'ulonglong'}[c]??c);}
- function toC(t,arg){
-  if(t.kind==='voidPointer')return arg;
-  if(t.kind==='pointer'){
-   const stars=t.c.match(/\*\s*$/)?t.c.replace(/\s/g,'').match(/\*+$/)?.[0].length:0;
-   const base=t.c.replace(/\*/g,'').trim();
-   const target=base==='void'?'*'.repeat(stars-1)+'unsafe.Pointer':'*'.repeat(stars)+ctype(base);
-   return `(${target})(unsafe.Pointer(${arg}))`;
-  }
-  if(t.kind==='record'){
-   const record=records.find(r=>r.name===t.c);
-   return `${ctype(t.c)}{${record.fields.map(f=>`${f.name}: ${toC(f.type,arg+'.'+f.field)}`).join(', ')}}`;
-  }
-  return `${ctype(t.c)}(${arg})`;
- }
- function fromC(t,arg){
-  if(t.kind==='voidPointer')return arg;
-  if(t.kind==='pointer')return `(${qualified(t)})(unsafe.Pointer(${arg}))`;
-  if(t.kind==='record'){
-   const record=records.find(r=>r.name===t.c);
-   return `abi.${record.go}{${record.fields.map(f=>`${f.field}: ${fromC(f.type,arg+'.'+f.name)}`).join(', ')}}`;
-  }
-  return `${qualified(t)}(${arg})`;
- }
- function wails(fns,diagnostics){
-  const name=diagnostics?'DiagnosticFunctions':'NativeFunctions',factory=diagnostics?'DiagnosticFunctions':'Functions';
-  const body=`func ${factory}() abi.${name} {\nreturn abi.${name}{\n${fns.map(fn=>{
-   const call=`C.${fn.name}(${fn.parameters.map((p,i)=>toC(p,'a'+i)).join(', ')})`;
-   let expression=call;
-   if(fn.result.go)expression=fn.result.kind==='record'?`result := ${call}\nreturn ${fromC(fn.result,'result')}`:`return ${fromC(fn.result,call)}`;
-   return `${fn.field}: ${signature(fn,true,true)} { ${expression} },`;
-  }).join('\n')}\n}\n}`;
-  const imports=[`abi "${abiImport}"`,...(body.includes('unsafe.')?['"unsafe"']:[])];
-  return render('bindings',imports,body,diagnostics,`/*\n#cgo pkg-config: ${pkgConfig}\n#include "${basename(header)}"\n*/\nimport "C"\n`);
- }
  function mygo(fns,diagnostics){
   const name=diagnostics?'DiagnosticFunctions':'NativeFunctions',factory=diagnostics?'DiagnosticFunctions':'Functions';
   const body=`func ${factory}(library uintptr) (abi.${name}, error) {\nvar functions abi.${name}\n${fns.map(fn=>`{\naddress, err := purego.Dlsym(library, "${fn.name}")\nif err != nil { return abi.${name}{}, fmt.Errorf("native API ${fn.name}: %w", err) }\nif address == 0 { return abi.${name}{}, fmt.Errorf("native API ${fn.name}: symbol has a null address") }\npurego.RegisterFunc(&functions.${fn.field}, address)\n}`).join('\n')}\nreturn functions, nil\n}`;
@@ -141,16 +106,15 @@ export function createHostApi(header,manifest,{abiImport=ABI,pkgConfig="soksak-d
  function render(pkg,imports,body,diagnostics,preamble=''){
   return format(`${MARKER}\n//go:build darwin${diagnostics?' && diagnostics':''}\n\npackage ${pkg}\n\n${preamble}${imports.length?`import (\n${imports.join('\n')}\n)\n`:''}\n${body}\n`);
  }
- return {shared:shared(core,false),sharedDiagnostics:shared(diagnostic,true),wails:wails(core,false),wailsDiagnostics:wails(diagnostic,true),mygo:mygo(core,false),mygoDiagnostics:mygo(diagnostic,true)};
+ return {shared:shared(core,false),sharedDiagnostics:shared(diagnostic,true),mygo:mygo(core,false),mygoDiagnostics:mygo(diagnostic,true)};
 }
 
 // The test bootstrap owns its binding; reusable sampler support must not import it.
 export function hostApiOutputPaths(){
- return [['shared','packages/host/go/src/platform/darwin/abi/native_api.go'],['sharedDiagnostics','packages/host/go/src/platform/darwin/abi/native_api_diagnostics.go'],['wails','packages/host/wailsv3/src/platform/darwin/bindings/native_api.go'],['wailsDiagnostics','packages/host/wailsv3/src/platform/darwin/bindings/native_api_diagnostics.go'],['wails','packages/host/go/tests/platform/darwin/standalone/bindings/native_api.go'],['wailsDiagnostics','packages/host/go/tests/platform/darwin/standalone/bindings/native_api_diagnostics.go'],['mygo','packages/host/mygo/src/platform/darwin/bindings/native_api.go'],['mygoDiagnostics','packages/host/mygo/src/platform/darwin/bindings/native_api_diagnostics.go'],
+ return [['shared','packages/host/go/src/platform/darwin/abi/native_api.go'],['sharedDiagnostics','packages/host/go/src/platform/darwin/abi/native_api_diagnostics.go'],['mygo','packages/host/wailsv3/src/platform/darwin/bindings/native_api.go'],['mygoDiagnostics','packages/host/wailsv3/src/platform/darwin/bindings/native_api_diagnostics.go'],['mygo','packages/host/mygo/src/platform/darwin/bindings/native_api.go'],['mygoDiagnostics','packages/host/mygo/src/platform/darwin/bindings/native_api_diagnostics.go'],
  ['mygo','packages/host/go/tests/platform/darwin/standalone/dynamic/native_api.go'],
  ['mygoDiagnostics','packages/host/go/tests/platform/darwin/standalone/dynamic/native_api_diagnostics.go'],
  ['testShared','packages/host/go/tests/platform/darwin/abi/native_api.go'],
- ['testWails','packages/host/go/tests/platform/darwin/standalone/testbindings/native_api.go'],
  ['testMygo','packages/host/mygo/tests/platform/darwin/bindings/native_api.go'],
  ['testMygo','packages/host/go/tests/platform/darwin/standalone/testdynamic/native_api.go']];
 }
@@ -167,10 +131,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const testManifestPath=resolve(ROOT,"packages/native/tests/platform/darwin/support/host_test_api.json");
   const testManifest=hostApiDeclaration(readFileSync(testManifestPath,'utf8'),testManifestPath,TEST_API_LISTS);
   const testGenerated=createHostApi(testHeader,testManifest,{
-   abiImport:"github.com/soksak-app/core/packages/host/go/tests/platform/darwin/abi",pkgConfig:"soksak-host-test",
+   abiImport:"github.com/soksak-app/core/packages/host/go/tests/platform/darwin/abi",
   });
   generated.testShared=testGenerated.shared;
-  generated.testWails=testGenerated.wails;
   generated.testMygo=testGenerated.mygo;
   const files=hostApiOutputPaths();
   // Standalone bootstrap bindings must never remain beside the reusable sampler.

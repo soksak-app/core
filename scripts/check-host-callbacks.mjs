@@ -219,11 +219,12 @@ ${callbacks.map((entry) => `\t\tpurego.NewCallback(callbacks.${entry.field}),`).
 export function hostCallbackOutputPaths(values = {}) {
   const defaultOutput = (path) => values.output ? undefined : `${ROOT}${path}`;
   return {
-    output: resolve(values.output ?? `${ROOT}packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings.go`),
+    // The cgo form is written only to an explicit output (the tooling fixtures); every host binds its callbacks with purego.
+    output: values.output ? resolve(values.output) : undefined,
     puregoOutput: values["purego-output"] ?? defaultOutput("packages/host/mygo/src/platform/darwin/nativecallback/callback_bindings.go"),
+    wailsPuregoOutput: defaultOutput("packages/host/wailsv3/src/platform/darwin/nativecallback/callback_bindings.go"),
     typesOutput: values["types-output"] ?? defaultOutput("packages/host/go/src/platform/darwin/abi/callback_types.go"),
     handlersOutput: values["handlers-output"] ?? defaultOutput("packages/host/go/src/platform/darwin/callback_handlers.go"),
-    fixtureOutput: defaultOutput("packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings.go"),
     fixturePuregoOutput: defaultOutput("packages/host/go/tests/platform/darwin/standalone/nativecallback/callback_bindings.go"),
   };
 }
@@ -232,7 +233,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const { values } = parseArgs({ options: { header: { type: "string" }, output: { type: "string" }, "purego-output": { type: "string" }, "types-output": { type: "string" }, "handlers-output": { type: "string" }, write: { type: "boolean" } } });
     const header = resolve(values.header ?? `${ROOT}packages/native/include/host_callbacks.h`);
-    const { output, puregoOutput, typesOutput, handlersOutput, fixtureOutput, fixturePuregoOutput } = hostCallbackOutputPaths(values);
+    const { output, puregoOutput, wailsPuregoOutput, typesOutput, handlersOutput, fixturePuregoOutput } = hostCallbackOutputPaths(values);
     const generated = createHostCallbacks(header);
     // The common Darwin package owns only plain Go types and handlers now.
     // Remove its former generated cgo registration through the same checked workflow.
@@ -242,6 +243,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         "packages/host/go/src/platform/darwin/callback_bindings_diagnostics.go",
         "packages/host/go/tests/platform/darwin/bindings/callback_bindings.go",
         "packages/host/go/tests/platform/darwin/bindings/callback_bindings_diagnostics.go",
+        "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings.go",
+        "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings_diagnostics.go",
+        "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings.go",
+        "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings_diagnostics.go",
       ]) {
         const legacy = `${ROOT}${path}`;
         if (!existsSync(legacy)) continue;
@@ -251,7 +256,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
     }
     const files = [];
-    for (const [baseFile, base, diagnostics] of [[output, generated.base, generated.diagnostics], ...(fixtureOutput ? [[resolve(fixtureOutput), generated.base, generated.diagnostics]] : []), ...(puregoOutput ? [[resolve(puregoOutput), generated.puregoBase, generated.puregoDiagnostics]] : []), ...(fixturePuregoOutput ? [[resolve(fixturePuregoOutput), generated.puregoBase, generated.puregoDiagnostics]] : []), ...(typesOutput ? [[resolve(typesOutput), generated.abiBase, generated.abiDiagnostics]] : []), ...(handlersOutput ? [[resolve(handlersOutput), generated.handlersBase, generated.handlersDiagnostics]] : [])]) {
+    for (const [baseFile, base, diagnostics] of [...(output ? [[output, generated.base, generated.diagnostics]] : []), ...(puregoOutput ? [[resolve(puregoOutput), generated.puregoBase, generated.puregoDiagnostics]] : []), ...(wailsPuregoOutput ? [[resolve(wailsPuregoOutput), generated.puregoBase, generated.puregoDiagnostics]] : []), ...(fixturePuregoOutput ? [[resolve(fixturePuregoOutput), generated.puregoBase, generated.puregoDiagnostics]] : []), ...(typesOutput ? [[resolve(typesOutput), generated.abiBase, generated.abiDiagnostics]] : []), ...(handlersOutput ? [[resolve(handlersOutput), generated.handlersBase, generated.handlersDiagnostics]] : [])]) {
       if (!baseFile.endsWith(".go")) throw new Error(`${baseFile}: callback binding output must end in .go`);
       files.push([baseFile, base]);
       const diagnosticFile = baseFile.slice(0, -3) + "_diagnostics.go";
@@ -273,7 +278,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         writeFileSync(file, text);
       }
     }
-    process.stdout.write(`Host callback binding ${values.write ? "written" : "checked"}: ${output}\n`);
+    process.stdout.write(`Host callback binding ${values.write ? "written" : "checked"}: ${output ?? resolve(puregoOutput)}\n`);
   } catch (error) {
     process.stderr.write(`${error.message}${error.stderr ? `\n${error.stderr}` : ""}\n`);
     process.exitCode = 1;

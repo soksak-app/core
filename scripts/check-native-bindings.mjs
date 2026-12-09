@@ -32,17 +32,6 @@ export const CGO = 'import "C"';
 
 /** The uses that an open checklist item removes: { file, binding, item }. */
 export const PENDING = [
-  { file: "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings_diagnostics.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/go/tests/platform/darwin/standalone/bindings/native_api.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/go/tests/platform/darwin/standalone/bindings/native_api_diagnostics.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/go/tests/platform/darwin/standalone/staticsupport/support.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/go/tests/platform/darwin/standalone/testbindings/native_api.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings_diagnostics.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api_diagnostics.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/darwin/main_thread.go", binding: CGO, item: "F1798-420-3" },
 ];
 
 /** The crates of gtk-rs that declare the C interfaces of GTK, GDK, GLib, GIO, WebKitGTK and JavaScriptCore in Rust, and muda, the
@@ -289,13 +278,18 @@ export function bindingFindings(uses, pending, states) {
     const key = `${entry.file}\0${entry.binding}`;
     if (seen.has(key)) findings.push(`${label} is listed twice`);
     seen.add(key);
+    if (entry.binding === CGO) {
+      // No Go file under packages or apps uses cgo, so no entry may allow it.
+      findings.push(`${label} allows cgo, which no Go file under packages or apps uses; load the native library through purego (docs/spec/hosts.md#main-thread-of-the-wails-host)`);
+      continue;
+    }
     if (!(typeof entry.item === "string" && /^F\d+(?:-\d+)*$/.test(entry.item))) findings.push(`${label} names no checklist item`);
     else if (!states.has(entry.item)) findings.push(`${label} names ${entry.item}, which is no item of the checklist`);
     else if (!OPEN_STATES.has(states.get(entry.item))) findings.push(`${label} names ${entry.item}, which is closed; the use remains without an open item`);
     if (!uses.some((use) => sameUse(entry, use))) findings.push(`${label} matches no use; remove the entry`);
   }
   for (const use of uses) {
-    if (pending.some((entry) => sameUse(entry, use))) continue;
+    if (pending.some((entry) => entry.binding !== CGO && sameUse(entry, use))) continue;
     findings.push(`${use.file}: ${use.binding} (${use.where}) binds an operating system framework in the language of the host; call a function of packages/native instead (docs/spec/hosts.md)`);
   }
   return findings;

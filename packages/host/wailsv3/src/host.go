@@ -110,10 +110,15 @@ func Run(assets fs.FS, options host.Options) error {
 // so the application does not activate itself when it finishes launching, which Wails does by default and which brings a
 // background launch to the front, and a window shows through the show of the host, because Wails orders every window that it
 // shows front (docs/spec/hosts.md#launch-activation).
+//
+// The run loop and the worker query are the ones that the layer of darwin registered when it started the main-thread protocol of the
+// native library (docs/spec/hosts.md#main-thread-of-the-wails-host).
 func LaunchMacOptions() application.MacOptions {
+	mainThread := adapterplatform.MacOptions()
 	return application.MacOptions{
 		ActivationPolicy: application.ActivationPolicyRegular, DisableActivationOnLaunch: true,
 		WindowShow: func(window unsafe.Pointer) { host.ShowWindow(platform.Window(uintptr(window))) },
+		RunLoop:    mainThread.RunLoop, WorkerQuery: mainThread.WorkerQuery,
 	}
 }
 

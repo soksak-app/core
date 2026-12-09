@@ -1,4 +1,4 @@
-//go:build darwin && !cgo && diagnostics
+//go:build darwin && diagnostics
 
 package standalone
 

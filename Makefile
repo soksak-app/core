@@ -714,10 +714,10 @@ build-tauriv2-release: check-cargo build-native build
 # Wails builds without cgo with the build tags purego and gtk3, because its framework adapter runs the purego GTK 3 backend of the
 # Wails fork, which loads GTK 3 and WebKitGTK 4.1 as the other hosts do, through the main-thread protocol of the native library
 # (docs/spec/hosts.md#main-thread-of-the-wails-host).
-build-wailsv3: $(GO_BINDING_CHECKS) build-native copy-frontend-wailsv3
+build-wailsv3: $(GO_BINDING_CHECKS) build-native build-native-mygo copy-frontend-wailsv3
 	$(build-wailsv3-recipe)
 
-build-wailsv3-release: $(GO_BINDING_CHECKS) build-native build
+build-wailsv3-release: $(GO_BINDING_CHECKS) build-native build-native-mygo build
 	$(build-wailsv3-release-recipe)
 
 # The Linux mygo application loads the shared object of the Linux build of packages/native, which the other applications load too.

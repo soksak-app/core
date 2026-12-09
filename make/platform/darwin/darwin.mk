@@ -20,9 +20,11 @@ GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 packages/n
 GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)
 # The cgo-free Go linker does not read MACOSX_DEPLOYMENT_TARGET.
 GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)
-# The Wails application and the sok command line of its bundle build with cgo and the debug tags alone (build-wailsv3-recipe below).
-WAILS_GO_ENV = $(GO_ENV)
-WAILS_DEBUG_APP_TAGS = $(WAILS_DEBUG_TAGS)
+# The Wails application and the sok command line of its bundle build without cgo and with the purego backend of the Wails fork, which
+# loads libsoksak-darwin.dylib from Contents/Frameworks of the bundle (build-wailsv3-recipe below,
+# docs/spec/hosts.md#main-thread-of-the-wails-host).
+WAILS_GO_ENV = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)
+WAILS_DEBUG_APP_TAGS = purego $(WAILS_DEBUG_TAGS)
 
 # The notification center of macOS delivers only to processes started from a bundle, so applications run from the bundle
 # (docs/spec/hosts.md). Sidecars are also placed in Contents/MacOS of the bundle.
@@ -113,7 +115,9 @@ endef
 define build-wailsv3-recipe
 @$(call bundle-info,$(WAILS_DEBUG_BUNDLE),wailsv3)
 @$(call bundle-dev,$(WAILS_DEBUG_BUNDLE),wailsv3)
-@$(WAILS_GO_ENV) go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_APP_TAGS)" -ldflags "$(GO_LINK)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/Contents/MacOS/sok-wailsv3 ./src
+@$(WAILS_GO_ENV) go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_APP_TAGS)" -ldflags "$(GO_INTERNAL_LINK)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/Contents/MacOS/sok-wailsv3 ./src
+@mkdir -p $(call staging,$(WAILS_DEBUG_BUNDLE))/Contents/Frameworks
+@cp packages/native/build/mygo/libsoksak-darwin.dylib $(call staging,$(WAILS_DEBUG_BUNDLE))/Contents/Frameworks/
 @$(call sok-wailsv3,$(call staging,$(WAILS_DEBUG_BUNDLE)),debug)
 @$(call bundle-sign,$(WAILS_DEBUG_BUNDLE))
 @$(call bundle-install,$(WAILS_DEBUG_BUNDLE))
@@ -121,7 +125,9 @@ endef
 define build-wailsv3-release-recipe
 @$(call bundle-info,$(WAILS_RELEASE_BUNDLE),wailsv3)
 @$(call copy-wailsv3,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
-@$(GO_ENV) go build -C apps/wailsv3 -trimpath $(if $(DIAGNOSTIC_RELEASE),-tags diagnostics) -ldflags "-s -w $(GO_LINK)" -o ../../$(call staging,$(WAILS_RELEASE_BUNDLE))/Contents/MacOS/sok-wailsv3 ./src
+@$(WAILS_GO_ENV) go build -C apps/wailsv3 -trimpath -tags "purego$(if $(DIAGNOSTIC_RELEASE), diagnostics)" -ldflags "-s -w $(GO_INTERNAL_LINK)" -o ../../$(call staging,$(WAILS_RELEASE_BUNDLE))/Contents/MacOS/sok-wailsv3 ./src
+@mkdir -p $(call staging,$(WAILS_RELEASE_BUNDLE))/Contents/Frameworks
+@cp packages/native/build/mygo/libsoksak-darwin.dylib $(call staging,$(WAILS_RELEASE_BUNDLE))/Contents/Frameworks/
 @$(call sok-wailsv3,$(call staging,$(WAILS_RELEASE_BUNDLE)),release)
 @$(call bundle-sign,$(WAILS_RELEASE_BUNDLE))
 @$(call bundle-install,$(WAILS_RELEASE_BUNDLE))

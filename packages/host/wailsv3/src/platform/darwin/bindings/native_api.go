@@ -3,368 +3,1953 @@
 
 package bindings
 
-/*
-#cgo pkg-config: soksak-darwin
-#include "host_api.h"
-*/
-import "C"
 import (
+	"fmt"
+	"github.com/ebitengine/purego"
 	abi "github.com/soksak-app/core/packages/host/go/src/platform/darwin/abi"
-	"unsafe"
 )
 
-func Functions() abi.NativeFunctions {
-	return abi.NativeFunctions{
-		ActivateWindowAt: func(a0 uintptr, a1 float64, a2 float64, a3 uintptr) {
-			C.activateWindowAt(C.uintptr_t(a0), C.double(a1), C.double(a2), C.uintptr_t(a3))
-		},
-		Calloc:                func(a0 uint64, a1 uint64) unsafe.Pointer { return C.calloc(C.size_t(a0), C.size_t(a1)) },
-		CoreRootBufferCreate:  func(a0 uint64) unsafe.Pointer { return C.coreRootBufferCreate(C.size_t(a0)) },
-		CoreRootBufferRelease: func(a0 unsafe.Pointer, a1 uint64) { C.coreRootBufferRelease(a0, C.size_t(a1)) },
-		CoreRootSet:           func(a0 uintptr) { C.coreRootSet(C.uintptr_t(a0)) },
-		DocumentAddScript:     func(a0 unsafe.Pointer, a1 *byte) { C.documentAddScript(a0, (*C.char)(unsafe.Pointer(a1))) },
-		DocumentBinaryPut: func(a0 unsafe.Pointer, a1 unsafe.Pointer, a2 uint64, a3 *byte, a4 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.documentBinaryPut(a0, a1, C.size_t(a2), (*C.char)(unsafe.Pointer(a3)), (*C.char)(unsafe.Pointer(a4)))))
-		},
-		DocumentBinaryTake: func(a0 unsafe.Pointer, a1 *byte, a2 *unsafe.Pointer, a3 *uint64) *byte {
-			return (*byte)(unsafe.Pointer(C.documentBinaryTake(a0, (*C.char)(unsafe.Pointer(a1)), (*unsafe.Pointer)(unsafe.Pointer(a2)), (*C.size_t)(unsafe.Pointer(a3)))))
-		},
-		DocumentBoxes: func(a0 unsafe.Pointer, a1 *byte, a2 *byte, a3 uintptr) {
-			C.documentBoxes(a0, (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), C.uintptr_t(a3))
-		},
-		DocumentCapture: func(a0 unsafe.Pointer, a1 *byte, a2 *byte, a3 uintptr) {
-			C.documentCapture(a0, (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), C.uintptr_t(a3))
-		},
-		DocumentCreate: func(a0 unsafe.Pointer, a1 *byte, a2 *byte, a3 *byte, a4 *byte, a5 *byte, a6 bool, a7 uintptr) unsafe.Pointer {
-			return C.documentCreate(a0, (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), (*C.char)(unsafe.Pointer(a3)), (*C.char)(unsafe.Pointer(a4)), (*C.char)(unsafe.Pointer(a5)), C.bool(a6), C.uintptr_t(a7))
-		},
-		DocumentQuery:                 func(a0 unsafe.Pointer, a1 uintptr) { C.documentQuery(a0, C.uintptr_t(a1)) },
-		DocumentSetEvent:              func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetEvent(a0, C.uintptr_t(a1)) },
-		DocumentSetMessage:            func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetMessage(a0, C.uintptr_t(a1)) },
-		DocumentSetStream:             func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetStream(a0, C.uintptr_t(a1)) },
-		DocumentSetViewEnded:          func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetViewEnded(a0, C.uintptr_t(a1)) },
-		DocumentSetViewMessage:        func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetViewMessage(a0, C.uintptr_t(a1)) },
-		DocumentSetViewResponsiveness: func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetViewResponsiveness(a0, C.uintptr_t(a1)) },
-		Free:                          func(a0 unsafe.Pointer) { C.free(a0) },
-		HostBundleOriginalPath: func(a0 *byte, a1 **byte) *byte {
-			return (*byte)(unsafe.Pointer(C.hostBundleOriginalPath((*C.char)(unsafe.Pointer(a0)), (**C.char)(unsafe.Pointer(a1)))))
-		},
-		HostProcessFootprint: func(a0 int32, a1 *uint64, a2 *int32, a3 *uint32, a4 *uint32, a5 *int32, a6 *int64) int32 {
-			return int32(C.hostProcessFootprint(C.int(a0), (*C.uint64_t)(unsafe.Pointer(a1)), (*C.int)(unsafe.Pointer(a2)), (*C.uint32_t)(unsafe.Pointer(a3)), (*C.uint32_t)(unsafe.Pointer(a4)), (*C.int)(unsafe.Pointer(a5)), (*C.int64_t)(unsafe.Pointer(a6))))
-		},
-		ImageCreate: func(a0 unsafe.Pointer, a1 *byte, a2 uintptr, a3 uintptr) unsafe.Pointer {
-			return C.imageCreate(a0, (*C.char)(unsafe.Pointer(a1)), C.uintptr_t(a2), C.uintptr_t(a3))
-		},
-		InjectPointer: func(a0 uintptr, a1 *byte, a2 float64, a3 float64, a4 int32, a5 int32, a6 float64, a7 float64, a8 int32, a9 uintptr) {
-			C.injectPointer(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), C.double(a2), C.double(a3), C.int(a4), C.int(a5), C.double(a6), C.double(a7), C.int(a8), C.uintptr_t(a9))
-		},
-		InstallDockMenu: func(a0 *byte, a1 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.installDockMenu((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)))))
-		},
-		InstallMainThread:  func(a0 uintptr, a1 uintptr) { C.installMainThread(C.uintptr_t(a0), C.uintptr_t(a1)) },
-		InstallQuitRequest: func() bool { return bool(C.installQuitRequest()) },
-		MainThreadInstalled: func(a0 *bool, a1 *bool) {
-			C.mainThreadInstalled((*C.bool)(unsafe.Pointer(a0)), (*C.bool)(unsafe.Pointer(a1)))
-		},
-		MainSpAppMainWindow:     func() uintptr { return uintptr(C.main_sp_app_main_window()) },
-		MainSpAppearanceObserve: func() bool { return bool(C.main_sp_appearance_observe()) },
-		MainSpApplicationActive: func() bool { return bool(C.main_sp_application_active()) },
-		MainSpApplicationAppearanceIsDark: func(a0 *bool) bool {
-			return bool(C.main_sp_application_appearance_is_dark((*C.bool)(unsafe.Pointer(a0))))
-		},
-		MainSpClipboardClose:        func(a0 unsafe.Pointer) { C.main_sp_clipboard_close(a0) },
-		MainSpClipboardOpen:         func(a0 *byte) unsafe.Pointer { return C.main_sp_clipboard_open((*C.char)(unsafe.Pointer(a0))) },
-		MainSpClipboardReadFileUrls: func(a0 unsafe.Pointer) *byte { return (*byte)(unsafe.Pointer(C.main_sp_clipboard_read_file_urls(a0))) },
-		MainSpClipboardReadPng:      func(a0 unsafe.Pointer) *byte { return (*byte)(unsafe.Pointer(C.main_sp_clipboard_read_png(a0))) },
-		MainSpClipboardReadText:     func(a0 unsafe.Pointer) *byte { return (*byte)(unsafe.Pointer(C.main_sp_clipboard_read_text(a0))) },
-		MainSpClipboardWriteText: func(a0 unsafe.Pointer, a1 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.main_sp_clipboard_write_text(a0, (*C.char)(unsafe.Pointer(a1)))))
-		},
-		MainSpDockItems:                   func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_dock_items())) },
-		MainSpDockSelect:                  func(a0 *byte) bool { return bool(C.main_sp_dock_select((*C.char)(unsafe.Pointer(a0)))) },
-		MainSpDocumentAppearance:          func(a0 unsafe.Pointer, a1 bool) { C.main_sp_document_appearance(a0, C.bool(a1)) },
-		MainSpDocumentBackground:          func(a0 unsafe.Pointer, a1 bool) { C.main_sp_document_background(a0, C.bool(a1)) },
-		MainSpDocumentClose:               func(a0 unsafe.Pointer) { C.main_sp_document_close(a0) },
-		MainSpDocumentFailCreationForTest: func(a0 *byte) { C.main_sp_document_fail_creation_for_test((*C.char)(unsafe.Pointer(a0))) },
-		MainSpDocumentGo: func(a0 unsafe.Pointer, a1 int32, a2 int32) bool {
-			return bool(C.main_sp_document_go(a0, C.int(a1), C.int(a2)))
-		},
-		MainSpDocumentInteractionState: func(a0 unsafe.Pointer) *byte {
-			return (*byte)(unsafe.Pointer(C.main_sp_document_interaction_state(a0)))
-		},
-		MainSpDocumentLastError: func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_document_last_error())) },
-		MainSpDocumentLoad: func(a0 unsafe.Pointer, a1 *byte) bool {
-			return bool(C.main_sp_document_load(a0, (*C.char)(unsafe.Pointer(a1))))
-		},
-		MainSpDocumentPlace: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64, a5 bool) {
-			C.main_sp_document_place(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4), C.bool(a5))
-		},
-		MainSpDocumentPost: func(a0 unsafe.Pointer, a1 *byte) bool {
-			return bool(C.main_sp_document_post(a0, (*C.char)(unsafe.Pointer(a1))))
-		},
-		MainSpDocumentRestore: func(a0 unsafe.Pointer, a1 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.main_sp_document_restore(a0, (*C.char)(unsafe.Pointer(a1)))))
-		},
-		MainSpDocumentStreamAck: func(a0 unsafe.Pointer, a1 uint64) bool {
-			return bool(C.main_sp_document_stream_ack(a0, C.ulonglong(a1)))
-		},
-		MainSpDocumentStreamOn: func(a0 unsafe.Pointer, a1 *byte, a2 bool) bool {
-			return bool(C.main_sp_document_stream_on(a0, (*C.char)(unsafe.Pointer(a1)), C.bool(a2)))
-		},
-		MainSpDocumentZoom: func(a0 unsafe.Pointer, a1 float64) bool { return bool(C.main_sp_document_zoom(a0, C.double(a1))) },
-		MainSpHostPresentationComplete: func(a0 unsafe.Pointer, a1 *byte) {
-			C.main_sp_host_presentation_complete(a0, (*C.char)(unsafe.Pointer(a1)))
-		},
-		MainSpInputKey: func(a0 uintptr, a1 *byte, a2 *byte, a3 uint32, a4 bool, a5 **byte) int32 {
-			return int32(C.main_sp_input_key(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), C.uint(a3), C.bool(a4), (**C.char)(unsafe.Pointer(a5))))
-		},
-		MainSpInputText: func(a0 uintptr, a1 int32, a2 *byte, a3 int64, a4 int64, a5 int64, a6 int64) int32 {
-			return int32(C.main_sp_input_text(C.uintptr_t(a0), C.int(a1), (*C.char)(unsafe.Pointer(a2)), C.long(a3), C.long(a4), C.long(a5), C.long(a6)))
-		},
-		MainSpInputVirtualEnd:                  func(a0 *byte) { C.main_sp_input_virtual_end((*C.char)(unsafe.Pointer(a0))) },
-		MainSpInputVirtualEndCursorObservation: func(a0 unsafe.Pointer) { C.main_sp_input_virtual_end_cursor_observation(a0) },
-		MainSpLinkOpen: func(a0 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.main_sp_link_open((*C.char)(unsafe.Pointer(a0)))))
-		},
-		MainSpMemoryPressureInject: func(a0 *byte) bool { return bool(C.main_sp_memory_pressure_inject((*C.char)(unsafe.Pointer(a0)))) },
-		MainSpMenuItems:            func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_menu_items())) },
-		MainSpMenuSelect: func(a0 uintptr, a1 *byte, a2 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.main_sp_menu_select(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)))))
-		},
-		MainSpNotificationsPost: func(a0 *byte, a1 *byte, a2 *byte) {
-			C.main_sp_notifications_post((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)))
-		},
-		MainSpNotificationsRemove:  func(a0 *byte) { C.main_sp_notifications_remove((*C.char)(unsafe.Pointer(a0))) },
-		MainSpObserveActivity:      func() { C.main_sp_observe_activity() },
-		MainSpPreferredLanguage:    func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_preferred_language())) },
-		MainSpQuitRequestAnswer:    func() { C.main_sp_quit_request_answer() },
-		MainSpQuitRequestCancel:    func() { C.main_sp_quit_request_cancel() },
-		MainSpQuitRequestEventType: func() int32 { return int32(C.main_sp_quit_request_event_type()) },
-		MainSpRegionBackground:     func(a0 unsafe.Pointer, a1 bool) { C.main_sp_region_background(a0, C.bool(a1)) },
-		MainSpRegionCaret: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64) {
-			C.main_sp_region_caret(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4))
-		},
-		MainSpRegionClose:     func(a0 unsafe.Pointer) { C.main_sp_region_close(a0) },
-		MainSpRegionFacts:     func(a0 unsafe.Pointer) *byte { return (*byte)(unsafe.Pointer(C.main_sp_region_facts(a0))) },
-		MainSpRegionFocus:     func(a0 unsafe.Pointer) { C.main_sp_region_focus(a0) },
-		MainSpRegionLastError: func(a0 unsafe.Pointer) *byte { return (*byte)(unsafe.Pointer(C.main_sp_region_last_error(a0))) },
-		MainSpRegionPlace: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64, a5 bool) {
-			C.main_sp_region_place(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4), C.bool(a5))
-		},
-		MainSpRegionPresent: func(a0 unsafe.Pointer, a1 uint32, a2 *uint8, a3 float64, a4 float64, a5 float64, a6 uint64, a7 uint64, a8 int32) bool {
-			return bool(C.main_sp_region_present(a0, C.uint(a1), (*C.uchar)(unsafe.Pointer(a2)), C.double(a3), C.double(a4), C.double(a5), C.uint64_t(a6), C.uint64_t(a7), C.int(a8)))
-		},
-		MainSpRegionRaster: func(a0 unsafe.Pointer, a1 *float64) bool {
-			return bool(C.main_sp_region_raster(a0, (*C.double)(unsafe.Pointer(a1))))
-		},
-		MainSpRegionSurfacePlaced: func(a0 unsafe.Pointer) bool { return bool(C.main_sp_region_surface_placed(a0)) },
-		MainSpRegionText:          func(a0 unsafe.Pointer, a1 *byte) { C.main_sp_region_text(a0, (*C.char)(unsafe.Pointer(a1))) },
-		MainSpRegionWantFrame:     func(a0 unsafe.Pointer) { C.main_sp_region_want_frame(a0) },
-		MainSpScreens:             func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_screens())) },
-		SpSecretDelete: func(a0 *byte, a1 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_secret_delete((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)))))
-		},
-		SpSecretGet: func(a0 *byte, a1 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_secret_get((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)))))
-		},
-		SpSecretSet: func(a0 *byte, a1 *byte, a2 *uint8, a3 uint64) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_secret_set((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)), (*C.uchar)(unsafe.Pointer(a2)), C.size_t(a3))))
-		},
-		MainSpSurfaceClose:          func(a0 unsafe.Pointer) { C.main_sp_surface_close(a0) },
-		MainSpSurfaceCreate:         func(a0 uintptr) unsafe.Pointer { return C.main_sp_surface_create(C.uintptr_t(a0)) },
-		MainSpSurfaceFocus:          func(a0 unsafe.Pointer) { C.main_sp_surface_focus(a0) },
-		MainSpSurfaceFocusForRegion: func(a0 unsafe.Pointer) { C.main_sp_surface_focus_for_region(a0) },
-		MainSpSurfaceMarkDialog:     func(a0 unsafe.Pointer) { C.main_sp_surface_mark_dialog(a0) },
-		MainSpSurfaceSetClip: func(a0 unsafe.Pointer, a1 bool, a2 float64, a3 float64, a4 float64, a5 float64) {
-			C.main_sp_surface_set_clip(a0, C.bool(a1), C.double(a2), C.double(a3), C.double(a4), C.double(a5))
-		},
-		MainSpSurfaceSetWindowOverlays: func(a0 uintptr, a1 *float64, a2 uint64) {
-			C.main_sp_surface_set_window_overlays(C.uintptr_t(a0), (*C.double)(unsafe.Pointer(a1)), C.size_t(a2))
-		},
-		MainSpViewImportMapSet:      func(a0 *byte) { C.main_sp_view_import_map_set((*C.char)(unsafe.Pointer(a0))) },
-		MainSpWebviewCollectGarbage: func(a0 unsafe.Pointer) bool { return bool(C.main_sp_webview_collect_garbage(a0)) },
-		MainSpWindowColorSpaceFacts: func(a0 uintptr) *byte {
-			return (*byte)(unsafe.Pointer(C.main_sp_window_color_space_facts(C.uintptr_t(a0))))
-		},
-		MainSpWindowContentSize: func(a0 uintptr, a1 *float64) bool {
-			return bool(C.main_sp_window_content_size(C.uintptr_t(a0), (*C.double)(unsafe.Pointer(a1))))
-		},
-		MainSpWindowEndResponderObservation: func(a0 unsafe.Pointer) { C.main_sp_window_end_responder_observation(a0) },
-		MainSpWindowEndSheetObservation:     func(a0 unsafe.Pointer) { C.main_sp_window_end_sheet_observation(a0) },
-		MainSpWindowFactsBegin: func(a0 uintptr, a1 *int64, a2 **byte) unsafe.Pointer {
-			return C.main_sp_window_facts_begin(C.uintptr_t(a0), (*C.long)(unsafe.Pointer(a1)), (**C.char)(unsafe.Pointer(a2)))
-		},
-		MainSpWindowFocusWorkbench: func(a0 uintptr) { C.main_sp_window_focus_workbench(C.uintptr_t(a0)) },
-		MainSpWindowHit: func(a0 uintptr, a1 float64, a2 float64) *byte {
-			return (*byte)(unsafe.Pointer(C.main_sp_window_hit(C.uintptr_t(a0), C.double(a1), C.double(a2))))
-		},
-		MainSpWindowKeysDecided:   func(a0 uintptr) { C.main_sp_window_keys_decided(C.uintptr_t(a0)) },
-		MainSpWindowKeysPageEnded: func(a0 uintptr) { C.main_sp_window_keys_page_ended(C.uintptr_t(a0)) },
-		MainSpWindowLower:         func(a0 uintptr) bool { return bool(C.main_sp_window_lower(C.uintptr_t(a0))) },
-		MainSpWindowMainWebview:   func(a0 uintptr) unsafe.Pointer { return C.main_sp_window_main_webview(C.uintptr_t(a0)) },
-		MainSpWindowModalHold:     func(a0 uintptr) { C.main_sp_window_modal_hold(C.uintptr_t(a0)) },
-		MainSpWindowModalHoldEnd:  func(a0 uintptr) { C.main_sp_window_modal_hold_end(C.uintptr_t(a0)) },
-		MainSpWindowMove: func(a0 uintptr, a1 float64, a2 float64) bool {
-			return bool(C.main_sp_window_move(C.uintptr_t(a0), C.double(a1), C.double(a2)))
-		},
-		MainSpWindowNativeView: func(a0 uintptr) unsafe.Pointer { return C.main_sp_window_native_view(C.uintptr_t(a0)) },
-		MainSpWindowOnScreen:   func(a0 uintptr) bool { return bool(C.main_sp_window_on_screen(C.uintptr_t(a0))) },
-		MainSpWindowPlaceNew: func(a0 uintptr, a1 **byte) bool {
-			return bool(C.main_sp_window_place_new(C.uintptr_t(a0), (**C.char)(unsafe.Pointer(a1))))
-		},
-		MainSpWindowRaise:          func(a0 uintptr) bool { return bool(C.main_sp_window_raise(C.uintptr_t(a0))) },
-		MainSpWindowRefreshRate:    func(a0 uintptr) int64 { return int64(C.main_sp_window_refresh_rate(C.uintptr_t(a0))) },
-		MainSpWindowReleaseDialogs: func(a0 unsafe.Pointer) { C.main_sp_window_release_dialogs(a0) },
-		MainSpWindowRevealAfterLoad: func(a0 uintptr, a1 **byte) bool {
-			return bool(C.main_sp_window_reveal_after_load(C.uintptr_t(a0), (**C.char)(unsafe.Pointer(a1))))
-		},
-		MainSpWindowShow: func(a0 uintptr) { C.main_sp_window_show(C.uintptr_t(a0)) },
-		MainSurfaceLayoutAbandonView: func(a0 uintptr, a1 unsafe.Pointer) bool {
-			return bool(C.main_surfaceLayoutAbandonView(C.uintptr_t(a0), a1))
-		},
-		MainSurfaceLayoutCancel:       func(a0 uintptr) { C.main_surfaceLayoutCancel(C.uintptr_t(a0)) },
-		MainSurfaceLayoutCancelTicket: func(a0 uintptr, a1 uint64) { C.main_surfaceLayoutCancelTicket(C.uintptr_t(a0), C.uint64_t(a1)) },
-		MainSurfaceLayoutCommit: func(a0 uintptr, a1 uint64) bool {
-			return bool(C.main_surfaceLayoutCommit(C.uintptr_t(a0), C.uint64_t(a1)))
-		},
-		MainSurfaceLayoutInjectSettledFailure: func() { C.main_surfaceLayoutInjectSettledFailure() },
-		MainViewRelease:                       func(a0 unsafe.Pointer) { C.main_view_release(a0) },
-		MainViewRetain:                        func(a0 unsafe.Pointer) { C.main_view_retain(a0) },
-		MainWebviewGetFrame:                   func(a0 unsafe.Pointer, a1 *float64) { C.main_webviewGetFrame(a0, (*C.double)(unsafe.Pointer(a1))) },
-		MainWebviewSetFrame: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64) {
-			C.main_webviewSetFrame(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4))
-		},
-		MainWebviewSetSurfaceAlpha:  func(a0 unsafe.Pointer, a1 float64) { C.main_webviewSetSurfaceAlpha(a0, C.double(a1)) },
-		MainWebviewSetSurfaceHidden: func(a0 unsafe.Pointer, a1 bool) { C.main_webviewSetSurfaceHidden(a0, C.bool(a1)) },
-		MainWebviewSetSurfaceOverlays: func(a0 unsafe.Pointer, a1 *float64, a2 uint64) {
-			C.main_webviewSetSurfaceOverlays(a0, (*C.double)(unsafe.Pointer(a1)), C.size_t(a2))
-		},
-		MainWindowControls:      func(a0 uintptr, a1 *float64) { C.main_windowControls(C.uintptr_t(a0), (*C.double)(unsafe.Pointer(a1))) },
-		MainWindowResizeInstant: func() { C.main_windowResizeInstant() },
-		MainWindowSetTitlebarHeight: func(a0 uintptr, a1 float64, a2 **byte) bool {
-			return bool(C.main_windowSetTitlebarHeight(C.uintptr_t(a0), C.double(a1), (**C.char)(unsafe.Pointer(a2))))
-		},
-		MainWindowTitlebarHeight: func(a0 uintptr) float64 { return float64(C.main_windowTitlebarHeight(C.uintptr_t(a0))) },
-		Malloc:                   func(a0 uint64) unsafe.Pointer { return C.malloc(C.size_t(a0)) },
-		ModalAligned: func(a0 uintptr, a1 float64, a2 float64, a3 float64, a4 float64, a5 *float64) {
-			C.modalAligned(C.uintptr_t(a0), C.double(a1), C.double(a2), C.double(a3), C.double(a4), (*C.double)(unsafe.Pointer(a5)))
-		},
-		ModalViewConfigure: func(a0 unsafe.Pointer, a1 *byte, a2 float64) {
-			C.modalViewConfigure(a0, (*C.char)(unsafe.Pointer(a1)), C.double(a2))
-		},
-		ModalViewFocus: func(a0 unsafe.Pointer, a1 int32) { C.modalViewFocus(a0, C.int(a1)) },
-		NativeDialogAnswer: func(a0 uint64, a1 **byte, a2 uint64, a3 bool, a4 uintptr) {
-			C.nativeDialogAnswer(C.ulonglong(a0), (**C.char)(unsafe.Pointer(a1)), C.size_t(a2), C.bool(a3), C.uintptr_t(a4))
-		},
-		NativeFunctionPresentation: func(a0 uintptr) unsafe.Pointer { return C.nativeFunctionPresentation(C.uintptr_t(a0)) },
-		NativeLayoutObserve:        func() { C.nativeLayoutObserve() },
-		NativeWebviewAfterPresentation: func(a0 unsafe.Pointer, a1 uintptr) bool {
-			return bool(C.nativeWebviewAfterPresentation(a0, C.uintptr_t(a1)))
-		},
-		NativeWebviewBackground: func(a0 unsafe.Pointer, a1 bool) { C.nativeWebviewBackground(a0, C.bool(a1)) },
-		NativeWebviewBounds: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64) {
-			C.nativeWebviewBounds(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4))
-		},
-		NativeWebviewClose: func(a0 unsafe.Pointer) { C.nativeWebviewClose(a0) },
-		NativeWebviewCreate: func(a0 uintptr, a1 uint64, a2 *byte, a3 *byte, a4 float64, a5 float64, a6 float64, a7 float64, a8 bool, a9 bool) unsafe.Pointer {
-			return C.nativeWebviewCreate(C.uintptr_t(a0), C.ulonglong(a1), (*C.char)(unsafe.Pointer(a2)), (*C.char)(unsafe.Pointer(a3)), C.double(a4), C.double(a5), C.double(a6), C.double(a7), C.bool(a8), C.bool(a9))
-		},
-		NativeWebviewEval:   func(a0 unsafe.Pointer, a1 *byte) { C.nativeWebviewEval(a0, (*C.char)(unsafe.Pointer(a1))) },
-		NativeWebviewHidden: func(a0 unsafe.Pointer, a1 bool) { C.nativeWebviewHidden(a0, C.bool(a1)) },
-		NativeWebviewNavigate: func(a0 unsafe.Pointer, a1 *byte) bool {
-			return bool(C.nativeWebviewNavigate(a0, (*C.char)(unsafe.Pointer(a1))))
-		},
-		NativeWindowAfterDrawn: func(a0 uintptr, a1 uint64, a2 uintptr) bool {
-			return bool(C.nativeWindowAfterDrawn(C.uintptr_t(a0), C.uint64_t(a1), C.uintptr_t(a2)))
-		},
-		NativeWindowAfterPresentation: func(a0 uintptr, a1 uintptr) bool {
-			return bool(C.nativeWindowAfterPresentation(C.uintptr_t(a0), C.uintptr_t(a1)))
-		},
-		NativeWindowAfterRefresh: func(a0 uintptr, a1 uintptr) { C.nativeWindowAfterRefresh(C.uintptr_t(a0), C.uintptr_t(a1)) },
-		NativeWindowAfterSettled: func(a0 uintptr, a1 unsafe.Pointer, a2 uintptr) {
-			C.nativeWindowAfterSettled(C.uintptr_t(a0), a1, C.uintptr_t(a2))
-		},
-		NativeWindowConfigureMain: func(a0 uintptr, a1 bool) bool { return bool(C.nativeWindowConfigureMain(C.uintptr_t(a0), C.bool(a1))) },
-		NativeWindowFullscreen: func(a0 uintptr, a1 bool, a2 uintptr) bool {
-			return bool(C.nativeWindowFullscreen(C.uintptr_t(a0), C.bool(a1), C.uintptr_t(a2)))
-		},
-		NativeWindowHoldDialogs: func(a0 uintptr, a1 uintptr) unsafe.Pointer {
-			return C.nativeWindowHoldDialogs(C.uintptr_t(a0), C.uintptr_t(a1))
-		},
-		NativeWindowJoinView: func(a0 uintptr, a1 uint64, a2 unsafe.Pointer, a3 uintptr) bool {
-			return bool(C.nativeWindowJoinView(C.uintptr_t(a0), C.uint64_t(a1), a2, C.uintptr_t(a3)))
-		},
-		NativeWindowLayoutBegin: func(a0 uintptr, a1 uint64, a2 uintptr) {
-			C.nativeWindowLayoutBegin(C.uintptr_t(a0), C.uint64_t(a1), C.uintptr_t(a2))
-		},
-		NativeWindowMainPresentation: func(a0 uintptr) unsafe.Pointer { return C.nativeWindowMainPresentation(C.uintptr_t(a0)) },
-		NativeWindowObserveCursor: func(a0 uintptr, a1 uintptr) unsafe.Pointer {
-			return C.nativeWindowObserveCursor(C.uintptr_t(a0), C.uintptr_t(a1))
-		},
-		NativeWindowObserveResponder: func(a0 uintptr, a1 uintptr) unsafe.Pointer {
-			return C.nativeWindowObserveResponder(C.uintptr_t(a0), C.uintptr_t(a1))
-		},
-		NativeWindowObserveSheet: func(a0 uintptr, a1 uintptr) unsafe.Pointer {
-			return C.nativeWindowObserveSheet(C.uintptr_t(a0), C.uintptr_t(a1))
-		},
-		NativeWindowPrepare:        func(a0 uintptr) { C.nativeWindowPrepare(C.uintptr_t(a0)) },
-		NativeWindowSetMainWebview: func(a0 uintptr) *byte { return (*byte)(unsafe.Pointer(C.nativeWindowSetMainWebview(C.uintptr_t(a0)))) },
-		NativeWindowStartPage: func(a0 uintptr, a1 uint64, a2 float64, a3 uintptr) {
-			C.nativeWindowStartPage(C.uintptr_t(a0), C.uint64_t(a1), C.double(a2), C.uintptr_t(a3))
-		},
-		ShapeCreate: func(a0 uintptr, a1 float64, a2 float64, a3 float64, a4 float64) unsafe.Pointer {
-			return C.shapeCreate(C.uintptr_t(a0), C.double(a1), C.double(a2), C.double(a3), C.double(a4))
-		},
-		ShapeDestroy: func(a0 unsafe.Pointer) { C.shapeDestroy(a0) },
-		ShapeSetFrame: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64) {
-			C.shapeSetFrame(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4))
-		},
-		ShapeSetStyle: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64, a5 float64, a6 float64, a7 float64, a8 float64, a9 float64, a10 float64) {
-			C.shapeSetStyle(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4), C.double(a5), C.double(a6), C.double(a7), C.double(a8), C.double(a9), C.double(a10))
-		},
-		SpBlockAsyncSignals:      func() int32 { return int32(C.sp_block_async_signals()) },
-		SpConnectionActivityHold: func(a0 bool) { C.sp_connection_activity_hold(C.bool(a0)) },
-		SpDiagnosticReportsDirectory: func(a0 **byte) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_diagnostic_reports_directory((**C.char)(unsafe.Pointer(a0)))))
-		},
-		SpEventDrain: func(a0 *uint8, a1 uint64) uint64 {
-			return uint64(C.sp_event_drain((*C.uint8_t)(unsafe.Pointer(a0)), C.size_t(a1)))
-		},
-		SpEventSetBoot:   func(a0 *byte) bool { return bool(C.sp_event_set_boot((*C.char)(unsafe.Pointer(a0)))) },
-		SpEventSetPolicy: func(a0 *int8) bool { return bool(C.sp_event_set_policy((*C.int8_t)(unsafe.Pointer(a0)))) },
-		SpEventTakeLoss: func(a0 uint8) abi.SpEventRingLoss {
-			result := C.sp_event_take_loss(C.uint8_t(a0))
-			return abi.SpEventRingLoss{Events: uint64(result.events), Bytes: uint64(result.bytes)}
-		},
-		SpEventWakeFd: func() int32 { return int32(C.sp_event_wake_fd()) },
-		SpFactsFree:   func(a0 *byte) { C.sp_facts_free((*C.char)(unsafe.Pointer(a0))) },
-		SpWindowFactsFinish: func(a0 unsafe.Pointer, a1 int64, a2 **byte) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_window_facts_finish(a0, C.long(a1), (**C.char)(unsafe.Pointer(a2)))))
-		},
-		SpMonoNs:          func() uint64 { return uint64(C.sp_mono_ns()) },
-		SpObserveFlush:    func() { C.sp_observe_flush() },
-		SpStallAwaitAwake: func() { C.sp_stall_await_awake() },
-		SpStallHeartbeat: func(a0 *uint64, a1 *uint64) {
-			C.sp_stall_heartbeat((*C.uint64_t)(unsafe.Pointer(a0)), (*C.uint64_t)(unsafe.Pointer(a1)))
-		},
-		SpStallMainStack: func(a0 *byte, a1 int32) int32 {
-			return int32(C.sp_stall_main_stack((*C.char)(unsafe.Pointer(a0)), C.int32_t(a1)))
-		},
-		SpStallSchedule: func(a0 *int32, a1 *uint64) int32 {
-			return int32(C.sp_stall_schedule((*C.int32_t)(unsafe.Pointer(a0)), (*C.uint64_t)(unsafe.Pointer(a1))))
-		},
-		SpTerminationSignalSender:  func(a0 int32) int32 { return int32(C.sp_termination_signal_sender(C.int(a0))) },
-		SpTerminationSignalsRecord: func() int32 { return int32(C.sp_termination_signals_record()) },
-		StartMemoryPressure:        func() bool { return bool(C.startMemoryPressure()) },
-		StartNotifications:         func() *byte { return (*byte)(unsafe.Pointer(C.startNotifications())) },
-		Strlen:                     func(a0 *byte) uint64 { return uint64(C.strlen((*C.char)(unsafe.Pointer(a0)))) },
-		SurfaceRaise:               func(a0 unsafe.Pointer) { C.surfaceRaise(a0) },
-		SurfaceUnwatchMouse:        func(a0 uintptr) { C.surfaceUnwatchMouse(C.uintptr_t(a0)) },
-		SurfaceWatchMouse: func(a0 uintptr, a1 uintptr) uintptr {
-			return uintptr(C.surfaceWatchMouse(C.uintptr_t(a0), C.uintptr_t(a1)))
-		},
-		UiEnqueue:      func(a0 uintptr) { C.uiEnqueue(C.uintptr_t(a0)) },
-		WatchButtons:   func() bool { return bool(C.watchButtons()) },
-		WindowFileDrop: func(a0 unsafe.Pointer, a1 uintptr) bool { return bool(C.windowFileDrop(a0, C.uintptr_t(a1))) },
+func Functions(library uintptr) (abi.NativeFunctions, error) {
+	var functions abi.NativeFunctions
+	{
+		address, err := purego.Dlsym(library, "activateWindowAt")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API activateWindowAt: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API activateWindowAt: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ActivateWindowAt, address)
 	}
+	{
+		address, err := purego.Dlsym(library, "calloc")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API calloc: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API calloc: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.Calloc, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "coreRootBufferCreate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API coreRootBufferCreate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API coreRootBufferCreate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.CoreRootBufferCreate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "coreRootBufferRelease")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API coreRootBufferRelease: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API coreRootBufferRelease: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.CoreRootBufferRelease, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "coreRootSet")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API coreRootSet: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API coreRootSet: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.CoreRootSet, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentAddScript")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentAddScript: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentAddScript: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentAddScript, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentBinaryPut")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentBinaryPut: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentBinaryPut: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentBinaryPut, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentBinaryTake")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentBinaryTake: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentBinaryTake: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentBinaryTake, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentBoxes")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentBoxes: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentBoxes: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentBoxes, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentCapture")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentCapture: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentCapture: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentCapture, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentCreate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentCreate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentCreate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentCreate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentQuery")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentQuery: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentQuery: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentQuery, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentSetEvent")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetEvent: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetEvent: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentSetEvent, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentSetMessage")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetMessage: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetMessage: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentSetMessage, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentSetStream")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetStream: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetStream: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentSetStream, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentSetViewEnded")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetViewEnded: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetViewEnded: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentSetViewEnded, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentSetViewMessage")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetViewMessage: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetViewMessage: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentSetViewMessage, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "documentSetViewResponsiveness")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetViewResponsiveness: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API documentSetViewResponsiveness: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.DocumentSetViewResponsiveness, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "free")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API free: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API free: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.Free, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "hostBundleOriginalPath")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API hostBundleOriginalPath: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API hostBundleOriginalPath: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.HostBundleOriginalPath, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "hostProcessFootprint")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API hostProcessFootprint: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API hostProcessFootprint: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.HostProcessFootprint, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "imageCreate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API imageCreate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API imageCreate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ImageCreate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "injectPointer")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API injectPointer: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API injectPointer: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.InjectPointer, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "installDockMenu")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API installDockMenu: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API installDockMenu: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.InstallDockMenu, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "installMainThread")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API installMainThread: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API installMainThread: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.InstallMainThread, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "installQuitRequest")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API installQuitRequest: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API installQuitRequest: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.InstallQuitRequest, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "mainThreadInstalled")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API mainThreadInstalled: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API mainThreadInstalled: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainThreadInstalled, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_app_main_window")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_app_main_window: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_app_main_window: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpAppMainWindow, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_appearance_observe")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_appearance_observe: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_appearance_observe: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpAppearanceObserve, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_application_active")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_active: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_active: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpApplicationActive, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_application_appearance_is_dark")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_appearance_is_dark: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_appearance_is_dark: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpApplicationAppearanceIsDark, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_clipboard_close")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_close: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_close: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpClipboardClose, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_clipboard_open")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_open: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_open: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpClipboardOpen, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_clipboard_read_file_urls")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_read_file_urls: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_read_file_urls: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpClipboardReadFileUrls, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_clipboard_read_png")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_read_png: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_read_png: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpClipboardReadPng, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_clipboard_read_text")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_read_text: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_read_text: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpClipboardReadText, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_clipboard_write_text")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_write_text: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_clipboard_write_text: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpClipboardWriteText, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_dock_items")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_dock_items: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_dock_items: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDockItems, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_dock_select")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_dock_select: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_dock_select: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDockSelect, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_appearance")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_appearance: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_appearance: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentAppearance, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_background")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_background: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_background: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentBackground, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_close")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_close: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_close: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentClose, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_fail_creation_for_test")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_fail_creation_for_test: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_fail_creation_for_test: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentFailCreationForTest, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_go")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_go: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_go: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentGo, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_interaction_state")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_interaction_state: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_interaction_state: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentInteractionState, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_last_error")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_last_error: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_last_error: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentLastError, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_load")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_load: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_load: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentLoad, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_place")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_place: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_place: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentPlace, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_post")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_post: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_post: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentPost, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_restore")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_restore: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_restore: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentRestore, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_stream_ack")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_stream_ack: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_stream_ack: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentStreamAck, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_stream_on")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_stream_on: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_stream_on: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentStreamOn, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_document_zoom")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_zoom: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_document_zoom: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpDocumentZoom, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_host_presentation_complete")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_host_presentation_complete: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_host_presentation_complete: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpHostPresentationComplete, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_input_key")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_key: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_key: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpInputKey, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_input_text")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_text: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_text: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpInputText, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_input_virtual_end")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_virtual_end: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_virtual_end: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpInputVirtualEnd, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_input_virtual_end_cursor_observation")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_virtual_end_cursor_observation: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_input_virtual_end_cursor_observation: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpInputVirtualEndCursorObservation, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_link_open")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_link_open: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_link_open: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpLinkOpen, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_memory_pressure_inject")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_memory_pressure_inject: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_memory_pressure_inject: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpMemoryPressureInject, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_menu_items")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_menu_items: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_menu_items: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpMenuItems, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_menu_select")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_menu_select: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_menu_select: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpMenuSelect, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_notifications_post")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_notifications_post: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_notifications_post: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpNotificationsPost, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_notifications_remove")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_notifications_remove: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_notifications_remove: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpNotificationsRemove, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_observe_activity")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_observe_activity: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_observe_activity: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpObserveActivity, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_preferred_language")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_preferred_language: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_preferred_language: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpPreferredLanguage, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_quit_request_answer")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_quit_request_answer: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_quit_request_answer: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpQuitRequestAnswer, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_quit_request_cancel")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_quit_request_cancel: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_quit_request_cancel: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpQuitRequestCancel, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_quit_request_event_type")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_quit_request_event_type: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_quit_request_event_type: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpQuitRequestEventType, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_background")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_background: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_background: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionBackground, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_caret")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_caret: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_caret: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionCaret, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_close")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_close: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_close: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionClose, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_facts")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_facts: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_facts: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionFacts, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_focus")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_focus: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_focus: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionFocus, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_last_error")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_last_error: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_last_error: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionLastError, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_place")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_place: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_place: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionPlace, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_present")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_present: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_present: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionPresent, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_raster")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_raster: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_raster: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionRaster, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_surface_placed")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_surface_placed: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_surface_placed: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionSurfacePlaced, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_text")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_text: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_text: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionText, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_region_want_frame")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_want_frame: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_region_want_frame: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpRegionWantFrame, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_screens")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_screens: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_screens: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpScreens, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_secret_delete")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_delete: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_delete: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpSecretDelete, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_secret_get")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_get: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_get: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpSecretGet, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_secret_set")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_set: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_set: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpSecretSet, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_close")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_close: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_close: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceClose, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_create")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_create: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_create: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceCreate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_focus")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_focus: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_focus: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceFocus, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_focus_for_region")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_focus_for_region: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_focus_for_region: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceFocusForRegion, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_mark_dialog")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_mark_dialog: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_mark_dialog: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceMarkDialog, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_set_clip")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_clip: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_clip: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceSetClip, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_set_window_overlays")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_window_overlays: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_window_overlays: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceSetWindowOverlays, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_view_import_map_set")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_view_import_map_set: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_view_import_map_set: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpViewImportMapSet, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_webview_collect_garbage")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_webview_collect_garbage: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_webview_collect_garbage: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWebviewCollectGarbage, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_color_space_facts")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_color_space_facts: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_color_space_facts: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowColorSpaceFacts, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_content_size")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_content_size: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_content_size: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowContentSize, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_end_responder_observation")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_end_responder_observation: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_end_responder_observation: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowEndResponderObservation, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_end_sheet_observation")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_end_sheet_observation: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_end_sheet_observation: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowEndSheetObservation, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_facts_begin")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_facts_begin: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_facts_begin: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowFactsBegin, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_focus_workbench")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_focus_workbench: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_focus_workbench: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowFocusWorkbench, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_hit")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_hit: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_hit: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowHit, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_keys_decided")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_keys_decided: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_keys_decided: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowKeysDecided, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_keys_page_ended")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_keys_page_ended: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_keys_page_ended: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowKeysPageEnded, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_lower")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_lower: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_lower: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowLower, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_main_webview")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_main_webview: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_main_webview: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowMainWebview, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_modal_hold")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_modal_hold: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_modal_hold: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowModalHold, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_modal_hold_end")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_modal_hold_end: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_modal_hold_end: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowModalHoldEnd, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_move")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_move: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_move: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowMove, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_native_view")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_native_view: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_native_view: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowNativeView, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_on_screen")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_on_screen: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_on_screen: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowOnScreen, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_place_new")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_place_new: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_place_new: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowPlaceNew, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_raise")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_raise: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_raise: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowRaise, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_refresh_rate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_refresh_rate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_refresh_rate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowRefreshRate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_release_dialogs")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_release_dialogs: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_release_dialogs: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowReleaseDialogs, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_reveal_after_load")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_reveal_after_load: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_reveal_after_load: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowRevealAfterLoad, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_window_show")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_show: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_show: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowShow, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_surfaceLayoutAbandonView")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutAbandonView: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutAbandonView: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSurfaceLayoutAbandonView, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_surfaceLayoutCancel")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutCancel: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutCancel: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSurfaceLayoutCancel, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_surfaceLayoutCancelTicket")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutCancelTicket: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutCancelTicket: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSurfaceLayoutCancelTicket, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_surfaceLayoutCommit")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutCommit: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutCommit: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSurfaceLayoutCommit, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_surfaceLayoutInjectSettledFailure")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutInjectSettledFailure: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_surfaceLayoutInjectSettledFailure: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSurfaceLayoutInjectSettledFailure, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_view_release")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_view_release: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_view_release: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainViewRelease, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_view_retain")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_view_retain: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_view_retain: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainViewRetain, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_webviewGetFrame")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewGetFrame: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewGetFrame: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWebviewGetFrame, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_webviewSetFrame")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetFrame: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetFrame: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWebviewSetFrame, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_webviewSetSurfaceAlpha")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetSurfaceAlpha: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetSurfaceAlpha: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWebviewSetSurfaceAlpha, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_webviewSetSurfaceHidden")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetSurfaceHidden: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetSurfaceHidden: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWebviewSetSurfaceHidden, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_webviewSetSurfaceOverlays")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetSurfaceOverlays: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_webviewSetSurfaceOverlays: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWebviewSetSurfaceOverlays, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_windowControls")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowControls: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowControls: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWindowControls, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_windowResizeInstant")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowResizeInstant: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowResizeInstant: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWindowResizeInstant, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_windowSetTitlebarHeight")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowSetTitlebarHeight: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowSetTitlebarHeight: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWindowSetTitlebarHeight, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_windowTitlebarHeight")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowTitlebarHeight: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_windowTitlebarHeight: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainWindowTitlebarHeight, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "malloc")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API malloc: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API malloc: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.Malloc, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "modalAligned")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API modalAligned: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API modalAligned: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ModalAligned, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "modalViewConfigure")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API modalViewConfigure: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API modalViewConfigure: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ModalViewConfigure, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "modalViewFocus")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API modalViewFocus: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API modalViewFocus: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ModalViewFocus, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeDialogAnswer")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeDialogAnswer: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeDialogAnswer: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeDialogAnswer, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeFunctionPresentation")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeFunctionPresentation: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeFunctionPresentation: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeFunctionPresentation, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeLayoutObserve")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeLayoutObserve: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeLayoutObserve: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeLayoutObserve, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewAfterPresentation")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewAfterPresentation: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewAfterPresentation: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewAfterPresentation, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewBackground")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewBackground: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewBackground: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewBackground, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewBounds")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewBounds: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewBounds: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewBounds, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewClose")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewClose: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewClose: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewClose, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewCreate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewCreate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewCreate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewCreate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewEval")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewEval: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewEval: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewEval, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewHidden")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewHidden: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewHidden: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewHidden, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWebviewNavigate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewNavigate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWebviewNavigate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWebviewNavigate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowAfterDrawn")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterDrawn: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterDrawn: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowAfterDrawn, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowAfterPresentation")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterPresentation: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterPresentation: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowAfterPresentation, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowAfterRefresh")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterRefresh: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterRefresh: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowAfterRefresh, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowAfterSettled")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterSettled: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterSettled: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowAfterSettled, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowConfigureMain")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowConfigureMain: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowConfigureMain: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowConfigureMain, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowFullscreen")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowFullscreen: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowFullscreen: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowFullscreen, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowHoldDialogs")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowHoldDialogs: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowHoldDialogs: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowHoldDialogs, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowJoinView")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowJoinView: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowJoinView: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowJoinView, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowLayoutBegin")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowLayoutBegin: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowLayoutBegin: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowLayoutBegin, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowMainPresentation")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowMainPresentation: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowMainPresentation: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowMainPresentation, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowObserveCursor")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowObserveCursor: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowObserveCursor: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowObserveCursor, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowObserveResponder")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowObserveResponder: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowObserveResponder: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowObserveResponder, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowObserveSheet")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowObserveSheet: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowObserveSheet: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowObserveSheet, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowPrepare")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowPrepare: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowPrepare: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowPrepare, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowSetMainWebview")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowSetMainWebview: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowSetMainWebview: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowSetMainWebview, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "nativeWindowStartPage")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowStartPage: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowStartPage: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowStartPage, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "shapeCreate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeCreate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeCreate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ShapeCreate, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "shapeDestroy")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeDestroy: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeDestroy: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ShapeDestroy, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "shapeSetFrame")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeSetFrame: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeSetFrame: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ShapeSetFrame, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "shapeSetStyle")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeSetStyle: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API shapeSetStyle: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.ShapeSetStyle, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_block_async_signals")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_block_async_signals: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_block_async_signals: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpBlockAsyncSignals, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_connection_activity_hold")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_connection_activity_hold: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_connection_activity_hold: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpConnectionActivityHold, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_diagnostic_reports_directory")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_diagnostic_reports_directory: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_diagnostic_reports_directory: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpDiagnosticReportsDirectory, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_event_drain")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_drain: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_drain: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpEventDrain, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_event_set_boot")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_set_boot: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_set_boot: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpEventSetBoot, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_event_set_policy")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_set_policy: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_set_policy: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpEventSetPolicy, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_event_take_loss")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_take_loss: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_take_loss: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpEventTakeLoss, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_event_wake_fd")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_wake_fd: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_event_wake_fd: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpEventWakeFd, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_facts_free")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_facts_free: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_facts_free: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpFactsFree, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_window_facts_finish")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_window_facts_finish: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_window_facts_finish: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpWindowFactsFinish, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_mono_ns")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_mono_ns: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_mono_ns: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpMonoNs, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_observe_flush")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_observe_flush: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_observe_flush: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpObserveFlush, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_stall_await_awake")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_await_awake: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_await_awake: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpStallAwaitAwake, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_stall_heartbeat")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_heartbeat: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_heartbeat: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpStallHeartbeat, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_stall_main_stack")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_main_stack: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_main_stack: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpStallMainStack, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_stall_schedule")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_schedule: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_schedule: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpStallSchedule, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_termination_signal_sender")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_termination_signal_sender: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_termination_signal_sender: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpTerminationSignalSender, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_termination_signals_record")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_termination_signals_record: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_termination_signals_record: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpTerminationSignalsRecord, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "startMemoryPressure")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API startMemoryPressure: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API startMemoryPressure: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.StartMemoryPressure, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "startNotifications")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API startNotifications: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API startNotifications: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.StartNotifications, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "strlen")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API strlen: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API strlen: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.Strlen, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "surfaceRaise")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API surfaceRaise: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API surfaceRaise: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SurfaceRaise, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "surfaceUnwatchMouse")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API surfaceUnwatchMouse: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API surfaceUnwatchMouse: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SurfaceUnwatchMouse, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "surfaceWatchMouse")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API surfaceWatchMouse: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API surfaceWatchMouse: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SurfaceWatchMouse, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "uiEnqueue")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API uiEnqueue: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API uiEnqueue: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.UiEnqueue, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "watchButtons")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API watchButtons: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API watchButtons: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.WatchButtons, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "windowFileDrop")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API windowFileDrop: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API windowFileDrop: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.WindowFileDrop, address)
+	}
+	return functions, nil
 }

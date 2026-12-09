@@ -34,7 +34,24 @@ var (
 	mu           sync.Mutex
 	current      Platform
 	linuxOptions application.LinuxOptions
+	macOptions   application.MacOptions
 )
+
+// RegisterMacOptions registers the macOS options of the application that the layer of darwin decides: the run loop and the worker
+// query of the main-thread protocol of the native library (docs/spec/hosts.md#main-thread-of-the-wails-host).
+func RegisterMacOptions(options application.MacOptions) {
+	mu.Lock()
+	defer mu.Unlock()
+	macOptions = options
+}
+
+// MacOptions returns the macOS options that the layer of darwin registered, and the zero options on a system without that layer,
+// which Wails reads only on macOS.
+func MacOptions() application.MacOptions {
+	mu.Lock()
+	defer mu.Unlock()
+	return macOptions
+}
 
 // RegisterLinuxOptions registers the Linux options of the application that the layer of Linux decides: the run loop and the worker
 // query of the main-thread protocol of the native library (docs/spec/hosts.md#main-thread-of-the-wails-host).
