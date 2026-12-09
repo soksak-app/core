@@ -964,10 +964,7 @@
                     "minimum": 0
                   },
                   "refused": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "integer"
-                    }
+                    "type": "object"
                   },
                   "nodes": {
                     "type": "integer",
