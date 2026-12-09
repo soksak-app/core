@@ -142,6 +142,9 @@ const FLAG_STATES = Object.freeze({
   highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: "", button: false },
 });
 
+/** The flag parameter of a component that sets a state: the flag whose field state names it, else the flag of the name of the state. */
+const flagOf = (component, state) => component.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === state);
+
 /** The states of a component that a flag sets, in the order of the spec. */
 const flagStates = (component) => component.states.filter((state) => Object.hasOwn(FLAG_STATES, state.state));
 const BEHAVIORS = Object.freeze(["press"]);
@@ -198,7 +201,10 @@ export function readSpec(spec, declaration) {
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
     const params = new Map();
     for (const param of component.params) {
-      onlyKeys(name, `the parameter ${param.name}`, param, param.kind === "tone" ? ["name", "kind", "tones", "default"] : ["name", "kind", "optional", "default"]);
+      // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
+      // its state checked.
+      const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : [])];
+      onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
       if (param.kind === "tone") {
         // Each value of a tone names a theme token, and so does its default, which draws every other value.
@@ -398,14 +404,14 @@ export function readSpec(spec, declaration) {
     if (component.role === "radio" && !checked) refuse(name, "a radio needs the state checked");
     if (checked && component.role !== "radio") refuse(name, "the state checked needs the role radio");
     for (const state of flagStates(component)) {
-      if (params.get(state.state)?.kind !== "flag") refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
+      if (flagOf(component, state.state) === undefined) refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
       if (FLAG_STATES[state.state].button && kind !== "button") refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
         if (!["color", "weight", "background", "border"].includes(key)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
       }
     }
     for (const param of paramsOf(component, "flag")) {
-      if (!component.states.some((state) => state.state === param.name && Object.hasOwn(FLAG_STATES, state.state))) {
+      if (!component.states.some((state) => state.state === (param.state ?? param.name) && Object.hasOwn(FLAG_STATES, state.state))) {
         refuse(name, `the flag parameter ${param.name} is read by no state`);
       }
     }
