@@ -2633,6 +2633,137 @@
           "class": "set-folder-box"
         }
       }
+    },
+    {
+      "name": "controlsBadge",
+      "family": "controls",
+      "summary": "Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "optional": true
+        },
+        {
+          "name": "tone",
+          "kind": "tone",
+          "mix": "set-badge-mix",
+          "tones": {
+            "ok": {
+              "fill": "ok",
+              "color": "ok"
+            },
+            "acc": {
+              "fill": "rail",
+              "color": "rail"
+            },
+            "warn": {
+              "fill": "warn",
+              "color": "warn"
+            },
+            "err": {
+              "fill": "no",
+              "color": "no"
+            },
+            "neutral": {
+              "fill": "fg2",
+              "color": "fg2"
+            }
+          },
+          "default": {
+            "fill": "fg2",
+            "color": "fg2"
+          }
+        },
+        {
+          "name": "tip",
+          "kind": "text",
+          "into": [
+            "title"
+          ],
+          "optional": true
+        },
+        {
+          "name": "chip",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design",
+              "color": "tone"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "text",
+            "look": {
+              "wrap": "none",
+              "font": "ui-font",
+              "size": "set-text-xs",
+              "weight": "weight-strong",
+              "color": "tone"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "set-badge-h",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
+        "radius": "set-r-pill",
+        "fill": "tone",
+        "color": "tone",
+        "gap": "u-2",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "chip",
+          "look": {
+            "height": "set-chip-badge-h",
+            "padding": [
+              "u-0",
+              "set-chip-badge-pad"
+            ],
+            "size": "set-text-chip-badge"
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-badge"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
     }
   ]
 }

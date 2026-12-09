@@ -392,7 +392,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			}
 		}, control.missingTip != "", control.remove != nil)
 	case controlBadge:
-		s.drawBadge(c, s.exposedBox(c, control.Name, "", control.item()), control.Label, control.tone, control.Icon, pane)
+		s.controlsBadge(c, control.Name, control.item(), control.Label, control.Icon, control.tone, "", false)
 	case controlMark:
 		// The mark that the project value applies, the .set-applied of packages/workbench/app.css (docs/spec/settings.md#scope-of-a-control).
 		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
@@ -1136,11 +1136,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		switch {
 		case control.Badge != "" && control.tone != "":
 			// A count with a tone is the Badge of the component set, titled with its count (docs/spec/settings.md#menu).
-			box := s.exposedBox(c, "core.settings-tab.badge", "", "")
-			if control.Title != "" {
-				box = box.Tooltip(control.Title)
-			}
-			s.drawBadge(c, box, control.Badge, control.tone, "", pane)
+			s.controlsBadge(c, "core.settings-tab.badge", "", control.Badge, "", control.tone, control.Title, false)
 		case control.Badge != "":
 			// A count without a tone is the plain count settingsMenuCount (docs/spec/settings.md#menu).
 			s.settingsMenuCount(c, control.Badge)
@@ -2096,7 +2092,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 					label, tone = "오류", "err"
 				}
 				if label != "" {
-					s.drawBadge(c, ui.Box(c), label, tone, "", pane)
+					s.controlsBadge(c, "", "", label, "", tone, "", false)
 				}
 				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 			})
@@ -2215,25 +2211,6 @@ func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair) {
 	})
 }
 
-// drawBadge draws a badge into the box: the pill of .set-badge with set-badge-h high, set-badge-pad at each side, the tone at set-badge-mix
-// of its fill, and the label, with the icon in front of it when the icon is named (docs/spec/settings.md#controls).
-func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon string, pane settingsPane) {
-	// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
-	color := s.badgeColor(tone)
-	box.Shrink(0).Role(ui.RoleGroup).Label(label).Height(pane.badgeH).
-		Padding(0, pane.badgePadX, 0, pane.badgePadX).Radius(pane.badgeR).Background(faded(color, pane.badgeMix)).Row().AlignItems(ui.Center).Children(func() {
-		if icon == "" {
-			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-			return
-		}
-		// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
-		ui.Row(c).AlignItems(ui.Center).Gap(pane.badgeGap).Children(func() {
-			ui.Icon(c, s.designIcon(icon)).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
-			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-		})
-	})
-}
-
 // designIcon is the declared icon name in its box and shape at the named stroke design of the settings design, the designIcon of
 // packages/workbench/icons.js.
 func (s *Shell) designIcon(name string) *ui.SVG {
@@ -2243,22 +2220,6 @@ func (s *Shell) designIcon(name string) *ui.SVG {
 // badgeTones are the tones of the Badge, one table for every badge that the window draws: those of the Badge of the view component kit
 // (docs/spec/plugins.md#view-component-kit) and of the form component set (docs/spec/settings.md#controls).
 var badgeTones = []string{"ok", "warn", "err", "acc", "neutral"}
-
-// badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc
-// uses rail, warn uses warn, err uses no and neutral uses fg2. An unknown tone is rejected by the caller that builds the badge.
-func (s *Shell) badgeColor(tone string) ui.Color {
-	switch tone {
-	case "ok":
-		return s.palette.Ok
-	case "acc":
-		return s.palette.Rail
-	case "warn":
-		return s.palette.Warn
-	case "err":
-		return s.palette.No
-	}
-	return s.palette.Fg2
-}
 
 // cutAtLength returns the first most characters of text, Unicode scalar values (docs/spec/text-limits.md#unit), or text when it has
 // no more.

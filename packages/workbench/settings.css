@@ -593,8 +593,7 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
   outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }
-.set-segmented__b svg,
-.set-badge svg {
+.set-segmented__b svg {
   flex: none;
   width: var(--set-menu-icon);
   height: var(--set-menu-icon);
@@ -616,56 +615,6 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}
 /* generated:end controlsSegmented */
 
-.set-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--u-2);
-  box-sizing: border-box;
-  height: var(--set-badge-h);
-  padding-top: 0;
-  padding-right: var(--set-badge-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-badge-pad);
-  border-radius: var(--set-r-pill);
-  background: color-mix(in srgb, var(--tone) var(--set-badge-mix), transparent);
-  color: var(--tone);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Badge tones (docs/spec/settings.md#controls), the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc uses rail,
-   warn uses warn, err uses no, neutral uses fg2. */
-.set-badge[data-tone="ok"] {
-  --tone: var(--ok);
-}
-
-.set-badge[data-tone="acc"] {
-  --tone: var(--rail);
-}
-
-.set-badge[data-tone="warn"] {
-  --tone: var(--warn);
-}
-
-.set-badge[data-tone="err"] {
-  --tone: var(--no);
-}
-
-.set-badge[data-tone="neutral"] {
-  --tone: var(--fg2);
-}
-
-
-
-.set-chip .set-badge {
-  height: var(--set-chip-badge-h);
-  padding-right: var(--set-chip-badge-pad);
-  padding-left: var(--set-chip-badge-pad);
-  font-size: var(--set-text-chip-badge);
-}
 
 
 
@@ -722,6 +671,19 @@ button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-folder-box{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;flex-wrap:wrap;width:var(--fill)}
 /* generated:end controlsFolder */
+
+/* generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-badge{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-2);padding:0 var(--set-badge-pad);border-radius:var(--set-r-pill);background:color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);height:var(--set-badge-h);box-sizing:border-box;justify-content:center;color:var(--fg2)}
+.set-badge[data-tone="ok"]{background:color-mix(in srgb, var(--ok) var(--set-badge-mix), transparent);color:var(--ok)}
+.set-badge[data-tone="acc"]{background:color-mix(in srgb, var(--rail) var(--set-badge-mix), transparent);color:var(--rail)}
+.set-badge[data-tone="warn"]{background:color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);color:var(--warn)}
+.set-badge[data-tone="err"]{background:color-mix(in srgb, var(--no) var(--set-badge-mix), transparent);color:var(--no)}
+.set-badge[data-tone="neutral"]{background:color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);color:var(--fg2)}
+.set-badge > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
+.set-badge__text{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap}
+.set-badge--chip{font-size:var(--set-text-chip-badge);height:var(--set-chip-badge-h);padding:0 var(--set-chip-badge-pad)}
+.set-badge.set-badge--chip > .set-badge__text{font-size:var(--set-text-chip-badge)}
+/* generated:end controlsBadge */
 /* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-keys__key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;padding:0 var(--u-2);border-radius:var(--set-r-in);border:var(--bw) solid var(--edge);color:var(--fg2)}
 /* generated:end controlsKeyBox */

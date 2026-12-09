@@ -375,6 +375,22 @@ declare global {
   }
 }
 // generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-badge>: Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip. */
+export interface SokControlsBadgeElement extends HTMLElement {
+  name: string | null;
+  text: string;
+  tone: "ok" | "acc" | "warn" | "err" | "neutral" | null;
+  tip: string | null;
+  chip: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-badge": SokControlsBadgeElement;
+  }
+}
+// generated:end controlsBadge
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-key-box>: the key of a shortcut line: its text in the mono font in a small edged box, in fg2. */
 export interface SokControlsKeyBoxElement extends HTMLElement {

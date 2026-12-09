@@ -216,11 +216,8 @@ export function formSegmented(doc, { label, options, now, disabled = false, repo
 /** Badge: a tone (ok, warn, err, acc or neutral) and an optional icon markup before the text. */
 export function formBadge(doc, { text, tone = "neutral", icon = null, title = null }) {
   if (!TONES.includes(tone)) throw new Error(`badge tone ${tone} is not one of ${TONES.join(", ")}`);
-  const el = part(doc, "span", "set-badge", text);
-  el.dataset.tone = tone;
-  if (icon !== null) el.insertAdjacentHTML("afterbegin", icon);
-  if (title !== null) el.title = title;
-  return el;
+  // The badge is controlsBadge of the spec (docs/spec/components/controls.json); the caller gives it its element name.
+  return controlsBadgeElement(doc, { text, icon, tone, tip: title });
 }
 
 /**
@@ -487,6 +484,24 @@ export function controlsFolderElement(root, { label = "" } = {}) {
   return root;
 }
 // generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip in the document doc, showing text, in the tone of tone, exposed when name is a string. */
+export function controlsBadgeElement(doc, { name = null, text, icon = null, tone = null, tip = null, chip = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-badge";
+  el.classList.toggle("set-badge--chip", chip);
+  if (tone !== null) el.dataset.tone = tone;
+  if (name !== null) el.dataset.expose = name;
+  if (tip !== null) el.title = tip;
+  if (icon) el.insertAdjacentHTML("beforeend", icon);
+  const textEl = doc.createElement("span");
+  textEl.className = "set-badge__text";
+  textEl.textContent = text;
+  el.append(textEl);
+  return el;
+}
+// generated:end controlsBadge
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the key of a shortcut line: its text in the mono font in a small edged box, in fg2 in the document doc, showing text. */
 export function controlsKeyBoxElement(doc, { text } = {}) {

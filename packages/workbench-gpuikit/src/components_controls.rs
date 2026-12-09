@@ -395,81 +395,49 @@ impl Badge {
 
 impl RenderOnce for Badge {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let color = self.tone.color(&self.look);
-        let (height, pad, text) = if self.in_chip {
-            (
-                "set-chip-badge-h",
-                "set-chip-badge-pad",
-                "set-text-chip-badge",
-            )
-        } else {
-            ("set-badge-h", "set-badge-pad", "set-text-xs")
-        };
-        /// pill draws the pill of the badge on badge, a box or a button, at the measures of its form.
-        fn pill<E: Styled + ParentElement + FluentBuilder>(
-            badge: E,
-            (height, pad, text): (&str, &str, &str),
-            color: Rgba,
-            icon: Option<SharedString>,
-            label: SharedString,
-        ) -> E {
-            let d = declarations();
-            badge
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(d.length("u-2"))
-                .h(d.length(height))
-                .px(d.length(pad))
-                .rounded(d.length("set-r-pill"))
-                .bg(mix(color, d.share("set-badge-mix"), transparent()))
-                .text_color(color)
-                .text_size(d.length(text))
-                .font_weight(FontWeight::SEMIBOLD)
-                .whitespace_nowrap()
-                .when_some(icon, |badge, icon| {
-                    badge.child(Icon::new(icon, d.length("set-menu-icon"), color))
-                })
-                .child(div().child(label.clone()).test_text(label))
+        // The badge is ControlsBadge of the spec (docs/spec/components/controls.json); a badge without a name is no element, and a
+        // badge without a tip shows no tooltip.
+        let tone = Tone::NAMED
+            .iter()
+            .find(|(_, tone)| *tone == self.tone)
+            .map(|(name, _)| *name)
+            .unwrap_or("neutral");
+        if let (Some((binder, name)), Some(press)) = (self.binder.clone(), self.press.clone()) {
+            // A pressed badge is the applied mark of a project value, which opens the project scope.
+            let label = self.text.clone();
+            let clicked = press.clone();
+            let badge = ControlsBadge::new(
+                "",
+                label.clone(),
+                tone,
+                "",
+                self.icon,
+                self.in_chip,
+                self.look.unframed(),
+            );
+            let button = ButtonBase::new(element_id(&name, &label))
+                .accessibility_label(label.clone())
+                .on_click(move |_, window, cx| clicked(window, cx))
+                .child(badge);
+            return Bound::new(binder, name, button)
+                .role("button")
+                .text(label)
+                .disabled(false)
+                .on_press(press)
+                .into_any_element();
         }
-        let measures = (height, pad, text);
-        let label = self.text.clone();
-        // A badge with a tip is a box with an id, which its tooltip needs.
-        if let (None, Some(tip)) = (&self.press, self.tip) {
-            // A badge without an element name has no command, so its label alone names the box of its tooltip.
-            let id = match &self.binder {
-                Some((_, name)) => element_id(name, &label),
-                None => ElementId::Name(label.clone()),
-            };
-            let pill = pill(div().id(id), measures, color, self.icon, label).tipped(tip, self.look);
-            return match self.binder {
-                Some((binder, name)) => Bound::new(binder, name, pill).into_any_element(),
-                None => pill.into_any_element(),
-            };
-        }
-        match (self.binder, self.press) {
-            (Some((binder, name)), Some(press)) => {
-                let clicked = press.clone();
-                let button = ButtonBase::new(element_id(&name, &label))
-                    .accessibility_label(label.clone())
-                    .on_click(move |_, window, cx| clicked(window, cx));
-                let button = pill(button, measures, color, self.icon, label.clone());
-                Bound::new(binder, name, button)
-                    .role("button")
-                    .text(label)
-                    .disabled(false)
-                    .on_press(press)
-                    .into_any_element()
-            }
-            (Some((binder, name)), None) => Bound::new(
-                binder,
-                name,
-                pill(div(), measures, color, self.icon, label.clone()),
-            )
-            .text(label)
-            .into_any_element(),
-            (None, Some(_)) => panic!("the badge {label} takes a press without a name"),
-            (None, None) => pill(div(), measures, color, self.icon, label).into_any_element(),
+        let badge = ControlsBadge::new(
+            "",
+            self.text,
+            tone,
+            self.tip.unwrap_or_default(),
+            self.icon,
+            self.in_chip,
+            self.look.unframed(),
+        );
+        match self.binder {
+            Some((binder, name)) => badge.named(&binder, name).into_any_element(),
+            None => badge.into_any_element(),
         }
     }
 }
@@ -3811,6 +3779,185 @@ impl RenderOnce for ControlsFolder {
 }
 
 // generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsBadge is Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err,
+/// neutral; smaller inside a chip, showing text in the color tone, in the tone of tone. A named item is the element of its name, whose text
+/// the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct ControlsBadge {
+    named: Option<(Rc<Binder>, SharedString)>,
+    item: SharedString,
+    text: SharedString,
+    tone: SharedString,
+    tip: SharedString,
+    icon: Option<SharedString>,
+    chip: bool,
+    look: FrameLook,
+}
+
+impl ControlsBadge {
+    pub fn new(
+        item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        icon: Option<SharedString>,
+        chip: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            named: None,
+            item: item.into(),
+            text: text.into(),
+            tone: tone.into(),
+            tip: tip.into(),
+            icon,
+            chip,
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
+}
+
+impl ControlsBadge {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (fill, color) = match self.tone.as_ref() {
+            "ok" => (
+                crate::components::mix(
+                    self.look.palette.ok,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.ok,
+            ),
+            "acc" => (
+                crate::components::mix(
+                    self.look.palette.rail,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.rail,
+            ),
+            "warn" => (
+                crate::components::mix(
+                    self.look.palette.warn,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.warn,
+            ),
+            "err" => (
+                crate::components::mix(
+                    self.look.palette.no,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.no,
+            ),
+            "neutral" => (
+                crate::components::mix(
+                    self.look.palette.fg2,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.fg2,
+            ),
+            _ => (
+                crate::components::mix(
+                    self.look.palette.fg2,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.fg2,
+            ),
+        };
+        let mut text_size = declarations().length("set-text-xs");
+        if self.chip {
+            text_size = declarations().length("set-text-chip-badge");
+        }
+        let text = div()
+            .id(ElementId::Name(self.named.as_ref().map_or_else(
+                || self.text.clone(),
+                |(_, name)| name.clone(),
+            )))
+            .when(!self.tip.is_empty(), |text| {
+                text.tipped(self.tip.clone(), self.look.look())
+            })
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-2"))
+            .text_color(color)
+            .pr(declarations().length("set-badge-pad"))
+            .pl(declarations().length("set-badge-pad"))
+            .h(declarations().length("set-badge-h"))
+            .line_height(declarations().length("set-badge-h"))
+            .rounded(declarations().length("set-r-pill"))
+            .bg(fill)
+            .justify_center()
+            .h(declarations().length("set-badge-h"))
+            .when(self.chip, |text| {
+                text.text_size(declarations().length("set-text-chip-badge"))
+                    .h(declarations().length("set-chip-badge-h"))
+                    .pt(gpui_kit::px(0.))
+                    .pr(declarations().length("set-chip-badge-pad"))
+                    .pb(gpui_kit::px(0.))
+                    .pl(declarations().length("set-chip-badge-pad"))
+            })
+            .when_some(self.icon.clone(), |button, icon| {
+                button.child(
+                    crate::components::Icon::new(
+                        icon,
+                        declarations().length("set-menu-icon"),
+                        color,
+                    )
+                    .drawn("design"),
+                )
+            })
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(text_size)
+                    .font_weight(self.look.weight("weight-strong"))
+                    .text_color(color)
+                    .child(self.text.clone()),
+            );
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .item(self.item.clone())
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsBadge {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsBadge
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsKeyBox is the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2. It

@@ -579,6 +579,27 @@ ELEMENTS.set("sok-controls-folder", (Base) => class extends Base {
   }
 });
 // generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-badge>: Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip. */
+ELEMENTS.set("sok-controls-badge", (Base) => class extends Base {
+  static observedAttributes = ["name", "text", "tone", "tip", "chip"];
+  static required = [];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get tone() { return this.getAttribute("tone"); }
+  set tone(value) { if (value === null) this.removeAttribute("tone"); else this.setAttribute("tone", value); }
+  get tip() { return this.getAttribute("tip"); }
+  set tip(value) { if (value === null) this.removeAttribute("tip"); else this.setAttribute("tip", value); }
+  get chip() { return this.hasAttribute("chip"); }
+  set chip(value) { this.toggleAttribute("chip", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsBadgeElement(doc, { name: this.name, text: this.text, icon: this.icon === null ? null : this.iconOf(this.icon, "design"), tone: this.tone, tip: this.tip, chip: this.chip });
+  }
+});
+// generated:end controlsBadge
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-key-box>: the key of a shortcut line: its text in the mono font in a small edged box, in fg2. */
 ELEMENTS.set("sok-controls-key-box", (Base) => class extends Base {

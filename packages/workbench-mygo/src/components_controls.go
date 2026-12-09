@@ -569,6 +569,60 @@ func (s *Shell) controlsFolder(c *ui.Context, label string, children func()) {
 }
 
 // generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsBadge draws Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err,
+// neutral; smaller inside a chip, showing text in the color tone, in the tone of tone. A nonempty name exposes the item as the element of
+// that name, whose text the commands read.
+func (s *Shell) controlsBadge(c *ui.Context, name, item, text, icon, tone, tip string, chip bool) {
+	size, pad := s.metrics.setTextXs, [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
+	if chip {
+		size, pad = float32(s.options.Declared.ChromeNumber("set-text-chip-badge", "px")), [4]float32{0, float32(s.options.Declared.ChromeNumber("set-chip-badge-pad", "px")), 0, float32(s.options.Declared.ChromeNumber("set-chip-badge-pad", "px"))}
+	}
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, item)
+	}
+	fill := faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	switch tone {
+	case "ok":
+		fill = faded(s.palette.Ok, s.chromePercent("set-badge-mix"))
+	case "acc":
+		fill = faded(s.palette.Rail, s.chromePercent("set-badge-mix"))
+	case "warn":
+		fill = faded(s.palette.Warn, s.chromePercent("set-badge-mix"))
+	case "err":
+		fill = faded(s.palette.No, s.chromePercent("set-badge-mix"))
+	case "neutral":
+		fill = faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	}
+	color := s.palette.Fg2
+	switch tone {
+	case "ok":
+		color = s.palette.Ok
+	case "acc":
+		color = s.palette.Rail
+	case "warn":
+		color = s.palette.Warn
+	case "err":
+		color = s.palette.No
+	case "neutral":
+		color = s.palette.Fg2
+	}
+	height := s.metrics.setBadgeH
+	if chip {
+		height = float32(s.options.Declared.ChromeNumber("set-chip-badge-h", "px"))
+	}
+	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Tooltip(tip).Row().AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
+		if icon != "" {
+			ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
+		}
+		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(size).FontWeight(s.weight("weight-strong")).TextColor(color)
+	})
+}
+
+// generated:end controlsBadge
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsKeyBox draws the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2.

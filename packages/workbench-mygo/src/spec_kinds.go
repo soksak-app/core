@@ -178,6 +178,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsFolder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsFolder(c, specText(n, "label"), children)
 	}
+	kinds["controlsBadge"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsBadge(c, n.Expose, n.Item, specText(n, "text"), specText(n, "icon"), specText(n, "tone"), specText(n, "tip"), specFlag(n, "chip"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -747,6 +750,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["controlsKeyBox"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsKeyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsChoiceText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsBadge"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

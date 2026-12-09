@@ -5519,7 +5519,7 @@
       "name": "controlsBadge",
       "family": "controls",
       "summary": "Status pill: text (optional icon) in a tone color on that tone at 15%; tones ok, acc, warn, err, neutral; smaller inside a chip",
-      "spec": null,
+      "spec": "controlsBadge",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5547,44 +5547,9 @@
           "selector": ".c-chip .c-badge"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-badge"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip .set-badge"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formBadge"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "badge"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBadge"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "badgeColor"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Badge"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Tone"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "controlsChip",
