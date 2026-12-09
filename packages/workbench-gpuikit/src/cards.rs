@@ -12,13 +12,14 @@ use crate::{
     binder::{Binder, Press},
     card_badge,
     card_sidebars::DrawnSides,
+    components_binder::Reported,
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
-        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool,
-        OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail,
-        PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST,
-        card_frame, card_place, card_status, dragged, group_card,
-        group_focus_color, head_dot_look, sided, space_row_height,
+        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule,
+        PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame,
+        card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
+        space_row_height,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -287,8 +288,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             let groups = rail_drawn
                 .as_ref()
                 .map_or_else(Vec::new, |(_, group)| vec![group.clone()]);
-            draw.binder
-                .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
+            // The binder starts the reports of a frame when its root prepaints, after this render, so the report is an element.
+            parts.push(
+                Reported::new(
+                    draw.binder.clone(),
+                    RAIL_REPORT,
+                    "",
+                    json!({"groups": groups}),
+                )
+                .into_any_element(),
+            );
             if let Some((path, _)) = rail_drawn {
                 parts.push(
                     gpui_kit::div()

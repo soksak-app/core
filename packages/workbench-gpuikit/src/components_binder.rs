@@ -556,6 +556,91 @@ impl Element for Measured {
     }
 }
 
+/// Reported is an element of no size that reports value under name for key in the frame that draws it. The binder starts the reports
+/// of a frame when its root prepaints, after the render of the views, so a component reports in prepaint, as [Measured] does, and a
+/// value that the render computes reaches the frame through this element.
+pub struct Reported {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    value: Option<serde_json::Value>,
+}
+
+impl Reported {
+    /// new returns the element that reports value under name for key.
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        value: serde_json::Value,
+    ) -> Self {
+        Self {
+            binder,
+            name: name.into(),
+            key: key.into(),
+            value: Some(value),
+        }
+    }
+}
+
+impl IntoElement for Reported {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for Reported {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (window.request_layout(Style::default(), [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+        // default: a second prepaint of the same element reports the value it reported first.
+        let value = self.value.clone().unwrap_or(serde_json::Value::Null);
+        self.binder
+            .report(self.name.clone(), self.key.clone(), value);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+}
+
 /// Above is the element of a layer that lies above a dialog surface, as the error toasts do, because the toast is the topmost layer
 /// of the window ([toast overlay](../../../docs/spec/native-modals.md#toast-overlay)): each element that its child records is not
 /// inert while a dialog surface covers the workbench. It takes the layout of its child.
