@@ -150,3 +150,63 @@ func TestTheBackgroundOfARegionIsAWindowAboveItsWebView(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// While a still covers a region its web view is hidden: the browser window of a windowed WebView2 is a child that this host does not
+// create, so a sibling above it covers it only when that child clips its siblings, which WebView2 does not promise; a hidden web view is
+// not rendered, which leaves the still the only painter of the region. Disabling shows the web view again with its window.
+// contract: platform.windows.document.background-is-a-blurred-still
+func TestAStillHidesTheWebViewOfItsRegion(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	procShowWindow.Call(uintptr(window), swShowNoActivate)
+	host := testSurface(t, window)
+	if err := placeSurface(windowPointer(host), 0, 0, 200, 100); err != nil {
+		t.Fatal(err)
+	}
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
+	document, _ := testRegion(t, host, "background-hides")
+	view := pointerWindow(document)
+	region, err := regionOf(view, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := placeDocument(document, 10, 10, 10, 10, true); err != nil {
+		t.Fatal(err)
+	}
+	if !webViewShown(view, region) {
+		t.Fatal("a shown region without a still hides its web view")
+	}
+	if err := setDocumentBackground(document, true); err != nil {
+		t.Fatal(err)
+	}
+	if !webViewShown(view, region) {
+		t.Fatal("the web view was hidden before its still arrived")
+	}
+	if err := showDocumentStill(view, documentStill{width: 1, height: 1, pixels: []byte{0, 0, 0, 255}}); err != nil {
+		t.Fatal(err)
+	}
+	if webViewShown(view, region) {
+		t.Fatal("the web view shows under its still")
+	}
+	if err := placeDocument(document, 10, 10, 10, 10, true); err != nil {
+		t.Fatal(err)
+	}
+	if webViewShown(view, region) {
+		t.Fatal("placing the region showed the web view under its still")
+	}
+	if err := setDocumentBackground(document, false); err != nil {
+		t.Fatal(err)
+	}
+	if !webViewShown(view, region) {
+		t.Fatal("disabling kept the web view hidden")
+	}
+	if err := placeDocument(document, 10, 10, 10, 10, false); err != nil {
+		t.Fatal(err)
+	}
+	if webViewShown(view, region) {
+		t.Fatal("a hidden region shows its web view")
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+}
