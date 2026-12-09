@@ -641,8 +641,8 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsMenuLabel draws the label of a group of the settings menu (the menu group labels: settings, plugins, and plugins with settings), showing text in the color muted. It is no
-// element.
+// settingsMenuLabel draws the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names), showing
+// text in the color muted. It is no element.
 func (s *Shell) settingsMenuLabel(c *ui.Context, text string) {
 	ui.Text(c, text).Padding(s.step("u-6"), s.metrics.setMenuItemPadStart, s.step("u-2"), s.metrics.setMenuItemPadStart).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
