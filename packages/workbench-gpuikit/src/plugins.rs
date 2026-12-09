@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 /// TabOverlay is a tab overlay that a loaded plugin declares in `tabOverlays`: its id in the plugin, the label of its toggle, the
 /// plugin category of the tabs that it matches and the program names that it limits them to, or None for every tab of the category,
@@ -120,6 +120,34 @@ fn section_of(id: &str, section: &Value) -> Result<Section, String> {
     })
 }
 
+/// dialogs returns the composition of each dialog that `dialogs` of manifest, the plugin.json of the plugin id, declares, the view
+/// composition of its page with its regions, and refuses a `dialogs` that is no object and an entry that is not `{page, regions?}` with
+/// the texts of the readers ([dialogs](../../../docs/spec/plugins.md#dialogs)); the installer checked the rest of each entry.
+fn dialogs(id: &str, manifest: &Value) -> Result<BTreeMap<String, Value>, String> {
+    let declared = match manifest.get("dialogs") {
+        // default: dialogs is an optional member of plugin.json; a plugin without it declares no dialog.
+        None => return Ok(BTreeMap::new()),
+        Some(Value::Object(declared)) => declared,
+        Some(_) => return Err(format!("plugin {id}: dialogs must be an object")),
+    };
+    declared
+        .iter()
+        .map(|(name, dialog)| {
+            let entry = dialog.as_object().filter(|entry| {
+                entry.get("page").is_some_and(Value::is_string)
+                    && entry.keys().all(|key| key == "page" || key == "regions")
+            });
+            let entry = entry
+                .ok_or_else(|| format!("plugin {id}: dialogs.{name} must be {{page, regions?}}"))?;
+            let mut composition = json!({"kind": "view", "page": entry["page"]});
+            if let Some(regions) = entry.get("regions") {
+                composition["regions"] = regions.clone();
+            }
+            Ok((name.clone(), composition))
+        })
+        .collect()
+}
+
 /// height_refused is the refusal of a section height that is neither `"fill"` nor a positive integer.
 fn height_refused(id: &str, section: &str) -> String {
     format!("plugin {id}: section {section} height must be \"fill\" or a positive integer")
@@ -181,6 +209,9 @@ pub struct LoadedPlugin {
     /// service is the page of `service` of plugin.json, None for a plugin without a service; each window that loads the plugin runs
     /// one service of it ([services](../../../docs/spec/plugins.md#services)).
     pub service: Option<String>,
+    /// dialogs holds the composition `{kind: "view", page, regions?}` of each dialog that `dialogs` of plugin.json declares, by its
+    /// name, which a view of the plugin opens as the dialog surface of its window ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub dialogs: BTreeMap<String, Value>,
     /// unload is `surface.unload` of plugin.json, the form of the tab state of the tabs of the plugin, None for a plugin that
     /// declares none, whose tabs keep no tab state ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub unload: Option<StateForm>,
@@ -342,6 +373,7 @@ impl LoadedPlugin {
             }
             Some(_) => return Err(format!("plugin {id}: service must be {{page}}")),
         };
+        let dialogs = dialogs(id, manifest)?;
         let unload = match manifest["surface"].get("unload") {
             // default: surface.unload is optional; a plugin without it keeps no tab state.
             None => None,
@@ -359,6 +391,7 @@ impl LoadedPlugin {
                 .map_err(|error| format!("plugin {id}: {error}"))?,
             surface,
             service,
+            dialogs,
             unload,
             background: manifest.get("background").is_some(),
             composition: manifest["surface"].get("composition").cloned(),

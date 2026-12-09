@@ -106,7 +106,8 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
                 "plugin": placed["plugin"],
                 "kind": model.surface_kind(id).name(),
                 "sidebar": null,
-                "dialog": null,
+                // default: a surface without start values, or of a tab, a section or a service, reports the dialog null.
+                "dialog": held.starts.get(id).map_or(Value::Null, |start| start["dialog"].clone()),
                 "composition": placed["composition"]["kind"],
                 "state": "loaded",
                 "visible": placed["visible"],

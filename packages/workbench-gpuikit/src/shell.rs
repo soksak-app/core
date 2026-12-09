@@ -494,6 +494,8 @@ pub struct Model {
     /// labels holds the title that the view of each tab reported with `tab.title`, by tab id, which the tab shows in place of its
     /// name and the layout does not store ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) labels: HashMap<String, String>,
+    /// dialog is the open dialog of the window, None while it shows none ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub(crate) dialog: Option<crate::dialogs::Dialog>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -699,6 +701,7 @@ impl Model {
             closing: None,
             directories: HashMap::new(),
             labels: HashMap::new(),
+            dialog: None,
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -3608,12 +3611,14 @@ impl Shell {
     /// ([the keyboard follows the focus ring](../../../docs/spec/exposure.md#the-keyboard-follows-the-focus-ring)). before is whether
     /// a placement may follow: the call for the workbench and for a surface that the host holds goes before that placement, and the
     /// call for a surface that the host did not hold when the ring moved to it waits until the placements that show it ended. While
-    /// a modal is open the keyboard stays in it.
+    /// a modal is open the keyboard stays in it, and an open dialog takes the keyboard after the placement that shows it, so the keys
+    /// that waited go to it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     fn follow_keyboard(&mut self, before: bool, cx: &mut Context<Self>) -> bool {
-        if self.model.keyboard_modal().is_some() {
-            return false;
-        }
-        let target = self.model.keyboard_surface();
+        let target = match (&self.model.dialog, self.model.keyboard_modal()) {
+            (Some(dialog), _) => Some(dialog.surface.clone()),
+            (None, Some(_)) => return false,
+            (None, None) => self.model.keyboard_surface(),
+        };
         if target == self.keyboard.sent {
             self.keyboard.after = None;
             return false;
@@ -3727,7 +3732,8 @@ impl Shell {
                         if pending
                             || waits
                             || placement::mounts_pending(&self.model, &self.held)
-                            || placement::layers_pending(&self.model, &self.held) =>
+                            || placement::layers_pending(&self.model, &self.held)
+                            || placement::dialog_pending(&self.model, &self.held) =>
                     {
                         (self.surfaces.take_lines(), true)
                     }
@@ -4512,12 +4518,23 @@ impl Shell {
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): a core command runs as the request `command.run`
     /// runs it and is answered after the next frame, `tab.params` changes the params of the tab of the view and writes the layout,
     /// and every other call is refused, as is a call that the kind of the surface of the view does not serve
-    /// ([not_served](view_calls::not_served)). A cancel ends nothing, because the window answers each call before it reads the next event.
-    /// An event of another form shows its error.
+    /// ([not_served](view_calls::not_served)). The cancel of the open call of the dialog removes the dialog and answers the call
+    /// cancelled ([dialogs](../../../docs/spec/plugins.md#dialogs)); any other cancel ends nothing, because the window answers each
+    /// other call before it reads the next event. An event of another form shows its error.
     pub fn view_call(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let call = match view_calls::read(payload) {
             Ok(Incoming::Call(call)) => call,
-            Ok(Incoming::Cancel { .. }) => return,
+            Ok(Incoming::Cancel { surface, id }) => {
+                let ended = self
+                    .model
+                    .end_dialog(|dialog| dialog.call.surface == surface && dialog.call.id == id);
+                if let Some(dialog) = ended {
+                    let cancelled = Err(view_calls::failed("cancelled".to_string()));
+                    self.send_view_reply(&dialog.call, &cancelled, cx);
+                    cx.notify();
+                }
+                return;
+            }
             Err(error) => {
                 self.model.fail("view call", error);
                 cx.notify();
@@ -4745,6 +4762,24 @@ impl Shell {
                         },
                         cx,
                     );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The open call waits for the close of the dialog, which answers it ([dialogs](crate::dialogs)).
+            Route::DialogOpen => match self.model.open_dialog(&call) {
+                Ok(()) => {
+                    cx.notify();
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The close replies before the open call, as the dialog view ends after its close.
+            Route::DialogClose => match self.model.close_dialog(&call) {
+                Ok((open, result)) => {
+                    self.send_view_reply(&call, &Ok(Value::Null), cx);
+                    self.send_view_reply(&open, &Ok(result), cx);
+                    cx.notify();
                     return;
                 }
                 Err(error) => Err(view_calls::failed(error)),
@@ -5306,6 +5341,11 @@ impl Shell {
             .retain(|held, view| held != surface || view.generation > generation);
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, cx);
+        // The end of the opener view ends the open call of its dialog, which removes the dialog
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        self.model.end_dialog(|dialog| {
+            dialog.call.surface == surface && dialog.call.generation <= generation
+        });
         cx.notify();
     }
 
@@ -5471,14 +5511,30 @@ impl Shell {
             .view_sidecars
             .forget(&self.model, |surface, _| !placed.contains(surface));
         let placed: HashSet<String> = placed.into_iter().map(str::to_string).collect();
+        // The close of the opener surface ends the open call of its dialog, which removes the dialog
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        if self
+            .model
+            .end_dialog(|dialog| !placed.contains(&dialog.opener))
+            .is_some()
+        {
+            cx.notify();
+        }
         self.end_view_requests(|surface, _| !placed.contains(surface), cx);
         self.release_screens(released, cx);
     }
 
     /// view_stopped applies the event `view-stopped` of the host to the surface that it names (`Model::view_stopped`) and draws the
     /// window again.
+    /// A dialog whose view stopped its restarts is removed, the error display shows the reason at `dialog <plugin> <name>`, and its
+    /// open call fails with it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub fn view_stopped(&mut self, payload: &Value, cx: &mut Context<Self>) {
-        self.model.view_stopped(payload);
+        match self.model.stop_dialog(payload) {
+            Some((open, reason)) => {
+                self.send_view_reply(&open, &Err(view_calls::failed(reason)), cx)
+            }
+            None => self.model.view_stopped(payload),
+        }
         cx.notify();
     }
 

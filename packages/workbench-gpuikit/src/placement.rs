@@ -25,6 +25,9 @@ const KINDS: [&str; 3] = ["status", "commands", "element"];
 /// surface hosts of the window ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
 const CARD_LAYER: u8 = 10;
 const LAYER_LAYER: u8 = 20;
+/// The layer of the seat of a dialog surface, above every other surface host of the window
+/// ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)).
+const DIALOG_LAYER: u8 = 30;
 
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
@@ -65,13 +68,18 @@ pub const SERVICE: &str = "service/";
 /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 pub const OVERLAY: &str = "overlay/";
 
-/// SurfaceKind is the kind of a view surface of a window: a tab, the service of a plugin, or a tab overlay. The window tells it from
+/// DIALOG is the start of the id of a dialog surface, `dialog/<window>/<plugin>/<name>`
+/// ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+pub const DIALOG: &str = "dialog/";
+
+/// SurfaceKind is the kind of a view surface of a window: a tab, the service of a plugin, a tab overlay, or a dialog. The window tells it from
 /// what it holds ([Model::surface_kind]); the form of an id tells it only for an id that the window does not hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SurfaceKind {
     Tab,
     Service,
     Overlay,
+    Dialog,
 }
 
 impl SurfaceKind {
@@ -83,6 +91,8 @@ impl SurfaceKind {
             Self::Service
         } else if id.starts_with(OVERLAY) {
             Self::Overlay
+        } else if id.starts_with(DIALOG) {
+            Self::Dialog
         } else {
             Self::Tab
         }
@@ -94,6 +104,7 @@ impl SurfaceKind {
             Self::Tab => "tab",
             Self::Service => "service",
             Self::Overlay => "overlay",
+            Self::Dialog => "dialog",
         }
     }
 }
@@ -495,6 +506,18 @@ pub fn layers_pending(model: &Model, held: &Held) -> bool {
     })
 }
 
+/// dialog_pending returns whether the window holds an open dialog whose surface held does not hold, or held holds the surface of a
+/// dialog that is not the open one, so the window places the dialog also when no frame drew other lines: an open and an end of a
+/// dialog change no line of the frame.
+pub fn dialog_pending(model: &Model, held: &Held) -> bool {
+    let open = model.dialog.as_ref().map(|dialog| dialog.surface.as_str());
+    open.is_some_and(|id| !held.declared.contains(id))
+        || held
+            .starts
+            .iter()
+            .any(|(id, start)| !start["dialog"].is_null() && Some(id.as_str()) != open)
+}
+
 /// mounts_pending returns whether a hidden tab that the window mounts (hidden_mounts) is no surface that held states that the host
 /// holds and has no refused origin, so the window places it also when no frame drew other lines.
 pub fn mounts_pending(model: &Model, held: &Held) -> bool {
@@ -694,6 +717,52 @@ pub fn build(
         if !held.declared.contains(&id) {
             declares.push(
                 json!({"surface": id, "plugin": view.plugin.id, "composition": view.composition}),
+            );
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
+    // The open dialog stands at the content of the window below the title bar, sidebars included, above every other surface
+    // ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)).
+    if let Some(dialog) = &model.dialog {
+        let id = dialog.surface.clone();
+        let plugin = model
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == dialog.plugin)
+            .ok_or_else(|| format!("surface {id}: plugin {} is not loaded", dialog.plugin))?;
+        let number = |value: Pixels| f64::from(f32::from(value));
+        let top = number(placement.row);
+        let (w, h) = (
+            number(placement.viewport.width),
+            (number(placement.viewport.height) - top).max(0.),
+        );
+        let mut entry = json!({
+            "id": id, "layer": DIALOG_LAYER, "x": 0., "y": top, "w": w, "h": h, "visible": true, "dim": false,
+            "plugin": plugin.id, "composition": dialog.composition, "programs": plugin.programs,
+        });
+        next.surfaces.push(entry.clone());
+        next.frames
+            .insert(id.clone(), json!({"x": 0., "y": top, "w": w, "h": h}));
+        let start = json!({
+            "params": dialog.params,
+            "origin": {"directory": null},
+            "project": model.opened().map_or(Value::Null, |project| json!({"id": project.id, "root": project.root})),
+            "declarations": declarations_of(plugin)?,
+            "diagnostics": null,
+            "section": null,
+            "dialog": {"name": dialog.name, "opener": dialog.opener},
+            "icon": null,
+            "process": process,
+        });
+        if held.resend || held.starts.get(&id) != Some(&start) {
+            entry["start"] = wire_start(&mut table, &start);
+            sent = true;
+        }
+        next.starts.insert(id.clone(), start);
+        if !held.declared.contains(&id) {
+            declares.push(
+                json!({"surface": id, "plugin": plugin.id, "composition": dialog.composition}),
             );
         }
         next.declared.insert(id);

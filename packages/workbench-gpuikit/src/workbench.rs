@@ -38,6 +38,7 @@ pub mod debug;
 pub mod debug_timeline;
 pub mod declarations;
 pub mod diagnostics;
+pub mod dialogs;
 pub mod events;
 pub mod exposure_list;
 pub mod focus;

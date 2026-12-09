@@ -1,9 +1,9 @@
 //! The modals of a window ([presentations](../../../docs/spec/plugins.md#presentations)): `core.layout.open` with the presentation
 //! `modal` adds a modal of a plugin that declares it, `core.modal.place` turns a modal into a tab at its place or at a card and side,
 //! `core.modal.close` ends a modal, and `core.modals` and `core.modal` report them. The modals wait in the order of their opens and the
-//! first is shown, because the gpuikit workbench opens no dialog surface and no native modal that would hide it. A modal is a dialog
-//! surface whose view draws its frame; the view of a modal waits for the view surfaces of the gpuikit host, so a modal reports no
-//! title and no tab state of its view.
+//! first is shown while the window shows no dialog ([dialogs](crate::dialogs)); the gpuikit workbench opens no native modal that would
+//! hide it. A modal is a dialog surface whose view draws its frame; the placement does not place the view of a modal yet, so a modal
+//! reports no title and no tab state of its view.
 
 use gpui_kit::{Pixels, Size};
 use serde_json::{Value, json};
@@ -113,15 +113,19 @@ impl Model {
                 .map(|(at, modal)| {
                     json!({
                         "tab": modal.tab, "plugin": modal.plugin, "params": modal.params, "title": null,
-                        "place": modal.place, "opener": modal.opener, "shown": at == 0,
+                        "place": modal.place, "opener": modal.opener, "shown": at == 0 && self.dialog.is_none(),
                     })
                 })
                 .collect(),
         )
     }
 
-    /// modal_status returns the value of `core.modal`: the shown modal as a dialog surface of the mode `dialog`, or null.
+    /// modal_status returns the value of `core.modal`: the open dialog or the shown modal as a dialog surface of the mode `dialog`
+    /// with its plugin, or null ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub fn modal_status(&self) -> Value {
+        if let Some(dialog) = &self.dialog {
+            return json!({"id": dialog.surface, "mode": "dialog", "document": null, "plugin": dialog.plugin});
+        }
         self.modals.first().map_or(Value::Null, |modal| {
             json!({"id": modal.tab, "mode": "dialog", "document": null, "plugin": modal.plugin})
         })

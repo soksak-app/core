@@ -130,12 +130,8 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
         assert_eq!(route(command), Route::State, "{command}");
     }
     assert_eq!(route("surface.menu"), Route::SurfaceMenu);
-    assert_eq!(
-        route("runtime.dialog.open"),
-        Route::Refused(
-            "view call runtime.dialog.open is not implemented in the gpuikit workbench".to_string()
-        )
-    );
+    assert_eq!(route("runtime.dialog.open"), Route::DialogOpen);
+    assert_eq!(route("runtime.dialog.close"), Route::DialogClose);
 }
 
 /// `surface.menu` takes the point of a right click as two finite numbers `{x, y}`
@@ -309,6 +305,13 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
             not_served(SurfaceKind::Tab, command),
             None,
             "{command} of a tab"
+        );
+        // A dialog presents, so the kind of its surface refuses none of them; the window refuses a second dialog
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        assert_eq!(
+            not_served(SurfaceKind::Dialog, command),
+            None,
+            "{command} of a dialog"
         );
     }
     for command in [
