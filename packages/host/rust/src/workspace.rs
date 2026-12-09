@@ -451,7 +451,7 @@ pub(crate) fn write(path: &Path, value: &impl serde::Serialize) -> Result<(), St
     let dir = path.parent().ok_or("settings file has no parent")?;
     crate::platform::current()?.create_private_directories(dir)?;
     let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut file, value).map_err(|e| e.to_string())?;
+    crate::json_write::write_json_to(&mut file, value, true).map_err(|e| e.to_string())?;
     file.write_all(b"\n").map_err(|e| e.to_string())?;
     file.as_file().sync_all().map_err(|e| e.to_string())?;
     soksak_sok::platform::persist_file(file, path).map_err(|e| e.to_string())?;
@@ -1010,7 +1010,7 @@ pub fn handle(app: &AppHandle, mut request: Request) -> Result<Value, String> {
                 .ok_or("project directory is missing")?
                 .into(),
         )?;
-        let folder = serde_json::to_value(folder).map_err(|e| e.to_string())?;
+        let folder = crate::json_write::json_value(folder).map_err(|e| e.to_string())?;
         project["root"] = folder["root"].clone();
         project["identity"] = folder["identity"].clone();
     }
@@ -1027,7 +1027,7 @@ pub fn handle(app: &AppHandle, mut request: Request) -> Result<Value, String> {
     }
     let mut result = applied?;
     if snapshot {
-        result["open"] = serde_json::to_value(opened(app)?).map_err(|e| e.to_string())?;
+        result["open"] = crate::json_write::json_value(opened(app)?).map_err(|e| e.to_string())?;
     }
     if notifies_windows(&kind, &result) {
         for window in app.windows().values() {

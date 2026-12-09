@@ -1942,7 +1942,7 @@ fn attach_view(
                 }),
             )?;
             let theme = crate::theme::get(window)?;
-            let theme = serde_json::to_value(&theme).map_err(|error| error.to_string())?;
+            let theme = crate::json_write::json_value(&theme).map_err(|error| error.to_string())?;
             platform.add_document_script(document, &theme_script(&theme))?;
             let config = crate::config_directory(window.app_handle()).map_err(|e| e.to_string())?;
             let data_folder = plugin_data_folder(&config, plugin)?;
@@ -2372,8 +2372,9 @@ fn post_theme(window: &Window, surface: &str) -> Result<(), String> {
     let handle = data
         .documents
         .get(&(surface.to_string(), VIEW_NAME.to_string()))?;
-    let message = theme_message(&serde_json::to_value(&theme).map_err(|error| error.to_string())?)
-        .to_string();
+    let message =
+        theme_message(&crate::json_write::json_value(&theme).map_err(|error| error.to_string())?)
+            .to_string();
     if post_document_via(|task| on_main(window, task), handle, message)? {
         Ok(())
     } else {
@@ -3197,8 +3198,8 @@ pub fn workbench_boxes(window: &Window, request: BoxRequest) -> Result<Boxes, St
         return Err("selector must not contain a NUL character".into());
     }
     let platform = platform::current()?;
-    let properties =
-        serde_json::to_string(&request.properties).map_err(|error| error.to_string())?;
+    let properties = crate::json_write::write_json_string(&request.properties)
+        .map_err(|error| error.to_string())?;
     let (sender, receiver) = std::sync::mpsc::sync_channel(1);
     let selector = request.selector.clone();
     with_document(window, &request.request, move |handle| {

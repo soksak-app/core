@@ -115,7 +115,7 @@ pub fn installed_plugins_document(config_dir: &Path, diagnostics: bool) -> Vec<u
         diagnostics: Option<Box<RawValue>>,
     }
     let failure = |error: String| {
-        serde_json::to_vec(&serde_json::json!({ "error": error }))
+        crate::json_write::write_json(&serde_json::json!({ "error": error }))
             // default: the serialization of one string does not fail, and when it fails, a fixed error document is
             // used.
             .unwrap_or_else(|_| br#"{"error":"the error text cannot be encoded"}"#.to_vec())
@@ -159,7 +159,7 @@ pub fn installed_plugins_document(config_dir: &Path, diagnostics: bool) -> Vec<u
     struct Document {
         plugins: Vec<Entry>,
     }
-    match serde_json::to_vec(&Document { plugins: entries }) {
+    match crate::json_write::write_json(&Document { plugins: entries }) {
         Ok(data) => data,
         Err(error) => failure(error.to_string()),
     }

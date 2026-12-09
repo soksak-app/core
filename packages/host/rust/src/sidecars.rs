@@ -645,7 +645,7 @@ fn send_close_owner_and_shutdown(
 ) -> Result<(), CloseFailure> {
     let request = format!("{prefix}-close");
     let line = serde_json::json!({"operation": "close-owner", "request": request});
-    let mut bytes = serde_json::to_vec(&line).map_err(|error| CloseFailure {
+    let mut bytes = crate::json_write::write_json(&line).map_err(|error| CloseFailure {
         text: format!("close-owner serialization: {error}"),
         send_close: false,
     })?;
@@ -684,8 +684,8 @@ fn send_close_owner_and_shutdown(
     }
     let shutdown_request = format!("{prefix}-shutdown");
     let shutdown_line = serde_json::json!({"operation": "shutdown", "request": shutdown_request});
-    let mut shutdown_bytes =
-        serde_json::to_vec(&shutdown_line).expect("shutdown request serialization cannot fail");
+    let mut shutdown_bytes = crate::json_write::write_json(&shutdown_line)
+        .expect("shutdown request serialization cannot fail");
     shutdown_bytes.push(b'\n');
     let (shutdown_tx, shutdown_rx) = sync_channel(1);
     register_waiter(
@@ -1035,7 +1035,7 @@ impl<O: Owner> ResponseSender for ReadThreadResponseSender<O> {
             root: answer_root(&state, &self.sidecar_name, surface),
             body,
         };
-        let mut line = serde_json::to_vec(&response)
+        let mut line = crate::json_write::write_json(&response)
             .map_err(|e| ResponseError::Failed(format!("response serialization: {e}")))?;
         line.push(b'\n');
         let queued = (state.clock)();
@@ -2963,7 +2963,7 @@ impl<O: Owner> Sidecars<O> {
         let Payload { body, cids } = payload;
         let Admission { authority, grant } = admission;
         // The JSON serialization is done outside the mutex.
-        let mut line = serde_json::to_vec(&Request {
+        let mut line = crate::json_write::write_json(&Request {
             surface,
             root: Some(&root),
             grant,
@@ -3259,7 +3259,7 @@ impl<O: Owner> Sidecars<O> {
                 state.roots.remove(&surface)
             };
 
-            let mut line = serde_json::to_vec(&Request {
+            let mut line = crate::json_write::write_json(&Request {
                 surface: &surface,
                 root: root.as_deref(),
                 grant: false,
@@ -4019,7 +4019,7 @@ impl<O: Owner> Sidecars<O> {
                     }
                     waiters.insert(request.clone(), waiter);
                 }
-                let mut line = serde_json::to_vec(&serde_json::json!({
+                let mut line = crate::json_write::write_json(&serde_json::json!({
                     "operation": "retain",
                     "request": request,
                     "surfaces": keep,
@@ -4141,9 +4141,10 @@ impl<O: Owner> Sidecars<O> {
                 }
                 waiters.insert(request.clone(), waiter);
             }
-            let mut line =
-                serde_json::to_vec(&json!({"operation": "sessions", "request": request}))
-                    .map_err(|error| error.to_string())?;
+            let mut line = crate::json_write::write_json(
+                &json!({"operation": "sessions", "request": request}),
+            )
+            .map_err(|error| error.to_string())?;
             line.push(b'\n');
             if process
                 .outbox
@@ -4230,7 +4231,7 @@ impl<O: Owner> Sidecars<O> {
             root,
             body,
         };
-        let mut line = serde_json::to_vec(&response).map_err(|e| {
+        let mut line = crate::json_write::write_json(&response).map_err(|e| {
             ResponseError::Failed(format!("sidecar {name}: response serialize: {e}"))
         })?;
         line.push(b'\n');
@@ -5172,7 +5173,7 @@ impl<O: Owner> Core<O> {
             "token": endpoint.token.clone(),
             "client": core.config_directory.to_string_lossy(),
         });
-        let mut line = serde_json::to_vec(&hello).map_err(|e| e.to_string())?;
+        let mut line = crate::json_write::write_json(&hello).map_err(|e| e.to_string())?;
         line.push(b'\n');
         stream
             .write_all(&line)
@@ -6395,7 +6396,7 @@ fn trace_message(event: &str, sidecar: &str, surface: &str, body: &RawValue) {
             "sidecar": sidecar,
             "surface": surface,
             // A raw value holds valid JSON, so it always converts.
-            "body": serde_json::to_value(body).expect("a raw JSON value converts to a value"),
+            "body": crate::json_write::json_value(body).expect("a raw JSON value converts to a value"),
         })
     });
 }
@@ -6898,7 +6899,7 @@ impl Owner for Window {
                 crate::performance::observe("host", || {
                     frame_answer_event(surface, image, &response)
                 });
-                let text = serde_json::to_string(&response)
+                let text = crate::json_write::write_json_string(&response)
                     .map_err(|e| ResponseError::Failed(e.to_string()))?;
                 let body = RawValue::from_string(text)
                     .map_err(|e| ResponseError::Failed(e.to_string()))?;

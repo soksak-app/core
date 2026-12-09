@@ -153,9 +153,10 @@ impl<O: Owner> Sidecars<O> {
                     "sidecar {sidecar} ended before the process query of process {pid}"
                 )));
             };
-            let mut line =
-                serde_json::to_vec(&serde_json::json!({"process": pid, "request": request}))
-                    .map_err(|error| ProcessSurfaceError::Failed(error.to_string()))?;
+            let mut line = crate::json_write::write_json(
+                &serde_json::json!({"process": pid, "request": request}),
+            )
+            .map_err(|error| ProcessSurfaceError::Failed(error.to_string()))?;
             line.push(b'\n');
             process
                 .outbox

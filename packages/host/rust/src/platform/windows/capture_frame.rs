@@ -195,7 +195,7 @@ pub(super) fn stills_jsonl(rows: &[StillRow], start: u64, gap: f64) -> Result<Ve
         for (name, time) in STAGE_NAMES.iter().zip(row.stages) {
             fields.insert((*name).into(), tick_text(time));
         }
-        serde_json::to_writer(&mut lines, &Value::Object(fields))
+        crate::json_write::write_json_to(&mut lines, &Value::Object(fields), false)
             .map_err(|e| format!("stills.jsonl row {index}: {e}"))?;
         lines.push(b'\n');
     }
