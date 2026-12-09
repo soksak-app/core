@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2076: The owner tab of a group offers the arrangements of its members in the group header with `core.group.choices`, page, mygo and gpuikit draw them as a Segmented after the name, and a press runs `core.group.choice`, which stores nothing and sends `group-choice` to the owner view that subscribed to it.
 - F1798-1-5: The gpuikit workbench reports `core.plugin-categories`, the loaded plugins of each plugin category, as page and mygo do.
 - F1798-1-5: The gpuikit workbench reports `core.plugin.open-calls`, `core.plugin.losses` and `core.plugin.views` as page and mygo do, and the reply of a view now reaches its request in the running app.
 - F1798-1-5: The gpuikit workbench reports `core.pointer`, the last pointer sequence over its element tree, as mygo does.
