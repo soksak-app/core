@@ -819,7 +819,7 @@ func (s *Shell) choosePlugin(b *settingsBuilder, key string, options [][2]string
 		value = text(id)
 	}
 	command, param := s.setting(key)
-	// A setting without a value lists the choice 선택 of the empty value first and shows it (docs/spec/settings.md#plugins).
+	// A setting without a value lists the empty-value prompt choice first and shows it (docs/spec/settings.md#plugins).
 	prompt := ""
 	if value == nil {
 		prompt = "선택"
@@ -927,7 +927,7 @@ func (s *Shell) setOptions(sets []StoredSet) [][2]string {
 	return options
 }
 
-// setHints are the hints of the set options: the layout of each set and its number of sections, `목록 · n` or `탭 · n`, keyed by the
+// setHints are the hints of the set options: the layout of each set and its number of sections, `<list label> · n` or `<tab label> · n`, keyed by the
 // set id (docs/spec/settings.md#order-rows).
 func setHints(sets []StoredSet) map[string]string {
 	hints := make(map[string]string, len(sets))

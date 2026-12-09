@@ -204,7 +204,7 @@ func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateVie
 		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", "", nil, false, 0)
 		s.drawDebugPath(c, st, state.Path)
 	})
-	// The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends the comparison.
+	// The choice of the compared state file is the select of the component set; the no-compare choice (line 208) is the empty value, which ends the comparison.
 	options := []RadioChoice{{Value: "", Text: "비교 안 함"}}
 	for _, file := range state.Compare {
 		options = append(options, RadioChoice{Value: file, Text: file})
