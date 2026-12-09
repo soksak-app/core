@@ -6355,7 +6355,7 @@
       "name": "controlsLink",
       "family": "controls",
       "summary": "Web address link in the accent color, underlined; opens through core.url.open",
-      "spec": null,
+      "spec": "controlsLink",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6371,14 +6371,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formLink"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "link"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsLink"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsLink"
+        }
+      ]
     },
     {
       "name": "controlsKeyLine",
@@ -6516,7 +6522,7 @@
       "name": "controlsValue",
       "family": "controls",
       "summary": "Read-only value of a row on one line in the text color, mono form at set-text-sm; ellipsis at the end",
-      "spec": null,
+      "spec": "controlsValue",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6541,14 +6547,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formValue"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "value"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsValue"
+        }
+      ]
     },
     {
       "name": "controlsChoiceRow",
