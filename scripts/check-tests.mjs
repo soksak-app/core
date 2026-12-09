@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -947,6 +947,19 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-toast-more.test.mjs", id: "the count of the other toasts is the button toastMore of the spec, which every host draws" },
     ],
     expected: "A button part may take a box of a fill, a padding and a radius, a tone of that box may set its fill and its text color together, and the count of the other toasts is that button in every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.51",
+    implementation: [
+      { file: "packages/workbench/theme-tokens.js", symbol: "export function tokensOf({ theme, mode, radius, gap, font, size }) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-toast-line-close.test.mjs", id: "every theme declares fg2-inv in both modes, bg moved toward fg by the lightness that fg2 moves fg toward bg" },
+      { file: "scripts/test/generate-toast-line-close.test.mjs", id: "the close control of the line is toastLineClose, the close control of a toast in the inverted foregrounds" },
+      { file: "scripts/test/generate-toast-line-close.test.mjs", id: "the page, mygo and gpuikit draw the close control of the line from toastLineClose" },
+    ],
+    expected: "On an inverted surface every foreground token is inverted too: the theme token fg2-inv relates to bg as fg2 relates to fg, and the close control of the line form of a toast is toastLineClose in fg2-inv in every host.",
     levels: ["unit"],
   },
   {
