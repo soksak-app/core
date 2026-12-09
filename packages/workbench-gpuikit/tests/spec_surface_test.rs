@@ -14,8 +14,8 @@ use soksak_workbench_gpuikit::spec_surface::{
 };
 
 const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
-  {"kind": "statusText", "expose": "room.title", "props": {"text": {"format": "{name} 보기", "values": {"name": "/name"}}}},
-  {"kind": "statusText", "when": {"not": {"empty": "/notice"}}, "props": {"text": "/notice"}},
+  {"kind": "statusText", "expose": "room.title", "props": {"color": "fg", "text": {"format": "{name} 보기", "values": {"name": "/name"}}}},
+  {"kind": "statusText", "when": {"not": {"empty": "/notice"}}, "props": {"color": "fg", "text": "/notice"}},
   {"kind": "List", "id": "lines",
     "item": {"kind": "Switch", "on": "item:/speaker",
       "cases": {"owner": {"kind": "roomBubble", "props": {"owner": true, "text": "item:/text"}}},
@@ -204,7 +204,7 @@ fn a_spec_surface_counts_refusals_and_keeps_the_last_tree() {
 
 #[test]
 fn a_spec_surface_refuses_more_nodes_than_the_cap() {
-    let item = json!({"kind": "Row", "children": vec![json!({"kind": "statusText"}); 10]});
+    let item = json!({"kind": "Row", "children": vec![json!({"kind": "statusText", "props": {"color": "fg"}}); 10]});
     let spec = json!({"kind": "List", "id": "l", "item": item}).to_string();
     let mut surface = SpecSurface::new("p", "s", &spec, DEFAULT_UI_CAPS).unwrap();
     let rows: Vec<Value> = (0..DEFAULT_UI_CAPS.window_rows)
@@ -226,7 +226,7 @@ fn a_spec_surface_refuses_more_nodes_than_the_cap() {
 
 #[test]
 fn a_spec_surface_undoes_every_message_of_a_frame_over_the_node_cap() {
-    let item = json!({"kind": "Row", "children": vec![json!({"kind": "statusText"}); 10]});
+    let item = json!({"kind": "Row", "children": vec![json!({"kind": "statusText", "props": {"color": "fg"}}); 10]});
     let spec = json!({"kind": "List", "id": "l", "item": item}).to_string();
     let mut surface = SpecSurface::new("p", "s", &spec, DEFAULT_UI_CAPS).unwrap();
     let rows = |from: usize, count: usize| -> Vec<Value> {
@@ -546,12 +546,12 @@ fn the_spec_dispatcher_draws_registered_kinds_and_records_gaps() {
 /// SPEC_SHAPES reads the node shapes of the protocol (docs/spec/plugin-ui.md#surface-spec): format with its values and escaped braces,
 /// the text of a number and a boolean, eq of two JSON values, in of an array read from the state, and a Switch on a boolean and a number.
 const SPEC_SHAPES: &str = r#"{"kind": "Column", "children": [
-  {"kind": "statusText", "expose": "a", "props": {"text": {"format": "{{{n}}} {on}{none}", "values": {"n": "/n", "on": "/on", "none": "/missing"}}}},
-  {"kind": "statusText", "expose": "b", "when": {"eq": ["/pair", {"x": 1, "y": [2]}]}},
-  {"kind": "statusText", "expose": "c", "when": {"in": ["/pick", "/picks"]}},
-  {"kind": "Switch", "on": "/on", "cases": {"true": {"kind": "statusText", "expose": "d"}}},
-  {"kind": "Switch", "on": "/n", "cases": {"1.5": {"kind": "statusText", "expose": "e"}}},
-  {"kind": "statusText", "expose": "f", "props": {"text": {"format": "{v}", "values": {"v": "/v"}}}}
+  {"kind": "statusText", "expose": "a", "props": {"color": "fg", "text": {"format": "{{{n}}} {on}{none}", "values": {"n": "/n", "on": "/on", "none": "/missing"}}}},
+  {"kind": "statusText", "expose": "b", "when": {"eq": ["/pair", {"x": 1, "y": [2]}]}, "props": {"color": "fg"}},
+  {"kind": "statusText", "expose": "c", "when": {"in": ["/pick", "/picks"]}, "props": {"color": "fg"}},
+  {"kind": "Switch", "on": "/on", "cases": {"true": {"kind": "statusText", "expose": "d", "props": {"color": "fg"}}}},
+  {"kind": "Switch", "on": "/n", "cases": {"1.5": {"kind": "statusText", "expose": "e", "props": {"color": "fg"}}}},
+  {"kind": "statusText", "expose": "f", "props": {"color": "fg", "text": {"format": "{v}", "values": {"v": "/v"}}}}
 ]}"#;
 
 fn shapes_state(revision: u64, v: Value) -> Value {
@@ -563,23 +563,23 @@ fn shapes_state(revision: u64, v: Value) -> Value {
 fn a_spec_surface_reads_the_node_shapes_of_the_protocol() {
     for (spec, want) in [
         (
-            r#"{"kind": "Column", "children": [{"kind": "statusText", "events": {}}]}"#,
+            r#"{"kind": "Column", "children": [{"kind": "statusText", "events": {}, "props": {"color": "fg"}}]}"#,
             "ui tab-1: node at /children/0 has no member events",
         ),
         (
-            r#"{"kind": "Column", "children": [{"kind": "statusText", "when": {"eq": ["/a", 1], "ne": ["/a", 2]}}]}"#,
+            r#"{"kind": "Column", "children": [{"kind": "statusText", "when": {"eq": ["/a", 1], "ne": ["/a", 2]}, "props": {"color": "fg"}}]}"#,
             "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
         ),
         (
-            r#"{"kind": "Column", "children": [{"kind": "statusText", "when": {"gt": ["/a", 1]}}]}"#,
+            r#"{"kind": "Column", "children": [{"kind": "statusText", "when": {"gt": ["/a", 1]}, "props": {"color": "fg"}}]}"#,
             "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
         ),
         (
-            r#"{"kind": "statusText", "props": {"text": {"format": "{who}", "values": {}}}}"#,
+            r#"{"kind": "statusText", "props": {"color": "fg", "text": {"format": "{who}", "values": {}}}}"#,
             "ui tab-1: format at /props/text names no value who",
         ),
         (
-            r#"{"kind": "statusText", "props": {"text": {"format": "{who", "values": {"who": "/a"}}}}"#,
+            r#"{"kind": "statusText", "props": {"color": "fg", "text": {"format": "{who", "values": {"who": "/a"}}}}"#,
             "ui tab-1: format at /props/text has an unclosed brace",
         ),
     ] {
@@ -625,4 +625,50 @@ fn a_spec_surface_reads_the_node_shapes_of_the_protocol() {
         surface.problems(),
         vec!["ui tab-1: format at /children/5/props/text value v is not a text, number, boolean or null".to_string()]
     );
+}
+
+/// A prop whose component param has no default is required, and a color prop names a theme token: the mount refuses a node that
+/// misses a required prop or names an unknown token with its JSON pointer, and a token read from the state that is unknown refuses the
+/// apply, with no color in its place.
+#[test]
+fn a_spec_surface_refuses_a_missing_prop_and_an_unknown_color_token() {
+    for (spec, want) in [
+        (
+            r#"{"kind": "Column", "children": [{"kind": "statusText", "props": {"text": "x"}}]}"#,
+            "ui tab-1: node statusText at /children/0 misses the prop color",
+        ),
+        (
+            r#"{"kind": "Column", "children": [{"kind": "statusBar", "expose": "b"}]}"#,
+            "ui tab-1: node statusBar at /children/0 misses the prop size",
+        ),
+        (
+            r#"{"kind": "statusText", "props": {"color": "purple"}}"#,
+            "ui tab-1: color purple at /props/color is no theme token",
+        ),
+        (
+            r#"{"kind": "statusButton", "props": {"label": "go", "color": "purple"}}"#,
+            "ui tab-1: color purple at /props/color is no theme token",
+        ),
+    ] {
+        let error = SpecSurface::new("p", "tab-1", spec, DEFAULT_UI_CAPS).err();
+        assert_eq!(error.as_deref(), Some(want), "spec {spec}");
+    }
+    let spec = r#"{"kind": "statusText", "expose": "t", "props": {"color": "/tone"}}"#;
+    let mut surface = SpecSurface::new("p", "tab-1", spec, DEFAULT_UI_CAPS).unwrap();
+    let state = |revision: u64, tone: &str| json!({"surface": "tab-1", "revision": revision, "state": {"tone": tone}, "lists": {}});
+    let answers: Rc<RefCell<Vec<String>>> = Rc::default();
+    offer(&mut surface, "ui.state", state(1, "purple"), &answers);
+    let frame = surface.frame();
+    let want = "ui tab-1: color purple at /props/color is no theme token".to_string();
+    assert!(!frame.applied);
+    assert_eq!(
+        (frame.refused, answers.borrow().clone(), surface.revision()),
+        (vec![want.clone()], vec![want], 0)
+    );
+    assert_eq!(spec_load_of(&[&surface])[0].refused.get("shape"), Some(&1));
+    answers.borrow_mut().clear();
+    offer(&mut surface, "ui.state", state(1, "fg2"), &answers);
+    assert!(surface.frame().applied);
+    assert_eq!(answers.borrow().clone(), vec!["applied".to_string()]);
+    assert_eq!(surface.tree()[0].props.get("color"), Some(&json!("fg2")));
 }

@@ -118,6 +118,7 @@ type SpecSurface struct {
 	plugin, surface string
 	spec            specNode
 	caps            sok.UICaps
+	maxBytes        int
 	events          SpecEvents
 	// drawnRevision is the revision of the built tree and presentedRevision the last one whose frame was presented.
 	drawnRevision, presentedRevision int64
@@ -139,7 +140,20 @@ type SpecSurface struct {
 	// problems are the errors of drawing, each reported once.
 	problems []string
 	reported map[string]bool
+	// unfit is the first prop of the last build whose resolved value its component cannot draw, such as a color that names no theme token.
+	unfit string
 }
+
+// SpecProp is a prop of a generated component that a spec node of its kind must hold (Required) or whose value names a theme token
+// (Kind "color"); generatedSpecProps holds them by kind.
+type SpecProp struct {
+	Name     string
+	Kind     string
+	Required bool
+}
+
+// specKindProps is the props of each generated kind.
+var specKindProps = generatedSpecProps()
 
 // NewSpecSurface returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies. The
 // reader of the protocol (sok.ApplyUIMessage) applies its messages under caps, which the host takes from sok.DefaultUICaps, the caps of
@@ -162,6 +176,10 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 		drafts: map[string]string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
+
+// SetMaxBytes sets the cap of bytes of the state of the surface, the maxBytes of its ui.surfaces declaration; 0 keeps the cap stateBytes
+// (docs/spec/plugin-ui.md#caps).
+func (s *SpecSurface) SetMaxBytes(maxBytes int) { s.maxBytes = maxBytes }
 
 // SetEvents gives the surface the receiver of its events.
 func (s *SpecSurface) SetEvents(events SpecEvents) { s.events = events }
@@ -250,16 +268,21 @@ func (s *SpecSurface) Frame() SpecFrame {
 		s.pending = nil
 		if appliedNow > 0 {
 			tree, nodes := s.build()
-			if nodes > s.caps.Nodes {
+			if nodes > s.caps.Nodes || s.unfit != "" {
 				for i := len(undos) - 1; i >= 0; i-- {
 					undos[i]()
 				}
 				s.inFlight = inFlight
-				text := fmt.Sprintf("ui %s: %d nodes exceed the cap %d", s.surface, nodes, s.caps.Nodes)
-				s.refused["nodes"]++
+				// A tree over the cap is refused by the cap nodes; a prop that its component cannot draw is refused as a shape.
+				text, reason := fmt.Sprintf("ui %s: %d nodes exceed the cap %d", s.surface, nodes, s.caps.Nodes), "nodes"
+				if nodes <= s.caps.Nodes {
+					text, reason = s.unfit, "shape"
+				}
+				s.unfit = ""
+				s.refused[reason]++
 				frame.Refused = append(frame.Refused, text)
 				for i := range answers {
-					answers[i].err = &sok.UIRefusal{Reason: "nodes", Text: text}
+					answers[i].err = &sok.UIRefusal{Reason: reason, Text: text}
 				}
 			} else {
 				s.tree, s.nodes, s.dirty = tree, nodes, false
@@ -290,7 +313,7 @@ func (s *SpecSurface) applyMessage(message specMessage) (sok.UIReply, func(), er
 	if err := json.Unmarshal(message.params, &params); err != nil {
 		return sok.UIReply{}, nil, &sok.UIRefusal{Reason: "shape", Text: fmt.Sprintf("ui %s: params of %s are no JSON: %v", s.surface, message.call, err)}
 	}
-	return sok.ApplyUIMessage(s.state, message.call, params, s.caps, 0)
+	return sok.ApplyUIMessage(s.state, message.call, params, s.caps, s.maxBytes)
 }
 
 // held returns the window of list that core holds, empty when the state has no such list.
@@ -377,6 +400,7 @@ func (s *SpecSurface) Tree() []SpecDrawn {
 // build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
 func (s *SpecSurface) build() ([]SpecDrawn, int) {
 	s.builds++
+	s.unfit = ""
 	nodes := 0
 	tree := s.resolve(s.spec, nil, "", "0", "", &nodes)
 	return tree, nodes
@@ -399,10 +423,29 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		}
 		return nil
 	}
+	if node.Kind == "Each" {
+		// Each draws its item once per element of its array, with the element as the row item: (docs/spec/spec-renderer.md#generic-kinds).
+		elements, _ := s.value(node.Props["items"], row, at+"/props/items", path).([]any)
+		if node.Item == nil {
+			return nil
+		}
+		var drawn []SpecDrawn
+		for i, element := range elements {
+			drawn = append(drawn, s.resolve(*node.Item, element, item, path+"/"+strconv.Itoa(i), at+"/item", nodes)...)
+		}
+		return drawn
+	}
 	*nodes++
 	drawn := SpecDrawn{Kind: node.Kind, Path: path, Props: map[string]any{}, Expose: node.Expose, Item: item, Inert: s.state.Inert}
 	for name, value := range node.Props {
 		drawn.Props[name] = s.value(value, row, at+"/props/"+specToken(name), path)
+	}
+	for _, prop := range specKindProps[node.Kind] {
+		if text, ok := drawn.Props[prop.Name].(string); prop.Kind == "color" && s.unfit == "" && (!ok || !specIsToken(text)) {
+			if _, held := drawn.Props[prop.Name]; held {
+				s.unfit = fmt.Sprintf("ui %s: color %v at %s is no theme token", s.surface, drawn.Props[prop.Name], at+"/props/"+specToken(prop.Name))
+			}
+		}
 	}
 	for name, event := range map[string]*specEvent{"press": node.Press, "select": node.Select} {
 		if event != nil {
@@ -662,6 +705,9 @@ func checkSpecNode(surface string, node any, at string) error {
 			return err
 		}
 	}
+	if err := checkSpecProps(surface, object, at); err != nil {
+		return err
+	}
 	children, _ := object["children"].([]any)
 	nested := map[string]any{}
 	for i, child := range children {
@@ -680,6 +726,27 @@ func checkSpecNode(surface string, node any, at string) error {
 	for _, pointer := range specNames(nested) {
 		if err := checkSpecNode(surface, nested[pointer], pointer); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// checkSpecProps refuses a node at the pointer at of a generated kind that misses a required prop, or whose color prop is a literal that
+// names no theme token. A color read from the state or a row is checked when the tree builds.
+func checkSpecProps(surface string, object map[string]any, at string) error {
+	kind, _ := object["kind"].(string)
+	props, _ := object["props"].(map[string]any)
+	for _, prop := range specKindProps[kind] {
+		value, held := props[prop.Name]
+		if !held {
+			if prop.Required {
+				return fmt.Errorf("ui %s: node %s at %s misses the prop %s", surface, kind, at, prop.Name)
+			}
+			continue
+		}
+		text, literal := value.(string)
+		if prop.Kind == "color" && literal && text != "item:" && !strings.HasPrefix(text, "item:/") && !strings.HasPrefix(text, "/") && !specIsToken(text) {
+			return fmt.Errorf("ui %s: color %s at %s is no theme token", surface, text, at+"/props/"+specToken(prop.Name))
 		}
 	}
 	return nil
@@ -1035,7 +1102,12 @@ func specChoices(n SpecDrawn, prop string) []RadioChoice {
 	for _, option := range options {
 		if object, ok := option.(map[string]any); ok {
 			value, _ := specWord(object["value"])
-			text, _ := specWord(object["text"])
+			// A Select names the text of an option its label (docs/spec/spec-renderer.md#generic-kinds).
+			shown, held := object["text"]
+			if !held {
+				shown = object["label"]
+			}
+			text, _ := specWord(shown)
 			icon, _ := specWord(object["icon"])
 			hint, _ := specWord(object["hint"])
 			choices = append(choices, RadioChoice{Value: value, Text: text, Icon: icon, Hint: hint})
@@ -1057,12 +1129,6 @@ func specNow(n SpecDrawn, prop string) *string {
 	return &text
 }
 
-// specFloat is the number prop of n, 0 when it is no number.
-func specFloat(n SpecDrawn, prop string) float64 {
-	number, _ := specNumber(n.Props[prop])
-	return number
-}
-
 // specFraction is the fraction prop of n, none when it is no number.
 func specFraction(n SpecDrawn, prop string) *float64 {
 	fraction, ok := specNumber(n.Props[prop])
@@ -1072,9 +1138,24 @@ func specFraction(n SpecDrawn, prop string) *float64 {
 	return &fraction
 }
 
-// specLength is the length prop of n in pixels. A missing length reads fallback, the default of the spec param (bw for the top line of a
-// status bar), never 0 in its place.
-func specLength(n SpecDrawn, prop string, fallback float32) float32 {
+// specCount is the whole number prop of n, 0 while the prop is missing or no whole number of 0 or more.
+func specCount(n SpecDrawn, prop string) int {
+	count, ok := specNumber(n.Props[prop])
+	if !ok || count < 0 || count != float64(int(count)) {
+		return 0
+	}
+	return int(count)
+}
+
+// specLength is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.
+func specLength(n SpecDrawn, prop string) float32 {
+	length, _ := specNumber(n.Props[prop])
+	return float32(length)
+}
+
+// specLengthOr is the length prop of n in pixels. A missing length reads fallback, the default of the spec param (bw for the top line of a
+// status bar).
+func specLengthOr(n SpecDrawn, prop string, fallback float32) float32 {
 	length, ok := specNumber(n.Props[prop])
 	if !ok {
 		return fallback
@@ -1112,17 +1193,16 @@ func specAxis(n SpecDrawn, prop string, axis int) float32 {
 	return float32(length)
 }
 
-// specColor is the color of the theme token that the prop of n names; another name reads as the text color fg.
-// A missing color prop names fallback, the default token of its spec param.
-func specColor(s *Shell, n SpecDrawn, prop, fallback string) ui.Color {
-	p := s.palette
-	colors := map[string]ui.Color{"bg": p.Bg, "bg0": p.Bg0, "bg1": p.Bg1, "bg2": p.Bg2, "bg4": p.Bg4, "card": p.Card, "fg": p.Fg, "fg2": p.Fg2,
-		"fg3": p.Fg3, "muted": p.Muted, "edge": p.Edge, "rule": p.Rule, "line": p.Line, "line2": p.Line2, "rail": p.Rail, "acc-soft": p.AccSoft,
-		"acc-fg": p.AccFg, "focus": p.Focus, "no": p.No, "fail": p.Fail, "ok": p.Ok, "warn": p.Warn}
-	if color, ok := colors[specTextOr(n, prop, fallback)]; ok {
-		return color
-	}
-	return p.Fg
+// specColor is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token and
+// the apply a token of the state that names none, so the reader never stands a color in.
+func specColor(s *Shell, n SpecDrawn, prop string) ui.Color {
+	return specPaletteColors(s.palette)[specText(n, prop)]
+}
+
+// specColorOr is the color of the theme token that the color prop of n names; a missing color prop names fallback, the default token of
+// its spec param.
+func specColorOr(s *Shell, n SpecDrawn, prop, fallback string) ui.Color {
+	return specPaletteColors(s.palette)[specTextOr(n, prop, fallback)]
 }
 
 // specCommand is the command of the event of n; none while n is inert, so an inert element runs nothing.

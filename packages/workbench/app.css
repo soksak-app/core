@@ -971,3 +971,68 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 
 /* A section whose plugin is not loaded keeps its tab in a tab layout, dimmed and struck through (docs/spec/plugins.md#missing-plugins). */
 .set__tab--missing { opacity: var(--sidebar-tab-miss-opacity); text-decoration: line-through; }
+
+/* generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-text{font-family:var(--ui-font);font-size:var(--size-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.spec-text[data-textSize="caption"]{font-size:var(--size-caption)}
+.spec-text[data-textWeight="strong"]{font-weight:var(--weight-strong)}
+.spec-text--mono{font-family:var(--ui-mono-font)}
+.spec-text[data-tone="muted"]{color:var(--fg3)}
+.spec-text[data-tone="warn"]{color:var(--warn)}
+.spec-text[data-tone="accent"]{color:var(--rail)}
+/* generated:end genericText */
+
+/* generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-row{display:flex;align-items:center;gap:var(--u-3)}
+/* generated:end genericRow */
+
+/* generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-column{display:flex;flex-direction:column;gap:var(--u-3)}
+.spec-column[data-align="start"]{align-items:flex-start}
+.spec-column[data-align="center"]{align-items:center}
+.spec-column[data-align="end"]{align-items:flex-end}
+.spec-column[data-scroll="y"]{overflow-y:auto;min-height:0}
+.spec-column.spec-column--fill{flex:1 1 0;min-width:0;min-height:0}
+/* generated:end genericColumn */
+
+/* generated:begin genericButton by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+button.spec-button{display:flex;align-items:center;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);color:var(--fg);cursor:pointer}
+.spec-button__label{font-size:var(--text-control);line-height:var(--line-height);flex:none;white-space:nowrap}
+button.spec-button[data-tone="accent"]{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}
+button.spec-button:hover:not(:disabled){border-color:var(--rail)}
+button.spec-button:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end genericButton */
+
+/* generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-choices{display:inline-flex;flex:none;gap:var(--set-seg-pad);box-sizing:border-box;height:var(--field-h);padding-top:var(--set-seg-pad);padding-right:var(--set-seg-pad);padding-bottom:var(--set-seg-pad);padding-left:var(--set-seg-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.spec-choices__b{display:inline-flex;align-items:center;gap:var(--set-seg-b-gap);padding-top:0;padding-right:var(--set-seg-b-pad);padding-bottom:0;padding-left:var(--set-seg-b-pad);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}
+.spec-choices__b:hover:not(:disabled){color:var(--fg)}
+.spec-choices__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
+.spec-choices__b:disabled{opacity:var(--set-input-disabled-opacity)}
+/* generated:end genericChoiceGroup */
+
+/* generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-select-w{position:relative;width:var(--fill)}
+.spec-select{display:flex;align-items:center;gap:var(--u-4);box-sizing:border-box;width:var(--fill);height:var(--field-h);padding-top:0;padding-right:var(--u-4);padding-bottom:0;padding-left:var(--set-input-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg);color:var(--fg);font-family:var(--ui-font);font-size:var(--set-text);text-align:left;cursor:pointer}
+.spec-select__v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spec-select > svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--muted)}
+.spec-select:hover:not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}
+.spec-select[aria-expanded="true"]{border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+.spec-select:disabled{opacity:var(--set-input-disabled-opacity);cursor:not-allowed}
+.spec-select:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+.spec-pop{position:fixed;z-index:1000;box-sizing:border-box;max-height:var(--set-pop-max-h);overflow:auto;padding:var(--u-2);border:var(--bw) solid var(--edge);border-radius:var(--set-pop-r);background:var(--card);box-shadow:0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity));font-family:var(--ui-font);font-size:var(--set-text)}
+.spec-opt{display:flex;align-items:center;gap:var(--set-btn-gap);height:var(--field-h);padding-top:0;padding-right:var(--set-input-pad);padding-bottom:0;padding-left:var(--set-opt-pad-start);border-radius:var(--set-r-chip);color:var(--fg);white-space:nowrap;cursor:pointer}
+.spec-opt--hi{background:var(--acc-soft)}
+.spec-opt__check{display:grid;place-items:center;flex:none;width:var(--set-menu-icon);color:var(--rail)}
+.spec-opt__check svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+.spec-opt__hint{margin-left:auto;padding-left:var(--set-opt-hint-gap);color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs)}
+/* generated:end genericSelect */
+
+/* generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-textarea{box-sizing:border-box;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
+.spec-textarea::placeholder{color:var(--muted)}
+textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-bottom:var(--u-3);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
+.spec-textarea:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+.spec-textarea:disabled{opacity:var(--alpha-4)}
+/* generated:end genericTextArea */
