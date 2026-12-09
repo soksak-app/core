@@ -455,6 +455,56 @@ pub fn section(
                 .child(row)
         })
         .collect();
+    let boxed = (!rows.is_empty()).then(|| {
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .border(pane.border)
+            .border_color(pane.rule)
+            .rounded(pane.box_r)
+            .bg(pane.card)
+            .overflow_hidden()
+            .children(rows)
+            .into_any_element()
+    });
+    group(pane, title, description, boxed, after, last)
+}
+
+/// list_section draws a section whose box holds list, such as the side list of a sidebar group, with no padding of a row around it:
+/// the box, the title, the description and the parts under the box are those of [section]
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn list_section(
+    pane: &SettingsPane,
+    title: &str,
+    description: &str,
+    list: impl IntoElement,
+    after: impl IntoIterator<Item = impl IntoElement>,
+    last: bool,
+) -> impl IntoElement {
+    let boxed = div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .border(pane.border)
+        .border_color(pane.rule)
+        .rounded(pane.box_r)
+        .bg(pane.card)
+        .overflow_hidden()
+        .child(list)
+        .into_any_element();
+    group(pane, title, description, Some(boxed), after, last)
+}
+
+/// group draws the title and the description of a section, its box when it has one, and the parts under the box.
+fn group(
+    pane: &SettingsPane,
+    title: &str,
+    description: &str,
+    boxed: Option<AnyElement>,
+    after: impl IntoIterator<Item = impl IntoElement>,
+    last: bool,
+) -> gpui_kit::Div {
     div()
         .flex()
         .flex_col()
@@ -485,20 +535,7 @@ pub fn section(
                     .test_text(shown(description)),
             )
         })
-        .when(!rows.is_empty(), |column| {
-            column.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .border(pane.border)
-                    .border_color(pane.rule)
-                    .rounded(pane.box_r)
-                    .bg(pane.card)
-                    .overflow_hidden()
-                    .children(rows),
-            )
-        })
+        .children(boxed)
         .children(after)
 }
 
@@ -1091,8 +1128,13 @@ pub struct KeyPair {
 
 /// key_line draws a line of keys that wraps, set-keys-gap-x and set-keys-gap-y apart and space-2 under the box above it: each key is in
 /// a key box with the edge line and the set-r-in corner, at set-text-kbd in fg2, padded by space-1 at each side, and its label follows
-/// it at set-text-help in fg3. It is the shortcut line of the workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
-pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
+/// it at set-text-help in fg3. The parts of after, such as the project badge and the reset button of a list, follow the keys in the same
+/// line. It is the shortcut line of the workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn key_line(
+    pane: &SettingsPane,
+    keys: Vec<KeyPair>,
+    after: Vec<AnyElement>,
+) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
@@ -1130,6 +1172,7 @@ pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
                         .test_text(label),
                 )
         }))
+        .children(after)
 }
 
 /// PreviewTone is the look of a span of a sample line of the look preview: the body text, the bold text in the text color, or the

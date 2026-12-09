@@ -18,22 +18,25 @@ use crate::{
     },
     components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, BrowseCategory, BrowseHead, MenuGroup, MenuItem, NewAccount, PageHead,
-        PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
-        SetEditor, SettingsPane, SetupHandlers, ThemeSwatch, account_list, account_new,
-        browse_card, browse_head, browse_more, contribution_line, field_error, find_card, foot,
-        look_preview, main_column, menu, page_column, page_head, pane, plugin_list, plugin_tool,
-        result_row, scope_mark, secret_control, section, set_editor, set_list, settings_row,
-        settings_tab as tab, setup_status_rows, theme_swatches, toast, wide_row,
+        Account, BackLink, BrowseCategory, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount,
+        OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
+        ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers, ThemeSwatch, account_list,
+        account_new, browse_card, browse_head, browse_more, contribution_line, field_error,
+        find_card, foot, key_line, list_section, look_preview, main_column, menu, page_column,
+        page_head, pane, plugin_list, plugin_tool, result_row, scope_mark, secret_control, section,
+        set_editor, set_list, settings_row, settings_tab as tab, setup_status_rows, side_list,
+        theme_swatches, toast, wide_row,
     },
     components_setup::setup_status,
     contributions,
     declarations::declarations,
+    platform::MAC_KEYS,
     plugin_state, settings_pages,
     settings_plugins::is_address,
     settings_search::SearchResults,
     settings_tab_state::BROWSE_PAGE,
     shell::{Confirm, Draw, InstalledPlugin, Model},
+    shortcuts::{key_text, shortcut_row},
 };
 
 /// settings_tab draws the settings tab with the page of the model in its pane.
@@ -124,8 +127,9 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .into_iter()
         .chain(accounts)
         .chain(shown.sections.iter().enumerate().map(|(index, declared)| {
-            page_section(draw, &look, declared, &shown.prefix, index + 1 == count)
-                .into_any_element()
+            // A plugin page ends with its sidebar groups, so none of its sections is the last one.
+            let last = shown.plugin.is_none() && index + 1 == count;
+            page_section(draw, &look, declared, &shown.prefix, last).into_any_element()
         }))
         .collect();
     // A plugin page shows the group Settings with its line only when the plugin declares no settings page
@@ -141,10 +145,15 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                     Caption::new("이 플러그인에는 설정이 없다.", draw.look),
                 )],
                 None::<Caption>,
-                true,
+                false,
             )
             .into_any_element(),
         );
+    }
+    // A plugin page ends with the group Window sidebars and, for a plugin with a surface, the group Card sidebar
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    if let Some((plugin, _)) = &shown.plugin {
+        body.extend(plugin_side_groups(draw, &look, plugin));
     }
     let mut head = head_scope(draw, &shown, page_head_of(draw, &shown));
     if let (Some(project), "project") = (model.settings_project(), model.settings_scope()) {
@@ -486,6 +495,24 @@ fn page_section(
     last: bool,
 ) -> impl IntoElement {
     let row = |item: &Value| item_row(draw, look, item, prefix);
+    // A section of an Order is the side list of a sidebar group in the box of the section, with the line under the box
+    // ([order rows](../../../docs/spec/settings.md#order-rows)).
+    if let Some(item) = declared["items"]
+        .as_array()
+        .and_then(|items| items.iter().find(|item| item["component"] == "Order"))
+    {
+        let plugin = prefix.strip_suffix('.').map(str::to_string);
+        let list = SideList::declared(item, prefix, plugin);
+        return order_section(
+            draw,
+            look,
+            text(&declared["label"]),
+            text(&declared["description"]),
+            &list,
+            last,
+        )
+        .into_any_element();
+    }
     // A section of the LookPreview is the preview of the design, its own box without a title or rows ([look](../../../docs/spec/settings.md#look)).
     if declared["items"]
         .as_array()
@@ -1853,6 +1880,343 @@ fn account_lists(
             )
         })
         .collect()
+}
+
+/// SideList is what one sidebar Order edits: the setting of its order, the place prefix of its set selects (None for an Order without
+/// them), the plugin of its links (None on a core page), whether its rows hold the switches of the sides, whether a window row shows the
+/// focus note, and whether the line under its box holds the shortcuts of the sides ([order rows](../../../docs/spec/settings.md#order-rows)).
+struct SideList {
+    order: String,
+    places: Option<String>,
+    plugin: Option<String>,
+    switches: bool,
+    note: bool,
+    shortcuts: bool,
+}
+
+impl SideList {
+    /// declared returns the list of the Order item of a page whose keys take prefix, linking the places of plugin.
+    fn declared(item: &Value, prefix: &str, plugin: Option<String>) -> Self {
+        let controls = item["rowControls"].as_array();
+        SideList {
+            order: format!("{prefix}{}", text(&item["key"])),
+            places: controls
+                .into_iter()
+                .flatten()
+                .find(|control| control["select"].is_string())
+                .map(|control| text(&control["prefix"]).to_string()),
+            plugin,
+            switches: controls
+                .is_some_and(|controls| controls.iter().any(|control| control == "toggle")),
+            note: item["note"] == "focus",
+            shortcuts: item["shortcuts"] == true,
+        }
+    }
+
+    /// plugin returns the window list (kind win) or the card list (kind card) of plugin, whose rows hold the set select of the place
+    /// `window-<side>` or `card-<side>`; the window list shows the focus note ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    fn plugin(plugin: &str, kind: &str) -> Self {
+        SideList {
+            order: format!("{plugin}.{kind}.order"),
+            places: Some(if kind == "win" { "window-" } else { "card-" }.to_string()),
+            plugin: Some(plugin.to_string()),
+            switches: false,
+            note: kind == "win",
+            shortcuts: false,
+        }
+    }
+}
+
+/// FOCUS_NOTE is the note of a window row whose side the workspace hides while the plugin links a set to it
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+const FOCUS_NOTE: &str = "포커스 동안만 보임";
+
+/// choice_of returns the set that the link of place and plugin among links selects, or `off` while no link stores one
+/// ([sidebar choices](../../../docs/spec/settings.md#sidebar-choices)).
+fn choice_of(links: &Value, place: &str, plugin: Option<&str>) -> String {
+    links
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|link| link["place"] == place && link["plugin"].as_str() == plugin)
+        .map_or_else(|| "off".to_string(), |link| text(&link["set"]).to_string())
+}
+
+/// plugin_side_groups returns the group Window sidebars of plugin and, for a plugin with a surface, the group Card sidebar
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn plugin_side_groups(
+    draw: &Draw,
+    look: &SettingsPane,
+    plugin: &InstalledPlugin,
+) -> Vec<gpui_kit::AnyElement> {
+    let surface = draw
+        .model
+        .plugins
+        .iter()
+        .any(|loaded| loaded.id == plugin.id && loaded.surface);
+    let window = (
+        "창 사이드바",
+        "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.",
+        SideList::plugin(&plugin.id, "win"),
+    );
+    let card = (
+        "카드 사이드바",
+        "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.",
+        SideList::plugin(&plugin.id, "card"),
+    );
+    let groups: Vec<_> = std::iter::once(window)
+        .chain(surface.then_some(card))
+        .collect();
+    let count = groups.len();
+    groups
+        .into_iter()
+        .enumerate()
+        .map(|(index, (title, description, list))| {
+            order_section(draw, look, title, description, &list, index + 1 == count)
+                .into_any_element()
+        })
+        .collect()
+}
+
+/// order_section draws the section title and description with the side list of list in its box and the line under the box: the
+/// shortcuts of the sides with the reset of the project overrides of a workspace list, or the badge `<project>` order and its reset of a
+/// plugin list whose order the project overrides ([order rows](../../../docs/spec/settings.md#order-rows)).
+fn order_section(
+    draw: &Draw,
+    look: &SettingsPane,
+    title: &str,
+    description: &str,
+    list: &SideList,
+    last: bool,
+) -> impl IntoElement {
+    let rows = side_rows(draw, list);
+    let line = order_line(draw, look, list);
+    list_section(
+        look,
+        title,
+        description,
+        side_list(draw.binder, &draw.look, list.order.clone(), rows),
+        line,
+        last,
+    )
+}
+
+/// side_rows returns the rows of list in its stored order: each with the side name, the badge `<project>` value of a row whose order,
+/// switch or link the project overrides in the project scope, the chip of a side switch that the project overrides in the common scope,
+/// the focus note, the set select core.settings-tab.link of its place, disabled while the switch of its side is off, the switch
+/// core.settings-tab.side of a workspace side and the moves, each running its command with the scope of the tab
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
+    let model = draw.model;
+    let scope = model.settings_scope();
+    let order: Vec<Value> = model
+        .shown_setting(&list.order)
+        .as_array()
+        .cloned()
+        // default: an order that is no list has no rows; the store refuses such a value.
+        .unwrap_or_default();
+    let links = model.shown_setting("links");
+    let sets = model.shown_setting("sets");
+    let project = model.settings_project();
+    let overridden = |key: &str| project.is_some_and(|project| project.settings.contains_key(key));
+    let link_overridden = |place: &str| {
+        let Some(project) = project.filter(|_| scope == "project" && overridden("links")) else {
+            return false;
+        };
+        let plugin = list.plugin.as_deref();
+        choice_of(
+            &model.scope_value(Some(project.id.as_str()), "links"),
+            place,
+            plugin,
+        ) != choice_of(&model.scope_value(None, "links"), place, plugin)
+    };
+    let mut options = vec![SelectOption {
+        value: "off".into(),
+        text: "사용 안 함".into(),
+        hint: None,
+    }];
+    options.extend(sets.as_array().into_iter().flatten().map(|set| {
+        let layout = match text(&set["layout"]) {
+            "tabs" => "탭",
+            _ => "목록",
+        };
+        let count = set["sections"].as_array().map_or(0, Vec::len);
+        SelectOption {
+            value: text(&set["id"]).to_string().into(),
+            text: text(&set["title"]).to_string().into(),
+            hint: Some(format!("{layout} · {count}").into()),
+        }
+    }));
+    let change = |key: &str, value: Value| {
+        draw.press(
+            "core.settings.change",
+            json!({"key": key, "value": value, "scope": scope}),
+        )
+    };
+    let swapped = |a: usize, b: usize| {
+        let mut next = order.clone();
+        next.swap(a, b);
+        Value::Array(next)
+    };
+    order
+        .iter()
+        .enumerate()
+        .map(|(index, side)| {
+            let side = text(side);
+            let name = crate::settings_sets::side_name(side)
+                .unwrap_or_else(|error| panic!("the order {}: {error}", list.order));
+            let up = (index > 0).then(|| change(&list.order, swapped(index - 1, index)));
+            let down = (index + 1 < order.len()).then(|| change(&list.order, swapped(index, index + 1)));
+            let mut row = OrderItem::new(name, up, down);
+            let shown = model.shown_setting(side);
+            let on = shown != Value::Bool(false);
+            let place = list.places.as_ref().map(|prefix| format!("{prefix}{side}"));
+            let choice = place
+                .as_deref()
+                .map(|place| choice_of(&links, place, list.plugin.as_deref()));
+            if let Some(project) = project {
+                let title = SharedString::from(project.title.clone());
+                let row_overridden = overridden(&list.order)
+                    || (list.switches && overridden(side))
+                    || place.as_deref().is_some_and(&link_overridden);
+                if scope == "project" && row_overridden {
+                    row = row.mark(scope_mark(
+                        draw.binder,
+                        &draw.look,
+                        ScopeMark::Override { project: title },
+                    ));
+                } else if scope == "common" && list.switches && overridden(side) {
+                    let value = match project.settings.get(side) {
+                        Some(Value::Bool(true)) => "켬",
+                        _ => "끔",
+                    };
+                    row = row.mark(scope_mark(
+                        draw.binder,
+                        &draw.look,
+                        ScopeMark::Applied {
+                            project: title,
+                            value: value.into(),
+                            press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
+                        },
+                    ));
+                }
+            }
+            let window_place = place.as_deref().is_some_and(|place| place.starts_with("window-"));
+            if list.note && window_place && !on && choice.as_deref().is_some_and(|choice| choice != "off") {
+                row = row.note(FOCUS_NOTE);
+            }
+            if let (Some(place), Some(choice)) = (&place, choice) {
+                let plugin = list.plugin.clone();
+                let presses: Vec<(SharedString, Press)> = options
+                    .iter()
+                    .map(|option| {
+                        (
+                            option.value.clone(),
+                            draw.press(
+                                "core.settings.link",
+                                json!({"place": place, "plugin": plugin, "set": option.value.to_string(), "scope": scope}),
+                            ),
+                        )
+                    })
+                    .collect();
+                row = row.select(
+                    Select::new(draw.binder, "core.settings-tab.link", options.clone(), choice, draw.look)
+                        .key(format!("link:{place}:{}", list.plugin.as_deref().unwrap_or_default()))
+                        .label(format!("{name} 세트"))
+                        .disabled(list.switches && !on)
+                        .on_choose(choose(presses)),
+                );
+            }
+            if list.switches {
+                let press = change(side, Value::Bool(!on));
+                row = row.control(
+                    Toggle::new(
+                        draw.binder,
+                        "core.settings-tab.side",
+                        format!("{name} 사이드바 보이기"),
+                        on,
+                        draw.look,
+                    )
+                    .key(side.to_string())
+                    .on_change(Rc::new(move |_, window, cx| press(window, cx))),
+                );
+            }
+            row
+        })
+        .collect()
+}
+
+/// order_line returns the line under the box of list: the shortcuts of `core.sidebar.toggle` for the sides in the fixed order left,
+/// right, top and bottom, leaving out a side without a key, and the button `<project>` value reset of the keys of the list that the
+/// project overrides in the project scope for a workspace list; the badge `<project>` order and the button Clear of the order of a
+/// plugin list that the project overrides in the project scope; and no line otherwise
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+fn order_line(draw: &Draw, look: &SettingsPane, list: &SideList) -> Option<impl IntoElement> {
+    let model = draw.model;
+    let project = model
+        .settings_project()
+        .filter(|_| model.settings_scope() == "project");
+    let reset = |label: String, keys: Vec<String>| {
+        Button::new(draw.binder, "core.settings-tab.reset", label, draw.look)
+            .key(keys.join(","))
+            .variant(Variant::Ghost)
+            .small()
+            .icon("settings-reset")
+            .on_press(draw.press(
+                "core.settings.reset",
+                json!({"keys": keys, "scope": "project"}),
+            ))
+            .into_any_element()
+    };
+    const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+    if list.shortcuts {
+        let keys = SIDES
+            .iter()
+            .filter_map(|side| {
+                let row = shortcut_row(
+                    declarations().shortcuts(),
+                    "core.sidebar.toggle",
+                    &json!({"side": side}),
+                )
+                .expect("shortcuts.json");
+                let key = key_text(&row.command, &row.key, MAC_KEYS).expect("shortcuts.json");
+                (!key.is_empty()).then(|| KeyPair {
+                    key: key.into(),
+                    label: crate::settings_sets::side_name(side)
+                        .expect("a side")
+                        .into(),
+                })
+            })
+            .collect();
+        let after = project
+            .map(|project| {
+                let overridden: Vec<String> = SIDES
+                    .iter()
+                    .map(|side| side.to_string())
+                    .chain(["links".to_string(), list.order.clone()])
+                    .filter(|key| project.settings.contains_key(key.as_str()))
+                    .collect();
+                match overridden.is_empty() {
+                    true => Vec::new(),
+                    false => vec![reset(format!("{} 값 지우기", project.title), overridden)],
+                }
+            })
+            // default: the common scope resets nothing under the box.
+            .unwrap_or_default();
+        return Some(key_line(look, keys, after).into_any_element());
+    }
+    let project = project.filter(|project| project.settings.contains_key(list.order.as_str()))?;
+    let badge = Badge::new(format!("{} 순서", project.title), Tone::Acc, draw.look)
+        .named(draw.binder, "core.settings-tab.override")
+        .into_any_element();
+    Some(
+        key_line(
+            look,
+            Vec::new(),
+            vec![badge, reset("지우기".to_string(), vec![list.order.clone()])],
+        )
+        .into_any_element(),
+    )
 }
 
 /// scope_marks returns the scope marks of the row of the setting key of item, whose label is label, while a project is selected
