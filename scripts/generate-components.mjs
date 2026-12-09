@@ -77,6 +77,10 @@ export const FAMILIES = Object.freeze({
   room: workbench("components-room.js", "room.css", null, null),
 });
 export const DECLARATION = "packages/workbench/workbench.json";
+/** The workbench declaration of the checkout at root. Tests of a core package take it from here, not from its path. */
+export function readDeclaration(root = ROOT) {
+  return JSON.parse(readFileSync(join(root, DECLARATION), "utf8"));
+}
 
 // The widths of a look: each names a width step w-<role> of the scale, and the CSS property of each is its kebab name.
 const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
@@ -6554,7 +6558,7 @@ export function readFamilies(files) {
 export function repositorySpec(root = ROOT) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
   const names = readdirSync(join(root, SPEC_DIR)).filter((name) => name.endsWith(".json"));
-  return readSpec(readFamilies(Object.fromEntries(names.map((name) => [`${SPEC_DIR}/${name}`, read(`${SPEC_DIR}/${name}`)]))), read(DECLARATION));
+  return readSpec(readFamilies(Object.fromEntries(names.map((name) => [`${SPEC_DIR}/${name}`, read(`${SPEC_DIR}/${name}`)]))), readDeclaration(root));
 }
 
 /**

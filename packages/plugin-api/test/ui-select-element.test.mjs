@@ -4,17 +4,13 @@
 // chosen option and part-error with the words of a report, and its declarations type the options with their hint and the two events.
 // The plugin writer reads the members of HTMLElement from the TypeScript of the repository (elementMembers), so these tests start it.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
-import { TARGETS, readSpec } from "../../../scripts/generate-components.mjs";
+import { TARGETS, readDeclaration, readSpec } from "../../../scripts/generate-components.mjs";
 import { DESIGN_ICONS, ICON_STROKES } from "../ui-icons.js";
 import { SELECT_METRICS } from "../ui-style.js";
 
-const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
-const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const DECLARATION = readDeclaration();
 const writer = (target, index = 0) => TARGETS.filter((entry) => entry.target === target)[index].write;
 
 /** A select of the values of the Select of the settings, in the kit form formSelect unless kit is null. */

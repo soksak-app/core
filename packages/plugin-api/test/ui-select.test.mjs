@@ -3,15 +3,11 @@
 // its closing, and reports a now that is no value and an empty list instead of throwing; the rules draw .set-select, .set-pop and
 // .set-opt of settings.css from the spec.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
-import { TARGETS, readSpec } from "../../../scripts/generate-components.mjs";
+import { TARGETS, readDeclaration, readSpec } from "../../../scripts/generate-components.mjs";
 
-const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
-const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const DECLARATION = readDeclaration();
 const writer = (target, index = 0) => TARGETS.filter((entry) => entry.target === target)[index].write;
 
 /** A select of the values of the Select of the settings, in the kit form formSelect unless kit is null. */

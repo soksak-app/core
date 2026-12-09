@@ -3,14 +3,13 @@
 // file. An element draws the shape of the page factory in an open shadow root that adopts the one stylesheet of the kit, so its role,
 // state and element name are those of the page, and the binder of a view finds it through the open shadow roots of the document.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { documentRoots, roleOf } from "../binder.js";
 import { defineElements } from "../ui-elements.js";
-import { TARGETS, readSpec } from "../../../scripts/generate-components.mjs";
+import { TARGETS, readDeclaration, readSpec } from "../../../scripts/generate-components.mjs";
 
-const DECLARATION = JSON.parse(readFileSync(new URL("../../workbench/workbench.json", import.meta.url), "utf8"));
+const DECLARATION = readDeclaration();
 const writer = (target, index = 0) => TARGETS.filter((entry) => entry.target === target)[index].write;
 
 const button = {
