@@ -1226,3 +1226,20 @@ test("each host draws the font and the text size of a modifier of a field", () =
     assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
   }
 });
+
+// A text of a scale size, as the caption of the controls at --text-caption, may take the size of a modifier as a text of a size step
+// does: the modifier replaces the scale size on every host (F1987-9.23).
+test("a modifier draws its text size over a look of a scale size on every host", () => {
+  const caption = read({ name: "sampleCaption", family: "controls", summary: "a sample caption", element: null, role: "paragraph",
+    params: [{ name: "text", kind: "text" }, { name: "help", kind: "flag" }], parts: { kind: "text", text: "text" },
+    look: { scale: "text-caption-at-base", wrap: "anywhere", color: "muted" }, states: [],
+    modifiers: [{ modifier: "help", look: { size: "set-text-help" } }], behaviors: [], targets: { page: { class: "sample-caption" } } });
+  assert.match(css(caption), /\.sample-caption\{font-size:var\(--text-caption\);[^}]*\}\n\.sample-caption--help\{font-size:var\(--set-text-help\)\}/);
+  const method = go(caption);
+  assert.match(method, /\tsize := s\.textCaption\(\)\n\tif help \{\n\t\tsize = s\.metrics\.setTextHelp\n\t\}/, method);
+  assert.equal(method.match(/\.FontSize\(/g).length, 1, method);
+  assert.match(method, /\.FontSize\(size\)/, method);
+  const component = rust(caption);
+  assert.match(component, /\.text_size\(self\.look\.text\("text-caption-at-base"\)\)/, component);
+  assert.match(component, /\.text_size\(declarations\(\)\.length\("set-text-help"\)\)/, component);
+});
