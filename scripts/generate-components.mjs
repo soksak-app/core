@@ -1868,7 +1868,8 @@ export function readSpec(spec, declaration) {
         if (value.text?.color !== undefined) refuse(name, "the look has both color and text color");
       }
       if (value.borderTop !== undefined) {
-        onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
+        onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color", "skipFirst"]);
+        if (value.borderTop.skipFirst !== undefined && value.borderTop.skipFirst !== true) refuse(name, "the look borderTop skipFirst is not true");
         if (params.get(value.borderTop.width)?.kind !== "length") refuse(name, `the top line width ${value.borderTop.width} is no length parameter`);
         color("the look borderTop", value.borderTop.color);
       }
@@ -6765,7 +6766,9 @@ function pagePartRules(component) {
     const items = look.wrap?.basis === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
     const { branch } = look;
     const branchRule = branch === undefined ? [] : [`${selector}::before{content:"";position:absolute;left:var(--${branch.x});top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--${branch.width});border-left:var(--bw) solid ${cssColor(branch.color)};border-bottom:var(--bw) solid ${cssColor(branch.color)};border-bottom-left-radius:var(--${branch.radius});pointer-events:none}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
+    // skipFirst: the first child of the holder draws no top line, as the first row of a box of the design (F1987-25.36).
+    const firstTop = component.look.borderTop?.skipFirst === true ? [`${selector}:first-child{border-top-style:none}`] : [];
+    return [...root, `${selector}{${out.join(";")}}`, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
   }
   return pageTextRules(component);
