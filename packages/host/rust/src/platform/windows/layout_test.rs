@@ -96,13 +96,117 @@ fn the_presentation_waits_need_a_main_web_view() {
 #[test]
 fn the_settled_wait_takes_the_main_presentation() {
     let _desktop = hold_desktop();
-    let window = TestWindow::new();
-    let main = TestWebview::new(&window);
-    set_main(window.handle(), main.id()).expect("the main web view was not registered");
+    let (window, main) = shown_main_page();
     let present = main_presentation(&platform_view(&main)).expect("no presentation");
     assert!(holds_presentation(present));
-    assert!(after_settled(window.handle(), present, Box::new(|_| {})).is_err());
+    let settled = Rc::new(std::cell::RefCell::new(None));
+    let noting = settled.clone();
+    after_settled(
+        window.handle(),
+        present,
+        Box::new(move |result| *noting.borrow_mut() = Some(result)),
+    )
+    .expect("the settled wait did not start");
+    assert!(run_messages_until(|| settled.borrow().is_some()), "the settled wait did not end");
+    let time = settled.borrow_mut().take().unwrap().expect("the settled wait failed");
+    assert!(time.is_finite() && time > 0.0, "the settled time {time} is no time");
     assert!(!holds_presentation(present));
+}
+
+/// The settled answer of a test: None until the wait ended.
+type Settled = Rc<std::cell::RefCell<Option<Result<f64, String>>>>;
+
+/// Starts the settled wait of window with a presentation of a function that answers answer, and returns whether the function ran
+/// and the answer of the wait.
+fn settle_function(window: Handle, answer: Result<(), String>) -> (Rc<Cell<bool>>, Settled) {
+    let called = Rc::new(Cell::new(false));
+    let calling = called.clone();
+    let answer = std::cell::RefCell::new(Some(answer));
+    let present = function_presentation(Box::new(move |presented| {
+        calling.set(true);
+        presented(answer.borrow_mut().take().expect("the presentation ran twice"));
+        Ok(())
+    }))
+    .expect("no function presentation");
+    assert!(holds_presentation(present));
+    let settled = Settled::default();
+    let noting = settled.clone();
+    after_settled(window, present, Box::new(move |result| *noting.borrow_mut() = Some(result)))
+        .expect("the settled wait did not start");
+    (called, settled)
+}
+
+// contract: platform.windows.presentation.settled-wait-ends-after-the-composition
+#[test]
+fn the_settled_wait_of_a_function_ends_after_the_composition_that_follows_its_answer() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let before = super::super::events::monotonic_ns().expect("no clock") as f64 / 1e6;
+    let (called, settled) = settle_function(window.handle(), Ok(()));
+    assert!(run_messages_until(|| settled.borrow().is_some()), "the settled wait did not end");
+    assert!(called.get(), "the settled wait did not call the presentation");
+    let time = settled.borrow_mut().take().unwrap().expect("the settled wait failed");
+    assert!(time.is_finite() && time >= before, "the settled time {time} is not after the call at {before}");
+
+    let (_, failed) = settle_function(window.handle(), Err("the frame was not drawn".into()));
+    assert!(run_messages_until(|| failed.borrow().is_some()), "the failed settled wait did not end");
+    let failure = failed.borrow_mut().take().unwrap().expect_err("a failed presentation settled");
+    assert!(failure.contains("the frame was not drawn"), "{failure}");
+}
+
+// contract: platform.windows.presentation.settled-wait-follows-the-open-transaction
+#[test]
+fn a_settled_wait_waits_for_the_open_transaction_of_its_window() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let (_answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    let (called, settled) = settle_function(window.handle(), Ok(()));
+    // Two refreshes after the answer of the presentation: a wait that did not follow the transaction would have ended by then.
+    for _ in 0..2 {
+        let refreshed = Rc::new(Cell::new(false));
+        let noting = refreshed.clone();
+        after_refresh(window.handle(), Box::new(move |_| noting.set(true))).expect("no refresh wait");
+        assert!(run_until(&refreshed), "the refresh wait did not end");
+    }
+    assert!(called.get(), "the settled wait did not call the presentation");
+    assert!(settled.borrow().is_none(), "the settled wait ended inside the open transaction");
+    assert!(commit_layout(window.handle(), 1), "the transaction was not committed");
+    assert!(run_messages_until(|| settled.borrow().is_some()), "the settled wait did not end after the commit");
+    assert!(settled.borrow_mut().take().unwrap().is_ok());
+}
+
+// contract: platform.windows.presentation.injected-failure-fails-one-settled-wait
+#[test]
+fn an_injected_failure_fails_the_next_settled_wait_once() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    inject_settled_failure();
+    let (_, failed) = settle_function(window.handle(), Ok(()));
+    assert!(run_messages_until(|| failed.borrow().is_some()), "the injected settled wait did not end");
+    assert!(failed.borrow_mut().take().unwrap().is_err(), "the injected failure did not fail the wait");
+    let (_, settled) = settle_function(window.handle(), Ok(()));
+    assert!(run_messages_until(|| settled.borrow().is_some()), "the next settled wait did not end");
+    assert!(settled.borrow_mut().take().unwrap().is_ok(), "the injection failed a second wait");
+}
+
+// contract: platform.windows.presentation.refresh-wait-ends-at-the-next-composition
+#[test]
+fn the_refresh_wait_ends_on_the_ui_thread_after_the_call() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let before = super::super::events::monotonic_ns().expect("no clock") as f64 / 1e6;
+    let refreshed = Rc::new(std::cell::RefCell::new(None));
+    let noting = refreshed.clone();
+    after_refresh(window.handle(), Box::new(move |result| *noting.borrow_mut() = Some(result)))
+        .expect("no refresh wait");
+    assert!(run_messages_until(|| refreshed.borrow().is_some()), "the refresh wait did not end");
+    let time = refreshed.borrow_mut().take().unwrap().expect("the refresh wait failed");
+    assert!(time.is_finite() && time >= before, "the refresh time {time} is not after the call at {before}");
+    let destroyed = TestWindow::new();
+    let handle = destroyed.handle();
+    drop(destroyed);
+    assert!(after_refresh(handle, Box::new(|_| {})).is_err(), "a destroyed window took a refresh wait");
 }
 
 /// The answers of the preparations of a test, each with its ticket, in their order.

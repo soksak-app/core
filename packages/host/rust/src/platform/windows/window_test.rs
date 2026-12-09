@@ -853,3 +853,31 @@ fn a_hit_needs_a_window_and_a_finite_point() {
     let refused = hit(handle, 0.0, 0.0).expect_err("a destroyed window hit");
     assert!(refused.contains("names no window"), "the hit answered {refused}");
 }
+
+// contract: platform.windows.displays.lists-the-monitors
+#[test]
+fn the_displays_are_the_monitors_with_their_size_and_scale() {
+    let screens = screens().expect("the displays were not read");
+    let screens = screens.as_array().expect("the displays are no list");
+    assert!(!screens.is_empty(), "the desktop has no display");
+    for screen in screens {
+        for key in ["x", "y", "width", "height", "scale"] {
+            assert!(screen[key].as_f64().is_some_and(f64::is_finite), "{key} of {screen} is no number");
+        }
+        assert!(screen["width"].as_f64().unwrap() > 0.0 && screen["height"].as_f64().unwrap() > 0.0, "{screen}");
+        assert!(screen["scale"].as_f64().unwrap() > 0.0, "{screen}");
+    }
+}
+
+// contract: platform.windows.displays.lists-the-monitors
+#[test]
+fn the_refresh_rate_of_a_shown_window_is_none_or_above_one() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let _was_shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
+    let rate = window_refresh_rate(window.handle()).expect("the refresh rate was not read");
+    assert!(rate.is_none_or(|rate| rate > 1), "the refresh rate {rate:?} names no rate");
+    let handle = window.handle();
+    drop(window);
+    assert!(window_refresh_rate(handle).is_err(), "a destroyed window has a refresh rate");
+}
