@@ -547,9 +547,10 @@ func (s *Shell) radiusMiddle() float32 {
 	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusMiddleRatio)))
 }
 
-// radiusSmall is the radius of a tab, of the group of tools and of a control inside it, --r-xs of packages/workbench/app.css.
+// radiusSmall is the radius of a tab, of the group of tools and of a control inside it, the radius step r-2 of the scale, as --r-2
+// of packages/workbench/app.css.
 func (s *Shell) radiusSmall() float32 {
-	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusSmallRatio)))
+	return s.step("r-2")
 }
 
 // tabName is the name that the head shows for a tab: the title its view reported, or the mark of its plugin and its stored name,

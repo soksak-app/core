@@ -70,7 +70,7 @@ impl ProjectsLook {
             radius: f32::from(look.radius_small()),
             text: f32::from(look.text("text-control-at-base")),
             border_width: f32::from(palette.bw),
-            chip_hover_mix: declared.share("chip-hover-mix"),
+            chip_hover_mix: declared.number("alpha-2"),
             card: palette.card.into(),
             edge: palette.edge.into(),
             fg: palette.fg.into(),

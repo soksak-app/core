@@ -125,7 +125,7 @@ fn the_tokens_read_lengths_numbers_and_shares() {
     assert_eq!(d.length("field-h"), px(28.));
     assert_eq!(d.number("set-disabled-opacity"), 0.45);
     assert_eq!(d.number("set-btn-weight"), 500.);
-    assert_eq!(d.share("chip-on-mix"), 0.22);
+    assert_eq!(d.number("alpha-3"), 0.25);
 }
 
 #[test]
@@ -197,9 +197,9 @@ fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
     assert_eq!(look.text("bar-tab-at-base"), px(11.5 * 1.5));
     // A line is the whole points of the text size times line-height 1.45: 12 × 1.45 = 17.4 is a line of 17.
     assert_eq!(look.line(px(12.)), px(17.));
-    // The radius of a tab is the radius 10 of the theme times r-xs-ratio .5.
+    // The radius of a tab is the radius step r-2 of the theme radius 10, 10 less two units of 2.
     assert_eq!(palette.r, px(10.));
-    assert_eq!(look.radius_small(), px(5.));
+    assert_eq!(look.radius_small(), px(6.));
     let fail = workbench()["themes"][0]["dark"]["fail"]
         .as_str()
         .unwrap()

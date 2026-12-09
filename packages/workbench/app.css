@@ -32,20 +32,19 @@
      from it, so when a theme changes --r, all five move together.
        --r       card, sidebar
        --r-sm    modal, picker list
-       --r-xs    tab name, icon group, controls inside it
+       --r-2     tab name, icon group, controls inside it: the radius step r-2 of the scale, --r less two units
        --r-rail  rail and plane that wrap the cards from outside the passage
 
-     Multiplying by the ratios produces fractions. With --r of 10px the results are 7.5px and 5px, and 7.5px
-     falls between pixels at a scale of 1. The values are rounded to whole pixels. */
+     Multiplying by the ratio produces fractions. With --r of 10px the result is 7.5px, which falls between
+     pixels at a scale of 1. The value is rounded to whole pixels. */
   --r-sm:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));
-  --r-xs:round(calc(var(--r) * var(--r-xs-ratio)),var(--pixel));
   --r-rail:calc(var(--r) + var(--half-gap));
 
   /* Background of a chip. A literal gray would be the same color in every theme. */
-  --chip:color-mix(in srgb,var(--fg) var(--chip-mix),transparent);
-  --chip-hover:color-mix(in srgb,var(--fg) var(--chip-hover-mix),transparent);
-  --chip-on:color-mix(in srgb,var(--rail) var(--chip-on-mix),transparent);
-  --chip-sel:color-mix(in srgb,var(--fg) var(--chip-sel-mix),transparent);
+  --chip:color-mix(in srgb,var(--fg) calc(var(--alpha-1) * 100%),transparent);
+  --chip-hover:color-mix(in srgb,var(--fg) calc(var(--alpha-2) * 100%),transparent);
+  --chip-on:color-mix(in srgb,var(--rail) calc(var(--alpha-3) * 100%),transparent);
+  --chip-sel:color-mix(in srgb,var(--fg) calc(var(--alpha-2) * 100%),transparent);
   --inset:color-mix(in srgb,var(--fg) var(--inset-mix),transparent);
 
   /* The view draws the line and the divider. This document specifies only the color; the view owns the shape and the cursor. */
@@ -148,13 +147,13 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .bar-tab__x:hover{opacity:var(--opaque)}
 .bar-tab--add{background:transparent;color:var(--muted);font-size:var(--size-title);line-height:var(--line-height-tight);padding:0 var(--u-4)}
 .bar-tab--add:hover{background:var(--chip-hover)}
-.bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-xs);
+.bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-2);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 
 /* Icon switches. */
 .act{display:inline-flex;align-items:center;justify-content:center;width:var(--act-w);height:var(--act-h);
-  flex:0 0 auto;padding:0;border:0;border-radius:var(--r-xs);background:transparent;
+  flex:0 0 auto;padding:0;border:0;border-radius:var(--r-2);background:transparent;
   color:var(--muted);cursor:pointer}
 .act--text{width:auto;padding:0 var(--u-4);font-size:var(--text-control)}
 .act:hover{color:var(--fg);background:var(--inset)}
@@ -338,21 +337,21 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
      ham    shows no tab
    Tabs are not removed when the level goes down. */
 .chrome__ham{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
-  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-xs);
+  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-2);
   cursor:pointer}
 .chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
 .chrome__ham:hover{background:var(--inset);color:var(--fg)}
 .chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
 /* A full-screen card shows the space app button at the start of the head and does not show its own tab list button. The space list holds those tabs. */
 .chrome__apps{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;flex:0 0 auto;
-  background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
+  background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
 .chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
 .chrome__apps:hover{background:var(--inset);color:var(--fg)}
 .card[data-fullscreen=true] .chrome__apps{display:grid}
 .card[data-fullscreen=true] .chrome__ham{display:none}
 /* When the tools do not fit in one line, ⋯ is shown instead of the tool row. The menu lists the same buttons and commands. */
 .chrome__more{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;margin-left:auto;
-  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
+  flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
 .chrome__more svg{width:var(--card-icon);height:var(--card-icon);fill:currentColor;stroke:none}
 .chrome__more:hover{background:var(--inset);color:var(--fg)}
 /* The folded head keeps the fullscreen toggle and, on the leader, the leader mark beside ⋯ (docs/spec/example-model.md#card-tools); a
@@ -366,7 +365,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome[data-fit=ham] .chrome__tabs{display:none}
 /* A tab is at most 200 points wide, so one long title leaves the width of the strip to the other tabs; the name is cut with
    an ellipsis inside that bound, and the tab shows the whole name as its tooltip (docs/spec/example-model.md#card-tabs). */
-.tab{display:flex;align-items:center;gap:var(--tab-gap);padding:var(--tab-pad-y) var(--tab-pad-x);border-radius:var(--r-xs);
+.tab{display:flex;align-items:center;gap:var(--tab-gap);padding:var(--tab-pad-y) var(--tab-pad-x);border-radius:var(--r-2);
   font-family:var(--card-tab-font-stack);font-size:var(--card-tab-font-size);color:var(--fg2);cursor:grab;user-select:none;white-space:nowrap;
   flex:0 0 auto;max-width:var(--tab-max-w)}
 .tab:hover{color:var(--fg)}
@@ -394,7 +393,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 .chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}
 .tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
-  font-size:var(--text-small);border-radius:var(--r-xs);opacity:var(--tab-x-opacity);cursor:pointer}
+  font-size:var(--text-small);border-radius:var(--r-2);opacity:var(--tab-x-opacity);cursor:pointer}
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
 /* The overlay toggles of the shown tab stand after the tab strip and before the card tools, with the frame and the fill of the workbench
    button at the height of a card button; the shown overlay fills its toggle with chip-on over bg (docs/spec/plugins.md#tab-overlays). */
@@ -407,15 +406,15 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    the field padding of .ui-button with its own and centres its label. */
 .chrome__overlays > .chrome__overlay{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--card-button);
   padding:0 var(--u-4);font-size:var(--text-small);line-height:var(--line-height-tight);white-space:nowrap;flex:0 0 auto}
-.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--chip-on-mix),var(--bg));border-color:var(--rail)}
-.chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-xs);
+.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--mix-3),var(--bg));border-color:var(--rail)}
+.chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-2);
   flex:0 0 auto;border:var(--bw) solid var(--edge)}
 /* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons
    (docs/spec/groups.md#headers). */
 .chrome__pair{display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-group-frame-pad);border-radius:var(--card-group-frame-radius);
   border:var(--bw) solid var(--edge)}
 .chrome__act{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
-  background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
+  background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
 .chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);
   stroke-linecap:round;stroke-linejoin:round}
 .chrome__act .half{fill:currentColor;stroke:none;opacity:var(--card-act-half-opacity)}
@@ -564,7 +563,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .picker__group rect[data-own=true]{fill:currentColor}
 .picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));width:var(--fill);
   padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text)) calc((var(--u-4) + var(--depth,0) * var(--u-6)) * var(--frame-text));
-  border:0;border-radius:var(--r-xs);background:transparent;color:var(--fg);
+  border:0;border-radius:var(--r-2);background:transparent;color:var(--fg);
   font:inherit;font-size:calc(var(--text-control) * var(--frame-text));text-align:left;cursor:pointer}
 .picker__item svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto;fill:none;stroke:currentColor;
   stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
@@ -598,7 +597,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The current section has a mark on the left in the same color as the rail. It has the same
    meaning as the line that joins a sidebar to a card. */
 .set-nav{position:relative;text-align:left;padding:var(--set-nav-item-pad-y) var(--set-nav-item-pad-x);border:0;
-  border-radius:var(--r-xs);background:transparent;color:var(--muted);
+  border-radius:var(--r-2);background:transparent;color:var(--muted);
   font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-nav:hover{color:var(--fg);background:var(--inset)}
 .set-nav[data-on=true]{background:var(--chip-sel);color:var(--fg)}
@@ -634,7 +633,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
 .dbg-card__path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
 .dbg-card__cut{font-size:var(--text-small);color:var(--muted)}
-.dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-xs)}
+.dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 .dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
 .dbg-card__filters .set-text{flex:1 1 auto;min-width:0}
@@ -650,7 +649,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .dbg-row__facts{font-size:var(--text-small);color:var(--muted);font-variant-numeric:tabular-nums}
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
-  border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
+  border:var(--bw) solid var(--edge);border-radius:var(--r-2);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control)}
 .text-field:hover{border-color:var(--rail)}
 .text-field:focus-visible{outline:0;border-color:var(--focus)}
@@ -659,7 +658,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* On/off value. */
 
 
-.ui-button{justify-self:start;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
+.ui-button{justify-self:start;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);border-radius:var(--r-2);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}
 .ui-button:hover{border-color:var(--rail)}
 .ui-button:focus-visible{outline:var(--bw) solid var(--focus)}
@@ -818,7 +817,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
 .set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
-.sidebar-head__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-xs);
+.sidebar-head__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-2);
   background:transparent;color:var(--muted);cursor:pointer}
 .sidebar-head__fold:hover{background:var(--inset);color:var(--fg)}
 /* The × of the head is drawn only while the pointer is over the window sidebar or the sidebar has focus; otherwise it takes no box, so

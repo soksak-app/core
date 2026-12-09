@@ -5,6 +5,8 @@
 
 ## 2026-12-09
 - F1987-6.8: The unread dot of a notice entry, the dot of an enabled plugin in the settings menu and the accent dot of a card head and of the look preview are drawn from the component spec at the step u-3, 6 points, in the page, mygo and gpuikit workbenches: the unread dot grows from 5 to 6 points and draws in rail, or no for an error, in every workbench, and the card head dot shrinks from 7 to 6 points, so the minimum width of a content card is 126 points instead of 127. The dot of the settings menu is the element `core.settings-tab.dot` of the role image with the label 사용 중, which is also its tooltip, in each workbench.
+- F1987-4.7: The tabs, the tools group and the controls inside it of the page, mygo and gpuikit workbenches round at the radius less 4 px in place of half the radius: at radius 10 the corner goes from 5 to 6 px, at 20 from 10 to 16, at 6 from 3 to 2, and from radius 1 to 4 the corners become square.
+- F1987-4.7: The title bar, the picker, the closed settings hint and the chips of the page, mygo and gpuikit workbenches read the steps of the scale: some lengths move by 1 to 4 px, the chip fills move from 7%, 12% and 22% to 8%, 15% and 25%, and a hovered chip fills as a selected one.
 - F2011-4: The mygo and gpuikit notice centers draw the panel border and the lines under the filters and above each entry and the foot, and their clear, clear-all and action buttons as the text buttons of the page.
 - F2011-5: The switch 조용히 of the notice center of the page and mygo is the shared Toggle of the component set after its label, so it shows whether it is on.
 - F2011-3: The filters of the gpuikit notice center draw as the page: no box around them, no fill, muted labels and the chosen one in fg at weight 600.

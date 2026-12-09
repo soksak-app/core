@@ -37,7 +37,7 @@ fn a_tab_takes_its_colors_from_its_state() {
     );
     assert_eq!(
         tab_colors(&look, TabKind::Space, false, None, true),
-        (p.fg3, mix(p.fg, d.share("chip-hover-mix"), transparent()))
+        (p.fg3, mix(p.fg, d.number("alpha-2"), transparent()))
     );
     assert_eq!(
         tab_colors(&look, TabKind::Space, false, None, false),

@@ -281,6 +281,23 @@ impl Declarations {
         {
             chrome.insert(format!("u-{k}"), Value::String(format!("{}px", k * unit)));
         }
+        // A mix step and an alpha step do not follow the text size or the radius either: a mix is a percent and an alpha a share of one,
+        // so a reader of a chrome share reads a mix by its name and a reader of a chrome number an alpha by its name.
+        for (kind, suffix) in [("mix", "%"), ("alpha", "")] {
+            for (at, value) in scale
+                .get(kind)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_f64)
+                .enumerate()
+            {
+                chrome.insert(
+                    format!("{kind}-{}", at + 1),
+                    Value::String(format!("{value}{suffix}")),
+                );
+            }
+        }
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;

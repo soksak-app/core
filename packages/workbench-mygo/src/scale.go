@@ -71,7 +71,7 @@ func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 		steps[fmt.Sprintf("u-%d", k)] = float64(k) * r.Unit
 	}
 	for _, k := range r.Inset {
-		steps[fmt.Sprintf("r-%d", k)] = math.Max(0, radius-float64(k)*r.Unit)
+		steps[fmt.Sprintf("r-%d", k)] = r.Radius(k, radius)
 	}
 	for name, n := range r.Text.Steps {
 		text := roundTo(size*math.Pow(r.Text.Ratio, float64(n)), r.Text.Round, math.Round)
@@ -92,6 +92,11 @@ func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 	}
 	r.roleLengths(func(_, _, name string, value float64) { steps[name] = value })
 	return steps
+}
+
+// Radius is the radius step r-k at the radius in points: the radius less k units, not below zero, as Steps names it.
+func (r ScaleRules) Radius(k int, radius float64) float64 {
+	return math.Max(0, radius-float64(k)*r.Unit)
 }
 
 // scaleSteps keeps the steps of the scale for the text size and the radius that it computed them for, so a frame reads a step without
