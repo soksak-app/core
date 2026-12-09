@@ -7244,7 +7244,7 @@ export function rustSpecArg(component, name, type) {
   if (type === "bool") return `spec_flag(n, ${prop})`;
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
-    return `&spec_input(n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
+    return `&spec_input(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
   }
   if (type === "Option<u32>" && specParam(component, rustCamel(name))?.kind === "number") return `spec_count(n, ${prop})`;
   if (type === "Vec<Choice>") return `spec_choices(n, ${prop})`;
