@@ -965,8 +965,8 @@ test("a row of wrap lays its items on lines that wrap, at least as high as its m
 
 test("a slot child holds a children parameter at the end, and a selected button draws its weight and no hover", () => {
   const [item] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsMenuItem")] }, DECLARATION);
+  assert.match(writerOf("page")(item), /endEl\.append\(\.\.\.end\);/);
   const page = writerOf("page", 1)(item);
-  assert.match(page, /endEl\.append\(\.\.\.end\);/);
   assert.match(page, /\.set-menu-item__end\{display:flex;align-items:center;margin-inline-start:auto\}/);
   assert.match(page, /button\.set-menu-item\[data-on="true"\]\{color:var\(--fg\);font-weight:var\(--weight-strong\);background:var\(--acc-soft\)\}/);
   assert.match(page, /button\.set-menu-item:hover:not\(\[data-on="true"\]\)\{/);
@@ -996,16 +996,15 @@ test("the mygo writer draws a row of no element name as a ui.Row of the context,
 
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
-  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
+  // A row that reads nothing of the frame look keeps none, and a row of no argument is its default too, as clippy asks.
+  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(Default, IntoElement)]
 pub struct SampleTools {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SampleTools {
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }

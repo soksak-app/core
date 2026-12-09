@@ -10,7 +10,8 @@ const SHEETS = ["../app.css", "../settings.css"].map((path) => ({ path, css: rea
 function navHovers() {
   return SHEETS.flatMap(({ path, css }) => [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
     .map(([, selector, body]) => ({ path, selector: selector.replace(/\/\*[\s\S]*?\*\//g, "").trim(), body }))
-    .filter(({ selector }) => /\.set-(?:nav|button--nav)\b[^,]*:hover/.test(selector)));
+    // The navigation item is settingsMenuItem, button.set-menu-item, since F1987-7.38.
+    .filter(({ selector }) => /\.set-(?:nav|button--nav|menu-item)\b[^,]*:hover/.test(selector)));
 }
 
 test("each hover of a settings navigation item that fills a background fills bg4", () => {
