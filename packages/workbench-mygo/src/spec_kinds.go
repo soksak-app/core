@@ -567,6 +567,24 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsSetConfirm"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetConfirm(c, children)
 	}
+	kinds["settingsSetEditor"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetEditor(c, children)
+	}
+	kinds["settingsSetEditorLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetEditorLine(c, children)
+	}
+	kinds["settingsSetEditorLabel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetEditorLabel(c, children)
+	}
+	kinds["settingsSetEditorValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetEditorValue(c, children)
+	}
+	kinds["settingsSetEditorSections"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetEditorSections(c, children)
+	}
+	kinds["settingsSetEditorName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetEditorName(c, specText(n, "text"))
+	}
 	kinds["settingsSetNew"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetNew(c, children)
 	}
@@ -905,6 +923,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSetCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsSetTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsSetEditorName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsThemeSwatch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsThemePreview"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}

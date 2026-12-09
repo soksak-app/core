@@ -222,6 +222,10 @@ type settingsRow struct {
 	operation string
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// editor says that the row is a line of the editor of the edited set, which drawSetEditor draws in settingsSetEditor; adder is the
+	// select Add section… under the chips of the line Sections (docs/spec/settings.md#set-editor).
+	editor bool
+	adder  *SettingsControl
 	// drawn is the generated part that holds the line of a list row in place of a plain row, as setupSummary holds the summary of the
 	// setup group.
 	drawn func(c *ui.Context, children func())

@@ -4803,7 +4803,7 @@ const FEATURE_LINKS = [
   {
     id: "F1291",
     implementation: [
-      { file: "packages/workbench/settings.css", symbol: "grid-template-columns: var(--set-label-w) minmax(0, 1fr);" },
+      { file: "packages/workbench/settings.css", symbol: ".set-edit__label{display:flex;flex:0 0 auto;width:var(--set-label-w)}" },
     ],
     tests: [
       { file: "packages/workbench/test/workbench-declaration.test.mjs", id: "no stylesheet of the workbench holds a literal length, ratio or duration" },

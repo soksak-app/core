@@ -3027,6 +3027,284 @@ impl RenderOnce for SettingsSetConfirm {
 
 // generated:end settingsSetConfirm
 
+// generated:begin settingsSetEditor by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetEditor is the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the small
+/// corner of the theme on the card color: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetEditor {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetEditor {
+    /// new returns the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the small corner of the theme on the card color.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetEditor {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetEditor {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-4"))
+            .pt(self.look.step("u-6"))
+            .pr(self.look.step("u-6"))
+            .pb(self.look.step("u-6"))
+            .pl(self.look.step("u-6"))
+            .w_full()
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rail)
+            .rounded(self.look.radius_ratio("r-sm-ratio"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetEditor
+
+// generated:begin settingsSetEditorLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetEditorLine is one line of the set editor, its label column and its value column u-6 apart: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetEditorLine {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetEditorLine {
+    /// new returns one line of the set editor, its label column and its value column u-6 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetEditorLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetEditorLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-6"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetEditorLine
+
+// generated:begin settingsSetEditorLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetEditorLabel is the label column of a line of the set editor, set-label-w wide: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct SettingsSetEditorLabel {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetEditorLabel {
+    /// new returns the label column of a line of the set editor, set-label-w wide.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetEditorLabel {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetEditorLabel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_none()
+            .w(self.look.length("set-label-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetEditorLabel
+
+// generated:begin settingsSetEditorValue by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetEditorValue is the value column of a line of the set editor, which takes the rest of the line: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetEditorValue {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetEditorValue {
+    /// new returns the value column of a line of the set editor, which takes the rest of the line.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetEditorValue {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetEditorValue {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetEditorValue
+
+// generated:begin settingsSetEditorSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetEditorSections is the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2
+/// apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetEditorSections {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetEditorSections {
+    /// new returns the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetEditorSections {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetEditorSections {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetEditorSections
+
+// generated:begin settingsSetEditorName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetEditorName is the name of a line of the set editor (.lab) in fg at the caption size and the row name weight, showing text in
+/// the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsSetEditorName {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsSetEditorName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsSetEditorName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(FontWeight(declarations().number("set-row-name-weight")))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsSetEditorName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsSetEditorName
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPluginActions is the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
@@ -4608,41 +4886,14 @@ impl SetEditor {
 /// the line No sections yet, and the select core.settings-tab.add Add section…, disabled while no section remains, then the line on saving
 /// and the primary button Done ([set editor](../../../docs/spec/settings.md#set-editor)).
 pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
+    let frame = look.unframed();
     let id = editor.id;
     let line = |label: AnyElement, value: AnyElement| {
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .gap(d.length("u-6"))
-            .child(
-                div()
-                    .w(d.length("set-label-w"))
-                    .flex_shrink_0()
-                    .child(label),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_grow(1.)
-                    .flex_basis(px(0.))
-                    .min_w(px(0.))
-                    .child(value),
-            )
+        SettingsSetEditorLine::new(frame)
+            .part(SettingsSetEditorLabel::new(frame).part(label))
+            .part(SettingsSetEditorValue::new(frame).part(value))
     };
-    let label = |text: &'static str| {
-        div()
-            .font_weight(FontWeight(550.))
-            .text_size(look.text("text-caption-at-base"))
-            .text_color(p.fg)
-            .child(text)
-            .test_text(text)
-            .into_any_element()
-    };
+    let label = |text: &'static str| SettingsSetEditorName::new(text, frame).into_any_element();
     let name = div()
         .flex()
         .flex_col()
@@ -4677,13 +4928,8 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
     .label("배치")
     .on_choose(controls::choosing(editor.on_layout));
     let empty = editor.sections.is_empty();
-    let chips = div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(d.length("u-2"))
-        .children(editor.sections.into_iter().enumerate().map(
+    let chips =
+        SettingsPluginSections::new(frame).children(editor.sections.into_iter().enumerate().map(
             |(index, (section, missing, remove))| {
                 let chip = controls::Chip::new(
                     binder,
@@ -4731,25 +4977,13 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
             }
         },
     )));
-    let sections = div()
-        .flex()
-        .flex_col()
-        .gap(d.length("u-2"))
+    let sections = SettingsSetEditorSections::new(frame)
         .when(empty, |sections| {
             sections.child(controls::Caption::new("아직 섹션이 없다.", *look))
         })
         .when(!empty, |sections| sections.child(chips))
         .child(adder);
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(d.length("u-4"))
-        .p(d.length("u-6"))
-        .border(p.bw)
-        .border_color(p.rail)
-        .rounded(px((f32::from(p.r) * d.number("r-sm-ratio")).round()))
-        .bg(p.card)
+    SettingsSetEditor::new(frame)
         .child(line(label("이름"), name.into_any_element()))
         .child(line(label("배치"), layout.into_any_element()))
         .child(line(label("섹션"), sections.into_any_element()))
@@ -4761,7 +4995,6 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
             .into_any_element(),
             div()
                 .flex()
-                .flex_row()
                 .child(
                     controls::ControlsButton::new(
                         binder,

@@ -804,22 +804,32 @@ export function status({ rows, label = "" }) {
  * Each change runs core.settings.sets.update or core.settings.sets.row with the set id and the scope.
  */
 export function setEditor({ set, remaining, scope = "common" }) {
-  const root = element("div", "set-edit");
+  // The editor is the generated settingsSetEditor, whose lines settingsSetEditorLine hold a label column and a value column
+  // (docs/spec/settings.md#set-editor).
+  const root = settingsSetEditorElement(document);
   root.dataset.set = set.id;
-  root.append(element("span", "lab", "이름"), text({
+  const line = (label, value) => {
+    const labelEl = settingsSetEditorLabelElement(document);
+    labelEl.append(typeof label === "string" ? settingsSetEditorNameElement(document, { text: label }) : label);
+    const valueEl = settingsSetEditorValueElement(document);
+    valueEl.append(value);
+    const el = settingsSetEditorLineElement(document);
+    el.append(labelEl, valueEl);
+    return el;
+  };
+  root.append(line("이름", text({
     key: `${set.id}.title`, now: set.title, kind: "text", label: "세트 이름", command: "core.settings.sets.update", params: { id: set.id, scope },
     valueName: "title", scope, expose: "core.settings-tab.set-title", validate: (value) => (value.trim() === "" ? "이름이 필요하다." : null),
-  }));
-  const layout = segmented({
+  })));
+  root.append(line("배치", segmented({
     key: `layout:${set.id}`, options: [["list", "목록"], ["tabs", "탭"]], now: set.layout, command: "core.settings.sets.update",
     expose: "core.settings-tab.layout", params: (value) => ({ id: set.id, layout: value, scope }), label: "배치",
-  });
-  root.append(element("span", "lab", "배치"), layout);
-  const sections = element("div", "set-secs");
+  })));
+  const sections = settingsSetEditorSectionsElement(document);
   if (set.sections.length === 0) {
-    sections.append(element("span", "set-caption", "아직 섹션이 없다."));
+    sections.append(caption("아직 섹션이 없다."));
   } else {
-    const chips = element("div", "set-chips");
+    const chips = settingsPluginSectionsElement(document);
     set.sections.forEach((section, index) => chips.append(chip({
       text: section.label, key: section.id, missing: section.missing,
       remove: { command: "core.settings.sets.row", params: { id: set.id, action: "remove", index, scope } },
@@ -833,9 +843,9 @@ export function setEditor({ set, remaining, scope = "common" }) {
       expose: "core.settings-tab.add",
     }));
   }
-  root.append(element("span", "lab", "섹션"), sections);
-  root.append(element("span", "set-caption", "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다."));
-  root.append(button({ label: "완료", variant: "primary", size: "sm", command: "core.settings-tab.edit", params: { set: null }, expose: "core.settings-tab.edit" }));
+  root.append(line("섹션", sections));
+  root.append(line(caption("바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다."),
+    button({ label: "완료", variant: "primary", size: "sm", command: "core.settings-tab.edit", params: { set: null }, expose: "core.settings-tab.edit" })));
   return root;
 }
 
@@ -1481,6 +1491,81 @@ export function settingsSetConfirmApply(root) {
   return root;
 }
 // generated:end settingsSetConfirm
+
+// generated:begin settingsSetEditor by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the small corner of the theme on the card color in the document doc and returns it. */
+export function settingsSetEditorElement(doc) {
+  return settingsSetEditorApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditor on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorApply(root) {
+  root.className = "set-edit";
+  return root;
+}
+// generated:end settingsSetEditor
+
+// generated:begin settingsSetEditorLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one line of the set editor, its label column and its value column u-6 apart in the document doc and returns it. */
+export function settingsSetEditorLineElement(doc) {
+  return settingsSetEditorLineApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorLine on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorLineApply(root) {
+  root.className = "set-edit__line";
+  return root;
+}
+// generated:end settingsSetEditorLine
+
+// generated:begin settingsSetEditorLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the label column of a line of the set editor, set-label-w wide in the document doc and returns it. */
+export function settingsSetEditorLabelElement(doc) {
+  return settingsSetEditorLabelApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorLabel on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorLabelApply(root) {
+  root.className = "set-edit__label";
+  return root;
+}
+// generated:end settingsSetEditorLabel
+
+// generated:begin settingsSetEditorValue by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the value column of a line of the set editor, which takes the rest of the line in the document doc and returns it. */
+export function settingsSetEditorValueElement(doc) {
+  return settingsSetEditorValueApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorValue on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorValueApply(root) {
+  root.className = "set-edit__value";
+  return root;
+}
+// generated:end settingsSetEditorValue
+
+// generated:begin settingsSetEditorSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2 apart in the document doc and returns it. */
+export function settingsSetEditorSectionsElement(doc) {
+  return settingsSetEditorSectionsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorSections on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorSectionsApply(root) {
+  root.className = "set-secs";
+  return root;
+}
+// generated:end settingsSetEditorSections
+
+// generated:begin settingsSetEditorName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a line of the set editor (.lab) in fg at the caption size and the row name weight in the document doc, showing text. */
+export function settingsSetEditorNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "lab";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSetEditorName
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide in the document doc and returns it. */

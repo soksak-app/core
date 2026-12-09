@@ -9544,7 +9544,7 @@
       "name": "settingsSetEditor",
       "family": "settings",
       "summary": "the editor of the edited set: Name field, Layout segment, Sections chips with remove + Add section select, saving caption and Done",
-      "spec": null,
+      "spec": "settingsSetEditor",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9568,40 +9568,195 @@
           "symbol": ".set-edit"
         },
         {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditor"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditor"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorLine",
+      "family": "settings",
+      "summary": "one line of the set editor",
+      "spec": "settingsSetEditorLine",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".set-edit"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-edit__line"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorLineElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorLine"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorLine"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorLabel",
+      "family": "settings",
+      "summary": "label column of a line of the set editor",
+      "spec": "settingsSetEditorLabel",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".lab"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-edit__label"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorLabelElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorLabel"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorLabel"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorValue",
+      "family": "settings",
+      "summary": "value column of a line of the set editor",
+      "spec": "settingsSetEditorValue",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".set-edit"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-edit__value"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorValueElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorValue"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorSections",
+      "family": "settings",
+      "summary": "the chips and the select Add section… of the set editor",
+      "spec": "settingsSetEditorSections",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".set-secs"
+        }
+      ],
+      "page": [
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-secs"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorSectionsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorSections"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorSections"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorName",
+      "family": "settings",
+      "summary": "name of a line of the set editor",
+      "spec": "settingsSetEditorName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".lab"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".lab"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "setEditor"
+          "symbol": "settingsSetEditorNameElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_sets_page.go",
-          "symbol": "setEditorBody"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_sets_page.go",
-          "symbol": "sectionAdder"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBareRows"
+          "symbol": "settingsSetEditorName"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "SetEditor"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "set_editor"
+          "symbol": "SettingsSetEditorName"
         }
       ]
     },

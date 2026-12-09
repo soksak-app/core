@@ -1107,6 +1107,66 @@ func (s *Shell) settingsSetConfirm(c *ui.Context, children func()) {
 
 // generated:end settingsSetConfirm
 
+// generated:begin settingsSetEditor by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditor draws the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the
+// small corner of the theme on the card color: a row of no element name, and children draws its items.
+func (s *Shell) settingsSetEditor(c *ui.Context, children func()) {
+	ui.Column(c).Padding(s.step("u-6"), s.step("u-6"), s.step("u-6"), s.step("u-6")).FillWidth().Gap(s.step("u-4")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rail).Radius(s.radiusRatio("r-sm-ratio")).Children(children)
+}
+
+// generated:end settingsSetEditor
+
+// generated:begin settingsSetEditorLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorLine draws one line of the set editor, its label column and its value column u-6 apart: a row of no element name, and
+// children draws its items.
+func (s *Shell) settingsSetEditorLine(c *ui.Context, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-6")).Children(children)
+}
+
+// generated:end settingsSetEditorLine
+
+// generated:begin settingsSetEditorLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorLabel draws the label column of a line of the set editor, set-label-w wide: a row of no element name, and children draws
+// its items.
+func (s *Shell) settingsSetEditorLabel(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-label-w", "px"))).Children(children)
+}
+
+// generated:end settingsSetEditorLabel
+
+// generated:begin settingsSetEditorValue by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorValue draws the value column of a line of the set editor, which takes the rest of the line: a row of no element name,
+// and children draws its items.
+func (s *Shell) settingsSetEditorValue(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end settingsSetEditorValue
+
+// generated:begin settingsSetEditorSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorSections draws the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2
+// apart: a row of no element name, and children draws its items.
+func (s *Shell) settingsSetEditorSections(c *ui.Context, children func()) {
+	ui.Column(c).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsSetEditorSections
+
+// generated:begin settingsSetEditorName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorName draws the name of a line of the set editor (.lab) in fg at the caption size and the row name weight, showing text
+// in the color fg. It is no element.
+func (s *Shell) settingsSetEditorName(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).TextColor(s.palette.Fg)
+}
+
+// generated:end settingsSetEditorName
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPluginActions draws the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
@@ -1524,18 +1584,26 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 				index++
 				continue
 			}
+			if rows[index].editor {
+				end := index
+				for end < len(rows) && rows[end].editor {
+					end++
+				}
+				s.drawSetEditor(c, rows[index:end], pane)
+				index = end
+				continue
+			}
 			if rows[index].card || rows[index].list {
 				s.drawSettingsRow(c, rows[index], inner)
 				index++
 				continue
 			}
 			end := index
-			for end < len(rows) && !rows[end].card && !rows[end].list && !rows[end].setNew {
+			for end < len(rows) && !rows[end].card && !rows[end].list && !rows[end].setNew && !rows[end].editor {
 				end++
 			}
 			run := rows[index:end]
-			// The run is the editor of a set inside the rail line (.set-edit of the design); its rows are rows of a box, with a rule line
-			// between two of them.
+			// A run of other rows stands in one box of the rail line; its rows are rows of a box, with a rule line between two of them.
 			ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rail).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
 				for at, row := range run {
 					if at > 0 {
@@ -1545,6 +1613,47 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 				}
 			})
 			index = end
+		}
+	})
+}
+
+// drawSetEditor draws the lines of the editor of the edited set in the generated settingsSetEditor: each line settingsSetEditorLine
+// holds its name settingsSetEditorName, or the caption of a line without a name, in settingsSetEditorLabel and its controls in
+// settingsSetEditorValue; the line Sections holds its chips settingsPluginSections, or its caption, over the select Add section… in
+// settingsSetEditorSections (docs/spec/settings.md#set-editor).
+func (s *Shell) drawSetEditor(c *ui.Context, rows []settingsRow, pane settingsPane) {
+	s.settingsSetEditor(c, func() {
+		for _, row := range rows {
+			s.settingsSetEditorLine(c, func() {
+				s.settingsSetEditorLabel(c, func() {
+					if row.name != "" {
+						s.settingsSetEditorName(c, row.name)
+					} else if row.description != "" {
+						s.controlsCaption(c, row.description, false, false)
+					}
+				})
+				s.settingsSetEditorValue(c, func() {
+					controls := func() {
+						for _, control := range row.controls {
+							s.drawControl(c, control, pane)
+						}
+					}
+					if !row.list {
+						ui.Row(c).Children(controls)
+						return
+					}
+					s.settingsSetEditorSections(c, func() {
+						if len(row.controls) > 0 {
+							s.settingsPluginSections(c, controls)
+						} else if row.description != "" {
+							s.controlsCaption(c, row.description, false, false)
+						}
+						if row.adder != nil {
+							s.drawControl(c, row.adder, pane)
+						}
+					})
+				})
+			})
 		}
 	})
 }

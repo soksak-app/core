@@ -197,6 +197,12 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsSetTitle".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetTitle::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsSetActions".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetActions::new(look).children(children).into_any_element()) });
     kinds.insert("settingsSetConfirm".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetConfirm::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsSetEditor".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetEditor::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsSetEditorLine".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetEditorLine::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsSetEditorLabel".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetEditorLabel::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsSetEditorValue".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetEditorValue::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsSetEditorSections".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetEditorSections::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsSetEditorName".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetEditorName::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsSetNew".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetNew::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginNeeds".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeeds::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginNeed".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeed::new(look).children(children).into_any_element()) });
@@ -388,6 +394,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsPluginMeta", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsSetCard", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsSetTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsSetEditorName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginNeedName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsThemeSwatch", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsThemePreview", vec![SpecProp { name: "fill", kind: "color", required: true }, SpecProp { name: "edge", kind: "color", required: true }]);

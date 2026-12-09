@@ -1218,6 +1218,193 @@
       }
     },
     {
+      "name": "settingsSetEditor",
+      "family": "settings",
+      "summary": "the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the small corner of the theme on the card color",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "padding": [
+          "u-6"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rail"
+        },
+        "radius": {
+          "ratio": "r-sm-ratio"
+        },
+        "background": "card",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorLine",
+      "family": "settings",
+      "summary": "one line of the set editor, its label column and its value column u-6 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-6",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit__line"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorLabel",
+      "family": "settings",
+      "summary": "the label column of a line of the set editor, set-label-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "set-label-w",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit__label"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorValue",
+      "family": "settings",
+      "summary": "the value column of a line of the set editor, which takes the rest of the line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit__value"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorSections",
+      "family": "settings",
+      "summary": "the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-secs"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorName",
+      "family": "settings",
+      "summary": "the name of a line of the set editor (.lab) in fg at the caption size and the row name weight",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "weight": "set-row-name-weight",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "lab"
+        }
+      }
+    },
+    {
       "name": "settingsSetNew",
       "family": "settings",
       "summary": "the line of the button New set under the set cards, which keeps the button at its own width at the start of the line",

@@ -141,6 +141,7 @@ const RULES = [
   { css: ".set-set.set-set--on", design: ".set-row.on" },
   { css: ".set-set__title", why: "the name of a set in fg, the text color of the design body that .set-n inherits" },
   { css: ".set-edit", design: ".set-edit" },
+  { css: ".lab", why: "the name of a line of the set editor in fg, the text color of the design body that .lab inherits" },
   { css: ".set-button--name", design: ".bl-n", inherit: true },
   { css: ".set-browse-card__box", design: ".pl-browse" },
   { css: ".set-browse-card__title", design: ".pl-browse b", inherit: true },
