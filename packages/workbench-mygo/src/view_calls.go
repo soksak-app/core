@@ -507,6 +507,12 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		return s.answerTabProgress(c)
 	case "tab.done":
 		return s.answerTabDone(c)
+	case "page.notify":
+		return s.answerPageNotify(c)
+	case "page.progress":
+		return s.answerPageProgress(c)
+	case "page.done":
+		return s.answerPageDone(c)
 	case "tab.keep":
 		return s.answerTabKeep(c)
 	case "runtime.error":
@@ -563,8 +569,6 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		return s.answerImageText(c)
 	case "image.detach":
 		return s.answerImageDetach(c)
-	case "page.notify", "page.progress", "page.done":
-		return fmt.Errorf("view call %s is not routed", call.Command)
 	case "runtime.theme", "runtime.log.levels":
 		return fmt.Errorf("view call %s is not served", call.Command)
 	}
@@ -942,6 +946,31 @@ func (s *Shell) answerTabDone(c *viewCallContext) error {
 	}
 	done()
 	return nil
+}
+
+// answerPageNotify answers the view call page.notify (docs/spec/native-surfaces.md#view-call-names).
+//
+// The notice calls of a page give its plugin a notice and run the path of core.notices.add {plugin}
+// (docs/spec/notifications.md#plugin-notices).
+func (s *Shell) answerPageNotify(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	id, err := s.pageNotify(call.Plugin, call.Params)
+	if err != nil {
+		return err
+	}
+	answer(id, nil)
+	return nil
+}
+
+// answerPageProgress answers the view call page.progress as answerTabProgress does.
+func (s *Shell) answerPageProgress(c *viewCallContext) error {
+	return s.answerTabProgress(c)
+}
+
+// answerPageDone answers the view call page.done as answerTabDone does.
+func (s *Shell) answerPageDone(c *viewCallContext) error {
+	return s.answerTabDone(c)
 }
 
 // answerRuntimeLinksOpen answers the view call runtime.links.open (docs/spec/native-surfaces.md#view-call-names).

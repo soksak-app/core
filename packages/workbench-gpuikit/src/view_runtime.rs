@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    contributions, declarations::Shortcut, layout::card_data, notices::CardNotice,
-    settings_plugins::Form, shell::Model, tab_overlays::cards_of,
+    contributions, declarations::Shortcut, layout::card_data, settings_plugins::Form, shell::Model,
+    tab_overlays::cards_of,
 };
 
 /// CORE_ROOT is the core root of a view, from which it imports the module of a contribution item
@@ -331,36 +331,6 @@ impl Model {
             })
             .and_then(|node| node["card"].as_str())
             .map(str::to_string)
-    }
-
-    /// tab_notify answers the view call `tab.notify` of the view of the tab tab: it checks the notice as the page does, gives the card
-    /// that holds the tab the notice with the tab as its source and answers its id. A tab that no card holds is refused with `no tab
-    /// <tab>` ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
-    pub fn tab_notify(&mut self, tab: &str, params: &Value) -> Result<Value, String> {
-        let notice = check_notice(params)?;
-        let card = self.tab_card(tab).ok_or_else(|| format!("no tab {tab}"))?;
-        // default: check_notice gives the kind, the title and the text as texts.
-        let text = |key: &str| notice[key].as_str().unwrap_or_default().to_string();
-        let actions = notice.get("action").cloned().into_iter().collect();
-        self.give_card_notice(CardNotice {
-            card,
-            tab: tab.to_string(),
-            kind: text("kind"),
-            title: text("title"),
-            text: text("text"),
-            actions,
-        })
-        .map(Value::from)
-    }
-
-    /// page_notify answers the view call `page.notify` of a view of plugin: it checks the notice as the page does and gives plugin
-    /// the notice through `core.notices.add {plugin}`, which belongs to no card, and answers its id
-    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
-    pub fn page_notify(&mut self, plugin: &str, params: &Value) -> Result<Value, String> {
-        let mut notice = check_notice(params)?;
-        notice.insert("plugin".to_string(), json!(plugin));
-        self.notice_command("core.notices.add", &Value::Object(notice))
-            .map_err(|refusal| refusal.message)
     }
 
     /// notice_report answers the view call `tab.progress`, `page.progress`, `tab.done` or `page.done` command: it checks the fields as

@@ -14,7 +14,7 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, card_body,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, TAB_LIST, card_body,
         card_frame, card_place, card_status, card_status_row, dragged, group_card,
         group_focus_color, sided, stage, status_note,
     },
@@ -650,7 +650,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
     // describe returns the entry of the tab of the card data data in core.grid, with visible, whether the person sees it now.
     let describe = |data: &Value, tab: &Value, visible: bool| -> Option<Value> {
         let tab_id = tab["id"].as_str()?;
-        let label = model.labels.get(tab_id).map(String::as_str);
+        let label = model.tab_label(tab_id);
         let mut entry = card_data::tab_description(data, tab_id, label)?;
         let program = model
             .program(tab_id)
@@ -665,8 +665,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             (
                 "footer",
                 model
-                    .footers
-                    .get(tab_id)
+                    .tab_footer(tab_id)
                     .map_or(Value::Null, |footer| json!(footer)),
             ),
             ("modified", json!(model.modified.contains(tab_id))),
@@ -872,15 +871,15 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         .child(line)
 }
 
-/// status_text returns the footer that the active tab of the card with data reported with `tab.footer`, which its content footer
-/// shows, empty without one ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+/// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
+/// without one ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
 fn status_text(model: &Model, data: &Value) -> String {
     card_data::active_tab(data)
         .and_then(|tab| {
             tab["id"]
                 .as_str()
-                .and_then(|id| model.footers.get(id))
-                .cloned()
+                .and_then(|tab| model.tab_footer(tab))
+                .map(str::to_string)
         })
         // default: a card without an active tab, or whose active tab reported no footer, shows the empty text.
         .unwrap_or_default()
@@ -1487,6 +1486,11 @@ fn card(
         // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
         // activity.
         .unwrap_or_default();
+    // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+    let tab_keys: Vec<String> = card_data::tabs_of(data)
+        .iter()
+        .map(|tab| tab["id"].as_str().unwrap_or_default().to_string())
+        .collect();
     // owned-held: a tab of a card of an owned group shows its close button only when it is closable
     // ([card tools](../../../docs/spec/example-model.md#card-tools)).
     let owned = draw
@@ -1505,21 +1509,21 @@ fn card(
             .get(&key)
             .and_then(Value::as_str)
             .map(str::to_string);
-        let chip = CardTab::new(
-            draw.binder,
-            key.clone(),
-            card_data::tab_name(
-                &tab,
-                draw.model.labels.get(&key).map(String::as_str),
-                draw.model.modified.contains(&key),
-            ),
-            draw.look,
-        )
-        .on(key == active_id)
-        .focused(focused == Some(id))
-        .activity(activity)
-        .on_press(draw.press("core.tab.select", json!({"tab": key})))
-        .on_menu(draw.tab_menu(&key));
+        let name = card_data::tab_name(
+            &tab,
+            draw.model.tab_label(&key),
+            draw.model.modified.contains(&key),
+        );
+        // While the permission is denied, the tooltip of a tab with a kept system notice ends with the denied line
+        // ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+        let tip = draw.model.tab_tip(&key, &name);
+        let chip = CardTab::new(draw.binder, key.clone(), name, draw.look)
+            .tip(tip)
+            .on(key == active_id)
+            .focused(focused == Some(id))
+            .activity(activity)
+            .on_press(draw.press("core.tab.select", json!({"tab": key})))
+            .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),
             false => chip,
@@ -1753,6 +1757,7 @@ fn card(
                         },
                     )
                     .tabs(tabs)
+                    .tab_list_tip(draw.model.tab_list_tip(&tab_keys, TAB_LIST))
                     .overlays(overlays)
                     .tools(tools)
                     .fullscreen(fullscreen)

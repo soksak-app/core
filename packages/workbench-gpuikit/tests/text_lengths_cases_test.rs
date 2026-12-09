@@ -4,8 +4,8 @@
 //! [owned groups](../../../docs/spec/groups.md#owned-groups), [accounts](../../../docs/spec/plugins.md#accounts),
 //! [controls](../../../docs/spec/settings.md#controls),
 //! [opening an address](../../../docs/spec/cli.md#opening-an-address)): each limit and
-//! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. The workbench serves no `tab.title` and no
-//! `tab.footer` yet, so those limits are checked as refused calls.
+//! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. A limit of a call that the workbench does
+//! not serve is checked as a refused call.
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
@@ -19,6 +19,7 @@ use soksak_workbench_gpuikit::{
     settings_plugins::{Form, PluginSetting},
     settings_sets::validate_sidebars,
     tab_errors,
+    tab_texts,
     toasts::notice_line,
     url_open,
     view_calls::{Route, route},
@@ -48,7 +49,7 @@ fn stored(name: &str, text: &str) -> Value {
 /// accepted returns whether the check of the limit name accepts text, or None for a call that the workbench does not serve.
 fn accepted(name: &str, text: &str) -> Option<bool> {
     match name {
-        "tab.title" | "tab.footer" => None,
+        "tab.title" | "tab.footer" => Some(tab_texts::reported(name, &json!(text)).is_ok()),
         "tab.error" => Some(tab_errors::reported(&json!(text)).is_ok()),
         "notice.title" | "notice.text" | "notice.action.label" => {
             Some(Notice::read(&stored(name, text)).is_ok())
