@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { resolveGoNativeInputs } from '../go-repeat-inputs.mjs';
+import { readNativePackages, resolveGoNativeInputs } from '../go-repeat-inputs.mjs';
 
 const PREFIX = 'github.com/soksak-app/core/packages/host/';
 const PRODUCTION = PREFIX + 'mygo/src/platform/darwin/bindings';
@@ -151,4 +151,10 @@ test('artifact discovery tolerates incomplete test metadata so the mandatory pac
   assert.ok(Number.isInteger(listed.maxBuffer) && listed.maxBuffer >= 16 * 1024 * 1024 && listed.maxBuffer <= 128 * 1024 * 1024,
     'real dependency metadata needs a bounded buffer above execFileSync default');
   assert.ok(input.calls.every((call) => call.command === 'go'));
+});
+
+test('the declaration names the production bindings of every Go host that loads the native library with purego', () => {
+  // The Wails host on macOS loads libsoksak-darwin.dylib with purego like the mygo host, so a test that links either needs it.
+  const { production } = readNativePackages();
+  for (const host of ['mygo', 'wailsv3']) assert.ok(production.has(PREFIX + host + '/src/platform/darwin/bindings'), host);
 });

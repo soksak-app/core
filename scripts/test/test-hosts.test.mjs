@@ -251,11 +251,16 @@ test('the Go run of a workbench lists only the tests of its host-call tests that
   assert.equal(goTestList({ id: 'mygo-tests' }, root), '.');
 });
 
-test('a host wailsv3 runs each tag set with the tags purego and gtk3 on Linux and without them on another system', { timeout: 1000 }, () => {
-  const tagged = GO_RUNS.wailsv3({ ldflags: '-flags' }).map((run) => ['purego', 'gtk3'].map((tag) => (run.tags ?? '').split(' ').includes(tag)));
-  assert.ok(tagged.length > 0);
-  const linux = currentSystem() === 'linux';
-  assert.ok(tagged.every((tags) => tags.every((value) => value === linux)), `the runs of wailsv3 carry purego and gtk3: ${JSON.stringify(tagged)}`);
+test('a host wailsv3 runs each tag set with the tag purego on macOS and Linux, with gtk3 on Linux, and without them on Windows', { timeout: 1000 }, () => {
+  for (const system of ['darwin', 'linux', 'windows']) {
+    const tags = GO_RUNS.wailsv3({ ldflags: '-flags', system }).map((run) => (run.tags ?? '').split(' '));
+    assert.ok(tags.length > 0, system);
+    for (const names of tags) {
+      assert.equal(names.includes('purego'), system !== 'windows', `${system}: ${names}`);
+      assert.equal(names.includes('gtk3'), system === 'linux', `${system}: ${names}`);
+    }
+  }
+  assert.throws(() => GO_RUNS.wailsv3({ system: 'plan9' }), /system/);
 });
 
 test('Go host run profiles preserve shared coverage with CGO0 for every mygo run and separate generic from cgo link flags', () => {
@@ -271,11 +276,15 @@ test('Go host run profiles preserve shared coverage with CGO0 for every mygo run
     assert.equal(run.env.CGO_ENABLED, '0', run.id);
     assert.equal(run.ldflags, flags.ldflags, run.id);
   }
-  const wailsCgo = currentSystem() === 'linux' ? '0' : '1';
-  for (const run of wails) {
-    assert.equal(run.env.CGO_ENABLED, wailsCgo, run.id);
-    assert.equal(run.ldflags, wailsCgo === '1' ? `${flags.ldflags} ${flags.cgoLdflags}` : flags.ldflags, run.id);
+  // The Wails host builds without cgo on macOS and Linux (docs/spec/hosts.md#main-thread-of-the-wails-host); only Windows keeps cgo.
+  for (const system of ['darwin', 'linux', 'windows']) {
+    const wailsCgo = system === 'windows' ? '1' : '0';
+    for (const run of GO_RUNS.wailsv3({ ...flags, system })) {
+      assert.equal(run.env.CGO_ENABLED, wailsCgo, `${system} ${run.id}`);
+      assert.equal(run.ldflags, wailsCgo === '1' ? `${flags.ldflags} ${flags.cgoLdflags}` : flags.ldflags, `${system} ${run.id}`);
+    }
   }
+  assert.ok(wails.every((run) => run.env.CGO_ENABLED === (currentSystem() === 'win32' ? '1' : '0')), 'the default system is the current one');
   assert.ok(GO_RUNS.mygo().every((run) => run.env.CGO_ENABLED === '0' && !run.ldflags));
   assert.throws(() => GO_RUNS.mygo('-legacy'), /options.*object/);
   assert.throws(() => GO_RUNS.wailsv3(null), /options.*object/);
