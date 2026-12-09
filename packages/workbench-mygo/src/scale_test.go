@@ -19,11 +19,11 @@ func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
 		"size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
 		"line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
 		"mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
-		"alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7,
+		"alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7, "alpha-7": 0.35,
 		"weight-regular": 400, "weight-strong": 600,
 		"ratio-sidebar-edge": 0.3, "ratio-activity-icon": 1.2, "ratio-activity-gap": 0.5,
 		"w-action": 56, "w-control": 264, "w-debug-card": 640, "w-launcher": 664, "w-project-column": 64,
-		"w-menu": 208, "w-picker-min": 168, "w-picker": 264, "w-picker-grouped": 304, "w-search": 208, "w-reading": 600, "w-search-min": 200, "w-sort": 152, "w-order-select": 200, "w-account-kind": 112, "w-status-badge": 80, "w-swatch-min": 80, "w-label": 72, "w-side-name": 56, "w-step": 24, "w-step-number": 40, "w-number-box": 80,
+		"w-menu": 208, "w-picker-min": 168, "w-picker": 264, "w-picker-grouped": 304, "w-search": 208, "w-reading": 600, "w-search-min": 200, "w-sort": 152, "w-order-select": 200, "w-account-kind": 112, "w-status-badge": 80, "w-swatch-min": 80, "w-label": 72, "w-side-name": 56, "w-step": 26, "w-step-number": 40, "w-number-box": 80,
 		"bp-row-narrow": 480, "bp-row-stack": 320, "ratio-row-label": 0.45,
 	}
 	got := declared.Scale.Steps(13, 10)
@@ -124,5 +124,33 @@ func TestAColorAtAMixStepOrAnAlphaStepIsTheMixOfThePage(t *testing.T) {
 	}
 	if got := stepAlpha(steps, white, "alpha-3"); got != (ui.Color{R: 255, G: 255, B: 255, A: 64}) {
 		t.Fatalf("alpha-3 of white = %v; want a quarter of its opacity", got)
+	}
+}
+
+// A design width is a width that the design draws exactly, outside the role step, as the step of a Stepper is 26
+// (docs/design/settings-projects-plugins.html:227 .c-step); a name of both kinds and a width of no length are refused.
+func TestScaleDesignWidthsAreOutsideTheRoleStep(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := declared.Scale
+	if rules.DesignWidth["step"] != 26 {
+		t.Fatalf("designWidth step = %v; want 26", rules.DesignWidth["step"])
+	}
+	if err := rules.Check(); err != nil {
+		t.Fatal(err)
+	}
+	if steps := rules.Steps(16, 4); steps["w-step"] != 26 {
+		t.Fatalf("w-step = %v; want 26", steps["w-step"])
+	}
+	rules.Width = map[string]float64{"step": 24}
+	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale design width step is a width of the role step too" {
+		t.Fatalf("Check() = %v; want the name of both refused", err)
+	}
+	rules.Width = nil
+	rules.DesignWidth = map[string]float64{"step": 0}
+	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale design width step 0 is no length" {
+		t.Fatalf("Check() = %v; want the width of no length refused", err)
 	}
 }

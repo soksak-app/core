@@ -83,14 +83,14 @@
         { "name": "height", "value": 28, "unit": "px", "source": "docs/design/settings-projects-plugins.html:225 .c-stepper height var(--ctl-h)" },
         { "name": "border-width", "value": 1, "unit": "px", "source": "docs/design/settings-projects-plugins.html:225 .c-stepper border 1px solid" },
         { "name": "radius", "value": 6, "unit": "px", "source": "docs/design/settings-projects-plugins.html:225 .c-stepper border-radius var(--r)" },
-        { "name": "step-width", "value": 24, "unit": "px", "source": "docs/design/settings-projects-plugins.html:227 .c-step width 26px, the width step w-step of the scale on its grid of 8" },
+        { "name": "step-width", "value": 26, "unit": "px", "source": "docs/design/settings-projects-plugins.html:227 .c-step width 26px" },
         { "name": "step-font-size", "value": 14, "unit": "px", "source": "docs/design/settings-projects-plugins.html:227 .c-step font-size 14px" },
         { "name": "num-width", "value": 40, "unit": "px", "source": "docs/design/settings-projects-plugins.html:229 .c-stepper .c-num width 40px" },
         { "name": "num-font-size", "value": 12, "unit": "px", "source": "docs/design/settings-projects-plugins.html:229 .c-stepper .c-num font-size 12px" },
         { "name": "unit-padding-left", "value": 3, "unit": "px", "source": "docs/design/settings-projects-plugins.html:230 .c-stepper .c-unit-in padding 0 8px 0 3px" },
         { "name": "unit-padding-right", "value": 8, "unit": "px", "source": "docs/design/settings-projects-plugins.html:230 .c-stepper .c-unit-in padding 0 8px 0 3px" },
         { "name": "unit-font-size", "value": 11, "unit": "px", "source": "docs/design/settings-projects-plugins.html:230 .c-stepper .c-unit-in font-size 11px" },
-        { "name": "step-disabled-opacity", "value": 0.45, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:228 .c-step:disabled opacity .35, the alpha step alpha-4 of the scale" },
+        { "name": "step-disabled-opacity", "value": 0.35, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:228 .c-step:disabled opacity .35" },
         { "name": "disabled-opacity", "value": 0.5, "unit": "ratio", "source": "docs/design/settings-projects-plugins.html:231 .c-stepper.is-disabled opacity .5" }
       ]
     },

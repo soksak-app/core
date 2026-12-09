@@ -71,24 +71,24 @@ func effectiveAlpha(t *testing.T, enabled, bound *shellFixture, item string) flo
 	return num / den
 }
 
-// An enabled Stepper's button at its bound draws at the disabled opacity of a step, the alpha step alpha-4 of controlsStepButton
+// An enabled Stepper's button at its bound draws at the disabled opacity of a step, the alpha step alpha-7 of controlsStepButton
 // (.c-step:disabled of the design).
 func TestAnEnabledStepperButtonAtItsBoundDrawsAtTheDisabledStepOpacity(t *testing.T) {
 	const item = "problemToastDismissSeconds:down"
 	enabled := stepShell(t, 2, "common")
 	bound := stepShell(t, 1, "common")
-	if got := effectiveAlpha(t, enabled, bound, item); math.Abs(got-0.45) > 0.05 {
-		t.Fatalf("the bound step %q of an enabled stepper shows %.3f of its ink, want 0.45 (alpha-4)", item, got)
+	if got := effectiveAlpha(t, enabled, bound, item); math.Abs(got-0.35) > 0.05 {
+		t.Fatalf("the bound step %q of an enabled stepper shows %.3f of its ink, want 0.35 (alpha-7)", item, got)
 	}
 }
 
-// A bound step inside a disabled Stepper draws its own alpha-4 over the dimming of the box, as the design draws .c-step:disabled inside
+// A bound step inside a disabled Stepper draws its own alpha-7 over the dimming of the box, as the design draws .c-step:disabled inside
 // .c-stepper.is-disabled.
 func TestABoundStepInsideADisabledStepperDimsOverTheBox(t *testing.T) {
 	const item = "problemToastDismissSeconds:down"
 	enabled := stepShell(t, 2, "project")
 	bound := stepShell(t, 1, "project")
-	if got := effectiveAlpha(t, enabled, bound, item); math.Abs(got-0.45) > 0.05 {
-		t.Fatalf("the bound step %q of a disabled stepper shows %.3f of its ink, want 0.45 (alpha-4 over the box)", item, got)
+	if got := effectiveAlpha(t, enabled, bound, item); math.Abs(got-0.35) > 0.05 {
+		t.Fatalf("the bound step %q of a disabled stepper shows %.3f of its ink, want 0.35 (alpha-7 over the box)", item, got)
 	}
 }

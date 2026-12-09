@@ -855,7 +855,7 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
     );
     assert_eq!(d.number("u-4"), sheet("Number", "unit-padding-right"));
     assert_eq!(
-        look().unframed().opacity("alpha-4"),
+        look().unframed().opacity("alpha-7"),
         sheet("Number", "step-disabled-opacity")
     );
 }

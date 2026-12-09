@@ -282,3 +282,32 @@ test("a button part of no box centers its label in each host", () => {
   assert.ok(native.includes(".items_center()\n") && native.includes(".justify_center()\n"), native);
   assert.throws(() => readSpec({ components: [{ ...unit, look: { ...unit.look, align: "center" } }] }, DECLARATION), /needs a box/);
 });
+
+// The number of a Stepper is a spin button (docs/spec/hosts.md, Number): its role is spinbutton and the keys Up and Down step it in each
+// host, as the arrows step an input of the type number on the page (F1987-7.83).
+test("a field of the role spinbutton steps on Up and Down in each host", () => {
+  const spin = { ...number, name: "sampleSpin", role: "spinbutton" };
+  const [field] = readSpec({ components: [spin] }, DECLARATION);
+  const drawn = go(field);
+  assert.ok(drawn.includes("bool) (ui.Element, int) {") && drawn.includes("\tfield.Role(ui.RoleStepper)")
+    && drawn.includes("\tif field.Shortcut(0, ui.KeyUp) {\n\t\tstep = 1\n\t}") && drawn.includes("\tif field.Shortcut(0, ui.KeyDown) {\n\t\tstep = -1\n\t}")
+    && drawn.includes("\treturn field, step"), drawn);
+  const native = rust(field);
+  assert.ok(native.includes('.role("spinbutton")') && !native.includes('.role("textbox")') && native.includes("gpui_kit::base::NumberInput::new(&self.state)")
+    && native.includes(".stepper(false)") && native.includes("    pub fn on_step(mut self, step: crate::components::Step) -> Self {"), native);
+  assert.ok(!go(readSpec({ components: [number] }, DECLARATION)[0]).includes("RoleStepper"));
+  assert.throws(() => readSpec({ components: [{ ...spin, parts: { ...spin.parts, type: "text" } }] }, DECLARATION), /spinbutton/);
+});
+
+// The box of a Stepper is a group labelled by the label of its setting, not by its element name (F1987-7.83).
+test("a row of a label is labelled by it in each host", () => {
+  const labelled = { ...stepperBox(), params: [...stepperBox().params, { name: "label", kind: "text" }], parts: { kind: "row", children: "children", label: "label" } };
+  const [row] = readSpec({ components: [labelled] }, DECLARATION);
+  assert.ok(go(row).includes(".Role(ui.RoleGroup).Label(label)") && go(row).includes("label string"), go(row));
+  const native = rust(row);
+  assert.ok(native.includes('.role("group")\n            .text(self.label)') || native.includes('.role("group").text(self.label)'), native);
+  const factory = write("page", "js")(row);
+  assert.ok(factory.includes('root.setAttribute("role", "group");') && factory.includes('root.setAttribute("aria-label", label);'), factory);
+  assert.ok(!go(readSpec({ components: [stepperBox()] }, DECLARATION)[0]).includes("label"));
+  assert.throws(() => readSpec({ components: [{ ...labelled, params: stepperBox().params }] }, DECLARATION), /label/);
+});
