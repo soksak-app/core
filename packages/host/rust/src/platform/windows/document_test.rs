@@ -294,6 +294,22 @@ mod regions {
         );
     }
 
+    /// A region yields the empty interactionState before its first history entry and none once it is closed.
+    // contract: platform.windows.document.interaction-state-is-the-host-history
+    #[test]
+    fn the_interaction_state_of_a_region_is_empty_before_a_load_and_none_once_closed() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (document, _) = region(&surface, "interaction");
+        assert_eq!(
+            super::super::document_interaction_state(document),
+            Ok(Some(String::new()))
+        );
+        close_document(document).expect("the region was not closed");
+        assert_eq!(super::super::document_interaction_state(document), Ok(None));
+    }
+
     /// The chain of a hit in a region names the window of the region, and the parent windows up to the top-level window.
     // contract: platform.windows.hit.chain-names-the-document
     #[test]
@@ -475,6 +491,25 @@ mod state {
         assert_eq!(state.step(4, 0), None, "the current entry ran");
         assert_eq!(state.step(5, 0), None, "an unknown action ran");
         assert_eq!(HistoryStep::Entry(-2).script(), "history.go(-2)");
+    }
+
+    /// The interactionState is the base64 of the JSON of the kept history, and empty before its first entry.
+    // contract: platform.windows.document.interaction-state-is-the-host-history
+    #[test]
+    fn the_interaction_state_is_the_kept_history() {
+        use base64::Engine;
+        assert_eq!(DocumentState::new().interaction_state(), "");
+        let state = in_the_middle();
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(state.interaction_state())
+            .expect("the interactionState is not base64");
+        let value: serde_json::Value =
+            serde_json::from_slice(&decoded).expect("the interactionState is not JSON");
+        assert_eq!(
+            value,
+            json!({"entries": [{"url": "https://a/", "title": "A"}, {"url": "https://b/", "title": "B"},
+                {"url": "https://c/", "title": "C"}], "index": 1})
+        );
     }
 
     /// `zoom` takes a finite positive factor only.
