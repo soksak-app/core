@@ -240,7 +240,7 @@ fn read_stream(stream: &IStream) -> Result<Vec<u8>, String> {
             stream.Read(
                 chunk.as_mut_ptr().cast(),
                 chunk.len() as u32,
-                Some(&mut read),
+                Some(&raw mut read),
             )
         };
         if result.is_err() {
