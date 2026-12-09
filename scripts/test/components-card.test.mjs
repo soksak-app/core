@@ -137,3 +137,18 @@ test("the name of a section in its caption is the generated sidebarSectionName i
   assert.equal(component.element, "name");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });
+
+test("the caption of a section reads no chrome metric of its own, so workbench.json declares none", () => {
+  // The caption takes its size, weight, line and margins from the scale through the generated sidebarSectionHeader and
+  // sidebarSectionName (F1987-6.47, F1987-6.48); the old chrome metrics of the caption are read by no host and are removed. The font
+  // stays: sidebar-section-font gives plugin views --sidebar-section-font-stack.
+  const read = (path) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8"));
+  for (const path of ["packages/workbench/workbench.json", "packages/workbench-mygo/src/workbench.json", "packages/workbench-gpuikit/src/workbench.json",
+    "packages/host/go/src/workbench.json", "packages/host/rust/src/workbench.json", "packages/sok/go/src/workbench.json"]) {
+    const { chrome } = read(path);
+    const left = ["sidebar-section-at-base", "sidebar-section-weight", "sidebar-section-mt", "sidebar-section-mb", "sidebar-section-line"]
+      .filter((name) => Object.hasOwn(chrome, name));
+    assert.deepEqual(left, [], `${path} declares the unread caption metrics ${left.join(", ")}`);
+    assert.equal(chrome["sidebar-section-font"], "mono-system", path);
+  }
+});

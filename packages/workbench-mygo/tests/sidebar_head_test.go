@@ -4,7 +4,6 @@ package workbench_test
 
 import (
 	"image/color"
-	"math"
 	"slices"
 	"strconv"
 	"testing"
@@ -369,22 +368,14 @@ func TestTheSpacerLeavesFreeSpaceBeforeTheHideButton(t *testing.T) {
 	}
 }
 
-// sectionCaption is the height of the caption of a section of a list set at the base size: the design .sb-sec margins
-// sidebar-section-mt and sidebar-section-mb around one line of sidebar-section-at-base at sidebar-section-line, a line box of whole
-// points as WebKit lays it out.
+// sectionCaption is the height of the caption of a section of a list set at the base size, which the layout of the set reads from the
+// generated sidebarSectionHeader: the padding u-3 above, one loose line line-loose-caption and the padding u-1 below (F1987-6.48).
 func sectionCaption(t *testing.T) float32 {
 	t.Helper()
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	line, err := strconv.ParseFloat(declared.ChromeValue("sidebar-section-line"), 64)
-	if err != nil {
-		t.Fatalf("the chrome metric sidebar-section-line is no number: %v", err)
-	}
-	size, err := strconv.ParseFloat(declared.ChromeValue("sidebar-section-at-base"), 64)
-	if err != nil {
-		t.Fatalf("the chrome metric sidebar-section-at-base is no number: %v", err)
-	}
-	return float32(declared.ChromeNumber("sidebar-section-mt", "px") + math.Floor(size*line+1e-3) + declared.ChromeNumber("sidebar-section-mb", "px"))
+	steps := declared.Scale.Steps(13, 10)
+	return float32(steps["u-3"] + steps["line-loose-caption"] + steps["u-1"])
 }
