@@ -2716,7 +2716,7 @@
       "name": "groupCard",
       "family": "card",
       "summary": "the frame and body of a group card: body fill by level, frame line over the header, focus tint by depth",
-      "spec": null,
+      "spec": "groupCard",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2730,34 +2730,26 @@
           "symbol": ".group"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".group::after"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupCardFrame"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "groupCardElement"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "placeGroupCard"
         },
         {
-          "file": "packages/workbench/components-cards.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "drawGroupFocus"
         },
         {
-          "file": "packages/workbench/group-look.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "groupLook"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/group_cards.go",
-          "symbol": "drawGroupCard"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "groupCardFrame"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
@@ -2800,10 +2792,6 @@
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "group_focus_color"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "group"
         }
       ]
     },

@@ -370,6 +370,46 @@ export function spaceTabCloseElement(doc, { name }) {
   return el;
 }
 // generated:end spaceTabClose
+// generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * The colors of the frame and the body of a group card whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share
+ * one line (seam) and the chrome value group-fill-fade (fade): head is card; line is edge with a gap and rule at the seam;
+ * body is bg mixed into card by fade to the power of level, each channel rounded; frame is rail for a group
+ * that a plugin owns (owned) and edge otherwise (docs/spec/cases/group-look.json).
+ */
+export function groupLook(colors, level, { seam, fade, owned }) {
+  const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const [a, b] = [rgb(colors["bg"]), rgb(colors["card"])];
+  const share = fade ** level;
+  return {
+    head: colors["card"],
+    line: seam ? colors["rule"] : colors["edge"],
+    body: `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, "0")).join("")}`,
+    frame: owned ? colors["rail"] : colors["edge"],
+  };
+}
+
+/** Sets the class of root to the frame and the body of a group card, and returns root; its caller binds it and adds its header. */
+export function groupCardFrame(root) {
+  root.className = "group";
+  return root;
+}
+
+/** Places the group card el at its rectangle rect in the plane with the fill background, the body color of groupLook. */
+export function placeGroupCard(el, rect, background) {
+  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, background });
+}
+
+/** Sets the share of the focus fade of a group card, group-focus-fade to the power of the levels up to the focused card, or removes it for null. */
+export function drawGroupFocus(el, share) {
+  if (share === null) {
+    if (el.style.getPropertyValue("--group-focus") !== "") el.style.removeProperty("--group-focus");
+    return;
+  }
+  if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
+}
+// generated:end groupCard
+
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates a tab of a card head in the document doc: a span with its name name and the close mark cardTabClose; title is its tooltip. */
 export function cardTabElement(doc, { name, title }) {

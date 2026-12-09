@@ -2154,3 +2154,14 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });
+
+test("a group card fills its body by its level and fades the focus mark of its frame by the levels up to the focused card", () => {
+  const spec = { name: "sampleGroup", family: "card", summary: "a group", element: null, role: null, params: [], parts: { kind: "group" },
+    look: { head: "card", line: { gap: "edge", seam: "rule" }, body: { of: "bg", into: "card", fade: "group-fill-fade" }, frame: "edge", owned: "rail", focus: "focus", focusFade: "group-focus-fade" },
+    states: [], behaviors: [], targets: { page: { class: "sample-group", focus: "sample-focus" } } };
+  const [group] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(group), /^\.sample-group\[data-owned=true\]::after\{border-color:var\(--rail\)\}$/m);
+  assert.match(writerOf("mygo")(group), /return mixed\(s\.palette\.Focus, s\.palette\.Edge, float32\(math\.Pow\(float64\(s\.metrics\.groupFocusFade\), float64\(\*d\)\)\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(group)), /mix\(palette\.focus,fade\.powi\(depth\),palette\.edge\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, frame: "fg" } }] }, DECLARATION), /none of the group tokens/);
+});

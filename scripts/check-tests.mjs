@@ -2343,7 +2343,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-3-2",
     implementation: [
-      { file: "packages/workbench/group-look.js", symbol: "frame: owned ? colors.rail : colors.edge," },
+      { file: "packages/workbench/components-card.js", symbol: "frame: owned ? colors[\"rail\"] : colors[\"edge\"]," },
       { file: "packages/workbench/app.css", symbol: ".group[data-owned=true]::after{border-color:var(--rail)}" },
       { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if owned || d == nil || s.settings.Value(\"focusInd\") == \"corner\" {" },
       { file: "packages/workbench-gpuikit/src/components_cards.rs", symbol: "frame: if owned { tokens.rail } else { tokens.edge }," },
@@ -8555,7 +8555,7 @@ const FEATURE_LINKS = [
   {
     id: "F970",
     implementation: [
-      { file: "packages/workbench/group-look.js", symbol: "export function groupLook(colors, level, { seam, fade, owned })" },
+      { file: "packages/workbench/components-card.js", symbol: "export function groupLook(colors, level, { seam, fade, owned })" },
       { file: "packages/workbench-mygo/src/components_palette.go", symbol: "func (p Palette) GroupLook(level int, fade float64, owned bool) GroupLook {" },
       { file: "packages/workbench/workbench.json", symbol: "\"group-fill-fade\": \".6\"," },
     ],
@@ -8572,7 +8572,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-17",
     implementation: [
-      { file: "packages/workbench/group-look.js", symbol: "line: seam ? colors.rule : colors.edge" },
+      { file: "packages/workbench/components-card.js", symbol: "line: seam ? colors[\"rule\"] : colors[\"edge\"]" },
       { file: "packages/workbench-mygo/src/components_palette.go", symbol: "return GroupLook{Head: p.Card, Line: line, Body: body, Frame: frame}" },
     ],
     tests: [
@@ -9140,7 +9140,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func ReadTree" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) Split(id string, side Side, data json.RawMessage)" },
       { file: "packages/workbench-mygo/src/groups.go", symbol: "func (s *Shell) registerGroups" },
-      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "func (s *Shell) drawGroupCard" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) groupCardFrame" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) MoveBoundary" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) splitRect" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) keepLines" },

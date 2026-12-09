@@ -277,21 +277,17 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    without an order only the outer edge of the group would take the rail color and the four sides of a card would have
    different colors. The rail has z 3 in .rail. */
 .card[data-focused=true]{z-index:4}
-/* A group card is one container (docs/spec/groups.md#drawing): its frame has the border and the radius of a card and the fill of its level,
-   which the plane sets, and stands below the cards; its header is the band of head-h at the top of the frame, whose name and button row take the
-   style of the head of a content card. */
+/* generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden}
-/* The header is the band of head-h at the top of the frame rectangle (docs/spec/groups.md#drawn-rectangles), so the frame element has no
-   border, and the line of the frame is drawn over the ends of the header, as the border of a card runs around its whole box. */
 .group::after{content:"";position:absolute;inset:0;border:var(--bw) solid var(--edge);border-radius:inherit;pointer-events:none}
 .group[hidden]{display:none}
-/* A group card that holds the focused card mixes the focus color into the color of its frame by the share --group-focus, which the
-   plane sets to group-focus-fade to the power of the levels up to it (docs/spec/groups.md#focus). Only the color of the frame line
-   changes, so the mark adds no line, also at the seam. */
 :root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
-/* The frame of an owned group is rail at every level, frame of groupLook, and the mark of the focus does not color it
-   (docs/spec/groups.md#drawing). */
 .group[data-owned=true]::after{border-color:var(--rail)}
+:root[data-seam=line] .group{border-radius:0}
+:root[data-seam=line] .group::after{border-width:0}
+:root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
+:root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+/* generated:end groupCard */
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
 
@@ -318,13 +314,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    A nested group card and the focused card stand later in the paint order, so the innermost mark owns a line that several marked boxes
    end on (docs/spec/groups.md#drawing). The stage starts on the bottom line of the space bar and on the right line of the project
    column and draws its own line over them, so the edge of the plane is one line on each side. */
-:root[data-seam=line] .group{border-radius:0}
-:root[data-seam=line] .group::after{border-width:0}
 /* An owned group colors the line around it in rail at the seam, as a mark does, and the mark of the focus does not color it
    (docs/spec/groups.md#drawing). */
-:root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
-:root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){
-  outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
 :root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
 :root[data-seam=line] .project-column + .work > .stage{margin-left:calc(0px - var(--bw))}
 

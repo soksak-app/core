@@ -11,50 +11,11 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// groupBodyStyle is the look of the body of a group card: its fill and its corner radius, which is the radius of a card.
-type groupBodyStyle struct {
-	fill   ui.Color
-	radius float32
-}
-
-// groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook and the card radius.
-func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {
-	return groupBodyStyle{fill: palette.GroupLook(level, fade, false).Body, radius: palette.CardRadius()}
-}
-
-// groupBody applies the look of a group card body to its element el.
-func groupBody(el ui.Element, look groupBodyStyle) ui.Element {
-	return el.Background(look.fill).Radius(look.radius)
-}
-
 // cardLook is the look of the frame of a content card, the .card of the design: its fill, the width and the color of its border,
 // and its corner radius (docs/spec/example-model.md#example-model).
 type cardLook struct {
 	fill, border        ui.Color
 	borderWidth, radius float32
-}
-
-// groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
-// header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
-func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
-	ui.Box(c).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).
-		Border(s.palette.CardBorder(), s.frameColor(id)).Radius(s.palette.CardRadius()).PassThrough()
-}
-
-// groupHeadBox draws the clipped box of the header of a group card, whose header rectangle is head, with the rounded top corners of the
-// card; children draw the header in it, across its width.
-func (s *Shell) groupHeadBox(c *ui.Context, head layout.Rect, inset float32, children func()) {
-	radius := s.palette.CardRadius()
-	ui.Column(c).AlignItems(ui.Stretch).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
-		Children(children)
-}
-
-// groupSeamFrame draws the line of the group card id at the seam, where the frame has no border of its own: the mark of its focus colors
-// that line (docs/spec/groups.md#drawing).
-func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
-	line := s.palette.BorderWidth
-	ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
-		Border(line, s.frameColor(id)).PassThrough()
 }
 
 // blurLayer draws the layer that clears the focus on a press, over the plane: draw paints under its content, drawOver paints over it.
@@ -242,6 +203,80 @@ func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color,
 }
 
 // generated:end spaceTabClose
+// generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// groupBodyStyle is the look of the body of a group card: its fill and its corner radius, which is the radius of a card.
+type groupBodyStyle struct {
+	fill   ui.Color
+	radius float32
+}
+
+// groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook (bg mixed into card) and the card radius.
+func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {
+	return groupBodyStyle{fill: palette.GroupLook(level, fade, false).Body, radius: palette.CardRadius()}
+}
+
+// groupBody applies the look of a group card body to its element el.
+func groupBody(el ui.Element, look groupBodyStyle) ui.Element {
+	return el.Background(look.fill).Radius(look.radius)
+}
+
+// frameColor is the color of the frame line of the group card id: rail for an owned group, which the mark of the focus does not color;
+// otherwise focus mixed into edge by group-focus-fade to the power of the levels up to the focused card while id holds it and focusInd is
+// border, and the frame of GroupLook otherwise (docs/spec/groups.md#focus).
+func (s *Shell) frameColor(id string) ui.Color {
+	owned := s.groupOwned(id)
+	frame := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, owned).Frame
+	d := s.groupFocus(id)
+	if owned || d == nil || s.settings.Value("focusInd") == "corner" {
+		return frame
+	}
+	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
+}
+
+// groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
+// header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
+func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
+	ui.Box(c).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).
+		Border(s.palette.CardBorder(), s.frameColor(id)).Radius(s.palette.CardRadius()).PassThrough()
+}
+
+// groupHeadBox draws the clipped box of the header of a group card, whose header rectangle is head, with the rounded top corners of the
+// card; children draw the header in it, across its width.
+func (s *Shell) groupHeadBox(c *ui.Context, head layout.Rect, inset float32, children func()) {
+	radius := s.palette.CardRadius()
+	ui.Column(c).AlignItems(ui.Stretch).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
+		Children(children)
+}
+
+// groupSeamFrame draws the line of the group card id at the seam, where the frame has no border of its own: the mark of its focus colors
+// that line (docs/spec/groups.md#drawing).
+func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
+	line := s.palette.BorderWidth
+	ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
+		Border(line, s.frameColor(id)).PassThrough()
+}
+
+// groupCardFrame draws the frame and the body of a group card id on its drawn rectangle rect: the element core.group, whose press clears
+// the focus and which lets the pointer through to the plane, with its body in the fill of its level, its header in the header box, and its
+// frame over them. At the seam the frame has no border, and the mark of the focus colors the line of the plane around it; a nested group
+// card and the focused card draw later, so the innermost mark owns a line that several marked boxes end on (docs/spec/groups.md#drawing).
+func (s *Shell) groupCardFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
+	record, _ := s.planes.Group(id) // silent: drawWork draws a group card of the tree.
+	head, _ := s.groupHeadRect(id)  // silent: a group card has a header.
+	card := s.binder.Press(c, "core.group", "core.card.focus", id, focusParam{})
+	s.anchored("core.group/"+id, card)
+	groupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
+		Size(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.groupFillFade)).PassThrough()
+	s.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
+	s.groupFrame(c, id, rect, inset)
+	if s.palette.Seam() && s.frameColor(id) != s.palette.Edge {
+		s.groupSeamFrame(c, id, rect, inset)
+	}
+}
+
+// generated:end groupCard
+
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardTabPillStyle is the look of the button of a tab of a card head: its corner radius, and its fill, fg at alpha-2, when the tab is on.
@@ -458,19 +493,6 @@ func (s *Shell) parsedIcon(document string) *ui.SVG {
 	}
 	s.icons[document] = icon
 	return icon
-}
-
-// frameColor is the color of the frame line of the group card id: rail for an owned group, which the mark of the focus does not color
-// (docs/spec/groups.md#drawing); otherwise the focus color mixed into edge by group-focus-fade to the power of the levels up to the
-// focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
-func (s *Shell) frameColor(id string) ui.Color {
-	owned := s.groupOwned(id)
-	frame := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, owned).Frame
-	d := s.groupFocus(id)
-	if owned || d == nil || s.settings.Value("focusInd") == "corner" {
-		return frame
-	}
-	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
 }
 
 // glideStrip scrolls the tab strip of a card to the left offset to in a smooth glide.
