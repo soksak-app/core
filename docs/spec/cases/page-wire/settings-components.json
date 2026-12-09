@@ -2,8 +2,43 @@
   "name": "settings-components",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-ec88c715",
+  "start": "start-0544e8b4",
   "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-2"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-2"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
     {
       "call": {
         "name": "workspace",
@@ -43,6 +78,28 @@
           "pluginData": {},
           "open": []
         }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -123,7 +180,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -149,7 +206,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -161,7 +218,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -173,7 +230,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -185,7 +242,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -205,14 +262,67 @@
     }
   ],
   "variables": {
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "light",
+        "tokens": {
+          "--bg": "#ffffff",
+          "--card": "#f6f7f8",
+          "--fg": "#1a1b23",
+          "--muted": "#636574",
+          "--edge": "#c4c6cf",
+          "--rule": "#e0e0e6",
+          "--rail": "#4a50d0",
+          "--acc-fg": "#ffffff",
+          "--focus": "#c06a1f",
+          "--no": "#c62828",
+          "--fail": "#c62c93",
+          "--ok": "#17784c",
+          "--warn": "#9e5000",
+          "--bg4": "#ebebf0",
+          "--line2": "#c4c6cf",
+          "--bg0": "#dddee4",
+          "--bg1": "#fefefe",
+          "--bg2": "#f6f7f8",
+          "--line": "#e0e0e6",
+          "--fg2": "#494c5a",
+          "--fg3": "#636574",
+          "--acc-soft": "#4a50d02b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-2": {
+      "type": "string",
+      "example": "ko",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "60005cb1-76f4-4cf9-af74-11ca0902d15f",
+      "source": "page"
+    },
     "generated-2": {
       "type": "string",
-      "example": "pcb7ff439-9141-4094-8503-0b080badfa37.1",
+      "example": "p60005cb1-76f4-4cf9-af74-11ca0902d15f.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-12-10T07:48:55.793+09:00",
+      "example": "2026-11-30T22:07:19.491+09:00",
       "source": "page"
     },
     "notices-bytes": {
@@ -220,14 +330,57 @@
       "example": 2,
       "source": "host"
     },
-    "generated-3": {
-      "type": "string",
-      "example": "pcb7ff439-9141-4094-8503-0b080badfa37.2",
+    "theme-3": {
+      "type": "object",
+      "example": {
+        "scheme": "light",
+        "tokens": {
+          "--bg": "#ffffff",
+          "--card": "#f6f7f8",
+          "--fg": "#1a1b23",
+          "--muted": "#636574",
+          "--edge": "#c4c6cf",
+          "--rule": "#e0e0e6",
+          "--rail": "#4a50d0",
+          "--acc-fg": "#ffffff",
+          "--focus": "#c06a1f",
+          "--no": "#c62828",
+          "--fail": "#c62c93",
+          "--ok": "#17784c",
+          "--warn": "#9e5000",
+          "--bg4": "#ebebf0",
+          "--line2": "#c4c6cf",
+          "--bg0": "#dddee4",
+          "--bg1": "#fefefe",
+          "--bg2": "#f6f7f8",
+          "--line": "#e0e0e6",
+          "--fg2": "#494c5a",
+          "--fg3": "#636574",
+          "--acc-soft": "#4a50d02b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
       "source": "page"
     },
-    "generated-4": {
+    "language-3": {
       "type": "string",
-      "example": "cb7ff439-9141-4094-8503-0b080badfa37",
+      "example": "ko",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p60005cb1-76f4-4cf9-af74-11ca0902d15f.2",
       "source": "page"
     }
   }
