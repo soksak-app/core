@@ -2,7 +2,7 @@
 //! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions): `composition.declaration` answers the declared
 //! composition of the surface of the view, `composition.place` places one complete snapshot with the next composition revision of the
 //! window, `composition.report` records a failure of the composition, the `document.*` calls run the document operations of the
-//! surface, `document.attach` through the region record, and a view receives the region events that it subscribed to through
+//! surface, `document.attach` through the region record, the `image.*` calls run the image operations of the surface, and a view receives the region events that it subscribed to through
 //! `runtime.native.on`, as the page and the mygo workbench answer them.
 
 #[path = "support/plugin_state.rs"]
@@ -583,4 +583,83 @@ fn a_view_receives_the_region_events_that_it_subscribed_to() {
     });
     settle(cx);
     assert_eq!(events(&record, "document-state").len(), 1);
+}
+
+/// The image operations of a view run as host calls of its surface with the region as `name` and the named fields of the call only,
+/// a call without a region name is refused, and the view receives the `image-event` of its surface that it subscribed to.
+#[test]
+fn a_view_runs_the_image_operations_of_its_surface_with_the_named_fields() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    let mut call =
+        |id: u64, command: &str, params: Value| view_call(&shell, cx, &record, id, command, params);
+    assert_eq!(
+        call(
+            1,
+            "image.attach",
+            json!({"name": "screen", "sidecar": "notes-host", "surface": "b1"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(2, "image.focus", json!({"name": "screen"})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            3,
+            "image.caret",
+            json!({"name": "screen", "x": 1, "y": 2, "width": 3, "height": 4})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(4, "image.text", json!({"name": "screen", "text": "ls"})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(5, "image.detach", json!({"name": "screen"})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(6, "image.focus", json!({"name": ""})),
+        Err("view call image.focus requires a non-empty region name".to_string())
+    );
+    assert_eq!(
+        call(7, "runtime.native.on", json!({"name": "image-event"})),
+        Ok(Value::Null)
+    );
+    let sent = |name: &str| calls(&record, name);
+    assert_eq!(
+        sent("imageAttach"),
+        vec![json!({"surface": "a1", "name": "screen", "sidecar": "notes-host"})]
+    );
+    assert_eq!(
+        sent("imageFocus"),
+        vec![json!({"surface": "a1", "name": "screen"})]
+    );
+    assert_eq!(
+        sent("imageCaret"),
+        vec![json!({"surface": "a1", "name": "screen", "x": 1, "y": 2, "width": 3, "height": 4})]
+    );
+    assert_eq!(
+        sent("imageText"),
+        vec![json!({"surface": "a1", "name": "screen", "text": "ls"})]
+    );
+    assert_eq!(
+        sent("imageDetach"),
+        vec![json!({"surface": "a1", "name": "screen"})]
+    );
+    let event =
+        json!({"surface": "a1", "name": "screen", "event": {"type": "focus", "focused": true}});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.region_event("image-event", &event, cx)
+        })
+    });
+    settle(cx);
+    assert_eq!(
+        events(&record, "image-event"),
+        vec![json!(["a1", 2, event])]
+    );
 }
