@@ -8,7 +8,8 @@ package windows
 // ICoreWebView2EnvironmentOptions object of this file (the Go host has no WebView2 SDK, so it implements the options and the
 // registration as COM objects), and each region answers the requests of the scheme in WebResourceRequested with a stream of the file,
 // so the host holds no whole copy of it. An address of another plugin, a path with an empty, . or .. segment, a segment with a
-// backslash or a colon, a bad escape and a missing file answer 404 with an error record that names the address.
+// backslash or a colon, a bad escape and a missing file answer 404 with an error record that names the address. The binary path of the
+// region (document_binary.go) is answered before a file is looked up.
 
 import (
 	"net/url"
@@ -286,13 +287,14 @@ func answerScheme(document, sender, args uintptr) {
 		return
 	}
 	address, read := comText(request, resourceRequestGetUri)
-	comCall(request, slotRelease)
 	if !read {
+		comCall(request, slotRelease)
 		logError("document region", "the address of a request of the scheme could not be read")
 		return
 	}
 	core, err := queryInterface(sender, &iidWebview2, "ICoreWebView2_2")
 	if err != nil {
+		comCall(request, slotRelease)
 		logError("document region", err.Error())
 		return
 	}
@@ -300,6 +302,7 @@ func answerScheme(document, sender, args uintptr) {
 	result := comCall(core, webview2GetEnvironment, uintptr(unsafe.Pointer(&environment)))
 	comCall(core, slotRelease)
 	if failedResult(result) || environment == 0 {
+		comCall(request, slotRelease)
 		logError("document region", resultError("document scheme environment", result).Error())
 		return
 	}
@@ -307,7 +310,19 @@ func answerScheme(document, sender, args uintptr) {
 	documentRegions.Lock()
 	folder, plugin := region.folder, region.plugin
 	documentRegions.Unlock()
-	var response uintptr
+	// The binary path is answered before a file is looked up.
+	response, binary := answerBinary(region, environment, sender, args, request, address)
+	comCall(request, slotRelease)
+	if binary {
+		if response == 0 {
+			return
+		}
+		defer comCall(response, slotRelease)
+		if result := comCall(args, resourceArgsPutResponse, response); failedResult(result) {
+			logError("document region", resultError("document scheme answer", result).Error())
+		}
+		return
+	}
 	if file, ok := pluginFile(folder, plugin, address); ok {
 		if facts, err := os.Stat(file); err == nil && facts.Mode().IsRegular() {
 			if path, err := sys.UTF16PtrFromString(file); err == nil {

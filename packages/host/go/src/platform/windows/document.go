@@ -60,7 +60,8 @@ var procGetParent = user32.NewProc("GetParent")
 // none) and the appearance that it applies when the controller arrives, whether its background is enabled with the count of its
 // stills, which drops a still that a later one replaced, whether a still covers it, its state and the receiver of its state, the plugin of
 // its surface with its installed folder, which the soksak scheme serves, whether the world of its script exists (it loads nothing
-// before), the channel of that script with the context of its world, and the receivers of the channel.
+// before), the channel of that script with the context of its world, the receivers of the channel, and its binary store, which goes
+// with the region.
 type documentRegion struct {
 	controller    uintptr
 	pending       string
@@ -80,6 +81,7 @@ type documentRegion struct {
 	message       func(string)
 	stream        func(string)
 	event         func(string)
+	binaries      binaryStore
 }
 
 // documentEnvironment is the WebView2 environment of one data store directory: the environment once it arrived, or the regions that
