@@ -159,8 +159,8 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
             .into_iter()
             .filter(|element| element.name == "core.settings-tab.plugins.contribution")
             .count();
-        // The error display of an invalid item shows its title `<point> 기여 <n>` apart from its text, so a contribution line is the
-        // text that has the state after `: `.
+        // The error display of an invalid item shows its title `<point> gi-yeo <n>` (the Korean word for contribution, as in
+        // src/contributions.rs) apart from its text, so a contribution line is the text that has the state after `: `.
         let shown: Vec<String> = texts
             .iter()
             .filter(|text| {
