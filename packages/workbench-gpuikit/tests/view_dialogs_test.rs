@@ -72,8 +72,18 @@ fn model() -> Model {
 /// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws frames
 /// until its calls have run.
 fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+    let (shell, cx, record, _) = open_model(app, model());
+    (shell, cx, record)
+}
+
+/// open_model opens a window of 1200 by 800 whose shell shows model as open does, and returns its binder too.
+fn open_model(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (Entity<Shell>, &mut VisualTestContext, Record, Rc<Binder>) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
+    let bound = binder.clone();
     let record: Record = Arc::default();
     let into = record.clone();
     let calls: Calls = Arc::new(move |name, argument| {
@@ -89,12 +99,11 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Rec
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
-    let model = model();
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     settle(cx);
-    (shell, cx, record)
+    (shell, cx, record, bound)
 }
 
 /// settle draws frames until the calls of the window have run.
@@ -649,4 +658,81 @@ fn a_modal_is_placed_when_the_dialog_before_it_ends() {
             .any(|failure| failure.place == "dialog notes @modal" && failure.text == reason)
     });
     assert!(shown, "the error display shows the stop of the modal");
+}
+
+/// element returns the first element of the name name that the last frame of binder laid out.
+fn element(binder: &Binder, name: &str) -> soksak_workbench_gpuikit::binder::Element {
+    binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == name && element.bounds.is_some())
+        .unwrap_or_else(|| panic!("the frame lays out {name}"))
+}
+
+/// While a dialog surface is open every element of the workbench is inert, `element.act` on it returns 1010 and a press on the title
+/// bar runs nothing, while the close control of an error toast stays operable; the workbench opens none of its modals, the debug
+/// view, the settings tab and the menus, with the refusal of the dialog ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+#[test]
+fn an_open_dialog_makes_the_workbench_inert_and_refuses_its_modals() {
+    let mut app = TestAppContext::single();
+    let mut failed = model();
+    failed.fail("workbench", "the error of the window".to_string());
+    let (shell, cx, _record, binder) = open_model(&mut app, failed);
+    assert!(!element(&binder, "core.chrome.notices").inert);
+    send(
+        &shell,
+        cx,
+        ("a1", 1),
+        "runtime.dialog.open",
+        json!({"name": "edit"}),
+    );
+    let bell = element(&binder, "core.chrome.notices");
+    assert!(bell.inert, "the bell of the title bar is behind the dialog");
+    assert!(
+        !element(&binder, "core.notices.close").inert,
+        "the close control of an error toast lies above the dialog"
+    );
+    let acted = cx.update(|window, cx| {
+        soksak_workbench_gpuikit::registry::answer(
+            &binder,
+            "element.act",
+            &json!({"name": "core.chrome.notices", "action": "click"}),
+            window,
+            cx,
+        )
+    });
+    assert_eq!(
+        acted.map_err(|refusal| (refusal.code, refusal.message)),
+        Err((
+            1010,
+            "element core.chrome.notices is behind the open dialog and takes no action".to_string()
+        ))
+    );
+    let bounds = bell.bounds.expect("the bounds of the bell");
+    cx.simulate_click(bounds.center(), gpui_kit::Modifiers::none());
+    settle(cx);
+    let opened = cx.update(|_, cx| shell.read(cx).model().notices.open);
+    assert!(
+        !opened,
+        "a press on the bell behind the dialog runs nothing"
+    );
+    let refusal = "the window shows the dialog edit of notes".to_string();
+    for (command, params) in [
+        ("core.debug.open", json!({})),
+        ("core.settings.open", json!({})),
+        ("core.plugins.browse", json!({})),
+        ("core.plugins.show-updates", json!({})),
+        ("core.card.menu", json!({"card": "a", "menu": "add"})),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, command, params),
+            Err(refusal.clone()),
+            "{command}"
+        );
+    }
+    let model = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (model.debug.open, model.settings.open)
+    });
+    assert_eq!(model, (false, false), "no modal of the workbench opened");
 }
