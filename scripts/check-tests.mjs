@@ -22158,7 +22158,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1913",
-    implementation: [{ file: "packages/workbench/installed-plugins.js", symbol: "failed: (text) => showTabError(\"core update\", text)," }],
+    implementation: [{ file: "packages/workbench/installed-plugins.js", symbol: "failed: (operation) => { const { key, text } = appUpdateError(operation); showTabError(key, text); }," }],
     tests: [{ file: "packages/workbench/test/app-update.test.mjs", id: "a failed step is the error of the operation, is shown when it fails and stops the update" }],
     expected: "A failed application update is shown as the error of the core update row when it fails, whether or not the settings tab draws the row.",
     levels: ["unit"],
