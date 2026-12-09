@@ -177,5 +177,5 @@ test("the foot and its undo toast have the box of the design's .c-foot and .c-to
   await ctx.run("core.settings-tab.nav", { page: "look" });
   const undo = ctx.document.querySelector('#settingsTab .set-foot .set-toast [data-expose="core.settings-tab.undo"]');
   assert.ok(undo, "the foot shows no undo button after a change");
-  assert.deepEqual([undo.className, undo.dataset.variant, undo.textContent, undo.dataset.command], ["set-btn set-btn--sm", "ghost", "되돌리기", "core.settings-tab.undo"]);
+  assert.deepEqual([undo.className, undo.dataset.size, undo.dataset.variant, undo.textContent, undo.dataset.command], ["set-btn", "sm", "ghost", "되돌리기", "core.settings-tab.undo"]);
 });
