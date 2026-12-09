@@ -4,8 +4,8 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, toggle } from "./settings-components.js";
-import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -507,7 +507,8 @@ function previewSection(item, lines) {
   // default: a registry entry without a category, maker or update date shows a dash (docs/spec/settings.md#plugin-page).
   const categories = (item.categories ?? []).map(categoryLabel).join(", ") || "—";
   const maker = item.maker ? (item.maker === "soksak" ? "soksak (공식)" : item.maker) : "—";
-  const after = plugAfter("설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
+  // The line under the box is the paragraph settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
+  const after = settingsSectionNoteElement(document, { text: "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다." });
   return section({ rows: [...lines,
     row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge({ text: "공식" })] : [] }),
     row({ label: "분류", description: categories, key: "category" }),

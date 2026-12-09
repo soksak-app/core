@@ -7569,7 +7569,7 @@
       "name": "settingsSectionTitle",
       "family": "settings",
       "summary": "the title of a section above its box",
-      "spec": null,
+      "spec": "controlsSectionTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7586,26 +7586,30 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-group__name"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSectionTitleElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSectionTitle"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSectionTitle"
         }
       ]
     },
     {
       "name": "settingsSectionDescription",
       "family": "settings",
-      "summary": "the description of a section under its title (and the note line under a box)",
-      "spec": null,
+      "summary": "the description of a section under its title",
+      "spec": "controlsSectionDescription",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7624,20 +7628,51 @@
           "symbol": ".set-group__desc"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-group__desc--after"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSectionDescriptionElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSectionDescription"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSectionDescription"
+        }
+      ]
+    },
+    {
+      "name": "settingsSectionNote",
+      "family": "settings",
+      "summary": "the note line under the box of a section (the line under the box of a plugin page before installation), set-desc-after-gap below the box",
+      "spec": "settingsSectionNote",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 312,
+          "selector": ".c-grp-d"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSectionNoteElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
+          "symbol": "settingsSectionNote"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "symbol": "SettingsSectionNote"
         }
       ]
     },

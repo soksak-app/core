@@ -933,7 +933,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	b.group("", "", info...)
 	if preview {
 		// The line under the box says what installation adds (docs/spec/settings.md#plugin-page).
-		b.model.groups[len(b.model.groups)-1].caption = []*SettingsControl{b.add(SettingsControl{Label: previewAfter, kind: controlCaption})}
+		b.model.groups[len(b.model.groups)-1].note = previewAfter
 	}
 	if declared := s.units[item.ID]; unit != nil && declared != nil && declared.Accounts != nil {
 		s.buildAccounts(b, unit, declared.Accounts)

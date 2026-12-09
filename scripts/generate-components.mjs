@@ -2717,6 +2717,10 @@ function pageTextFactory(component, kit = false) {
       if (icons) lines.push(`  el.append(${node(child)});`);
     }
     if (!icons) lines.push(`  el.append(${childrenOf(component).map(node).join(", ")});`);
+  } else if (component.look.breaks === "keep") {
+    // A text that keeps its breaks is one paragraph, which holds no blank line: each line without the space at its ends and with one
+    // space between words, and no empty line (F1987-7.29).
+    lines.push(`  el.textContent = ${text.name}.split("\\n").map((line) => line.replace(/\\s+/g, " ").trim()).filter((line) => line !== "").join("\\n");`);
   } else lines.push(`  el.textContent = ${text.name};`);
   lines.push("  return el;", "}");
   return lines.join("\n");
@@ -4098,7 +4102,9 @@ function goTextMethod(component) {
     : child.kind === "svg" ? svgLines(child, indent) : [`${indent}ui.Text(${childAt(child)}, ${child.text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, undefined, undefined, framed)}`
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
+  const shown = look.breaks === "keep" ? `keptLines(${text.name})` : text.name;
+  const textLine = (at) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -5260,8 +5266,10 @@ function rustSelect(component) {
     "                    }",
     "                }",
     "            });",
-    // GPUI reads the role of the accessibility tree from the div itself, so the box takes the role that Bound records (F1987-7.25).
-    `        let face = crate::components::accessible(face, "combobox", shown.clone());`,
+    // GPUI reads the role and the states of the accessibility tree from the div itself, so the box takes the role and the expanded state
+    // that Bound records (F1987-7.25, 7.28).
+    "        let face =",
+    `            crate::components::accessible(face, "combobox", shown.clone()).aria_expanded(open);`,
     `        let face = Bound::new(self.binder.clone(), self.${component.element}.clone(), face)`,
     '            .role("combobox")',
     "            .focus(&focus)",
@@ -5905,7 +5913,8 @@ function rustTextComponent(component) {
   ];
   const values = [
     ...(named ? ["named: None"] : binding(["binder: binder.clone()", `${element?.name}: ${element?.name}.into()`])),
-    ...texts.map((name) => `${name}: ${name}.into()`),
+    // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
+    ...texts.map((name) => (name === text?.name && look.breaks === "keep" ? `${name}: crate::components::kept_lines(${name}.into())` : `${name}: ${name}.into()`)),
     ...svgs,
     ...colors,
     ...flags,

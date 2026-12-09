@@ -633,10 +633,20 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPageDescription
+
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSectionNote draws the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
+// within the reading width, showing text in the color muted. It is no element.
+func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsSectionNote
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -913,12 +923,13 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 	inner := pane
 	inner.columnGap = pane.boxColumnGap
 	column.Children(func() {
+		// The title is the heading core.settings-tab.section-title and the description one paragraph, controlsSectionTitle and
+		// controlsSectionDescription of the spec (docs/spec/settings.md#controls).
 		if group.name != "" {
-			ui.Text(c, group.name).FontSize(s.settingsText("set-text-sm")).FontWeight(650).TextColor(s.palette.Fg).Margin(0, 0, pane.grpTitleGap, pane.grpIndent)
+			s.controlsSectionTitle(c, "core.settings-tab.section-title", group.name)
 		}
 		if group.text != "" {
-			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
-			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
+			s.controlsSectionDescription(c, group.text)
 		}
 		if group.bare {
 			s.drawBareRows(c, group.rows, pane, inner)
@@ -974,6 +985,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 					s.drawControl(c, control, pane)
 				}
 			})
+		}
+		// The note line under the box is the paragraph settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
+		if group.note != "" {
+			s.settingsSectionNote(c, group.note)
 		}
 	})
 }

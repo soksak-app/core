@@ -149,6 +149,42 @@
           "class": "set-dot"
         }
       }
+    },
+    {
+      "name": "settingsSectionNote",
+      "family": "settings",
+      "summary": "the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps within the reading width",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "muted",
+        "maxWidth": "w-reading",
+        "padding": [
+          "set-desc-after-gap",
+          "u-0",
+          "set-grp-d-gap",
+          "set-grp-indent"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-group__note"
+        }
+      }
     }
   ]
 }
