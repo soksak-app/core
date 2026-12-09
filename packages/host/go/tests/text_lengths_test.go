@@ -1,8 +1,9 @@
 package host_test
 
-// The length in characters of the URL that the host opens and of the URL of a deep link counts Unicode scalar values
-// (docs/spec/plugins.md#opening-links, docs/spec/native-host.md): the limits url.link and url.deep-link of
-// docs/spec/cases/text-lengths.json on the checks of the host library.
+// The length in characters of the URL that the host opens, of the URL of a deep link and of the folder value of a grant counts
+// Unicode scalar values (docs/spec/plugins.md#opening-links, docs/spec/native-host.md, docs/spec/sidecars.md#requests): the
+// limits url.link, url.deep-link and settings.value.folder of docs/spec/cases/text-lengths.json on the checks of the host
+// library. The grant checks only the longest folder value; an empty value is a folder that is not set.
 
 import (
 	"encoding/json"
@@ -15,7 +16,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 )
 
-// TestEachURLLimitOfTheHostCountsUnicodeScalarValues checks each URL limit of the host with the letter a and with a character
+// TestEachURLLimitOfTheHostCountsUnicodeScalarValues checks each text limit of the host with the letter a and with a character
 // outside the basic plane, after the prefix of the limit.
 func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "text-lengths.json"))
@@ -39,6 +40,7 @@ func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 			_, err := host.ParseDeepLink(text)
 			return err
 		},
+		"settings.value.folder": func(text string) error { return host.CheckGrantValueLength("probe", "folder", text) },
 	}
 	held := 0
 	for _, limit := range cases.Limits {
@@ -61,6 +63,6 @@ func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 		}
 	}
 	if held != len(checks) {
-		t.Fatalf("text-lengths.json holds %d of the %d URL limits of the host", held, len(checks))
+		t.Fatalf("text-lengths.json holds %d of the %d text limits of the host", held, len(checks))
 	}
 }

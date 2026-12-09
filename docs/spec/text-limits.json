@@ -33,7 +33,7 @@
     {"spec": "host-contract.md", "where": "at the point of the page under the pointer. A path of", "number": 260, "class": "platform", "unit": "UTF-16 code units"},
     {"spec": "host-contract.md", "where": "| On Windows the application identifier is 1 to", "number": 128, "class": "platform", "unit": "UTF-16 code units"},
     {"spec": "host-contract.md", "where": "native fatal: <exception name>`, with the UTC time of", "number": 24, "class": "observed"},
-    {"spec": "host-contract.md", "where": "sidecar, the value is an absolute or `~/` path of at most", "number": 2048, "class": "text"},
+    {"spec": "host-contract.md", "where": "sidecar, the value is an absolute or `~/` path of at most", "number": 2048, "class": "text", "case": "settings.value.folder", "hosts": ["host-go", "host-rust"]},
     {"spec": "host-contract.md", "where": "line, each line ending with one line feed; a definition of", "number": 5000, "class": "observed"},
     {"spec": "host-contract.md", "where": "is not an absolute `http` or `https` address of at most", "number": 8192, "class": "text", "case": "url.open", "hosts": ["page", "mygo", "gpuikit", "sok-go", "sok-rust"]},
     {"spec": "host-contract.md", "where": "names the skill `soksak` with a description of at most", "number": 1024, "class": "text", "case": "skill.description", "hosts": ["sok-go", "sok-rust"]},
@@ -110,7 +110,7 @@
     {"spec": "settings.md", "where": "or a path that starts with `~/`, of at most", "number": 2048, "class": "text", "case": "settings.value.folder", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "settings.md", "where": "shows the line `이름이 필요하다.` under the field. A name of 1 to", "number": 40, "class": "text", "case": "settings.set.title", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "settings.md", "where": "- `title`: a string of 1 to", "number": 40, "class": "text", "case": "settings.set.title", "hosts": ["page", "mygo", "gpuikit"], "manifest": {"cases": ["sidebars.set-title"], "hosts": ["plugin-api", "sok-go", "sok-rust"]}},
-    {"spec": "sidecars.md", "where": "| the value is longer than", "number": 2048, "class": "text"},
-    {"spec": "sidecars.md", "where": "| `plugin <id> grant <key>: folder value is longer than", "number": 2048, "class": "text"}
+    {"spec": "sidecars.md", "where": "| the value is longer than", "number": 2048, "class": "text", "case": "settings.value.folder", "of": {"spec": "settings.md", "case": "settings.value.folder"}, "hosts": ["host-go", "host-rust"]},
+    {"spec": "sidecars.md", "where": "| `plugin <id> grant <key>: folder value is longer than", "number": 2048, "class": "text", "case": "settings.value.folder", "of": {"spec": "settings.md", "case": "settings.value.folder"}, "hosts": ["host-go", "host-rust"]}
   ]
 }

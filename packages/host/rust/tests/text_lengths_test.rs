@@ -1,14 +1,18 @@
-//! The length in characters of the URL that the host opens and of the URL of a deep link counts Unicode scalar values
-//! ([opening links](../../../../docs/spec/plugins.md#opening-links), [deep links](../../../../docs/spec/native-host.md)):
-//! the limits `url.link` and `url.deep-link` of `docs/spec/cases/text-lengths.json` on the checks of the host library.
+//! The length in characters of the URL that the host opens, of the URL of a deep link and of the folder value of a grant counts
+//! Unicode scalar values ([opening links](../../../../docs/spec/plugins.md#opening-links),
+//! [deep links](../../../../docs/spec/native-host.md), [requests](../../../../docs/spec/sidecars.md#requests)): the limits
+//! `url.link`, `url.deep-link` and `settings.value.folder` of `docs/spec/cases/text-lengths.json` on the checks of the host
+//! library. The grant checks only the longest folder value; an empty value is a folder that is not set.
 
 use serde_json::Value;
-use soksak_host::{deep_link::parse_deep_link, link::validate_link};
+use soksak_host::{
+    deep_link::parse_deep_link, link::validate_link, sidecar_grant::check_grant_value_length,
+};
 
-/// The check of a URL limit of the host: whether it accepts the text.
+/// The check of a text limit of the host: whether it accepts the text.
 type Check = fn(&str) -> bool;
 
-/// Checks each URL limit of the host with the letter a and with a character outside the basic plane, after the prefix of the
+/// Checks each text limit of the host with the letter a and with a character outside the basic plane, after the prefix of the
 /// limit.
 #[test]
 fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
@@ -19,9 +23,12 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
     let cases: Value =
         serde_json::from_str(&std::fs::read_to_string(path).expect("read text-lengths.json"))
             .expect("text-lengths.json is JSON");
-    let checks: [(&str, Check); 2] = [
+    let checks: [(&str, Check); 3] = [
         ("url.link", |text| validate_link(text).is_ok()),
         ("url.deep-link", |text| parse_deep_link(text).is_ok()),
+        ("settings.value.folder", |text| {
+            check_grant_value_length("probe", "folder", text).is_ok()
+        }),
     ];
     // default: the case names its character.
     let wide = cases["character"].as_str().unwrap_or_default();
@@ -57,6 +64,6 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
     assert_eq!(
         held,
         checks.len(),
-        "text-lengths.json holds {held} of the URL limits of the host"
+        "text-lengths.json holds {held} of the text limits of the host"
     );
 }
