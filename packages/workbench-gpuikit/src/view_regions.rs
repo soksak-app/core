@@ -245,6 +245,26 @@ impl ViewRegions {
         *ended = (*ended).max(generation);
     }
 
+    /// placing starts a placement that leaves out the surfaces leaving.
+    pub fn placing(&mut self, leaving: impl IntoIterator<Item = String>) {
+        let _ = leaving;
+    }
+
+    /// placed ends the placement that placing started: succeeded tells whether the host took it, and held whether it holds a surface.
+    pub fn placed(&mut self, succeeded: bool, held: impl Fn(&str) -> bool) {
+        let _ = (succeeded, held);
+    }
+
+    /// composition_paused tells whether the composition of the view of surface sends no placement.
+    pub fn composition_paused(&self, surface: &str) -> bool {
+        surface.is_empty()
+    }
+
+    /// released tells whether a placement that the host took left surface out.
+    pub fn released(&self, surface: &str) -> bool {
+        surface.is_empty()
+    }
+
     /// keep forgets the regions and the subscriptions of each surface that placed does not hold: the host closed its regions.
     pub fn keep(&mut self, placed: impl Fn(&str) -> bool) {
         self.documents.retain(|surface, _| placed(surface));

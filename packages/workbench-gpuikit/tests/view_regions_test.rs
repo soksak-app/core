@@ -21,6 +21,7 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
     shell::{Model, Project, Shell},
+    view_regions::ViewRegions,
 };
 
 /// Record holds the host calls of the window, each with its argument.
@@ -740,4 +741,96 @@ fn a_view_runs_the_image_operations_of_its_surface_with_the_named_fields() {
         events(&record, "image-event"),
         vec![json!(["a1", 2, event])]
     );
+}
+
+/// While a placement that leaves a surface out runs, the composition of its view sends no placement, and after the host took that
+/// placement the view also detaches and unsubscribes nothing, because the host closed its regions; a failed placement resumes the
+/// composition, and a placement that holds the surface again ends the release
+/// ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+#[test]
+fn a_placement_that_leaves_a_surface_out_pauses_its_composition() {
+    let mut regions = ViewRegions::default();
+    regions.placing(["a1".to_string()]);
+    assert!(regions.composition_paused("a1"));
+    assert!(!regions.released("a1"));
+    assert!(!regions.composition_paused("b1"));
+    regions.placed(false, |_| true);
+    assert!(!regions.composition_paused("a1"));
+    regions.placing(["a1".to_string()]);
+    regions.placed(true, |surface| surface != "a1");
+    assert!(regions.composition_paused("a1"));
+    assert!(regions.released("a1"));
+    regions.placing(Vec::new());
+    regions.placed(true, |surface| surface == "a1");
+    assert!(!regions.composition_paused("a1"));
+    assert!(!regions.released("a1"));
+}
+
+/// After the placement that closed the tab of a view, the composition calls of that view are answered with null and send no host
+/// call: the host removed its composition and closed its regions with the place
+/// ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+#[test]
+fn a_view_whose_surface_a_place_left_out_places_and_detaches_nothing() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            "document.attach",
+            json!({"name": "page"})
+        ),
+        Ok(json!({"history": false}))
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform("core.tab.close", &json!({"tab": "a1"}), cx);
+            cx.notify();
+        })
+    });
+    settle(cx);
+    let closers = [
+        "compositionPlace",
+        "documentDetach",
+        "documentUnsubscribe",
+        "imageDetach",
+    ];
+    let before: Vec<usize> = closers
+        .iter()
+        .map(|name| calls(&record, name).len())
+        .collect();
+    let mut call =
+        |id: u64, command: &str, params: Value| view_call(&shell, cx, &record, id, command, params);
+    assert_eq!(
+        call(
+            2,
+            "composition.place",
+            json!({"regions": [], "overlays": []})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            3,
+            "document.unsubscribe",
+            json!({"name": "page", "handle": 4})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(4, "document.detach", json!({"name": "page"})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(5, "image.detach", json!({"name": "screen"})),
+        Ok(Value::Null)
+    );
+    let after: Vec<usize> = closers
+        .iter()
+        .map(|name| calls(&record, name).len())
+        .collect();
+    assert_eq!(after, before, "the host calls {closers:?}");
+    assert_eq!(documents(&shell, cx), Vec::<String>::new());
 }
