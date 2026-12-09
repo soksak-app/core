@@ -142,6 +142,8 @@ const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "under
 // The cursor of a disabled part: the default arrow of a button (mygo ui.CursorDefault, the arrow of gpuikit), else not-allowed (F1987-7.97).
 const goCursor = (value) => (value === "default" ? "ui.CursorDefault" : "ui.CursorNotAllowed");
 const rustCursor = (value) => (value === "default" ? ".cursor(gpui_kit::CursorStyle::Arrow)" : ".cursor_not_allowed()");
+// The icon parameter of an icon child is optional, so the child draws its icon only while the icon has a value (F1987-7.102).
+const optionalIcon = (component, child) => component.params.find((param) => param.name === child.icon)?.optional === true;
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
 // The icon of a button part: the size at which it draws the declared icon, a text step or a chrome metric, the named stroke of
 // iconStrokes of that place, and the box of the button, a width and a height of chrome metrics (F1987-6.9).
@@ -1976,7 +1978,7 @@ function pageTextFactory(component, kit = false) {
     const node = (child) => `${child.svg ?? child.text}El`;
     for (const child of childrenOf(component)) {
       if (child.kind === "icon") {
-        lines.push(`  el.insertAdjacentHTML("beforeend", designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)}));`);
+        lines.push(`  ${optionalIcon(component, child) ? `if (${child.icon}) ` : ""}el.insertAdjacentHTML("beforeend", designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)}));`);
         continue;
       }
       if (child.kind === "svg") {
@@ -3364,7 +3366,7 @@ function goTextMethod(component) {
       `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
       `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
   };
-  const bodyLines = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => (child.kind === "icon" ? [iconLine(child, indent)]
+  const bodyLines = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => (child.kind === "icon" ? (optionalIcon(component, child) ? [`${indent}if ${child.icon} != "" {`, iconLine(child, `${indent}\t`), `${indent}}`] : [iconLine(child, indent)])
     : child.kind === "svg" ? svgLines(child, indent) : [`${indent}ui.Text(${childAt(child)}, ${child.text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, sized ? "size" : undefined, undefined, framed)}`
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
@@ -5149,10 +5151,14 @@ function rustTextComponent(component) {
   // A text of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === undefined;
   const named = element?.optional === true;
+  // An optional icon is an Option of its text, as an svg is (F1987-7.102).
+  const optionalTexts = component.params.filter((param) => param.kind === "icon" && param.optional === true).map((param) => param.name);
+  const plainTexts = texts.filter((name) => !optionalTexts.includes(name));
   const binding = (items) => (bare ? [] : items);
   const fields = [
     ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : binding(["binder: Rc<Binder>", `${element?.name}: SharedString`])),
-    ...texts.map((name) => `${name}: SharedString`),
+    ...plainTexts.map((name) => `${name}: SharedString`),
+    ...optionalTexts.map((name) => `${name}: Option<SharedString>`),
     ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
@@ -5165,7 +5171,8 @@ function rustTextComponent(component) {
   ];
   const args = [
     ...(named ? [] : binding(["binder: &Rc<Binder>", `${element?.name}: impl Into<SharedString>`])),
-    ...texts.map((name) => `${name}: impl Into<SharedString>`),
+    ...plainTexts.map((name) => `${name}: impl Into<SharedString>`),
+    ...optionalTexts.map((name) => `${name}: Option<SharedString>`),
     ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
@@ -5175,7 +5182,8 @@ function rustTextComponent(component) {
   ];
   const values = [
     ...(named ? ["named: None"] : binding(["binder: binder.clone()", `${element?.name}: ${element?.name}.into()`])),
-    ...texts.map((name) => `${name}: ${name}.into()`),
+    ...plainTexts.map((name) => `${name}: ${name}.into()`),
+    ...optionalTexts,
     ...svgs,
     ...colors,
     ...flags,
@@ -5437,6 +5445,11 @@ function rustTextComponent(component) {
     // free space before it; the formatter keeps a child on one line while it fits, and else breaks its chain one call a line.
     childrenOf(component).forEach((child, at) => {
       const end = at === childrenOf(component).length - 1 ? ";" : "";
+      if (child.kind === "icon" && optionalIcon(component, child)) {
+        const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
+        lines.push(`            .when_some(self.${child.icon}.clone(), |button, ${child.icon}| {`, `                button.child(crate::components::Icon::new(${child.icon}, ${size}, color).drawn(${JSON.stringify(child.look.stroke)}))`, `            })${end}`);
+        return;
+      }
       if (child.kind === "icon") {
         // An icon child is the Icon of the declared icon at its size and named stroke in the color of the part; the formatter breaks it
         // over the lines of the child while it is wider than a line.
