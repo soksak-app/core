@@ -1684,9 +1684,10 @@ static bool writeCaptureDisplayLinkTrace(SPCaptureRecording *recording) {
         return false;
     }
     NSString *path = [recording.directory stringByAppendingPathComponent:kCaptureDisplayLinkFile];
+    NSError *error = nil;
     if (![data writeToFile:path options:NSDataWritingAtomic error:&error]) {
-        NSString *reason = error.localizedDescription ?: @"no write error was provided";
-        setCaptureError([NSString stringWithFormat:@"capture display-link trace could not write %@: %@", path, reason]);
+        NSString *failure = error.localizedDescription ?: @"no write error was provided";
+        setCaptureError([NSString stringWithFormat:@"capture display-link trace could not write %@: %@", path, failure]);
         return false;
     }
     return true;
