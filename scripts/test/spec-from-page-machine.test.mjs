@@ -15,3 +15,25 @@ test("an inventory place that names the class of the part in a context is no inn
   const { todo } = convertPart("activityIcon");
   assert.ok(!todo.some((item) => item.what === "inner rule" && /\.activity(?![\w-])/.test(item.where)));
 });
+
+test("a margin, a justify between and a shrink of zero of a row become its look", () => {
+  const entry = convertPart("noticeEntryActions");
+  assert.ok(entry.component.look.margin !== undefined);
+  assert.deepEqual(entry.todo, []);
+  const head = convertPart("settingsPageHead");
+  assert.equal(head.component.look.justify, "between");
+  assert.equal(head.component.look.fixed, true);
+  assert.deepEqual(head.todo, []);
+});
+
+test("the font of a row is the text look of its items", () => {
+  const { component } = convertPart("homeRowName");
+  assert.equal(component.look.size, undefined);
+  assert.equal(component.look.text.weight, "weight-strong");
+});
+
+test("an exposed box that names no role is a group", () => {
+  const { component, todo } = convertPart("settingsAccountRow");
+  assert.equal(component.role, "group");
+  assert.deepEqual(todo, []);
+});

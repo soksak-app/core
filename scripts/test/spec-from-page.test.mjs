@@ -69,8 +69,9 @@ test("the title of a browse card is a nested text part, and a todo of an inner e
   const { component, todo } = convertPart("settingsBrowseCard", readHand);
   assert.deepEqual(childOf(component, "title"), { kind: "text", text: "title", look: { size: "set-text", weight: "weight-strong" } });
   assert.deepEqual(innerTodo(todo), []);
+  // The box of the text is a nested row that grows and shrinks, which the generator draws now (F1987-27.07), so it keeps no todo.
   const text = todo.filter((item) => item.part === ".set-browse-card__text");
-  assert.ok(text.length > 0, "the box of the text keeps its todo on its part");
+  assert.deepEqual(text, []);
 });
 
 // A row names the color of its texts as a theme token, and a part that shrinks below its content takes shrink width, height or both;

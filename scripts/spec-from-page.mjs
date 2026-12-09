@@ -108,6 +108,9 @@ const borderOf = (value) => {
   return match === null ? null : match[1];
 };
 
+// The text keys of a row's look that its items take, which the generator holds in look.text of a row.
+const ROW_TEXT_KEYS = Object.freeze(["font", "size", "line", "weight", "scale", "mono", "tracking"]);
+
 // The families that the plugin kit draws (PLUGIN_FAMILIES of scripts/component-coverage.mjs).
 const KIT_FAMILIES = Object.freeze(["controls", "room"]);
 const WEIGHTS = Object.freeze({ 400: "weight-regular", 600: "weight-strong" });
@@ -278,10 +281,35 @@ function lookOf(decls, kind, where, consumed = {}) {
         break;
       case "margin-left":
         if (value === "auto") look.end = true;
+        else if (kind !== "row" || (value !== "0" && token(value) === null)) unconverted(property, value);
+        break;
+      case "margin": {
+        // A margin of tokens on a row is its margin, one to four sides (ROW_LOOK_KEYS of the generator).
+        const sides = value === "0" ? null : paddingOf(value);
+        if (value === "0") break;
+        if (sides && kind === "row") look.margin = sides;
         else unconverted(property, value);
         break;
-      case "margin":
-        if (value !== "0") unconverted(property, value);
+      }
+      case "margin-top":
+      case "margin-right":
+      case "margin-bottom":
+        // The longhand sides of a margin of a row are read together after the loop.
+        if (kind !== "row" || (value !== "0" && token(value) === null)) unconverted(property, value);
+        break;
+      case "justify-content":
+        // The generator holds the free room between the items of a row; start is the default of a flex box.
+        if (kind === "row" && value === "space-between") look.justify = "between";
+        else if (!["flex-start", "start", "normal"].includes(value)) unconverted(property, value);
+        break;
+      case "flex-shrink":
+        if (value === "0" && kind === "row") look.fixed = true;
+        else if (value !== "1") unconverted(property, value);
+        break;
+      case "grid-column":
+        // A row that spans every track of its grid.
+        if (kind === "row" && value.replace(/\s+/g, "") === "1/-1") look.span = "all";
+        else unconverted(property, value);
         break;
       case "box-sizing":
         if (value !== "border-box") unconverted(property, value);
@@ -314,6 +342,12 @@ function lookOf(decls, kind, where, consumed = {}) {
     else if (kind !== "row" && sides[0] === undefined && sides[2] === undefined && tokens[1] === tokens[3]) look.pad = tokens[1];
     else if (kind === "row" && sides[0] === undefined && sides[2] === undefined && tokens[1] === tokens[3]) look.padX = tokens[1];
     else look.padding = tokens;
+  }
+  // Longhand sides of a margin of a row: a missing side is u-0, as the generator writes margin sides.
+  const margins = ["top", "right", "bottom", "left"].map((side) => values[`margin-${side}`]);
+  if (kind === "row" && values.margin === undefined && margins.some((side) => side !== undefined && side !== "auto")) {
+    const tokens = margins.map((side) => (side === undefined || side === "0" ? "u-0" : token(side)));
+    if (!tokens.includes(null)) look.margin = tokens;
   }
   // A row of grow has the least size zero in both axes already, so its shrink adds nothing.
   if (shrinks.size > 0 && look.grow !== true) look.shrink = shrinks.size === 2 ? "both" : [...shrinks][0];
@@ -753,12 +787,22 @@ export function convertPart(name, read = readRepo) {
   // button, anything else a text.
   let kind;
   if (ownValues.cursor === "grab" && !facts.children) kind = "handle";
-  else if (["flex", "inline-flex", "grid"].includes(ownValues.display) || facts.children) kind = "row";
+  // A button element stays a button when it lays its children in a flex box: the generator nests parts in a button.
   else if (facts.tag === "button") kind = "button";
+  else if (["flex", "inline-flex", "grid"].includes(ownValues.display) || facts.children) kind = "row";
   else kind = "text";
 
   const { look, todo: lookTodo } = lookOf(own, kind, where, kind === "handle" ? HANDLE_DRAWS : {});
   todo.push(...lookTodo);
+  // The font of a row is the text look that its items take (look.text of a row of the generator).
+  if (kind === "row") {
+    const text = Object.fromEntries(ROW_TEXT_KEYS.filter((key) => look[key] !== undefined).map((key) => [key, look[key]]));
+    if (Object.keys(text).length > 0) {
+      for (const key of Object.keys(text)) delete look[key];
+      if (look.color !== undefined) text.color = look.color, delete look.color;
+      look.text = text;
+    }
+  }
   // A column of a block element: the rows of a box that sets no display stand one under the other.
   if (kind === "row" && (ownValues.display === undefined || ownValues.display === "block")) look.direction = "column";
   if (kind === "row" && ownValues.display === "grid" && look.columns === undefined) todo.push({ kind: "generator", where, what: `display: grid; grid-template-columns: ${ownValues["grid-template-columns"] ?? ""}`, why: "a grid of named tracks" });
@@ -855,6 +899,8 @@ export function convertPart(name, read = readRepo) {
     // The handle draws these gestures by its contract.
     for (let index = todo.length - 1; index >= 0; index -= 1) if (todo[index].kind === "gesture") todo.splice(index, 1);
   } else if (kind === "row") {
+    // An exposed box that names no role is a group of its parts for the exposure, the role the generator gives a named row of no other.
+    if (facts.element && role === null) role = "group";
     if (facts.label !== null) params.push({ name: facts.label === "text" ? "text" : "label", kind: "text" });
     params.push({ name: "children", kind: "children" });
     parts.children = "children";
