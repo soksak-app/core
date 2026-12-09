@@ -127,9 +127,9 @@ export function formButton(doc, { label, variant = "secondary", size = "md", ico
   if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
   if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   if (iconOnly && icon === null) throw new Error(`the icon-only button ${label} names no icon`);
-  const el = controlsButtonElement(doc, { name: "", label, icon, variant, size, iconOnly, disabled });
+  // The tip of an icon-only button is its label, which the part gives it; another button shows its title as its tip.
+  const el = controlsButtonElement(doc, { name: "", label, tip: iconOnly ? null : title, icon, variant, size, iconOnly, disabled });
   delete el.dataset.expose;
-  if (!iconOnly && title !== null) el.title = title;
   return el;
 }
 
@@ -845,7 +845,7 @@ export function controlsBoxElement(root, { label = "" } = {}) {
 
 // generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
-export function controlsButtonElement(doc, { name, label, item = "", icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
+export function controlsButtonElement(doc, { name, label, item = "", tip = null, icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
   const el = doc.createElement("button");
   el.className = "set-btn";
   el.type = "button";
@@ -856,6 +856,7 @@ export function controlsButtonElement(doc, { name, label, item = "", icon = null
   el.classList.toggle("set-btn--selected", selected);
   el.dataset.expose = name;
   if (item !== "") el.dataset.key = item;
+  if (tip !== null) el.title = tip;
   if (icon) el.insertAdjacentHTML("beforeend", icon);
   const labelEl = doc.createElement("span");
   labelEl.className = "set-btn__label";

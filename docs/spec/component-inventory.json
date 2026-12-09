@@ -5264,34 +5264,8 @@
         }
       ],
       "page": [],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "buttonLook"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "paintButton"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "button_look"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Variant"
-        }
-      ]
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "controlsIconButton",
@@ -5316,18 +5290,8 @@
         }
       ],
       "page": [],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsButton"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Button"
-        }
-      ]
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "cardButton",

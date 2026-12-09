@@ -425,7 +425,7 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
 	}
-	s.controlsButton(c, control.Name, command, control.Label, control.item(), control.Icon, params, control.iconOnly, control.Disabled,
+	s.controlsButton(c, control.Name, command, control.Label, control.item(), "", control.Icon, params, control.iconOnly, control.Disabled,
 		control.On != nil && *control.On, variant, size)
 }
 
@@ -1820,29 +1820,6 @@ func (s *Shell) settingsBrowseCategory(c *ui.Context, name, choice, label, item 
 }
 
 // generated:end settingsBrowseCategory
-
-// buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail
-// with the text acc-fg, ghost no edge and the fg2 text on the page that the pointer turns to the text color, and danger the no color
-// mixed into the edge; a hover lays bg4 over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
-// side of its label at set-text-sm (.set-btn--sm).
-func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
-	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Bg4,
-		Border: s.palette.BorderWidth, Radius: pane.inputR, PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.settingsText("set-text"),
-		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
-	switch {
-	case primary:
-		look.Edge, look.Fill, look.Ink, look.Hover = s.palette.Rail, s.palette.Rail, s.palette.AccFg, ui.Color{}
-	case variant == "ghost":
-		look.Edge, look.Fill, look.Ink, look.HoverInk = ui.Color{}, ui.Color{}, s.palette.Fg2, s.palette.Fg
-	case variant == "danger":
-		look.Edge, look.Ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix")), s.palette.No
-		look.Hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
-	}
-	if small {
-		look.Height, look.PadX, look.Text = pane.buttonSmH, pane.btnSmPad, s.settingsText("set-text-sm")
-	}
-	return look
-}
 
 // drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap u-4 and the margin
 // u-6 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
