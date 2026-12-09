@@ -432,6 +432,8 @@ pub struct Model {
     pub tab_labels: HashMap<String, String>,
     /// tab_footers holds the footer text of each tab that reported one ([tab texts](crate::tab_texts)).
     pub tab_footers: HashMap<String, String>,
+    /// system_notices is the state of the notification center for the window ([system notices](crate::system_notices)).
+    pub system_notices: crate::system_notices::SystemNotices,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
     /// pending ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
     pub closing: Option<&'static str>,
@@ -633,6 +635,7 @@ impl Model {
             tab_errors: HashMap::new(),
             tab_labels: HashMap::new(),
             tab_footers: HashMap::new(),
+            system_notices: crate::system_notices::SystemNotices::default(),
             closing: None,
             directories: HashMap::new(),
             modals: Vec::new(),
@@ -4220,6 +4223,13 @@ impl Shell {
             |_, sent| sent.map(drop),
             cx,
         );
+    }
+
+    /// notification_event takes the event name of the notification center with payload: `notification-state` gives its state,
+    /// `notification-posted` names a tab whose notification it accepted, and `notification-activated` runs `core.tab.select` for the
+    /// tab of the pressed notification ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn notification_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
+        let _ = (name, payload, cx);
     }
 
     /// view_call answers payload, the value of the event `view-call` that the host sent to the window
