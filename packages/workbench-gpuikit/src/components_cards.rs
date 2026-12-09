@@ -31,61 +31,6 @@ use crate::{
     surfaces::{Slot, SurfaceSlots},
 };
 
-/// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the
-/// seam (`cardBorder` and `cardRadius` of `settings.js`), and the color of its border, edge or the mark of the focus.
-#[derive(Clone, Copy)]
-pub struct Frame {
-    pub border: Pixels,
-    pub radius: Pixels,
-    pub color: Rgba,
-}
-
-impl Frame {
-    /// content returns the frame of a content card in the colors of palette: the border width and the radius of the theme, both 0
-    /// at the seam, in edge, or in the focus color while the card draws the focus ring (ring), as the page colors the border of
-    /// `.card[data-focused=true]` while `focusInd` is `border` ([focus](../../../docs/spec/groups.md#focus)).
-    pub fn content(palette: &Palette, seam: bool, ring: bool) -> Frame {
-        Frame {
-            border: if seam { px(0.) } else { palette.bw },
-            radius: if seam { px(0.) } else { palette.r },
-            color: if ring { palette.focus } else { palette.edge },
-        }
-    }
-}
-
-/// card_frame draws the frame of a content card of width by height, the `.card` of the design: the card fill, the border and the
-/// radius of frame, clipped to the card, with the parts of the card inside in a column: its header, its body and its status line.
-/// At the seam the card has no border of its own, and a frame whose color is not edge, the focus ring, colors the line of the plane
-/// around the card through [group_frame], as the page draws the outline of `.card[data-focused=true]` at the seam.
-pub fn card_frame(
-    look: &Look,
-    frame: Frame,
-    width: Pixels,
-    height: Pixels,
-    parts: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let outline = frame.border == Pixels::ZERO && frame.color != look.palette.edge;
-    div()
-        .relative()
-        .w(width)
-        .h(height)
-        .child(
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .overflow_hidden()
-                .bg(look.palette.card)
-                .border(frame.border)
-                .border_color(frame.color)
-                .rounded(frame.radius)
-                .children(parts),
-        )
-        .when(outline, |card| {
-            card.child(group_frame(look, frame, px(0.), px(0.), width, height))
-        })
-}
-
 /// radius_xs returns the small radius of the controls of a card head, the radius step r-2 of the radius of the theme (`--r-2`).
 fn radius_xs(look: &Look) -> Pixels {
     look.radius_small()
@@ -1336,6 +1281,331 @@ impl SpaceTabClose {
 }
 
 // generated:end spaceTabClose
+// generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
+pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+
+/// CardTab is a tab of a card head: the whole tab is the button `core.card.tab`, which shows the tab, with its name in card-tab-at-base
+/// inside the padding tab-pad-y and tab-pad-x, cut at tab-max-w, and the close control CardTabClose after the name; it shows its whole name
+/// or its tip as its tooltip. The tab in front takes fg at alpha-2 as its fill and fg as its text; a tab behind has fg2, and fg while the
+/// pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border
+/// width of the theme in focus, over the tab, so it takes no room from the name, and reports it in `ring`. A tab that its head does not
+/// show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the
+/// head.
+#[derive(IntoElement)]
+pub struct CardTab {
+    binder: Rc<Binder>,
+    key: SharedString,
+    title: SharedString,
+    tip: Option<SharedString>,
+    activity: Option<SharedString>,
+    on: bool,
+    focused: bool,
+    look: Look,
+    press: Option<Press>,
+    close: Option<Press>,
+    menu: Option<TabMenu>,
+    shown: bool,
+    shrinks: bool,
+}
+
+impl CardTab {
+    /// new returns the tab key of a card with the title title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            key: key.into(),
+            title: title.into(),
+            tip: None,
+            activity: None,
+            on: false,
+            focused: false,
+            look,
+            press: None,
+            close: None,
+            menu: None,
+            shown: true,
+            shrinks: false,
+        }
+    }
+
+    /// width returns the width in points that the tab lays out in window when it does not shrink: its padding, its name and its
+    /// close control at their text widths, at most tab-max-w.
+    fn width(&self, window: &Window) -> f64 {
+        let size = self.look.text("card-tab-at-base");
+        let text = |text: &str| {
+            let run = window.text_style().to_run(text.len());
+            let line = window.text_system().layout_line(text, size, &[run], None);
+            // A text element lays out at the whole points above the width of its line.
+            f64::from(f32::from(line.width.ceil()))
+        };
+        let close = match self.close {
+            Some(_) => points("tab-gap") + 2. * points("tab-x-pad") + text(TAB_CLOSE_MARK),
+            None => 0.,
+        };
+        let activity = match self.activity {
+            Some(_) => {
+                let (icon, gap) = activity_mark(size);
+                f64::from(f32::from(icon + gap))
+            }
+            None => 0.,
+        };
+        (2. * points("tab-pad-x") + activity + text(&self.title) + close).min(points("tab-max-w"))
+    }
+
+    /// activity shows the icon of the activity activity of the tab before the name, and none for None.
+    pub fn activity(mut self, activity: Option<impl Into<SharedString>>) -> Self {
+        self.activity = activity.map(Into::into);
+        self
+    }
+
+    /// tip gives the tab the tooltip tip in place of its title.
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
+        self
+    }
+
+    /// on marks the active tab of its card.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = on;
+        self
+    }
+
+    /// focused marks the tab of the focused card.
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
+        self
+    }
+
+    /// on_press sets the handler that a press of the tab runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// on_close sets the handler that a press of the close control runs.
+    pub fn on_close(mut self, close: Press) -> Self {
+        self.close = Some(close);
+        self
+    }
+
+    /// on_menu sets the handler that a right click on the tab runs with the point of the click.
+    pub fn on_menu(mut self, menu: TabMenu) -> Self {
+        self.menu = Some(menu);
+        self
+    }
+}
+
+impl RenderOnce for CardTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if !self.shown {
+            let mut tab = Bound::absent(self.binder.clone(), "core.card.tab")
+                .role("button")
+                .text(self.title)
+                .disabled(self.press.is_none());
+            if let Some(press) = self.press {
+                tab = tab.on_press(press);
+            }
+            if let Some(close) = self.close {
+                tab = tab.part(
+                    Bound::absent(self.binder, "core.card.tab-close")
+                        .role("button")
+                        .text(TAB_CLOSE_MARK)
+                        .disabled(false)
+                        .on_press(close),
+                );
+            }
+            return tab;
+        }
+        let d = declarations();
+        let p = self.look.palette;
+        let size = self.look.text("card-tab-at-base");
+        let (hover, on_hover) = hovered(
+            ElementId::Name(format!("core.card.tab/{}/hover", self.key).into()),
+            window,
+            cx,
+        );
+        let color = if self.on {
+            p.fg
+        } else if hover {
+            p.fg
+        } else {
+            p.fg2
+        };
+        let radius = self.look.radius_small();
+        let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
+        let closing = self.close.clone().map(|close| {
+            CardTabClose::new(
+                &self.binder,
+                "core.card.tab-close",
+                TAB_CLOSE_MARK,
+                self.key.clone(),
+                TAB_CLOSE_TIP,
+                TAB_CLOSE_TIP,
+                color,
+                self.look.unframed(),
+            )
+            .on_press(close)
+        });
+        let press = self.press.clone();
+        let ring = self.on && self.focused;
+        let tab = div()
+            .id(ElementId::Name(
+                format!("core.card.tab/{}", self.key).into(),
+            ))
+            .relative()
+            .flex()
+            .flex_row()
+            .items_center()
+            .map(|tab| {
+                if self.shrinks {
+                    tab.flex_shrink(1.).min_w(px(0.))
+                } else {
+                    tab.flex_none()
+                }
+            })
+            .max_w(d.length("tab-max-w"))
+            .py(d.length("tab-pad-y"))
+            .px(d.length("tab-pad-x"))
+            .rounded(radius)
+            .when(self.on, |tab| {
+                tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
+            })
+            .on_hover(on_hover)
+            .tipped(
+                // default: a tab without its own tooltip shows its title.
+                self.tip.clone().unwrap_or_else(|| self.title.clone()),
+                self.look,
+            )
+            .when_some(press, |tab, press| {
+                tab.on_click(move |_, window, cx| press(window, cx))
+            })
+            .when_some(self.menu, |tab, menu| {
+                tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                    cx.stop_propagation();
+                    menu(event.position, window, cx)
+                })
+            })
+            .when_some(self.activity, |tab, activity| {
+                let (icon, gap) = activity_mark(size);
+                tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(
+                    &self.binder,
+                    ("core.activity.tab", self.key.clone()),
+                    activity,
+                    icon,
+                    self.look,
+                )))
+            })
+            .child(
+                div()
+                    .min_w(px(0.))
+                    .truncate()
+                    .text_size(size)
+                    .line_height(line)
+                    .text_color(color)
+                    .child(self.title.clone()),
+            )
+            .children(closing)
+            .when(ring, |tab| {
+                tab.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .rounded(radius)
+                        .border(p.bw)
+                        .border_color(p.focus),
+                )
+            });
+        let bound = Bound::new(self.binder, "core.card.tab", tab)
+            .role("button")
+            .text(self.title)
+            .disabled(self.press.is_none())
+            .report(self.key, json!({ "ring": ring }));
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end cardTab
+
+// generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the seam
+/// (`cardBorder` and `cardRadius` of `settings.js`), and the color of its border, edge or the mark of the focus.
+#[derive(Clone, Copy)]
+pub struct Frame {
+    pub border: Pixels,
+    pub radius: Pixels,
+    pub color: Rgba,
+}
+
+impl Frame {
+    /// content returns the frame of a content card in the colors of palette: the border width and the radius of the theme, both 0 at the
+    /// seam, in edge, or in focus while the card draws the focus ring (ring).
+    pub fn content(palette: &Palette, seam: bool, ring: bool) -> Frame {
+        Frame {
+            border: if seam { px(0.) } else { palette.bw },
+            radius: if seam { px(0.) } else { palette.r },
+            color: if ring { palette.focus } else { palette.edge },
+        }
+    }
+}
+
+/// card_frame draws the frame of a content card of width by height: the fill card, the border and the radius of frame, clipped to the card,
+/// with the parts of the card inside in a column: its header, its body and its status line. At the seam the card has no border of its own,
+/// and a frame whose color is not edge, the focus ring, draws the line of the theme border width one line outside the card in that color.
+pub fn card_frame(
+    look: &Look,
+    frame: Frame,
+    width: Pixels,
+    height: Pixels,
+    parts: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    let palette = &look.palette;
+    let outline = frame.border == Pixels::ZERO && frame.color != palette.edge;
+    let line = palette.bw;
+    div()
+        .relative()
+        .w(width)
+        .h(height)
+        .child(
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .overflow_hidden()
+                .bg(palette.card)
+                .border(frame.border)
+                .border_color(frame.color)
+                .rounded(frame.radius)
+                .children(parts),
+        )
+        .when(outline, |card| {
+            card.child(
+                div()
+                    .absolute()
+                    .left(-line)
+                    .top(-line)
+                    .w(width + line * 2.)
+                    .h(height + line * 2.)
+                    .border(line)
+                    .border_color(frame.color),
+            )
+        })
+}
+
+// generated:end cardFrame
+
 // generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// PlaneGutter is the gutter of the stage around the plane: the stage that holds the plane at its inset.
@@ -2054,272 +2324,6 @@ const TAB_CLOSE_MARK: &str = "✕";
 
 /// The tooltip of the close control of a card tab, the `title` of `.tab__x` of the page.
 const TAB_CLOSE_TIP: &str = "닫기";
-
-/// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
-/// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
-/// `core.card.tab-close` after the name. The tab shows its whole name as its Tooltip, also where `tab-max-w` cuts it, and the close
-/// control shows Close. The tab in front takes fg at the alpha step `alpha-2` as its fill and fg as its text; a tab behind
-/// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
-/// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
-/// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
-/// that the head does not show is recorded out of the layout with its close control. The icon of the activity of the tab,
-/// `core.activity.tab`, stands immediately before the name, `activity-icon-em` of the name size wide and `activity-gap-em` of it
-/// before the name ([drawing](../../../docs/spec/activity.md#drawing)). The active tab of the focused card draws its border, the border
-/// width of the theme in the focus color with the radius of the tab, over the tab inside its box, so it takes no room from the name,
-/// as the page draws `.card[data-focused=true] .tab[data-active=true]`; the tab reports for its key whether it draws that border in
-/// `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
-/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
-/// It is a type of the component set, so the component file exports no alias of a GPUI type.
-#[derive(Clone)]
-pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);
-
-impl TabMenu {
-    /// new returns the handler that runs menu with the point of the click in the window.
-    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
-        Self(Rc::new(menu))
-    }
-}
-
-#[derive(IntoElement)]
-pub struct CardTab {
-    binder: Rc<Binder>,
-    key: SharedString,
-    title: SharedString,
-    tip: Option<SharedString>,
-    activity: Option<SharedString>,
-    on: bool,
-    focused: bool,
-    look: Look,
-    press: Option<Press>,
-    close: Option<Press>,
-    menu: Option<TabMenu>,
-    shown: bool,
-    shrinks: bool,
-}
-
-impl CardTab {
-    /// new returns the tab key of a card with the title title.
-    pub fn new(
-        binder: &Rc<Binder>,
-        key: impl Into<SharedString>,
-        title: impl Into<SharedString>,
-        look: Look,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            key: key.into(),
-            title: title.into(),
-            tip: None,
-            activity: None,
-            on: false,
-            focused: false,
-            look,
-            press: None,
-            close: None,
-            menu: None,
-            shown: true,
-            shrinks: false,
-        }
-    }
-
-    /// width returns the width in points that the tab lays out in window when it does not shrink: its padding, its name and its
-    /// close control at their text widths, at most `tab-max-w`. The text of the tab takes the font of the text style of window, which
-    /// the head reads where it draws the tab.
-    fn width(&self, window: &Window) -> f64 {
-        let size = self.look.text("card-tab-at-base");
-        let text = |text: &str| {
-            let run = window.text_style().to_run(text.len());
-            let line = window.text_system().layout_line(text, size, &[run], None);
-            // A text element lays out at the whole points above the width of its line.
-            f64::from(f32::from(line.width.ceil()))
-        };
-        let close = match self.close {
-            Some(_) => points("tab-gap") + 2. * points("tab-x-pad") + text(TAB_CLOSE_MARK),
-            None => 0.,
-        };
-        let activity = match self.activity {
-            Some(_) => {
-                let (icon, gap) = activity_mark(size);
-                f64::from(f32::from(icon + gap))
-            }
-            None => 0.,
-        };
-        (2. * points("tab-pad-x") + activity + text(&self.title) + close).min(points("tab-max-w"))
-    }
-
-    /// activity shows the icon of the activity activity of the tab, which `workbench.json` declares, before the name, and none for
-    /// None.
-    pub fn activity(mut self, activity: Option<impl Into<SharedString>>) -> Self {
-        self.activity = activity.map(Into::into);
-        self
-    }
-
-    /// tip gives the tab the tooltip tip in place of its title.
-    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
-        self.tip = Some(tip.into());
-        self
-    }
-
-    /// on marks the active tab of its card.
-    pub fn on(mut self, on: bool) -> Self {
-        self.on = on;
-        self
-    }
-
-    /// focused marks the tab of the focused card.
-    pub fn focused(mut self, focused: bool) -> Self {
-        self.focused = focused;
-        self
-    }
-
-    /// on_press sets the handler that a press of the tab runs.
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-
-    /// on_close sets the handler that a press of the close control runs.
-    pub fn on_close(mut self, close: Press) -> Self {
-        self.close = Some(close);
-        self
-    }
-
-    /// on_menu sets the handler that a right click on the tab runs with the point of the click.
-    pub fn on_menu(mut self, menu: TabMenu) -> Self {
-        self.menu = Some(menu);
-        self
-    }
-}
-
-impl RenderOnce for CardTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        if !self.shown {
-            let mut tab = Bound::absent(self.binder.clone(), "core.card.tab")
-                .role("button")
-                .text(self.title)
-                .disabled(self.press.is_none());
-            if let Some(press) = self.press {
-                tab = tab.on_press(press);
-            }
-            if let Some(close) = self.close {
-                tab = tab.part(
-                    Bound::absent(self.binder, "core.card.tab-close")
-                        .role("button")
-                        .text(TAB_CLOSE_MARK)
-                        .disabled(false)
-                        .on_press(close),
-                );
-            }
-            return tab;
-        }
-        let d = declarations();
-        let p = self.look.palette;
-        let size = self.look.text("card-tab-at-base");
-        let (hover, on_hover) = hovered(
-            ElementId::Name(format!("core.card.tab/{}/hover", self.key).into()),
-            window,
-            cx,
-        );
-        let color = if self.on || hover { p.fg } else { p.fg3 };
-        let radius = radius_xs(&self.look);
-        let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
-        // The close mark is the generated CardTabClose of the spec; the tab presses it with its own Press (on_press).
-        let closing = self.close.clone().map(|close| {
-            CardTabClose::new(
-                &self.binder,
-                "core.card.tab-close",
-                TAB_CLOSE_MARK,
-                self.key.clone(),
-                TAB_CLOSE_TIP,
-                TAB_CLOSE_TIP,
-                color,
-                self.look.unframed(),
-            )
-            .on_press(close)
-        });
-        let press = self.press.clone();
-        let ring = self.on && self.focused;
-        let tab = div()
-            .id(ElementId::Name(
-                format!("core.card.tab/{}", self.key).into(),
-            ))
-            .relative()
-            .flex()
-            .flex_row()
-            .items_center()
-            .map(|tab| {
-                if self.shrinks {
-                    tab.flex_shrink(1.).min_w(px(0.))
-                } else {
-                    tab.flex_none()
-                }
-            })
-            .max_w(d.length("tab-max-w"))
-            .py(d.length("tab-pad-y"))
-            .px(d.length("tab-pad-x"))
-            .rounded(radius)
-            .when(self.on, |tab| {
-                tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
-            })
-            .on_hover(on_hover)
-            // default: a tab without its own tooltip shows its title.
-            .tipped(
-                // default: a tab without its own tooltip shows its title.
-                self.tip.clone().unwrap_or_else(|| self.title.clone()),
-                self.look,
-            )
-            .when_some(press, |tab, press| {
-                tab.on_click(move |_, window, cx| press(window, cx))
-            })
-            .when_some(self.menu, |tab, menu| {
-                tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                    cx.stop_propagation();
-                    (menu.0)(event.position, window, cx)
-                })
-            })
-            .when_some(self.activity, |tab, activity| {
-                let (icon, gap) = activity_mark(size);
-                tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(
-                    &self.binder,
-                    ("core.activity.tab", self.key.clone()),
-                    activity,
-                    icon,
-                    self.look,
-                )))
-            })
-            .child(
-                div()
-                    .min_w(px(0.))
-                    .truncate()
-                    .text_size(size)
-                    .line_height(line)
-                    .text_color(color)
-                    .child(self.title.clone()),
-            )
-            .children(closing)
-            .when(ring, |tab| {
-                tab.child(
-                    div()
-                        .absolute()
-                        .top_0()
-                        .left_0()
-                        .size_full()
-                        .rounded(radius)
-                        .border(p.bw)
-                        .border_color(p.focus),
-                )
-            });
-        let bound = Bound::new(self.binder, "core.card.tab", tab)
-            .role("button")
-            .text(self.title)
-            .disabled(self.press.is_none())
-            .report(self.key, json!({ "ring": ring }));
-        match self.press {
-            Some(press) => bound.on_press(press),
-            None => bound,
-        }
-    }
-}
 
 // generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 

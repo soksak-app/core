@@ -203,7 +203,14 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab"]);
+// A tab is one tab of a card head: its activity icon, its name cut with an ellipsis and its close mark, its fill in front, and the focus
+// ring of the active tab of the focused card (F1987-32.30).
+const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "padX", "gap", "radius", "maxWidth", "text", "dragging"]);
+// A frame is the box of a content card: its fill, its border of the theme width in its edge color and its radius, clipped, with its rows
+// head, body and foot; the focus ring colors its border in the focus color, and at the seam, where the card has no border of its own,
+// the ring paints the line of the plane around it (F1987-32.28).
+const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows"]);
 // A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
 // insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
 // group under every card (F1987-32.26).
@@ -896,7 +903,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter" || kind === "frame" || kind === "tab");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1203,6 +1210,13 @@ export function readSpec(spec, declaration) {
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
         refuse(name, "a body takes one children parameter, which its part draws");
       }
+    } else if (kind === "tab") {
+      onlyKeys(name, "the part", component.parts, ["kind", "close"]);
+      if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a tab has no element name, no role and no parameter: it is the element core.card.tab");
+      if (typeof component.parts.close !== "string") refuse(name, "the part of a tab names the component of its close mark");
+    } else if (kind === "frame") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a frame has no element name, no role and no parameter: its caller binds the card");
     } else if (kind === "gutter") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a gutter has no element name, no role and no parameter");
@@ -2247,6 +2261,24 @@ export function readSpec(spec, declaration) {
       const page = component.targets?.page ?? {};
       if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
+    } else if (kind === "tab") {
+      const value = component.look;
+      onlyKeys(name, "the look", value, TAB_LOOK_KEYS);
+      onlyKeys(name, "the look on", value.on ?? {}, ["color", "fill"]);
+      for (const key of ["color", "hover", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
+      if (!tokens.has(value.on?.color)) refuse(name, "the look on of a tab names its color");
+      if (value.radius !== "r-2") refuse(name, "the look radius of a tab is r-2, the radius of a control of a card");
+      for (const key of ["padY", "padX", "gap", "maxWidth", "dragging"]) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
+      const page = component.targets?.page ?? {};
+      if (typeof page.name !== "string" || typeof page.card !== "string") refuse(name, "the page target of a tab names the class of its name and of its card");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a tab has no state and no modifier");
+    } else if (kind === "frame") {
+      const value = component.look;
+      onlyKeys(name, "the look", value, FRAME_LOOK_KEYS);
+      for (const key of ["fill", "edge", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
+      if (!Array.isArray(value.rows) || value.rows.length !== 2 || value.rows.some((row) => !Object.hasOwn(chrome, row))) refuse(name, "the look rows of a frame are the chrome heights of its head and its foot");
+      if (typeof component.targets?.page?.focused !== "string") refuse(name, "the page target of a frame names the flag of its focus");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a frame has no state and no modifier");
     } else if (kind === "gutter") {
       onlyKeys(name, "the look", component.look, GUTTER_LOOK_KEYS);
       if (component.look.gap !== "half-gap") refuse(name, "the look gap of a gutter is half-gap, half the gap setting");
@@ -2928,7 +2960,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -3370,6 +3402,8 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
   if (component.parts.kind === "gutter") return pageGutterFactory(component);
+  if (component.parts.kind === "frame") return pageFrameFactory(component);
+  if (component.parts.kind === "tab") return pageTabFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
@@ -5448,6 +5482,508 @@ function rustBody(component) {
     "            .min_h(px(0.))",
     "            .children(self.children)",
     "    }",
+    "}",
+  ].join("\n");
+}
+
+// ---- tab (F1987-32.30) --------------------------------------------------------------------------------------------------------------------
+
+/** Creates a card tab in the document doc: a span of its class with its name, cut with an ellipsis, and its close mark. */
+function pageTabFactory(component) {
+  const { page } = component.targets;
+  const close = component.parts.close;
+  return [
+    `/** Creates ${component.summary} in the document doc: a span with its name name and the close mark ${close}; title is its tooltip. */`,
+    `export function ${component.name}Element(doc, { name, title }) {`,
+    `  const tab = doc.createElement("span");`,
+    `  tab.className = ${JSON.stringify(page.class)};`,
+    `  const text = doc.createElement("span");`,
+    `  text.className = ${JSON.stringify(page.name)};`,
+    "  text.textContent = name;",
+    `  tab.append(text, ${close}Element(doc, { name: "core.card.tab-close" }));`,
+    "  tab.title = title;",
+    "  return tab;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a card tab on the page: its box, its colors at rest, under the pointer and in front, the focus ring, the drag and the name. */
+function pageTabRules(component) {
+  const { page } = component.targets;
+  const { look } = component;
+  const font = look.text.replace(/-at-base$/, "");
+  const tab = `.${page.class}`;
+  return [
+    `${tab}{display:flex;align-items:center;gap:var(--${look.gap});padding:var(--${look.padY}) var(--${look.padX});border-radius:var(--${look.radius});font-family:var(--${font}-font-stack);font-size:var(--${font}-font-size);color:${cssColor(look.color)};cursor:grab;user-select:none;white-space:nowrap;flex:0 0 auto;max-width:var(--${look.maxWidth})}`,
+    `${tab}:hover{color:${cssColor(look.hover)}}`,
+    `${tab}[data-active=true]{color:${cssColor(look.on.color)};background:${cssColor(look.on.fill)}}`,
+    `.${page.card}[data-focused=true] ${tab}[data-active=true]{box-shadow:inset 0 0 0 var(--bw) ${cssColor(look.focus)}}`,
+    `${tab}[data-dragging=true]{opacity:var(--${look.dragging})}`,
+    `.${page.name}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}`,
+  ].join("\n");
+}
+
+/** The functions of a card tab in mygo: the look of its button, its text color, and the tab with its activity, its name and its close mark. */
+function goTab(component) {
+  const { name, look } = component;
+  const close = component.parts.close;
+  const color = (token) => goColor(component, token);
+  const length = (token) => goLength(token);
+  const fill = look.on.fill;
+  return [
+    ...commentLines("//", `${name}PillStyle is the look of the button of ${component.summary}: its corner radius, and its fill, ${colorWords(fill)}, when the tab is on. An off tab has no fill.`),
+    `type ${name}PillStyle struct {`,
+    "\tfill   ui.Color",
+    "\tfilled bool",
+    "\tradius float32",
+    "}",
+    "",
+    ...commentLines("//", `${name}PillLook returns the look of the button of a card tab that is on or off, with the fill ${colorWords(fill)} and the radius ${look.radius}.`),
+    `func (s *Shell) ${name}PillLook(on bool) ${name}PillStyle {`,
+    "\tradius := s.radiusSmall()",
+    "\tif !on {",
+    `\t\treturn ${name}PillStyle{radius: radius}`,
+    "\t}",
+    `\treturn ${name}PillStyle{fill: ${color(fill)}, filled: true, radius: radius}`,
+    "}",
+    "",
+    ...commentLines("//", `${name}Color is the text color of a card tab: ${look.on.color} while the tab is on, ${look.hover} while the pointer stands on it, and otherwise ${look.color}.`),
+    `func (s *Shell) ${name}Color(on, hovered bool) ui.Color {`,
+    "\tswitch {",
+    "\tcase on:",
+    `\t\treturn ${color(look.on.color)}`,
+    "\tcase hovered:",
+    `\t\treturn ${color(look.hover)}`,
+    "\t}",
+    `\treturn ${color(look.color)}`,
+    "}",
+    "",
+    ...commentLines("//", `${name} draws ${component.summary} of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark ${close} over the room that it keeps after the name. The active tab of the focused card draws its border in ${look.focus} over the tab, so it takes no room from the name; a dragged tab stands at ${look.dragging}.`),
+    `func (s *Shell) ${name}(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {`,
+    "\tm := s.metrics",
+    "\tname := s.tabName(tab)",
+    "\tline := lineBox(size, m.lineHeight)",
+    "\tfamily := s.fontFamily()",
+    "\tmark := textWidth(c, tabCloseMark, size, family)",
+    `\tpadY, padX, gap, xPad := ${length(look.padY)}, ${length(look.padX)}, ${length(look.gap)}, m.tabXPad`,
+    "\tholder := ui.Box(c.Key(\"tab-\" + tab.ID)).Shrink(0)",
+    `\tcolor := s.${name}Color(on, holder.Hovered())`,
+    "\tif s.dragging != nil && s.dragging.tab == tab.ID {",
+    `\t\tholder.Opacity(${length(look.dragging)})`,
+    "\t}",
+    `\tlook := s.${name}PillLook(on)`,
+    "\tholder.Children(func() {",
+    "\t\t// The whole tab is the button, so a press on its padding shows the tab. A control does not hold a control, so the close button",
+    "\t\t// stands over the room it keeps for it.",
+    "\t\tpill := s.binder.Press(c, \"core.card.tab\", \"core.tab.select\", tab.ID, tabParam{tab.ID})",
+    "\t\tpill.KeepFocus()",
+    "\t\tpill.PaddingY(padY).Label(name).Tooltip(s.tabTip(tab.ID, name)).AlignItems(ui.Center).Radius(look.radius)",
+    "\t\tif look.filled {",
+    "\t\t\tpill.Background(look.fill)",
+    "\t\t}",
+    "\t\ts.tabContextMenu(pill, tab.ID)",
+    "\t\tpill.HandleInput(s.tabInput(card, tab.ID))",
+    "\t\ts.tabBoxes[tab.ID] = pill.Bounds()",
+    "\t\ts.anchored(\"core.card.tab/\"+tab.ID, pill)",
+    "\t\tstart := padX",
+    "\t\t// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.",
+    "\t\ttabs, _, _, _ := s.shownActivities()",
+    "\t\tactivity, iconAt := tabs[tab.ID], start",
+    "\t\ticon, iconGap := s.activityMark(size)",
+    "\t\tif activity != \"\" {",
+    "\t\t\tstart += icon + iconGap",
+    "\t\t}",
+    "\t\tpill.Children(func() {",
+    "\t\t\tif on && card == s.focused {",
+    `\t\t\t\tui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, ${color(look.focus)}).PassThrough()`,
+    "\t\t\t}",
+    "\t\t\tui.Row(c).Padding(0, gap+mark+2*xPad+padX, 0, start).Children(func() {",
+    "\t\t\t\tdrawCutText(c, name, size, m.lineHeight, family, color, width)",
+    "\t\t\t})",
+    "\t\t})",
+    "\t\tif activity != \"\" {",
+    "\t\t\tui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {",
+    "\t\t\t\ts.drawActivity(c, \"core.activity.tab\", tab.ID, activity, icon)",
+    "\t\t\t})",
+    "\t\t}",
+    "\t\t// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).",
+    "\t\tif !TabCloseShown(s.ownedOfCard(card) != nil, tabClosable(tab)) {",
+    "\t\t\treturn",
+    "\t\t}",
+    `\t\tclosing := s.${close}(c, "core.card.tab-close", "core.tab.close", "✕", tab.ID, "닫기", "닫기", tabParam{tab.ID}, color)`,
+    "\t\tclosing.Absolute().Top(padY + (line-lineBox(size, m.lineHeightTight))/2).Right(padX)",
+    "\t})",
+    "}",
+  ].join("\n");
+}
+
+/** The component of a card tab in gpuikit, CardTab, with the handler of its menu, TabMenu. */
+function rustTab(component) {
+  const { look } = component;
+  const type = rustType(component.name);
+  const closeType = rustType(component.parts.close);
+  const color = (token) => rustColor(component, token, "p");
+  const fill = typeof look.on.fill === "object" && look.on.fill.alpha !== undefined
+    ? `mix(${color(look.on.fill.of)}, d.number(${JSON.stringify(look.on.fill.alpha)}), transparent())` : color(look.on.fill);
+  const q = JSON.stringify;
+  return [
+    ...rustDoc("", "TabMenu is the handler that a right click on a tab button runs with the point of the click in the window."),
+    "pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;",
+    "",
+    ...rustDoc("", `${type} is ${component.summary}: the whole tab is the button \`core.card.tab\`, which shows the tab, with its name in ${look.text} inside the padding ${look.padY} and ${look.padX}, cut at ${look.maxWidth}, and the close control ${closeType} after the name; it shows its whole name or its tip as its tooltip. The tab in front takes ${colorWords(look.on.fill)} as its fill and ${look.on.color} as its text; a tab behind has ${look.color}, and ${look.hover} while the pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border width of the theme in ${look.focus}, over the tab, so it takes no room from the name, and reports it in \`ring\`. A tab that its head does not show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the head.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    "    key: SharedString,",
+    "    title: SharedString,",
+    "    tip: Option<SharedString>,",
+    "    activity: Option<SharedString>,",
+    "    on: bool,",
+    "    focused: bool,",
+    "    look: Look,",
+    "    press: Option<Press>,",
+    "    close: Option<Press>,",
+    "    menu: Option<TabMenu>,",
+    "    shown: bool,",
+    "    shrinks: bool,",
+    "}",
+    "",
+    `impl ${type} {`,
+    "    /// new returns the tab key of a card with the title title.",
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    "        key: impl Into<SharedString>,",
+    "        title: impl Into<SharedString>,",
+    "        look: Look,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    "            key: key.into(),",
+    "            title: title.into(),",
+    "            tip: None,",
+    "            activity: None,",
+    "            on: false,",
+    "            focused: false,",
+    "            look,",
+    "            press: None,",
+    "            close: None,",
+    "            menu: None,",
+    "            shown: true,",
+    "            shrinks: false,",
+    "        }",
+    "    }",
+    "",
+    `    /// width returns the width in points that the tab lays out in window when it does not shrink: its padding, its name and its`,
+    `    /// close control at their text widths, at most ${look.maxWidth}.`,
+    "    fn width(&self, window: &Window) -> f64 {",
+    `        let size = self.look.text(${q(look.text)});`,
+    "        let text = |text: &str| {",
+    "            let run = window.text_style().to_run(text.len());",
+    "            let line = window.text_system().layout_line(text, size, &[run], None);",
+    "            // A text element lays out at the whole points above the width of its line.",
+    "            f64::from(f32::from(line.width.ceil()))",
+    "        };",
+    "        let close = match self.close {",
+    `            Some(_) => points(${q(look.gap)}) + 2. * points("tab-x-pad") + text(TAB_CLOSE_MARK),`,
+    "            None => 0.,",
+    "        };",
+    "        let activity = match self.activity {",
+    "            Some(_) => {",
+    "                let (icon, gap) = activity_mark(size);",
+    "                f64::from(f32::from(icon + gap))",
+    "            }",
+    "            None => 0.,",
+    "        };",
+    `        (2. * points(${q(look.padX)}) + activity + text(&self.title) + close).min(points(${q(look.maxWidth)}))`,
+    "    }",
+    "",
+    "    /// activity shows the icon of the activity activity of the tab before the name, and none for None.",
+    "    pub fn activity(mut self, activity: Option<impl Into<SharedString>>) -> Self {",
+    "        self.activity = activity.map(Into::into);",
+    "        self",
+    "    }",
+    "",
+    "    /// tip gives the tab the tooltip tip in place of its title.",
+    "    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {",
+    "        self.tip = Some(tip.into());",
+    "        self",
+    "    }",
+    "",
+    "    /// on marks the active tab of its card.",
+    "    pub fn on(mut self, on: bool) -> Self {",
+    "        self.on = on;",
+    "        self",
+    "    }",
+    "",
+    "    /// focused marks the tab of the focused card.",
+    "    pub fn focused(mut self, focused: bool) -> Self {",
+    "        self.focused = focused;",
+    "        self",
+    "    }",
+    "",
+    "    /// on_press sets the handler that a press of the tab runs.",
+    "    pub fn on_press(mut self, press: Press) -> Self {",
+    "        self.press = Some(press);",
+    "        self",
+    "    }",
+    "",
+    "    /// on_close sets the handler that a press of the close control runs.",
+    "    pub fn on_close(mut self, close: Press) -> Self {",
+    "        self.close = Some(close);",
+    "        self",
+    "    }",
+    "",
+    "    /// on_menu sets the handler that a right click on the tab runs with the point of the click.",
+    "    pub fn on_menu(mut self, menu: TabMenu) -> Self {",
+    "        self.menu = Some(menu);",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        if !self.shown {",
+    "            let mut tab = Bound::absent(self.binder.clone(), \"core.card.tab\")",
+    "                .role(\"button\")",
+    "                .text(self.title)",
+    "                .disabled(self.press.is_none());",
+    "            if let Some(press) = self.press {",
+    "                tab = tab.on_press(press);",
+    "            }",
+    "            if let Some(close) = self.close {",
+    "                tab = tab.part(",
+    "                    Bound::absent(self.binder, \"core.card.tab-close\")",
+    "                        .role(\"button\")",
+    "                        .text(TAB_CLOSE_MARK)",
+    "                        .disabled(false)",
+    "                        .on_press(close),",
+    "                );",
+    "            }",
+    "            return tab;",
+    "        }",
+    "        let d = declarations();",
+    "        let p = self.look.palette;",
+    `        let size = self.look.text(${q(look.text)});`,
+    "        let (hover, on_hover) = hovered(",
+    "            ElementId::Name(format!(\"core.card.tab/{}/hover\", self.key).into()),",
+    "            window,",
+    "            cx,",
+    "        );",
+    `        let color = if self.on { ${color(look.on.color)} } else if hover { ${color(look.hover)} } else { ${color(look.color)} };`,
+    "        let radius = self.look.radius_small();",
+    "        let line = px((f32::from(size) * d.number(\"line-height\") + 1e-3).floor());",
+    "        let closing = self.close.clone().map(|close| {",
+    `            ${closeType}::new(`,
+    "                &self.binder,",
+    "                \"core.card.tab-close\",",
+    "                TAB_CLOSE_MARK,",
+    "                self.key.clone(),",
+    "                TAB_CLOSE_TIP,",
+    "                TAB_CLOSE_TIP,",
+    "                color,",
+    "                self.look.unframed(),",
+    "            )",
+    "            .on_press(close)",
+    "        });",
+    "        let press = self.press.clone();",
+    "        let ring = self.on && self.focused;",
+    "        let tab = div()",
+    "            .id(ElementId::Name(",
+    "                format!(\"core.card.tab/{}\", self.key).into(),",
+    "            ))",
+    "            .relative()",
+    "            .flex()",
+    "            .flex_row()",
+    "            .items_center()",
+    "            .map(|tab| {",
+    "                if self.shrinks {",
+    "                    tab.flex_shrink(1.).min_w(px(0.))",
+    "                } else {",
+    "                    tab.flex_none()",
+    "                }",
+    "            })",
+    `            .max_w(d.length(${q(look.maxWidth)}))`,
+    `            .py(d.length(${q(look.padY)}))`,
+    `            .px(d.length(${q(look.padX)}))`,
+    "            .rounded(radius)",
+    `            .when(self.on, |tab| tab.bg(${fill}))`,
+    "            .on_hover(on_hover)",
+    "            .tipped(",
+    "                // default: a tab without its own tooltip shows its title.",
+    "                self.tip.clone().unwrap_or_else(|| self.title.clone()),",
+    "                self.look,",
+    "            )",
+    "            .when_some(press, |tab, press| {",
+    "                tab.on_click(move |_, window, cx| press(window, cx))",
+    "            })",
+    "            .when_some(self.menu, |tab, menu| {",
+    "                tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {",
+    "                    cx.stop_propagation();",
+    "                    menu(event.position, window, cx)",
+    "                })",
+    "            })",
+    "            .when_some(self.activity, |tab, activity| {",
+    "                let (icon, gap) = activity_mark(size);",
+    "                tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(",
+    "                    &self.binder,",
+    "                    (\"core.activity.tab\", self.key.clone()),",
+    "                    activity,",
+    "                    icon,",
+    "                    self.look,",
+    "                )))",
+    "            })",
+    "            .child(",
+    "                div()",
+    "                    .min_w(px(0.))",
+    "                    .truncate()",
+    "                    .text_size(size)",
+    "                    .line_height(line)",
+    "                    .text_color(color)",
+    "                    .child(self.title.clone()),",
+    "            )",
+    "            .children(closing)",
+    "            .when(ring, |tab| {",
+    "                tab.child(",
+    "                    div()",
+    "                        .absolute()",
+    "                        .top_0()",
+    "                        .left_0()",
+    "                        .size_full()",
+    "                        .rounded(radius)",
+    "                        .border(p.bw)",
+    `                        .border_color(${color(look.focus)}),`,
+    "                )",
+    "            });",
+    "        let bound = Bound::new(self.binder, \"core.card.tab\", tab)",
+    "            .role(\"button\")",
+    "            .text(self.title)",
+    "            .disabled(self.press.is_none())",
+    "            .report(self.key, json!({ \"ring\": ring }));",
+    "        match self.press {",
+    "            Some(press) => bound.on_press(press),",
+    "            None => bound,",
+    "        }",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+// ---- frame (F1987-32.28) -----------------------------------------------------------------------------------------------------------------
+
+/** Sets the class of root, a content card, and returns root; its caller binds the card and sets its focus flag. */
+function pageFrameFactory(component) {
+  return [
+    `/** Sets the class of root to ${component.summary}, and returns root; its caller sets data-${component.targets.page.focused} while the card has the focus. */`,
+    `export function ${component.name}Element(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a frame on the page: the grid of its rows, its fill, its border and its radius, the focus ring, and the seam. */
+function pageFrameRules(component) {
+  const { page } = component.targets;
+  const { fill, edge, focus, rows: [head, foot] } = component.look;
+  const selector = `.${page.class}`;
+  const focused = `${selector}[data-${page.focused}=true]`;
+  return [
+    `${selector}{position:absolute;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--${head})) minmax(0,1fr) minmax(0,var(--${foot}));min-width:0;overflow:hidden;border:var(--bw) solid ${cssColor(edge)};border-radius:var(--r);background:${cssColor(fill)};outline:0}`,
+    `:root[data-focus-ind=border] ${focused}{border-color:${cssColor(focus)}}`,
+    `:root[data-seam=line] ${selector}{border-width:0;border-radius:0}`,
+    `:root[data-seam=line][data-focus-ind=border] ${focused}{outline:var(--bw) solid ${cssColor(focus)}}`,
+  ].join("\n");
+}
+
+/** The functions of a frame in mygo: its look, its application to the element of a card, and its ring at the seam. */
+function goFrame(component) {
+  const { name } = component;
+  const { fill, focus } = component.look;
+  return [
+    ...commentLines("//", `${name}Look returns the look of ${component.summary} whose border has the color border: the fill ${fill}, the border width and the corner radius of a card, which are square at the seam (Palette.CardBorder and Palette.CardRadius).`),
+    `func ${name}Look(palette Palette, border ui.Color) cardLook {`,
+    `\treturn cardLook{fill: palette.${goName(fill).replace(/^./, (c) => c.toUpperCase())}, border: border, borderWidth: palette.CardBorder(), radius: palette.CardRadius()}`,
+    "}",
+    "",
+    ...commentLines("//", `${name} applies the look of ${component.summary} to its element el: the fill, the border and the radius, clipped to the card.`),
+    `func ${name}(el ui.Element, look cardLook) ui.Element {`,
+    "\treturn el.Background(look.fill).Border(look.borderWidth, look.border).Radius(look.radius).Clip()",
+    "}",
+    "",
+    ...commentLines("//", `${name}Ring draws the focus ring of a card at the seam, where the card has no border of its own: a box one line outside the rectangle at left and top, width by height, with the line of the border width in ${focus}, which takes no pointer. With a gap the border of the card is the ring, and it draws nothing.`),
+    `func (s *Shell) ${name}Ring(c *ui.Context, left, top, width, height float32) {`,
+    "\tif !s.palette.Seam() {",
+    "\t\treturn",
+    "\t}",
+    "\tline := s.palette.BorderWidth",
+    `\tui.Box(c).Absolute().Left(left-line).Top(top-line).Size(width+2*line, height+2*line).Border(line, ${goColor(component, focus)}).PassThrough()`,
+    "}",
+  ].join("\n");
+}
+
+/** The frame of a card in gpuikit: the struct Frame with the frame of a content card, and card_frame, the box of a content card. */
+function rustFrame(component) {
+  const { fill, edge, focus } = component.look;
+  const token = (name) => rustColor(component, name, "palette");
+  return [
+    ...rustDoc("", "Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the seam (`cardBorder` and `cardRadius` of `settings.js`), and the color of its border, edge or the mark of the focus."),
+    "#[derive(Clone, Copy)]",
+    "pub struct Frame {",
+    "    pub border: Pixels,",
+    "    pub radius: Pixels,",
+    "    pub color: Rgba,",
+    "}",
+    "",
+    "impl Frame {",
+    ...rustDoc("    ", `content returns ${component.summary} in the colors of palette: the border width and the radius of the theme, both 0 at the seam, in ${edge}, or in ${focus} while the card draws the focus ring (ring).`),
+    "    pub fn content(palette: &Palette, seam: bool, ring: bool) -> Frame {",
+    "        Frame {",
+    "            border: if seam { px(0.) } else { palette.bw },",
+    "            radius: if seam { px(0.) } else { palette.r },",
+    `            color: if ring { ${token(focus)} } else { ${token(edge)} },`,
+    "        }",
+    "    }",
+    "}",
+    "",
+    ...rustDoc("", `card_frame draws ${component.summary} of width by height: the fill ${fill}, the border and the radius of frame, clipped to the card, with the parts of the card inside in a column: its header, its body and its status line. At the seam the card has no border of its own, and a frame whose color is not ${edge}, the focus ring, draws the line of the theme border width one line outside the card in that color.`),
+    "pub fn card_frame(",
+    "    look: &Look,",
+    "    frame: Frame,",
+    "    width: Pixels,",
+    "    height: Pixels,",
+    "    parts: impl IntoIterator<Item = impl IntoElement>,",
+    ") -> impl IntoElement {",
+    "    let palette = &look.palette;",
+    `    let outline = frame.border == Pixels::ZERO && frame.color != ${token(edge)};`,
+    "    let line = palette.bw;",
+    "    div()",
+    "        .relative()",
+    "        .w(width)",
+    "        .h(height)",
+    "        .child(",
+    "            div()",
+    "                .size_full()",
+    "                .flex()",
+    "                .flex_col()",
+    "                .overflow_hidden()",
+    `                .bg(${token(fill)})`,
+    "                .border(frame.border)",
+    "                .border_color(frame.color)",
+    "                .rounded(frame.radius)",
+    "                .children(parts),",
+    "        )",
+    "        .when(outline, |card| {",
+    "            card.child(",
+    "                div()",
+    "                    .absolute()",
+    "                    .left(-line)",
+    "                    .top(-line)",
+    "                    .w(width + line * 2.)",
+    "                    .h(height + line * 2.)",
+    "                    .border(line)",
+    "                    .border_color(frame.color),",
+    "            )",
+    "        })",
     "}",
   ].join("\n");
 }
@@ -7556,6 +8092,8 @@ function pagePartRules(component) {
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
   if (component.parts.kind === "gutter") return pageGutterRules(component);
+  if (component.parts.kind === "frame") return pageFrameRules(component);
+  if (component.parts.kind === "tab") return pageTabRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
@@ -8646,6 +9184,8 @@ function goMethodOf(component) {
   if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return goChip(component);
   if (component.parts.kind === "gutter") return goGutter(component);
+  if (component.parts.kind === "frame") return goFrame(component);
+  if (component.parts.kind === "tab") return goTab(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.kind === "seam") return goSeam(component);
@@ -11340,6 +11880,8 @@ function rustComponentOf(component) {
   if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return rustChip(component);
   if (component.parts.kind === "gutter") return rustGutter(component);
+  if (component.parts.kind === "frame") return rustFrame(component);
+  if (component.parts.kind === "tab") return rustTab(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.kind === "seam") return rustSeam(component);
@@ -14073,7 +14615,7 @@ function pageSpecKinds(components) {
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
   && !(component.family === "generic" && component.kind === undefined);
 

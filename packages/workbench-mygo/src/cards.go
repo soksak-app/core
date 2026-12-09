@@ -196,9 +196,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 	s.anchored("core.card/"+id, card)
 	// .card: its border says which card has the focus, without an outline. At the seam the card has no border of its own, and the
 	// focus paints the shared line around it (the seam rules of packages/workbench/app.css).
-	if focusBorder && s.palette.Seam() {
-		line := s.palette.BorderWidth
-		focusFrame(c, float32(rect.X)+inset-line, float32(rect.Y)+inset-line, float32(rect.W)+2*line, float32(rect.H)+2*line, line, s.palette.Focus)
+	if focusBorder {
+		s.cardFrameRing(c, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H))
 	}
 	cardFrame(card.FocusRing(false).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)),
 		cardFrameLook(s.palette, border)).Column().Children(func() {
@@ -338,7 +337,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 				for _, tab := range tabs {
 					on := active != nil && tab.ID == active.ID
 					if fit.Fit == "strip" || on {
-						s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
+						s.cardTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
 					} else {
 						absentSlots(c, func() { s.drawAbsentTabs(c, []layout.Tab{tab}) })
 					}
@@ -580,66 +579,6 @@ func (s *Shell) markedTab(tab layout.Tab) layout.Tab {
 	}
 	tab.Title = mark + " " + tab.Title
 	return tab
-}
-
-// drawTab draws a tab: a pill, filled only on the active tab, with its name cut to width and its close button.
-func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {
-	m := s.metrics
-	name := s.tabName(tab)
-	line := lineBox(size, m.lineHeight)
-	family := s.fontFamily()
-	mark := textWidth(c, tabCloseMark, size, family)
-	holder := tabHolder(c, tab.ID)
-	color := s.cardTabColor(on)
-	if holder.Hovered() {
-		color = s.palette.Fg
-	}
-	if s.dragging != nil && s.dragging.tab == tab.ID {
-		holder.Opacity(m.tabDraggingOpacity)
-	}
-	holder.Children(func() {
-		// The whole tab is the button, so a press on its padding shows the tab. A press leaves the keyboard focus where it is, and the Tab
-		// key still stops here. A control does not hold a control, so the notice and the close button stand over the room it keeps for them.
-		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
-		pill.KeepFocus()
-		tabPill(pill.PaddingY(m.tabPadY).Label(name).Tooltip(s.tabTip(tab.ID, name)), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
-		s.tabContextMenu(pill, tab.ID)
-		pill.HandleInput(s.tabInput(card, tab.ID))
-		s.tabBoxes[tab.ID] = pill.Bounds()
-		s.anchored("core.card.tab/"+tab.ID, pill)
-		start := m.tabPadX
-		// The icon of the activity of the tab stands before the name (docs/spec/activity.md#drawing).
-		// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.
-		tabs, _, _, _ := s.shownActivities()
-		activity, iconAt := tabs[tab.ID], start
-		icon, iconGap := s.activityMark(size)
-		if activity != "" {
-			start += icon + iconGap
-		}
-		pill.Children(func() {
-			// .tab[data-active=true] of the focused card: the border of the active tab takes the focus color of the ring of the card. It
-			// stands over the pill, so it takes no room from the name (docs/spec/example-model.md#card-tabs).
-			if on && card == s.focused {
-				focusRing(c, s.radiusSmall(), s.palette.BorderWidth, s.palette.Focus)
-			}
-			tabTextRow(c, m.tabGap+mark+2*m.tabXPad+m.tabPadX, start, func() {
-				drawCutText(c, name, size, m.lineHeight, family, color, width)
-			})
-		})
-		if activity != "" {
-			absoluteBox(c, iconAt, m.tabPadY+(line-icon)/2, func() {
-				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
-			})
-		}
-		// owned-held: a tab of a card of an owned group shows its close button only when it is closable
-		// (docs/spec/example-model.md#card-tools).
-		if !TabCloseShown(s.ownedOfCard(card) != nil, tabClosable(tab)) {
-			return
-		}
-		// The close mark is the generated cardTabClose of the spec, which draws its own hover and opacity; its placement stays here.
-		closing := s.cardTabClose(c, "core.card.tab-close", "core.tab.close", "✕", tab.ID, "닫기", "닫기", tabParam{tab.ID}, color)
-		closing.Absolute().Top(m.tabPadY + (line-lineBox(size, m.lineHeightTight))/2).Right(m.tabPadX)
-	})
 }
 
 // EmptyCardState is the empty state of the body of an empty card: its line, the label of its button, whether the button is enabled and

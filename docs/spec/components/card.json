@@ -1230,6 +1230,74 @@
           "stage": "stage"
         }
       }
+    },
+    {
+      "name": "cardFrame",
+      "family": "card",
+      "summary": "the frame of a content card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "frame"
+      },
+      "look": {
+        "fill": "card",
+        "edge": "edge",
+        "focus": "focus",
+        "rows": [
+          "head-h",
+          "foot-h"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card",
+          "focused": "focused"
+        }
+      }
+    },
+    {
+      "name": "cardTab",
+      "family": "card",
+      "summary": "a tab of a card head",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "tab",
+        "close": "cardTabClose"
+      },
+      "look": {
+        "color": "fg2",
+        "hover": "fg",
+        "on": {
+          "color": "fg",
+          "fill": {
+            "of": "fg",
+            "alpha": "alpha-2"
+          }
+        },
+        "focus": "focus",
+        "padY": "tab-pad-y",
+        "padX": "tab-pad-x",
+        "gap": "tab-gap",
+        "radius": "r-2",
+        "maxWidth": "tab-max-w",
+        "text": "card-tab-at-base",
+        "dragging": "tab-dragging-opacity"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tab",
+          "name": "tab__name",
+          "card": "card"
+        }
+      }
     }
   ]
 }

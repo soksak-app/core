@@ -33,7 +33,8 @@ export function drawCardTextZoom(el, textZoom) {
 }
 
 export function cardArticle(place) {
-  const el = element("article", "card");
+  // The frame is cardFrame of the spec; plane.js sets its focus flag.
+  const el = cardFrameElement(document.createElement("article"));
   el.dataset.expose = "core.card";
   if (place) {
     el.append(sidebarHead(), cardSet());
@@ -73,13 +74,12 @@ export function cardHead() {
 
 /** One tab of the strip: its name and its close button. The press selects the tab by its command. */
 export function chromeTab({ id, name }) {
-  const tab = element("span", "tab");
+  // The tab is cardTab of the spec; the plane binds it.
+  const tab = cardTabElement(document, { name, title: name });
   tab.dataset.expose = "core.card.tab";
   tab.dataset.tabId = id;
   tab.draggable = false;
   mark(tab, "core.tab.select", { tab: id });
-  tab.append(element("span", "tab__name", name), cardTabCloseElement(tab.ownerDocument, { name: "core.card.tab-close" }));
-  tab.title = name;
   return tab;
 }
 
@@ -390,6 +390,28 @@ export function spaceTabCloseElement(doc, { name }) {
   return el;
 }
 // generated:end spaceTabClose
+// generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates a tab of a card head in the document doc: a span with its name name and the close mark cardTabClose; title is its tooltip. */
+export function cardTabElement(doc, { name, title }) {
+  const tab = doc.createElement("span");
+  tab.className = "tab";
+  const text = doc.createElement("span");
+  text.className = "tab__name";
+  text.textContent = name;
+  tab.append(text, cardTabCloseElement(doc, { name: "core.card.tab-close" }));
+  tab.title = title;
+  return tab;
+}
+// generated:end cardTab
+
+// generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the frame of a content card, and returns root; its caller sets data-focused while the card has the focus. */
+export function cardFrameElement(root) {
+  root.className = "card";
+  return root;
+}
+// generated:end cardFrame
+
 // generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Sets the class of root to the plane of the gutter of the stage around the plane, and returns root. */
 export function planeGutterElement(root) {
