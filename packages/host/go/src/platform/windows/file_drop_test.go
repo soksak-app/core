@@ -21,8 +21,6 @@ import (
 var (
 	procSHCreateDataObject = shell32.NewProc("SHCreateDataObject")
 	procGlobalAlloc        = kernel32.NewProc("GlobalAlloc")
-	procGlobalLock         = kernel32.NewProc("GlobalLock")
-	procGlobalUnlock       = kernel32.NewProc("GlobalUnlock")
 )
 
 // The vtable slots of IDropTarget and of IDataObject that the tests call.

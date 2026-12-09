@@ -64,6 +64,12 @@ var documentBlurs = struct {
 
 // blurDeviation is the standard deviation in device pixels of the blur of a region: 3 CSS pixels times its zoom (0 for none, which is
 // 1) times the scale of dpi.
+// procGlobalLock and procGlobalUnlock lock and unlock the memory of the still that CapturePreview gives.
+var (
+	procGlobalLock   = kernel32.NewProc("GlobalLock")
+	procGlobalUnlock = kernel32.NewProc("GlobalUnlock")
+)
+
 func blurDeviation(zoom float64, dpi uint32) float64 {
 	if zoom == 0 {
 		zoom = 1

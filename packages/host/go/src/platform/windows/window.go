@@ -1095,11 +1095,13 @@ func (v *nativeWebview) holds(at point, chain []uintptr) bool {
 	if converted, _, _ := procScreenToClient.Call(parent, uintptr(unsafe.Pointer(&local))); converted == 0 {
 		return false
 	}
-	return mainWebviewHolds(visible != 0, bounds, local, parent, chain, windowClass)
+	return mainWebviewHolds(visible != 0, bounds, local, parent, chain, classOfWindow)
 }
 
-// windowClass returns the class name of window, empty when it cannot be read.
-func windowClass(window uintptr) string {
+var procGetWindowTextW = user32.NewProc("GetWindowTextW")
+
+// classOfWindow returns the class name of window, empty when it cannot be read.
+func classOfWindow(window uintptr) string {
 	class := make([]uint16, 256)
 	// default: GetClassNameW answers 0 for a window whose class cannot be read, which is the empty name.
 	length, _, _ := procGetClassNameW.Call(window, uintptr(unsafe.Pointer(&class[0])), uintptr(len(class)))

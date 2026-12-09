@@ -26,7 +26,6 @@ import (
 )
 
 var (
-	procGetWindowTextW           = user32.NewProc("GetWindowTextW")
 	procGetWindowTextLengthW     = user32.NewProc("GetWindowTextLengthW")
 	procDestroyReference         = user32.NewProc("DestroyWindow")
 	procSendReferenceMessage     = user32.NewProc("SendMessageW")
