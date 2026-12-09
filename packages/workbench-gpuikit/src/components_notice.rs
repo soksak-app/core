@@ -127,12 +127,9 @@ pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
     })
 }
 
-/// NoticeButton is a text button of the center: the clear button of a group, the clear-all button of the foot or the action of an
-/// entry.
+/// NoticeButton is a text button of the center: the action of the status line of a card.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum NoticeButton {
-    Clear,
-    ClearAll,
     /// The action of the status line of a card, which keeps its look until the line moves to the page.
     LineAction,
 }
@@ -155,18 +152,6 @@ pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook
     let p = &look.palette;
     let caption = look.text("text-caption-at-base");
     match button {
-        NoticeButton::Clear => NoticeButtonLook {
-            size: caption,
-            weight: Some(650.),
-            color: p.fg3,
-            hover: None,
-        },
-        NoticeButton::ClearAll => NoticeButtonLook {
-            size: caption,
-            weight: None,
-            color: p.rail,
-            hover: None,
-        },
         NoticeButton::LineAction => NoticeButtonLook {
             size: caption,
             weight: None,
@@ -1056,6 +1041,142 @@ impl RenderOnce for NoticeFoot {
 
 // generated:end noticeFoot
 
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeClearButton is the button that clears a group of the notice center, in the caption of its label, showing text in the color fg3. It
+/// is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeClearButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl NoticeClearButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for NoticeClearButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .text_color(self.look.palette.fg3)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end noticeClearButton
+
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeClearAllButton is the button of the foot of the notice center that clears every entry, showing text in the color rail. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeClearAllButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl NoticeClearAllButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for NoticeClearAllButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.rail)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end noticeClearAllButton
+
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
 #[derive(Clone)]
@@ -1391,42 +1512,6 @@ pub fn notice_filters(
         );
     }
     group
-}
-
-/// notice_text_button draws the text button kind of the center in the look of `notice_button_look`, named name with the role `button`
-/// and the params params, which runs press when a person or the binder presses it: the button Clear of a group and the button Clear all
-/// of the foot.
-pub fn notice_text_button(
-    binder: &Rc<Binder>,
-    look: &Look,
-    kind: NoticeButton,
-    name: &str,
-    params: serde_json::Value,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let label: SharedString = label.into();
-    let click = press.clone();
-    let drawn = notice_button_look(look, kind);
-    let button = Button::new(SharedString::from(format!("{name}:{params}")))
-        .flex_none()
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .text_size(drawn.size)
-        .when_some(drawn.weight, |button, weight| {
-            button.font_weight(FontWeight(weight))
-        })
-        .text_color(drawn.color)
-        .when_some(drawn.hover, |button, hover| {
-            button.hover(move |button| button.text_color(hover))
-        })
-        .on_click(move |_, window, cx| click(window, cx))
-        .child(label.clone());
-    Bound::new(binder.clone(), SharedString::from(name.to_string()), button)
-        .role("button")
-        .text(label.to_string())
-        .params(params)
-        .on_press(press)
 }
 
 /// notice_ring draws the mark of a progress entry, the element `core.notices.ring`: the declared icon `notice-progress` of the size

@@ -43,16 +43,6 @@ func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string
 	})
 }
 
-// noticeTextButton draws button as a text button of the center without a frame or a fill, its label in one line at size and weight in
-// color: the clear button of a group (.notice-center__label button), the clear-all button of the foot (.notice-center__foot button) and
-// the action of an entry (.toast__action).
-func noticeTextButton(c *ui.Context, button ui.Element, label string, size float32, weight int, color ui.Color) {
-	// The button holds the size and the weight of its label, because the element tree folds the label into it.
-	button.Row().AlignItems(ui.Center).Shrink(0).Label(label).FontSize(size).FontWeight(weight).Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(size).FontWeight(weight).TextColor(color)
-	})
-}
-
 // noticeEntryBox draws the box that holds an entry and its icon, which stands over the entry as its sibling.
 func noticeEntryBox(c *ui.Context, children func()) {
 	ui.Box(c).FillWidth().Children(children)
@@ -346,6 +336,34 @@ func (s *Shell) noticeFoot(c *ui.Context, items func()) ui.Element {
 }
 
 // generated:end noticeFoot
+
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeClearButton draws the button that clears a group of the notice center, in the caption of its label, showing text in the color fg3.
+// It presses the command command with params under the element name name.
+func (s *Shell) noticeClearButton(c *ui.Context, name, command, text, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
+	})
+}
+
+// generated:end noticeClearButton
+
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeClearAllButton draws the button of the foot of the notice center that clears every entry, showing text in the color rail. It
+// presses the command command with params under the element name name.
+func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, params any) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption())
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Rail)
+	})
+}
+
+// generated:end noticeClearAllButton
 
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.

@@ -11,11 +11,11 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeEntryTitle,
-        NoticeFilterLook, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource,
-        NoticeUnreadDot, notice_card_line, notice_column, notice_entry, notice_filter_look,
-        notice_filters, notice_head_button, notice_icon, notice_panel, notice_ring, notice_scroll,
-        notice_text_button,
+        FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeClearButton,
+        NoticeEntryTitle, NoticeFilterLook, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta,
+        NoticeSource, NoticeUnreadDot, notice_card_line, notice_column, notice_entry,
+        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_panel,
+        notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
@@ -194,15 +194,17 @@ impl Render for Bar {
                 vec![choice("all", "All 2"), choice("problems", "Problems 1")],
                 "problems",
             ))
-            .child(notice_text_button(
-                binder,
-                &look,
-                NoticeButton::Clear,
-                "core.notices.clear",
-                json!({"group": "today"}),
-                "Clear",
-                press("clear"),
-            ))
+            .child({
+                // The binder keeps the command and the params of the press, as Draw::press keeps them, and the button records them.
+                let clear = press("clear");
+                binder.command_press(
+                    &clear,
+                    "core.notices.clear".to_string(),
+                    json!({"group": "today"}),
+                );
+                NoticeClearButton::new(binder, "core.notices.clear", "Clear", "today", frame(&look))
+                    .on_press(clear)
+            })
             .child(notice_head_button(
                 binder,
                 &look,
@@ -350,26 +352,15 @@ fn the_notice_lines_and_text_buttons_draw_the_look_of_the_page() {
         assert_eq!(notice_line(&look, line), Some(color), "{line:?}");
     }
     let caption = look.text("text-caption-at-base");
-    for (button, want) in [
-        (
-            NoticeButton::Clear,
-            NoticeButtonLook {
-                size: caption,
-                weight: Some(650.),
-                color: p.fg3,
-                hover: None,
-            },
-        ),
-        (
-            NoticeButton::ClearAll,
-            NoticeButtonLook {
-                size: caption,
-                weight: None,
-                color: p.rail,
-                hover: None,
-            },
-        ),
-    ] {
+    for (button, want) in [(
+        NoticeButton::LineAction,
+        NoticeButtonLook {
+            size: caption,
+            weight: None,
+            color: p.rail,
+            hover: None,
+        },
+    )] {
         assert_eq!(notice_button_look(&look, button), want, "{button:?}");
     }
 }

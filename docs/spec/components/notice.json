@@ -690,6 +690,81 @@
           "class": "notice-center__foot"
         }
       }
+    },
+    {
+      "name": "noticeClearButton",
+      "family": "notice",
+      "summary": "the button that clears a group of the notice center, in the caption of its label",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "weight": "notice-title-weight",
+        "wrap": "none",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__clear"
+        }
+      }
+    },
+    {
+      "name": "noticeClearAllButton",
+      "family": "notice",
+      "summary": "the button of the foot of the notice center that clears every entry",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "rail"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__clear-all"
+        }
+      }
     }
   ]
 }

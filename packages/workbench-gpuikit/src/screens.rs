@@ -29,13 +29,12 @@ use crate::{
         toast_close,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeEmpty, NoticeEmptyMark, NoticeEmptyText,
-        NoticeEntryActions, NoticeEntryText, NoticeEntryTitle, NoticeFoot, NoticeFootText,
-        NoticeGroupLabel, NoticeGroupName, NoticeHead, NoticeHeading, NoticeMeta,
-        NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime,
-        NoticeUnreadDot, notice_bar, notice_column, notice_entry, notice_entry_parts,
+        FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEmpty,
+        NoticeEmptyMark, NoticeEmptyText, NoticeEntryActions, NoticeEntryText, NoticeEntryTitle,
+        NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead, NoticeHeading,
+        NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer,
+        NoticeTime, NoticeUnreadDot, notice_bar, notice_column, notice_entry, notice_entry_parts,
         notice_filters, notice_head_button, notice_icon, notice_panel, notice_ring, notice_scroll,
-        notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -391,15 +390,15 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 NoticeGroupLabel::new(draw.frame)
                     .children([
                         NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
-                        notice_text_button(
+                        // The button 지우기 is NoticeClearButton of the spec, told apart by its group.
+                        NoticeClearButton::new(
                             draw.binder,
-                            &draw.look,
-                            NoticeButton::Clear,
                             "core.notices.clear",
-                            json!({"group": named}),
                             "지우기",
-                            draw.press("core.notices.clear", json!({"group": named})),
+                            named.clone(),
+                            draw.frame,
                         )
+                        .on_press(draw.press("core.notices.clear", json!({"group": named})))
                         .into_any_element(),
                     ])
                     .into_any_element(),
@@ -427,15 +426,14 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             .children([
                 NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
                     .into_any_element(),
-                notice_text_button(
+                // The button 모두 지우기 is NoticeClearAllButton of the spec.
+                NoticeClearAllButton::new(
                     draw.binder,
-                    &draw.look,
-                    NoticeButton::ClearAll,
                     "core.notices.clear-all",
-                    json!({}),
                     "모두 지우기",
-                    draw.press("core.notices.clear-all", json!({})),
+                    draw.frame,
                 )
+                .on_press(draw.press("core.notices.clear-all", json!({})))
                 .into_any_element(),
             ])
             .into_any_element(),

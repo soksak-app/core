@@ -455,7 +455,7 @@ const FEATURE_LINKS = [
   {
     id: "F2011-4",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeTextButton(c *ui.Context, button ui.Element, label string, size float32, weight int, color ui.Color) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeClearButton(c *ui.Context, name, command, text, item string, params any) {" },
       { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {" },
     ],
     tests: [

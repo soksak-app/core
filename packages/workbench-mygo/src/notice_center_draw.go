@@ -141,9 +141,8 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 			s.noticeGroupLabel(c, func() {
 				s.noticeGroupName(c, "", groupLabel(group))
 				if group != "progress" {
-					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
-					// .notice-center__label button: fg3 in the caption size and weight 650 of the label.
-					noticeTextButton(c, clear, "지우기", s.textCaption(), 650, s.palette.Fg3)
+					// The button 지우기 is noticeClearButton of the spec, which runs core.notices.clear of its group.
+					s.noticeClearButton(c, "core.notices.clear", "core.notices.clear", "지우기", group, map[string]any{"group": group})
 				}
 			}).FillWidth()
 			for _, toast := range groups[group] {
@@ -267,8 +266,8 @@ func (s *Shell) drawNoticeFoot(c *ui.Context) {
 	// The foot is noticeFoot of the spec, which holds its text and the clear-all button at its two ends under a rule.
 	s.noticeFoot(c, func() {
 		s.noticeFootText(c, "", noticeFootText)
-		// .notice-center__foot button: rail in the caption size of the foot.
-		noticeTextButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", s.textCaption(), 400, s.palette.Rail)
+		// The button 모두 지우기 is noticeClearAllButton of the spec, which runs core.notices.clear-all.
+		s.noticeClearAllButton(c, "core.notices.clear-all", "core.notices.clear-all", "모두 지우기", nil)
 	}).FillWidth()
 }
 

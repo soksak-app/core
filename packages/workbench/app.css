@@ -818,7 +818,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__group-name{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end noticeGroupName */
-.notice-center__label button { border: 0; background: none; color: var(--fg3); font: inherit; cursor: pointer; padding: 0; }
 .notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
 /* The entry that core.notices.show marked as the shown entry (docs/spec/notifications.md#commands-and-statuses). */
 .notice-center__entry[data-shown="true"] { background: var(--bg); }
@@ -897,7 +896,16 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__foot{display:flex;align-items:center;justify-content:space-between;gap:var(--toast-gap);padding:var(--u-4) var(--notice-pad-x);border-top:var(--bw) solid var(--rule);font-size:var(--text-caption);color:var(--muted)}
 /* generated:end noticeFoot */
-.notice-center__foot button { border: 0; background: none; color: var(--rail); font: inherit; white-space: nowrap; cursor: pointer; padding: 0; }
+
+/* generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+button.notice-center__clear{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}
+button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end noticeClearButton */
+
+/* generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+button.notice-center__clear-all{font-size:var(--text-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--rail);cursor:pointer}
+button.notice-center__clear-all:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end noticeClearAllButton */
 /* The status line of a card notice in the content foot (docs/spec/notifications.md#card-status-line). */
 .notice-line { display: flex; align-items: center; gap: var(--notice-line-gap); height: var(--notice-line-h); min-width: 0; padding: 0 var(--notice-line-gap);
   font-size: var(--text-small); white-space: nowrap; overflow: hidden; }

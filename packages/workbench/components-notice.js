@@ -404,6 +404,30 @@ export function noticeFootElement(root) {
 }
 // generated:end noticeFoot
 
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the button that clears a group of the notice center, in the caption of its label in the document doc, showing text, exposed as the element name. */
+export function noticeClearButtonElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__clear";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeClearButton
+
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the button of the foot of the notice center that clears every entry in the document doc, showing text, exposed as the element name. */
+export function noticeClearAllButtonElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__clear-all";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeClearAllButton
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");
