@@ -642,6 +642,7 @@ function pageTextFactory(component, kit = false) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const arg = (param) => {
+    if (param.kind === "depth") return `${param.name} = 0`;
     if (param.default !== undefined) return `${param.name} = ${JSON.stringify(param.default)}`;
     if (param.optional) return `${param.name} = null`;
     if (kit && param.kind === "flag") return `${param.name} = false`;
@@ -657,7 +658,7 @@ function pageTextFactory(component, kit = false) {
     `export function ${component.targets.page.kit}(doc, { ${options.map(arg).join(", ")} }) {`,
   ] : [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}${exposed}. */`,
-    `export function ${component.name}Element(doc, ${[text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag"), ...paramsOf(component, "choice")].map(arg).join(", ")}) {`,
+    `export function ${component.name}Element(doc, ${[text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag"), ...paramsOf(component, "choice"), ...paramsOf(component, "depth")].map(arg).join(", ")}) {`,
   ];
   lines.push(
     `  const el = doc.createElement(${JSON.stringify(tag)});`,
@@ -671,6 +672,8 @@ function pageTextFactory(component, kit = false) {
     lines.push(param.kind === "flag" ? `  el.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${param.name}`)}, ${param.name});`
       : `  el.dataset.${param.name} = ${param.name};`);
   }
+  // The rule of the part reads the levels of the depth from --depth of the element.
+  for (const param of paramsOf(component, "depth")) lines.push(`  el.style.setProperty("--depth", String(${param.name}));`);
   if (element !== undefined && !kit) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
@@ -707,6 +710,11 @@ function pageStructure(look) {
   const out = [];
   const length = (step) => (step === "u-0" ? "0" : `var(--${step})`);
   if (look.padding !== undefined) out.push(`padding:${look.padding.map(length).join(" ")}`);
+  // An indent grows the start side by its step for each level of --depth; the start side follows the writing direction.
+  if (look.indent !== undefined) {
+    const start = paddingSides(look.padding)[3];
+    out.push(`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`);
+  }
   for (const key of WIDTH_KEYS) if (look[key] !== undefined) out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:var(--${look[key]})`);
   return out;
 }
