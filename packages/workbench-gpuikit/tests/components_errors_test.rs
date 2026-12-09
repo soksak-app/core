@@ -188,9 +188,11 @@ fn the_toast_stack_stands_at_the_bottom_of_its_popup() {
         .find(|element| element.name == "core.notices.action")
         .and_then(|element| element.bounds)
         .expect("the body of the toast in the layout");
+    // The box ends one border line below its bottom padding: toastBox frames its four sides in edge.
     let pad_bottom: f32 = declarations().length("toast-pad-bottom").into();
+    let bw = look().palette.bw;
     assert_eq!(
-        body.origin.y + body.size.height + px(pad_bottom),
+        body.origin.y + body.size.height + px(pad_bottom) + bw,
         px(100. + 300.)
     );
 }
