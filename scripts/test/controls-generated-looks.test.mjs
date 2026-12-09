@@ -74,3 +74,10 @@ test("the help line reveals by its flag alone in every host", () => {
   assert.doesNotMatch(go, /hovered/);
   assert.doesNotMatch(block(read("packages/workbench-gpuikit/src/components_controls.rs"), "controlsHelpLine"), /group_hover/);
 });
+
+test("the text box of no element name is the generated box in every host", () => {
+  const rust = read("packages/workbench-gpuikit/src/components_controls.rs");
+  assert.match(block(rust, "controlsTextBox"), /if self\.name\.is_empty\(\) \{\n\s+return row\.into_any_element\(\);/);
+  assert.match(rust, /ControlsTextBox::new\(&self\.binder, "", "", self\.look\.unframed\(\)\)/);
+  assert.match(block(read("packages/workbench-mygo/src/components_controls.go"), "controlsTextBox"), /at := c\n\tif name != "" \{/);
+});

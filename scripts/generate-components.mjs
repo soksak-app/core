@@ -7754,7 +7754,10 @@ function goRow(component) {
   const kindOf = look.columns !== undefined ? "Grid" : look.scroll === true ? "Scroll" : look.direction === "column" ? "Column" : "Row";
   // A named row of an item binds its element with the item (F1987-6.45).
   const item = paramsOf(component, "item")[0];
-  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
+  // A row of an optional element name is an element only when its caller names it, as the box of a page field (F1987-30.17).
+  const optional = !bare && component.params.find((param) => param.name === component.element)?.optional === true;
+  const prelude = optional ? `at := c\n\tif ${component.element} != "" {\n\t\tat = s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})\n\t}\n\t` : "";
+  let chain = `ui.${kindOf}(${bare ? "c" : optional ? "at" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
   // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
   if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
   const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : isFillTrack(value) ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
@@ -7967,7 +7970,7 @@ function goRow(component) {
   return [
     ...commentLines("//", comment),
     `func (s *Shell) ${component.name}(${goParams(params)})${placed ? " ui.Element" : ""} {`,
-    `	${chain}`,
+    `	${prelude}${chain}`,
     "}",
     ...height,
     ...blur,
@@ -10551,6 +10554,11 @@ function rustBoundRow(component, element, label) {
   const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`])];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
+  // A row of an optional element name is its accessible div while its caller names none, and no Bound records it (F1987-30.17).
+  if (component.params.find((param) => param.name === element)?.optional === true) {
+    return [`        if self.${element}.is_empty() {`, "            return row.into_any_element();", "        }",
+      `        ${head}`, ...calls.map((call) => `            ${call}`), "            .into_any_element()"];
+  }
   const fits = one.length <= 100 && (calls.length < 2 || `${head}${calls.join("")}`.length <= 60);
   return fits ? [one] : [`        ${head}`, ...calls.map((call) => `            ${call}`)];
 }

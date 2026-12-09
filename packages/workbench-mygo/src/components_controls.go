@@ -963,7 +963,11 @@ func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled b
 // controlsTextBox draws Text: the field and its error line under it, in one column of the width of the field as the element name labelled
 // by label: a row, and children draws its items.
 func (s *Shell) controlsTextBox(c *ui.Context, name, label string, children func()) {
-	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Column(at).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
 }
 
 // generated:end controlsTextBox

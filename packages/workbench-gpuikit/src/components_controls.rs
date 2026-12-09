@@ -869,11 +869,9 @@ impl RenderOnce for Text {
             None => field,
         }
         .on_value(set_text(&self.state, &sent, submit));
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .child(field)
+        // The box of the field and its error line is the generated controlsTextBox of no element name, as the page draws it.
+        ControlsTextBox::new(&self.binder, "", "", self.look.unframed())
+            .part(field)
             .children(message.map(|message| {
                 crate::components_settings::field_error(
                     &self.binder,
@@ -5428,9 +5426,13 @@ impl RenderOnce for ControlsTextBox {
             .flex_col()
             .w_full()
             .children(self.children);
+        if self.name.is_empty() {
+            return row.into_any_element();
+        }
         Bound::new(self.binder, self.name, row)
             .role("group")
             .text(self.label)
+            .into_any_element()
     }
 }
 

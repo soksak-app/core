@@ -2088,7 +2088,8 @@
       "params": [
         {
           "name": "name",
-          "kind": "element"
+          "kind": "element",
+          "optional": true
         },
         {
           "name": "label",

@@ -902,7 +902,7 @@ ELEMENTS.set("sok-controls-toggle", (Base) => class extends Base {
 /** <sok-controls-text-box>: Text: the field and its error line under it, in one column of the width of the field. */
 ELEMENTS.set("sok-controls-text-box", (Base) => class extends Base {
   static observedAttributes = ["name", "label"];
-  static required = ["name"];
+  static required = [];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
   get label() { return this.getAttribute("label") ?? ""; }

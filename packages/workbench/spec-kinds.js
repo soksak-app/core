@@ -62,7 +62,7 @@ export const generatedSpecKinds = () => ({
   "controlsChip": (doc, n, children, ctx) => specParent(controlsChipElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label"), tip: specNow(n, "tip"), missing: specFlag(n, "missing"), removable: specFlag(n, "removable") }), children),
   "controlsChipText": (doc, n, children, ctx) => controlsChipTextElement(doc, { text: specText(n, "text") }),
   "controlsChipRemove": (doc, n, children, ctx) => controlsChipRemoveElement(doc, { name: n.expose, item: n.item, label: specText(n, "label"), icon: specText(n, "icon"), iconMarkup: designIcon(icon, "design") }),
-  "controlsTextBox": (doc, n, children, ctx) => specParent(controlsTextBoxElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),
+  "controlsTextBox": (doc, n, children, ctx) => specParent(controlsTextBoxElement(specRoot(doc, n), { name: specOwn(n), label: specText(n, "label") }), children),
   "controlsHelpLine": (doc, n, children, ctx) => specParent(controlsHelpLineElement(specRoot(doc, n), { shown: specFlag(n, "shown") }), children),
   "controlsHelpIcon": (doc, n, children, ctx) => controlsHelpIconElement(doc, { icon: specTextOr(n, "icon", "badge-warn"), tone: specNow(n, "tone"), iconMarkup: designIcon(icon, "design") }),
   "controlsHelpText": (doc, n, children, ctx) => controlsHelpTextElement(doc, { text: specText(n, "text"), warn: specFlag(n, "warn") }),
