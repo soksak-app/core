@@ -1287,6 +1287,10 @@
           "kind": "text"
         },
         {
+          "name": "item",
+          "kind": "item"
+        },
+        {
           "name": "icon",
           "kind": "icon",
           "optional": true

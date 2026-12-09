@@ -579,7 +579,7 @@ func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
 // controlsButton draws the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and
 // danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg. It presses the command command with params
 // under the element name name.
-func (s *Shell) controlsButton(c *ui.Context, name, command, label, icon string, params any, iconOnly, disabled bool, variant, size string) {
+func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, icon string, params any, iconOnly, disabled bool, variant, size string) {
 	color, background, edge, size, pad := s.palette.Fg, s.palette.Card, s.palette.Edge, s.metrics.setText, [4]float32{0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad}
 	if variant == "primary" {
 		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
@@ -596,7 +596,7 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, icon string,
 	if iconOnly {
 		pad = [4]float32{0, 0, 0, 0}
 	}
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).AlignItems(ui.Center).Justify(ui.Center).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad).Radius(s.metrics.setR)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).AlignItems(ui.Center).Justify(ui.Center).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad).Radius(s.metrics.setR)
 	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
 	button.Height(s.metrics.fieldH)
 	if disabled {

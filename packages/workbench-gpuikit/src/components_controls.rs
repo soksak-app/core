@@ -3902,6 +3902,7 @@ pub struct ControlsButton {
     binder: Rc<Binder>,
     name: SharedString,
     label: SharedString,
+    item: SharedString,
     icon: Option<SharedString>,
     icon_only: bool,
     disabled: bool,
@@ -3916,6 +3917,7 @@ impl ControlsButton {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
         icon: Option<SharedString>,
         icon_only: bool,
         disabled: bool,
@@ -3927,6 +3929,7 @@ impl ControlsButton {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
+            item: item.into(),
             icon,
             icon_only,
             disabled,
@@ -3945,7 +3948,7 @@ impl ControlsButton {
 
 impl RenderOnce for ControlsButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let p = self.look.palette;

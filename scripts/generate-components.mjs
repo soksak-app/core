@@ -1927,7 +1927,7 @@ function pageSpaceFactory(component) {
  * its depth in the order of the spec, so a new parameter moves no other one.
  */
 const pageOptions = (component) => component.params.filter((param) => ["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
-  || (param.kind === "item" && namedChildren(component)));
+  || (param.kind === "item" && (namedChildren(component) || component.parts?.kind === "button")));
 
 /** Whether a button of children has a child of an element name of its own, which the item of the button binds apart (F1987-6.35). */
 const namedChildren = (component) => (childrenOf(component) ?? []).some((child) => child.name !== undefined);
@@ -1940,6 +1940,8 @@ function pageTextFactory(component, kit = false) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const arg = (param) => {
+    // The item of a button is its key, empty when the caller names none.
+    if (param.kind === "item") return `${param.name} = ""`;
     // A text without its tone keeps the default fill of its box, the default token of the tone.
     if (param.kind === "tone") return `${param.name} = null`;
     if (param.kind === "depth") return `${param.name} = 0`;
@@ -1978,7 +1980,7 @@ function pageTextFactory(component, kit = false) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
   // The item of a button of named children is its key, which the layer reads back.
-  if (namedChildren(component) && !kit) for (const param of paramsOf(component, "item")) lines.push(`  el.dataset.key = ${param.name};`);
+  if ((namedChildren(component) || component.parts?.kind === "button") && !kit) for (const param of paramsOf(component, "item")) lines.push(`  el.dataset.key = ${param.name};`);
   // A text into href is the address of the anchor, and a text into title the title of the element.
   for (const place of INTOS) if (intoOf(component, place) !== undefined) lines.push(`  el.${place} = ${intoOf(component, place).name};`);
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.

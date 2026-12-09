@@ -1267,6 +1267,7 @@ test("controlsButton takes an item key on every host", () => {
     return text.slice(text.indexOf(`generated:begin ${name}`), text.indexOf(`generated:end ${name}`));
   };
   assert.match(block("packages/workbench/components-form.js", "controlsButton"), /dataset\.key = item/);
+  assert.match(block("packages/workbench/components-form.js", "controlsButton"), /export function controlsButtonElement\(doc, \{[^}]*\bitem = ""/);
   assert.match(block("packages/workbench-gpuikit/src/components_controls.rs", "controlsButton"), /^    item: SharedString,$/m);
   assert.match(block("packages/workbench-mygo/src/components_controls.go", "controlsButton"), /func \(s \*Shell\) controlsButton\(c \*ui\.Context, [^)]*\bitem\b/);
 });
