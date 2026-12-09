@@ -848,6 +848,12 @@ type Platform interface {
 	TopLayerBlended(layer unsafe.Pointer) bool
 	// DestroyTopLayer removes the layer when its window closes.
 	DestroyTopLayer(layer unsafe.Pointer)
+	// DrawsPageTopLayer answers whether the platform draws the top layer of a page host in its layer web view
+	// (docs/spec/native-surfaces.md#top-layer); the host states top-layer-ready to the main page only then.
+	DrawsPageTopLayer() bool
+	// AdoptTopLayer makes view, the transparent layer web view of the window, its top layer: above every view of the window, sized to
+	// it, taking no point until SetTopLayerItems gives it items. It returns the handle of the layer, which the other operations take.
+	AdoptTopLayer(window Window, view unsafe.Pointer) (unsafe.Pointer, error)
 
 	// WatchInput watches the presses, drags and key inputs of the window and returns the watch number.
 	WatchInput(window Window, input Input) (uintptr, error)

@@ -382,3 +382,10 @@ func (implementation) FileMode(os.FileInfo) (uint32, error) {
 func (implementation) SetFileMode(string, uint32) error {
 	return unsupported("file mode change")
 }
+
+// DrawsPageTopLayer answers false: this platform has no layer web view yet, so the host states no top-layer-ready.
+func (implementation) DrawsPageTopLayer() bool { return false }
+
+func (implementation) AdoptTopLayer(platform.Window, unsafe.Pointer) (unsafe.Pointer, error) {
+	return nil, platform.ErrNoTopLayer
+}

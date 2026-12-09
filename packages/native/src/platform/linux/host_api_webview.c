@@ -11,6 +11,7 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 // The native calls of this file run on the thread that runs the default GLib main context (main_thread_linux.h).
 typedef struct {
@@ -424,4 +425,130 @@ bool main_sp_webview_observe_process_end(uintptr_t view, sp_webview_process_ende
     processEndCall call = {view, ended, release, context, false};
     hostRunOnMain(observeProcessEndOnMain, &call);
     return call.observed;
+}
+
+// The web view of the top layer of a page host (topLayerViewAdopt of host_api_webview.h): a native web view of the window
+// composition or a web view of a framework in a GtkFixed, put on top of the views beside it, whose GdkWindows take the pointer only in
+// the region of its items. GDK keeps an input region with its window, so the region is set again on each realize of the view.
+static const char *const topItemsKey = "soksak-top-layer-items";
+
+typedef struct {
+    size_t count;
+    double values[];
+} topItems;
+
+// Adds the item x, y, width, height, radius to region, in whole pixels, with each corner left out row by row as the drawing of a
+// native web view with round corners leaves it out (viewDraw of webview_geometry.c).
+static void addTopItem(cairo_region_t *region, const double *item) {
+    long left = lround(item[0]), top = lround(item[1]);
+    int width = (int)(lround(item[0] + item[2]) - left), height = (int)(lround(item[1] + item[3]) - top);
+    if (width <= 0 || height <= 0) return;
+    double radius = fmin(item[4], fmin(width, height) / 2.0);
+    int rows = radius > 0 ? (int)ceil(radius) : 0;
+    for (int row = 0; row < rows; row++) {
+        double above = radius - (row + 0.5);
+        int inset = above > 0 ? (int)lround(radius - sqrt(radius * radius - above * above)) : 0;
+        cairo_rectangle_int_t upper = {(int)left + inset, (int)top + row, width - 2 * inset, 1};
+        cairo_rectangle_int_t lower = {(int)left + inset, (int)top + height - 1 - row, width - 2 * inset, 1};
+        cairo_region_union_rectangle(region, &upper);
+        cairo_region_union_rectangle(region, &lower);
+    }
+    if (height > 2 * rows) {
+        cairo_rectangle_int_t middle = {(int)left, (int)top + rows, width, height - 2 * rows};
+        cairo_region_union_rectangle(region, &middle);
+    }
+}
+
+// Sets the input region of the items of view on each GdkWindow from the window of view to the window of its parent widget, the child
+// window of an overlay child included; a NULL region takes the region away.
+static void applyTopItems(GtkWidget *view, bool remove) {
+    if (!gtk_widget_get_realized(view)) return;
+    topItems *items = g_object_get_data(G_OBJECT(view), topItemsKey);
+    cairo_region_t *region = NULL;
+    if (!remove) {
+        region = cairo_region_create();
+        for (size_t at = 0; items && at < items->count; at++) addTopItem(region, &items->values[at * 5]);
+    }
+    GtkWidget *parent = gtk_widget_get_parent(view);
+    GdkWindow *stop = parent ? gtk_widget_get_window(parent) : NULL;
+    for (GdkWindow *window = gtk_widget_get_window(view); window && window != stop; window = gdk_window_get_parent(window))
+        sp_widget_set_input(view, window, region);
+    if (region) cairo_region_destroy(region);
+}
+
+static void topViewRealized(GtkWidget *view, gpointer data) {
+    (void)data;
+    applyTopItems(view, false);
+}
+
+static void setTopItems(GtkWidget *view, const double *values, size_t count) {
+    topItems *items = g_malloc(sizeof(topItems) + count * 5 * sizeof(double));
+    items->count = count;
+    if (count) memcpy(items->values, values, count * 5 * sizeof(double));
+    g_object_set_data_full(G_OBJECT(view), topItemsKey, items, g_free);
+    applyTopItems(view, false);
+}
+
+typedef struct {
+    void *view;
+    const double *items;
+    size_t count;
+    int adopted;
+} topLayerCall;
+
+static void topLayerAdoptOnMain(void *context) {
+    topLayerCall *call = context;
+    GtkWidget *view = call->view;
+    if (!WEBKIT_IS_WEB_VIEW(view)) {
+        sp_log_error("top layer", "the top layer names no web view");
+        return;
+    }
+    if (sp_composition_view_is(view)) {
+        sp_composition_view_raise(view);
+    } else {
+        char *error = NULL;
+        if (!sp_webview_raise(view, &error)) {
+            sp_log_error("top layer", error);
+            free(error);
+            return;
+        }
+    }
+    if (!g_object_get_data(G_OBJECT(view), topItemsKey)) g_signal_connect_after(view, "realize", G_CALLBACK(topViewRealized), NULL);
+    setTopItems(view, NULL, 0);
+    call->adopted = 1;
+}
+
+static void topLayerItemsOnMain(void *context) {
+    topLayerCall *call = context;
+    if (!WEBKIT_IS_WEB_VIEW(call->view) || !g_object_get_data(G_OBJECT(call->view), topItemsKey)) {
+        sp_log_error("top layer", "the items name no adopted web view of the top layer");
+        return;
+    }
+    setTopItems(call->view, call->items, call->count);
+}
+
+static void topLayerRemoveOnMain(void *context) {
+    topLayerCall *call = context;
+    GtkWidget *view = call->view;
+    if (!WEBKIT_IS_WEB_VIEW(view) || !g_object_get_data(G_OBJECT(view), topItemsKey)) return;
+    applyTopItems(view, true);
+    g_signal_handlers_disconnect_by_func(view, G_CALLBACK(topViewRealized), NULL);
+    g_object_set_data(G_OBJECT(view), topItemsKey, NULL);
+}
+
+int topLayerViewAdopt(uintptr_t window, void *view) {
+    (void)window;
+    topLayerCall call = {.view = view};
+    hostRunOnMain(topLayerAdoptOnMain, &call);
+    return call.adopted;
+}
+
+void topLayerViewSetItems(void *view, const double *items, size_t count) {
+    topLayerCall call = {.view = view, .items = items, .count = count};
+    hostRunOnMain(topLayerItemsOnMain, &call);
+}
+
+void topLayerViewRemove(void *view) {
+    topLayerCall call = {.view = view};
+    hostRunOnMain(topLayerRemoveOnMain, &call);
 }

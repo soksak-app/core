@@ -7,6 +7,7 @@
 #include "window_facts.h"
 #include "main_thread.h"
 #include "host_callbacks.h"
+#include "top_view.h"
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 
@@ -112,3 +113,19 @@ void modalViewFocus(void* handle, int take) {
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double* out) {
     hostRunOnMain(^{ modalAlignedOnMain((void *)parentWindow, x, y, w, h, out); });
 }
+
+// The web view of the top layer of a page host (topLayerViewAdopt of host_api_webview.h) is adopted as the view of the top layer
+// (top_view.h): above every view of the window, resized with it, hit only inside its items.
+static int topLayerAdoptOnMain(void *window, void *view) {
+    char *error = NULL;
+    if (sp_top_view_adopt(window, view, &error)) return 1;
+    sp_log_error("top layer", error ? error : "the window refused the view of the top layer");
+    free(error);
+    return 0;
+}
+
+int topLayerViewAdopt(uintptr_t window, void *view) { return ON_MAIN(int, topLayerAdoptOnMain((void *)window, view)); }
+void topLayerViewSetItems(void *view, const double *items, size_t count) {
+    hostRunOnMain(^{ sp_top_view_set_items(view, items, count); });
+}
+void topLayerViewRemove(void *view) { hostRunOnMain(^{ sp_top_view_remove(view); }); }

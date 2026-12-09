@@ -681,6 +681,17 @@ pub trait TopLayerPlatform {
     fn top_layer_origin(&self, _layer: Handle) -> (f64, f64) {
         (0.0, 0.0)
     }
+    /// Answers whether the platform draws the top layer of a page host in its layer web view
+    /// ([top layer](../../../../../docs/spec/native-surfaces.md#top-layer)); the host states `top-layer-ready` to the main page only
+    /// then.
+    fn draws_page_top_layer(&self) -> bool {
+        false
+    }
+    /// Makes view, the transparent layer web view of the window, its top layer: above every view of the window, sized to it,
+    /// taking no point until the items come. Returns the handle of the layer, which the other operations take.
+    fn adopt_top_layer(&self, _window: Handle, _view: Handle) -> Result<Handle, String> {
+        Err(NO_TOP_LAYER.to_string())
+    }
 }
 
 /// The refusal of a platform whose native top layer does not exist yet.
