@@ -57,6 +57,7 @@ impl Deadline {
     pub fn remaining(&self, now: Instant) -> u64 {
         match self.started {
             Some(at) => self.span.saturating_sub(
+                // default: an elapsed time too large for u64 saturates at its maximum.
                 u64::try_from(now.duration_since(at).as_millis()).unwrap_or(u64::MAX),
             ),
             None => self.span,
@@ -80,17 +81,17 @@ impl Model {
     /// its span changed.
     pub fn sync_toast_deadlines(&mut self, now: Instant) {
         // default: a toast whose kind has no span waits for the person and holds no deadline.
-        let spans: Vec<(String, u64)> = self
-            .toasts()
-            .into_iter()
-            .filter_map(|toast| {
-                if matches!(toast.kind.as_str(), "success" | "info") {
-                    return None;
-                }
-                let span = self.toast_span(&toast.kind)?;
-                Some((toast.id, span.max(0) as u64))
-            })
-            .collect();
+        let mut spans: Vec<(String, u64)> = Vec::new();
+        for toast in self.toasts() {
+            if matches!(toast.kind.as_str(), "success" | "info") {
+                continue;
+            }
+            match self.toast_span(&toast.kind) {
+                Ok(Some(span)) => spans.push((toast.id, span.max(0) as u64)),
+                Ok(None) => {}
+                Err(error) => self.fail("toasts", error),
+            }
+        }
         // A hold stands for each shown toast, with or without a deadline: the focus in a toast holds it too.
         let shown_ids: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
         let deadlines = &mut self.toast_deadlines;
@@ -284,21 +285,20 @@ impl Model {
     /// toast_span returns the milliseconds that a toast of kind shows, or None while it waits for the person: a `success` or `info`
     /// toast shows [TOAST_MS], and a `warning` or `error` toast the delay of the auto-close setting for warnings and errors (label in workbench.json) while that setting is on
     /// ([places](../../../docs/spec/notifications.md#places)).
-    pub fn toast_span(&self, kind: &str) -> Option<i64> {
+    pub fn toast_span(&self, kind: &str) -> Result<Option<i64>, String> {
         match kind {
-            "success" | "info" => Some(TOAST_MS),
+            "success" | "info" => Ok(Some(TOAST_MS)),
             "warning" | "error"
                 if self.applied("autoDismissProblemToasts").0.as_bool() == Some(true) =>
             {
-                // default: the declaration of the setting holds its number of seconds, so no other value is applied.
                 let seconds = self
                     .applied("problemToastDismissSeconds")
                     .0
                     .as_f64()
-                    .unwrap_or_default();
-                Some((seconds * 1000.0) as i64)
+                    .ok_or_else(|| "setting problemToastDismissSeconds is not a number".to_string())?;
+                Ok(Some((seconds * 1000.0) as i64))
             }
-            _ => None,
+            _ => Ok(None),
         }
     }
 
@@ -318,6 +318,7 @@ impl Model {
             .timers
             .remove(id)
             .map(|timer| timer.holders)
+            // default: a toast with no timer has no holders.
             .unwrap_or_default();
         let timer = Timer {
             started: now,
@@ -355,13 +356,15 @@ impl Model {
         self.notices
             .timers
             .get(id)
+            // default: a timer that is not held runs until now.
             .map_or(0, |timer| timer.held.unwrap_or(now) - timer.started)
     }
 
     /// toast_remaining returns the milliseconds left before the toast of the notice id of kind closes, or None while it waits for
     /// the person; `core.toasts` reports it, so each expiry is a change of that status.
     pub fn toast_remaining(&self, id: &str, kind: &str) -> Option<i64> {
-        let span = self.toast_span(kind)?;
+        // silent: a span that does not read is reported by sync_toast_deadlines, which runs over the same toasts.
+        let span = self.toast_span(kind).ok()??;
         Some((span - self.elapsed(id)).max(0))
     }
 
@@ -454,6 +457,7 @@ impl Model {
             .entries
             .iter()
             .position(|entry| entry.id == id)
+            // default: an id that is not listed counts as the last position.
             .unwrap_or(self.notices.entries.len())
     }
 

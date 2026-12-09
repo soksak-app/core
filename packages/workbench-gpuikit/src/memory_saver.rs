@@ -260,6 +260,7 @@ impl Model {
         Ok(json!({
             "enabled": self.applied("memorySaver").0,
             "delay": self.applied("memorySaverDelay").0,
+            // default: no pressure report yet means normal, as the tab memory spec states.
             "pressure": {"level": self.memory.level.unwrap_or("normal"), "seq": self.memory.seq},
             "tabs": tabs,
         }))

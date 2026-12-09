@@ -94,6 +94,7 @@ fn section_of(id: &str, section: &Value) -> Result<Section, String> {
         Value::String(fill) if fill == "fill" => SectionHeight::Fill,
         Value::Number(points) => match points
             .as_u64()
+            // silent: a height too large for u32 is refused by the height refusal below.
             .and_then(|points| u32::try_from(points).ok())
         {
             Some(points) if points > 0 => SectionHeight::Points(points),

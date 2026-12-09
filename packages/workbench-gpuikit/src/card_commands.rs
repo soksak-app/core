@@ -1676,6 +1676,7 @@ impl Model {
             f64::from(f32::from(
                 *lengths
                     .get(name)
+                    // default: none is substituted; a picker length the scale lacks panics by name.
                     .unwrap_or_else(|| panic!("the picker has no length {name}")),
             ))
         };

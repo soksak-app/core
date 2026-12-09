@@ -2589,6 +2589,7 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
   const statesOf = (element, role) => {
     const states = {};
     if (role === "heading") {
+      // default: a heading without aria-level takes its level from its h1 to h6 tag.
       const level = Number(element.getAttribute("aria-level") ?? /^h([1-6])$/i.exec(element.tagName)?.[1]);
       if (Number.isInteger(level) && level > 0) states.level = level;
     }

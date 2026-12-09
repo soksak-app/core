@@ -151,6 +151,7 @@ export function mountNoticeView(document, store) {
       // default: an action without parameters runs its command with none.
       // The action is toastAction of the spec, which the binder binds to the command of the action.
       const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
+      // default: an action without parameters runs its command with none.
       bind(button, action.command, action.params ?? {});
       button.dataset.id = notice.id;
       // Running an action closes its toast (docs/spec/notifications.md#toasts).
@@ -174,6 +175,7 @@ export function mountNoticeView(document, store) {
     const started = toast.remaining !== null && (drawnFor === null || toast.remaining > drawnFor);
     if (started || (toast.remaining === null && drawnFor !== null)) {
       const left = toast.remaining === null ? null : 1;
+      // default: a toast bar without a recorded remaining time draws zero time.
       node.querySelector(".toast__bar").replaceWith(toastBarElement(document, { left, time: toast.remaining ?? 0 }));
     }
     barRemaining.set(node, toast.remaining);

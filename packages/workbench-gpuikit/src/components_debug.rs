@@ -395,6 +395,7 @@ fn debug_button(
         button.label,
         button.key,
         "",
+        // default: a debug button without an accessible name has an empty one.
         button.accessible.unwrap_or_default(),
         button.disabled,
         width.is_some(),

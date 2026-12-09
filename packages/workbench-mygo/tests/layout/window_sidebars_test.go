@@ -243,3 +243,15 @@ func TestADockAndAHideRestoreTheWidthsOfTheCards(t *testing.T) {
 		}
 	}
 }
+
+// TestStoredLayoutRefusesATabThatIsNoObject checks that a stored tab which is no object is refused where it is read, not taken as a
+// tab without a plugin.
+func TestStoredLayoutRefusesATabThatIsNoObject(t *testing.T) {
+	layoutWith := func(tab string) []byte {
+		return []byte(`{"state":{"root":{"card":"main","data":{"tabs":[` + tab + `],"activeId":"a"}}}}`)
+	}
+	err := layout.CheckStoredLayout(layoutWith(`"a"`), nil)
+	if err == nil || err.Error() != "a tab of card main is not an object" {
+		t.Fatalf("a stored tab that is a text gives %v, not the refusal of its card", err)
+	}
+}

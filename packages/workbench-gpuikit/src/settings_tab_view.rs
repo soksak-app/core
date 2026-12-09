@@ -454,6 +454,7 @@ fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
             press: draw.press("core.settings-tab.back", json!({})),
         },
         plugin.name.clone(),
+        // default: a plugin without a description has an empty description.
         description.clone().unwrap_or_default(),
     )
 }
@@ -781,8 +782,10 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
     // default: a plugin state that did not read names no running core.
     let core = model
         .plugins_status()
+        // silent: a plugin status that did not read names no running core, as the default below states.
         .ok()
         .and_then(|status| status["core"].as_str().map(str::to_string))
+        // default: a plugin state that did not read names no running core.
         .unwrap_or_default();
     let today = model.now().date();
     let busy = plugin_state::running(model.plugin_operation.as_ref());
@@ -1006,6 +1009,7 @@ fn outdated_rows(draw: &Draw, replace: &str) -> Vec<PluginRow> {
             )
             .badge(
                 Badge::new(
+                    // default: a sidecar with no declared version shows that none is declared.
                     format!("업데이트 {}", installed.unwrap_or("선언 없음")),
                     Tone::Acc,
                     draw.look,
@@ -1032,6 +1036,7 @@ const HELD_ACTIONS: [(&str, &str, &str); 3] = [
 /// true}`; None without a held operation or while a count of sessions is unknown
 /// ([installed](../../../docs/spec/settings.md#installed)).
 fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
+    // silent: no held operation or an unknown count gives None, as the function documents.
     let status = draw.model.plugins_status().ok()?;
     let held = status["held"]
         .as_array()?
@@ -1352,6 +1357,7 @@ fn item_row(
             }
             // A Text of a maxLength holds that many characters ([controls](../../../docs/spec/settings.md#controls)).
             if let Some(most) = item["maxLength"].as_u64() {
+                // default: a maxLength too large for usize has no practical limit.
                 text = text.max_length(usize::try_from(most).unwrap_or(usize::MAX));
             }
             if item["kind"] == "address" {
@@ -2344,6 +2350,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
         .map(|(index, side)| {
             let side = text(side);
             let name = crate::settings_sets::side_name(side)
+                // default: none is substituted; a side order that is no side panics with its error.
                 .unwrap_or_else(|error| panic!("the order {}: {error}", list.order));
             let up = (index > 0).then(|| change(&list.order, swapped(index - 1, index)));
             let down = (index + 1 < order.len()).then(|| change(&list.order, swapped(index, index + 1)));
@@ -2408,6 +2415,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                         options.clone(),
                         draw.look.unframed(),
                     )
+                    // default: a list without a plugin keys its link with an empty plugin.
                     .item(format!("link:{place}:{}", list.plugin.as_deref().unwrap_or_default()))
                     .now(choice)
                     .label(format!("{name} 세트"))

@@ -10,6 +10,7 @@ import { stateCards } from "./layout-tree.js";
  */
 export function memoryShownTabs(surfaces, hiddenLayer) {
   return new Set(surfaces.filter((surface) => (surfaceKindOf(surface.surface).kind === "tab" && !hiddenLayer(surface.id)) || surface.visible)
+    // default: a surface without an overlay is shown as itself.
     .map((surface) => surface.surface.overlay?.tab ?? surface.id));
 }
 

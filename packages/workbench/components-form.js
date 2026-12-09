@@ -463,6 +463,7 @@ export function formSelect(doc, { label, options, now, disabled = false, report,
   box.disabled = disabled || error !== null;
   const shown = doc.createElement("span");
   shown.className = "set-select__v";
+  // default: a select with no chosen option shows no text.
   shown.textContent = chosen?.text ?? "";
   box.append(shown);
   box.insertAdjacentHTML("beforeend", chevron);
@@ -492,6 +493,7 @@ export function formSelect(doc, { label, options, now, disabled = false, report,
   const highlight = (index) => {
     at = index;
     [...list.children].forEach((each, i) => each.classList.toggle("set-opt--hi", i === index));
+    // silent: a DOM without scrollIntoView only skips the scroll of the list.
     list.children[index].scrollIntoView?.({ block: "nearest" });
   };
   const open = () => {

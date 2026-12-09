@@ -105,7 +105,7 @@ impl Layer {
 
     /// id returns the tab id of the layer.
     pub fn id(&self) -> &str {
-        // default: a layer takes only a stored tab, whose id the reader of the layout requires as text.
+        // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
         self.tab["id"].as_str().unwrap_or_default()
     }
 }
@@ -180,7 +180,9 @@ impl Model {
     ) -> Result<Value, String> {
         let frame = frame.map(Frame::read).transpose()?;
         if let Ok(layer) = self.shown_layer(tab) {
+            // default: an update without a frame keeps the frame of the layer.
             let frame = frame.unwrap_or(layer.frame);
+            // default: an update without shown keeps the shown state of the layer.
             let mark = Layer::mark(frame, shown.unwrap_or(layer.shown));
             let home = match home {
                 Some(home) => {
@@ -239,6 +241,7 @@ impl Model {
             .as_array_mut()
             .and_then(|tabs| tabs.iter_mut().find(|held| held["id"] == tab.as_str()))
         {
+            // default: a layer mark without shown is shown, as a tab opens on a layer.
             held["layer"] = Layer::mark(frame, shown.unwrap_or(true));
         }
         if home != card {
@@ -714,6 +717,7 @@ impl Model {
         project
             .active_space()
             .map(|space| space_layers(&project.id, space))
+            // default: no active space has no layers.
             .unwrap_or_default()
     }
 
@@ -878,6 +882,7 @@ fn close_layers(node: &mut Value, layered: &[String]) {
         if tab.get("layer").is_none() {
             continue;
         }
+        // default: a stored tab may have no plugin (checkStoredTab checks it only when present).
         let plugin = tab["plugin"].as_str().unwrap_or_default().to_string();
         if layered.contains(&plugin) {
             tab["layer"]["shown"] = json!(false);

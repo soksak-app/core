@@ -640,7 +640,8 @@ pub struct RuleFailure {
 
 /// rule_place returns the place of the error of the rules of the declared section section.
 pub fn rule_place(section: &Value) -> String {
-    format!("settings {}", section["id"].as_str().unwrap_or_default())
+    // default: none is substituted; a declared section has a text id, which the manifest check requires.
+    format!("settings {}", section["id"].as_str().expect("settings section id is not text"))
 }
 
 /// number_value returns a number as a setting stores it: an integer for a whole number, so the fix writes what a Slider writes.
@@ -668,7 +669,9 @@ impl Model {
         let value = |key: &str| self.shown_setting(&format!("{prefix}{key}")).as_f64();
         let words = |item: &Value| {
             (
-                item["label"].as_str().unwrap_or_default().to_string(),
+                // default: none is substituted; a settings item has a text label, which the manifest check requires.
+                item["label"].as_str().expect("settings item label is not text").to_string(),
+                // default: a setting without a unit shows no unit.
                 item["unit"].as_str().unwrap_or_default().to_string(),
             )
         };

@@ -74,6 +74,7 @@ func (s *Shell) readPlanScope(raw json.RawMessage) (*planScope, error) {
 		return nil, form
 	}
 	// A name that is no text has no characters, and layout.GroupName refuses the empty name.
+	// silent: a name that is no text is refused by layout.GroupName as empty.
 	text, _ := given.(string)
 	name, err := layout.GroupName(text)
 	if err != nil {
