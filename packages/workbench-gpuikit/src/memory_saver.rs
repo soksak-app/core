@@ -29,6 +29,12 @@ pub const REASONS: [&str; 12] = [
     "background",
 ];
 
+/// NEVER are the reasons of a tab that can never be unloaded: such a tab takes no mark `kept` and its context menu has no item.
+pub const NEVER: [&str; 2] = ["undeclared", "background"];
+
+/// KEEP_ITEM is the name of the item of the context menu of a tab that toggles its mark `kept`.
+pub const KEEP_ITEM: &str = "메모리에 유지";
+
 /// TRIGGERS are the triggers of an unload: the delay deadline, a memory pressure report and the command `core.tab.unload`.
 pub const TRIGGERS: [&str; 3] = ["delay", "pressure", "command"];
 
@@ -79,6 +85,40 @@ impl Model {
             true => self.memory.busy.insert(surface.to_string()),
             false => self.memory.busy.remove(surface),
         };
+        Ok(())
+    }
+
+    /// memory_tab returns the id of the tab of a command of the memory saver, `core.tab.unload`, `core.tab.keep` or `core.tab.menu`:
+    /// a text that names a tab of a space of the projects of the window. Another value is refused with `unknown tab <value>`, the
+    /// value as JSON, which the request refuses as invalid params ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn memory_tab(&self, tab: &Value) -> Result<String, String> {
+        let held = tab
+            .as_str()
+            .filter(|id| self.held_tabs().iter().any(|held| held["id"] == *id));
+        match held {
+            Some(id) => Ok(id.to_string()),
+            None => Err(format!("unknown tab {tab}")),
+        }
+    }
+
+    /// keep_tab runs `core.tab.keep {tab, keep}`: it sets (true) or clears (false) the mark `kept` of the tab tab in the tab state
+    /// store with one `workbench.tab.keep.changed` for each change, and changes nothing when the mark is keep already. A tab that can
+    /// never be unloaded is refused with `tab <id> can never be unloaded: <reason>` ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn keep_tab(&mut self, tab: &str, keep: bool) -> Result<(), String> {
+        let reasons = self.memory_reasons(tab)?;
+        let kept = reasons.contains(&"kept");
+        if let Some(never) = reasons.into_iter().find(|reason| NEVER.contains(reason)) {
+            return Err(format!("tab {tab} can never be unloaded: {never}"));
+        }
+        if kept == keep {
+            return Ok(());
+        }
+        self.tab_states.set_kept(tab, keep)?;
+        self.events.push(Event::now(
+            "info",
+            "workbench.tab.keep.changed",
+            json!({"tab": tab, "keep": keep}),
+        ));
         Ok(())
     }
 

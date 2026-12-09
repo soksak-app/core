@@ -2300,6 +2300,9 @@ pub struct Shell {
     last_placement: Result<(), String>,
     /// placement_waits holds the requests `workbench.placement.last` that wait for the end of the running placement.
     placement_waits: Vec<u64>,
+    /// placement_ends holds the ends of the requests `core.tab.unload` that wait for the end of the running placement, which takes
+    /// the surface of their tab.
+    placement_ends: Vec<futures::channel::oneshot::Sender<()>>,
     /// keyboard is the state of the keyboard calls of the window ([keyboard](crate::keyboard)).
     keyboard: Keyboard,
     model: Model,
@@ -2420,6 +2423,7 @@ impl Shell {
             services_failed: false,
             last_placement: Ok(()),
             placement_waits: Vec::new(),
+            placement_ends: Vec::new(),
             keyboard: Keyboard::default(),
             model,
             calls,
@@ -3705,6 +3709,10 @@ impl Shell {
                         for id in std::mem::take(&mut shell.placement_waits) {
                             shell.placement_last(id, cx);
                         }
+                        for end in std::mem::take(&mut shell.placement_ends) {
+                            // default: a request whose answer waits for the end ended with its shell and reads it no more.
+                            let _ = end.send(());
+                        }
                     }
                     cx.notify();
                 })
@@ -4193,6 +4201,25 @@ impl Shell {
         // ([agents](../../../docs/spec/settings.md#agents)).
         if command == ShellCommand::SetupInstall.name()
             && let Err(message) = crate::setup::install_kinds(&params["parts"])
+        {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
+        // A tab of a command of the memory saver that no space of the window holds is invalid params of the request, as the page
+        // and mygo refuse it ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+        if [
+            ShellCommand::TabUnload,
+            ShellCommand::TabKeep,
+            ShellCommand::TabMenu,
+        ]
+        .iter()
+        .any(|memory| memory.name() == command)
+            && let Err(message) = self.model.memory_tab(&params["tab"])
         {
             let refusal = Refusal {
                 code: registry::INVALID_PARAMS,
@@ -6586,6 +6613,50 @@ impl Shell {
                     cx,
                 );
                 Ok(())
+            }
+            // An unload by request answers once the host took the placement without the tab, with the failure of the unload when
+            // the host refused that placement, and a tab that is unloaded already answers at once, as the page and mygo answer it
+            // ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+            ShellCommand::TabUnload => {
+                const ORDER: &str = "surface placement";
+                // default: the request refused a tab that is no text (memory_tab), and the unload refuses the empty id.
+                let tab = params["tab"].as_str().unwrap_or_default();
+                if self.model.tab_unloaded(tab) {
+                    return Ok(None);
+                }
+                self.model
+                    .request_places
+                    .insert(command.to_string(), "memory saver".to_string());
+                self.unload_tab(tab, "command", cx)?;
+                if self.placing {
+                    let (end, ended) = futures::channel::oneshot::channel();
+                    self.placement_ends.push(end);
+                    let previous = self.orders.remove(ORDER);
+                    let task = cx.spawn(async move |_, _| {
+                        if let Some(previous) = previous {
+                            previous.await;
+                        }
+                        // default: a placement whose shell ended sends no end, and the request ended with that shell.
+                        let _ = ended.await;
+                    });
+                    self.orders.insert(ORDER, task);
+                }
+                Ok(())
+            }
+            // default: the request refused a tab that is no text (memory_tab), the declared schema requires a boolean keep and
+            // numbers x and y, and the memory saver refuses the empty id.
+            ShellCommand::TabKeep => self.model.keep_tab(
+                params["tab"].as_str().unwrap_or_default(),
+                params["keep"].as_bool().unwrap_or_default(),
+            ),
+            ShellCommand::TabMenu => {
+                let tab = params["tab"].as_str().unwrap_or_default();
+                let (x, y) = match (params["x"].as_f64(), params["y"].as_f64()) {
+                    (Some(x), Some(y)) if x.is_finite() && y.is_finite() => (x, y),
+                    _ => return Err(format!("the menu of tab {tab} needs x and y as numbers")),
+                };
+                let at = Bounds::new(Point::new(px(x as f32), px(y as f32)), Size::default());
+                self.model.tab_menu(tab, at).map(|()| cx.notify())
             }
             ShellCommand::ProjectPin => {
                 // default: the declared schema requires a text id and a boolean pinned.

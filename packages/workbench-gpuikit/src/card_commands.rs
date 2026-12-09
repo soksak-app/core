@@ -23,6 +23,7 @@ use crate::{
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
     declarations::declarations,
     layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
+    memory_saver::{KEEP_ITEM, NEVER},
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
@@ -152,6 +153,7 @@ pub enum Pick {
     SpaceTab,
     Group,
     Surface(String),
+    TabMenu { tab: String, keep: bool },
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
@@ -374,7 +376,7 @@ impl Model {
         match &picker.pick {
             Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
             // The context menu of a surface stands at the point of the right click.
-            Pick::Surface(_) => Some(picker.opened_at),
+            Pick::Surface(_) | Pick::TabMenu { .. } => Some(picker.opened_at),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
         }
     }
@@ -1238,7 +1240,50 @@ impl Model {
                 self.surface_pick = Some((surface, key.to_string()));
                 Ok(Value::Null)
             }
+            // The keep item runs `core.tab.keep` with the mark that it toggles to.
+            Pick::TabMenu { tab, keep } => self.keep_tab(&tab, keep).map(|()| Value::Null),
         }
+    }
+
+    /// tab_menu runs `core.tab.menu {tab, x, y}`: it opens the context menu of the tab tab in the selection layer at the point at of
+    /// the window, titled with the tab name, with the item [KEEP_ITEM], active while the tab is kept, whose pick runs `core.tab.keep`
+    /// with the toggled mark. A tab that can never be unloaded has no menu items and is refused
+    /// ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn tab_menu(&mut self, tab: &str, at: Bounds<Pixels>) -> Result<(), String> {
+        let reasons = self.memory_reasons(tab)?;
+        if reasons.iter().any(|reason| NEVER.contains(reason)) {
+            return Err(format!("tab {tab} has no menu items"));
+        }
+        let kept = reasons.contains(&"kept");
+        let title = self
+            .held_tabs()
+            .iter()
+            .find(|held| held["id"] == tab)
+            .map(|held| card_data::tab_name(held, None, false))
+            // default: memory_reasons refused a tab that no space holds, so the tab is held.
+            .unwrap_or_default();
+        self.picker = Some(Picker {
+            title,
+            items: vec![LayerItem {
+                key: "keep".to_string(),
+                name: KEEP_ITEM.to_string(),
+                icon: None,
+                mark: String::new(),
+                active: kept,
+                group: None,
+            }],
+            groups: Vec::new(),
+            card: tab.to_string(),
+            anchor: "core.tab.menu",
+            start: true,
+            opened_at: at,
+            pick: Pick::TabMenu {
+                tab: tab.to_string(),
+                keep: !kept,
+            },
+            focus: None,
+        });
+        Ok(())
     }
 
     /// open_surface_menu opens the context menu of the surface surface of the plugin named name in the selection layer at the point
@@ -1625,7 +1670,12 @@ pub fn layer(
     let item = |(index, item): (usize, &LayerItem)| {
         PickerRow::Item(
             PickerItem {
-                expose: "core.picker.item".into(),
+                // The keep item of the context menu of a tab is the element that core declares for it.
+                expose: match (&picker.pick, item.key.as_str()) {
+                    (Pick::TabMenu { .. }, "keep") => "core.tab.menu-keep",
+                    _ => "core.picker.item",
+                }
+                .into(),
                 key: item.key.clone().into(),
                 name: item.name.clone().into(),
                 icon: item.icon.clone().map(Into::into),
