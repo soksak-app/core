@@ -33,7 +33,7 @@ export function genericDividerElement(doc, { label = "" } = {}) {
 // generated:end genericDivider
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates the time since a start in a spec surface after its prefix, which the host draws from its frame clock in the document doc, showing label, exposed when name is a string. */
+/** Creates the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour in the document doc, showing label, exposed when name is a string. */
 export function genericElapsedTextElement(doc, { name = null, label = "", tone = "default", accented = false } = {}) {
   const el = doc.createElement("span");
   el.className = "spec-elapsed";

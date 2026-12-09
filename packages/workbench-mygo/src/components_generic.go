@@ -59,8 +59,9 @@ func (s *Shell) genericDivider(c *ui.Context, label string) {
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-// genericElapsedText draws the time since a start in a spec surface after its prefix, which the host draws from its frame clock, showing
-// label in the color fg. A nonempty name exposes the item as the element of that name, whose text the commands read.
+// genericElapsedText draws the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the
+// form time, the clock time of the start after its first hour, showing label in the color fg. A nonempty name exposes the item as the
+// element of that name, whose text the commands read.
 func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented bool, tone string) {
 	color := s.palette.Fg
 	if tone == "muted" {

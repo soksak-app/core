@@ -165,8 +165,9 @@ impl RenderOnce for GenericDivider {
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-/// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock, showing
-/// label in the color fg. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+/// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form
+/// time, the clock time of the start after its first hour, showing label in the color fg. A named item is the element of its name, whose
+/// text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
 pub struct GenericElapsedText {
     named: Option<(Rc<Binder>, SharedString)>,

@@ -164,7 +164,7 @@
       "name": "genericElapsedText",
       "kind": "ElapsedText",
       "family": "generic",
-      "summary": "the time since a start in a spec surface after its prefix, which the host draws from its frame clock",
+      "summary": "the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour",
       "element": "name",
       "role": null,
       "params": [

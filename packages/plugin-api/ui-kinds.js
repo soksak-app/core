@@ -15,7 +15,7 @@ export const Text = kind("Text");
 /** A line across a spec surface with its label centered between two lines. */
 export const Divider = kind("Divider");
 
-/** The time since a start in a spec surface after its prefix, which the host draws from its frame clock. */
+/** The time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour. */
 export const ElapsedText = kind("ElapsedText");
 
 /** A horizontal stack of a spec surface: its children centered across it with a small gap. */

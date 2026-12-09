@@ -1623,15 +1623,107 @@ pub fn spec_elapsed(ms: i64) -> String {
     format!("{}h {}m", seconds / 3600, seconds / 60 % 60)
 }
 
-/// spec_elapsed_label is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the
-/// time since its start, and the clock of the next change of the label, at which the host draws its next frame; none for a node of no
-/// start, which draws only its prefix.
+/// spec_local_offset is the offset of the local time of the system at the clock ms, in minutes east of UTC.
+pub fn spec_local_offset(ms: i64) -> i64 {
+    jiff::Timestamp::from_millisecond(ms)
+        .map(|at| i64::from(jiff::tz::TimeZone::system().to_offset(at).seconds()) / 60)
+        .unwrap_or(0)
+}
+
+/// SPEC_MONTHS are the English names of the months of a date label.
+const SPEC_MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/// spec_civil is the year, the month 1-12 and the day of the month of the day days since 1970-01-01 (the civil calendar).
+fn spec_civil(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(month <= 2), month, day)
+}
+
+/// spec_days is the days since 1970-01-01 of January 1 of year.
+fn spec_days(year: i64) -> i64 {
+    let y = year - 1;
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    // March 1 of year - 1 counted as the civil algorithm counts it, then the 306 days to January 1 of year.
+    let doe = yoe * 365 + yoe / 4 - yoe / 100;
+    era * 146_097 + doe - 719_468 + 306
+}
+
+/// spec_time_label is the label of a clock time at, in the local time of offset, against the clock now (C199 of the room): HH:mm on the
+/// day of now, the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2,
+/// 2025 08:00, 2025년 1월 2일 08:00), in Korean for a lang of ko; and the clock of the next change of the label, none for none.
+fn spec_time_label(
+    at: i64,
+    now: i64,
+    lang: &str,
+    offset: &dyn Fn(i64) -> i64,
+) -> (String, Option<i64>) {
+    const DAY: i64 = 86_400_000;
+    let local = at + offset(at) * 60_000;
+    let shifted = now + offset(now) * 60_000;
+    let (year, month, date) = spec_civil(local.div_euclid(DAY));
+    let (today_year, _, _) = spec_civil(shifted.div_euclid(DAY));
+    let minutes = local.rem_euclid(DAY) / 60_000;
+    let clock = format!("{:02}:{:02}", minutes / 60, minutes % 60);
+    let korean = lang.starts_with("ko");
+    if local.div_euclid(DAY) == shifted.div_euclid(DAY) {
+        // The label changes at the next local midnight, where the day of now ends.
+        return (
+            clock,
+            Some(shifted.div_euclid(DAY) * DAY + DAY - offset(now) * 60_000),
+        );
+    }
+    let name = SPEC_MONTHS[(month - 1) as usize];
+    if year == today_year {
+        let new_year = spec_days(year + 1) * DAY;
+        let next = Some(new_year - offset(new_year) * 60_000);
+        return match korean {
+            true => (format!("{month}월 {date}일 {clock}"), next),
+            false => (format!("{name} {date} {clock}"), next),
+        };
+    }
+    match korean {
+        true => (format!("{year}년 {month}월 {date}일 {clock}"), None),
+        false => (format!("{name} {date}, {year} {clock}"), None),
+    }
+}
+
+/// spec_elapsed_label is the text of the ElapsedText node n at the frame clock now, in milliseconds, in the local time of the system
+/// (spec_elapsed_label_at).
 pub fn spec_elapsed_label(n: &SpecDrawn, now: u64) -> (String, Option<u64>) {
+    spec_elapsed_label_at(n, now, &spec_local_offset)
+}
+
+/// spec_elapsed_label_at is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the
+/// time since its start, and the clock of the next change of the label, at which the host draws its next frame; none for a node of no
+/// start, which draws only its prefix. A node of the form time draws the time since its start for an hour and then the clock time of
+/// its start (spec_time_label) in the local time of offset ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)).
+pub fn spec_elapsed_label_at(
+    n: &SpecDrawn,
+    now: u64,
+    offset: &dyn Fn(i64) -> i64,
+) -> (String, Option<u64>) {
     let prefix = spec_text(n, "prefix");
     let Some(start) = n.props.get("start").and_then(Value::as_f64) else {
         return (prefix, None);
     };
     let (start, now) = (start as i64, now as i64);
+    if spec_text(n, "form") == "time" && now - start >= 3_600_000 {
+        let (label, next) = spec_time_label(start, now, &spec_text(n, "lang"), offset);
+        return (
+            format!("{prefix}{label}"),
+            next.and_then(|at| u64::try_from(at).ok()),
+        );
+    }
     let seconds = ((now - start) / 1000).max(0);
     let step = if seconds < 3600 { 1000 } else { 60000 };
     let next = start + (seconds * 1000 / step + 1) * step;
