@@ -2307,8 +2307,6 @@ impl RenderOnce for ControlsSegmented {
             .is_some_and(|now| self.options.iter().any(|option| option.value == *now));
         let error = if self.options.is_empty() {
             Some("controlsSegmented: the options are empty".to_string())
-        } else if self.now.is_none() {
-            Some("controlsSelect: now is absent, and no choice is checked".to_string())
         } else {
             self.now
                 .as_ref()
