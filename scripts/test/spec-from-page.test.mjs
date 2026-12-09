@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertPart, matchRate } from "../spec-from-page.mjs";
+import { convertPart, matchRate, missingOf } from "../spec-from-page.mjs";
 
 const TRUTH = JSON.parse(readFileSync(new URL("./fixtures/spec-from-page/truth.json", import.meta.url), "utf8"));
 
@@ -44,4 +44,25 @@ test("the match rate counts the equal fields of the two components", () => {
 
 test("a part that the inventory does not list is refused", () => {
   assert.throws(() => convertPart("noSuchPart"), /noSuchPart/);
+});
+
+// The converter reads the placement of a part into the look keys of the generator: place and stage from position and its offsets,
+// layer from z-index by the level of that number, and the tracks of a grid (F1987-14.07).
+test("the draft places a part over its parent, stacks it by its named layer and lays its grid tracks", () => {
+  const look = (name) => convertPart(name).component.look;
+  const missing = (name) => missingOf(convertPart(name).todo);
+  const placement = /look field for (position|z-index|inset|top|right|bottom|left|grid-template-columns)$|a grid of named tracks/;
+  assert.deepEqual([look("closedHint").place, look("closedHint").layer], [{ anchor: "bottom-right", x: "u-8", y: "u-8" }, "rail"]);
+  assert.deepEqual([look("sidebarEdge").place, look("sidebarEdge").layer], [{ anchor: "fill" }, "grip"]);
+  assert.deepEqual([look("debugScrim").place, look("debugScrim").layer], [{ anchor: "fill", over: "window" }, "modal"]);
+  assert.equal(look("cardBody").stage, true);
+  assert.deepEqual(look("settingsSetEditor").columns, ["set-label-w", "fr"]);
+  assert.deepEqual(look("debugFileActions").columns, ["dbg-act-w", "dbg-act-w", "dbg-act-w"]);
+  assert.deepEqual(look("settingsThemeGrid").columns, [{ fill: "theme-swatch-min-w" }]);
+  for (const name of ["closedHint", "sidebarEdge", "debugScrim", "cardBody", "settingsSetEditor", "debugFileActions", "settingsThemeGrid"]) {
+    assert.deepEqual(missing(name).filter((item) => placement.test(item)), [], name);
+  }
+  // A placement the model does not hold stays in the todo: a part that the caller places by inline offsets, and a sticky part.
+  assert.ok(missing("pickerLayer").includes("look field for position"));
+  assert.ok(missing("debugBar").includes("look field for position"));
 });
