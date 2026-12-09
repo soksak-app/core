@@ -356,4 +356,18 @@ export function homeRowRemoveElement(doc, { name, label, icon } = {}) {
   return el;
 }
 // generated:end homeRowRemove
+// generated:begin setupStatus by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the agent setup group (Integration status): the list of setup part rows and its summary/actions line and returns root. */
+export function setupStatusElement(root) {
+  root.className = "set-setups";
+  return root;
+}
+// generated:end setupStatus
+// generated:begin setupSummary by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all and returns root. */
+export function setupSummaryElement(root) {
+  root.className = "set-actions";
+  return root;
+}
+// generated:end setupSummary
 

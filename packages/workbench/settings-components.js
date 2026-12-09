@@ -10,6 +10,7 @@ import { formBadge, formButton, formCaption, formChip, formChoice, formField, fo
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
   from "./components-form.js";
+import { setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -150,7 +151,7 @@ export function searchHead({ query, countLine, scope }) {
 
 /** The list of the SetupStatus: the rows of the setup parts and the actions below them (docs/spec/settings.md#agents). */
 export function setupList(children) {
-  const list = element("div", "set-setups");
+  const list = setupStatusElement(document.createElement("div"));
   list.append(...children);
   return list;
 }

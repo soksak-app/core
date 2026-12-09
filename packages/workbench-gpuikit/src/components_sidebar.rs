@@ -445,34 +445,6 @@ pub fn set_tabs(
         .children(children)
 }
 
-/// set_tab_strip draws the strip of the section chips of a tabs set, the design `.sb-tabs`: the chips wrap at the width, the tab gap
-/// apart, and the strip is as high as its rows of chips with the tab margin below it (element `core.sidebar.tabs`). `gpui_base::Tabs` moves the focus
-/// between its chips with the arrow keys, Home and End.
-pub fn set_tab_strip(
-    binder: &Rc<Binder>,
-    sidebar: impl Into<SharedString>,
-    id: impl Into<ElementId>,
-    width: f32,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.tabs",
-        Tabs::new(id)
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .items_start()
-            .w(px(width))
-            .mb(px(look.tabs_mb))
-            .gap(px(look.tab_gap))
-            .children(children),
-    )
-    .role("tablist")
-    .item(sidebar)
-}
-
 /// section_tab draws the chip of a section of a tabs set (element `core.sidebar.section.tab`): the chip background, and for the
 /// selected chip the accent at the chip share with its ring (the design `.sb-tab.on`); an unselected chip under the pointer takes the
 /// hover fill. rail is the accent of the sidebar. A press runs press.
@@ -1167,6 +1139,66 @@ impl RenderOnce for SidebarSectionName {
 }
 
 // generated:end sidebarSectionName
+// generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarTabStrip is the strip of section chips of a tabs set, wrapping at the width: a row, recorded as the element of its name keyed by
+/// its item with the role tablist. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarTabStrip {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarTabStrip {
+    /// new returns the strip of section chips of a tabs set, wrapping at the width of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarTabStrip {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarTabStrip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let row = crate::components::accessible(div().id(id), "tablist", self.name.clone())
+            .flex()
+            .flex_wrap()
+            .gap(self.look.step("u-2"))
+            .mb(declarations().length("sidebar-tabs-mb"))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.key.clone())
+            .role("tablist")
+    }
+}
+
+// generated:end sidebarTabStrip
 
 /// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
 pub fn head_spacer() -> impl IntoElement {
@@ -1512,13 +1544,23 @@ fn tabs_set(
         // ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
         None => set_tab_missing(id.clone(), look, look.text_muted).into_any_element(),
     });
-    let strip = set_tab_strip(
-        binder,
-        sidebar.sidebar.clone(),
-        SharedString::from(format!("core.sidebar.tabs/{}", sidebar.sidebar)),
-        width,
-        look,
-        chips,
+    // `gpui_base::Tabs` keeps the keyboard contract of the chips (arrows, Home, End), which registers the tabs drawn inside the
+    // generated strip.
+    let strip = Tabs::new(SharedString::from(format!(
+        "core.sidebar.tabs/{}",
+        sidebar.sidebar
+    )))
+    .flex()
+    .flex_col()
+    .w(px(width))
+    .child(
+        SidebarTabStrip::new(
+            binder,
+            "core.sidebar.tabs",
+            sidebar.sidebar.clone(),
+            look.frame,
+        )
+        .children(chips),
     )
     .into_any_element();
     let sections = sidebar.sections.iter().map(|section| {

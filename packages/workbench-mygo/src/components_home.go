@@ -545,3 +545,21 @@ func (s *Shell) homeSearchField(c *ui.Context, name string, now *string, placeho
 }
 
 // generated:end homeSearchField
+// generated:begin setupStatus by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// setupStatus draws the agent setup group (Integration status): the list of setup part rows and its summary/actions line: a row of no
+// element name, and children draws its items.
+func (s *Shell) setupStatus(c *ui.Context, children func()) {
+	ui.Column(c).Children(children)
+}
+
+// generated:end setupStatus
+// generated:begin setupSummary by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// setupSummary draws the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all: a row of
+// no element name, and children draws its items.
+func (s *Shell) setupSummary(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(0, 0, s.metrics.setActionsMargin, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end setupSummary

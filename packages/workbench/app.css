@@ -630,7 +630,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
-.set-actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
 .set-setup{display:flex;flex-direction:column;gap:var(--set-caption-gap);min-width:0}
 .set-setup > .set-caption{margin:0;overflow-wrap:anywhere}
 .set-setup__state{font-size:var(--text-control)}
@@ -955,7 +954,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .set__tab:hover{background:color-mix(in srgb,var(--fg) var(--section-head-hover-mix),var(--card))}
 /* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (docs/design/settings-projects-plugins.html,
    .sb-tabs and .sb-tab). */
-.set__tabs{display:flex;flex-wrap:wrap;gap:var(--u-2);margin-bottom:var(--sidebar-tabs-mb)}
 .set__tab{flex:0 0 auto;height:auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;border-radius:var(--sidebar-tab-r);
   font-family:var(--font-mono);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--fg2);background:var(--bg4)}
 .set__tab[aria-selected=true]{background:var(--chip-on);color:var(--fg);font-weight:600;box-shadow:inset 0 0 0 var(--set-tab-ring-w) color-mix(in srgb,var(--rail) var(--set-tab-ring-mix),transparent)}
@@ -1158,3 +1156,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 button.notice-line__close{padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
 button.notice-line__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeCardClose */
+/* generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__tabs{display:flex;gap:var(--u-2);flex-wrap:wrap;margin:0 0 var(--sidebar-tabs-mb) 0}
+/* generated:end sidebarTabStrip */

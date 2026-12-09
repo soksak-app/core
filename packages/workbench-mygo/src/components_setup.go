@@ -68,7 +68,9 @@ func (s *Shell) setupStatusRows(b *settingsBuilder) []settingsRow {
 	install.Primary = true
 	actions := []*SettingsControl{summary, install}
 	actions = append(actions, b.small("setup-check", "core.settings-tab.setup-check", "다시 확인", "core.setup.check", nil))
-	rows = append(rows, settingsRow{controls: actions, list: true})
+	rows = append(rows, settingsRow{controls: actions, list: true, drawn: s.setupSummary})
+	// The rows of the parts and the summary stand in the generated setup group, the column .set-setups of the page.
+	rows[0].holder, rows[0].holds = s.setupStatus, len(rows)
 	return rows
 }
 

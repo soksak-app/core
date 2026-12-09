@@ -274,6 +274,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["homeSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, s.homeSearchField(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
 	}
+	kinds["setupStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupStatus(c, children)
+	}
+	kinds["setupSummary"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupSummary(c, children)
+	}
 	kinds["chromeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBrand(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
 	}
@@ -555,6 +561,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["sidebarStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarStatus(c, n.Expose, specText(n, "label"), n.Item, specLengthOr(n, "topLine", s.palette.BorderWidth), children)
+	}
+	kinds["sidebarTabStrip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarTabStrip(c, n.Expose, specText(n, "key"), children)
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)

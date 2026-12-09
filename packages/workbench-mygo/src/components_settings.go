@@ -77,11 +77,16 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		return
 	}
 	if row.list {
-		ui.Row(c).FillWidth().Wrap().Children(func() {
+		line := func() {
 			for _, control := range row.controls {
 				s.drawControl(c, control, pane)
 			}
-		})
+		}
+		if row.drawn != nil {
+			row.drawn(c, line)
+			return
+		}
+		ui.Row(c).FillWidth().Wrap().Children(line)
 		return
 	}
 	// A row that wraps stacks its lines at its start, so a control stands in the middle of its row only in a row that does not.
@@ -1409,6 +1414,21 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 						rule()
 					}
 					row := rows[index]
+					// The rows of the setup group stand in its generated part, setupStatus of the spec, with a rule line between two of them
+					// (docs/spec/settings.md#agents).
+					if row.holder != nil {
+						run := rows[index:min(index+row.holds, len(rows))]
+						row.holder(c, func() {
+							for at, held := range run {
+								if at > 0 {
+									rule()
+								}
+								s.drawBoxRow(c, held, pane, inner)
+							}
+						})
+						index += len(run)
+						continue
+					}
 					// The account rows of a plugin stand in the column settingsAccountList of the spec, with a rule line between two of them
 					// (docs/spec/settings.md#plugin-page).
 					if row.account {

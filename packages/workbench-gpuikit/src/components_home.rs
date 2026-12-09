@@ -1910,3 +1910,87 @@ impl RenderOnce for HomeSearchField {
 }
 
 // generated:end homeSearchField
+// generated:begin setupStatus by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// SetupStatus is the agent setup group (Integration status): the list of setup part rows and its summary/actions line: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SetupStatus {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SetupStatus {
+    /// new returns the agent setup group (Integration status): the list of setup part rows and its summary/actions line.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SetupStatus {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SetupStatus {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().children(self.children)
+    }
+}
+
+// generated:end setupStatus
+// generated:begin setupSummary by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// SetupSummary is the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SetupSummary {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SetupSummary {
+    /// new returns the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SetupSummary {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SetupSummary {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-2"))
+            .mb(declarations().length("set-actions-margin"))
+            .children(self.children)
+    }
+}
+
+// generated:end setupSummary

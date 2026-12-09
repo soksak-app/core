@@ -3469,12 +3469,7 @@ pub fn setup_status_rows(
     use crate::components_setup::{SETUP_EMPTY, SetupAction, setup_row};
     let install = handlers.install.clone();
     let kinds = state.install_kinds.clone();
-    let summary = div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(pane.row_gap)
+    let summary = crate::components_home::SetupSummary::new(pane.parts)
         .child(
             controls::Badge::new(state.summary.clone(), badge_tone(state.summary_tone), *look)
                 .named(binder, "core.settings-tab.badge")
@@ -3511,7 +3506,7 @@ pub fn setup_status_rows(
                 .test_text(SETUP_EMPTY)
                 .into_any_element(),
         );
-        return rows;
+        return setup_status_group(pane, rows);
     }
     for (index, row) in state.rows.iter().enumerate() {
         let badge = (!row.state.is_empty()).then(|| {
@@ -3564,7 +3559,16 @@ pub fn setup_status_rows(
             line.map(|line| field_error(binder, look, row.key.clone(), line).into_any_element()),
         );
     }
-    rows
+    setup_status_group(pane, rows)
+}
+
+/// setup_status_group holds the rows of the setup group in the generated SetupStatus, the column `.set-setups` of the page.
+fn setup_status_group(pane: &SettingsPane, rows: Vec<AnyElement>) -> Vec<AnyElement> {
+    vec![
+        crate::components_home::SetupStatus::new(pane.parts)
+            .children(rows)
+            .into_any_element(),
+    ]
 }
 
 /// secret_control draws the control of a secret row in one line, u-4 apart: the masked field, which takes the rest of the line,

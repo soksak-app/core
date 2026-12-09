@@ -84,6 +84,14 @@ export function sidebarStatusElement(root, { name, label = "" } = {}) {
   return root;
 }
 // generated:end sidebarStatus
+// generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Sets the class of root to the strip of section chips of a tabs set, wrapping at the width and returns root. */
+export function sidebarTabStripElement(root) {
+  root.className = "set__tabs";
+  root.setAttribute("role", "tablist");
+  return root;
+}
+// generated:end sidebarTabStrip
 
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
@@ -122,10 +130,9 @@ export function setTabMissing(name) {
 
 /** The tab strip of a tabbed set, keyed by its sidebar, as mygo keys it and gpuikit records the item (F2117). */
 export function setTabStrip(sidebar) {
-  const strip = element("div", "set__tabs");
+  const strip = sidebarTabStripElement(document.createElement("div"));
   strip.dataset.expose = "core.sidebar.tabs";
   strip.dataset.key = sidebar;
-  strip.setAttribute("role", "tablist");
   return strip;
 }
 
