@@ -18,6 +18,7 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
     commands::ModelCommand,
     host_calls::Calls,
+    plugin_state::Release,
     registry,
     shell::{Confirm, Model, Project, Shell},
 };
@@ -62,6 +63,14 @@ fn model() -> Model {
         }
     });
     let mut model = Model::declared("main", &environment, &[manifest()]).expect("the model");
+    // The window holds the release of each plugin that it loaded, the version that installed.json of the host lists.
+    model.releases.insert(
+        "acme".into(),
+        Release {
+            package: "acme".into(),
+            version: "1.0.0".into(),
+        },
+    );
     let state = json!({"root": {"card": "a", "data": {"activeId": "a1",
         "tabs": [{"id": "a1", "plugin": "acme", "title": "a1", "role": null, "origin": {"directory": null}}],
         "sidebars": {"right": {"set": "set-2"}}}}});
