@@ -11,7 +11,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.cardHeadDot(c)
 	}
 	kinds["cardStatusText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.cardStatusText(c, specText(n, "text"), specColor(s, n, "color", "fg"))
+		s.cardStatusText(c, specText(n, "text"), specColor(s, n, "color"))
 	}
 	kinds["cardButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "title"), specText(n, "accessible"), specParams(n, "press"), specFlag(n, "disabled"), specFlag(n, "fill"))
@@ -215,16 +215,16 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.sidebarSectionName(c, n.Expose, specText(n, "text"), n.Item)
 	}
 	kinds["sidebarStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.sidebarStatus(c, n.Expose, specText(n, "label"), n.Item, specLength(n, "topLine", s.palette.BorderWidth), children)
+		s.sidebarStatus(c, n.Expose, specText(n, "label"), n.Item, specLengthOr(n, "topLine", s.palette.BorderWidth), children)
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLength(n, "topLine", s.palette.BorderWidth), children)
+		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
 	}
 	kinds["statusText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.statusText(c, n.Expose, specText(n, "text"), specColor(s, n, "color", "fg"))
+		s.statusText(c, n.Expose, specText(n, "text"), specColor(s, n, "color"))
 	}
 	kinds["statusButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.statusButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specColor(s, n, "color", "fg2"))
+		s.statusButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specColorOr(s, n, "color", "fg2"))
 	}
 	kinds["statusSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		statusSpacer(c)
@@ -251,7 +251,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.toastMark(c, specText(n, "icon"), specTextOr(n, "kind", "focus"), specFlag(n, "turning"))
 	}
 	kinds["toastTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.toastTitle(c, specText(n, "text"), specColor(s, n, "color", "fg"))
+		s.toastTitle(c, specText(n, "text"), specColor(s, n, "color"))
 	}
 	kinds["toastText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.toastText(c, specText(n, "text"))
@@ -268,8 +268,111 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["toastMore"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.toastMore(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specText(n, "tone"), specParams(n, "press"))
 	}
-	kinds["toastBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.toastBar(c, specFraction(n, "left"), float64(specLength(n, "time", 0)), specFlag(n, "held"), specColor(s, n, "color", "fg"))
-	}
 	return kinds
+}
+
+// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a
+// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).
+func generatedSpecProps() map[string][]SpecProp {
+	props := map[string][]SpecProp{}
+	props["cardStatusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
+	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
+	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsSegmented"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["controlsOverlayToggle"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsSelect"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["controlsSectionTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsSectionDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeEntryValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeNoResults"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeCloneProgress"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeRowPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeRowMissing"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeRowMetaLine"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeRowPin"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["homeRowRemove"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["homeFootCap"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeFootLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["chromeBrand"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeAct"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeSwitch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeBell"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeBellCount"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["chromeSettingsChipOpen"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeSettingsChipClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
+	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
+	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeGroupName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeEntryTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeEntryText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeTime"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeSource"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeFootText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeEmptyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeQuietLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsMenuDot"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsSectionNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
+	props["statusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
+	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}
+	props["toastMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
+	props["toastTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "color", Kind: "color", Required: true}}
+	props["toastText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastAction"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastLineClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastMore"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	return props
+}
+
+// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).
+func specPaletteColors(p Palette) map[string]ui.Color {
+	return map[string]ui.Color{
+		"bg":       p.Bg,
+		"card":     p.Card,
+		"fg":       p.Fg,
+		"muted":    p.Muted,
+		"edge":     p.Edge,
+		"rule":     p.Rule,
+		"rail":     p.Rail,
+		"acc-fg":   p.AccFg,
+		"focus":    p.Focus,
+		"no":       p.No,
+		"fail":     p.Fail,
+		"ok":       p.Ok,
+		"warn":     p.Warn,
+		"bg4":      p.Bg4,
+		"line2":    p.Line2,
+		"bg0":      p.Bg0,
+		"bg1":      p.Bg1,
+		"bg2":      p.Bg2,
+		"line":     p.Line,
+		"fg2":      p.Fg2,
+		"fg3":      p.Fg3,
+		"acc-soft": p.AccSoft,
+		"fg2-inv":  p.Fg2Inv,
+	}
+}
+
+// specIsToken reports whether name is a theme token that a color prop may name.
+func specIsToken(name string) bool {
+	_, ok := specPaletteColors(Palette{})[name]
+	return ok
 }

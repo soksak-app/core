@@ -940,7 +940,7 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 	switch {
 	case stopped:
 		phase = "error"
-	case s.surfaces.held[tab] != nil && s.surfaces.views[tab] == nil:
+	case s.surfaces.held[tab] != nil && s.surfaces.views[tab] == nil && !s.specMountedSurface(tab):
 		phase = "loading"
 	}
 	if phase != "error" {
