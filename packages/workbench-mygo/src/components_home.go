@@ -66,14 +66,16 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 	})
 }
 
-// drawHomeList draws the project list of the home as one list named by its declared label: a bordered card of the column's width, which holds the
-// group rows and the lines that stand in for them (docs/design/settings-projects-plugins.html, .ln-list).
-func (s *Shell) drawHomeList(c *ui.Context) {
-	m := s.metrics
-	ui.Column(c).FillWidth().Radius(m.homeListR).Border(s.palette.BorderWidth, s.palette.Rule).Background(s.palette.Card).Role(ui.RoleList).Label("프로젝트").Children(func() {
-		s.drawHomeRows(c)
-	})
+// generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeList draws the project list of the home, a list box whose options are the project rows, with the group titles and the lines that
+// stand in for the rows as the element name, which is also its label: a row of the size width by height whose top line has the width
+// undefined, and rows draws its items.
+func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {
+	ui.Column(s.binder.Name(c, name, "")).Clip().Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.homeListR).Role(ui.RoleList).Label(label).Children(rows)
 }
+
+// generated:end homeList
 
 // generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 

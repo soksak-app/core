@@ -22,8 +22,8 @@ use soksak_workbench_gpuikit::{
     components::{FontStack, Look, Palette},
     components_controls::{Button, Variant},
     components_home::{
-        HomeKeys, HomeLook, HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch,
-        home_frame, home_git_row, home_keys, home_list, home_path, home_row, is_git_address,
+        HomeKeys, HomeList, HomeLook, HomeNoResults, HomeProject, HomeRowPress, HomeRowState,
+        HomeSearch, home_frame, home_git_row, home_keys, home_path, home_row, is_git_address,
         mark_color, mark_hue,
     },
     declarations::declarations,
@@ -105,23 +105,24 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
     let (binder, mut cx) = draw(move |binder| {
         div()
             .w(px(600.))
-            .child(home_list(
-                &look,
-                projects.iter().enumerate().map(|(index, project)| {
-                    home_row(
-                        binder,
-                        project,
-                        HomeRowState {
-                            selected: index == 0,
-                            separated: index > 0,
-                        },
-                        &look,
-                        &press,
-                        None::<gpui_kit::Div>,
-                        (div(), div()),
-                    )
-                }),
-            ))
+            .child(
+                HomeList::new(binder, "core.home.list", "프로젝트", look.frame).children(
+                    projects.iter().enumerate().map(|(index, project)| {
+                        home_row(
+                            binder,
+                            project,
+                            HomeRowState {
+                                selected: index == 0,
+                                separated: index > 0,
+                            },
+                            &look,
+                            &press,
+                            None::<gpui_kit::Div>,
+                            (div(), div()),
+                        )
+                    }),
+                ),
+            )
             .into_any_element()
     });
     for name in ["core.home.open", "core.home.pin", "core.home.remove-ask"] {
@@ -249,21 +250,22 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
     draw_in(app, move |binder| {
         div()
             .w(px(600.))
-            .child(home_list(
-                &look,
-                [home_row(
-                    binder,
-                    &project,
-                    HomeRowState {
-                        selected: false,
-                        separated: false,
-                    },
-                    &look,
-                    &press,
-                    None::<gpui_kit::Div>,
-                    (div(), div()),
-                )],
-            ))
+            .child(
+                HomeList::new(binder, "core.home.list", "프로젝트", look.frame).children([
+                    home_row(
+                        binder,
+                        &project,
+                        HomeRowState {
+                            selected: false,
+                            separated: false,
+                        },
+                        &look,
+                        &press,
+                        None::<gpui_kit::Div>,
+                        (div(), div()),
+                    ),
+                ]),
+            )
             .child(home_git_row("git@host:alpha.git", &look, div()))
             .child(home_keys(&look, &[("Enter", "open")]))
             .into_any_element()
@@ -303,9 +305,8 @@ fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
             broken,
         };
         draw_in(app, move |binder| {
-            home_list(
-                &look,
-                [home_row(
+            HomeList::new(binder, "core.home.list", "프로젝트", look.frame)
+                .children([home_row(
                     binder,
                     &project,
                     HomeRowState {
@@ -316,9 +317,8 @@ fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
                     &press,
                     None::<gpui_kit::Div>,
                     (div(), div()),
-                )],
-            )
-            .into_any_element()
+                )])
+                .into_any_element()
         });
         assert_eq!(
             fonts.laid("폴더를 열 수 없음"),

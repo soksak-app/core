@@ -647,6 +647,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.63",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(root, { name, label } = {}) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeList {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the project list is the list box homeList of the family home, of the declared element core.home.list" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws the project list from the spec as the list box of core.home.list labelled 프로젝트" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo and gpuikit draw the project list from the spec, and drawHomeList and home_list are gone" },
+    ],
+    expected: "The project list of the home is the list box of the element core.home.list labelled 프로젝트, written from docs/spec/components/home.json into the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7-1",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowMissingElement(doc, { name = null, text } = {}) {" },

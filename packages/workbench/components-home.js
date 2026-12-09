@@ -100,6 +100,17 @@ export function homeButton(label, { tone = null, icon = null, expose, command = 
   return button;
 }
 
+// generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows, the list box of the element name and the label and returns root. */
+export function homeListElement(root, { name, label } = {}) {
+  root.className = "home__list";
+  root.dataset.expose = name;
+  root.setAttribute("role", "listbox");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end homeList
+
 // generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the title of a group of rows in the project list, Pinned or Recent in the document doc, showing text. */
 export function homeGroupTitleElement(doc, { text } = {}) {

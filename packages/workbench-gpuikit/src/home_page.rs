@@ -2,16 +2,16 @@
 //! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
 //! stands in for them, and the key hint line, which the page composes from the home components.
 
-use gpui_kit::{App, IntoElement, KeyBinding, Pixels, px};
+use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels, px};
 use serde_json::{Value, json};
 
 use crate::{
     components::{Icon, Logo},
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
-        HomeCloneProgress, HomeGroupTitle, HomeKeys, HomeLook, HomeNoResults, HomeProject,
-        HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row, home_frame,
-        home_git_row, home_key_bindings, home_keys, home_list, home_path, home_row, home_start,
+        HomeCloneProgress, HomeGroupTitle, HomeKeys, HomeList, HomeLook, HomeNoResults,
+        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row,
+        home_frame, home_git_row, home_key_bindings, home_keys, home_path, home_row, home_start,
         is_git_address,
     },
     declarations::declarations,
@@ -136,7 +136,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 .into_any_element(),
         );
     }
-    let list = home_list(&look, rows);
+    let list = HomeList::new(binder, "core.home.list", "프로젝트", look.frame).children(rows);
     let (confirm, settings) = (
         shortcut_hint("core.home.confirm"),
         shortcut_hint("core.settings.open"),

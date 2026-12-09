@@ -7427,6 +7427,10 @@
         "description": "The button of the project home that opens an existing folder as a project."
       },
       {
+        "name": "core.home.list",
+        "description": "The project list of the project home, a list box labelled 프로젝트 whose options are the project rows."
+      },
+      {
         "name": "core.home.open",
         "description": "The name buttons of the project home rows; each opens its project.",
         "many": true

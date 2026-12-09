@@ -2,6 +2,54 @@
   "family": "home",
   "components": [
     {
+      "name": "homeList",
+      "family": "home",
+      "summary": "the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows",
+      "element": "name",
+      "role": "listbox",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "rows",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "rows",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "home-list-r",
+        "background": "card",
+        "clip": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__list"
+        }
+      }
+    },
+    {
       "name": "homeGroupTitle",
       "family": "home",
       "summary": "the title of a group of rows in the project list, Pinned or Recent",

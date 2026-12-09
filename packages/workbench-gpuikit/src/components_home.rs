@@ -58,8 +58,7 @@ pub struct HomeLook {
     /// acts_gap and acts_h are the gap and the height of the action buttons.
     pub acts_gap: f32,
     pub acts_h: f32,
-    /// The list: its radius, and the small text sizes of its rows and of the key hints.
-    pub list_r: f32,
+    /// The small text sizes of the rows and of the key hints.
     pub text_xs: f32,
     pub text_help: f32,
     /// frame is the look of the generated components of the home (HomeRowMissing): the palette and the text size of look at the
@@ -149,7 +148,6 @@ impl HomeLook {
             kbd_text: length("set-text-kbd"),
             acts_gap: length("home-acts-gap"),
             acts_h: length("home-acts-h"),
-            list_r: length("home-list-r"),
             text_xs: length("set-text-xs"),
             text_help: length("set-text-help"),
             frame: FrameLook {
@@ -452,23 +450,73 @@ pub fn home_actions(
         .children(buttons)
 }
 
-/// home_list draws the project list, the design `.ln-list`: a card of the column width with the rule line and the list radius, which
-/// holds the group titles, the rows and the lines that stand in for them.
-pub fn home_list(
-    look: &HomeLook,
-    rows: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .overflow_hidden()
-        .rounded(px(look.list_r))
-        .border(px(look.border_width))
-        .border_color(look.rule)
-        .bg(look.card)
-        .children(rows)
+// generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeList is the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand
+/// in for the rows: a row of its size in card whose top line has the width , recorded as the element of its name with the role listbox. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct HomeList {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeList {
+    /// new returns the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "listbox", self.label.clone())
+            .flex()
+            .flex_col()
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .rounded(d.length("home-list-r"))
+            .overflow_hidden()
+            .children(self.children);
+        Bound::new(self.binder, self.name, row).role("listbox")
+    }
+}
+
+// generated:end homeList
 
 // generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 

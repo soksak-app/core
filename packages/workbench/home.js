@@ -59,8 +59,7 @@ function ordered(list) {
  * Creates the project home. The home draws into root; render redraws it from the registry, and state reads the screen.
  */
 export function createHome(root) {
-  const list = parts.homeRegion("home__list", { role: "listbox" });
-  list.setAttribute("aria-label", "프로젝트");
+  const list = parts.homeListElement(document.createElement('div'), { name: 'core.home.list', label: '프로젝트' });
   const actionsRow = parts.homeRegion("home__actions");
   root.replaceChildren(parts.homeScreen({
     brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: parts.homeHint(),

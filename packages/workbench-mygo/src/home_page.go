@@ -22,7 +22,9 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 		s.drawHomeStart(c)
 		s.drawHomeSearch(c)
 		s.drawHomeButtons(c)
-		s.drawHomeList(c)
+		s.homeList(c, "core.home.list", "프로젝트", func() {
+			s.drawHomeRows(c)
+		})
 		s.drawHomeKeys(c)
 	})
 }
