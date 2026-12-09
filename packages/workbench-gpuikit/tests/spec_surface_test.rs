@@ -1,16 +1,16 @@
 //! The shadow tree of a spec surface ([spec surface renderer](../../../docs/spec/spec-renderer.md)): resolving the spec against the
 //! surface state, one apply per frame, the node cap and the load, the windowed lists, the local drafts, the elements of a surface, the
 //! dispatcher and the inert tree after the service ends. The cases are those of the mygo test spec_surface_test.go. The messages are
-//! applied by the reader of the protocol; reader_stand_in applies the two messages that these cases send, as that reader does, until
-//! the surface takes the reader of the Rust sok.
+//! applied by the reader of the protocol of the Rust sok under the caps of docs/spec/plugin-ui.json.
 
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 use gpui_kit::{IntoElement, div};
 use serde_json::{Value, json};
+use soksak_sok::ui_protocol::{DEFAULT_UI_CAPS, UiCaps};
 use soksak_workbench_gpuikit::spec_surface::{
-    CAP_WINDOW_ROWS, SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecRefusal,
-    SpecReply, SpecRow, SpecRowsRequest, SpecState, SpecSurface, SpecWindow, spec_load_of,
+    SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecRowsRequest, SpecSurface,
+    spec_load_of,
 };
 
 const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
@@ -25,74 +25,19 @@ const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
     "commit": {"command": "room.send", "valueName": "text", "on": ["enter"], "params": {"room": "/room"}}}
 ]}"#;
 
-/// reader_stand_in applies ui.state and ui.rows.reply by the revision rules of the protocol, and refuses a state whose notice is
-/// "too-big" for the cap stateBytes.
-fn reader_stand_in(
-    state: &SpecState,
-    call: &str,
-    params: &Value,
-) -> Result<(SpecState, SpecReply), SpecRefusal> {
-    let revision = params["revision"].as_u64().unwrap();
-    let reply = |outcome: &str, current| SpecReply {
-        outcome: outcome.into(),
-        current,
-    };
-    match call {
-        "ui.state" if revision <= state.revision => {
-            Ok((state.clone(), reply("unchanged", state.revision)))
-        }
-        "ui.state" if params["state"]["notice"] == "too-big" => Err(SpecRefusal {
-            reason: "stateBytes".into(),
-            text: "ui tab-1: state of 9 bytes exceeds 8".into(),
-        }),
-        "ui.state" => Ok((
-            SpecState {
-                revision,
-                state: params["state"].as_object().unwrap().clone(),
-                lists: serde_json::from_value(params["lists"].clone()).unwrap(),
-                inert: false,
-            },
-            reply("applied", revision),
-        )),
-        "ui.rows.reply" if revision < state.revision => {
-            Ok((state.clone(), reply("stale", state.revision)))
-        }
-        "ui.rows.reply" => {
-            let mut next = state.clone();
-            let list = params["list"].as_str().unwrap();
-            let length = state.lists[list].length;
-            next.lists.insert(
-                list.into(),
-                SpecWindow {
-                    length,
-                    from: params["from"].as_u64().unwrap() as usize,
-                    rows: serde_json::from_value(params["rows"].clone()).unwrap(),
-                },
-            );
-            Ok((next, reply("applied", state.revision)))
-        }
-        _ => Err(SpecRefusal {
-            reason: "shape".into(),
-            text: format!("no call {call}"),
-        }),
-    }
-}
-
 fn room() -> SpecSurface {
-    SpecSurface::new("clubhouse", "tab-1", SPEC_ROOM, Rc::new(reader_stand_in)).unwrap()
+    SpecSurface::new("clubhouse", "tab-1", SPEC_ROOM, DEFAULT_UI_CAPS).unwrap()
 }
 
-fn entry(id: &str, speaker: &str, text: &str) -> SpecRow {
-    SpecRow {
-        key: id.into(),
-        value: json!({"id": id, "speaker": speaker, "text": text}),
-    }
+/// entry is a row {key, value} of the list lines.
+fn entry(id: &str, speaker: &str, text: &str) -> Value {
+    json!({"key": id, "value": {"id": id, "speaker": speaker, "text": text}})
 }
 
 /// room_state is the params of ui.state at revision with the first window of the list lines, length long.
-fn room_state(revision: u64, notice: &str, length: usize, rows: Vec<SpecRow>) -> Value {
+fn room_state(revision: u64, notice: &str, length: usize, rows: Vec<Value>) -> Value {
     json!({"surface": "tab-1", "revision": revision, "state": {"name": "방", "room": "r1", "notice": notice},
-        "lists": {"lines": SpecWindow { length, from: 0, rows }}})
+        "lists": {"lines": {"length": length, "from": 0, "rows": rows}}})
 }
 
 /// offer offers params of call to surface and records its answer in answers.
@@ -221,7 +166,12 @@ fn a_spec_surface_applies_once_per_frame_in_arrival_order() {
 
 #[test]
 fn a_spec_surface_counts_refusals_and_keeps_the_last_tree() {
-    let mut surface = room();
+    // The state of notice "kept" counts 42 bytes and that of "too-big" 45 (plugin-ui.md "Caps"); the cap 44 refuses the second.
+    let caps = UiCaps {
+        state_bytes: 44,
+        ..DEFAULT_UI_CAPS
+    };
+    let mut surface = SpecSurface::new("clubhouse", "tab-1", SPEC_ROOM, caps).unwrap();
     let answers = Rc::default();
     offer(
         &mut surface,
@@ -238,7 +188,10 @@ fn a_spec_surface_counts_refusals_and_keeps_the_last_tree() {
     );
     let frame = surface.frame();
     assert!(!frame.applied);
-    assert_eq!(frame.refused, vec!["ui tab-1: state of 9 bytes exceeds 8"]);
+    assert_eq!(
+        frame.refused,
+        vec!["ui tab-1: state of 45 bytes exceeds 44"]
+    );
     assert_eq!(
         find(&surface.tree(), "Column").unwrap().children[1].props["text"],
         json!("kept")
@@ -253,16 +206,13 @@ fn a_spec_surface_counts_refusals_and_keeps_the_last_tree() {
 fn a_spec_surface_refuses_more_nodes_than_the_cap() {
     let item = json!({"kind": "Row", "children": vec![json!({"kind": "statusText"}); 10]});
     let spec = json!({"kind": "List", "id": "l", "item": item}).to_string();
-    let mut surface = SpecSurface::new("p", "s", &spec, Rc::new(reader_stand_in)).unwrap();
-    let rows: Vec<SpecRow> = (0..CAP_WINDOW_ROWS)
-        .map(|i| SpecRow {
-            key: i.to_string(),
-            value: json!({}),
-        })
+    let mut surface = SpecSurface::new("p", "s", &spec, DEFAULT_UI_CAPS).unwrap();
+    let rows: Vec<Value> = (0..DEFAULT_UI_CAPS.window_rows)
+        .map(|i| json!({"key": i.to_string(), "value": {}}))
         .collect();
     let answers = Rc::default();
     let params = json!({"surface": "s", "revision": 1, "state": {},
-        "lists": {"l": SpecWindow { length: rows.len(), from: 0, rows }}});
+        "lists": {"l": {"length": rows.len(), "from": 0, "rows": rows}}});
     offer(&mut surface, "ui.state", params, &answers);
     let frame = surface.frame();
     let want = "ui s: 5633 nodes exceed the cap 5000";
@@ -272,6 +222,48 @@ fn a_spec_surface_refuses_more_nodes_than_the_cap() {
         (vec![want.to_string()], vec![want.to_string()], 0)
     );
     assert_eq!(spec_load_of(&[&surface])[0].refused.get("nodes"), Some(&1));
+}
+
+#[test]
+fn a_spec_surface_undoes_every_message_of_a_frame_over_the_node_cap() {
+    let item = json!({"kind": "Row", "children": vec![json!({"kind": "statusText"}); 10]});
+    let spec = json!({"kind": "List", "id": "l", "item": item}).to_string();
+    let mut surface = SpecSurface::new("p", "s", &spec, DEFAULT_UI_CAPS).unwrap();
+    let rows = |from: usize, count: usize| -> Vec<Value> {
+        (from..from + count)
+            .map(|i| json!({"key": format!("k{i}"), "value": {}}))
+            .collect()
+    };
+    let answers = Rc::default();
+    let first = json!({"surface": "s", "revision": 1, "state": {"notice": "a"},
+        "lists": {"l": {"length": 10, "from": 0, "rows": rows(0, 10)}}});
+    offer(&mut surface, "ui.state", first, &answers);
+    surface.frame();
+    let bytes = spec_load_of(&[&surface])[0].state_bytes;
+    let notice = json!({"surface": "s", "base": 1, "revision": 2,
+        "ops": [{"op": "replace", "path": "/notice", "value": "b"}]});
+    let grow = json!({"surface": "s", "base": 2, "revision": 3,
+        "ops": [{"op": "rows.insert", "list": "l", "at": 10, "rows": rows(10, 500)}]});
+    offer(&mut surface, "ui.patch", notice, &answers);
+    offer(&mut surface, "ui.patch", grow, &answers);
+    let frame = surface.frame();
+    let want = "ui s: 5611 nodes exceed the cap 5000".to_string();
+    assert!(!frame.applied);
+    assert_eq!(
+        answers.borrow().clone(),
+        vec!["applied".to_string(), want.clone(), want]
+    );
+    assert_eq!(surface.revision(), 1);
+    let after = spec_load_of(&[&surface])[0].state_bytes;
+    assert!(
+        bytes > 0 && after == bytes,
+        "state bytes {after}, {bytes} before"
+    );
+    let list = find(&surface.tree(), "List").unwrap().clone();
+    assert_eq!(
+        (list.children.len(), &list.props["length"]),
+        (10, &json!(10))
+    );
 }
 
 #[test]
@@ -311,7 +303,7 @@ fn a_spec_surface_windows_a_list_and_asks_for_the_window() {
         surface.frame().rows.is_empty(),
         "asked again while in flight"
     );
-    let rows: Vec<SpecRow> = (0..30u8)
+    let rows: Vec<Value> = (0..30u8)
         .map(|i| (b'A' + i) as char)
         .map(|id| entry(&id.to_string(), "kim", &format!("r{id}")))
         .collect();
@@ -508,11 +500,10 @@ fn a_spec_surface_reads_the_node_shapes_of_the_protocol() {
             "ui tab-1: format at /props/text has an unclosed brace",
         ),
     ] {
-        let error = SpecSurface::new("p", "tab-1", spec, Rc::new(reader_stand_in)).err();
+        let error = SpecSurface::new("p", "tab-1", spec, DEFAULT_UI_CAPS).err();
         assert_eq!(error.as_deref(), Some(want), "spec {spec}");
     }
-    let mut surface =
-        SpecSurface::new("p", "tab-1", SPEC_SHAPES, Rc::new(reader_stand_in)).unwrap();
+    let mut surface = SpecSurface::new("p", "tab-1", SPEC_SHAPES, DEFAULT_UI_CAPS).unwrap();
     let answers = Rc::default();
     offer(
         &mut surface,

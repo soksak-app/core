@@ -3,16 +3,18 @@ package workbench
 import (
 	"encoding/json"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // The shadow tree of a spec surface (docs/spec/spec-renderer.md): resolving the spec against the surface state, one apply per frame,
 // the node cap and the load, the windowed lists, the local drafts, the elements of a surface, the dispatcher and the inert tree after
-// the service ends. The messages are applied by the reader of the protocol (docs/spec/plugin-ui.md); readerStandIn below applies the
-// two messages that these cases send, as that reader does, until the surface takes the reader of the Go sok.
+// the service ends. The messages are applied by the reader of the protocol (docs/spec/plugin-ui.md); the surface applies them with the reader
+// of the Go sok under the caps of docs/spec/plugin-ui.json.
 
 // specRoom is a surface spec of a conversation: a status text bound to the state, one bound by when, a list of entries whose rows are
 // drawn by the case of their speaker, and a composer that commits on Enter.
@@ -28,66 +30,40 @@ const specRoom = `{"kind": "Column", "children": [
     "commit": {"command": "room.send", "valueName": "text", "on": ["enter"], "params": {"room": "/room"}}}
 ]}`
 
-// readerStandIn applies ui.state and ui.rows.reply by the revision rules of the protocol, and refuses a state whose notice is
-// "too-big" for the cap stateBytes.
-func readerStandIn(state SpecState, call string, params json.RawMessage) (SpecState, SpecReply, error) {
-	var message struct {
-		Revision int64                 `json:"revision"`
-		State    map[string]any        `json:"state"`
-		Lists    map[string]SpecWindow `json:"lists"`
-		List     string                `json:"list"`
-		From     int                   `json:"from"`
-		Rows     []SpecRow             `json:"rows"`
-	}
-	if err := json.Unmarshal(params, &message); err != nil {
-		return state, SpecReply{}, &SpecRefusal{Reason: "shape", Text: err.Error()}
-	}
-	switch call {
-	case "ui.state":
-		if message.Revision <= state.Revision {
-			return state, SpecReply{Outcome: "unchanged", Current: state.Revision}, nil
-		}
-		if message.State["notice"] == "too-big" {
-			return state, SpecReply{}, &SpecRefusal{Reason: "stateBytes", Text: "ui tab-1: state of 9 bytes exceeds 8"}
-		}
-		return SpecState{Revision: message.Revision, State: message.State, Lists: message.Lists}, SpecReply{Outcome: "applied", Current: message.Revision}, nil
-	case "ui.rows.reply":
-		if message.Revision < state.Revision {
-			return state, SpecReply{Outcome: "stale", Current: state.Revision}, nil
-		}
-		lists := map[string]SpecWindow{}
-		for name, window := range state.Lists {
-			lists[name] = window
-		}
-		lists[message.List] = SpecWindow{Length: state.Lists[message.List].Length, From: message.From, Rows: message.Rows}
-		state.Lists = lists
-		return state, SpecReply{Outcome: "applied", Current: state.Revision}, nil
-	}
-	return state, SpecReply{}, &SpecRefusal{Reason: "shape", Text: "no call " + call}
+// wireRow and wireWindow are the JSON shapes of a row and a window in the messages that these cases send.
+type wireRow struct {
+	Key   string `json:"key"`
+	Value any    `json:"value"`
+}
+
+type wireWindow struct {
+	Length int       `json:"length"`
+	From   int       `json:"from"`
+	Rows   []wireRow `json:"rows"`
 }
 
 func newSpecRoom(t *testing.T) *SpecSurface {
 	t.Helper()
-	surface, err := NewSpecSurface("clubhouse", "tab-1", json.RawMessage(specRoom), readerStandIn)
+	surface, err := NewSpecSurface("clubhouse", "tab-1", json.RawMessage(specRoom), sok.DefaultUICaps)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return surface
 }
 
-func entryRow(id, speaker, text string) SpecRow {
-	return SpecRow{Key: id, Value: map[string]any{"id": id, "speaker": speaker, "text": text}}
+func entryRow(id, speaker, text string) wireRow {
+	return wireRow{Key: id, Value: map[string]any{"id": id, "speaker": speaker, "text": text}}
 }
 
 // roomState is the params of ui.state at revision with the first window of the list lines, length long.
-func roomState(revision int64, notice string, length int, rows ...SpecRow) json.RawMessage {
+func roomState(revision int64, notice string, length int, rows ...wireRow) json.RawMessage {
 	if rows == nil {
-		rows = []SpecRow{}
+		rows = []wireRow{}
 	}
 	encoded, _ := json.Marshal(map[string]any{
 		"surface": "tab-1", "revision": revision,
 		"state": map[string]any{"name": "방", "room": "r1", "notice": notice},
-		"lists": map[string]SpecWindow{"lines": {Length: length, From: 0, Rows: rows}},
+		"lists": map[string]wireWindow{"lines": {Length: length, From: 0, Rows: rows}},
 	})
 	return encoded
 }
@@ -173,13 +149,19 @@ func TestSpecSurfaceAppliesOncePerFrameInArrivalOrder(t *testing.T) {
 }
 
 func TestSpecSurfaceCountsRefusalsAndKeepsTheLastTree(t *testing.T) {
-	surface := newSpecRoom(t)
+	// The state of notice "kept" counts 42 bytes and that of "too-big" 45 (plugin-ui.md "Caps"); the cap 44 refuses the second.
+	caps := sok.DefaultUICaps
+	caps.StateBytes = 44
+	surface, err := NewSpecSurface("clubhouse", "tab-1", json.RawMessage(specRoom), caps)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var answers []string
 	offer(surface, "ui.state", roomState(1, "kept", 0), &answers)
 	surface.Frame()
 	offer(surface, "ui.state", roomState(2, "too-big", 0), &answers)
 	frame := surface.Frame()
-	if frame.Applied || !reflect.DeepEqual(frame.Refused, []string{"ui tab-1: state of 9 bytes exceeds 8"}) {
+	if frame.Applied || !reflect.DeepEqual(frame.Refused, []string{"ui tab-1: state of 45 bytes exceeds 44"}) {
 		t.Fatalf("frame %+v", frame)
 	}
 	if notice := findDrawn(surface.Tree(), "Column").Children[1].Props["text"]; notice != "kept" {
@@ -192,16 +174,16 @@ func TestSpecSurfaceCountsRefusalsAndKeepsTheLastTree(t *testing.T) {
 
 func TestSpecSurfaceRefusesMoreNodesThanTheCap(t *testing.T) {
 	children := strings.TrimSuffix(strings.Repeat(`{"kind": "statusText"},`, 10), ",")
-	surface, err := NewSpecSurface("p", "s", json.RawMessage(`{"kind": "List", "id": "l", "item": {"kind": "Row", "children": [`+children+`]}}`), readerStandIn)
+	surface, err := NewSpecSurface("p", "s", json.RawMessage(`{"kind": "List", "id": "l", "item": {"kind": "Row", "children": [`+children+`]}}`), sok.DefaultUICaps)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows := make([]SpecRow, specCapWindowRows)
+	rows := make([]wireRow, sok.DefaultUICaps.WindowRows)
 	for i := range rows {
-		rows[i] = SpecRow{Key: string(rune('a'+i%26)) + strings.Repeat("x", i/26), Value: map[string]any{}}
+		rows[i] = wireRow{Key: string(rune('a'+i%26)) + strings.Repeat("x", i/26), Value: map[string]any{}}
 	}
 	params, _ := json.Marshal(map[string]any{"surface": "s", "revision": 1, "state": map[string]any{},
-		"lists": map[string]SpecWindow{"l": {Length: len(rows), Rows: rows}}})
+		"lists": map[string]wireWindow{"l": {Length: len(rows), Rows: rows}}})
 	var answers []string
 	offer(surface, "ui.state", params, &answers)
 	frame := surface.Frame()
@@ -211,6 +193,45 @@ func TestSpecSurfaceRefusesMoreNodesThanTheCap(t *testing.T) {
 	}
 	if refused := SpecLoadOf([]*SpecSurface{surface})[0].Refused; refused["nodes"] != 1 {
 		t.Fatalf("refused %v", refused)
+	}
+}
+
+func TestSpecSurfaceUndoesEveryMessageOfAFrameOverTheNodeCap(t *testing.T) {
+	children := strings.TrimSuffix(strings.Repeat(`{"kind": "statusText"},`, 10), ",")
+	surface, err := NewSpecSurface("p", "s", json.RawMessage(`{"kind": "List", "id": "l", "item": {"kind": "Row", "children": [`+children+`]}}`), sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rowsOf := func(from, count int) []wireRow {
+		rows := make([]wireRow, count)
+		for i := range rows {
+			rows[i] = wireRow{Key: "k" + strconv.Itoa(from+i), Value: map[string]any{}}
+		}
+		return rows
+	}
+	var answers []string
+	first, _ := json.Marshal(map[string]any{"surface": "s", "revision": 1, "state": map[string]any{"notice": "a"},
+		"lists": map[string]wireWindow{"l": {Length: 10, Rows: rowsOf(0, 10)}}})
+	offer(surface, "ui.state", first, &answers)
+	surface.Frame()
+	bytes := SpecLoadOf([]*SpecSurface{surface})[0].StateBytes
+	notice, _ := json.Marshal(map[string]any{"surface": "s", "base": 1, "revision": 2,
+		"ops": []any{map[string]any{"op": "replace", "path": "/notice", "value": "b"}}})
+	grow, _ := json.Marshal(map[string]any{"surface": "s", "base": 2, "revision": 3,
+		"ops": []any{map[string]any{"op": "rows.insert", "list": "l", "at": 10, "rows": rowsOf(10, 500)}}})
+	offer(surface, "ui.patch", notice, &answers)
+	offer(surface, "ui.patch", grow, &answers)
+	frame := surface.Frame()
+	want := "ui s: 5611 nodes exceed the cap 5000"
+	if frame.Applied || !reflect.DeepEqual(answers, []string{"applied", want, want}) {
+		t.Fatalf("frame %+v answers %v", frame, answers)
+	}
+	held := surface.held("l")
+	if surface.Revision() != 1 || surface.state.State["notice"] != "a" || held.Length != 10 || len(held.Rows) != 10 {
+		t.Fatalf("revision %d notice %v window %d/%d, want the state of revision 1", surface.Revision(), surface.state.State["notice"], held.Length, len(held.Rows))
+	}
+	if after := SpecLoadOf([]*SpecSurface{surface})[0].StateBytes; after != bytes || bytes == 0 {
+		t.Fatalf("state bytes %d after the refused frame, %d before", after, bytes)
 	}
 }
 
@@ -232,13 +253,13 @@ func TestSpecSurfaceWindowsAListAndAsksForTheWindow(t *testing.T) {
 	if again := surface.Frame(); len(again.Rows) != 0 {
 		t.Fatalf("asked again while in flight: %+v", again.Rows)
 	}
-	moved, _ := json.Marshal(map[string]any{"surface": "tab-1", "list": "lines", "revision": 1, "from": 31, "rows": []SpecRow{}})
+	moved, _ := json.Marshal(map[string]any{"surface": "tab-1", "list": "lines", "revision": 1, "from": 31, "rows": []wireRow{}})
 	offer(surface, "ui.rows.reply", moved, &answers)
 	surface.Frame()
 	if last := answers[len(answers)-1]; last != "stale" {
 		t.Fatalf("a reply of another range answered %q, want stale", last)
 	}
-	rows := make([]SpecRow, 30)
+	rows := make([]wireRow, 30)
 	for i := range rows {
 		id := string(rune('A' + i))
 		rows[i] = entryRow(id, "kim", "r"+id)
@@ -366,7 +387,7 @@ const specShapes = `{"kind": "Column", "children": [
 ]}`
 
 func shapesState(revision int64, v any) json.RawMessage {
-	encoded, _ := json.Marshal(map[string]any{"surface": "tab-1", "revision": revision, "lists": map[string]SpecWindow{},
+	encoded, _ := json.Marshal(map[string]any{"surface": "tab-1", "revision": revision, "lists": map[string]wireWindow{},
 		"state": map[string]any{"n": 1.5, "on": true, "pair": map[string]any{"y": []any{2.0}, "x": 1}, "pick": "b", "picks": []any{"a", "b"}, "v": v}})
 	return encoded
 }
@@ -379,11 +400,11 @@ func TestSpecSurfaceReadsTheNodeShapesOfTheProtocol(t *testing.T) {
 		`{"kind": "statusText", "props": {"text": {"format": "{who}", "values": {}}}}`:                         "ui tab-1: format at /props/text names no value who",
 		`{"kind": "statusText", "props": {"text": {"format": "{who", "values": {"who": "/a"}}}}`:               "ui tab-1: format at /props/text has an unclosed brace",
 	} {
-		if _, err := NewSpecSurface("p", "tab-1", json.RawMessage(spec), readerStandIn); err == nil || err.Error() != want {
+		if _, err := NewSpecSurface("p", "tab-1", json.RawMessage(spec), sok.DefaultUICaps); err == nil || err.Error() != want {
 			t.Errorf("spec %s: error %v, want %q", spec, err, want)
 		}
 	}
-	surface, err := NewSpecSurface("p", "tab-1", json.RawMessage(specShapes), readerStandIn)
+	surface, err := NewSpecSurface("p", "tab-1", json.RawMessage(specShapes), sok.DefaultUICaps)
 	if err != nil {
 		t.Fatal(err)
 	}
