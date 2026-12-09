@@ -28,6 +28,13 @@ import (
 // documentScheme is the scheme of the plugin documents.
 const documentScheme = "soksak"
 
+// schemeAllowedOrigin is the origin that may request the scheme: the documents of the scheme, so a view of soksak://<plugin> requests
+// the core root.
+const schemeAllowedOrigin = "soksak://*"
+
+// coreOwner is the owner of the core root in the addresses of the scheme.
+const coreOwner = "core"
+
 // schemeTargetVersion is the TargetCompatibleBrowserVersion of the options: the WebView2 SDK 1.0.1587.40, the first that made the custom
 // scheme registration (ICoreWebView2EnvironmentOptions4) stable, which this file implements.
 const schemeTargetVersion = "110.0.1587.40"
@@ -194,6 +201,20 @@ var schemeOptions = sync.OnceValue(func() uintptr {
 		syscall.NewCallback(func(this, countOut, listOut uintptr) uintptr {
 			writeUint32(countOut, 0)
 			writeAddress(listOut, 0)
+			// default: CoTaskMemAlloc answers 0 for no memory and sets no error.
+			list, _, _ := procCoTaskMemAlloc.Call(unsafe.Sizeof(uintptr(0)))
+			if list == 0 {
+				return 0x8007000E // E_OUTOFMEMORY
+			}
+			origin := coTaskText(schemeAllowedOrigin)
+			if origin == 0 {
+				// default: CoTaskMemFree returns nothing and sets no error.
+				procCoTaskMemFree.Call(list)
+				return 0x8007000E // E_OUTOFMEMORY
+			}
+			writeAddress(list, origin)
+			writeAddress(listOut, list)
+			writeUint32(countOut, 1)
 			return 0
 		}),
 		syscall.NewCallback(func(this, countIn, list uintptr) uintptr { return resultNotImplemented }),
@@ -235,6 +256,55 @@ func pluginFile(folder, plugin, address string) (string, bool) {
 		parts = append(parts, segment)
 	}
 	return filepath.Join(parts...), true
+}
+
+// corePath returns /<path> of soksak://core/<path> without its query and fragment, which a view of the plugin view asks of the core
+// root; false for a region that is not a view (view empty) and for another address.
+func corePath(view, address string) (string, bool) {
+	if view == "" {
+		return "", false
+	}
+	scheme, rest, found := strings.Cut(address, "://")
+	if !found || !strings.EqualFold(scheme, documentScheme) {
+		return "", false
+	}
+	if end := strings.IndexAny(rest, "?#"); end >= 0 {
+		rest = rest[:end]
+	}
+	host, path, found := strings.Cut(rest, "/")
+	if !found || host != coreOwner || path == "" {
+		return "", false
+	}
+	return "/" + path, true
+}
+
+// coreHeaders returns the headers of a core root file served to a view of plugin: its type and length, and the origin of the plugin.
+func coreHeaders(kind string, length int64, plugin string) string {
+	return documentHeaders(kind, length) + "\r\nAccess-Control-Allow-Origin: " + documentScheme + "://" + plugin
+}
+
+// answerCore returns the response of a view of plugin to the core root path: the file of the resolver in a memory stream, 0 when the
+// resolver is not set or does not serve the path, or on a failure that it writes to the application log.
+func answerCore(environment uintptr, plugin, path string) uintptr {
+	coreRoot.Lock()
+	resolve := coreRoot.resolve
+	coreRoot.Unlock()
+	if resolve == nil {
+		logError("core root", "a view requested the core root before the resolver was set")
+		return 0
+	}
+	data, kind, found := resolve(plugin, path)
+	if !found {
+		return 0
+	}
+	// default: SHCreateMemStream answers 0 for no memory and sets no error; the pointer stays in the call, which copies the bytes.
+	stream, _, _ := procSHCreateMemStream.Call(uintptr(unsafe.Pointer(unsafe.SliceData(data))), uintptr(len(data)))
+	if stream == 0 {
+		logError("core root", "the response stream of "+path+" could not be made")
+		return 0
+	}
+	defer comCall(stream, slotRelease)
+	return schemeResponse(environment, stream, 200, "OK", coreHeaders(kind, int64(len(data)), plugin))
 }
 
 // documentTypes is the content type of a plugin file by its extension, the table of Linux.
@@ -315,7 +385,7 @@ func answerScheme(document, sender, args uintptr) {
 	}
 	defer comCall(environment, slotRelease)
 	documentRegions.Lock()
-	folder, plugin := region.folder, region.plugin
+	folder, plugin, view := region.folder, region.plugin, region.view
 	documentRegions.Unlock()
 	// The binary path is answered before a file is looked up.
 	response, binary := answerBinary(region, environment, sender, args, request, address)
@@ -330,7 +400,10 @@ func answerScheme(document, sender, args uintptr) {
 		}
 		return
 	}
-	if file, ok := pluginFile(folder, plugin, address); ok {
+	if path, ok := corePath(viewPlugin(view, plugin), address); ok {
+		response = answerCore(environment, plugin, path)
+	}
+	if file, ok := pluginFile(folder, plugin, address); response == 0 && ok {
 		if facts, err := os.Stat(file); err == nil && facts.Mode().IsRegular() {
 			if path, err := sys.UTF16PtrFromString(file); err == nil {
 				var stream uintptr
@@ -357,6 +430,14 @@ func answerScheme(document, sender, args uintptr) {
 	if result := comCall(args, resourceArgsPutResponse, response); failedResult(result) {
 		logError("document region", resultError("document scheme answer", result).Error())
 	}
+}
+
+// viewPlugin returns plugin for a view and the empty text for a region that is not a view.
+func viewPlugin(view bool, plugin string) string {
+	if view {
+		return plugin
+	}
+	return ""
 }
 
 // serveScheme makes core of document answer the requests of the scheme. The close of the controller ends the subscription.

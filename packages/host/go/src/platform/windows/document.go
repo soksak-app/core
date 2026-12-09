@@ -59,7 +59,8 @@ var procGetParent = user32.NewProc("GetParent")
 // documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address, the zoom factor (0 for
 // none) and the appearance that it applies when the controller arrives, whether its background is enabled with the count of its
 // stills, which drops a still that a later one replaced, whether a still covers it, its state and the receiver of its state, the plugin of
-// its surface with its installed folder, which the soksak scheme serves, whether the world of its script exists (it loads nothing
+// its surface with its installed folder, which the soksak scheme serves, whether it is a view, to which the scheme also serves the core
+// root, whether the world of its script exists (it loads nothing
 // before), the channel of that script with the context of its world, the receivers of the channel, and its binary store, which goes
 // with the region.
 type documentRegion struct {
@@ -75,6 +76,7 @@ type documentRegion struct {
 	changed       func(string)
 	plugin        string
 	folder        string
+	view          bool
 	opened        bool
 	channel       documentChannel
 	world         worldContext
@@ -215,7 +217,7 @@ func (implementation) CreateDocument(surface unsafe.Pointer, options platform.Do
 	}
 	documentRegions.Lock()
 	documentRegions.of[created] = &documentRegion{state: newDocumentState(), changed: changed, plugin: options.Plugin,
-		folder: options.Folder}
+		folder: options.Folder, view: options.Channel != ""}
 	documentRegions.Unlock()
 	if err := askController(options.Directory, created); err != nil {
 		reportDocumentFailure(created, err)
