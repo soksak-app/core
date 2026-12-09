@@ -42,6 +42,7 @@
 | command | `params` | 매개변수 스키마 |
 | command | `result` | 결과 스키마 |
 | command | `timeout` | 명령 선언의 member가 아니다. manifest 검사와 registry는 그것을 가진 선언을 `<where>: timeout is not a member of a command declaration`로 거절한다. 명령에는 시간 제한이 없다. 명령은 그 답, 동기든 비동기든 예외를 던진 handler(자기 오류로), 또는 상대의 끝으로 끝난다. 상대의 끝은 그것을 실행하는 문서의 닫기, 그 페이지 WebContent 프로세스의 끝이나 다시 읽기, 그것이 기다리는 plugin 프로세스나 sidecar의 끝, 그것을 보낸 endpoint 연결의 끝이다([플러그인 프로세스](plugin-processes.ko.md) 규칙 3). 살아 있으면서 답하지 않는 handler는 아무 이벤트도 보내지 않으므로 그 호출은 열린 채 남고, `core.plugin.open-calls`가 그것을 알린다. core 명령은 그 뒤 배치 표시를 기다리며, 표시 경로의 각 단계는 자기 이벤트로 끝난다([네이티브 호스트](native-host.ko.md)) |
+| command | `inert` | `exposure.json`의 core 선언에만 있는 선택적 `true`로, 그 효과가 열린 dialog 뒤의 workbench에 작용하는 명령을 표시한다. 그런 명령은 사람을 위한 workbench의 표시를 열거나 조작한다. workbench의 picker와 menu, debug view, 설정 tab과 그 페이지, 프로젝트 홈, 알림 센터, tab이나 group의 이름 바꾸기, workbench의 keyboard focus가 그것이다. 창이 dialog나 modal을 보이는 동안 그런 명령의 실행은 거부된다([dialog 뒤](plugins.ko.md#dialogs)). `@soksak/plugin-api`의 reader는 다른 값을 `core exposes <name>: inert must be true`로 거부하고, 이 member를 가진 plugin 선언을 `<where>: unknown field inert`로 거부한다. plugin 명령은 자기 surface에 작용하기 때문이다. |
 | element | `name` | 항목 이름 |
 | element | `description` | 한 문장 설명 |
 | element | `many` | 선택. 여러 요소가 같은 이름을 쓰면 `true`이며, 요청은 `index`로 요소 하나를 지정한다 |

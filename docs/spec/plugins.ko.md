@@ -249,7 +249,7 @@ installer는 view page가 없는 release를 거부하듯 dialog page가 없는 r
 - **Status.**
   - `core.modal`은 열린 dialog를 `{id, mode: "dialog", document: null, plugin}`로 알린다. `id`는 dialog surface이고 `plugin`은 그 plugin이다([exposure](exposure.ko.md#모달-문서)).
   - `core.surfaces`는 dialog surface를 자기 plugin, `kind` `dialog`, `sidebar` `null`, `dialog` `{name, opener}`로 나열하고, 다른 모든 surface는 `dialog` `null`을 보고한다.
-- **Dialog 뒤.** 창이 dialog나 modal을 보이는 동안 그 surface 밖의 모든 element는 workbench에서도 다른 모든 surface의 문서에서도 inert이고([메서드](exposure.ko.md#메서드)), seat가 비워 두는 title bar를 포함해 pointer를 받지 않는다. error toast만 그 위에 놓인다. 그동안 workbench는 자기 modal을 열지 않는다. picker, card나 surface의 menu, 닫기의 질문 열기, debug view가 닫혀 있을 때의 `core.debug.open`, 그리고 `core.settings.open`, `core.plugins.browse`, `core.plugins.show-updates`는 `the window shows the dialog <name> of <plugin>`으로 거부된다. 이것은 앞머리를 뺀 `runtime.dialog.open`의 거부이고, modal의 name은 `@modal`이다.
+- **Dialog 뒤.** 창이 dialog나 modal을 보이는 동안 그 surface 밖의 모든 element는 workbench에서도 다른 모든 surface의 문서에서도 inert이고([메서드](exposure.ko.md#메서드)), seat가 비워 두는 title bar를 포함해 pointer를 받지 않는다. error toast만 그 위에 놓인다. 효과가 dialog 뒤의 workbench에 작용하는 모든 명령은 `exposure.json`에 `inert: true`를 선언한다([항목 필드](exposure.ko.md#항목-필드)). 사람을 위한 workbench의 표시를 열거나 조작하는 명령이 그것이다. card, group, tab, surface의 picker와 menu, debug view, `core.settings.open`, `core.settings-tab.nav`, `core.plugins.browse`, `core.plugins.show-updates`를 포함한 설정 tab과 그 페이지, 프로젝트 홈, 알림 센터, tab이나 group의 이름 바꾸기, workbench의 keyboard focus다. 각 registry는 그런 명령의 실행을, 요청이든 view 호출이든 workbench 자신의 실행이든, 매개변수 검사 뒤 handler 전에 `the window shows the dialog <name> of <plugin>`으로 거부한다. 이것은 앞머리를 뺀 `runtime.dialog.open`의 거부이고, modal의 name은 `@modal`이다. 닫기 명령이 여는 workbench의 modal인, 수정된 작업의 닫기 질문도 같은 text로 거부된다. layout 조작, session, 설정, plugin 조작, 알림처럼 workbench가 보이는 상태를 바꾸고 표시를 열지 않는 명령은 실행된다. 사람이 dialog에 답하는 동안 agent가 창을 정리하기 때문이다. `core.modal.place`와 `core.modal.close`처럼 dialog와 modal 자신의 명령은 dialog surface에 작용하고 그 뒤에 작용하지 않는다.
 
 규칙의 이유는 다음과 같다.
 - seat가 sidebar를 덮으므로, dialog 뒤의 section view는 pointer를 받지 않는다.
@@ -257,6 +257,7 @@ installer는 view page가 없는 release를 거부하듯 dialog page가 없는 r
 - host의 dialog 상태는 native modal과 workbench의 flag만 읽으므로, host는 배치된 dialog surface에서 blur를 끌어낸다.
 - view는 그리기 전인 document start에 `view.ready`를 알리고, 대기가 풀어 주는 key는 마지막 keyboard 이동으로 가므로, key 대기는 dialog의 첫 placement가 present된 뒤 dialog의 keyboard 호출에서 끝난다.
 - dialog에는 다시 열 tab이 없으므로, dialog의 재시작 한도는 자기 text를 가진다.
+- dialog 뒤의 거부는 이 text 안의 명령 목록이 아니라 각 명령 선언의 member다. 각 registry가 handler 전에 그것을 읽으므로 그 범주의 새 명령은 선언만으로 거부되고, 각 workbench의 test는 표시된 모든 명령을 실행한다.
 
 기각한 방법은 넷이다.
 - plugin page를 load하는 modal web view: page에 view channel도, 호출을 위한 surface identity도, placement sequence 안의 자리도 주지 않는다.
