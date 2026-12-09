@@ -11,12 +11,11 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeClearButton,
-        NoticeEntryTitle, NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource,
-        NoticeUnreadDot, Section, notice_bar, notice_button_look, notice_card_line, notice_column,
-        notice_entry, notice_filter_look, notice_filters, notice_head_button, notice_icon,
-        notice_kind_color, notice_line, notice_panel, notice_ring, notice_scroll,
-        notice_text_button,
+        FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle,
+        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource, NoticeUnreadDot,
+        Section, notice_bar, notice_button_look, notice_card_line, notice_column, notice_entry,
+        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_kind_color,
+        notice_line, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
