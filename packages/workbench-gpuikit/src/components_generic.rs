@@ -1472,6 +1472,46 @@ impl RenderOnce for GenericChip {
 
 // generated:end genericChip
 
+// generated:begin genericProgress by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericProgress is a progress bar of a spec surface: its fraction filled in the rail color on the line2 track, filled by the share
+/// fraction of 0 to 1, or empty while fraction is None.
+#[derive(IntoElement)]
+pub struct GenericProgress {
+    fraction: Option<f32>,
+    look: FrameLook,
+}
+
+impl GenericProgress {
+    pub fn new(fraction: Option<f32>, look: FrameLook) -> Self {
+        Self { fraction, look }
+    }
+}
+
+impl RenderOnce for GenericProgress {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (height, radius) = (self.look.step("u-2"), self.look.step("u-1"));
+        let share = self.fraction.map(|share| share.clamp(0., 1.));
+        let id = ElementId::Name("genericProgress".into());
+        crate::components::progressbar(div().id(id), share)
+            .w_full()
+            .h(height)
+            .flex()
+            .flex_row()
+            .rounded(radius)
+            .bg(self.look.palette.line2)
+            .child(
+                div()
+                    .w(relative(share.unwrap_or(0.)))
+                    .h_full()
+                    .rounded(radius)
+                    .bg(self.look.palette.rail),
+            )
+    }
+}
+
+// generated:end genericProgress
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,

@@ -312,6 +312,24 @@ export function genericChipElement(doc, { text = "" } = {}) {
 }
 // generated:end genericChip
 
+// generated:begin genericProgress by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a progress bar of a spec surface: its fraction filled in the rail color on the line2 track in the document doc, filled by the share fraction of 0 to 1, or empty while fraction is null. */
+export function genericProgressElement(doc, fraction) {
+  const el = doc.createElement("div");
+  el.className = "spec-progress";
+  el.setAttribute("role", "progressbar");
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", "1");
+  const share = fraction === null ? 0 : Math.min(Math.max(fraction, 0), 1);
+  if (fraction !== null) el.setAttribute("aria-valuenow", String(share));
+  const fill = doc.createElement("span");
+  fill.className = "spec-progress-fill";
+  fill.style.width = `${share * 100}%`;
+  el.append(fill);
+  return el;
+}
+// generated:end genericProgress
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link in the document doc: the blocks of blocks, each a paragraph, an item of a list or a block of code of its runs. */
 export function genericRichTextElement(doc, { blocks = [], onAccent = false } = {}) {

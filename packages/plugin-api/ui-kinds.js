@@ -51,5 +51,8 @@ export const Dot = kind("Dot");
 /** A value chip of a spec surface: its text in a small bordered box on bg4. */
 export const Chip = kind("Chip");
 
+/** A progress bar of a spec surface: its fraction filled in the rail color on the line2 track. */
+export const Progress = kind("Progress");
+
 /** Draws item once per element of items, an array value, with the element as the row item:. */
 export const Each = ({ items, item }) => node("Each", { props: { items }, item });

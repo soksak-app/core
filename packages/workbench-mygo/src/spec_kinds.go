@@ -217,6 +217,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["Chip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericChip(c, specText(n, "text"))
 	}
+	kinds["Progress"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericProgress(c, specFraction(n, "fraction"))
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}
@@ -636,6 +639,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["ChoiceGroup"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["RichText"] = []SpecProp{{Name: "blocks", Kind: "blocks", Required: true}}
+	props["Progress"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

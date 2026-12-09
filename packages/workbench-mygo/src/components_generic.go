@@ -425,6 +425,28 @@ func (s *Shell) genericChip(c *ui.Context, text string) {
 
 // generated:end genericChip
 
+// generated:begin genericProgress by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericProgress draws a progress bar of a spec surface: its fraction filled in the rail color on the line2 track, filled by the share
+// fraction of 0 to 1, or empty while fraction is nil, and returns it.
+func (s *Shell) genericProgress(c *ui.Context, fraction *float64) ui.Element {
+	height, radius := s.step("u-2"), s.step("u-1")
+	bar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
+	share := float32(0)
+	if fraction != nil {
+		share = float32(min(max(*fraction, 0), 1))
+		bar = bar.Range(0, 1, float64(share))
+	}
+	return bar.Children(func() {
+		if share > 0 {
+			ui.Box(c).Grow(share).Height(height).Radius(radius).Background(s.palette.Rail)
+		}
+		ui.Box(c).Grow(1 - share)
+	})
+}
+
+// generated:end genericProgress
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
