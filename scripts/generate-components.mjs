@@ -110,7 +110,8 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // text that the person types, of the type text or number, whose value the caller keeps (F1987 kinds). A range is a number between two
 // bounds that the person drags on a track, whose value the caller keeps (F1987-6.10).
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group.
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "field", "range"]);
+// A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "field", "range", "select"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -198,7 +199,9 @@ const FLAG_STATES = Object.freeze({
 const flagOf = (component, state) => component.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === state);
 
 /** The states of a component that a flag sets, in the order of the spec. */
-const flagStates = (component) => component.states.filter((state) => Object.hasOwn(FLAG_STATES, state.state));
+// The state expanded of a select is the open list, which the select keeps itself, so it is no state of a flag (F1987-6.19).
+const flagStates = (component) => component.states.filter((state) => Object.hasOwn(FLAG_STATES, state.state)
+  && !(component.parts?.kind === "select" && state.state === "expanded"));
 
 /**
  * The looks that a condition draws over the look of a part: each modifier, then each state of a flag, in the order of the spec, so a
@@ -234,13 +237,16 @@ const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). A textbox is a field (F1987 kinds).
 // A slider is a range (F1987-6.10).
-const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "textbox", "slider"]);
+// A combobox is the box of a select (F1987-6.19).
+const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "textbox", "slider", "combobox"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
+/** The fields of the list of a select, each needed: its box, its shadow, its distance from the box and from the edge of the window. */
+const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "maxHeight", "shadow", "gap", "edge"]);
 const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
@@ -338,6 +344,9 @@ export function readSpec(spec, declaration) {
         for (const [at, value] of values.entries()) {
           if (!(typeof value === "string" || Number.isFinite(value))) refuse(name, `the options hold the value ${value}`);
           if (values.indexOf(value) !== at) refuse(name, `the options hold the value ${value} twice`);
+          // A choice of a select may hold a hint, a text that its option shows at its end (F1987-6.19).
+          const hint = param.default[at].hint;
+          if (hint !== undefined && typeof hint !== "string") refuse(name, `the options hold the hint ${hint} of ${value}, which is no text`);
         }
       }
       if (param.kind === "value" && param.optional !== true) refuse(name, `the value parameter ${param.name} is not optional`);
@@ -410,6 +419,24 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the item", item, ["element", "look", "states", "design"]);
       if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
       if (component.role !== "radiogroup") refuse(name, "radios need the role radiogroup");
+    } else if (kind === "select") {
+      // A select shows the choices of an options parameter and the one of a value parameter in its box, its chevron after it, and lists
+      // the choices in its list, each the item, an option of an element name of its own (F1987-6.19).
+      onlyKeys(name, "the part", component.parts, ["kind", "options", "now", "chevron", "list", "item"]);
+      const { options, now, chevron, list, item } = component.parts;
+      if (params.get(options)?.kind !== "options") refuse(name, `its select shows ${options}, which is no options parameter`);
+      if (params.get(now)?.kind !== "value") refuse(name, `its select chooses ${now}, which is no value parameter`);
+      const choices = params.get(options).default;
+      const chosen = params.get(now).default;
+      if (choices !== undefined && chosen !== undefined && !choices.some((choice) => choice.value === chosen)) {
+        refuse(name, `now ${chosen} is no value of the options`);
+      }
+      if (chevron === null || typeof chevron !== "object") refuse(name, "its select has no chevron");
+      if (list === null || typeof list !== "object") refuse(name, "its select has no list");
+      if (item === null || typeof item !== "object") refuse(name, "its select has no item");
+      onlyKeys(name, "the item", item, ["element", "look", "check", "hint", "states", "design"]);
+      if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
+      if (component.role !== "combobox") refuse(name, "a select needs the role combobox");
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -433,6 +460,7 @@ export function readSpec(spec, declaration) {
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     if (component.role === "radiogroup" && kind !== "radios") refuse(name, "the role radiogroup needs the part radios");
+    if (component.role === "combobox" && kind !== "select") refuse(name, "the role combobox needs the part select");
     // A link is a named text whose parameter into href holds its address, the anchor a of the page; a title is the tooltip of an element,
     // which gpuikit gives the id of its element name.
     const href = intoOf(component, "href");
@@ -545,6 +573,93 @@ export function readSpec(spec, declaration) {
       else if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
       if (value.radius !== undefined) metric(name, "radius", value.radius, where);
     };
+    // The looks of a select: its box, its chevron, its list, its option with its check and its hint, the states of its box and of its option
+    // (F1987-6.19). Each length is a step of its kind or a declared chrome metric, as the Select of the settings keeps its metrics.
+    const readSelectLooks = () => {
+      const { chevron, list, item } = component.parts;
+      const length = (where, step, kind) => {
+        const ofKind = typeof step === "string" && steps.has(step) && (kind === "u" ? /^u-\d+$/.test(step) : step.startsWith(`${kind}-`));
+        if (!ofKind && !(typeof step === "string" && !steps.has(step) && Object.hasOwn(chrome, step))) {
+          refuse(name, `${where} ${step} is no step ${kind}- of the scale and no chrome metric`);
+        }
+      };
+      const height = (where, value) => (typeof value === "string" ? length(where, value, "u") : textHeight(value));
+      const icon = (where, value) => {
+        onlyKeys(name, where, value, ["icon", "stroke", "size", "color"]);
+        if (!Object.hasOwn(declaration.icons ?? {}, value.icon ?? "")) refuse(name, `${where} icon ${value.icon} is no declared icon`);
+        if (!Object.hasOwn(declaration.iconStrokes ?? {}, value.stroke ?? "")) refuse(name, `${where} stroke ${value.stroke} is no named stroke of iconStrokes`);
+        metric(name, "size", value.size, where);
+        color(where, value.color);
+      };
+      // The box: the look of a field box and the text look.
+      const { height: boxHeight, gap, radius, border, background, ...text } = component.look;
+      onlyKeys(name, "the look", component.look, [...FIELD_TEXT_KEYS, "height", "gap", "radius", "border", "background"]);
+      look("the look", text);
+      height("the look height", boxHeight);
+      length("the look gap", gap, "u");
+      length("the look radius", radius, "r");
+      color("the look border", border);
+      color("the look background", background);
+      icon("the chevron", chevron);
+      // The list: its box, its shadow, its distance from the box and from the edge of the window.
+      onlyKeys(name, "the list", list, ["look"]);
+      const listLook = list.look ?? {};
+      onlyKeys(name, "the list look", listLook, SELECT_LIST_KEYS);
+      if (SELECT_LIST_KEYS.some((key) => listLook[key] === undefined)) refuse(name, `the list look needs ${SELECT_LIST_KEYS.join(", ").replace(/, (\w+)$/, " and $1")}`);
+      structure("the list look", { padding: listLook.padding });
+      color("the list look border", listLook.border);
+      color("the list look background", listLook.background);
+      length("the list look radius", listLook.radius, "r");
+      for (const key of ["maxHeight", "gap", "edge"]) length(`the list look ${key}`, listLook[key], "u");
+      onlyKeys(name, "the list look shadow", listLook.shadow, ["y", "blur", "color"]);
+      if (["y", "blur", "color"].some((key) => listLook.shadow[key] === undefined)) refuse(name, "the list look shadow needs y, blur and color");
+      for (const key of ["y", "blur"]) length(`the list look shadow ${key}`, listLook.shadow[key], "u");
+      color("the list look shadow", listLook.shadow.color);
+      // The option: a row of a height, a padding, a gap, a radius and a color, its check, its hint and its states.
+      const itemLook = item.look ?? {};
+      onlyKeys(name, "the item look", itemLook, ["height", "padding", "gap", "radius", "color"]);
+      structure("the item look", itemLook);
+      height("the item look height", itemLook.height);
+      length("the item look gap", itemLook.gap, "u");
+      length("the item look radius", itemLook.radius, "r");
+      color("the item look", itemLook.color);
+      if (item.check === null || typeof item.check !== "object") refuse(name, "its select item has no check");
+      icon("the item check", item.check);
+      if (item.hint !== undefined) {
+        onlyKeys(name, "the item hint", item.hint, ["font", "mono", "size", "color", "gap"]);
+        const { gap: hintGap, ...hintText } = item.hint;
+        look("the item hint", hintText);
+        if (hintGap !== undefined) length("the item hint gap", hintGap, "u");
+      }
+      for (const state of item.states ?? []) {
+        onlyKeys(name, `the item state ${state.state}`, state, ["state", "look", "design"]);
+        if (!["highlighted", "checked"].includes(state.state)) refuse(name, `the item of a select has the state ${state.state}`);
+        onlyKeys(name, `the item state ${state.state}`, state.look, state.state === "highlighted" ? ["background"] : []);
+        if (state.look.background !== undefined) color(`the item state ${state.state} background`, state.look.background);
+      }
+      // The states of the box: the hover on its border, the open list on its border and its ring, and the disabled opacity and cursor.
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a select has no modifier");
+      for (const state of component.states) {
+        const keys = Object.keys(state.look);
+        if (state.state === "hover") {
+          if (keys.some((key) => key !== "border")) refuse(name, "the state hover of a select draws only border");
+          if (state.look.border !== undefined) color("the state hover border", state.look.border);
+        } else if (state.state === "expanded") {
+          if (keys.length !== 2 || state.look.border === undefined || state.look.ring === undefined) refuse(name, "the state expanded of a select draws a border and a ring");
+          color("the state expanded border", state.look.border);
+          onlyKeys(name, "the state expanded ring", state.look.ring, ["color", "width"]);
+          color("the state expanded ring", state.look.ring.color);
+          length("the state expanded ring width", state.look.ring.width, "u");
+        } else if (state.state === "disabled") {
+          onlyKeys(name, "the state disabled", state.look, ["opacity", "cursor"]);
+          const { opacity, cursor } = state.look;
+          if (opacity !== undefined && !(steps.has(opacity) && opacity.startsWith("alpha-")) && !/^\d*\.?\d+$/.test(chrome[opacity] ?? "")) {
+            refuse(name, `the state disabled opacity ${opacity} is no step alpha- of the scale and no chrome ratio`);
+          }
+          if (cursor !== undefined && cursor !== "not-allowed") refuse(name, `the state disabled cursor ${cursor} is not not-allowed`);
+        } else refuse(name, `a select has the state ${state.state}`);
+      }
+    };
     if (kind === "row" || kind === "radios") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
@@ -635,6 +750,8 @@ export function readSpec(spec, declaration) {
         if (state.state !== "disabled") refuse(name, `a range has no state ${state.state}`);
         for (const key of Object.keys(state.look)) if (key !== "opacity" && key !== "cursor") refuse(name, "the state disabled of a range draws only opacity and cursor");
       }
+    } else if (kind === "select") {
+      readSelectLooks();
     } else if (component.parts.icon !== undefined) {
       // A button of an icon draws the icon in its box and the text of no look, so its look is the icon, the color of the icon, its radius
       // and the frame (F1987-6.9).
@@ -693,6 +810,8 @@ export function readSpec(spec, declaration) {
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
+      // The states of a select are read with its looks.
+      if (kind === "select") continue;
       // A state draws a background and a border color over the look of a button part, which the look itself does not take.
       const { background, border, opacity, cursor, ...rest } = state.look;
       look(`the state ${state.state}`, rest);
@@ -721,7 +840,7 @@ export function readSpec(spec, declaration) {
       }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
-    const pressed = ["button", "radio", "radiogroup", "link"].includes(component.role);
+    const pressed = ["button", "radio", "radiogroup", "link", "combobox"].includes(component.role);
     if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button or link, and a button or a link needs press");
     // A radio draws the state checked while its flag checked is set, and a flag is read by its state.
     const checked = component.states.some((state) => state.state === "checked");
@@ -731,7 +850,7 @@ export function readSpec(spec, declaration) {
       if (flagOf(component, state.state) === undefined) refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
       const setters = paramsOf(component, "flag").filter((param) => (param.state ?? param.name) === state.state);
       if (setters.length > 1) refuse(name, `the state ${state.state} has the two flag parameters ${setters.map((param) => param.name).join(" and ")}`);
-      if (FLAG_STATES[state.state].button && kind !== "button" && !(kind === "field" && FLAG_STATES[state.state].field)
+      if (FLAG_STATES[state.state].button && kind !== "button" && !(kind === "select" && state.state === "disabled") && !(kind === "field" && FLAG_STATES[state.state].field)
         && !(kind === "range" && FLAG_STATES[state.state].range)) refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
         if (!OVER_KEYS.includes(key) && key !== "opacity" && key !== "cursor") refuse(name, `the state ${state.state} draws only color, weight, background and border`);
@@ -833,8 +952,14 @@ function lookOf(component, target) {
 
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
+/** The writers of a select are the next steps of F1987-6.19; until they are written, a select of the spec stops the generation by name. */
+function unwritten(component, host) {
+  if (component.parts.kind === "select") throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
+}
+
 /** The factory of a component on the page, by its part. */
 function pageFactory(component) {
+  unwritten(component, "page");
   if (component.parts.kind === "radios") return pageRadiosFactory(component);
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
@@ -1343,6 +1468,7 @@ function pageIconRules(component) {
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
+  unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "radios") return pageRadiosRules(component);
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
@@ -1781,6 +1907,7 @@ function goRadios(component) {
 
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
+  unwritten(component, "mygo");
   if (component.parts.kind === "radios") return goRadios(component);
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
@@ -2655,6 +2782,7 @@ function rustRadios(component) {
 }
 
 function rustComponent(component) {
+  unwritten(component, "gpuikit");
   if (component.parts.kind === "radios") return rustRadios(component);
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
@@ -3273,6 +3401,7 @@ function pluginFieldDraw(component) {
 
 /** The statements of the draw method of an element: the part of the page factory, with the press of a button. */
 function pluginDraw(component) {
+  unwritten(component, "plugin");
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
   // A dot passes every parameter in the order of the spec, as its page factory takes them: a tone, or an element name, a label and an

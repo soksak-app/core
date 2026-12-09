@@ -831,6 +831,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.19",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const SELECT_LIST_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader takes a select of a box, a chevron, a list and an option of chrome metrics and theme colors" },
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader refuses a select whose parts, looks or states are not those of a select" },
+    ],
+    expected: "The reader takes a select of a box, a chevron, a list and an option of steps, chrome metrics and theme colors, and refuses the rest.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
