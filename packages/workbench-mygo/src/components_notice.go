@@ -463,6 +463,24 @@ func (s *Shell) noticeFilter(c *ui.Context, name, choice, label, item string, op
 
 // generated:end noticeFilter
 
+// generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardLine draws the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its
+// close control, tinted in the tone of a warning or an error as the element name labelled by label of the item item: a row, and children
+// draws its items. It returns the row, which its caller places.
+func (s *Shell) noticeCardLine(c *ui.Context, name, item, label string, children func(), tone string) ui.Element {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.noticeLineH).Shrink(0).Padding(0, s.metrics.noticeLineGap, 0, s.metrics.noticeLineGap).FillWidth().AlignItems(ui.Center).Gap(s.metrics.noticeLineGap).Clip().Role(ui.RoleStatus).Label(label)
+	if tone == "warning" {
+		row.Background(faded(s.palette.Warn, s.chromePercent("notice-tone-mix")))
+	}
+	if tone == "error" {
+		row.Background(faded(s.palette.No, s.chromePercent("notice-tone-mix")))
+	}
+	return row.Children(children)
+}
+
+// generated:end noticeCardLine
+
 // fontStack is the stack of the font id of the font catalog, which the build holds: the font mono-system of a spec look is the
 // --font-mono of the page, whatever font the settings choose.
 func (s *Shell) fontStack(id string) string {
@@ -533,18 +551,6 @@ func (s *Shell) noticeCardClose(c *ui.Context, name, command, text string, param
 }
 
 // generated:end noticeCardClose
-
-// noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
-// tone over the card (noticeToneMix); the other lines have no background.
-func noticeCardLine(c *ui.Context, s *Shell, card, title string, tone ui.Color, toned bool) ui.Element {
-	m := s.metrics
-	line := ui.Row(s.binder.Name(c, "core.card.notice", card)).FillWidth().Height(m.noticeLineH).Shrink(0).AlignItems(ui.Center).Gap(m.noticeLineGap).
-		PaddingX(m.noticeLineGap).Role(ui.RoleStatus).Label(title)
-	if toned {
-		line.Background(faded(tone, m.noticeToneMix))
-	}
-	return line
-}
 
 // noticePanel draws the panel of the center, which holds its children: a drawer at the right edge with the full body height, or a
 // popover over the toasts with at most notice-center-max-h. top is the height of the title bar and body the height below it.

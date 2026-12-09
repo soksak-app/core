@@ -2,17 +2,6 @@
 // composes them and sets their state, so the view creates no element of its own.
 import { designIcon } from "./icons.js";
 
-/** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
-export function noticeLine(document, notice) {
-  const line = document.createElement("div");
-  line.className = "notice-line";
-  line.dataset.notice = notice.id;
-  line.dataset.kind = notice.kind;
-  line.dataset.expose = "core.card.notice";
-  line.setAttribute("role", notice.kind === "error" ? "alert" : "status");
-  return line;
-}
-
 /** The middot between the parts of a card status line, which assistive technology skips. */
 export function noticeSeparator(document) {
   const separator = document.createElement("span");
@@ -473,6 +462,18 @@ export function noticeFilterElement(doc, { name, choice, label, options, now, re
   return { box, segments };
 }
 // generated:end noticeFilter
+
+// generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error, a group labelled by label and returns root. */
+export function noticeCardLineElement(root, { name, label = "", tone = "plain" } = {}) {
+  root.className = "notice-line";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "status");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.dataset.tone = tone;
+  return root;
+}
+// generated:end noticeCardLine
 
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */

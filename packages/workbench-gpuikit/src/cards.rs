@@ -21,7 +21,8 @@ use crate::{
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
-        NoticeCardAction, NoticeCardClose, NoticeCardMark, NoticeCardText, notice_card_line,
+        NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
+        NoticeCardTitle,
     },
     components_plane::plane_element,
     components_sidebar::{
@@ -849,11 +850,9 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
 /// `● <title> · <text> · [<action>] · ×` with the name of its tab before the title when that tab is not the active tab and the count
 /// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
-    let p = draw.palette();
     let tone = match entry.kind.as_str() {
-        "warning" => Some(p.warn),
-        "error" => Some(p.no),
-        _ => None,
+        "warning" | "error" => entry.kind.as_str(),
+        _ => "plain",
     };
     let mut title = counted_title(&entry.title, entry.count);
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
@@ -892,15 +891,17 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
             .into_any_element(),
     );
-    let line = notice_card_line(
+    let line = NoticeCardLine::new(
         draw.binder,
-        &draw.look,
+        "core.card.notice",
         line.card.clone(),
+        title.clone(),
         tone,
-        title,
-        NoticeCardMark::new(entry.kind.clone(), draw.frame),
-        tail,
-    );
+        draw.frame,
+    )
+    .part(NoticeCardMark::new(entry.kind.clone(), draw.frame))
+    .part(NoticeCardTitle::new(title, draw.frame))
+    .children(tail);
     // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
     draw.line_holder(&entry.id)
         .w_full()

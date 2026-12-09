@@ -1726,6 +1726,96 @@ impl RenderOnce for NoticeFilter {
 
 // generated:end noticeFilter
 
+// generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardLine is the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close
+/// control, tinted in the tone of a warning or an error: a row, recorded as the element of its name keyed by its item with the role status
+/// and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeCardLine {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeCardLine {
+    /// new returns the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            tone: tone.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeCardLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeCardLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "status", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .h(self.look.length("notice-line-h"))
+            .gap(self.look.length("notice-line-gap"))
+            .pr(self.look.length("notice-line-gap"))
+            .pl(self.look.length("notice-line-gap"))
+            .w_full()
+            .when(&*self.tone == "warning", |row| {
+                row.bg(crate::components::mix(
+                    p.warn,
+                    declarations().share("notice-tone-mix"),
+                    crate::components::transparent(),
+                ))
+            })
+            .when(&*self.tone == "error", |row| {
+                row.bg(crate::components::mix(
+                    p.no,
+                    declarations().share("notice-tone-mix"),
+                    crate::components::transparent(),
+                ))
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("status")
+            .text(self.label)
+    }
+}
+
+// generated:end noticeCardLine
+
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeClearAllButton is the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line, showing
@@ -2439,43 +2529,6 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
                 .bg(look.palette.rail)
                 .rounded(radius),
         )
-}
-
-/// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status`:
-/// `notice-line-h` high with the gap and the side padding `notice-line-gap`, with the title of the notice (NoticeCardTitle) between
-/// the lead of the line, the icon of its kind, and its tail, its text, its action and its close control.
-/// A warning or an error line takes tone, the color of its kind, at the share `notice-tone-mix` over the card; the other lines have
-/// no fill. The line is keyed by card, the card that it stands in, as mygo keys it and the page sets data-key.
-pub fn notice_card_line(
-    binder: &Rc<Binder>,
-    look: &Look,
-    card: impl Into<SharedString>,
-    tone: Option<Rgba>,
-    title: impl Into<SharedString>,
-    content: impl IntoElement,
-    tail: Vec<AnyElement>,
-) -> impl IntoElement {
-    let declared = declarations();
-    let gap = declared.length("notice-line-gap");
-    let share = declared.share("notice-tone-mix");
-    let title: SharedString = title.into();
-    let line = div()
-        .w_full()
-        .h(declared.length("notice-line-h"))
-        .flex_shrink_0()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(gap)
-        .px(gap)
-        .when_some(tone, |line, tone| line.bg(mix(tone, share, transparent())))
-        .child(content)
-        .child(NoticeCardTitle::new(title.clone(), look.unframed()))
-        .children(tail);
-    Bound::new(binder.clone(), "core.card.notice", line)
-        .item(card)
-        .role("status")
-        .text(title)
 }
 
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the

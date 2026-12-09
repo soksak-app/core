@@ -1136,6 +1136,93 @@
           "class": "notice-center__filter-group"
         }
       }
+    },
+    {
+      "name": "noticeCardLine",
+      "family": "notice",
+      "summary": "the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "tone",
+          "kind": "choice",
+          "values": [
+            "plain",
+            "warning",
+            "error"
+          ],
+          "default": "plain"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label",
+        "placed": true
+      },
+      "look": {
+        "width": "fill",
+        "height": "notice-line-h",
+        "fixed": true,
+        "align": "center",
+        "gap": "notice-line-gap",
+        "padding": [
+          "u-0",
+          "notice-line-gap"
+        ],
+        "clip": true,
+          "text": {
+            "scale": "text-small-at-base"
+          }
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "tone",
+          "value": "warning",
+          "look": {
+            "background": {
+              "alpha": "notice-tone-mix",
+              "of": "warn"
+            }
+          },
+          "design": "docs/spec/notifications.md#card-status-line"
+        },
+        {
+          "modifier": "tone",
+          "value": "error",
+          "look": {
+            "background": {
+              "alpha": "notice-tone-mix",
+              "of": "no"
+            }
+          },
+          "design": "docs/spec/notifications.md#card-status-line"
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line"
+        }
+      }
     }
   ]
 }

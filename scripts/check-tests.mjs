@@ -4702,7 +4702,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-11",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeCardLine(" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeCardLine(" },
       { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "func (s *Shell) drawCardNotice(" },
     ],
     tests: [

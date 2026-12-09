@@ -313,7 +313,6 @@ func (s *Shell) reduceMotionOverride() *bool {
 // drawCardNotice draws the status line of card for its notice toast: the icon of its kind, the tab name when the notice comes from another
 // tab, the title and text, the first action and the close control (docs/spec/notifications.md#notices).
 func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData, toast *errorToast) {
-	color := s.noticeKindColor(toast.kind)
 	title := toast.title
 	if active := data.ActiveTab(); active != nil && toast.source.Tab != "" && toast.source.Tab != active.ID {
 		for _, tab := range data.Tabs {
@@ -326,10 +325,11 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 	if toast.text != "" {
 		title += " · " + toast.text
 	}
-	line := noticeCardLine(c, s, card, title, color, toast.kind == "warning" || toast.kind == "error")
-	// The pointer over the line and the keyboard focus in it hold the timer of its notice (docs/spec/notifications.md#places).
-	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
-	line.Children(func() {
+	tone := "plain"
+	if toast.kind == "warning" || toast.kind == "error" {
+		tone = toast.kind
+	}
+	line := s.noticeCardLine(c, "core.card.notice", card, title, func() {
 		s.noticeCardMark(c, toast.kind)
 		s.noticeCardTitle(c, head)
 		// The text of the line follows its title after the middot of the page (.notice-line__text).
@@ -341,5 +341,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			s.noticeCardAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 		}
 		s.noticeCardClose(c, "core.notices.close", "core.notices.close", "×", map[string]any{"id": toast.id})
-	})
+	}, tone)
+	// The pointer over the line and the keyboard focus in it hold the timer of its notice (docs/spec/notifications.md#places).
+	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
 }

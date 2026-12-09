@@ -933,14 +933,16 @@ button.notice-center__gear:focus-visible{outline:var(--bw) solid var(--rail);out
 .notice-center__filter-group__b{display:inline-flex;align-items:center;box-sizing:border-box;height:var(--notice-seg-h);padding-top:0;padding-right:var(--notice-filter-pad-x);padding-bottom:0;padding-left:var(--notice-filter-pad-x);border:0;background:transparent;color:var(--muted);font-size:var(--size-caption);white-space:nowrap;cursor:pointer}
 .notice-center__filter-group__b[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong)}
 /* generated:end noticeFilter */
+
+/* generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-line{display:flex;align-items:center;gap:var(--notice-line-gap);flex:0 0 auto;position:relative;overflow:hidden;height:var(--notice-line-h);padding:0 var(--notice-line-gap);width:var(--fill);font-size:var(--text-small)}
+.notice-line[data-tone="warning"]{background:color-mix(in srgb, var(--warn) var(--notice-tone-mix), transparent)}
+.notice-line[data-tone="error"]{background:color-mix(in srgb, var(--no) var(--notice-tone-mix), transparent)}
+/* generated:end noticeCardLine */
 /* generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 button.notice-center__clear-all{font-size:var(--text-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--rail);cursor:pointer}
 button.notice-center__clear-all:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeClearAllButton */
-/* The status line of a card notice in the content foot (docs/spec/notifications.md#card-status-line). */
-.notice-line { display: flex; align-items: center; gap: var(--notice-line-gap); height: var(--notice-line-h); min-width: 0; padding: 0 var(--notice-line-gap);
-  font-size: var(--text-small); white-space: nowrap; overflow: hidden; }
-.notice-line[data-kind="error"], .notice-line[data-kind="warning"] { background: color-mix(in srgb, var(--no) var(--notice-tone-mix), transparent); }
 /* generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-line__text{font-size:var(--text-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 /* generated:end noticeCardText */
