@@ -18,7 +18,7 @@ use soksak_workbench_gpuikit::{
     spec_host::{
         SPEC_CALLS, SpecHost, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of,
     },
-    spec_surface::{SpecCall, SpecReply},
+    spec_surface::{SpecCall, SpecInput, SpecReply},
     surfaces::SurfaceSlots,
     top_layer::Part,
     view_commands,
