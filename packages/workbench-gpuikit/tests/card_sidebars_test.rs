@@ -757,3 +757,50 @@ fn a_section_is_refused_the_params_of_a_tab() {
         "{reply}"
     );
 }
+
+/// report_modified sends the view call `tab.modified` with modified from the view of the section surface surface and draws the
+/// next frame.
+fn report_modified(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    surface: &str,
+    modified: bool,
+) {
+    let payload = json!({"surface": surface, "plugin": "fixture-parts", "generation": 1, "id": 7, "command": "tab.modified", "params": modified});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&payload, cx)));
+    redraw(cx);
+}
+
+/// texts returns the texts of the elements of the name name that the last frame drew, in workbench order.
+fn texts(binder: &Binder, name: &str) -> Vec<Option<String>> {
+    drawn(binder, name)
+        .into_iter()
+        .map(|element| element.facts.text)
+        .collect()
+}
+
+/// While a section surface is modified, its section shows the dot of a modified tab before its name in its tab of a `tabs` set and
+/// in its caption, and the dot leaves when the surface reports that it holds no changes
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_modified_section_shows_the_dot_before_its_name_in_its_tab_and_its_caption() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, binder) = open_bound(&mut app);
+    let marks = "s1/main:left/fixture-parts.marks";
+    set_left(&shell, cx, "fixture-tabs");
+    report_modified(&shell, cx, marks, true);
+    assert_eq!(
+        texts(&binder, "core.sidebar.section.tab"),
+        [Some("● 표시".to_string()), Some("메모".to_string())]
+    );
+    set_left(&shell, cx, "fixture-list");
+    assert_eq!(
+        texts(&binder, "core.sidebar.section.name"),
+        [Some("● 표시".to_string())]
+    );
+    report_modified(&shell, cx, marks, false);
+    assert_eq!(
+        texts(&binder, "core.sidebar.section.name"),
+        [Some("표시".to_string())]
+    );
+}
