@@ -6,6 +6,7 @@ check-docs:
 	@node scripts/check-docs.mjs
 	@node scripts/check-failure-table.mjs
 	@node scripts/check-private-apis.mjs
+	@node scripts/check-json-writes.mjs
 	@pnpm exec sok-check docs
 
 .PHONY: check-host-callbacks create-host-callbacks
