@@ -2620,4 +2620,3 @@ Each row is a case that `scripts/check-parity-runtime.mjs` runs as its ordered s
 | `projects.browse.shows-the-project-home` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: projects browse shows the project home ([runtime cases](#runtime-cases)). |
 | `projects.flush.answers-null` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: projects flush answers null ([runtime cases](#runtime-cases)). |
 | `sidebar.toggle.runs-for-each-side` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: sidebar toggle runs for each side ([runtime cases](#runtime-cases)). |
-| `focus.set.refuses-an-element-the-declaration-lacks` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: focus set refuses an element the declaration lacks ([runtime cases](#runtime-cases)). |

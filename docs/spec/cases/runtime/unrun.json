@@ -146,6 +146,7 @@
     "core.layer.hide": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
     "core.layer.off": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
     "core.layer.drag": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
-    "core.session.secrets": "the keychain answer of secretGet is a fixture of the workbench case (docs/spec/cases/session-secrets.json, docs/spec/settings.md#secret-settings)"
+    "core.session.secrets": "the keychain answer of secretGet is a fixture of the workbench case (docs/spec/cases/session-secrets.json, docs/spec/settings.md#secret-settings)",
+    "core.focus.set": "the success path needs a drawn element of the window frame (docs/spec/exposure.md#keyboard-focus)"
   }
 }

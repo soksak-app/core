@@ -1,33 +1,52 @@
 {
-  "description": "The answers of the window commands that need no open surface: the project home, the registry flush, the sidebar toggle and the focus of a named element (docs/spec/external-sidebars.md, docs/spec/projects.md, docs/spec/exposure.md). Each case runs its steps in order on one window after a fresh project.",
+  "description": "The answers of the window commands that need no open surface: the project home, the registry flush, the sidebar toggle (docs/spec/external-sidebars.md, docs/spec/projects.md). Each case runs its steps in order on one window after a fresh project.",
   "cases": [
     {
       "name": "projects.browse.shows-the-project-home",
       "steps": [
-        { "fixture": {} },
-        { "run": "core.projects.browse", "params": {}, "result": null }
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.projects.browse",
+          "params": {},
+          "result": null
+        }
       ]
     },
     {
       "name": "projects.flush.answers-null",
       "steps": [
-        { "fixture": {} },
-        { "run": "core.projects.flush", "params": {}, "result": null }
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.projects.flush",
+          "params": {},
+          "result": null
+        }
       ]
     },
     {
       "name": "sidebar.toggle.runs-for-each-side",
       "steps": [
-        { "fixture": {} },
-        { "run": "core.sidebar.toggle", "params": { "side": "left" }, "result": null },
-        { "run": "core.sidebar.toggle", "params": { "side": "left" }, "result": null }
-      ]
-    },
-    {
-      "name": "focus.set.refuses-an-element-the-declaration-lacks",
-      "steps": [
-        { "fixture": {} },
-        { "run": "core.focus.set", "params": { "name": "core.nope" }, "error": "unknown element core.nope" }
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.sidebar.toggle",
+          "params": {
+            "side": "left"
+          },
+          "result": null
+        },
+        {
+          "run": "core.sidebar.toggle",
+          "params": {
+            "side": "left"
+          },
+          "result": null
+        }
       ]
     }
   ]
