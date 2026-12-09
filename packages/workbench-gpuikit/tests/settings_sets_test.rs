@@ -338,6 +338,19 @@ fn click(binder: &Rc<Binder>, cx: &mut VisualTestContext, name: &str, index: usi
 fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
     redraw(cx);
+    // A refused command shows as an error toast named by its command, so a test does not go on from a refusal it cannot see.
+    let changed: registry::Changed = Rc::new(|_, _| {});
+    let toasts = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.toasts"}), &changed)
+            })
+        })
+        .unwrap_or_else(|refusal| panic!("the status core.toasts: {refusal:?}"));
+    assert!(
+        !toasts.to_string().contains(command),
+        "{command} {params} was refused: {toasts}"
+    );
 }
 
 /// The page Sidebar sets draws a row for each set; New set stores a new set and opens its editor with the name field, a removal is
@@ -616,5 +629,9 @@ fn a_plugin_page_draws_its_search_as_the_item_search() {
     );
     let searches = named(&binder, "core.settings-tab.item-search");
     assert_eq!(searches.len(), 1, "the page draws one item search");
-    assert_eq!(searches[0].role, Some("textbox"), "the item search is a text field");
+    assert_eq!(
+        searches[0].role,
+        Some("textbox"),
+        "the item search is a text field"
+    );
 }
