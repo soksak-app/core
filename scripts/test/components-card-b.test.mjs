@@ -438,3 +438,11 @@ test("the gutter of the stage around the plane is the generated planeGutter in t
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func stageBox\(/m);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneGutter::stage\(/);
 });
+
+test("the frame of a content card is the generated cardFrame with its focus ring in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardFrame");
+  assert.equal(component.parts.kind, "frame");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func focusFrame\(/m);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardFrameRing\(c, /);
+});
