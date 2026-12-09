@@ -11,7 +11,8 @@
 //   restart  diagnostics.sidecar.disconnect of the sidecar that the step names: the host loses its connection to the persistent
 //            service and revives it as after any lost connection
 //   occlude  host.window.minimize {minimized} of the window, with the boolean of the step: a minimized window is off the screen
-// A step states its answer (error and code, or result; value for get and until), and a step with `as` names its answer for the texts
+// A step states its answer (error and code, an error "$text:<part>" for a refusal that holds the part, or result; value for get and
+// until), and a step with `as` names its answer for the texts
 // "$<name>.<path>" of the steps after it. Each application runs on an instance of a local stack, labelled by its workbench, and the
 // runner talks to it only through the sok of the stack (`<stack>/sok.sh <instance> session`, one JSON-RPC frame per line):
 //
@@ -166,7 +167,9 @@ export function stepFailure(step, reply) {
   }
   if (step.error !== null) {
     const stated = `error ${step.code === null ? "" : `${step.code} `}${step.error}`;
-    const same = answer.error && answer.error.message === step.error && (step.code === null || answer.error.code === step.code);
+    // A refusal stated as "$text:<part>" matches a refusal whose text holds the part, for a text that names an identifier of the run.
+    const text = step.error.startsWith("$text:") ? (message) => message.includes(step.error.slice(6)) : (message) => message === step.error;
+    const same = answer.error && text(answer.error.message) && (step.code === null || answer.error.code === step.code);
     return same ? null : `states ${stated}, answered ${answerText(answer)}`;
   }
   if (step.kind === "log") {

@@ -118,8 +118,8 @@ export const ownedSessionsState = () => [...sessions.values()].map(({ session, p
 export async function openOwnedSession({ plugin: id, params, size, env, deferred, input }, surface) {
   if (env !== undefined) checkEnv(env);
   const declared = input === undefined ? null : checkInput(input);
-  if (!hasPlugin(id)) throw new Error(`plugin ${id} is not loaded`);
-  const sidecar = plugin(id).sessions;
+  // A plugin that is not installed declares no sessions either: the contract has one text for both (docs/spec/plugins.md#owned-sessions).
+  const sidecar = hasPlugin(id) ? plugin(id).sessions : null;
   if (!sidecar) throw new Error(`plugin ${id} declares no sessions`);
   if (surface === undefined) throw new Error("core.session.open requires the surface of its caller");
   if (!isSize(size)) throw new Error(SIZE_REFUSAL);
