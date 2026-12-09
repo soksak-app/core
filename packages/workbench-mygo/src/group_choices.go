@@ -205,3 +205,25 @@ func (s *Shell) drawGroupChoices(c *ui.Context, id string) {
 		}
 	})
 }
+
+// groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
+// none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side
+// padding, and the padding between the segments. The header fit counts it with the elements that lead the name
+// (docs/spec/groups.md#owned-groups).
+func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
+	choices, stored := storedChoices(s.planes.Owned()[id])
+	if choices == nil {
+		return 0
+	}
+	pane := s.readSettingsPane()
+	size, family := s.settingsText("set-text-sm"), s.settingsFont()
+	width := 2*s.palette.BorderWidth + 2*pane.segPad + float32(len(choices)-1)*pane.segPad
+	for _, choice := range choices {
+		span := ui.Span{Text: choice, Size: size, Font: family}
+		if choice == stored {
+			span.Weight = 600
+		}
+		width += spanWidth(c, span) + 2*pane.segSide
+	}
+	return width
+}
