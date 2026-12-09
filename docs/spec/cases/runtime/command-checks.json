@@ -1,0 +1,1049 @@
+{
+  "description": "The params check and the caller check of the commands of core that a client of the endpoint runs (docs/spec/host-parity.md#parity-facts, item 4). A case params.<command> runs core.<command> with a member of another type than its params schema declares, which the registry refuses with -32602 and the text of docs/spec/exposure.md#command-parameters before the command runs, so every application runs the declaration of the command and none of its effects. A case caller.<command> runs core.<command> with valid params from the endpoint, whose caller is outside every surface, which the command refuses with -32602 <command> requires the surface of its caller (docs/spec/exposure.md#the-caller-of-a-command). A case null.<command> runs core.<command>, which takes no params and declares the result null, on a fresh project with {} after the steps that open what it closes, and states the answer null. None of the three kinds checks the effect of the command beyond its answer; a case of its behavior is still owed for each command.",
+  "cases": [
+    {
+      "name": "params.accounts.add",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.accounts.add", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.accounts.add" }
+      ]
+    },
+    {
+      "name": "params.accounts.login",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.accounts.login", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.accounts.login" }
+      ]
+    },
+    {
+      "name": "params.accounts.login-cancel",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.accounts.login-cancel", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.accounts.login-cancel" }
+      ]
+    },
+    {
+      "name": "params.accounts.logout",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.accounts.logout", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.accounts.logout" }
+      ]
+    },
+    {
+      "name": "params.accounts.remove",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.accounts.remove", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.accounts.remove" }
+      ]
+    },
+    {
+      "name": "params.boundary.center",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.boundary.center", "params": {"axis": 7}, "code": -32602, "error": "invalid params for core.boundary.center" }
+      ]
+    },
+    {
+      "name": "params.boundary.move",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.boundary.move", "params": {"axis": 7}, "code": -32602, "error": "invalid params for core.boundary.move" }
+      ]
+    },
+    {
+      "name": "params.card.add-tab",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.add-tab", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.add-tab" }
+      ]
+    },
+    {
+      "name": "params.card.badge",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.badge", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.badge" }
+      ]
+    },
+    {
+      "name": "params.card.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.close", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.close" }
+      ]
+    },
+    {
+      "name": "params.card.fullscreen",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.fullscreen", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.fullscreen" }
+      ]
+    },
+    {
+      "name": "params.card.get",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.get", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.get" }
+      ]
+    },
+    {
+      "name": "params.card.menu",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.menu", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.menu" }
+      ]
+    },
+    {
+      "name": "params.card.move",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.move", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.move" }
+      ]
+    },
+    {
+      "name": "params.card.sidebar.set",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.sidebar.set", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.sidebar.set" }
+      ]
+    },
+    {
+      "name": "params.card.sidebar.show",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.sidebar.show", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.sidebar.show" }
+      ]
+    },
+    {
+      "name": "params.card.sidebar.size",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.sidebar.size", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.sidebar.size" }
+      ]
+    },
+    {
+      "name": "params.card.sidebar.toggle",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.sidebar.toggle", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.sidebar.toggle" }
+      ]
+    },
+    {
+      "name": "params.card.tab-list",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.tab-list", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.tab-list" }
+      ]
+    },
+    {
+      "name": "params.card.tools",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.card.tools", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.card.tools" }
+      ]
+    },
+    {
+      "name": "params.debug.save",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.save", "params": {"path": 7}, "code": -32602, "error": "invalid params for core.debug.save" }
+      ]
+    },
+    {
+      "name": "params.debug.state",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.state", "params": {"path": 7}, "code": -32602, "error": "invalid params for core.debug.state" }
+      ]
+    },
+    {
+      "name": "params.debug.state.compare",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.state.compare", "params": {"with": 7}, "code": -32602, "error": "invalid params for core.debug.state.compare" }
+      ]
+    },
+    {
+      "name": "params.debug.timeline.context",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.timeline.context", "params": {"row": "x"}, "code": -32602, "error": "invalid params for core.debug.timeline.context" }
+      ]
+    },
+    {
+      "name": "params.debug.timeline.filter",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.timeline.filter", "params": {"channel": 7}, "code": -32602, "error": "invalid params for core.debug.timeline.filter" }
+      ]
+    },
+    {
+      "name": "params.debug.timeline.follow",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.timeline.follow", "params": {"on": "x"}, "code": -32602, "error": "invalid params for core.debug.timeline.follow" }
+      ]
+    },
+    {
+      "name": "params.debug.timeline.select",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.timeline.select", "params": {"row": "x"}, "code": -32602, "error": "invalid params for core.debug.timeline.select" }
+      ]
+    },
+    {
+      "name": "params.debug.view",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.debug.view", "params": {"path": 7}, "code": -32602, "error": "invalid params for core.debug.view" }
+      ]
+    },
+    {
+      "name": "params.file.open",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.file.open", "params": {"path": 7}, "code": -32602, "error": "invalid params for core.file.open" }
+      ]
+    },
+    {
+      "name": "params.file.place",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.file.place", "params": {"name": 7}, "code": -32602, "error": "invalid params for core.file.place" }
+      ]
+    },
+    {
+      "name": "params.focus.set",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.focus.set", "params": {"name": 7}, "code": -32602, "error": "invalid params for core.focus.set" }
+      ]
+    },
+    {
+      "name": "params.folder.create",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.folder.create", "params": {"parent": 7}, "code": -32602, "error": "invalid params for core.folder.create" }
+      ]
+    },
+    {
+      "name": "params.grid.size",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.grid.size", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.grid.size" }
+      ]
+    },
+    {
+      "name": "params.group.choice",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.group.choice", "params": {"group": 7}, "code": -32602, "error": "invalid params for core.group.choice" }
+      ]
+    },
+    {
+      "name": "params.group.choices",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.group.choices", "params": {"group": 7}, "code": -32602, "error": "invalid params for core.group.choices" }
+      ]
+    },
+    {
+      "name": "params.group.dissolve",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.group.dissolve", "params": {"group": 7}, "code": -32602, "error": "invalid params for core.group.dissolve" }
+      ]
+    },
+    {
+      "name": "params.group.leader",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.group.leader", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.group.leader" }
+      ]
+    },
+    {
+      "name": "params.group.menu",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.group.menu", "params": {"group": 7}, "code": -32602, "error": "invalid params for core.group.menu" }
+      ]
+    },
+    {
+      "name": "params.group.rename",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.group.rename", "params": {"group": 7}, "code": -32602, "error": "invalid params for core.group.rename" }
+      ]
+    },
+    {
+      "name": "params.home.clone",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.clone", "params": {"address": 7}, "code": -32602, "error": "invalid params for core.home.clone" }
+      ]
+    },
+    {
+      "name": "params.home.confirm",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.confirm", "params": {"answer": 7}, "code": -32602, "error": "invalid params for core.home.confirm" }
+      ]
+    },
+    {
+      "name": "params.home.open",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.open", "params": {"project": 7}, "code": -32602, "error": "invalid params for core.home.open" }
+      ]
+    },
+    {
+      "name": "params.home.open-path",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.open-path", "params": {"path": 7}, "code": -32602, "error": "invalid params for core.home.open-path" }
+      ]
+    },
+    {
+      "name": "params.home.pin",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.pin", "params": {"project": 7}, "code": -32602, "error": "invalid params for core.home.pin" }
+      ]
+    },
+    {
+      "name": "params.home.remove",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.remove", "params": {"project": 7}, "code": -32602, "error": "invalid params for core.home.remove" }
+      ]
+    },
+    {
+      "name": "params.home.search",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.search", "params": {"query": 7}, "code": -32602, "error": "invalid params for core.home.search" }
+      ]
+    },
+    {
+      "name": "params.home.select",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.select", "params": {"step": "not-a-member"}, "code": -32602, "error": "invalid params for core.home.select" }
+      ]
+    },
+    {
+      "name": "params.layer.drag",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layer.drag", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.layer.drag" }
+      ]
+    },
+    {
+      "name": "params.layer.hide",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layer.hide", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.layer.hide" }
+      ]
+    },
+    {
+      "name": "params.layer.off",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layer.off", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.layer.off" }
+      ]
+    },
+    {
+      "name": "params.layer.place",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layer.place", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.layer.place" }
+      ]
+    },
+    {
+      "name": "params.layer.show",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layer.show", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.layer.show" }
+      ]
+    },
+    {
+      "name": "params.layout.apply",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.apply", "params": {"tree": 7}, "code": -32602, "error": "invalid params for core.layout.apply" }
+      ]
+    },
+    {
+      "name": "params.layout.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.close", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.layout.close" }
+      ]
+    },
+    {
+      "name": "params.layout.move",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.move", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.layout.move" }
+      ]
+    },
+    {
+      "name": "params.layout.plan",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.plan", "params": {"tree": 7}, "code": -32602, "error": "invalid params for core.layout.plan" }
+      ]
+    },
+    {
+      "name": "params.modal.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.modal.close", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.modal.close" }
+      ]
+    },
+    {
+      "name": "params.modal.place",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.modal.place", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.modal.place" }
+      ]
+    },
+    {
+      "name": "params.notices.add",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": {"kind": 7}, "code": -32602, "error": "invalid params for core.notices.add" }
+      ]
+    },
+    {
+      "name": "params.notices.clear",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.clear", "params": {"group": 7}, "code": -32602, "error": "invalid params for core.notices.clear" }
+      ]
+    },
+    {
+      "name": "params.notices.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.close", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.notices.close" }
+      ]
+    },
+    {
+      "name": "params.notices.done",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.done", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.notices.done" }
+      ]
+    },
+    {
+      "name": "params.notices.filter",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.filter", "params": {"filter": 7}, "code": -32602, "error": "invalid params for core.notices.filter" }
+      ]
+    },
+    {
+      "name": "params.notices.progress",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.progress", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.notices.progress" }
+      ]
+    },
+    {
+      "name": "params.notices.read",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.read", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.notices.read" }
+      ]
+    },
+    {
+      "name": "params.notices.show",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.show", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.notices.show" }
+      ]
+    },
+    {
+      "name": "params.picker.focus",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.picker.focus", "params": {"step": "not-a-member"}, "code": -32602, "error": "invalid params for core.picker.focus" }
+      ]
+    },
+    {
+      "name": "params.picker.pick",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.picker.pick", "params": {"index": "x"}, "code": -32602, "error": "invalid params for core.picker.pick" }
+      ]
+    },
+    {
+      "name": "params.plugins.disable",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.plugins.disable", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.plugins.disable" }
+      ]
+    },
+    {
+      "name": "params.plugins.enable",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.plugins.enable", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.plugins.enable" }
+      ]
+    },
+    {
+      "name": "params.plugins.install",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.plugins.install", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.plugins.install" }
+      ]
+    },
+    {
+      "name": "params.plugins.registry",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.plugins.registry", "params": {"index": 7}, "code": -32602, "error": "invalid params for core.plugins.registry" }
+      ]
+    },
+    {
+      "name": "params.plugins.remove",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.plugins.remove", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.plugins.remove" }
+      ]
+    },
+    {
+      "name": "params.plugins.replace",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.plugins.replace", "params": {"sidecar": 7}, "code": -32602, "error": "invalid params for core.plugins.replace" }
+      ]
+    },
+    {
+      "name": "params.plugins.update",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.plugins.update", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.plugins.update" }
+      ]
+    },
+    {
+      "name": "params.project.activate",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.project.activate", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.project.activate" }
+      ]
+    },
+    {
+      "name": "params.project.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.project.close", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.project.close" }
+      ]
+    },
+    {
+      "name": "params.project.move",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.project.move", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.project.move" }
+      ]
+    },
+    {
+      "name": "params.project.pin",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.project.pin", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.project.pin" }
+      ]
+    },
+    {
+      "name": "params.project.rename",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.project.rename", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.project.rename" }
+      ]
+    },
+    {
+      "name": "params.rename.begin",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.rename.begin", "params": {"kind": 7}, "code": -32602, "error": "invalid params for core.rename.begin" }
+      ]
+    },
+    {
+      "name": "params.rename.set",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.rename.set", "params": {"value": 7}, "code": -32602, "error": "invalid params for core.rename.set" }
+      ]
+    },
+    {
+      "name": "params.role.define",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.role.define", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.role.define" }
+      ]
+    },
+    {
+      "name": "params.role.remove",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.role.remove", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.role.remove" }
+      ]
+    },
+    {
+      "name": "params.service.reload",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.service.reload", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.service.reload" }
+      ]
+    },
+    {
+      "name": "params.session.end",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.end", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.end" }
+      ]
+    },
+    {
+      "name": "params.session.input",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.input", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.input" }
+      ]
+    },
+    {
+      "name": "params.session.read",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.read", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.read" }
+      ]
+    },
+    {
+      "name": "params.session.resize",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.resize", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.resize" }
+      ]
+    },
+    {
+      "name": "params.session.secrets",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.secrets", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.secrets" }
+      ]
+    },
+    {
+      "name": "params.session.send",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.send", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.send" }
+      ]
+    },
+    {
+      "name": "params.session.sendnow",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.sendnow", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.sendnow" }
+      ]
+    },
+    {
+      "name": "params.session.start",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.start", "params": {"session": 7}, "code": -32602, "error": "invalid params for core.session.start" }
+      ]
+    },
+    {
+      "name": "params.settings-tab.account-id",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings-tab.account-id", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.settings-tab.account-id" }
+      ]
+    },
+    {
+      "name": "params.settings-tab.account-kind",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings-tab.account-kind", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.settings-tab.account-kind" }
+      ]
+    },
+    {
+      "name": "params.settings-tab.confirm",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings-tab.confirm", "params": {"kind": 7}, "code": -32602, "error": "invalid params for core.settings-tab.confirm" }
+      ]
+    },
+    {
+      "name": "params.settings-tab.filter",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings-tab.filter", "params": {"filter": 7}, "code": -32602, "error": "invalid params for core.settings-tab.filter" }
+      ]
+    },
+    {
+      "name": "params.settings-tab.find",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings-tab.find", "params": {"query": 7}, "code": -32602, "error": "invalid params for core.settings-tab.find" }
+      ]
+    },
+    {
+      "name": "params.settings-tab.nav",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings-tab.nav", "params": {"page": 7}, "code": -32602, "error": "invalid params for core.settings-tab.nav" }
+      ]
+    },
+    {
+      "name": "params.settings-tab.scope",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings-tab.scope", "params": {"scope": 7}, "code": -32602, "error": "invalid params for core.settings-tab.scope" }
+      ]
+    },
+    {
+      "name": "params.settings.choose-folder",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.choose-folder", "params": {"key": 7}, "code": -32602, "error": "invalid params for core.settings.choose-folder" }
+      ]
+    },
+    {
+      "name": "params.settings.debug",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.debug", "params": {"on": "x"}, "code": -32602, "error": "invalid params for core.settings.debug" }
+      ]
+    },
+    {
+      "name": "params.settings.reset",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.reset", "params": {"keys": 7}, "code": -32602, "error": "invalid params for core.settings.reset" }
+      ]
+    },
+    {
+      "name": "params.settings.secret.clear",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.secret.clear", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.settings.secret.clear" }
+      ]
+    },
+    {
+      "name": "params.settings.secret.set",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.secret.set", "params": {"plugin": 7}, "code": -32602, "error": "invalid params for core.settings.secret.set" }
+      ]
+    },
+    {
+      "name": "params.settings.set",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.set", "params": {"patch": 7}, "code": -32602, "error": "invalid params for core.settings.set" }
+      ]
+    },
+    {
+      "name": "params.settings.sets.create",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.sets.create", "params": {"scope": 7}, "code": -32602, "error": "invalid params for core.settings.sets.create" }
+      ]
+    },
+    {
+      "name": "params.settings.sets.delete",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.sets.delete", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.settings.sets.delete" }
+      ]
+    },
+    {
+      "name": "params.settings.sets.row",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.sets.row", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.settings.sets.row" }
+      ]
+    },
+    {
+      "name": "params.settings.sets.update",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.sets.update", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.settings.sets.update" }
+      ]
+    },
+    {
+      "name": "params.setup.change",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.setup.change", "params": {"part": 7}, "code": -32602, "error": "invalid params for core.setup.change" }
+      ]
+    },
+    {
+      "name": "params.setup.install",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.setup.install", "params": {"parts": 7}, "code": -32602, "error": "invalid params for core.setup.install" }
+      ]
+    },
+    {
+      "name": "params.sidebar.section.select",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.sidebar.section.select", "params": {"sidebar": 7}, "code": -32602, "error": "invalid params for core.sidebar.section.select" }
+      ]
+    },
+    {
+      "name": "params.sidebar.toggle",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.sidebar.toggle", "params": {"side": 7}, "code": -32602, "error": "invalid params for core.sidebar.toggle" }
+      ]
+    },
+    {
+      "name": "params.space.activate",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.space.activate", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.space.activate" }
+      ]
+    },
+    {
+      "name": "params.space.apps",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.space.apps", "params": {"card": 7}, "code": -32602, "error": "invalid params for core.space.apps" }
+      ]
+    },
+    {
+      "name": "params.space.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.space.close", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.space.close" }
+      ]
+    },
+    {
+      "name": "params.space.rename",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.space.rename", "params": {"id": 7}, "code": -32602, "error": "invalid params for core.space.rename" }
+      ]
+    },
+    {
+      "name": "params.surface.hit",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.surface.hit", "params": {"x": "x"}, "code": -32602, "error": "invalid params for core.surface.hit" }
+      ]
+    },
+    {
+      "name": "params.surface.menu",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.surface.menu", "params": {"surface": 7}, "code": -32602, "error": "invalid params for core.surface.menu" }
+      ]
+    },
+    {
+      "name": "params.tab.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.close", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.close" }
+      ]
+    },
+    {
+      "name": "params.tab.keep",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.keep", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.keep" }
+      ]
+    },
+    {
+      "name": "params.tab.menu",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.menu", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.menu" }
+      ]
+    },
+    {
+      "name": "params.tab.move",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.move", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.move" }
+      ]
+    },
+    {
+      "name": "params.tab.overlay",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.overlay", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.overlay" }
+      ]
+    },
+    {
+      "name": "params.tab.read",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.read", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.read" }
+      ]
+    },
+    {
+      "name": "params.tab.reload",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.reload", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.reload" }
+      ]
+    },
+    {
+      "name": "params.tab.role",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.role", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.role" }
+      ]
+    },
+    {
+      "name": "params.tab.role.confirm",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.role.confirm", "params": {"fingerprint": 7}, "code": -32602, "error": "invalid params for core.tab.role.confirm" }
+      ]
+    },
+    {
+      "name": "params.tab.select",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.select", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.select" }
+      ]
+    },
+    {
+      "name": "params.tab.unload",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.unload", "params": {"tab": 7}, "code": -32602, "error": "invalid params for core.tab.unload" }
+      ]
+    },
+    {
+      "name": "params.toasts.list",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.toasts.list", "params": {"open": "x"}, "code": -32602, "error": "invalid params for core.toasts.list" }
+      ]
+    },
+    {
+      "name": "params.url.open",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": {"url": 7}, "code": -32602, "error": "invalid params for core.url.open" }
+      ]
+    },
+    {
+      "name": "caller.session.start",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.start", "params": {"session": "x"}, "code": -32602, "error": "core.session.start requires the surface of its caller" }
+      ]
+    },
+    {
+      "name": "caller.session.resize",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.resize", "params": {"session": "x", "size": {"width": 1, "height": 1, "scale": 1}}, "code": -32602, "error": "core.session.resize requires the surface of its caller" }
+      ]
+    },
+    {
+      "name": "caller.session.input",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.input", "params": {"session": "x", "text": "x"}, "code": -32602, "error": "core.session.input requires the surface of its caller" }
+      ]
+    },
+    {
+      "name": "caller.session.read",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.read", "params": {"session": "x"}, "code": -32602, "error": "core.session.read requires the surface of its caller" }
+      ]
+    },
+    {
+      "name": "caller.session.end",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.session.end", "params": {"session": "x"}, "code": -32602, "error": "core.session.end requires the surface of its caller" }
+      ]
+    },
+    {
+      "name": "caller.tab.role.confirm",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.tab.role.confirm", "params": {"fingerprint": "x"}, "code": -32602, "error": "core.tab.role.confirm requires the surface of its caller" }
+      ]
+    },
+    {
+      "name": "null.projects.flush",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.projects.flush", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.layout.balance",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.balance", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.text.larger",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.text.larger", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.text.smaller",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.text.smaller", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.text.reset",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.text.reset", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.notices.read-all",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.read-all", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.notices.clear-all",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.clear-all", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.home.show",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.home.show", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.notices.toggle",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.toggle", "params": {}, "result": null }
+      ]
+    },
+    {
+      "name": "null.settings.close",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.open", "params": {}, "result": null },
+        { "run": "core.settings.close", "params": {}, "result": null }
+      ]
+    }
+  ]
+}
