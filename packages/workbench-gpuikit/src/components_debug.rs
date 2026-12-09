@@ -371,15 +371,13 @@ impl RenderOnce for DebugTitle {
 /// of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct DebugActions {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl DebugActions {
     /// new returns the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -465,7 +463,6 @@ pub struct DebugRows {
     binder: Rc<Binder>,
     name: SharedString,
     label: SharedString,
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -475,13 +472,12 @@ impl DebugRows {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        look: FrameLook,
+        _look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -589,7 +585,6 @@ pub struct DebugFileRow {
     name: SharedString,
     item: SharedString,
     label: SharedString,
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -600,14 +595,13 @@ impl DebugFileRow {
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        look: FrameLook,
+        _look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             item: item.into(),
             label: label.into(),
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -661,7 +655,6 @@ pub struct DebugScrim {
     binder: Rc<Binder>,
     name: SharedString,
     label: SharedString,
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -671,13 +664,12 @@ impl DebugScrim {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        look: FrameLook,
+        _look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
-            look: look.unframed(),
             children: Vec::new(),
         }
     }

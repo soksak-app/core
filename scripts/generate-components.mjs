@@ -6313,6 +6313,15 @@ function rustRow(component) {
   }
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
+  // A row keeps its look only when its render reads it, the palette, a step, a length or the focus of a part, as clippy denies a field
+  // that nothing reads; it still takes the look as _look, so every row is made alike (F1987-8.64).
+  const basisLine = look.wrap?.basis === undefined ? "" : rowLength(look.wrap.basis);
+  const readsLook = focused || [...calls, basisLine].some((call) => call.includes("self.look") || call.includes("p."));
+  if (!readsLook) {
+    fields.splice(fields.indexOf("look: FrameLook"), 1);
+    args.splice(args.indexOf("look: FrameLook"), 1, "_look: FrameLook");
+    values.splice(values.indexOf(rustLookValue(look)), 1);
+  }
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
     : `${type} is ${component.summary}: a row${hasSize ? " of its size" : ""}${look.background === undefined ? "" : ` in ${colorWords(look.background)}`}${look.borderTop === undefined ? "" : ` whose top line has the width ${rustSnake(look.borderTop.width)}`}, recorded as the element of its name${item === undefined ? "" : " keyed by its item"} with the role ${component.role}${label === undefined ? "" : ` and the label ${label}`}. Its children are its items.`;
   return [
@@ -7488,7 +7497,7 @@ const rustCamel = (name) => name.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase(
 export function rustSpecArg(component, name, type) {
   const prop = JSON.stringify(specPropName(component, rustCamel(name)));
   if (name === "binder" && type === "&Rc<Binder>") return "&binder";
-  if (name === "look" && type === "FrameLook") return "look";
+  if ((name === "look" || name === "_look") && type === "FrameLook") return "look";
   if (type === "impl Into<SharedString>") {
     if (name === "item") return "n.item.clone()";
     if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
