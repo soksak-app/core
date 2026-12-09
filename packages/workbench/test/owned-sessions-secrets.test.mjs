@@ -130,7 +130,8 @@ test("core.session.secrets refuses, in its order, before any keychain read and a
     { message: "secret fixture-consumer.empty has no stored value for variable EMPTY" });
   await assert.rejects(add({ session: "ses-1", secrets: [{ name: "BROKEN", plugin: CONSUMER, key: "broken" }] }),
     { message: "secret fixture-consumer.broken: keychain is locked" });
-  assert.equal(wire.calls.length, sent, "a refused core.session.secrets sent a call");
+  // The page may flush its log meanwhile; no sidecar message is sent.
+  assert.deepEqual(wire.calls.slice(sent).filter(({ name }) => name !== "log").map(({ name }) => name), [], "a refused core.session.secrets sent a call");
   // The consumer adds the variable; the core sends one env message under the owner surface and answers {}.
   keychainCalls.length = 0;
   assert.deepEqual(await add({ session: "ses-1", secrets: [TOKEN] }), {});

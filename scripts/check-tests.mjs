@@ -470,6 +470,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1968",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },
+      { file: "packages/workbench/settings-secret.js", symbol: "async function stored({ plugin, key }) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "core.session.secrets refuses, in its order, before any keychain read and any sidecar request, and sends the read values in one env message under the owner" },
+      { file: "packages/workbench/test/owned-sessions.test.mjs", id: "core.session.secrets refuses a session that is not open" },
+    ],
+    expected: "core.session.secrets refuses the form, the session and each setting in that order before any keychain read and any sidecar request, reads each value in the core, sends the variables in one env message under the owner surface, answers {}, and no other call holds a value.",
+    levels: ["unit"],
+  },
+  {
     id: "F1966",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },

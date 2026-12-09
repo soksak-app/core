@@ -164,12 +164,58 @@ export async function startOwnedSession({ session }, surface) {
   return { session };
 }
 
+const SECRETS_REFUSAL = "core.session.secrets secrets must be a non-empty array of {name, plugin, key}";
+
 /**
- * core.session.secrets: the consumer of secret settings adds them to the environment of a deferred session that has not started
- * (docs/spec/plugins.md#owned-sessions).
+ * Checks the secrets of core.session.secrets before any request: a non-empty array of {name, plugin, key}, each name a variable name of
+ * the session environment that no earlier item gives, and plugin and key non-empty texts. A refusal names the variable and never a value.
  */
-export async function addSessionSecrets() {
-  throw new Error("core.session.secrets is not implemented");
+function checkSecrets(secrets) {
+  if (!Array.isArray(secrets) || secrets.length === 0) throw new Error(SECRETS_REFUSAL);
+  const names = new Set();
+  secrets.forEach((item, index) => {
+    const name = item?.name;
+    if (item === null || typeof item !== "object" || Array.isArray(item) || typeof name !== "string" || name === "" || /[=\0]/.test(name)) {
+      throw new Error(`core.session.secrets secrets[${index}] name must be a non-empty text without = or NUL`);
+    }
+    const unknown = Object.keys(item).filter((key) => key !== "name" && key !== "plugin" && key !== "key").sort();
+    if (unknown.length > 0) throw new Error(`core.session.secrets secrets[${index}] has unknown member ${unknown[0]}`);
+    const text = (value) => typeof value === "string" && value !== "";
+    if (!text(item.plugin) || !text(item.key)) throw new Error(`core.session.secrets secrets[${index}] plugin and key must be non-empty texts`);
+    if (names.has(name)) throw new Error(`core.session.secrets secret ${name} is given twice`);
+    names.add(name);
+  });
+}
+
+/** The entry of a session that may still take variables: open, opened deferred, and not started. */
+function unstartedSession(session) {
+  const entry = requireSession(session);
+  if (!entry.deferred) throw new Error(`session ${session} is not deferred`);
+  if (entry.started) throw new Error(`session ${session} has started`);
+  return entry;
+}
+
+/**
+ * core.session.secrets: the consumer of secret settings adds them to the environment of a deferred session that has not started, also of
+ * a session that another surface owns (docs/spec/plugins.md#owned-sessions). The refusals come in the order of the form, the session and
+ * each setting, before any keychain read; the core then reads each value itself with settings.stored, and a setting without a value sends
+ * nothing. The variables go in one env message of the sidecar under the owner surface, and the reply is {}: no reply, event or error holds
+ * a value. settings is the secret settings of the page (createSecretSettings of settings-secret.js).
+ */
+export async function addSessionSecrets({ session, secrets }, surface, settings) {
+  checkSecrets(secrets);
+  unstartedSession(session);
+  for (const item of secrets) settings.consumes(item, surface);
+  const env = [];
+  for (const { name, plugin: id, key } of secrets) {
+    const value = await settings.stored({ plugin: id, key });
+    if (value === null) throw new Error(`secret ${id}.${key} has no stored value for variable ${name}`);
+    env.push({ name, value });
+  }
+  // The reads wait for the keychain, so the session is judged again: a start or an end during the reads sends nothing.
+  const entry = unstartedSession(session);
+  sessionReply("core.session.secrets", await ownerSend(entry.sidecar, entry.owner, { operation: "env", session, env }), session);
+  return {};
 }
 
 /**
