@@ -1604,6 +1604,7 @@ export function readSpec(spec, declaration) {
     };
     let placed;
     if (!["row", "radios"].includes(kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined)) {
+      // A dot takes a place too, as the unread dot of an entry of the notice center stands at its corner (F1987-42.05).
       if (kind !== "text" && kind !== "button" && kind !== "dot") refuse(name, `a part of the kind ${kind} takes no place, stage or level`);
       placement(component.look);
       placed = component.look;
@@ -7806,6 +7807,12 @@ function goMethod(component) {
   const calls = goPlace(look, (value) => goLength(value)) + (look.level === undefined ? "" : `.ZIndex(${LAYERS[look.level]})`);
   if (calls === "") return text;
   const lines = text.split("\n");
+  // A dot returns its box, which takes the calls at the end of its chain (F1987-42.05).
+  const box = component.parts.kind === "dot" ? lines.findIndex((line) => line.startsWith("\treturn ui.Box(c)")) : -1;
+  if (box >= 0) {
+    lines[box] += calls;
+    return lines.join("\n");
+  }
   const named = lines.findIndex((line) => /^\t\w+ := /.test(line));
   if (named >= 0) lines.splice(named + 1, 0, `\t${/^\t(\w+) := /.exec(lines[named])[1]}${calls}`);
   else {
@@ -11365,7 +11372,8 @@ function rustDot(component) {
   }
   lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`);
   // rustfmt keeps the chain of a dot without a ring on one line and breaks the longer chain of a ring into a call a line.
-  if (component.element === null && !ring) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
+  // A placed dot keeps its chain on lines of their own, after the first of which its placement goes (F1987-42.05).
+  if (component.element === null && !ring && !placedPart(component)) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
   else if (component.element === null) {
     lines.push("        div()", "            .flex_none()", "            .size(diameter)", "            .rounded_full()", "            .bg(fill)", ...edge);
   }
