@@ -171,7 +171,7 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 		}
 		h.requests = append(h.requests, request)
 		h.called("syncSurfaces")
-		return map[string]any{"ticket": len(h.requests), "placements": seatPlacements(request, h.window.Scale), "chrome": map[string]any{}}, nil
+		return map[string]any{"ticket": len(h.requests), "placements": seatPlacements(request, h.window.Scale), "chrome": h.chromeAnswer()}, nil
 	}
 	table["programRun"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request map[string]any

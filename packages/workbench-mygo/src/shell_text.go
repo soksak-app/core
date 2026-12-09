@@ -98,6 +98,10 @@ func (s *Shell) chromeHeight() float32 {
 	return float32(math.Round(math.Max(float64(s.metrics.chromeH), s.text.Frame()*float64(s.metrics.chromeRowH))))
 }
 
+// ChromeBarHeight is the height of the first row of the window in points, the bar that the verification measures the window
+// buttons in. A host answer of the window buttons (syncSurfaces chrome) centers them in this height.
+func (s *Shell) ChromeBarHeight() float32 { return s.chromeHeight() }
+
 // spaceRowHeight is the height of the row of the spaces: the space tab, the vertical padding above and below it and the line under the
 // row (docs/design/settings-projects-plugins.html, .ptabs). It grows with the frame factor and stays on whole pixels.
 func (s *Shell) spaceRowHeight() float32 {
