@@ -99,7 +99,7 @@ test("an item tells apart the elements of one name: mygo binds it, gpuikit keys 
   const params = [...toggle().params, { name: "item", kind: "item" }];
   const component = read(toggle({ params }));
   const mygo = writerOf("mygo")(component);
-  assert.ok(mygo.includes("func (s *Shell) sampleToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) {"), mygo);
+  assert.ok(mygo.includes("func (s *Shell) sampleToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) ui.Element {"), mygo);
   assert.ok(mygo.includes("s.binder.Press(c, name, command, item, params)"), mygo);
   const gpuikit = writerOf("gpuikit")(component);
   assert.ok(gpuikit.includes("    item: SharedString,"), gpuikit);

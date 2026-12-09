@@ -2,16 +2,68 @@ package host
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/sok/go/src"
 )
 
-// secretService is the keychain service of the secret settings (docs/spec/settings.md#secret-settings). Each item is the
-// generic password of this service and the account `<plugin>/<key>`.
-const secretService = "app.soksak.plugin-secret"
+// plainSecretService is the keychain service of the secret settings of the default configuration directory
+// (docs/spec/settings.md#secret-settings). Each item is the generic password of the service of the configuration directory and the
+// account `<plugin>/<key>`.
+const plainSecretService = "app.soksak.plugin-secret"
+
+// DefaultConfigDirectory is the configuration directory that the host opens without --config-dir: the user configuration directory
+// of the system joined with the application identifier (docs/spec/projects.md#persistence).
+func DefaultConfigDirectory(identifier string) (string, error) {
+	config, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(config, identifier), nil
+}
+
+// normalizedDirectory is the absolute path of directory without a trailing slash, with symbolic links resolved when it exists.
+func normalizedDirectory(directory string) string {
+	absolute, err := filepath.Abs(directory)
+	if err != nil {
+		return filepath.Clean(directory)
+	}
+	if resolved, err := filepath.EvalSymlinks(absolute); err == nil {
+		return resolved
+	}
+	return absolute
+}
+
+// secretServiceOf is the keychain service of the configuration directory configDir: the plain service when it is the default
+// directory defaultDir, compared after the same normalization, and otherwise the plain service with the first 12 hexadecimal
+// digits of the SHA-256 of the normalized path. An empty defaultDir names no default directory (docs/spec/settings.md#secret-settings).
+func secretServiceOf(configDir, defaultDir string) string {
+	config := normalizedDirectory(configDir)
+	if defaultDir != "" && normalizedDirectory(defaultDir) == config {
+		return plainSecretService
+	}
+	digest := sha256.Sum256([]byte(config))
+	return plainSecretService + "." + hex.EncodeToString(digest[:])[:12]
+}
+
+// secretService is the keychain service of the configuration directory of the host. The default directory is that of the identifier
+// of the framework adapter; a host whose default directory is unknown has none and uses the hashed service.
+func (h *Host) secretService() string {
+	defaultDir := ""
+	if identifier, err := sok.IdentityOf(framework.ApplicationName()); err == nil {
+		if directory, err := DefaultConfigDirectory(identifier); err == nil {
+			defaultDir = directory
+		}
+	}
+	return secretServiceOf(h.configDir, defaultDir)
+}
 
 // secretKeyIdentifier is the form of a secret setting key, the key of a settings item of the manifest.
 var secretKeyIdentifier = regexp.MustCompile(`^[a-z][A-Za-z0-9-]*(\.[a-z][A-Za-z0-9-]*)*$`)
@@ -43,7 +95,7 @@ func secretAccount(plugin, key string) (string, error) {
 
 // secretSet, secretGet and secretDelete reach the keychain on the main thread, which the darwin store requires; the plugin id and the
 // key are checked on the calling goroutine first, so a refused argument never reaches the main thread.
-func secretSet(plugin, key, value string) error {
+func secretSet(service, plugin, key, value string) error {
 	account, err := secretAccount(plugin, key)
 	if err != nil {
 		return err
@@ -53,12 +105,12 @@ func secretSet(plugin, key, value string) error {
 		if err != nil {
 			return struct{}{}, err
 		}
-		return struct{}{}, current.SecretSet(secretService, account, []byte(value))
+		return struct{}{}, current.SecretSet(service, account, []byte(value))
 	})
 	return err
 }
 
-func secretGet(plugin, key string) (SecretValue, error) {
+func secretGet(service, plugin, key string) (SecretValue, error) {
 	account, err := secretAccount(plugin, key)
 	if err != nil {
 		return SecretValue{}, err
@@ -68,7 +120,7 @@ func secretGet(plugin, key string) (SecretValue, error) {
 		if err != nil {
 			return SecretValue{}, err
 		}
-		value, found, err := current.SecretGet(secretService, account)
+		value, found, err := current.SecretGet(service, account)
 		if err != nil {
 			return SecretValue{}, err
 		}
@@ -76,7 +128,7 @@ func secretGet(plugin, key string) (SecretValue, error) {
 	})
 }
 
-func secretDelete(plugin, key string) error {
+func secretDelete(service, plugin, key string) error {
 	account, err := secretAccount(plugin, key)
 	if err != nil {
 		return err
@@ -86,7 +138,7 @@ func secretDelete(plugin, key string) error {
 		if err != nil {
 			return struct{}{}, err
 		}
-		return struct{}{}, current.SecretDelete(secretService, account)
+		return struct{}{}, current.SecretDelete(service, account)
 	})
 	return err
 }
@@ -98,7 +150,7 @@ func (h *Host) SecretSet(ctx context.Context, reqJSON json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	return secretSet(req.Plugin, req.Key, req.Value)
+	return secretSet(h.secretService(), req.Plugin, req.Key, req.Value)
 }
 
 // SecretGet reads a secret setting of a plugin for the workbench page.
@@ -107,7 +159,7 @@ func (h *Host) SecretGet(ctx context.Context, reqJSON json.RawMessage) (SecretVa
 	if err != nil {
 		return SecretValue{}, err
 	}
-	return secretGet(req.Plugin, req.Key)
+	return secretGet(h.secretService(), req.Plugin, req.Key)
 }
 
 // SecretDelete removes a secret setting of a plugin; a missing item is not an error.
@@ -116,5 +168,5 @@ func (h *Host) SecretDelete(ctx context.Context, reqJSON json.RawMessage) error 
 	if err != nil {
 		return err
 	}
-	return secretDelete(req.Plugin, req.Key)
+	return secretDelete(h.secretService(), req.Plugin, req.Key)
 }

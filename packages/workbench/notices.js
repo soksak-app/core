@@ -39,6 +39,9 @@ export function isoWithOffset(ms) {
 export function createNotices({ settings, view, log, onChange = () => {}, now = () => Date.now() }) {
   const notices = [];
   const origins = new Map();
+  // The kind, title and message that each origin showed last. The notice of an origin can hold the message of another origin that merged
+  // into it, so a redraw of an origin is judged by what the origin itself showed (docs/spec/notifications.md#notices).
+  const originShows = new Map();
   // seq orders the entries, newest last; ids numbers the ids. A merge moves an entry to the newest without taking an id.
   let seq = 0;
   let ids = 0;
@@ -122,7 +125,11 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   function remove(notice) {
     withdraw(notice);
     notices.splice(notices.indexOf(notice), 1);
-    for (const origin of notice.owners) if (origins.get(origin) === notice) origins.delete(origin);
+    for (const origin of notice.owners) {
+      if (origins.get(origin) !== notice) continue;
+      origins.delete(origin);
+      originShows.delete(origin);
+    }
     notice.owners.clear();
   }
 
@@ -190,7 +197,9 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     const message = logText ?? (text === "" ? title : `${title}\n${text}`);
     if (origin !== null) {
       const prior = origins.get(origin);
-      if (prior && prior.kind === kind && prior.base === title && prior.message === message) return prior.id;
+      const last = originShows.get(origin);
+      if (prior && last && last.kind === kind && last.title === title && last.message === message) return prior.id;
+      originShows.set(origin, { kind, title, message });
     }
     // A card notice merges only within its card; an app notice has no card and merges with app notices of the same key. A progress
     // notice never merges.
@@ -302,7 +311,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     /** The text of the notice of an origin, closed or not, until the origin is withdrawn; null when it has none. */
     textOf(origin) {
       // default: an origin without a notice has no message.
-      return origins.get(origin)?.message ?? null;
+      return origins.has(origin) ? originShows.get(origin)?.message ?? null : null;
     },
 
     /** The message of the newest shown toast, or null. */
@@ -326,6 +335,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
       const notice = origins.get(origin);
       if (!notice) return false;
       origins.delete(origin);
+      originShows.delete(origin);
       notice.owners.delete(origin);
       // A notice that another origin still owns stays shown; it is withdrawn when its last owner recovers.
       const had = notice.owners.size === 0 ? withdraw(notice) : false;

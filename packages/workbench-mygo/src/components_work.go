@@ -52,12 +52,13 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 	gap := float32(s.options.Declared.ChromeNumber("placeholder-gap", "px")) + s.textBody()
 	ui.Column(c).Fill().Reverse().Wrap().Justify(ui.Center).AlignContent(ui.Start).Gap(gap).Clip().Children(func() {
 		ui.Row(c).FillWidth().Shrink(0).Justify(ui.Center).Children(func() {
-			button := s.binder.Press(c, "core.card.empty-add", "core.card.empty-add", id, cardParam{Card: id}).Shrink(0)
+			// default: an enabled button has no tooltip (title empty), because its label names the action.
+			title := ""
 			if !state.Enabled {
-				button.Tooltip(state.Title).Disabled(true).Opacity(s.metrics.buttonDisabledOpacity).Cursor(ui.CursorNotAllowed)
+				title = state.Title
 			}
+			button := s.cardButton(c, "core.card.empty-add", "core.card.empty-add", state.Action, id, title, "", cardParam{Card: id}, !state.Enabled, false).Shrink(0)
 			s.anchored("core.card.empty-add/"+id, button)
-			s.uiButton(c, button, state.Action, false)
 		})
 		ui.Text(c, state.Line).FillWidth().Shrink(0).PaddingX(s.metrics.space3).TextAlign(ui.Center).LineHeight(s.metrics.lineHeight).
 			FontSize(s.textBody()).TextColor(s.palette.Muted)

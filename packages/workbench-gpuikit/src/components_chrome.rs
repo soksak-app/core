@@ -1383,6 +1383,7 @@ pub struct PickerItem {
 }
 
 impl PickerItem {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,

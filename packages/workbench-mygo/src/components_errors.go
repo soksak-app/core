@@ -116,12 +116,13 @@ func (s *Shell) toastText(c *ui.Context, text string) {
 
 // toastAction draws an action of a toast, whose press runs its command and closes the toast, showing text in the color focus. It presses
 // the command command with params under the element name name.
-func (s *Shell) toastAction(c *ui.Context, name, command, text, item string, params any) {
+func (s *Shell) toastAction(c *ui.Context, name, command, text, item string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textSmall()).FontWeight(s.weight("weight-strong"))
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
 		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Focus)
 	})
+	return button
 }
 
 // generated:end toastAction
@@ -177,7 +178,7 @@ func (s *Shell) toastLineClose(c *ui.Context, name, command, text, icon, item st
 
 // toastMore draws the count of the toasts that the stack does not show, showing text in the color tone, in the tone of tone. It presses the
 // command command with params under the element name name.
-func (s *Shell) toastMore(c *ui.Context, name, command, text, tone string, params any) {
+func (s *Shell) toastMore(c *ui.Context, name, command, text, tone string, params any) ui.Element {
 	fill, color := s.palette.Card, s.palette.Muted
 	switch tone {
 	case "error":
@@ -189,6 +190,7 @@ func (s *Shell) toastMore(c *ui.Context, name, command, text, tone string, param
 	button.Children(func() {
 		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(color)
 	})
+	return button
 }
 
 // generated:end toastMore

@@ -459,16 +459,6 @@ func groupNameLabel(label ui.Element, padX, start float32, name string) {
 	label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, padX, 0, start).Label(name).Tooltip(name)
 }
 
-// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
-
-// cardHeadDot draws the accent dot at the start of a card head, and returns it.
-func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
-	fill := s.palette.Rail
-	diameter := s.step("u-3")
-	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
-}
-
-// generated:end cardHeadDot
 // badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
 // at each side, as drawBadge draws it.
 func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
@@ -488,3 +478,49 @@ func (s *Shell) drawCardBadge(c *ui.Context, id string) {
 	}
 	s.drawBadge(c, ui.Box(c.Key("card-badge-"+id)), badge.Text, badge.Tone, "", s.readSettingsPane())
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeadDot draws the accent dot at the start of a card head, and returns it.
+func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
+	fill := s.palette.Rail
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end cardHeadDot
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardButton draws the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box,
+// showing label in the color fg. It presses the command command with params under the element name name.
+func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element {
+	background, edge := s.palette.Bg, s.palette.Edge
+	spoken := label
+	if accessible != "" {
+		spoken = accessible
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
+	if title != "" {
+		button.Tooltip(title)
+	}
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	if disabled {
+		button.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	if fill {
+		button.FillWidth()
+	}
+	// The hover draws the border in rail (packages/workbench/app.css .ui-button:hover).
+	hovered := button.Hovered()
+	if hovered {
+		edge = s.palette.Rail
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).TextColor(s.palette.Fg)
+	})
+	return button
+}
+
+// generated:end cardButton

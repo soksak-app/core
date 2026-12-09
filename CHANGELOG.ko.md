@@ -22,6 +22,17 @@
 - F1987-6.33: toast의 mark, title, text, action, 닫기 control을 page, mygo, gpuikit workbench가 component spec에서 그려요. mygo와 gpuikit도 이제 title 앞에 종류의 icon을 보여 주고, 진행 알림이면 motion을 줄이지 않은 동안 돌아요. title은 종류의 색 대신 toast의 색을 받아요. text는 모든 workbench에서 small 크기의 `fg2`예요. action은 frame 있는 button을 그리던 mygo에서도 small `focus` text button이에요. 닫기 control은 `notice-icon-box` 정사각 안의 design ghost 닫기 button으로, `fg2`이고 hover 동안 옅은 fill 위의 `fg`예요.
 - F1987-6.26: stack이 보이지 않는 toast의 개수를 page, mygo, gpuikit workbench가 component spec에서 button `toastMore`로 그려요. caption 글에 옆 padding `toast-more-pad-x`인 pill로, `card` 위 `muted`이고 한 줄 모양에서는 오류 색 위 `bg`예요. page의 card 모양은 rule이 숨기던 `+<n>개 더` 줄을 이제 toast 위에 보여요. mygo는 기본 크기의 평범한 글 대신 pill을 그리고, gpuikit은 한 줄 모양의 개수를 `card` 위 오류 색 대신 오류 색 위 `bg`로 그려요. 세 host 모두 개수가 press part의 keyboard focus ring을 받아요.
 - F1987-7-1: 폴더나 저장된 레이아웃을 읽지 못한 프로젝트 행의 안내 `homeRowMissing`을 component spec `docs/spec/components/home.json`에서 page, mygo, gpuikit workbench로 생성한다. 이 항목의 이전 번호는 F1987-31이다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 workbench의 시작과 window를 `core.window.workbench`로 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.settings`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.screen`, `core.themes`, `core.projects`, `core.project`를 보고한다.
+- F2085: 소유 group의 머리줄은 choice 옆에 머리 버튼이 들어가지 않으면 머리 버튼을 도구 메뉴로 접으며, page, mygo, gpuikit에서 같은 너비에서 접는다.
+- F2076: group의 소유자 tab은 `core.group.choices`로 멤버 배치 방법을 group 머리줄에 내놓고, page, mygo, gpuikit는 그것을 이름 뒤의 Segmented로 그리며, 누르면 `core.group.choice`가 실행되어 아무것도 저장하지 않고 구독한 소유자 view에 `group-choice`를 보낸다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 각 plugin 범주의 불러온 plugin인 `core.plugin-categories`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.plugin.open-calls`, `core.plugin.losses`, `core.plugin.views`를 보고하고, 실행 중인 app이 이제 view의 응답을 그 요청에 전달한다.
+- F1798-1-5: gpuikit workbench는 mygo처럼 element tree 위의 마지막 pointer sequence인 `core.pointer`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 card의 너비나 높이를 저장하는 `core.grid.size`를 실행한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 이름 붙은 workbench 요소에 키보드 focus를 주는 `core.focus.set`을 실행하고, 키보드 focus를 받지 않는 요소는 거부한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 창이 불러오지 않은 plugin의 탭에 그 이유의 줄과 plugin을 켜거나 설치하는 버튼이 있는 placeholder를 그린다.
 - F1987-6.24: title bar 앞의 로고를 page, mygo, gpuikit workbench가 component spec에서 button `chromeBrand`로 그려요. 크기와 색은 전과 같아요. page에서는 pointer로만 누르던 image 대신 keyboard focus를 받는 button이 되었고, 세 host 모두 tooltip `soksak`을 보이며 keyboard focus를 받으면 control의 focus ring을 그려요.
 - F1987-6.11: title bar 종 모서리 위 읽지 않은 개수를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 14 point에 폭도 최소 그만큼이고(design `.tb-n`, page는 15, mygo와 gpuikit은 12였어요), 가운데의 caption 글은 `bg`예요(mygo와 gpuikit은 act 글 크기의 `card`였어요). 좌우 padding 10, 둥근 끝, `focus`로 채우고 경고나 오류를 안 읽었으면 `no`로 채우며, frame 글 크기를 따라요. chrome metric `notice-badge-min`은 14px이고 `notice-badge-radius`(7px)가 새로 생겼어요.
 - F1987-6.10: 알림 센터 progress 항목의 막대를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 4 point에 끝이 둥글고, track은 `line2`, fill은 design 막대의 강조색 `rail`이에요. page는 native `progress` element 대신 이 막대를 그리고, mygo와 gpuikit은 `focus`로 칠하던 fill을 `rail`로 칠하며, 모두 값을 가진 progress bar로 보고해요. 양을 모르는 progress는 모든 workbench에서 빈 track을 보여요(page는 브라우저의 움직이는 막대, gpuikit은 막대 없음이었어요). gpuikit의 logs 폴더 저장 progress 막대도 같은 모양을 써요. chrome metric `notice-prog-h`, `notice-prog-radius`, `notice-prog-width`는 지웠어요.

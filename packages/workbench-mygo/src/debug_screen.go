@@ -169,8 +169,8 @@ func (s *Shell) drawDebugActions(c *ui.Context, st DebugStyle, view DebugView) {
 	operation := view.Operation
 	saving := operation != nil && operation.Action == "save-all" && operation.State == "running"
 	s.drawDebugActionRow(c, st, func() {
-		s.drawDebugButton(c, st, "core.debug.save-all", "core.debug.save-all", "", "모두 저장", nil).Disabled(saving)
-		s.drawDebugButton(c, st, "core.debug.timeline", "core.debug.timeline", "", "타임라인", nil)
+		s.drawDebugButton(c, st, "core.debug.save-all", "core.debug.save-all", "", "모두 저장", "", nil, saving, 0)
+		s.drawDebugButton(c, st, "core.debug.timeline", "core.debug.timeline", "", "타임라인", "", nil, false, 0)
 	})
 	if saving && operation.Writing {
 		s.drawDebugProgress(c, st, operation)
@@ -186,7 +186,7 @@ func (s *Shell) drawDebugList(c *ui.Context, st DebugStyle, entries []DebugEntry
 
 func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, textTail bool) {
 	s.drawDebugBar(c, st, func() {
-		s.drawDebugButton(c, st, "core.debug.list", "core.debug.list", "", "목록", nil)
+		s.drawDebugButton(c, st, "core.debug.list", "core.debug.list", "", "목록", "", nil, false, 0)
 		s.drawDebugPath(c, st, file.Path+" · "+sizeText(file.Size))
 		if file.Truncated {
 			s.debugNote(c, "", "앞부분 생략")
@@ -201,7 +201,7 @@ func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, tex
 
 func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateView) {
 	s.drawDebugBar(c, st, func() {
-		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", nil)
+		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", "", nil, false, 0)
 		s.drawDebugPath(c, st, state.Path)
 	})
 	// The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends the comparison.
@@ -240,14 +240,14 @@ func differenceLine(difference DebugDifference) string {
 
 func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTimeline) {
 	s.drawDebugBar(c, st, func() {
-		s.drawDebugButton(c, st, "core.debug.timeline.list", "core.debug.list", "", "목록", nil)
+		s.drawDebugButton(c, st, "core.debug.timeline.list", "core.debug.list", "", "목록", "", nil, false, 0)
 		label := "따라가기 다시 시작"
 		if timeline.Following {
 			label = "따라가기 멈춤"
 		}
-		s.drawDebugButton(c, st, "core.debug.timeline.follow", "core.debug.timeline.follow", "", label, map[string]any{"on": !timeline.Following})
+		s.drawDebugButton(c, st, "core.debug.timeline.follow", "core.debug.timeline.follow", "", label, "", map[string]any{"on": !timeline.Following}, false, 0)
 		if timeline.Older {
-			s.drawDebugButton(c, st, "core.debug.timeline.older", "core.debug.timeline.older", "", "이전 행", nil)
+			s.drawDebugButton(c, st, "core.debug.timeline.older", "core.debug.timeline.older", "", "이전 행", "", nil, false, 0)
 		}
 		if timeline.Omitted > 0 {
 			line := fmt.Sprintf("앞쪽 %d행은 보관하지 않음", timeline.Omitted)
