@@ -1308,3 +1308,25 @@ test("a row of place stands over its parent at its anchor and offsets, and a row
   assert.throws(() => readSpec({ components: [bareRow({ stage: 1 })] }, DECLARATION), /the look stage is not true/);
   assert.throws(() => readSpec({ components: [bareRow({ stage: true, place: { anchor: "fill" } })] }, DECLARATION), /both place and stage/);
 });
+
+// The order of a placed part over its siblings and the window is a named level, one number of LAYERS on every host (F1987-14.02).
+test("a row of layer stands in its named level over its siblings and the window, on every host", () => {
+  const [rail] = readSpec({ components: [bareRow({ place: { anchor: "fill" }, layer: "rail" })] }, DECLARATION);
+  assert.equal(generator.LAYERS.rail, 3);
+  assert.deepEqual(Object.keys(generator.LAYERS), ["base", "raised", "grip", "rail", "divider", "drop", "popup", "focus", "toast", "notice", "modal"]);
+  assert.match(writerOf("page", 1)(rail), /^\.sample-tools\{display:flex;position:absolute;inset:0;z-index:3\}$/m);
+  assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
+  // GPUI has no z-index: a level above base paints after the tree in the order of its priority.
+  assert.match(rustTokens(writerOf("gpuikit")(rail)), /gpui_kit::deferred\(div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)\)\.with_priority\(3\)/);
+  const [modal] = readSpec({ components: [bareRow({ place: { anchor: "center", over: "window" }, layer: "modal" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(modal), /position:fixed;top:50%;left:50%;transform:translate\(-50%,-50%\);z-index:200/);
+  assert.match(writerOf("mygo")(modal), /\.TranslatePercent\(-50, -50\)\.ZIndex\(200\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(modal)),
+    /gpui_kit::deferred\(div\(\)\.absolute\(\)\.inset_0\(\)\.flex\(\)\.justify_center\(\)\.items_center\(\)\.child\(div\(\)\.flex\(\)\.children\(self\.children\)\)\)\.with_priority\(200\)/);
+  const [base] = readSpec({ components: [bareRow({ stage: true, layer: "base" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(base), /^\.sample-tools\{display:flex;position:relative;z-index:0\}$/m);
+  assert.match(writerOf("mygo")(base), /\.ZIndex\(0\)/);
+  assert.doesNotMatch(writerOf("gpuikit")(base), /deferred/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "fill" }, layer: "top" })] }, DECLARATION), /the look layer top is not one of base/);
+  assert.throws(() => readSpec({ components: [bareRow({ layer: "rail" })] }, DECLARATION), /the look layer needs place or stage/);
+});
