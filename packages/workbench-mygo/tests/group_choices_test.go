@@ -7,11 +7,13 @@ package workbench_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -208,5 +210,78 @@ func TestTheOwnerOffersTheChoicesOfItsGroupAndAPressAsksTheOwner(t *testing.T) {
 	}
 	if got := host.asked("tab-aaaaaa"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("the owner received %v", got)
+	}
+}
+
+// headerOverlaps returns what the header of the group card id draws out of place: a head button that starts before the end of the
+// choices or ends after the header. It reports the stage of the tools of the header.
+func (f *tabShell) headerOverlaps(id string) ([]string, any) {
+	f.t.Helper()
+	tree := f.tester.ElementTree()
+	var header, choices ui.Rect
+	for _, node := range exposedNodesOf(tree, "core.group.header") {
+		if node.Key.(workbench.Exposed).Item == id {
+			header = node.Bounds
+		}
+	}
+	for _, node := range exposedNodesOf(tree, "core.group.choices") {
+		if node.Key.(workbench.Exposed).Item == id {
+			choices = node.Bounds
+		}
+	}
+	if header.W == 0 || choices.W == 0 {
+		f.t.Fatalf("the header %v of %s draws the choices %v", header, id, choices)
+	}
+	var out []string
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			walk(node.Children)
+			exposed, ok := node.Key.(workbench.Exposed)
+			box := node.Bounds
+			if !ok || exposed.Item != id || box.W == 0 || box.Y+box.H/2 < header.Y || box.Y+box.H/2 > header.Y+header.H {
+				continue
+			}
+			switch exposed.Name {
+			case "core.group.header", "core.group.name", "core.group.choices", "core.activity.group":
+				continue
+			}
+			if box.X < choices.X+choices.W || box.X+box.W > header.X+header.W {
+				out = append(out, fmt.Sprintf("%s at %v beside the choices %v in the header %v", exposed.Name, box, choices, header))
+			}
+		}
+	}
+	walk(tree)
+	return out, f.gridCards()[id]["acts"].(map[string]any)["tools"]
+}
+
+// contract: layout.group-choice.fold
+func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
+	f := newTabShell(t, &storedHost{installed: layoutPlugins, projects: []map[string]any{gridProject(treeSpace("spc-aaaaaa",
+		cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))), kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"))))))}})
+	f.open(t)
+	tree := `{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	applied, err := f.applyAs("tab-aaaaaa", "core.layout.apply", `{"group":{"name":"Room","card":"b"},"tree":`+tree+`,"owner":true}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, _ := applied["group"].(string)
+	if _, err := f.applyAs("tab-aaaaaa", "core.group.choices", `{"group":"`+room+`","choices":["탭으로","펼치기","레이어로"],"choice":"탭으로"}`); err != nil {
+		t.Fatal(err)
+	}
+	// From a window in which the header holds the choices and its head buttons in one row to one in which it folds them, every head
+	// button stands after the choices and inside the header (docs/spec/groups.md#owned-groups).
+	stages := map[any]bool{}
+	for width := float32(1400); width >= 500; width -= 10 {
+		f.tester.SetSize(width, 700)
+		f.settle()
+		out, stage := f.headerOverlaps(room)
+		stages[stage] = true
+		if len(out) > 0 {
+			t.Fatalf("at the window width %v the header in the stage %v draws %v", width, stage, out)
+		}
+	}
+	if !stages["bar"] || !stages["menu"] {
+		t.Fatalf("the widths reach the stages %v, not bar and menu", stages)
 	}
 }

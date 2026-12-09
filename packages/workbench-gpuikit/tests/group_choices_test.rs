@@ -11,7 +11,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{Entity, Pixels, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
@@ -393,4 +393,96 @@ fn the_owner_offers_the_choices_of_its_group_and_a_press_asks_the_owner() {
         Err(format!("group {room} has no owner"))
     );
     assert_eq!(asked(&record, OWNER), vec![choose("펼치기")]);
+}
+
+/// header_overlaps returns what the header of the group card id draws out of place in the last frame: a head button that starts before
+/// the end of the choices or ends after the header, with the stage of the tools of the header.
+fn header_overlaps(binder: &Binder, id: &str) -> (Vec<String>, Value) {
+    let tree = binder.tree();
+    let bounds_of = |name: &str| {
+        tree.iter()
+            .filter(|element| element.name == name)
+            .find_map(|element| element.bounds)
+            .unwrap_or_else(|| panic!("the frame draws no {name}"))
+    };
+    let (header, choices) = (
+        bounds_of("core.group.header"),
+        bounds_of("core.group.choices"),
+    );
+    let inside = |at: Pixels, from: Pixels, length: Pixels| at >= from && at <= from + length;
+    let out = tree
+        .iter()
+        .filter(|element| {
+            !matches!(
+                element.name.as_ref(),
+                "core.group.header"
+                    | "core.group.name"
+                    | "core.group.choices"
+                    | "core.group.choice"
+                    | "core.activity.group"
+            ) && (element.name.starts_with("core.group.")
+                || element.name == "core.card.tools"
+                || element.name == "core.card.leader")
+        })
+        .filter_map(|element| Some((element.name.clone(), element.bounds?)))
+        .filter(|(_, bounds)| {
+            bounds.size.width > px(0.)
+                && inside(bounds.center().y, header.origin.y, header.size.height)
+                && inside(bounds.center().x, header.origin.x, header.size.width)
+        })
+        .filter(|(_, bounds)| bounds.origin.x < choices.right() || bounds.right() > header.right())
+        .map(|(name, bounds)| {
+            format!("{name} at {bounds:?} beside the choices {choices:?} in the header {header:?}")
+        })
+        .collect();
+    // default: a header that reports no acts has no stage.
+    let stage = binder
+        .reported("core.group.header", id)
+        .map_or(Value::Null, |acts| acts["tools"].clone());
+    (out, stage)
+}
+
+// contract: layout.group-choice.fold
+#[test]
+fn the_header_fit_of_an_owned_group_counts_its_choices() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx, _) = open(&mut app);
+    let tree = json!({"direction": "column", "children": [{"tabs": [{"tab": OTHER}]}, {"tabs": [{"plugin": TERM}]}]});
+    let applied = run_as(
+        &shell,
+        cx,
+        OWNER,
+        "core.layout.apply",
+        json!({"group": {"name": "Room", "card": "b"}, "tree": tree, "owner": true}),
+    )
+    .expect("the apply of the owner");
+    let room = applied["group"].as_str().expect("the group").to_string();
+    run_as(
+        &shell,
+        cx,
+        OWNER,
+        "core.group.choices",
+        json!({"group": room, "choices": ["탭으로", "펼치기", "레이어로"], "choice": "탭으로"}),
+    )
+    .expect("the choices of the owner");
+    // From a window in which the header holds the choices and its head buttons in one row to one in which it folds them, every head
+    // button stands after the choices and inside the header (docs/spec/groups.md#owned-groups).
+    let mut stages = Vec::new();
+    for width in (500..=1400).rev().step_by(10) {
+        cx.simulate_resize(size(px(width as f32), px(800.)));
+        redraw(cx);
+        let (out, stage) = header_overlaps(&binder, &room);
+        assert_eq!(
+            out,
+            Vec::<String>::new(),
+            "at the window width {width} in the stage {stage}"
+        );
+        if !stages.contains(&stage) {
+            stages.push(stage);
+        }
+    }
+    assert!(
+        stages.contains(&json!("bar")) && stages.contains(&json!("menu")),
+        "the widths reach the stages {stages:?}, not bar and menu"
+    );
 }

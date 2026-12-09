@@ -1215,6 +1215,26 @@ test("the owner offers the choices of its group in the header, a press asks the 
   assert.deepEqual(asked, [{ group: room, choice: "펼치기" }]);
 });
 
+// contract: layout.group-choice.fold
+test("the header fit of an owned group counts its choices with the elements that lead the name", { timeout: 5000 }, async () => {
+  const room = (await ownedRoom()).applied.group;
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: ["탭으로", "펼치기", "레이어로"], choice: "탭으로" });
+  const head = document.querySelector(`.group[data-group-card="${room}"] > .group__head`);
+  // JSDOM has no layout engine: the header is 400 wide, its name 40, its tool row 200 and its choices 150. The name and the tool row fit
+  // in one row, and the choices, the head gap after them and the tool row do not fit beside the name.
+  const rect = (width) => () => ({ x: 0, y: 0, width, height: 24, top: 0, left: 0, right: width, bottom: 24 });
+  Object.defineProperty(head, "clientWidth", { value: 400, configurable: true });
+  head.querySelector(".group__name").getBoundingClientRect = rect(40);
+  head.querySelector(":scope > .chrome__acts").getBoundingClientRect = rect(200);
+  head.querySelector(':scope > [data-expose="core.group.choices"]').getBoundingClientRect = rect(150);
+  plane.settle();
+  assert.deepEqual([head.dataset.fit, head.dataset.tools], ["one", "menu"], "the header keeps its head buttons in one row beside its choices");
+  // Without the choices the same header holds its name and its head buttons in one row.
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: null });
+  plane.settle();
+  assert.deepEqual([head.dataset.fit, head.dataset.tools], ["strip", "bar"], "the header without choices folds its head buttons");
+});
+
 /** The group card that holds the content card that shows the tab id, as core.grid reports it, or null in the root level. */
 async function parentOfTab(id) {
   const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
