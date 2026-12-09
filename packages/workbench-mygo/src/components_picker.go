@@ -94,7 +94,7 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem) {
 	if name == "" {
 		name = "core.picker.item"
 	}
-	s.pickerItem(c, name, "core.picker.pick", item.Key, item.Name, item.Icon, "0 0 16 16", item.Mark, map[string]int{"index": index}, item.Active,
+	s.pickerItem(c, name, "core.picker.pick", item.Key, item.Name, item.Icon, item.iconBox(), item.Mark, map[string]int{"index": index}, item.Active,
 		len(s.picker.groups) > 0, s.pickerDepth(item), func(button ui.Element) bool {
 			if index == s.pickerTakesFocus() {
 				button.AutoFocus()
