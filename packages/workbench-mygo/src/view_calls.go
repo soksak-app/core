@@ -589,7 +589,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		view.settings, view.settingValues = true, text
 		done()
-	case "runtime.data.get", "runtime.data.set", "runtime.data.replace", "runtime.data.on":
+	case "runtime.data.get", "runtime.data.set", "runtime.data.replace", "runtime.data.migrate", "runtime.data.on":
 		return s.runDataCall(call, unit, view, answer)
 	case "runtime.textSize.read":
 		size, err := s.viewTextSize(call.Surface, view)

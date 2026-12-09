@@ -355,6 +355,11 @@ func (s *Shell) runDataCall(call viewCallEvent, unit *installedUnit, view *viewS
 	if call.Command == "runtime.data.set" {
 		return s.writeProjectData(project, unit, fields.Key, fields.Value, answer)
 	}
+	// Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
+	if call.Command == "runtime.data.migrate" {
+		answer(false, nil)
+		return nil
+	}
 	value, err := readProjectData(project, owner, fields.Key)
 	if err != nil {
 		return err
@@ -396,6 +401,10 @@ func (s *Shell) runPluginKeyCall(call viewCallEvent, unit, owner *installedUnit,
 		return nil
 	case "runtime.data.set":
 		return s.writePluginKey(unit, key, value, nil, func(_ bool, err error) { answer(nil, err) })
+	// Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
+	case "runtime.data.migrate":
+		answer(false, nil)
+		return nil
 	}
 	if base == nil {
 		return fmt.Errorf("view call %s requires base", call.Command)

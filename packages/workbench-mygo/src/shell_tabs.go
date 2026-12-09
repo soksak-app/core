@@ -593,6 +593,15 @@ func (s *Shell) TabSessions() *TabSessions {
 	return s.tabs.sessions
 }
 
+// TabStates returns the tab state store of the window, or nil for a shell without tab ports or before the store opened. A test places a
+// stored entry through it, as a store written by an earlier version of a plugin holds it.
+func (s *Shell) TabStates() *TabStates {
+	if s.tabs == nil {
+		return nil
+	}
+	return s.tabs.states
+}
+
 // tabEvent handles an event of the host for these parts.
 func (s *Shell) tabEvent(name string, data []any) {
 	if s.tabs == nil || len(data) != 1 {
