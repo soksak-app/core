@@ -65,7 +65,32 @@ type Frontend struct {
 	placed map[uintptr]placedSurface
 	// address belongs to the main thread: the address of the window, which names the project that it shows.
 	address string
+	// topLayer belongs to the main thread: the top layer of the window, the covers of the native view elements of the last frame
+	// that gave one, nil before a frame gave a cover (docs/spec/native-surfaces.md#top-layer).
+	topLayer *host.WindowTopLayer
 }
+
+// noteTopLayer keeps the covers of the placements of a frame as the items of the top layer of the window, in the order of the
+// elements and of their covers. The top layer exists from the first frame that gives a cover. Call it on the main thread.
+func (f *Frontend) noteTopLayer(views []mygo.NativePlacement) {
+	items := []host.TopLayerItem{}
+	for i, view := range views {
+		for j, cover := range view.Covers {
+			items = append(items, host.TopLayerItem{
+				ID:   fmt.Sprintf("cover %d.%d", i, j),
+				Rect: host.Rect{X: cover.X, Y: cover.Y, W: cover.W, H: cover.H},
+			})
+		}
+	}
+	if f.topLayer == nil && len(items) == 0 {
+		return
+	}
+	// The surface blends what it paints after a hole over the native view.
+	f.topLayer = &host.WindowTopLayer{Items: items, Blended: true}
+}
+
+// TopLayer is the top layer of the window that the status states. Call it on the main thread.
+func (f *Frontend) TopLayer() *host.WindowTopLayer { return f.topLayer }
 
 // Frames counts the frames of the workbench of the window.
 func (f *Frontend) Frames() *host.WindowFrames { return f.frames }
@@ -101,6 +126,7 @@ func (f *Frontend) placeNativeView() {
 // and gives it back when the surface shows. surface gives the surface host of the element that a view names.
 func (f *Frontend) placeSurfaces(system platform.Platform, surface func(view uintptr) (unsafe.Pointer, bool), views []mygo.NativePlacement) {
 	f.frames.SetNativeViews(int64(len(views)))
+	f.noteTopLayer(views)
 	placed := make(map[uintptr]placedSurface, len(views))
 	for _, view := range views {
 		last, shown := f.placed[view.View]

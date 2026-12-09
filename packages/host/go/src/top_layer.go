@@ -136,8 +136,19 @@ func (s *Surfaces) closeTopLayer() {
 	s.topLayerHandle = nil
 }
 
-// topLayerStatus is the member topLayer of the status of the window, read on the UI thread: nil before the top layer exists.
+// TopLayerFrontend is a frontend whose workbench draws its top layer in its own surface and states it, as the mygo workbench does
+// with the covers of its native view elements (docs/spec/native-surfaces.md#top-layer).
+type TopLayerFrontend interface {
+	// TopLayer is the top layer of the window, nil before it exists. Call it on the UI thread.
+	TopLayer() *WindowTopLayer
+}
+
+// topLayerStatus is the member topLayer of the status of the window, read on the UI thread: the top layer that the frontend states
+// when it states its own, and otherwise that of the host, nil before it exists.
 func (s *Surfaces) topLayerStatus() *WindowTopLayer {
+	if own, ok := s.window.(TopLayerFrontend); ok {
+		return own.TopLayer()
+	}
 	if !s.topLayer.exists {
 		return nil
 	}
