@@ -961,7 +961,7 @@ export function mainColumn(head, pane, foot) {
 
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the ok dot at the end of a menu item of an enabled plugin in the document doc, exposed as the element name of the item item and labelled by label. */
-export function settingsMenuDotElement(doc, name, label, item) {
+export function settingsMenuDotElement(doc, { name, label, item } = {}) {
   const el = doc.createElement("span");
   el.className = "set-dot";
   el.setAttribute("role", "img");

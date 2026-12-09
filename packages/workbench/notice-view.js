@@ -304,7 +304,7 @@ export function mountNoticeView(document, store) {
     }
     node.append(mark, body, side);
     // An unread entry shows the unread dot in the tone of its kind.
-    if (!entry.read) node.append(noticeUnreadDotElement(document, entry.kind));
+    if (!entry.read) node.append(noticeUnreadDotElement(document, { kind: entry.kind }));
     // A press on the entry reads it (core.notices.read); the press on a card entry also focuses its card (docs/spec/notifications.md#notice-center).
     node.dataset.expose = "core.notices.entry";
     bind(node, "core.notices.read", { id: entry.id });

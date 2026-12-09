@@ -224,7 +224,7 @@ function menuEl() {
     groups.push(menuGroup("설정이 있는 플러그인", items.map((row) => navButton({
       label: row.name, iconName: "chevron", expose: "core.settings-tab.plugin-item", command: "core.settings-tab.plugin", params: { plugin: row.id },
       key: `plugin:${row.id}`, selected: !searching && state.page === "plugin" && state.plugin === row.id,
-      trailing: [row.installed.enabled ? settingsMenuDotElement(document, "core.settings-tab.dot", "사용 중", `plugin:${row.id}`) : badge({ text: "꺼짐" })],
+      trailing: [row.installed.enabled ? settingsMenuDotElement(document, { name: "core.settings-tab.dot", label: "사용 중", item: `plugin:${row.id}` }) : badge({ text: "꺼짐" })],
     }))));
   }
   // The search field is the Search of the design, with the search icon at its start (docs/spec/settings.md#menu).

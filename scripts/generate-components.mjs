@@ -959,12 +959,14 @@ function pageDotFactory(component) {
   const exposed = component.element === null ? "" : `, exposed${dotElementWords(component)} and labelled by ${label}`;
   return [
     `/** Creates ${component.summary} in the document doc${toneWords(component)}${exposed}. */`,
-    `export function ${component.name}Element(${["doc", ...component.params.map((param) => param.name)].join(", ")}) {`,
+    // The parameters are one object by their names, as the options of a text; a tone that is absent is null and keeps the default fill.
+    component.params.length === 0 ? `export function ${component.name}Element(doc) {`
+      : `export function ${component.name}Element(doc, { ${component.params.map((param) => (param.kind === "tone" ? `${param.name} = null` : param.name)).join(", ")} } = {}) {`,
     `  const el = doc.createElement("span");`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(component.element === null ? [] : [`  el.setAttribute("role", "img");`, `  el.dataset.expose = ${component.element};`,
       ...(item === undefined ? [] : [`  el.dataset.key = ${item};`]), `  el.setAttribute("aria-label", ${label});`, `  el.title = ${label};`]),
-    ...(tone === undefined ? [] : [`  el.dataset.${tone.name} = ${tone.name};`]),
+    ...(tone === undefined ? [] : [`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`]),
     ...colors.map((name) => `  el.style.background = ${name};`),
     "  return el;",
     "}",
@@ -2927,9 +2929,11 @@ function pluginProperty(param) {
 function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
-  // A dot passes every parameter in the order of the spec, as its page factory takes them: a tone, or an element name, a label and an
+  // A dot passes every parameter by its name in one object, as its page factory takes them: a tone, or an element name, a label and an
   // item.
-  if (component.parts.kind === "dot") return [`    return ${factory}(${["doc", ...component.params.map((param) => `this.${param.name}`)].join(", ")});`];
+  if (component.parts.kind === "dot") {
+    return [`    return ${factory}(${["doc", ...(component.params.length === 0 ? [] : [`{ ${component.params.map((param) => `${param.name}: this.${param.name}`).join(", ")} }`])].join(", ")});`];
+  }
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot.
     return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
