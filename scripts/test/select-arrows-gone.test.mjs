@@ -24,7 +24,7 @@ test("no declaration holds the select arrows or the select stroke", () => {
 test("the icon tests of the three workbenches name neither", () => {
   for (const path of ["packages/workbench/test/icons.test.mjs", "packages/workbench-mygo/tests/declarations_test.go",
     "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-gpuikit/tests/declarations_test.rs",
-    "packages/workbench-gpuikit/tests/components_test.rs"]) {
-    assert.doesNotMatch(read(path), /control-select-arrows|"select", "1\.1"|"select": "1\.1"/, path);
+    "packages/workbench-gpuikit/tests/components_test.rs", "packages/workbench/test/icon-strokes.test.mjs"]) {
+    assert.doesNotMatch(read(path), /control-select-arrows|"select", "1\.1"|"select": "1\.1"|select: "1\.1"/, path);
   }
 });

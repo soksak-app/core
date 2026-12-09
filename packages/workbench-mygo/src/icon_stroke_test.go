@@ -71,7 +71,7 @@ func TestAnIconDocumentFollowsTheNamedStrokeAndTheDeclaredBoxAndShape(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, want := range map[string]string{"act": "1.5", "icon": "1.3", "activity": "1.6", "home": "1.6", "design": "1.6", "select": "1.1"} {
+	for name, want := range map[string]string{"act": "1.5", "icon": "1.3", "activity": "1.6", "home": "1.6", "design": "1.6"} {
 		if got := declared.IconStroke(name); got != want {
 			t.Errorf("the icon stroke %s is %q, not %q", name, got, want)
 		}

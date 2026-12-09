@@ -98,7 +98,7 @@ for (const { place, markup, size, width } of places) {
 }
 
 test("the named strokes of iconStrokes replace the chrome metrics of the strokes and of the box of the logo", () => {
-  for (const [name, value] of Object.entries({ act: "1.5", icon: "1.3", activity: "1.6", home: "1.6", design: "1.6", select: "1.1" })) {
+  for (const [name, value] of Object.entries({ act: "1.5", icon: "1.3", activity: "1.6", home: "1.6", design: "1.6" })) {
     assert.equal(iconStroke(name), value, name);
   }
   for (const name of ["act-stroke", "icon-stroke", "activity-stroke", "home-icon-stroke", "brand-logo-box"]) {

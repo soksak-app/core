@@ -17,7 +17,6 @@ fn each_declared_icon_names_its_elements_its_box_and_its_shape() {
         ("settings-look", "0 0 16 16", "stroke"),
         ("activity-running", "0 0 16 16", "stroke"),
         ("card-more", "0 0 16 16", "fill"),
-        ("control-select-arrows", "0 0 7.5 10", "stroke"),
         ("brand-logo", "0 0 323 80", "image"),
     ] {
         let icon = declared.declared_icon(name);
