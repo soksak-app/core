@@ -232,6 +232,7 @@ fn a_modal_of_a_spec_surface_is_refused() {
     let refused = model.layout_command(
         "core.layout.open",
         &json!({"card": "a", "plugin": "boxprobe", "presentation": "modal"}),
+        &json!({"kind": "outside"}),
         &Binder::default(),
         Some(size(px(1200.), px(800.))),
     );
