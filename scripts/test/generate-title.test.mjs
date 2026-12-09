@@ -1,6 +1,6 @@
 // The tooltip that follows a state of a flag and the colors of the box of a button at rest (F1987-6.25,
-// docs/spec/host-parity.md#components-from-one-spec): the toggle of a tab overlay shows `<label> 보기` and, while it is pressed,
-// `<label> 닫고 탭 보기`, with the border edge and the fill bg at rest, in every host from docs/spec/components/controls.json.
+// docs/spec/host-parity.md#components-from-one-spec): the toggle of a tab overlay shows `<label>` followed by the show word, and, while it is pressed,
+// `<label>` followed by the close-and-show-tab words, with the border edge and the fill bg at rest, in every host from docs/spec/components/controls.json.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
