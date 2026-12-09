@@ -339,3 +339,44 @@ fn a_boundary_moves_and_centres_and_answers_where_it_stands(app: &mut TestAppCon
         Err("no x boundary at line 0".to_string())
     );
 }
+
+/// `core.grid.size` gives a content card its size in points on an axis, which the stored layout keeps, and fails with `cannot size
+/// <card> on <axis>` for a card that the grid does not hold, an axis other than x or y and a size below zero, as the page sets the size
+/// on its grid.
+#[gpui_kit::test]
+fn core_grid_size_sets_the_size_of_a_card(app: &mut TestAppContext) {
+    let (shell, cx) = open(app, model(two()));
+    assert_eq!(
+        apply(
+            &shell,
+            cx,
+            "core.grid.size",
+            json!({"card": "side", "axis": "x", "size": 300})
+        ),
+        Value::Null
+    );
+    assert_eq!(
+        layout(&shell, cx)["state"]["root"]["kids"][1]["node"]["width"],
+        json!(300.0)
+    );
+    for (params, error) in [
+        (
+            json!({"card": "nope", "axis": "x", "size": 300}),
+            "cannot size nope on x",
+        ),
+        (
+            json!({"card": "side", "axis": "z", "size": 300}),
+            "cannot size side on z",
+        ),
+        (
+            json!({"card": "side", "axis": "y", "size": -1}),
+            "cannot size side on y",
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, "core.grid.size", params.clone()),
+            Err(error.to_string()),
+            "{params}"
+        );
+    }
+}

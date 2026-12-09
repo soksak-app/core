@@ -376,3 +376,64 @@ fn the_sets_page_creates_edits_and_deletes_a_set() {
     let failures = cx.update(|_, cx| shell.read(cx).model().failures.clone());
     assert!(failures.is_empty(), "{failures:?}");
 }
+
+/// `core.settings.link` stores the link of a place and a plugin to a set of its scope in place of the one that stands, and `off`
+/// removes it; a set that the scope does not hold, a place that no link has, a plugin on a general side or none on another place and
+/// `inherit` are refused with the texts of the page and change nothing
+/// ([sidebar choices](../../../docs/spec/settings.md#sidebar-choices)).
+#[test]
+fn core_settings_link_stores_a_link_or_removes_it_with_off() {
+    let mut model = model();
+    let link = |model: &Model, params: Value| model.link_change(&params);
+    let change = link(
+        &model,
+        json!({"place": "window-right", "plugin": "acme", "set": "set-1", "scope": "common"}),
+    )
+    .expect("the plugin link");
+    model.apply_setting(change).expect("the stored link");
+    assert_eq!(
+        model.applied("links").0,
+        json!([
+            {"place": "left", "plugin": null, "set": "set-1"},
+            {"place": "window-right", "plugin": "acme", "set": "set-1"},
+        ])
+    );
+    let change = link(
+        &model,
+        json!({"place": "left", "plugin": null, "set": "off"}),
+    )
+    .expect("the removal");
+    model.apply_setting(change).expect("the stored removal");
+    assert_eq!(
+        model.applied("links").0,
+        json!([{"place": "window-right", "plugin": "acme", "set": "set-1"}])
+    );
+    for (params, error) in [
+        (
+            json!({"place": "left", "plugin": null, "set": "set-9"}),
+            "unknown set set-9",
+        ),
+        (
+            json!({"place": "rail", "plugin": null, "set": "off"}),
+            "unknown place rail",
+        ),
+        (
+            json!({"place": "left", "plugin": "acme", "set": "set-1"}),
+            "invalid plugin for left",
+        ),
+        (
+            json!({"place": "card-left", "plugin": null, "set": "set-1"}),
+            "invalid plugin for card-left",
+        ),
+        (
+            json!({"place": "card-left", "plugin": "acme", "set": "inherit"}),
+            "card-left has no inherit choice",
+        ),
+    ] {
+        assert_eq!(
+            link(&model, params.clone()).map(|change| change.patch),
+            Err(error.to_string()),
+            "{params}"
+        );
+    }
+}
