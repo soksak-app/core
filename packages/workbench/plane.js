@@ -549,10 +549,11 @@ function cardStatusText(card, tabs, folded) {
 function paintFoot(statusText, card, text) {
   const foot = statusText.parentElement;
   const notice = notificationStore().lineOf(card.id);
-  const line = foot.querySelector(":scope > .notice-line");
+  // The line stands in cardLineHold of the spec, as in mygo and gpuikit (docs/spec/components/card.json).
+  const line = foot.querySelector(":scope > .card__line-hold > .notice-line");
   if (notice === null) {
     line?.release();
-    line?.remove();
+    line?.parentElement.remove();
     statusText.hidden = false;
     setText(statusText, text);
     return;
@@ -560,11 +561,13 @@ function paintFoot(statusText, card, text) {
   statusText.hidden = true;
   if (line?.dataset.notice === notice.id) return;
   line?.release();
-  line?.remove();
+  line?.parentElement.remove();
   const noticeLine = cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice));
   // The notice line is keyed by its card, as mygo keys it and gpuikit records the item (F2117).
   noticeLine.dataset.key = card.id;
-  foot.append(noticeLine);
+  const hold = parts.cardLineHoldElement(document);
+  hold.append(noticeLine);
+  foot.append(hold);
 }
 
 /** The label of the tab of a notice that is not the active tab of its card, or null for the active tab and for a notice of no tab. */
