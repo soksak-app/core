@@ -51,8 +51,11 @@ test("the page draws every length and text of the picker at the frame factor", (
     ".picker--grouped": [`max-width:${framed("groupedMaxW")}`,
       `max-height:min(${framed("groupedMaxH")},calc(var(--viewport-h)-${framed("groupedMargin")}))`],
     ".picker--grouped .picker__group svg,.picker--grouped .picker__item svg": [`width:${framed("groupedIcon")}`],
-    ".picker__group": [`gap:${framed("gap")}`, `padding:${framed("groupTop")}${framed("pad")}${framed("groupBottom")}${indent("pad")}`,
-      `font-size:${framed("caption")}`],
+    // The heading of a group is the row pickerGroup of the spec, whose page target carries the frame (F1987-6.31): the generated rule
+    // multiplies each length once, grows the start side by the indent and takes the text step size-small of the design.
+    ".picker__group": [`gap:${framed("gap")}`, `padding:${framed("groupTop")}${framed("pad")}${framed("groupBottom")}${framed("pad")}`,
+      `padding-inline-start:calc((var(${variable("pad")})+var(--depth)*var(${variable("indent")}))*var(--frame-text))`,
+      "width:var(--fill)", "font-size:calc(var(--size-small)*var(--frame-text))"],
     ".picker__group svg": [`width:${framed("icon")}`, `height:${framed("iconH")}`],
     ".picker__item": [`gap:${framed("gap")}`, `padding:${framed("itemPadY")}${framed("pad")}${framed("itemPadY")}${indent("pad")}`,
       `font-size:${framed("control")}`],

@@ -177,7 +177,7 @@ const INTOS = Object.freeze(["href", "title"]);
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -601,7 +601,9 @@ export function readSpec(spec, declaration) {
       for (const key of WIDTH_KEYS) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
         const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
-        if (value[key] !== undefined && !boxMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+        // The width of a row may be the chrome metric fill, the width of its container, as the heading of a picker group (F1987-6.31).
+        const rowFill = key === "width" && value[key] === "fill" && kind === "row" && where === "the look";
+        if (value[key] !== undefined && !boxMetric && !rowFill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
         }
       }
@@ -1143,7 +1145,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
+      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -1157,6 +1159,12 @@ export function readSpec(spec, declaration) {
       for (const key of value.inherits ?? []) if (!(key === "font" || (key === "frame" && target === "page"))) refuse(name, `the target ${target} inherits ${key}`);
       if (value.inherits?.includes("frame") && component.look.frame !== true) refuse(name, `the target ${target} inherits frame of a part that is not of the frame`);
       if (value.inherits !== undefined && typeof value.reason !== "string") refuse(name, `the target ${target} inherits without a reason`);
+      // A part of a layer that carries the frame factor on its own element, as the picker, multiplies its lengths by it on the page.
+      if (value.frame !== undefined) {
+        if (value.frame !== "carried") refuse(name, `the page frame ${value.frame} is not carried`);
+        if (component.look.frame !== true) refuse(name, "the page frame carried of a part that is not of the frame");
+        if (value.inherits?.includes("frame")) refuse(name, "the page target both inherits frame and carries it");
+      }
     }
     if (typeof component.targets?.page?.class !== "string") refuse(name, "names no class of the page");
     // An indent grows the start side of the padding by its space step for each level of the one depth parameter, which reads nothing else.
@@ -1839,10 +1847,14 @@ function pageKitFactory(component) {
 function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
+  // A row of an indent takes its depth after its flags and sets it on root, which its start side reads (docs/spec/host-parity.md).
+  const depths = paramsOf(component, "depth");
+  const options = [...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
   return [
     `/** Sets the class of root to ${component.summary} and returns root. */`,
-    `export function ${component.name}Element(root${flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag.name} = false`).join(", ")} } = {}`}) {`,
+    `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
@@ -2438,6 +2450,47 @@ function pageIconRules(component) {
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
+  const rules = pageRulesOf(component);
+  return component.targets.page.frame === "carried" ? rules.split("\n").map(carryFrame).join("\n") : rules;
+}
+
+/** Whether the page zooms a part of the frame: neither its container zooms it nor its layer carries the frame factor. */
+const zooms = (component) => lookOf(component, "page").frame === true && component.targets.page.frame !== "carried";
+
+// The properties of a length or a text size that a part of a carried frame multiplies by --frame-text (F1987-6.31).
+const CARRIED_PROPERTIES = new Set(["gap", "padding", "padding-inline-start", "width", "min-width", "max-width", "height", "font-size", "border-radius"]);
+
+/** The values of a CSS value at its top level, apart at the spaces outside parentheses. */
+function cssValues(value) {
+  const out = [""];
+  let depth = 0;
+  for (const ch of value) {
+    if (ch === " " && depth === 0) out.push("");
+    else {
+      depth += ch === "(" ? 1 : ch === ")" ? -1 : 0;
+      out[out.length - 1] += ch;
+    }
+  }
+  return out;
+}
+
+/**
+ * A rule of a part of a carried frame: each length and text size times --frame-text, a calc of a calc in parentheses, so the factor
+ * applies once; 0 and the width fill stay as they are.
+ */
+function carryFrame(rule) {
+  return rule.replace(/\{([^}]*)\}/, (_, body) => `{${body.split(";").map((declaration) => {
+    const at = declaration.indexOf(":");
+    const property = declaration.slice(0, at);
+    if (!CARRIED_PROPERTIES.has(property)) return declaration;
+    const times = (value) => (value === "0" || value === "var(--fill)" ? value
+      : value.startsWith("calc(") ? `calc(${value.slice(4)} * var(--frame-text))` : `calc(${value} * var(--frame-text))`);
+    return `${property}:${cssValues(declaration.slice(at + 1)).map(times).join(" ")}`;
+  }).join(";")}}`);
+}
+
+/** The rules of a component on the page, before a carried frame multiplies their lengths. */
+function pageRulesOf(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "select") return pageSelectRules(component);
@@ -2480,7 +2533,7 @@ function pageRules(component) {
       if (look.text.color !== undefined) out.push(`color:${pageColor(component, look.text.color)}`);
     }
     // A row of the frame zooms by the frame text factor while the root holds it, unless its container zooms.
-    const frame = lookOf(component, "page").frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
+    const frame = zooms(component) ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
     const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)] : [];
     // A state of a flag frames the row while the flag marks it: its background and a line of bw on every side.
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
@@ -2582,7 +2635,7 @@ function pageTextRules(component) {
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   // A part of the frame zooms by the frame text factor while the root holds it, as a row of the frame does, unless its container zooms.
-  if (lookOf(component, "page").frame === true) rules.push(`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`);
+  if (zooms(component)) rules.push(`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`);
   return rules.join("\n");
 }
 
@@ -2674,7 +2727,12 @@ function goStructure(look, frame = false, depth = "depth") {
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
   if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (look.fill === undefined) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+  if (look.fill === undefined) {
+    for (const key of WIDTH_KEYS) {
+      if (look[key] === "fill") chain += ".FillWidth()";
+      else if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+    }
+  }
   return chain;
 }
 
@@ -3100,6 +3158,9 @@ function goRow(component) {
   }
   // The flags of a row follow its children.
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
+  // The depth of a row of an indent follows its flags.
+  const depth = paramsOf(component, "depth")[0]?.name;
+  if (depth !== undefined) params.push([depth, "int"]);
   const bare = component.element === null;
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
@@ -3111,7 +3172,7 @@ function goRow(component) {
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
-  chain += goStructure(look, look.frame === true);
+  chain += goStructure(look, look.frame === true, depth);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -3633,7 +3694,10 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
-  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) {
+    if (look[key] === "fill") calls.push(".w_full()");
+    else if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  }
   return calls;
 }
 
@@ -4690,15 +4754,19 @@ function rustRow(component) {
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
+  // The depth of a row of an indent follows its flags.
+  const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
   const named = (items) => (bare ? [] : items);
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
+    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook",
+    "children: Vec<gpui_kit::AnyElement>"];
   const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
+    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook"];
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths,
+    rustLookValue(look),
     "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
@@ -4712,7 +4780,7 @@ function rustRow(component) {
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
-  calls.push(...rustStructure(look));
+  calls.push(...rustStructure(look, undefined, depths[0]));
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {

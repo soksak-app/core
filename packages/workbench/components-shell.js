@@ -141,11 +141,19 @@ export function pickerHead(ask, doc) {
   return element("div", "picker__head", ask, doc);
 }
 
-/** The heading of a picker group: its icon and its name, at the depth of the group. */
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the heading of a group of the picker, the map of its plane and its name at the depth of the group and returns root. */
+export function pickerGroupElement(root, { depth = 0 } = {}) {
+  root.className = "picker__group";
+  root.style.setProperty("--depth", String(depth));
+  return root;
+}
+// generated:end pickerGroup
+
+/** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
 export function pickerGroup(heading, doc) {
-  const title = element("div", "picker__group", null, doc);
+  const title = pickerGroupElement(element("div", "", null, doc), { depth: heading.depth });
   title.dataset.group = heading.id;
-  title.style.setProperty("--depth", String(heading.depth));
   title.innerHTML = `<svg data-expose="core.picker.group-icon" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
     '<span class="picker__group-name" data-expose="core.picker.group-name"></span>';
   title.querySelector(".picker__group-name").textContent = heading.name;

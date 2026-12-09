@@ -21,6 +21,7 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, mix, scale_step, transparent},
+    components_chrome::PickerGroup,
     components_binder::Bound,
     declarations::declarations,
 };
@@ -311,10 +312,10 @@ pub fn picker_menu(
     )
 }
 
-/// picker_group draws the heading of a group at depth, indented by `indent` for each level, with the padding
-/// `groupTop`, `pad` and `groupBottom` and the gap `gap`: the map of the plane of the group at
-/// the asset path map, `groupedIcon` by `iconH`, named `core.picker.group-icon`, and its name, named
-/// `core.picker.group-name`, in the caption size and the muted color. It takes no press.
+/// picker_group draws the heading of a group at depth, the row [PickerGroup] of the spec, which fills the layer and stands at the
+/// depth of the group: the map of the plane of the group at the asset path map, `groupedIcon` by `iconH`, named
+/// `core.picker.group-icon`, and its name, named `core.picker.group-name`, in the text of the heading, the step `size-small` in the
+/// muted color ([structure fields](../../../docs/spec/host-parity.md#structure-fields)). It takes no press.
 pub fn picker_group(
     binder: &Rc<Binder>,
     look: &FrameLook,
@@ -323,18 +324,9 @@ pub fn picker_group(
     name: impl Into<SharedString>,
 ) -> impl IntoElement {
     let l = Lengths::of(look);
-    let (icon, icon_h, pad) = (l.get("groupedIcon"), l.get("iconH"), l.get("pad"));
-    div()
-        .w_full()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(l.get("gap"))
-        .pt(l.get("groupTop"))
-        .pr(pad)
-        .pb(l.get("groupBottom"))
-        .pl(pad + l.get("indent") * depth as f32)
-        .child(Bound::new(
+    let (icon, icon_h) = (l.get("groupedIcon"), l.get("iconH"));
+    PickerGroup::new(depth as u32, *look)
+        .part(Bound::new(
             binder.clone(),
             "core.picker.group-icon",
             div()
@@ -352,7 +344,7 @@ pub fn picker_group(
                         .text_color(look.palette.muted),
                 ),
         ))
-        .child({
+        .part({
             let name: SharedString = name.into();
             Bound::new(
                 binder.clone(),
@@ -360,7 +352,7 @@ pub fn picker_group(
                 div()
                     .min_w_0()
                     .truncate()
-                    .text_size(l.get("caption"))
+                    .text_size(look.step("size-small"))
                     .text_color(look.palette.muted)
                     .child(name.clone()),
             )
@@ -390,10 +382,11 @@ pub struct PickerItem {
 /// binder presses it, a row with the padding `itemPadY` and `pad`, indented by `indent` for each level, the
 /// gap `gap` and the radius step `r-2` of the radius setting. It holds the icon slot, `icon` by
 /// `iconH`, or `groupedIcon` wide in a layer of groups so that the names of the items and of the headings start at
-/// one x, named `core.picker.item-icon`, whose icon takes fg as the name does, the name in the control size named `core.picker.item-name`, and the mark at the end
+/// one x, named `core.picker.item-icon`, whose icon takes fg as the name does, the name in the control size named `core.picker.item-name`,
+/// one line that ends in an ellipsis where the row cuts it, and the mark at the end
 /// of the row after `noteGap` in the caption size and the muted color. The row takes fg at the alpha step `alpha-2`
 /// under the pointer and for the item that a key gave the focus, as `.picker__item:focus-visible` of the page draws the look of a
-/// hovered item, and at the alpha step `alpha-2` for another active item. The item that holds the keyboard focus of the layer gives
+/// hovered item, and `acc-soft` of the design for another active item. The item that holds the keyboard focus of the layer gives
 /// the focus of the window to its button, so Enter and Space press it, as the focused item button of the page and of the mygo
 /// workbench takes them and as the WAI-ARIA menu pattern activates the focused item
 /// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
@@ -464,7 +457,9 @@ fn item_row(
     let (icon_h, pad) = (l.get("iconH"), l.get("pad"));
     let fg = look.palette.fg;
     let hover = mix(fg, declared.number("alpha-2"), transparent());
-    let active = mix(fg, declared.number("alpha-2"), transparent());
+    // The active item draws acc-soft of the quick pick of the design
+    // ([structure fields](../../../docs/spec/host-parity.md#structure-fields)).
+    let active = look.palette.acc_soft;
     let click = press.clone();
     let row = Button::new(id)
         .track_focus(focus)
@@ -501,7 +496,8 @@ fn item_row(
                 binder.clone(),
                 "core.picker.item-name",
                 div()
-                    .whitespace_nowrap()
+                    .min_w_0()
+                    .truncate()
                     .text_size(l.get("control"))
                     .child(item.name.clone()),
             )
