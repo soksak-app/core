@@ -427,13 +427,7 @@ impl Model {
         if !self.settings.open {
             return Value::Null;
         }
-        // The page of a tab behind the shown screen is laid out apart from the elements of the window, and its controls are those
-        // that the page shows in front.
-        let behind = binder.behind_tree();
-        let tree = match behind.is_empty() {
-            true => binder.tree(),
-            false => behind,
-        };
+        let tree = binder.tree();
         let results = self.search_results();
         let controls: Vec<Value> = tree
             .iter()
