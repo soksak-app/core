@@ -4,7 +4,10 @@
 //! its colors from the look; the corner radius, the border width and the colors that follow the radius and the gap settings, the seam
 //! and the focus come from the caller, which reads those settings.
 
-use std::rc::Rc;
+use std::{
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
@@ -407,15 +410,22 @@ impl RenderOnce for CardHead {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let d = declarations();
         // The scroll place of the tab strip lives in the window under the card, so the strip keeps where the wheel left it.
-        let place = window
-            .use_keyed_state(
-                ElementId::Name(format!("{}/tab-strip", self.key).into()),
-                cx,
-                |_, _| gpui_kit::ScrollHandle::new(),
-            )
-            .read(cx)
-            .clone();
+        let strip = window.use_keyed_state(
+            ElementId::Name(format!("{}/tab-strip", self.key).into()),
+            cx,
+            |_, _| StripPlace::default(),
+        );
         let (fit, tools_fit, overlays) = fold(&self.widths(window));
+        let active = (fit == TabsFit::Strip)
+            .then(|| self.tabs.iter().position(|tab| tab.on))
+            .flatten()
+            .map(|at| (at, self.tabs[at].key.clone()));
+        let dragging = cx.has_active_drag();
+        let place = strip.update(cx, |strip, _| strip.centre(active, dragging));
+        if place.1 {
+            window.request_animation_frame();
+        }
+        let place = place.0;
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("fit".into(), json!(fit.name()));
@@ -1502,6 +1512,90 @@ impl RenderOnce for CardTabStrip {
 }
 
 // generated:end cardTabStrip
+
+/// STRIP_GLIDE is how long the tab strip glides to its active tab, the default spring of the smooth scroll of mygo.
+pub const STRIP_GLIDE: Duration = Duration::from_millis(500);
+
+/// strip_centre is the scroll that stands the centre of a tab at left of width, from the start of the content of the strip, at the
+/// centre of a strip of the width view that the layout gave it, within the scroll range max of its content.
+pub fn strip_centre(left: Pixels, width: Pixels, view: Pixels, max: Pixels) -> Pixels {
+    if max <= px(0.) {
+        return px(0.);
+    }
+    (left + width / 2. - view / 2.).max(px(0.)).min(max)
+}
+
+/// strip_glide is the scroll of a glide from from to to after elapsed of STRIP_GLIDE, eased out as a spring settles, and whether the
+/// glide goes on.
+pub fn strip_glide(from: Pixels, to: Pixels, elapsed: Duration) -> (Pixels, bool) {
+    let t = (elapsed.as_secs_f32() / STRIP_GLIDE.as_secs_f32()).min(1.);
+    if t >= 1. {
+        return (to, false);
+    }
+    let eased = 1. - (1. - t).powi(3);
+    (from + (to - from) * eased, true)
+}
+
+/// StripPlace is the scroll of the tab strip of a card, the tab it centred last and the glide on its way
+/// ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+#[derive(Default)]
+struct StripPlace {
+    handle: gpui_kit::ScrollHandle,
+    target: Option<(SharedString, Pixels)>,
+    glide: Option<(Pixels, Pixels, Instant)>,
+}
+
+impl StripPlace {
+    /// centre returns the scroll handle and whether the strip glides on. It glides when another tab becomes active, follows the
+    /// centre of the same tab when the layout moves it, holds still while a drag is on, and otherwise stays where the wheel left it.
+    /// The places come from the last frame, so a new tab takes its place once a frame has laid it out.
+    fn centre(
+        &mut self,
+        active: Option<(usize, SharedString)>,
+        dragging: bool,
+    ) -> (gpui_kit::ScrollHandle, bool) {
+        let view = self.handle.bounds();
+        let target = active.and_then(|(at, tab)| {
+            let item = self.handle.bounds_for_item(at)?;
+            let max = self.handle.max_offset().x;
+            Some((
+                tab,
+                strip_centre(
+                    item.left() - view.left(),
+                    item.size.width,
+                    view.size.width,
+                    max,
+                ),
+            ))
+        });
+        if dragging {
+            return (self.handle.clone(), false);
+        }
+        let now = -self.handle.offset().x;
+        if target != self.target {
+            let other =
+                target.as_ref().map(|(tab, _)| tab) != self.target.as_ref().map(|(tab, _)| tab);
+            match &target {
+                Some((_, to)) if other => self.glide = Some((now, *to, Instant::now())),
+                Some((_, to)) if self.glide.is_none() => self
+                    .handle
+                    .set_offset(gpui_kit::Point { x: -*to, y: px(0.) }),
+                Some((_, to)) => self.glide = self.glide.map(|(from, _, start)| (from, *to, start)),
+                None => self.glide = None,
+            }
+            self.target = target;
+        }
+        let Some((from, to, start)) = self.glide else {
+            return (self.handle.clone(), false);
+        };
+        let (x, going) = strip_glide(from, to, start.elapsed());
+        self.handle.set_offset(gpui_kit::Point { x: -x, y: px(0.) });
+        if !going {
+            self.glide = None;
+        }
+        (self.handle.clone(), going)
+    }
+}
 
 /// The mark of the close control of a card tab.
 const TAB_CLOSE_MARK: &str = "✕";
