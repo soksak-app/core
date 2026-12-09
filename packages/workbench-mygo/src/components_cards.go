@@ -223,12 +223,15 @@ func (s *Shell) captionMuted(c *ui.Context, text string) {
 	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
-// cardStatusRow draws the status line of the card id at height, which holds the state and the text of its active tab.
-func (s *Shell) cardStatusRow(c *ui.Context, id string, height float32, children func()) {
-	ui.Row(s.binder.Name(c, "core.card.status", id)).FillWidth().Height(height).Clip().PaddingX(s.metrics.chromeGap).AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.cardLine()).
-		Role(ui.RoleStatus).Label("core.card.status").Children(children)
+// generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardStatus draws the status line of a content card under its top line in edge, rule at the seam as the element name, which is also its
+// label of the item item: a row, and children draws its items.
+func (s *Shell) cardStatus(c *ui.Context, name, item string, height float32, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Height(height).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.SeamColor(s.palette.Edge, s.palette.Rule)).Clip().Role(ui.RoleStatus).Label(name).Children(children)
 }
 
+// generated:end cardStatus
 // generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardStatusText draws the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
@@ -528,8 +531,8 @@ func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
 
 // generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-// groupHead draws the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad
-// inside the line of the frame as the element name, which is also its label of the item item: a row, and children draws its items.
+// groupHead draws the header band of a group card in the head color of its group with the line under it as the element name, which is also
+// its label of the item item: a row, and children draws its items.
 func (s *Shell) groupHead(c *ui.Context, name, item string, height float32, head, line ui.Color, children func()) {
 	ui.Row(s.binder.Name(c, name, item)).Height(height).Shrink(0).Padding(0, s.metrics.cardHeadPad+s.palette.CardBorder(), 0, s.metrics.cardHeadPad+s.palette.CardBorder()).AlignItems(ui.Center).Gap(s.metrics.cardHeadGap).Background(head).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(line).Clip().Role(ui.RoleGroup).Label(name).Children(children)
 }

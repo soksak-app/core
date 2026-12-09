@@ -2272,6 +2272,10 @@
         {
           "file": "packages/workbench-mygo/src/cards.go",
           "symbol": "drawToolRow"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "cardLine"
         }
       ],
       "gpuikit": [
@@ -2669,7 +2673,7 @@
       "name": "cardStatus",
       "family": "card",
       "summary": "the status line (foot) of a content card: surface state, then the status text (the notice line inside it is the notice family's)",
-      "spec": null,
+      "spec": "cardStatus",
       "design": [],
       "page": [
         {
@@ -2677,44 +2681,20 @@
           "symbol": ".status"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .status"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardStatus"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "paintFoot"
+          "symbol": "cardStatusElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardStatusRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardStatusColumn"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardLine"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawStatus"
+          "symbol": "cardStatus"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status"
+          "symbol": "CardStatus"
         }
       ]
     },

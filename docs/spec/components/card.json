@@ -24,6 +24,61 @@
       }
     },
     {
+      "name": "cardStatus",
+      "family": "card",
+      "summary": "the status line of a content card under its top line in edge, rule at the seam",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "height": "height",
+        "padX": "u-4",
+        "align": "center",
+        "fixed": true,
+        "width": "fill",
+        "clip": true,
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "edge",
+          "seam": "rule"
+        },
+        "text": {
+          "scale": "text-caption-at-base",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "status"
+        }
+      }
+    },
+    {
       "name": "cardStatusText",
       "family": "card",
       "summary": "the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it",
@@ -641,7 +696,7 @@
     {
       "name": "groupHead",
       "family": "card",
-      "summary": "the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the frame",
+      "summary": "the header band of a group card in the head color of its group with the line under it",
       "element": "name",
       "role": "group",
       "params": [

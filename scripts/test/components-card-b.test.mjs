@@ -368,7 +368,7 @@ test("the status line of a card is the generated cardStatus in the three workben
   assert.deepEqual(component.look.border, { sides: ["top"], color: "edge", seam: "rule" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-card.js"), /export function cardStatus\(\)/);
-  assert.doesNotMatch(read("packages/workbench/app.css"), /^:root\[data-seam=line\] \.status\{/m);
+  assert.equal(read("packages/workbench/app.css").match(/^(:root\[data-seam=line\] )?\.status\{/gm).length, 2, "the rules of the status line are the generated ones");
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) cardStatusRow\(/);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardStatus\(c, "core\.card\.status", id, height, /);
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn card_status_row\(/);

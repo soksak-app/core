@@ -14,6 +14,7 @@ use crate::spec_surface::*;
 pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPress) -> BTreeMap<String, SpecDrawer> {
     let mut kinds: BTreeMap<String, SpecDrawer> = BTreeMap::new();
     kinds.insert("cardHeadDot".into(), { Rc::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_cards::CardHeadDot::new(look).into_any_element()) as SpecDrawer });
+    kinds.insert("cardStatus".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_cards::CardStatus::new(&binder, n.expose.clone(), n.item.clone(), spec_length(n, "height"), spec_flag(n, "seam"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("cardStatusText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_cards::CardStatusText::new(spec_text(n, "text"), spec_color(&look, n, "color"), look).into_any_element()) as SpecDrawer });
     kinds.insert("cardButton".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_cards::CardButton::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), spec_text(n, "title"), spec_text(n, "accessible"), spec_flag(n, "disabled"), spec_flag(n, "fill"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
     kinds.insert("cardToolRow".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_cards::CardToolRow::new(look).children(children).into_any_element()) as SpecDrawer });
@@ -240,6 +241,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
 #[rustfmt::skip]
 pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     let mut props: BTreeMap<&'static str, Vec<SpecProp>> = BTreeMap::new();
+    props.insert("cardStatus", vec![SpecProp { name: "height", kind: "length", required: true }]);
     props.insert("cardStatusText", vec![SpecProp { name: "color", kind: "color", required: true }]);
     props.insert("cardButton", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("cardHeadButton", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);

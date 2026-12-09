@@ -975,7 +975,8 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 
 // drawStatus draws the status line of a card at height, with the text of the sides folded for lack of space when there is one.
 func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold string, height float32) {
-	s.cardStatusRow(c, id, height, func() {
+	// The status line is cardStatus of the spec, named by its card.
+	s.cardStatus(c, "core.card.status", id, height, func() {
 		if active := data.ActiveTab(); active != nil {
 			s.drawSurfaceStatus(c, id, active.ID)
 		}

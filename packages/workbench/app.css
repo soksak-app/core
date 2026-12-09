@@ -324,7 +324,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    the focus line. A wider border would draw a line thicker than the seam around the place where the tab lands. */
 :root[data-seam=line] .stage{--stage-pad:0px}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
-:root[data-seam=line] .status{border-top-color:var(--rule)}
 :root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{
   outline:var(--bw) solid var(--focus)}
 /* At the seam a group card draws no border either: the line around it is the line of the plane, its header draws the line between it
@@ -472,11 +471,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card-sidebar__grip[data-side-of=left]::after,.card-sidebar__grip[data-side-of=right]::after{
   box-shadow:0 calc(0px - var(--grip-dot-spacing)) currentColor,0 var(--grip-dot-spacing) currentColor}
 .card-sidebar__grip:hover::after,.card-sidebar__grip:active::after{color:var(--focus)}
-/* The status line stays on one line when the card becomes narrow. If it wrapped, it would be cut off within 22px,
-   the second line would disappear, and the vertical alignment of the first line would also shift. */
-.status{display:flex;align-items:center;padding:0 var(--u-4);font-size:var(--text-caption);
-  border-top:var(--bw) solid var(--edge);color:var(--muted);
-  overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.status{display:flex;align-items:center;flex:0 0 auto;position:relative;overflow:hidden;padding:0 var(--u-4);width:var(--fill);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted)}
+:root[data-seam=line] .status{border-color:var(--rule)}
+/* generated:end cardStatus */
 /* generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .status__text{font-size:var(--text-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* generated:end cardStatusText */

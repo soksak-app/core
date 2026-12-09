@@ -13,11 +13,11 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors,
-        GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
+        CardButton, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupChoices,
+        GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
         PlaneDropPreview, PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, SpaceRow, TAB_LIST,
-        card_body, card_frame, card_place, card_status, card_status_row, dragged, group_card,
-        group_focus_color, head_dot_look, sided, space_row_height, stage,
+        card_body, card_frame, card_place, card_status, dragged, group_card, group_focus_color,
+        head_dot_look, sided, space_row_height, stage,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -1871,14 +1871,16 @@ fn card(
                     sided(
                         columns,
                         card_body(empty.or(missing).or(shown)),
-                        card_status_row(
+                        // The status line is cardStatus of the spec, named by its card.
+                        CardStatus::new(
                             draw.binder,
-                            &draw.look,
+                            "core.card.status",
                             id.to_string(),
-                            p.line,
                             d.length("foot-h"),
-                            status,
-                        ),
+                            seam,
+                            draw.look.unframed(),
+                        )
+                        .child(status),
                     )
                     .into_any_element(),
                 ],

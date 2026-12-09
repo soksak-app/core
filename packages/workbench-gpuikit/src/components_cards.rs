@@ -669,37 +669,79 @@ impl RenderOnce for OverlayToggle {
     }
 }
 
-/// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
-/// the side padding `u-4` and the line of the theme border width in line above it, which holds the state and the text of its
-/// active tab. The row is keyed by card, the id of its card, as mygo keys it and the page sets data-key.
-pub fn card_status_row(
-    binder: &Rc<Binder>,
-    look: &Look,
-    card: impl Into<SharedString>,
-    line: Rgba,
+// generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardStatus is the status line of a content card under its top line in edge, rule at the seam: a row, recorded as the element of its name
+/// keyed by its item with the role status. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardStatus {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
     height: Pixels,
-    content: impl IntoElement,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.card.status",
-        div()
-            .w_full()
-            .h(height)
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .px(declarations().length("u-4"))
-            .overflow_hidden()
-            .border_t(look.palette.bw)
-            .border_color(line)
-            .child(content),
-    )
-    .item(card)
-    .role("status")
+    seam: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
 
+impl CardStatus {
+    /// new returns the status line of a content card under its top line in edge, rule at the seam of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        height: Pixels,
+        seam: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            height,
+            seam,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardStatus {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardStatus {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "status", self.name.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .h(self.height)
+            .px(self.look.step("u-4"))
+            .w_full()
+            .border_t(p.bw)
+            .border_color(if self.seam { p.rule } else { p.edge })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("status")
+    }
+}
+
+// generated:end cardStatus
 // generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// CardStatusText is the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
@@ -2745,9 +2787,8 @@ impl RenderOnce for PlaneStage {
 
 // generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// GroupHead is the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad
-/// inside the line of the frame: a row in head, recorded as the element of its name keyed by its item with the role group. Its children are
-/// its items.
+/// GroupHead is the header band of a group card in the head color of its group with the line under it: a row in head, recorded as the
+/// element of its name keyed by its item with the role group. Its children are its items.
 #[derive(IntoElement)]
 pub struct GroupHead {
     binder: Rc<Binder>,
@@ -2762,7 +2803,7 @@ pub struct GroupHead {
 }
 
 impl GroupHead {
-    /// new returns the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the frame of the element name name.
+    /// new returns the header band of a group card in the head color of its group with the line under it of the element name name.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,

@@ -35,8 +35,14 @@ export function drawCardTextZoom(el, textZoom) {
 export function cardArticle(place) {
   const el = element("article", "card");
   el.dataset.expose = "core.card";
-  if (place) el.append(sidebarHead(), cardSet());
-  else el.append(cardHead(), cardSlot(), cardStatus());
+  if (place) {
+    el.append(sidebarHead(), cardSet());
+    return el;
+  }
+  // The status line is cardStatus of the spec, named by its card.
+  const status = cardStatusElement(element("footer"));
+  status.dataset.expose = "core.card.status";
+  el.append(cardHead(), cardSlot(), status);
   return el;
 }
 
@@ -65,12 +71,6 @@ export function cardSlot() {
   return element("div", "slot");
 }
 
-/** The status line of a content card. */
-export function cardStatus() {
-  const status = element("footer", "status");
-  status.dataset.expose = "core.card.status";
-  return status;
-}
 
 
 
@@ -252,6 +252,14 @@ export function cardHeadDotElement(doc) {
 }
 // generated:end cardHeadDot
 
+// generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the status line of a content card under its top line in edge, rule at the seam and returns root. */
+export function cardStatusElement(root) {
+  root.className = "status";
+  root.setAttribute("role", "status");
+  return root;
+}
+// generated:end cardStatus
 // generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it in the document doc, showing text. */
 export function cardStatusTextElement(doc, { text = "" } = {}) {
@@ -365,7 +373,7 @@ export function planeStageElement(root) {
 // generated:end planeStage
 
 // generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
-/** Sets the class of root to the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the frame and returns root. */
+/** Sets the class of root to the header band of a group card in the head color of its group with the line under it and returns root. */
 export function groupHeadElement(root) {
   root.className = "group__head";
   return root;
