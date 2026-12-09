@@ -22504,7 +22504,7 @@ const FEATURE_LINKS = [
     id: "F1851",
     implementation: [
       { file: "packages/plugin-api/view-answer.js", symbol: "    case \"overlay.state.read\":" },
-      { file: "packages/workbench/surface-modules.js", symbol: "function storedState(id, owner, { format, maxBytes }, isDisposed) {" },
+      { file: "packages/workbench/stored-state.js", symbol: "export function storedState(store, id, owner, { format, maxBytes }, isDisposed) {" },
       { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnswer) error {" },
     ],
     tests: [
@@ -22532,7 +22532,7 @@ const FEATURE_LINKS = [
   {
     id: "F1851-2",
     implementation: [
-      { file: "packages/workbench/surface-modules.js", symbol: "function storedState(id, owner, { format, maxBytes }, isDisposed) {" },
+      { file: "packages/workbench/stored-state.js", symbol: "export function storedState(store, id, owner, { format, maxBytes }, isDisposed) {" },
       { file: "packages/workbench/tab-state.js", symbol: "    async removeAfter(layoutWrite, tabs) {" },
       { file: "packages/workbench/section-surfaces.js", symbol: "export function storedSurfaceKept(tabIds, spaceCards) {" },
     ],

@@ -222,7 +222,7 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
   switch (command) {
     case "tab.state.read":
       if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
-      return tab.state.read();
+      return tab.state.read(readOptionsOf(command, params));
     case "tab.state.write":
       if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
       tab.state.write(params);
@@ -232,7 +232,7 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
     case "overlay.state.write":
       if (!isOverlaySurface(surface)) throw new Error(`view call ${command} is served to a tab overlay only`);
       if (!overlay?.state) throw new Error(`view call ${command}: the overlay state is not declared`);
-      if (command === "overlay.state.read") return overlay.state.read();
+      if (command === "overlay.state.read") return overlay.state.read(readOptionsOf(command, params));
       overlay.state.write(params);
       return null;
     case "runtime.native.call": {
@@ -386,7 +386,8 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
     // project that the window does not show reads and writes that project, so the project is not the shown one.
     case "runtime.data.get":
     case "runtime.data.set":
-    case "runtime.data.replace": {
+    case "runtime.data.replace":
+    case "runtime.data.migrate": {
       const fields = objectOf(command, params);
       const project = startProject();
       if (typeof fields.key !== "string" || fields.key === "") throw new TypeError(`view call ${command} requires a non-empty key`);
@@ -399,7 +400,8 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
       if (!data.declares(fields.key)) throw new Error(`view call ${command} ${fields.key} is not a data key of ${owner}`);
       // A plugin key belongs to no project, and a project key needs the project of the view (docs/spec/plugins.md#plugin-data).
       if (project === null && data.scope(fields.key) === "project") throw new Error(`view call ${command} requires a project`);
-      if (command === "runtime.data.get") return data.get(fields.key);
+      if (command === "runtime.data.get") return data.get(fields.key, readOptionsOf(command, { entry: fields.entry }));
+      if (command === "runtime.data.migrate") return data.migrate(fields.key, fields.from, fields.base, fields.value);
       if (command === "runtime.data.replace") {
         if (!Object.hasOwn(fields, "base")) throw new TypeError(`view call ${command} requires base`);
         return data.replace(fields.key, fields.base, fields.value);
@@ -696,6 +698,14 @@ function dataOwnerOf(command, named, plugin, dependsOn) {
   if (typeof named !== "string" || named === "") throw new TypeError(`view call ${command} requires a non-empty plugin`);
   if (named === plugin || !dependsOn(plugin, named)) throw new Error(`view call ${command} ${named} is not a dependency of ${plugin}`);
   return named;
+}
+
+/**
+ * The options of a read of a stored state or data key: {entry: true} asks for the stored entry {format, value}, which passes an entry of
+ * a lower format to the plugin (docs/spec/plugins.md#older-stored-formats). Red: not read yet.
+ */
+function readOptionsOf(command, params) {
+  return {};
 }
 
 /** The params of a call that takes named fields. Any other value is refused. */

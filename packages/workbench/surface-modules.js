@@ -18,6 +18,7 @@ import { onTextSize, surfaceTextSize } from "./text-size.js";
 import { forgetTab, reportDirectory, reportError, reportFooter, reportKeep, reportDone, reportModified, reportNotice, reportPageNotice, reportProgress, reportTitle, originHistory, tabOrigin,
   unloadTab, viewRefusal } from "./tab-reports.js";
 import { icon } from "./icons.js";
+import { storedState } from "./stored-state.js";
 import { active, tabStateStore, tabStatesReady, waitForInitialProjectContext } from "./projects.js";
 import { forgetView, presentationAbandoned, viewResponsiveness } from "./plugin-processes.js";
 import { createProgramRuns } from "./program-runs.js";
@@ -400,54 +401,21 @@ export function surfacePlacementsForHost(surfaces, project, holderOf) {
   });
 }
 
+// The tab state store as storedState reads and writes it, through the store that the window holds at each call.
+const storeOfStates = { entry: (id) => tabStates().entry(id), write: (id, entry) => tabStates().write(id, entry) };
+
 /**
  * context.tab.state of a surface whose plugin declares surface.unload as {format, maxBytes} (docs/spec/plugins.md#memory-saver).
  * isDisposed tells whether the surface of this context was disposed; a write after it is refused and reported once.
  */
-const tabState = (surface, isDisposed) => storedState(surface.surfaceId, `tab ${surface.surfaceId}`, surface.unload, isDisposed);
+const tabState = (surface, isDisposed) => storedState(storeOfStates, surface.surfaceId, `tab ${surface.surfaceId}`, surface.unload, isDisposed);
 
 /**
  * The overlay state of a tab overlay that declares state as {format, maxBytes}, which the view calls overlay.state.read and
  * overlay.state.write use (docs/spec/plugins.md#overlay-state); its entry of the tab state store is keyed by the overlay surface id.
  */
 const overlayState = (surface, isDisposed) =>
-  storedState(surface.surfaceId, `tab overlay ${surface.surfaceId}`, surface.overlay.state, isDisposed);
-
-/**
- * The read and write of the entry id of the tab state store under the declaration {format, maxBytes}; owner names the surface in the
- * errors. A write after the surface was disposed is refused and reported once.
- */
-function storedState(id, owner, { format, maxBytes }, isDisposed) {
-  let refused = false;
-  return {
-    read() {
-      // default: a surface without an entry or without a state reads null (docs/spec/plugins.md#memory-saver).
-      const stored = tabStates().entry(id)?.state ?? null;
-      if (stored === null) return null;
-      if (stored.format !== format) throw new Error(`${owner} state format ${JSON.stringify(stored.format)} is not ${format}`);
-      return stored.value;
-    },
-    write(value) {
-      if (isDisposed()) {
-        if (!refused) {
-          refused = true;
-          dispatchEvent(new ErrorEvent("error", { message: `${owner} state write refused: disposed` }));
-        }
-        return;
-      }
-      let text;
-      try {
-        text = JSON.stringify(value);
-      } catch (error) {
-        throw new TypeError(`${owner} state is not JSON: ${error.message}`);
-      }
-      if (text === undefined) throw new TypeError(`${owner} state is not JSON: ${typeof value}`);
-      const bytes = new TextEncoder().encode(text).length;
-      if (bytes > maxBytes) throw new RangeError(`${owner} state of ${bytes} bytes exceeds ${maxBytes}`);
-      tabStates().write(id, { format, value: JSON.parse(text) });
-    },
-  };
-}
+  storedState(storeOfStates, surface.surfaceId, `tab overlay ${surface.surfaceId}`, surface.overlay.state, isDisposed);
 
 /** Whether a surface reads a state of the tab state store: its tab state or its overlay state, which waits for the store to open. */
 const readsStoredState = (surface) => Boolean(surface.unload || surface.overlay?.state);

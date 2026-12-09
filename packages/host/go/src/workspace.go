@@ -162,11 +162,13 @@ type WorkspaceRequest struct {
 	Roles       Record   `json:"roles,omitempty"`
 	Role        any      `json:"role,omitempty"`
 	Fingerprint string   `json:"fingerprint,omitempty"`
-	// Plugin, Key, Base and Default are the members of the operation pluginData (docs/spec/plugins.md#plugin-data).
+	// Plugin, Key, Base, Default and From are the members of the operation pluginData (docs/spec/plugins.md#plugin-data); From is the
+	// format of the stored entry that a migration replaces (docs/spec/plugins.md#older-stored-formats).
 	Plugin  string          `json:"plugin,omitempty"`
 	Key     string          `json:"key,omitempty"`
 	Base    json.RawMessage `json:"base,omitempty"`
 	Default json.RawMessage `json:"default,omitempty"`
+	From    json.RawMessage `json:"from,omitempty"`
 }
 
 // readProjects reads the projects of projects.json, which holds them under the `projects` member beside the format
@@ -431,8 +433,12 @@ func putPluginData(path string, req WorkspaceRequest) (bool, error) {
 		return false, errors.New("pluginData requires key")
 	case !isDataEntry(entry):
 		return false, errors.New("pluginData requires entry")
-	case (req.Base == nil) != (req.Default == nil):
+	case req.From == nil && (req.Base == nil) != (req.Default == nil):
 		return false, errors.New("pluginData requires base and default")
+	}
+	// Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
+	if req.From != nil {
+		return false, nil
 	}
 	plugins, err := readPluginData(path)
 	if err != nil {

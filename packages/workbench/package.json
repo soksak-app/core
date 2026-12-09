@@ -47,6 +47,7 @@
     "compositor.js",
     "retained-surface-mounts.js",
     "surface-modules.js",
+    "stored-state.js",
     "surface-listing.js",
     "surface-sync-request.js",
     "plugin-records.js",

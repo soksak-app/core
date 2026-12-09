@@ -132,6 +132,10 @@ pub struct Request {
     base: Option<Value>,
     #[serde(default, deserialize_with = "present_value")]
     default: Option<Value>,
+    /// from is the format of the stored entry that a migration of an older stored format replaces
+    /// (docs/spec/plugins.md#older-stored-formats).
+    #[serde(default, deserialize_with = "present_value")]
+    from: Option<Value>,
 }
 
 /// Deserializes a member that is present, also when it holds null, as Some.
@@ -270,8 +274,12 @@ fn put_plugin_data(path: &Path, req: Request) -> Result<Value, String> {
         .entry
         .filter(is_data_entry)
         .ok_or("pluginData requires entry")?;
-    if req.base.is_some() != req.default.is_some() {
+    if req.from.is_none() && req.base.is_some() != req.default.is_some() {
         return Err("pluginData requires base and default".into());
+    }
+    // Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
+    if req.from.is_some() {
+        return Ok(false.into());
     }
     let mut plugins = read_plugin_data(path)?;
     let keys = plugins

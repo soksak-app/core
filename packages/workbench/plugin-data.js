@@ -150,7 +150,10 @@ function dataOf(project, plugin, declared, failures) {
     await write(key, value);
     return true;
   };
-  return { get: read, set: write, replace };
+  // The stored entry of a lower format moved to the declared format by the plugin (docs/spec/plugins.md#older-stored-formats). Red: stores
+  // nothing yet.
+  const migrate = async (key, from, base, value) => false;
+  return { get: read, set: write, replace, migrate };
 }
 
 /**
@@ -178,5 +181,12 @@ export function viewDataOf(project, plugin) {
   // default: a plugin that declares no data keys has the empty declaration.
   const declared = declaredData.get(plugin) ?? {};
   const access = dataOf(project, plugin, declared, checkStored(project, plugin, declared));
-  return { declares: (key) => Object.hasOwn(declared, key), scope: (key) => scopeOf(declared[key]), get: access.get, set: access.set, replace: access.replace };
+  return {
+    declares: (key) => Object.hasOwn(declared, key),
+    scope: (key) => scopeOf(declared[key]),
+    get: access.get,
+    set: access.set,
+    replace: access.replace,
+    migrate: access.migrate,
+  };
 }
