@@ -896,7 +896,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 | `scroll` | 보이는 내용의 스크롤 위치. 맨 위에서부터의 포인트다. 내용이 시작보다 더 당겨진 동안은 음수다. 숫자가 아닌 값은 거부한다 |
 | `undo` | 보이는 토스트를 `{key, label, old, new}`로, 없으면 `null` |
 | `confirm` | 열린 확인을 `{kind, id}`로. `kind`는 `set` 또는 `plugin`이며, 없으면 `null` |
-| `errors` | 보이는 오류 줄을 `{key, text}`로, 없으면 `[]` |
+| `errors` | 보이는 오류 줄을 `{key, text}`로, 없으면 `[]`. 오류의 key는 그 오류의 설정 자리이며 모든 호스트에서 같고, 오류 하나에는 글 하나가 있다: 실패한 core 업데이트는 `settings core app`과 `<version> 업데이트하지 못했습니다: <error>`, plugin의 붙잡힌 작업은 `settings plugin <id>`와 그 작업의 오류이다 |
 | `results` | 검색 중이면 `{settings, plugins, catalog}`: 맞는 설정의 키, 맞는 설치된 플러그인의 id, 맞는 카탈로그 플러그인 수. 그 밖에는 `null` |
 | `missing` | 값이 불러온 플러그인을 가리키지 않는 플러그인 설정의 키, 없으면 `[]` |
 

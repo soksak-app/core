@@ -35,7 +35,7 @@ test("a held operation shows its error and the action that ends its sessions, an
   assert.equal(ends[0].dataset.command, "core.plugins.update");
   assert.deepEqual(JSON.parse(ends[0].dataset.params), { plugin: "tty", end: true });
   const errors = (await ctx.status("core.settings-tab")).errors;
-  assert.ok(errors.some((line) => line.key === "plugin tty held" && line.text === "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2"),
+  assert.ok(errors.some((line) => line.key === "settings plugin tty" && line.text === "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2"),
     "the error of the held update is not shown through the error display");
 });
 

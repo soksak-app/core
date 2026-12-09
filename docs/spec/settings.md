@@ -895,7 +895,7 @@ The settings tab keeps these rules, which apply to every page:
 | `scroll` | The scroll position of the shown content, in points from the top. It is negative while the content is pulled past its start, and a value that is not a number is refused |
 | `undo` | The toast that is shown as `{key, label, old, new}`, or `null` |
 | `confirm` | The open confirmation as `{kind, id}`, `kind` being `set` or `plugin`, or `null` |
-| `errors` | The error lines that are shown as `{key, text}`, or `[]` |
+| `errors` | The error lines that are shown as `{key, text}`, or `[]`. The key of an error is its settings place, the same on every host, and each error has one text: a failed core update is `settings core app` with `<version> 업데이트하지 못했습니다: <error>`, and the held operation of a plugin is `settings plugin <id>` with the error of the operation |
 | `results` | On a search, `{settings, plugins, catalog}`: the keys of the matching settings, the ids of the matching installed plugins and the number of matching catalog plugins; otherwise `null` |
 | `missing` | The keys of the plugin settings whose value names no loaded plugin, or `[]` |
 
