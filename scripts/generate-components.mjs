@@ -89,8 +89,10 @@ export const DECLARATION = "packages/workbench/workbench.json";
 const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
-// sides, each a space step or u-0 for no space, as the CSS shorthand reads them.
-const STRUCTURE_KEYS = Object.freeze(["padding", ...WIDTH_KEYS]);
+// sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
+// height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
+const STRUCTURE_KEYS = Object.freeze(["padding", "shrink", ...WIDTH_KEYS]);
+const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
 // (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
@@ -263,6 +265,8 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // debug list is dbg-row-h high (F1987-8.46).
 // A column of between draws a line of bw in that color between two items, in the room between them, as the box of the rows of a Status
 // does (F1987-8.83).
+// A row of color gives the texts inside it that theme token, which each host passes to its items by inheritance, as the empty line of the
+// notices is muted (F1987-13.01).
 // A row of clip clips its items to its radius, as the Stepper of the design (.c-stepper overflow:hidden, F1987-7.81).
 // The layer and the dialog card are two forms of a row that any dialog takes (F1987-8.64): a row of layer, a chrome z-index, covers the
 // window over every other layer, keeps the modal focus and is placed by its caller, and dim fills it in black at a chrome alpha; a row
@@ -276,7 +280,7 @@ const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "blur", "dim", "maxHeig
 const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
-const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
+const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -1076,6 +1080,14 @@ export function readSpec(spec, declaration) {
         }
       }
       if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
+      if (value.shrink !== undefined) {
+        if (where !== "the look") refuse(name, `${where} has the field shrink, which only the look of the part takes`);
+        if (!SHRINKS.includes(value.shrink)) refuse(name, `${where} shrink ${value.shrink} is not width, height or both`);
+        // A least size of its own and a least size of zero are two answers to one question.
+        if (value.shrink !== "height" && value.minWidth !== undefined) refuse(name, `${where} has both shrink ${value.shrink} and minWidth`);
+        if (value.shrink !== "width" && value.minHeight !== undefined) refuse(name, `${where} has both shrink ${value.shrink} and minHeight`);
+        if (value.grow === true) refuse(name, "a row of grow shrinks already");
+      }
     };
     // A height of the line of a text step and twice a space step, u-0 for none.
     const textHeight = (height) => {
@@ -1420,6 +1432,12 @@ export function readSpec(spec, declaration) {
       if (value.wrap === true && (value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only: a column does not wrap");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
+      // The color of a row is a theme token only: its items inherit it in each host, which a mix or a parameter of the row would not give.
+      if (value.color !== undefined) {
+        if (typeof value.color !== "string") refuse(name, "the look color of a row is no theme token");
+        if (!tokens.has(value.color) && !THEME_COLORS.includes(value.color)) refuse(name, `the look color ${value.color} of a row is no theme token`);
+        if (value.text?.color !== undefined) refuse(name, "the look has both color and text color");
+      }
       if (value.borderTop !== undefined) {
         onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
         if (params.get(value.borderTop.width)?.kind !== "length") refuse(name, `the top line width ${value.borderTop.width} is no length parameter`);
@@ -5398,6 +5416,8 @@ function pageStructure(look) {
     out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:${value}`);
   }
   if (look.alignSelf !== undefined) out.push(`align-self:${SELF_ALIGNS[look.alignSelf].page}`);
+  if (look.shrink === "width" || look.shrink === "both") out.push("min-width:0");
+  if (look.shrink === "height" || look.shrink === "both") out.push("min-height:0");
   return out;
 }
 
@@ -5867,6 +5887,7 @@ function pageRulesOf(component) {
     else if (look.shadow !== undefined) out.push(`box-shadow:0 var(--${look.shadow}-y) var(--${look.shadow}-blur) rgb(0 0 0 / var(--${look.shadow}-opacity))`);
     // The texts of a dialog card inherit its line height.
     if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
+    if (look.color !== undefined) out.push(`color:${cssColor(look.color)}`);
     if (look.container === true) out.push("container-type:inline-size");
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
@@ -6198,6 +6219,9 @@ function goStructure(look, frame = false, depth = "depth", box = false) {
   if (look.margin !== undefined) chain += `.Margin(${paddingSides(look.margin).map(length).join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
   if (!box) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
+  // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
+  if (look.shrink === "width" || look.shrink === "both") chain += ".MinWidth(0)";
+  if (look.shrink === "height" || look.shrink === "both") chain += ".MinHeight(0)";
   return chain;
 }
 
@@ -6804,6 +6828,8 @@ function goRow(component) {
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   // A layer dims what lies under it in black at its chrome alpha.
   if (look.dim !== undefined) chain += `.Background(ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.dim)}, ""))))`;
+  // The texts of the row inherit its color, as they inherit the color of the page.
+  if (look.color !== undefined) chain += `.TextColor(${goColor(component, look.color)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
     const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
@@ -7699,6 +7725,9 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
     if (look[key] === "fill") calls.push(".w_full()");
     else if (look[key] !== undefined) calls.push(`.${call}(${width(look[key])})`);
   }
+  // A part that shrinks has the least size zero in that axis, as min-width:0 and min-height:0 give on the page.
+  if (look.shrink === "width" || look.shrink === "both") calls.push(".min_w_0()");
+  if (look.shrink === "height" || look.shrink === "both") calls.push(".min_h_0()");
   return calls;
 }
 
@@ -9232,6 +9261,8 @@ function rustRow(component) {
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   // A layer dims what lies under it in black at its chrome alpha.
   if (look.dim !== undefined) calls.push(`.bg(gpui_kit::black().opacity(d.number(${JSON.stringify(look.dim)})))`);
+  // GPUI gives the text style of a div to the texts inside it, so the items of the row take its color.
+  if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
     // The line of each named side has the width bw of the palette of the frame look.

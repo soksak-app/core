@@ -72,3 +72,24 @@ test("the title of a browse card is a nested text part, and a todo of an inner e
   const text = todo.filter((item) => item.part === ".set-browse-card__text");
   assert.ok(text.length > 0, "the box of the text keeps its todo on its part");
 });
+
+// A row names the color of its texts as a theme token, and a part that shrinks below its content takes shrink width, height or both;
+// a row of grow shrinks already, so its min-width:0 and min-height:0 add nothing (F1987-13.04).
+const generatorTodo = (todo, why) => todo.filter((item) => item.kind === "generator" && item.why.includes(why));
+
+test("the draft of a row holds the color of its texts", () => {
+  const { component, todo } = convertPart("noticeEmpty");
+  assert.equal(component.parts.kind, "row");
+  assert.equal(component.look.color, "muted");
+  assert.deepEqual(generatorTodo(todo, "no color field"), []);
+});
+
+test("the draft of a part of min-width 0 shrinks in width, and a row of grow takes no shrink", () => {
+  const text = convertPart("noticeCardText");
+  assert.equal(text.component.look.shrink, "width");
+  assert.deepEqual(generatorTodo(text.todo, "shrink below its content"), []);
+  const main = convertPart("settingsMain");
+  assert.equal(main.component.look.grow, true);
+  assert.equal(main.component.look.shrink, undefined);
+  assert.deepEqual(generatorTodo(main.todo, "shrink below its content"), []);
+});
