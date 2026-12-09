@@ -161,3 +161,26 @@ fn keys_go_to_the_framework_while_the_responder_lies_outside_views_and_surfaces(
         assert_eq!(key_route(false, &held), Route::Platform, "{held}");
     }
 }
+
+/// The route of a key reads the owner that the host kept from the change events of the first responder: none before the first
+/// read, the last read value after each change, and the earlier value when a read fails.
+// contract: gpuikit.input.workbench-input-goes-to-the-framework
+#[test]
+fn a_key_reads_the_responder_owner_kept_from_its_changes() {
+    let owner = crate::responder::ResponderOwner::default();
+    assert_eq!(owner.current(), None);
+    assert_eq!(key_route_of(false, &owner), Route::Platform);
+    let native = json!({"owner": "native", "surface": null, "document": null});
+    assert_eq!(owner.update(|| Ok(native.clone())), Ok(native.clone()));
+    assert_eq!(owner.current(), Some(native.clone()));
+    assert_eq!(key_route_of(false, &owner), Route::Framework);
+    assert_eq!(key_route_of(true, &owner), Route::Platform);
+    let surface = json!({"owner": "surface", "surface": "s1", "document": null});
+    assert_eq!(owner.update(|| Ok(surface.clone())), Ok(surface.clone()));
+    assert_eq!(key_route_of(false, &owner), Route::Platform);
+    assert_eq!(
+        owner.update(|| Err("project window is closed".to_string())),
+        Err("project window is closed".to_string())
+    );
+    assert_eq!(owner.current(), Some(surface));
+}
