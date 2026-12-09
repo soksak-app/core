@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
+use soksak_sok::json_write::json_number;
 
 use super::grid::{option, value_text};
 use super::outline::Rect;
@@ -465,8 +466,8 @@ pub fn rules(plane: &Plane) -> Vec<Value> {
 }
 
 /// The grab areas of the boundaries: one for each stretch where cards break on a line, as wide as the larger of
-/// the gap and the grab size.
-pub fn dividers(plane: &Plane, grab_size: f64) -> Vec<Value> {
+/// the gap and the grab size. A number that JSON cannot carry is refused with its path, `dividers[<index>].<member>`.
+pub fn dividers(plane: &Plane, grab_size: f64) -> Result<Vec<Value>, String> {
     let mut out = Vec::new();
     let hit = plane.gap.max(grab_size);
     let frame = frame_of(plane);
@@ -479,14 +480,18 @@ pub fn dividers(plane: &Plane, grab_size: f64) -> Vec<Value> {
                 let start = cross.at[from] + cross.lo[from];
                 let end = cross.at[to] - cross.hi[to];
                 let run = (end - start).max(0.0);
+                let middle = place - hit / 2.0;
+                let at = format!("dividers[{}]", out.len());
+                let number =
+                    |member: &str, value: f64| json_number(&format!("{at}.{member}"), value);
                 out.push(match axis {
-                    Axis::X => json!({"key": format!("x:{line}:{from}"), "axis": name, "line": line, "x": place - hit / 2.0, "y": start, "w": hit, "h": run}),
-                    Axis::Y => json!({"key": format!("y:{line}:{from}"), "axis": name, "line": line, "x": start, "y": place - hit / 2.0, "w": run, "h": hit}),
+                    Axis::X => json!({"key": format!("x:{line}:{from}"), "axis": name, "line": line, "x": number("x", middle)?, "y": number("y", start)?, "w": number("w", hit)?, "h": number("h", run)?}),
+                    Axis::Y => json!({"key": format!("y:{line}:{from}"), "axis": name, "line": line, "x": number("x", start)?, "y": number("y", middle)?, "w": number("w", run)?, "h": number("h", hit)?}),
                 });
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// Where a drop at the point lands: the card under it and its centre or the nearest side of its body. The options

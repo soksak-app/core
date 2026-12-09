@@ -1201,7 +1201,7 @@ impl Grid {
         geometry::rules(&self.plane())
     }
 
-    pub fn dividers(&self) -> Vec<Value> {
+    pub fn dividers(&self) -> Result<Vec<Value>, String> {
         geometry::dividers(&self.plane(), self.grab)
     }
 

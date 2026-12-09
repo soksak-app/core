@@ -606,7 +606,7 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
         "rect" => Ok(grid.rect(&id(0)).map(rect_json)),
         "card" => Ok(grid.card(&id(0)).map(|card| card.to_json())),
         "rules" => some(Value::Array(grid.rules())),
-        "dividers" => some(Value::Array(grid.dividers())),
+        "dividers" => some(Value::Array(grid.dividers()?)),
         "lines" => some(json!(
             axis_of(&arg(0))
                 .map(|axis| grid.lines(axis))

@@ -563,7 +563,7 @@ impl GroupTree {
     pub fn drawn_dividers(&self, grip: f64) -> Result<Vec<DrawnDivider>, String> {
         let heads = self.head_rects();
         let mut out = Vec::new();
-        for divider in self.grid.dividers() {
+        for divider in self.grid.dividers()? {
             let number = |name: &str| {
                 divider[name]
                     .as_f64()
