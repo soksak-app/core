@@ -7370,8 +7370,8 @@
     {
       "name": "settingsHeadFolder",
       "family": "settings",
-      "summary": "the folder caption (project path) under the scope control while the project scope is shown",
-      "spec": null,
+      "summary": "the folder caption (project path) under the scope control while the project scope is shown, breaking its path by the spec",
+      "spec": "settingsHeadFolder",
       "design": [],
       "page": [
         {
@@ -7379,28 +7379,20 @@
           "symbol": ".set-folder"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-path"
-        },
-        {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "folderCaption"
+          "symbol": "settingsHeadFolderElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsFolder"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsPath"
+          "symbol": "settingsHeadFolder"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
+          "symbol": "SettingsHeadFolder"
         }
       ]
     },

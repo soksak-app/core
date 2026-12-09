@@ -924,6 +924,16 @@ export function settingsHeadScopeElement(root) {
   return root;
 }
 // generated:end settingsHeadScope
+// generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs in the muted color, breaking after a space, a hyphen and a path separator in the document doc, showing text, exposed as the element name. */
+export function settingsHeadFolderElement(doc, { name, text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-folder";
+  el.dataset.expose = name;
+  el.replaceChildren(...text.split(/(?<=[ \-/\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));
+  return el;
+}
+// generated:end settingsHeadFolder
 
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on one line that ends with an ellipsis in the document doc, showing text. */
@@ -1184,21 +1194,9 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   if (description) text.append(settingsPageDescriptionElement(document, { name: descriptionExpose, text: description }));
   const side = settingsHeadScopeElement(document.createElement("div"));
   if (scope !== null) side.append(scope);
-  if (folder !== null) side.append(folderCaption(folder));
+  if (folder !== null) side.append(settingsHeadFolderElement(document, { name: "core.settings-tab.folder", text: folder }));
   head.append(text, side);
   return head;
-}
-
-/** The folder caption, the path of the design (.set-path): the path breaks after each space, hyphen and path separator, so the whole
- * path stays inside the pane. */
-function folderCaption(path) {
-  const caption = element("p", "set-caption set-folder set-path");
-  caption.dataset.expose = "core.settings-tab.folder";
-  for (const part of path.split(/(?<=[\/\\\- ])/)) {
-    caption.append(part);
-    if (/[\/\\\- ]$/.test(part)) caption.append(document.createElement("wbr"));
-  }
-  return caption;
 }
 
 /** The menu: its search field and its groups in order (docs/spec/settings.md#menu). */

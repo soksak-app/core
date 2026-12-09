@@ -874,6 +874,41 @@
       }
     },
     {
+      "name": "settingsHeadFolder",
+      "family": "settings",
+      "summary": "the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs in the muted color, breaking after a space, a hyphen and a path separator",
+      "element": "name",
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-xs",
+        "wrap": "anywhere",
+        "breaks": "path",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-folder"
+        }
+      }
+    },
+    {
       "name": "settingsPluginTool",
       "family": "settings",
       "summary": "the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it",

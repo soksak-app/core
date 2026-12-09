@@ -1305,6 +1305,58 @@ impl RenderOnce for SettingsHeadScope {
 }
 
 // generated:end settingsHeadScope
+// generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsHeadFolder is the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs
+/// in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element of its
+/// name with the role paragraph.
+#[derive(IntoElement)]
+pub struct SettingsHeadFolder {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsHeadFolder {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsHeadFolder {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let text = crate::components::accessible(div().id(id), "paragraph", self.text.clone())
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .child(crate::components::path_breaks(self.text.clone()));
+        Bound::new(self.binder, self.name, text)
+            .role("paragraph")
+            .text(self.text)
+    }
+}
+
+impl RenderOnce for SettingsHeadFolder {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsHeadFolder
 
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -2538,17 +2590,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 .map(|scope| div().flex().flex_row().w_full().child(scope)),
         )
         .children(head.folder.map(|folder| {
-            Bound::new(
-                binder.clone(),
-                "core.settings-tab.folder",
-                div()
-                    .stack_font(&mono_font())
-                    .text_size(pane.text_xs)
-                    .text_color(pane.muted)
-                    .child(folder.clone())
-                    .test_text(folder.clone()),
-            )
-            .text(folder)
+            SettingsHeadFolder::new(binder, "core.settings-tab.folder", folder, pane.parts)
         }));
     div()
         .flex()

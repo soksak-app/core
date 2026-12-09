@@ -683,7 +683,7 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 				s.drawSettingsScopeRow(c, model, pane)
 			}
 			if model.folder != "" {
-				s.drawSettingsFolder(c, model, pane)
+				s.settingsHeadFolder(c, "core.settings-tab.folder", model.folder)
 			}
 		})
 	})
@@ -792,6 +792,16 @@ func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
 }
 
 // generated:end settingsHeadScope
+// generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsHeadFolder draws the folder caption of the project scope under the scope control, the whole path in the UI mono font at
+// set-text-xs in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element
+// name.
+func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
+	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsHeadFolder
 
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1149,11 +1159,6 @@ func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane s
 	ui.Row(c).FillWidth().Children(func() {
 		s.pressedSegments(c, "scope", "설정 범위", model.scopes)
 	})
-}
-
-// drawSettingsFolder draws the folder caption of the project scope under the head, a path (.set-path) that wraps.
-func (s *Shell) drawSettingsFolder(c *ui.Context, model *settingsModel, pane settingsPane) {
-	s.settingsPath(ui.Text(s.binder.Name(c, "core.settings-tab.folder", ""), model.folder).LineHeight(s.metrics.lineHeight))
 }
 
 // settingsPath gives a text the look of a path of the design (.ln-path, .integ-p, .set-path): the UI mono font at set-text-xs in the
