@@ -3580,7 +3580,8 @@ function pageRowFactory(component) {
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     // A named row of a label is a group of that accessible name, as the box of a Stepper (F1987-7.83); the element name that its caller
     // gives is its exposure, as a tab of the debug view is the element of its name (F1987-8.46).
-    ...(labelled ? [`  if (${component.element} !== undefined) root.dataset.expose = ${component.element};`,`  root.setAttribute("role", ${JSON.stringify(component.role ?? "group")});`, `  root.setAttribute("aria-label", ${label});`] : []),
+    // A row of an empty label names no accessible name, as the named row below does: aria-label="" is no name and is not written.
+    ...(labelled ? [`  if (${component.element} !== undefined) root.dataset.expose = ${component.element};`,`  root.setAttribute("role", ${JSON.stringify(component.role ?? "group")});`, `  if (${label} !== "") root.setAttribute("aria-label", ${label});`] : []),
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),

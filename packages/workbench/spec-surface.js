@@ -3,7 +3,7 @@
 // (docs/spec/plugin-ui.md), applies the messages of the service once per frame with the reader of the protocol (ui-protocol.js of
 // @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
-import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
+import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api";
 import { provideSpecContexts } from "./spec-kinds.js";
 import { genericListScrollElement } from "./components-generic.js";
 

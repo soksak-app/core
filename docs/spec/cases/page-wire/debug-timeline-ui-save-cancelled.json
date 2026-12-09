@@ -6,22 +6,22 @@
   "variables": {
     "ts-us": {
       "type": "integer",
-      "example": 1796824899550000,
+      "example": 1796827527592000,
       "source": "page"
     },
     "mono-ns": {
       "type": "integer",
-      "example": 1022811667,
+      "example": 914418584,
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "6737724a-7372-4b70-a20f-71e66a6f2c75",
+      "example": "dc262b62-8bf6-4daf-a4cf-60fff2c0243d",
       "source": "page"
     },
     "save-name": {
       "type": "string",
-      "example": "soksak-timeline-20261209T140139Z.txt",
+      "example": "soksak-timeline-20261209T144527Z.txt",
       "source": "page"
     }
   },
