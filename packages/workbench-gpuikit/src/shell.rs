@@ -59,6 +59,7 @@ use crate::{
     plugin_processes::PluginProcesses,
     plugin_state::{self, Accepted, Left, Loaded, Release, StateRead},
     plugins::LoadedPlugin,
+    pointer::PointerSequence,
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
     projects::{
@@ -436,6 +437,8 @@ pub struct Model {
     /// processes holds the open commands of the views, the losses of each plugin and the responsiveness of each view
     /// ([plugin processes](crate::plugin_processes)).
     pub processes: PluginProcesses,
+    /// pointer holds the last pointer sequence of the window, the value of `core.pointer` ([pointer](crate::pointer)).
+    pub pointer: PointerSequence,
     /// tab_errors holds the error of each tab that has one ([tab errors](crate::tab_errors)).
     pub tab_errors: HashMap<String, crate::tab_errors::TabError>,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
@@ -639,6 +642,7 @@ impl Model {
             responder: None,
             view_focus: HashMap::new(),
             processes: PluginProcesses::default(),
+            pointer: PointerSequence::default(),
             tab_errors: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
@@ -1968,17 +1972,36 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
     }
 }
 
-/// press_frame returns the handler that makes the frame the text size scope when the pointer goes down outside the plane that the
-/// last frame drew; a press inside the plane leaves the scope to the card that takes it, or as it is
+/// press_frame returns the handler of a press on the window: it records the press in the pointer sequence of `core.pointer`
+/// ([pointer](crate::pointer)), and makes the frame the text size scope when the pointer goes down outside the plane that the last
+/// frame drew; a press inside the plane leaves the scope to the card that takes it, or as it is
 /// ([scope](../../../docs/spec/text-size.md#scope)).
 fn press_frame(draw: &Draw) -> impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static {
     let (shell, binder) = (draw.shell.clone(), draw.binder.clone());
     move |at, _, cx| {
-        if cards::drawn_plane(&binder).is_some_and(|plane| plane.contains(&at)) {
-            return;
-        }
+        let tree = binder.tree();
+        let in_plane = cards::drawn_plane(&binder).is_some_and(|plane| plane.contains(&at));
         let ran = shell.update(cx, |shell, cx| {
-            shell.model.press_frame();
+            shell.model.pointer.down(&tree, at);
+            if !in_plane {
+                shell.model.press_frame();
+            }
+            cx.notify();
+        });
+        if let Err(error) = ran {
+            panic!("the shell of the drawn window is gone: {error}");
+        }
+    }
+}
+
+/// release_pointer returns the handler of the release of any button on the window, which records the release in the pointer
+/// sequence of `core.pointer` over the element tree of the last frame ([pointer](crate::pointer)).
+fn release_pointer(draw: &Draw) -> impl Fn(Point<Pixels>, bool, &mut Window, &mut App) + 'static {
+    let (shell, binder) = (draw.shell.clone(), draw.binder.clone());
+    move |at, primary, _, cx| {
+        let tree = binder.tree();
+        let ran = shell.update(cx, |shell, cx| {
+            shell.model.pointer.up(&tree, at, primary);
             cx.notify();
         });
         if let Err(error) = ran {
@@ -7732,6 +7755,7 @@ fn read_status(
         "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),
         "core.plugin.losses" => Some(Ok(model.processes.losses())),
         "core.plugin.views" => Some(Ok(model.processes.views())),
+        "core.pointer" => Some(Ok(model.pointer.status())),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),
@@ -7909,6 +7933,7 @@ impl Render for Shell {
         let content = (height - top - bar).max(px(0.));
         let root = WindowRoot::new((width, height), frame, applied.font_stack())
             .on_down(press_frame(&draw))
+            .on_up(release_pointer(&draw))
             .on_left_release(release_frame(&draw))
             .on_key(&self.root_focus, press_key(&draw))
             .part(chrome_bar(&draw, width));

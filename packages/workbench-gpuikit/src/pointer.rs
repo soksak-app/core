@@ -3,10 +3,16 @@
 //! release before the element under the pointer handles it, and names what stands under the pointer from the element tree of the
 //! last frame, as `packages/workbench-mygo/src/pointer.go` does.
 
-use gpui_kit::{Pixels, Point};
+use gpui_kit::{Pixels, Point, SharedString};
 use serde_json::{Value, json};
 
 use crate::binder::Element;
+
+/// NO_ELEMENT is the name of a target that the element tree does not hold.
+const NO_ELEMENT: &str = "unknown";
+
+/// Hit is an element of the tree of a frame: its element name and its index among the elements of that name.
+type Hit = (SharedString, usize);
 
 /// PointerSequence holds the last pointer sequence of a window: the number of presses, the names of the targets of the press, the
 /// release and the click, whether the pressed element was still in the tree at the release, and the path of the press.
@@ -17,21 +23,47 @@ pub struct PointerSequence {
     up: Option<String>,
     pressed_connected: Option<bool>,
     click: Option<String>,
+    /// pressed is the path of the press: the elements of the tree whose bounds hold the place of the press, in the order of their
+    /// prepaints up to the target, empty outside the tree.
+    pressed: Vec<Hit>,
 }
 
 impl PointerSequence {
     /// down records a press at the place at of the window over tree, the element tree of the last frame: the sequence grows and
     /// the other members start anew.
     pub fn down(&mut self, tree: &[Element], at: Point<Pixels>) {
-        // silent: the shape of the sequence; the window records no press yet.
-        let _ = (tree, at);
+        let pressed = path_at(tree, at);
+        *self = Self {
+            sequence: self.sequence + 1,
+            down: Some(path_name(&pressed)),
+            pressed,
+            ..Self::default()
+        };
     }
 
     /// up records the release of a button at the place at over tree, the element tree of the last frame. A release of the primary
     /// button clicks the nearest element around the press and the release, unless the pressed element left the tree.
     pub fn up(&mut self, tree: &[Element], at: Point<Pixels>, primary: bool) {
-        // silent: the shape of the sequence; the window records no release yet.
-        let _ = (tree, at, primary);
+        let path = path_at(tree, at);
+        self.up = Some(path_name(&path));
+        let mut lost = false;
+        if let Some(pressed) = self.pressed.last() {
+            let connected = tree
+                .iter()
+                .any(|element| element.name == pressed.0 && element.index == pressed.1);
+            self.pressed_connected = Some(connected);
+            lost = !connected;
+        }
+        if !primary || lost {
+            return;
+        }
+        let shared = self
+            .pressed
+            .iter()
+            .zip(&path)
+            .take_while(|(pressed, released)| pressed == released)
+            .count();
+        self.click = Some(path_name(&self.pressed[..shared]));
     }
 
     /// status returns the value of `core.pointer`: `{sequence, down, up, pressedConnected, click}`.
@@ -44,4 +76,29 @@ impl PointerSequence {
             "click": self.click,
         })
     }
+}
+
+/// path_at returns the path of the target at the place at in tree: the elements whose bounds hold it in the order of their
+/// prepaints, up to the last one that no open dialog makes inert. The binder records an element before the elements inside it,
+/// and an element drawn later stands over the elements drawn before, so that last element is the innermost element on top.
+fn path_at(tree: &[Element], at: Point<Pixels>) -> Vec<Hit> {
+    let holding: Vec<&Element> = tree
+        .iter()
+        .filter(|element| element.bounds.is_some_and(|bounds| bounds.contains(&at)))
+        .collect();
+    let Some(target) = holding.iter().rposition(|element| !element.inert) else {
+        return Vec::new();
+    };
+    holding[..=target]
+        .iter()
+        .map(|element| (element.name.clone(), element.index))
+        .collect()
+}
+
+/// path_name returns the element name of the end of path, or [NO_ELEMENT] for an empty path: every element of the tree has an
+/// element name, so the gpuikit host names no tag.
+fn path_name(path: &[Hit]) -> String {
+    // default: a place that no element of the tree holds is unknown, as on the mygo host.
+    path.last()
+        .map_or_else(|| NO_ELEMENT.to_string(), |(name, _)| name.to_string())
 }
