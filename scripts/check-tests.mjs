@@ -1449,6 +1449,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-8.71",
+    implementation: [
+      { file: "packages/workbench/dialog-seat.js", symbol: "drawDialogSeat" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "the backdrop of a dialog is the generated cover over the whole window, and the seat stays below the title bar in every host" },
+    ],
+    expected: "dialogBackdrop is the generated cover over the whole window below the error toasts, blurred by scrim-blur, in every host; the seat of a dialog stays below the title bar.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-8.64",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },

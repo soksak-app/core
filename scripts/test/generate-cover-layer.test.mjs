@@ -88,3 +88,39 @@ test("mygo returns the blur of the window root, and the page and gpuikit write n
   const rust = writerOf("gpuikit")(readOne(bareCover({ blur: "scrim-blur" })));
   assert.equal(rust, writerOf("gpuikit")(readOne(bareCover())));
 });
+
+// The backdrop of a dialog from the spec (F1987-8.71, docs/spec/plugins.md#dialogs): while the window shows a dialog, every element
+// outside its surface takes no pointer, the title bar included, and the workbench under it is blurred, while the dialog surface stands in
+// its seat, the content of the window below the title bar (docs/spec/native-surfaces.md#dialog-seat). dialogBackdrop of menu.json is the
+// cover over the whole window at dialog-cover-z, below the error toasts, blurred by scrim-blur.
+test("the backdrop of a dialog is the generated cover over the whole window, and the seat stays below the title bar in every host", () => {
+  const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+  const menu = Object.fromEntries(JSON.parse(read("docs/spec/components/menu.json")).components.map((component) => [component.name, component]));
+  const backdrop = menu.dialogBackdrop;
+  assert.ok(backdrop, "menu.json has no dialogBackdrop");
+  assert.equal(backdrop.element, null);
+  assert.deepEqual({ layer: backdrop.look.layer, cover: backdrop.look.cover, blur: backdrop.look.blur }, { layer: "dialog-cover-z", cover: true, blur: "scrim-blur" });
+  // Only the error toasts lie above the backdrop on the page.
+  const css = read("packages/workbench/app.css");
+  const toasts = Number(/^\.toasts\{[^}]*z-index:(\d+)/m.exec(css)[1]);
+  assert.ok(Number(DECLARATION.chrome["dialog-cover-z"]) < toasts, "the backdrop covers the error toasts");
+  assert.ok(Number(DECLARATION.chrome["dialog-cover-z"]) > 50, "the backdrop lies under a placeholder of a surface");
+  // The page draws the backdrop with the seat; gpuikit draws it in place of the hand cover; mygo blurs its root by its generated blur.
+  const seat = read("packages/workbench/dialog-seat.js");
+  assert.ok(seat.includes("dialogBackdropElement("), "the page draws no generated backdrop");
+  const shell = read("packages/workbench-gpuikit/src/shell.rs");
+  assert.ok(!shell.includes("div().absolute().top_0().left_0().size_full().occlude()"), "gpuikit keeps the hand cover");
+  assert.ok(shell.includes("DialogBackdrop::new("), "gpuikit draws no generated backdrop");
+  assert.ok(read("packages/workbench-mygo/src/shell.go").includes("root.Blur(s.dialogBackdropBlur())"), "mygo blurs its root by a hand value");
+  assert.ok(!read("packages/workbench-mygo/src/picker.go").includes("func (s *Shell) dialogBlur()"), "mygo keeps the hand blur");
+  // One seat in every host: the content of the window below the title bar.
+  assert.ok(read("packages/workbench/plane.js").includes('drawDialogSeat(plane, document.querySelector(".chrome-bar").getBoundingClientRect().bottom)'));
+  assert.ok(seat.includes("entry.slot.style.top = `${top}px`;"));
+  const placement = read("packages/workbench-gpuikit/src/placement.rs");
+  assert.ok(placement.includes("let top = number(placement.row);") && placement.includes('"layer": DIALOG_LAYER, "x": 0., "y": top'));
+  const surface = read("packages/workbench-mygo/src/dialog_surface.go");
+  assert.ok(surface.includes("top := s.chromeHeight()") && surface.includes("Y: float64(top)"));
+  const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
+  const parts = inventory.parts ?? inventory.components ?? Object.values(inventory).find(Array.isArray);
+  assert.equal(parts.find((part) => part.name === "dialogBackdrop")?.spec, "dialogBackdrop");
+});
