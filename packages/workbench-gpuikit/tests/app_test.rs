@@ -58,6 +58,9 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
     };
     assert_eq!(emit(cx, "appearance", json!({"mode": "dark"})), Ok(()));
     assert_eq!(emit(cx, EVENTS_LEFT[0], Value::Null), Ok(()));
+    // The window follows the reduced motion override of the application, which the host publishes with the event motion {reduce}.
+    assert!(!EVENTS_LEFT.contains(&"motion"));
+    assert_eq!(emit(cx, "motion", json!({"reduce": true})), Ok(()));
     // The start of the workbench installs the view source event stream of its window, whose events the window receives.
     for name in [
         "view-source-registered",
