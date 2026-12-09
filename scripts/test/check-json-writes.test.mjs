@@ -186,6 +186,54 @@ test("a closure is a float closure by the value it returns, not by the floats in
   }), ["packages/workbench-gpuikit/src/h.rs:11"]);
 });
 
+test("a binding of if let, while let and let-else over a float Option is a float, and one over an integer Option is not", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/i.rs": [
+      "struct Cell { width: Option<f64>, height: Option<f32>, count: Option<u32> }",
+      "impl Cell {",
+      "    fn to_json(&self) -> Value {",
+      "        if let Some(width) = self.width {",
+      '            card["width"] = json!(width);',
+      "        }",
+      "        while let Some(height) = self.height {",
+      '            card["height"] = json!(height);',
+      "        }",
+      "        let Some(count) = self.count else { return card };",
+      '        card["count"] = json!(count);',
+      '        card["w"] = json!(Finite::at("w", width)?);',
+      "    }",
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/i.rs:5", "packages/workbench-gpuikit/src/i.rs:8"]);
+});
+
+test("a call of a function or method whose every declaration returns a float is a float", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/j.rs": [
+      "struct Grid { cols: u32 }",
+      "impl Grid {",
+      "    pub fn width(&self) -> f64 { 1.0 }",
+      "    pub fn gap(&self, at: (u32, u32)) -> Option<f32> { None }",
+      "    pub fn count(&self) -> u32 { self.cols }",
+      "    pub fn size(&self) -> f64 { 1.0 }",
+      "}",
+      "fn total<T>(grid: &Grid) -> f32 where T: Copy { 1.0 }",
+      "fn a(grid: &Grid) -> Result<Value, String> {",
+      '    let w = json!({"w": grid.width()});',
+      '    let g = json!({"g": grid.gap((1, 2))});',
+      '    let c = json!({"c": grid.count()});',
+      '    let t = json!({"t": total::<u8>(grid)});',
+      '    let s = json!({"s": Finite::at("s", grid.width())?});',
+      '    let z = json!({"z": grid.size()});',
+      "}",
+    ].join("\n"),
+    "packages/host/rust/src/k.rs": [
+      "struct Text;",
+      "impl Text { fn size(&self) -> usize { 0 } }",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/j.rs:10", "packages/workbench-gpuikit/src/j.rs:11", "packages/workbench-gpuikit/src/j.rs:13"]);
+});
+
 test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
