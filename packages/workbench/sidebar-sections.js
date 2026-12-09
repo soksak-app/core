@@ -402,7 +402,8 @@ function paintStatus(container, footer, sidebar, text) {
 
 function paintFooter(footer, sidebar, text) {
   const notice = notificationStore().sidebarLineOf(sidebar);
-  const line = footer.querySelector(":scope > .notice-line");
+  // The line stands in sidebarLineHold of the spec, as in mygo and gpuikit (docs/spec/components/sidebar.json).
+  const line = footer.querySelector(":scope > .sidebar__line-hold > .notice-line");
   // The line of the same notice stays, so the pointer over it and the focus in it keep holding its timers.
   if (notice !== null && line?.dataset.notice === notice.id) return;
   line?.release();
@@ -419,7 +420,8 @@ function paintFooter(footer, sidebar, text) {
   const shown = cardNoticeLine(document, notificationStore(), notice);
   // The notice line of a sidebar is keyed by its sidebar (F2117).
   shown.dataset.key = sidebar;
-  footer.append(shown);
+  footer.append(parts.sidebarLineHoldElement(document));
+  footer.lastElementChild.append(shown);
 }
 
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.

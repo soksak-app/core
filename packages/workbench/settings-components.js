@@ -1428,8 +1428,9 @@ export function settingsPageHeadElement(root) {
 // generated:end settingsPageHead
 
 // generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane and returns root. */
-export function settingsBrowseColumnElement(root) {
+/** Creates the div of the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane in the document doc, sets its class and returns it. */
+export function settingsBrowseColumnElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-column";
   return root;
 }

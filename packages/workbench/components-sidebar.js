@@ -201,8 +201,9 @@ export function sidebarHeadElement(root, { name, label = "" } = {}) {
 // generated:end sidebarHead
 
 // generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Sets the class of root to the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard focus holds and returns root. */
-export function sidebarLineHoldElement(root) {
+/** Creates the div of the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard focus holds in the document doc, sets its class and returns it. */
+export function sidebarLineHoldElement(doc) {
+  const root = doc.createElement("div");
   root.className = "sidebar__line-hold";
   return root;
 }

@@ -483,8 +483,9 @@ export function cardTabCloseElement(doc, { name, label = "✕", item = "", title
 // generated:end cardTabClose
 
 // generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
-/** Sets the class of root to the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds and returns root. */
-export function cardLineHoldElement(root) {
+/** Creates the div of the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds in the document doc, sets its class and returns it. */
+export function cardLineHoldElement(doc) {
+  const root = doc.createElement("div");
   root.className = "card__line-hold";
   return root;
 }
