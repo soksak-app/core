@@ -838,3 +838,92 @@ impl RenderOnce for ChromeTools {
 }
 
 // generated:end chromeTools
+// generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
+/// hover draws the background in fg at alpha-2. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ChromeBarAdd {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    place: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeBarAdd {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        place: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            place: place.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeBarAdd {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let p = self.look.palette;
+        let hover_background = self.look.alpha(p.fg, "alpha-2");
+        let button = div()
+            .id(id)
+            .track_focus(&focus)
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-title"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.muted)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .rounded(self.look.length("bar-tab-radius"))
+            .flex()
+            .items_center()
+            .justify_center()
+            .hover(move |style| style.bg(hover_background))
+            .when(&*self.place == "project", |button| {
+                button.h(self.look.length("project-chip-h"))
+            })
+            .when(&*self.place == "space", |button| {
+                button.h(self.look.length("space-tab-h"))
+            })
+            .when(&*self.place == "column", |button| {
+                button.h(self.look.length("project-tab-add-h")).w_full()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeBarAdd

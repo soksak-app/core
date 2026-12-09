@@ -256,3 +256,32 @@ func (s *Shell) chromeTools(c *ui.Context, children func()) {
 }
 
 // generated:end chromeTools
+// generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It
+// presses the command command under the element name name.
+func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, place string) {
+	background := ui.Color{}
+	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(text).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
+	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))
+	if place == "project" {
+		button.Height(s.frameLength(s.metrics.projectChipH))
+	}
+	if place == "space" {
+		button.Height(s.frameLength(s.metrics.spaceTabH))
+	}
+	if place == "column" {
+		button.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()
+	}
+	// The hover draws the background in fg at alpha-2.
+	hovered := button.Hovered()
+	if hovered {
+		background = s.alpha(s.palette.Fg, "alpha-2")
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, text).Padding(0, s.frameLength(s.step("u-4")), 0, s.frameLength(s.step("u-4"))).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.frameLength(s.step("size-title"))).TextColor(s.palette.Muted)
+	})
+}
+
+// generated:end chromeBarAdd

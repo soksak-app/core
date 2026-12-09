@@ -4848,33 +4848,35 @@
     {
       "name": "chromeBarAdd",
       "family": "menu",
-      "summary": "The + button at the end of the project tab strip (and of the space tab strip) that adds a tab; no chip until hovered.",
-      "spec": null,
-      "design": [],
+      "summary": "The + button at the end of the project tab strip, of the space tab strip and of the column of the projects that adds a tab; no chip until hovered.",
+      "spec": "chromeBarAdd",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 64,
+          "selector": ".ptab"
+        }
+      ],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab--add"
+          "symbol": "button.bar-tab-add"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab--add:hover"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barAddButton"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBarAddElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBarAdd"
+          "symbol": "chromeBarAdd"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "BarAdd"
+          "symbol": "ChromeBarAdd"
         }
       ]
     },

@@ -30,6 +30,99 @@
           "class": "chrome-bar__acts"
         }
       }
+    },
+    {
+      "name": "chromeBarAdd",
+      "family": "menu",
+      "summary": "the add button + at the end of a tab strip or of the column of the projects",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "place",
+          "kind": "choice",
+          "values": [
+            "project",
+            "space",
+            "column"
+          ],
+          "default": "project"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "mono": true,
+        "size": "size-title",
+        "wrap": "none",
+        "color": "muted",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "radius": "bar-tab-radius",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": {
+              "alpha": "alpha-2",
+              "of": "fg"
+            }
+          }
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "place",
+          "value": "project",
+          "look": {
+            "height": "project-chip-h"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .ptab"
+        },
+        {
+          "modifier": "place",
+          "value": "space",
+          "look": {
+            "height": "space-tab-h"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .ptab"
+        },
+        {
+          "modifier": "place",
+          "value": "column",
+          "look": {
+            "height": "project-tab-add-h",
+            "width": "fill"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .pos-left .ptabs"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab-add",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the strips .tabs--project and .tabs--space and the column .project-column that hold it zoom by --frame-text on the page"
+        }
+      }
     }
   ]
 }

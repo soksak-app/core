@@ -229,3 +229,15 @@ export function chromeToolsElement(root) {
   return root;
 }
 // generated:end chromeTools
+// generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the add button + at the end of a tab strip or of the column of the projects in the document doc, showing text, exposed as the element name. */
+export function chromeBarAddElement(doc, { name, text, place = "project" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab-add";
+  el.type = "button";
+  el.dataset.place = place;
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end chromeBarAdd

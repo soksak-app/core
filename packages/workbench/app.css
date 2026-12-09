@@ -120,6 +120,14 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}
 :root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
 /* generated:end chromeTools */
+/* generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.bar-tab-add{font-family:var(--font-mono);font-size:var(--size-title);flex:none;white-space:nowrap;padding:0 var(--u-4);border:0;background:none;border-radius:var(--bar-tab-radius);box-sizing:border-box;color:var(--muted);cursor:pointer}
+button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}
+button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}
+button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}
+button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) calc(var(--alpha-2) * 100%), transparent)}
+button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeBarAdd */
 
 /* Project tab row. Its height is set by --chrome-row-h. */
 .tabs{display:flex;align-items:stretch;gap:var(--tabs-gap);flex:1 1 auto;min-width:0;
