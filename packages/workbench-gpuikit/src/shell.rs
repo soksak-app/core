@@ -5718,8 +5718,13 @@ impl Shell {
         }
         let answer = match view_calls::route(&call.command) {
             Route::Command => {
-                if let Some(refusal) = declarations().params_refusal(&call.command, &call.params) {
-                    Err(view_calls::failed(refusal))
+                // Params that the schema of the command refuses are invalid params in every registry
+                // ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
+                if let Some(message) = declarations().params_refusal(&call.command, &call.params) {
+                    Err(Refusal {
+                        code: registry::INVALID_PARAMS,
+                        message,
+                    })
                 } else {
                     let (command, params) = (call.command.clone(), call.params.clone());
                     let caller = Caller {

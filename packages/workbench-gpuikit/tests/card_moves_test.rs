@@ -364,9 +364,11 @@ fn core_grid_size_sets_the_size_of_a_card(app: &mut TestAppContext) {
             json!({"card": "nope", "axis": "x", "size": 300}),
             "cannot size nope on x",
         ),
+        // The schema of the command names the axes x and y, so the registry refuses another axis before the command runs
+        // (docs/spec/exposure.md#command-parameters).
         (
             json!({"card": "side", "axis": "z", "size": 300}),
-            "cannot size side on z",
+            "invalid params for core.grid.size",
         ),
         (
             json!({"card": "side", "axis": "y", "size": -1}),

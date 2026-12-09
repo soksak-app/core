@@ -220,9 +220,17 @@ fn an_install_refuses_a_list_that_is_no_non_empty_list_of_skill_and_mcp(app: &mu
             ),
             Err((
                 -32602,
-                format!(
-                    "parts must be a non-empty list of skill and mcp without repetition: {parts}"
-                )
+                // A list of another kind than skill and mcp, and parts that are no list, are refused by the schema of the command
+                // before it runs (docs/spec/exposure.md#command-parameters); the command refuses an empty list and a repetition.
+                if parts.as_array().is_some_and(|parts| {
+                    parts.iter().all(|part| part == "skill" || part == "mcp")
+                }) {
+                    format!(
+                        "parts must be a non-empty list of skill and mcp without repetition: {parts}"
+                    )
+                } else {
+                    "invalid params for core.setup.install".to_string()
+                }
             ))
         );
     }
@@ -275,7 +283,7 @@ fn a_refused_operation_answers_the_host_error_shows_it_and_keeps_the_parts(
             cx,
             &host,
             "core.setup.change",
-            json!({"part": "skill", "enabled": true})
+            json!({"part": "path", "enabled": true})
         ),
         Err((-32000, error.to_string()))
     );
