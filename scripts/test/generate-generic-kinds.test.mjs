@@ -233,3 +233,15 @@ test("a tone of a text box names its fill and color, and a mix of the tone is th
   assert.deepEqual(tone.tones.ok, { fill: { alpha: "set-badge-mix", of: "ok" }, color: "ok" });
   assert.throws(() => readSpec({ ...probe, components: [{ ...probe.components[0], params: [{ ...probe.components[0].params[0], mix: "set-title-h" }, probe.components[0].params[1]] }] }, declaration), /share/);
 });
+
+test("the page, mygo and gpuikit drawers of the Badge fill each tone at its set-badge-mix share", () => {
+  const generic = {
+    page: "packages/workbench/components-generic.js", mygo: "packages/workbench-mygo/src/components_generic.go",
+    gpuikit: "packages/workbench-gpuikit/src/components_generic.rs",
+  };
+  for (const [host, path] of Object.entries(generic)) {
+    const text = readFileSync(join(REPOSITORY, path), "utf8");
+    assert.match(text, /genericBadge/, host);
+    assert.match(text, /set-badge-mix/, host);
+  }
+});
