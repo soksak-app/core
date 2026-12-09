@@ -1040,3 +1040,20 @@ textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-
 /* generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-avatar{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--set-badge-pad);min-width:var(--set-badge-h);display:inline-block;height:var(--set-badge-h);line-height:var(--set-badge-h);text-align:center;border-radius:var(--set-r-pill);background:var(--bg4);color:var(--fg)}
 /* generated:end genericAvatar */
+
+/* generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-rich{display:flex;flex-direction:column;min-width:0;gap:var(--u-2);font-size:var(--text-small);color:var(--fg)}
+.spec-rich-p{margin:0;min-width:0;white-space:pre-line;overflow-wrap:anywhere}
+.spec-rich-item{display:flex;min-width:0;gap:var(--u-2)}
+.spec-rich-bullet{flex:none}
+.spec-rich-pre{margin:0;min-width:0;font-family:var(--font-mono);font-size:inherit;background:var(--bg4);border-radius:var(--r-1);padding:var(--u-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.spec-rich-b{font-weight:var(--weight-strong)}
+.spec-rich-i{font-style:italic}
+.spec-rich-code{font-family:var(--font-mono);background:var(--bg4);border-radius:var(--r-1)}
+.spec-rich-mention{color:var(--rail);font-weight:var(--weight-strong)}
+.spec-rich-link{color:var(--rail);text-decoration:underline}
+.spec-rich--on-accent{color:var(--acc-fg)}
+.spec-rich--on-accent .spec-rich-mention{color:var(--acc-fg)}
+.spec-rich--on-accent .spec-rich-link{color:var(--acc-fg)}
+.spec-rich--on-accent .spec-rich-code,.spec-rich--on-accent .spec-rich-pre{background:var(--acc-soft)}
+/* generated:end genericRichText */

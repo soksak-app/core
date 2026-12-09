@@ -710,6 +710,70 @@
           "class": "spec-avatar"
         }
       }
+    },
+    {
+      "name": "genericRichText",
+      "kind": "RichText",
+      "family": "generic",
+      "summary": "a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "blocks",
+          "kind": "blocks"
+        },
+        {
+          "name": "onAccent",
+          "kind": "flag",
+          "context": "accent"
+        }
+      ],
+      "parts": {
+        "kind": "rich",
+        "blocks": "blocks"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "color": "fg",
+        "gap": "u-2",
+        "mention": {
+          "color": "rail",
+          "weight": "weight-strong"
+        },
+        "code": {
+          "background": "bg4",
+          "radius": "r-1",
+          "padding": "u-2"
+        },
+        "link": {
+          "color": "rail"
+        }
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "onAccent",
+          "look": {
+            "color": "acc-fg",
+            "mention": {
+              "color": "acc-fg"
+            },
+            "link": {
+              "color": "acc-fg"
+            },
+            "code": {
+              "background": "acc-soft"
+            }
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-rich"
+        }
+      }
     }
   ]
 }

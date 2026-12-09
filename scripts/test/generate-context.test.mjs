@@ -24,7 +24,9 @@ const mention = (owner, modifiers = [{ modifier: "owner", look: { color: "fg" } 
 
 test("the reader takes context on a flag that a modifier reads and refuses it elsewhere", () => {
   assert.equal(one(mention({ name: "owner", kind: "flag", context: true })).params[1].context, true);
-  assert.throws(() => one(mention({ name: "owner", kind: "flag", context: "owner" })), /the flag parameter owner has the context owner, which is not true/);
+  // A context of a name is one that a holder of a spec surface provides (F1987-6.97); any other value is refused.
+  assert.equal(one(mention({ name: "owner", kind: "flag", context: "owner" })).params[1].context, "owner");
+  assert.throws(() => one(mention({ name: "owner", kind: "flag", context: 3 })), /the flag parameter owner has the context 3, which is neither true nor a context name/);
   assert.throws(() => one(mention({ name: "owner", kind: "choice", values: ["a", "b"], context: true }, [{ modifier: "owner", value: "a", look: { color: "fg" } }])),
     /the parameter owner has the unknown field context/);
 });

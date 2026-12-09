@@ -250,3 +250,47 @@ export function genericAvatarElement(doc, { text = "" } = {}) {
   return el;
 }
 // generated:end genericAvatar
+
+// generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link in the document doc: the blocks of blocks, each a paragraph, an item of a list or a block of code of its runs. */
+export function genericRichTextElement(doc, { blocks = [], onAccent = false } = {}) {
+  const el = doc.createElement("div");
+  el.className = "spec-rich";
+  if (onAccent) el.classList.add("spec-rich--on-accent");
+  const runsOf = (block) => (Array.isArray(block?.runs) ? block.runs.filter((run) => run !== null && typeof run === "object") : []);
+  const linked = (href) => typeof href === "string" && ["https://","http://","mailto:"].some((scheme) => href.startsWith(scheme) && href.length > scheme.length);
+  for (const block of (Array.isArray(blocks) ? blocks : []).filter((each) => each !== null && typeof each === "object")) {
+    if (block.block === "code") {
+      const pre = doc.createElement("pre");
+      pre.className = "spec-rich-pre";
+      pre.textContent = runsOf(block).map((run) => String(run.text ?? "")).join("");
+      el.append(pre);
+      continue;
+    }
+    const p = doc.createElement("p");
+    p.className = "spec-rich-p";
+    for (const run of runsOf(block)) {
+      const href = linked(run.href) ? run.href : null;
+      const span = doc.createElement(href !== null ? "a" : run.code ? "code" : "span");
+      if (run.bold) span.classList.add("spec-rich-b");
+      if (run.italic) span.classList.add("spec-rich-i");
+      if (run.code) span.classList.add("spec-rich-code");
+      if (run.mention) span.classList.add("spec-rich-mention");
+      if (href !== null) span.classList.add("spec-rich-link");
+      if (href !== null) span.href = href;
+      span.textContent = String(run.text ?? "");
+      p.append(span);
+    }
+    if (block.block === "item") {
+      const item = doc.createElement("div");
+      item.className = "spec-rich-item";
+      const bullet = doc.createElement("span");
+      bullet.className = "spec-rich-bullet";
+      bullet.textContent = "•";
+      item.append(bullet, p);
+      el.append(item);
+    } else el.append(p);
+  }
+  return el;
+}
+// generated:end genericRichText

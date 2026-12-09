@@ -73,6 +73,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["Avatar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericAvatar(c, specText(n, "text"))
 	}
+	kinds["RichText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericRichText(c, genericRichTextBlocks(n.Props["blocks"]), specFlag(n, "onAccent") || specContext(n, "accent"))
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}
@@ -312,6 +315,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["ChoiceGroup"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["RichText"] = []SpecProp{{Name: "blocks", Kind: "blocks", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -398,4 +402,23 @@ func specPaletteColors(p Palette) map[string]ui.Color {
 func specIsToken(name string) bool {
 	_, ok := specPaletteColors(Palette{})[name]
 	return ok
+}
+
+// specProvide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too: a
+// node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).
+func specProvide(tree []SpecDrawn, held []string) {
+	for i := range tree {
+		tree[i].Context = held
+		specProvide(tree[i].Children, held)
+	}
+}
+
+// specContext reports whether a holder of the drawn node n provides the context name.
+func specContext(n SpecDrawn, name string) bool {
+	for _, each := range n.Context {
+		if each == name {
+			return true
+		}
+	}
+	return false
 }

@@ -11,7 +11,7 @@ import { FAMILIES, SPEC_KIND_FILES, repositorySpec, specKindFiles } from "../gen
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const CASES = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/spec-kinds.json"), "utf8"));
 // The kinds of the table of the generic kinds; Each and Switch resolve in the renderer and draw no element of their own.
-const KINDS = ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List"];
+const KINDS = ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText"];
 const RESOLVED = ["Each"];
 const DRAWN = KINDS.filter((kind) => !RESOLVED.includes(kind));
 const files = specKindFiles(repositorySpec());
@@ -20,7 +20,7 @@ test("the shared cases name every generic kind and give each a case", () => {
   assert.deepEqual(CASES.kinds, KINDS);
   const members = new Set(CASES.cases.map((each) => each.member.split(".")[0]));
   for (const kind of KINDS) assert.ok(members.has(kind), kind);
-  for (const member of ["Text.when", "Button.press", "ChoiceGroup.select", "Select.select", "TextArea.commit", "TextArea.suggest", "List.stick", "List.virtual", "List.when", "ElapsedText.start"]) {
+  for (const member of ["Text.when", "Button.press", "ChoiceGroup.select", "Select.select", "TextArea.commit", "TextArea.suggest", "List.stick", "List.virtual", "List.when", "ElapsedText.start", "RichText.onAccent"]) {
     assert.ok(CASES.cases.some((each) => each.member === member), member);
   }
 });

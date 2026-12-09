@@ -35,6 +35,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("Select".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_generic::GenericSelect::new(&binder, n.expose.clone(), spec_name(n, "option"), spec_name(n, "current"), spec_select_options(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).disabled(spec_flag(n, "disabled")).on_choose(spec_choose(&press, n)).into_any_element() }) as SpecDrawer });
     kinds.insert("TextArea".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, window: &mut Window, cx: &mut App| crate::components_generic::GenericTextArea::new(&binder, n.expose.clone(), &spec_input(n, "hint", window, cx), spec_flag(n, "disabled"), look).into_any_element()) as SpecDrawer });
     kinds.insert("Avatar".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericAvatar::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("RichText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericRichText::new(n.path.clone(), crate::components_generic::generic_rich_text_blocks(n.props.get("blocks")), spec_flag(n, "onAccent") || spec_context(n, "accent"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeList".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeList::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("homeGroupTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeGroupTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeEntry".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeEntry::new(look).children(children).into_any_element()) as SpecDrawer });
@@ -131,6 +132,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("Button", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("ChoiceGroup", vec![SpecProp { name: "options", kind: "options", required: true }]);
     props.insert("Select", vec![SpecProp { name: "options", kind: "options", required: true }]);
+    props.insert("RichText", vec![SpecProp { name: "blocks", kind: "blocks", required: true }]);
     props.insert("homeList", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeGroupTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeEntryHint", vec![SpecProp { name: "text", kind: "text", required: true }]);
@@ -218,4 +220,19 @@ pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {
         "fg2-inv" => p.fg2_inv,
         _ => return None,
     })
+}
+
+/// spec_provide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too:
+/// a node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).
+#[rustfmt::skip]
+pub fn spec_provide(tree: &mut [SpecDrawn], held: &[String]) {
+    for n in tree.iter_mut() {
+        n.context = held.to_vec();
+        spec_provide(&mut n.children, held);
+    }
+}
+
+/// spec_context reports whether a holder of the drawn node n provides the context name.
+pub fn spec_context(n: &SpecDrawn, name: &str) -> bool {
+    n.context.iter().any(|each| each == name)
 }

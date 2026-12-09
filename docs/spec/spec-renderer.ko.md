@@ -35,9 +35,15 @@ renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mou
 
 ## Generic kind
 
-Generic kind는 모든 host에서 family `generic`(`docs/spec/components/generic.json`)의 generated component가 그리고, plugin kit은 kind 이름의 함수(`@soksak/plugin-api/ui-kinds`)로 각 kind를 만듭니다. 공유 case는 `docs/spec/cases/spec-kinds.json`입니다. `Card`(props `tone`, `color`), `Avatar`(`text`), `Text`(`text`, `size`, `tone`, `weight`, `mono`, `wrap`), `Divider`(`label`), `ElapsedText`(`start`, `prefix`, `tone`), `ChoiceGroup`(`options`, member `select`), `Button`(`label`, `tone`, `disabled`, member `press`), `Select`(`options`, `now`, `disabled`, member `select`), `TextArea`(`hint`, `rows`, `maxRows`, `disabled`, member `commit`, `suggest`, `autoFocus`), `Column`(`align`, `scroll`, `fill`), `Row`, `List`(`layout`, member `id`, `item`, `virtual`, `stick`)는 element를 그립니다. `Each`(`items`, member `item`)는 배열의 원소마다 그 원소를 row `item:`으로 하여 item으로 한 번씩 해석되고, 자기 element는 그리지 않습니다. kind가 정하지 않은 prop 값은 그 prop의 기본값으로 그립니다.
+Generic kind는 모든 host에서 family `generic`(`docs/spec/components/generic.json`)의 generated component가 그리고, plugin kit은 kind 이름의 함수(`@soksak/plugin-api/ui-kinds`)로 각 kind를 만듭니다. 공유 case는 `docs/spec/cases/spec-kinds.json`입니다. `Card`(props `tone`, `color`), `Avatar`(`text`), `Text`(`text`, `size`, `tone`, `weight`, `mono`, `wrap`), `Divider`(`label`), `ElapsedText`(`start`, `prefix`, `tone`), `ChoiceGroup`(`options`, member `select`), `Button`(`label`, `tone`, `disabled`, member `press`), `Select`(`options`, `now`, `disabled`, member `select`), `TextArea`(`hint`, `rows`, `maxRows`, `disabled`, member `commit`, `suggest`, `autoFocus`), `Column`(`align`, `scroll`, `fill`), `RichText`(`blocks`, `onAccent`), `Row`, `List`(`layout`, member `id`, `item`, `virtual`, `stick`)는 element를 그립니다. `Each`(`items`, member `item`)는 배열의 원소마다 그 원소를 row `item:`으로 하여 item으로 한 번씩 해석되고, 자기 element는 그리지 않습니다. kind가 정하지 않은 prop 값은 그 prop의 기본값으로 그립니다.
 
 `ElapsedText`는 prefix와 `start` 이후의 시간(`5s`, `1m 5s`, `1h 2m`)을 그리고, start가 null이면 prefix만 그립니다. Host는 node를 그릴 때 frame clock을 읽고 label이 다음에 바뀌는 때에 다음 frame을 요청합니다. 어떤 node도 timer를 갖지 않고, service의 patch로 다시 그리지 않습니다. `select`와 `press`는 고른 값을 slot의 `valueName`(기본 `value`) 아래에 넣습니다. `TextArea`의 제안 목록은 caret 앞 단어가 `@`로 시작하는 동안 보입니다. 목록 `list`의 row 중 `name`이 단어의 나머지로 시작하는 것(대소문자 무시)을 `item`으로 그립니다. caret과 window 시작 가장자리 사이에 들어가면 caret 위에, 아니면 아래가 더 넓을 때 아래에, 그 밖에는 위에 둡니다. window와의 여백은 0입니다. `stick: "end"`인 `List`는 view가 끝에 있는 동안 목록이 늘어나도 view를 끝에 둡니다.
+
+`RichText`는 `blocks`를 그립니다. 각 block은 `{block, runs}`이고, paragraph(`block`이 없거나 `paragraph`), bullet 뒤의 list item(`item`), 공백을 지키는 mono font의 code block(`code`)입니다. run은 `{text, bold, italic, code, mention, href}`이고 markup이 아닌 text로 그립니다. `href`가 `https://`, `http://`, `mailto:`로 시작하는 run은 그 주소를 여는 link이고, 다른 주소의 run은 보통 run입니다. object가 아닌 block과 run은 빼고 그립니다.
+
+## Context
+
+kind는 prop 하나가 어떤 값인 동안 그 아래 node에 context를 줄 수 있습니다. tone `end`인 `Card`가 accent 채움 위의 run에 `accent`를 주는 것이 그 예입니다. renderer가 tree를 해석한 뒤 각 node는 자기를 담은 node들의 context를 가집니다. context를 이름으로 가진 kind의 flag는 자기 prop으로, 또는 그 context를 주는 상위 node로 켜집니다. 그래서 tone `end`인 card 아래의 `RichText`는 prop 없이도 `onAccent`의 색(text, mention, link에 accent 위의 글자색)을 씁니다. kind가 주는 context는 component spec의 `provides`(`{param, value, context}`)이고, 모든 host가 generated drawer에서 읽습니다.
 
 ## Windowed list
 

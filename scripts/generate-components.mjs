@@ -126,8 +126,11 @@ export const paddedHeight = (look) => {
 // a range, its bounds or its step (F1987-6.10). A fraction is a share of 0 to 1, or null while the amount is not known, which a progress
 // bar fills (F1987-6.22).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "depth", "icon", "options", "value",
-  "number", "fraction", "item", "svg", "runs"]);
-// runs is a list of the runs of a paragraph, each {text, bold?, italic?, code?, mention?, href?} (F1987-6.95).
+  "number", "fraction", "item", "svg", "blocks"]);
+// blocks is a list of the blocks of a text of runs, each {block?, runs}: a block paragraph (the default), item (an item of a list, after a
+// bullet) or code (a block of code that keeps its spaces), whose runs are each {text, bold?, italic?, code?, mention?, href?}
+// (F1987-6.95, F1987-6.96).
+const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // An svg is the SVG elements of a plugin in a box of 16 units, which no declared icon holds, as the icon of an item of the picker; a child of
 // the kind svg draws it, and an empty text draws an empty slot (F1987-6.35).
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
@@ -241,7 +244,7 @@ const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
 // The look of a mark: the size and the named stroke of its icon and its color, a theme token, a color parameter or a tone (F1987-6.33).
 const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color"]);
 // The look of a paragraph of runs: its text scale and color, and the looks of a mention, a code and a link run (F1987-6.95).
-const RICH_LOOK_KEYS = Object.freeze(["scale", "color", "mention", "code", "link"]);
+const RICH_LOOK_KEYS = Object.freeze(["scale", "color", "mention", "code", "link", "gap"]);
 // The look of a countdown: the height of its bar (a chrome metric), its color (a theme token or a color parameter) and its opacity (a
 // chrome number) (F1987-6.34).
 const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
@@ -334,7 +337,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars", "kind"]);
+  "targets", "title", "bars", "kind", "provides"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -422,9 +425,12 @@ export function readSpec(spec, declaration) {
       // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
       onlyKeys(name, `the parameter ${param.name}`, param, component.family === "generic" ? [...paramKeys, "prop"] : paramKeys);
       if (param.prop !== undefined && !/^[a-z][A-Za-z]*$/.test(param.prop)) refuse(name, `the parameter ${param.name} reads the prop ${param.prop}`);
-      // A context flag is a flag of the holder of the part, as the owner of the bubble of a mention: nothing is inherited implicitly, the
-      // caller passes the flag of its holder in the same parameter in every host, and a plan renderer passes it down itself (F1987-6.87).
-      if (param.context !== undefined && param.context !== true) refuse(name, `the flag parameter ${param.name} has the context ${param.context}, which is not true`);
+      // A context flag is a flag of the holder of the part, as the owner of the bubble of a mention: a caller passes the flag of its holder
+      // in the same parameter in every host (F1987-6.87). A context of a name is set too where a holder in a spec surface provides that
+      // context to the nodes under it, as a card of the tone end provides accent (F1987-6.97).
+      if (param.context !== undefined && param.context !== true && !(typeof param.context === "string" && /^[a-z][A-Za-z]*$/.test(param.context))) {
+        refuse(name, `the flag parameter ${param.name} has the context ${param.context}, which is neither true nor a context name`);
+      }
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
         refuse(name, `the flag parameter ${param.name} names the state ${param.state}, which no flag sets`);
       }
@@ -664,9 +670,9 @@ export function readSpec(spec, declaration) {
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
       if (component.role !== null) refuse(name, "a mark has no role");
     } else if (kind === "rich") {
-      // A paragraph draws the runs of a runs parameter inline (F1987-6.95).
-      onlyKeys(name, "the part", component.parts, ["kind", "runs"]);
-      if (params.get(component.parts.runs)?.kind !== "runs") refuse(name, `its paragraph draws ${component.parts.runs}, which is no runs parameter`);
+      // A text of runs draws the blocks of a blocks parameter, the runs of each inline (F1987-6.95, F1987-6.96).
+      onlyKeys(name, "the part", component.parts, ["kind", "blocks"]);
+      if (params.get(component.parts.blocks)?.kind !== "blocks") refuse(name, `its text draws ${component.parts.blocks}, which is no blocks parameter`);
       if (component.role !== null) refuse(name, "a paragraph of runs has no role");
     } else if (kind === "countdown") {
       // A countdown shrinks from the share left of a fraction parameter to none over the milliseconds of a number parameter, and stands
@@ -1149,7 +1155,11 @@ export function readSpec(spec, declaration) {
       if (!(String(scale).endsWith("-at-base") && Number(chrome[scale]) > 0)) refuse(name, `the look scale ${scale} is no chrome metric -at-base`);
       color("the look", ink);
       onlyKeys(name, "the look mention", mention ?? {}, ["color", "weight"]);
-      onlyKeys(name, "the look code", code ?? {}, ["background", "radius"]);
+      onlyKeys(name, "the look code", code ?? {}, ["background", "radius", "padding"]);
+      // The gap is the space between the blocks and after the bullet of an item, and the padding the space inside a block of code.
+      if (typeof component.look.gap !== "string" || !component.look.gap.startsWith("u-")) refuse(name, "the look gap is no space step u-");
+      metric(name, "gap", component.look.gap, "the look");
+      if (code?.padding !== undefined) metric(name, "gap", code.padding, "the look code padding");
       onlyKeys(name, "the look link", link ?? {}, ["color"]);
       if (mention?.color === undefined || code?.background === undefined || link?.color === undefined) refuse(name, "the look needs the mention color, the code background and the link color");
       color("the look mention", mention.color);
@@ -1158,7 +1168,20 @@ export function readSpec(spec, declaration) {
       if (mention.weight !== undefined) metric(name, "weight", mention.weight, "the look mention");
       if (code.radius !== undefined) metric(name, "radius", code.radius, "the look code");
       if (component.states.length > 0) refuse(name, "a paragraph of runs has no state");
-      if ((component.modifiers ?? []).length > 0) refuse(name, "a paragraph of runs has no modifier");
+      // A modifier of a flag colors the text, the mention, the link and the code of the runs over the look, as the runs on the accent fill
+      // of a bubble of the owner take the text on the accent (F1987-6.97).
+      for (const modifier of component.modifiers ?? []) {
+        const where = `the modifier ${modifier.modifier}`;
+        onlyKeys(name, where, modifier, ["modifier", "look"]);
+        if (params.get(modifier.modifier)?.kind !== "flag") refuse(name, `${where} of a text of runs names no flag parameter`);
+        onlyKeys(name, `${where} look`, modifier.look, ["color", "mention", "code", "link"]);
+        const over = modifier.look;
+        onlyKeys(name, `${where} mention`, over.mention ?? {}, ["color"]);
+        onlyKeys(name, `${where} code`, over.code ?? {}, ["background"]);
+        onlyKeys(name, `${where} link`, over.link ?? {}, ["color"]);
+        for (const ink of [over.color, over.mention?.color, over.link?.color]) if (ink !== undefined) color(where, ink);
+        if (over.code?.background !== undefined && !tokens.has(over.code.background)) refuse(name, `${where} code background ${over.code.background} is no theme token`);
+      }
     } else if (kind === "countdown") {
       // A countdown has the height of its bar, a chrome metric, one color, a token or a color parameter, and an opacity, a chrome number;
       // it has no state (F1987-6.34).
@@ -1411,9 +1434,9 @@ export function readSpec(spec, declaration) {
         if (ring !== undefined) color(`the item state ${state.state} ring`, ring);
       }
     }
-    // A runs parameter is read by the paragraph of runs (F1987-6.95).
-    for (const param of paramsOf(component, "runs")) {
-      if (!(kind === "rich" && component.parts.runs === param.name)) refuse(name, `the runs parameter ${param.name} is read by no paragraph`);
+    // A blocks parameter is read by the text of runs (F1987-6.95).
+    for (const param of paramsOf(component, "blocks")) {
+      if (!(kind === "rich" && component.parts.blocks === param.name)) refuse(name, `the blocks parameter ${param.name} is read by no text of runs`);
     }
     // A fraction is read by a progress bar.
     for (const param of paramsOf(component, "fraction")) {
@@ -1511,6 +1534,15 @@ export function readSpec(spec, declaration) {
         if (!OVER_KEYS.includes(key) && key !== "opacity" && key !== "cursor") refuse(name, `the state ${state.state} draws only color, weight, background and border`);
       }
     }
+    // A kind of a spec surface may provide a context to the nodes under it while a prop has a value, as a card of the tone end provides
+    // accent, which a context flag of that name under it reads (F1987-6.97).
+    for (const provide of component.provides ?? []) {
+      if (component.family !== "generic") refuse(name, "only a generic kind provides a context");
+      onlyKeys(name, "a context it provides", provide, ["param", "value", "context"]);
+      if (!["choice", "tone", "text"].includes(params.get(provide.param)?.kind)) refuse(name, `its context ${provide.context} reads ${provide.param}, which is no choice, tone or text parameter`);
+      if (typeof provide.value !== "string" || provide.value === "") refuse(name, `its context ${provide.context} needs a text value`);
+      if (typeof provide.context !== "string" || !/^[a-z][A-Za-z]*$/.test(provide.context)) refuse(name, `the context ${provide.context} is no context name`);
+    }
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
@@ -1528,6 +1560,8 @@ export function readSpec(spec, declaration) {
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
         continue;
       }
+      // A modifier of a text of runs colors its runs, which the reader of its look reads (F1987-6.97).
+      if (kind === "rich") continue;
       // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
       for (const key of ["size", "weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -2608,57 +2642,124 @@ function rustMark(component) {
   return lines.join("\n");
 }
 
-/** The classes of the runs of a paragraph on the page by the field of a run that sets each (F1987-6.95). */
+/** The classes of the runs of a text of runs on the page by the field of a run that sets each (F1987-6.95). */
 const RICH_RUN_CLASSES = Object.freeze([["bold", "b"], ["italic", "i"], ["code", "code"], ["mention", "mention"], ["href", "link"]]);
 
+/** The address schemes that a link run of a text of runs opens; a run of another address draws as a plain run on every host. */
+const RICH_SCHEMES = Object.freeze(["https://", "http://", "mailto:"]);
+
+/** The flags of the modifiers of a text of runs, in the order of the spec; a later flag draws over an earlier one (F1987-6.97). */
+const richFlags = (component) => [...new Set((component.modifiers ?? []).map((modifier) => modifier.modifier))];
+
 /**
- * The factory of a paragraph of runs on the page (F1987-6.95): a p of its class whose runs are a span, a code or, for a run of an address,
- * an a, each of the classes of its fields, holding its text as text, never as markup.
+ * The colors of a text of runs, each {base, over: [{flag, value}]}: the text, the mention, the link and the background of a code, from the
+ * look and from each modifier of a flag that colors it (F1987-6.97).
+ */
+function richInks(component) {
+  const { color, mention, link, code } = component.look;
+  const ink = (base, read) => ({ base, over: (component.modifiers ?? []).filter((modifier) => read(modifier.look) !== undefined)
+    .map((modifier) => ({ flag: modifier.modifier, value: read(modifier.look) })) });
+  return { text: ink(color, (look) => look.color), mention: ink(mention.color, (look) => look.mention?.color),
+    link: ink(link.color, (look) => look.link?.color), code: ink(code.background, (look) => look.code?.background) };
+}
+
+/**
+ * The factory of a text of runs on the page (F1987-6.95, F1987-6.96): a div of its class whose blocks are a p of runs, an item of a
+ * bullet and a p, or a pre of code; a run is a span, a code or, for a run of an address of an allowed scheme, an a, each of the classes of
+ * its fields, holding its text as text, never as markup. A flag of a modifier adds its class to the div (F1987-6.97).
  */
 function pageRichFactory(component) {
   const cls = component.targets.page.class;
-  const runs = component.parts.runs;
+  const blocks = component.parts.blocks;
+  const flags = richFlags(component);
   return [
-    `/** Creates ${component.summary} in the document doc: a paragraph of the runs of ${runs}, each a span, a code or a link of its text. */`,
-    `export function ${component.name}Element(doc, { ${runs} = [] } = {}) {`,
-    '  const el = doc.createElement("p");',
+    `/** Creates ${component.summary} in the document doc: the blocks of ${blocks}, each a paragraph, an item of a list or a block of code of its runs. */`,
+    `export function ${component.name}Element(doc, { ${[`${blocks} = []`, ...flags.map((flag) => `${flag} = false`)].join(", ")} } = {}) {`,
+    '  const el = doc.createElement("div");',
     `  el.className = ${JSON.stringify(cls)};`,
-    `  for (const run of ${runs}) {`,
-    '    const span = doc.createElement(run.href ? "a" : run.code ? "code" : "span");',
-    ...RICH_RUN_CLASSES.map(([field, suffix]) => `    if (run.${field}) span.classList.add(${JSON.stringify(`${cls}-${suffix}`)});`),
-    "    if (run.href) span.href = run.href;",
-    "    span.textContent = run.text;",
-    "    el.append(span);",
+    ...flags.map((flag) => `  if (${flag}) el.classList.add(${JSON.stringify(`${cls}--${kebab(flag)}`)});`),
+    "  const runsOf = (block) => (Array.isArray(block?.runs) ? block.runs.filter((run) => run !== null && typeof run === \"object\") : []);",
+    `  const linked = (href) => typeof href === "string" && ${JSON.stringify(RICH_SCHEMES)}.some((scheme) => href.startsWith(scheme) && href.length > scheme.length);`,
+    `  for (const block of (Array.isArray(${blocks}) ? ${blocks} : []).filter((each) => each !== null && typeof each === "object")) {`,
+    '    if (block.block === "code") {',
+    '      const pre = doc.createElement("pre");',
+    `      pre.className = ${JSON.stringify(`${cls}-pre`)};`,
+    '      pre.textContent = runsOf(block).map((run) => String(run.text ?? "")).join("");',
+    "      el.append(pre);",
+    "      continue;",
+    "    }",
+    '    const p = doc.createElement("p");',
+    `    p.className = ${JSON.stringify(`${cls}-p`)};`,
+    "    for (const run of runsOf(block)) {",
+    "      const href = linked(run.href) ? run.href : null;",
+    '      const span = doc.createElement(href !== null ? "a" : run.code ? "code" : "span");',
+    ...RICH_RUN_CLASSES.map(([field, suffix]) => `      if (${field === "href" ? "href !== null" : `run.${field}`}) span.classList.add(${JSON.stringify(`${cls}-${suffix}`)});`),
+    "      if (href !== null) span.href = href;",
+    '      span.textContent = String(run.text ?? "");',
+    "      p.append(span);",
+    "    }",
+    '    if (block.block === "item") {',
+    '      const item = doc.createElement("div");',
+    `      item.className = ${JSON.stringify(`${cls}-item`)};`,
+    '      const bullet = doc.createElement("span");',
+    `      bullet.className = ${JSON.stringify(`${cls}-bullet`)};`,
+    '      bullet.textContent = "•";',
+    "      item.append(bullet, p);",
+    "      el.append(item);",
+    "    } else el.append(p);",
     "  }",
     "  return el;",
     "}",
   ].join("\n");
 }
 
-/** The rules of a paragraph of runs on the page: its text, which keeps its line breaks and wraps anywhere, and the look of each kind of run. */
+/**
+ * The rules of a text of runs on the page: a column of its blocks at the gap, a paragraph that keeps its line breaks and wraps anywhere,
+ * an item of a bullet, a block of code, the look of each kind of run, and the colors of each flag of a modifier over them (F1987-6.97).
+ */
 function pageRichRules(component) {
   const cls = component.targets.page.class;
-  const { scale, color, mention, code, link } = component.look;
+  const { scale, color, mention, code, link, gap } = component.look;
+  const over = (component.modifiers ?? []).flatMap((modifier) => {
+    const at = `.${cls}--${kebab(modifier.modifier)}`;
+    const { color: ink, mention: m, link: l, code: c } = modifier.look;
+    return [...(ink === undefined ? [] : [`${at}{color:${pageColor(component, ink)}}`]),
+      ...(m?.color === undefined ? [] : [`${at} .${cls}-mention{color:${pageColor(component, m.color)}}`]),
+      ...(l?.color === undefined ? [] : [`${at} .${cls}-link{color:${pageColor(component, l.color)}}`]),
+      ...(c?.background === undefined ? [] : [`${at} .${cls}-code,${at} .${cls}-pre{background:${cssColor(c.background)}}`])];
+  });
   return [
-    `.${cls}{margin:0;font-size:var(--text-${scaleStep(scale)});color:${pageColor(component, color)};white-space:pre-line;overflow-wrap:anywhere}`,
+    `.${cls}{display:flex;flex-direction:column;min-width:0;gap:${pageLength(gap)};font-size:var(--text-${scaleStep(scale)});color:${pageColor(component, color)}}`,
+    `.${cls}-p{margin:0;min-width:0;white-space:pre-line;overflow-wrap:anywhere}`,
+    `.${cls}-item{display:flex;min-width:0;gap:${pageLength(gap)}}`,
+    `.${cls}-bullet{flex:none}`,
+    `.${cls}-pre{margin:0;min-width:0;font-family:var(--font-mono);font-size:inherit;background:${cssColor(code.background)}${code.radius === undefined ? "" : `;border-radius:${pageLength(code.radius)}`}${code.padding === undefined ? "" : `;padding:${pageLength(code.padding)}`};white-space:pre-wrap;overflow-wrap:anywhere}`,
     `.${cls}-b{font-weight:var(--weight-strong)}`,
     `.${cls}-i{font-style:italic}`,
     `.${cls}-code{font-family:var(--font-mono);background:${cssColor(code.background)}${code.radius === undefined ? "" : `;border-radius:${pageLength(code.radius)}`}}`,
     `.${cls}-mention{color:${pageColor(component, mention.color)}${mention.weight === undefined ? "" : `;font-weight:${pageWeight(mention.weight)}`}}`,
     `.${cls}-link{color:${pageColor(component, link.color)};text-decoration:underline}`,
+    ...over,
   ].join("\n");
 }
 
 /**
- * The draw method of a paragraph of runs on the Shell of mygo (F1987-6.95): a ui.RichText of the text scale and color whose children are a
- * ui.RichText of one ui.Span for each run, and a ui.Link for a run of an address, which continues the line and wraps with the paragraph.
- * The run type of the component is generated with it.
+ * The draw method of a text of runs on the Shell of mygo (F1987-6.95, F1987-6.96): a column of its blocks, each a ui.RichText of the text
+ * scale and color whose children are a ui.RichText of one ui.Span for each run, and a ui.Link for a run of an address of an allowed scheme;
+ * an item is a row of a bullet and its paragraph, and a block of code one box of its text in the mono font. Each color is the one of the
+ * look, or of the last flag of a modifier that is set (F1987-6.97). The run and block types and the reading of blocks from a spec value are
+ * generated with it.
  */
 function goRich(component) {
-  const { scale, color, mention, code, link } = component.look;
+  const { scale, mention, code, gap } = component.look;
   const run = `${component.name}Run`;
-  const runs = component.parts.runs;
+  const block = `${component.name}Block`;
+  const blocks = component.parts.blocks;
+  const flags = richFlags(component);
+  const inks = richInks(component);
   const size = `s.text${goName(scaleStep(scale), true)}()`;
+  const inkLines = (name, ink) => [`	${name} := ${goColor(component, ink.base)}`,
+    ...ink.over.flatMap((each) => [`	if ${each.flag} {`, `		${name} = ${goColor(component, each.value)}`, "	}"])];
   return [
     ...commentLines("//", `${run} is a run of ${component.summary}: its text, and whether it is bold, italic, code or a mention, or the address it links to.`),
     `type ${run} struct {`,
@@ -2670,28 +2771,104 @@ function goRich(component) {
     "	Href    string",
     "}",
     "",
-    ...commentLines("//", `${component.name} draws ${component.summary}: the runs of ${runs} in one paragraph, and returns it.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${runs} []${run}) ui.Element {`,
-    `	return ui.RichText(c).Wrap().MinWidth(0).Shrink(1).FontSize(${size}).TextColor(${goColor(component, color)}).Children(func() {`,
-    `		for _, run := range ${runs} {`,
-    '			if run.Href != "" {',
-    `				ui.Link(c, run.Text, run.Href).TextColor(${goColor(component, link.color)})`,
+    ...commentLines("//", `${block} is a block of ${component.summary}: a paragraph (the default), an item of a list or a block of code, of its runs.`),
+    `type ${block} struct {`,
+    "	Block string",
+    `	Runs  []${run}`,
+    "}",
+    "",
+    ...commentLines("//", `${component.name}Blocks reads the blocks of ${component.summary} from a value of a spec, a list of {block, runs}; a block or a run that is no object is left out.`),
+    `func ${component.name}Blocks(value any) []${block} {`,
+    "	list, _ := value.([]any)",
+    `	read := make([]${block}, 0, len(list))`,
+    "	for _, each := range list {",
+    "		fields, ok := each.(map[string]any)",
+    "		if !ok {",
+    "			continue",
+    "		}",
+    "		kind, _ := fields[\"block\"].(string)",
+    "		runs, _ := fields[\"runs\"].([]any)",
+    `		one := ${block}{Block: kind}`,
+    "		for _, piece := range runs {",
+    "			field, ok := piece.(map[string]any)",
+    "			if !ok {",
     "				continue",
     "			}",
-    "			span := ui.Span{Text: run.Text, Italic: run.Italic}",
-    "			if run.Bold {",
-    '				span.Weight = s.weight("weight-strong")',
+    "			text, _ := field[\"text\"].(string)",
+    "			href, _ := field[\"href\"].(string)",
+    `			one.Runs = append(one.Runs, ${run}{Text: text, Bold: field["bold"] == true, Italic: field["italic"] == true, Code: field["code"] == true,`,
+    '				Mention: field["mention"] == true, Href: href})',
+    "		}",
+    "		read = append(read, one)",
+    "	}",
+    "	return read",
+    "}",
+    "",
+    ...commentLines("//", `${component.name}Linked reports whether href is an address of a scheme that a link run opens.`),
+    `func ${component.name}Linked(href string) bool {`,
+    `	for _, scheme := range []string{${RICH_SCHEMES.map((scheme) => JSON.stringify(scheme)).join(", ")}} {`,
+    "		if len(href) > len(scheme) && href[:len(scheme)] == scheme {",
+    "			return true",
+    "		}",
+    "	}",
+    "	return false",
+    "}",
+    "",
+    ...commentLines("//", `${component.name} draws ${component.summary}: the blocks of ${blocks}${flags.length === 0 ? "" : `, in the colors of ${flags.join(" and ")} while set`}, and returns it.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${blocks} []${block}${flags.map((flag) => `, ${flag} bool`).join("")}) ui.Element {`,
+    ...inkLines("ink", inks.text),
+    ...inkLines("mention", inks.mention),
+    ...inkLines("link", inks.link),
+    ...inkLines("code", inks.code),
+    `	size := ${size}`,
+    '	mono := s.options.Declared.ChromeValue("ui-mono-font")',
+    `	paragraph := func(runs []${run}) {`,
+    "		ui.RichText(c).Wrap().MinWidth(0).Shrink(1).FontSize(size).TextColor(ink).Children(func() {",
+    "			for _, run := range runs {",
+    `				if ${component.name}Linked(run.Href) {`,
+    "					ui.Link(c, run.Text, run.Href).TextColor(link)",
+    "					continue",
+    "				}",
+    "				span := ui.Span{Text: run.Text, Italic: run.Italic}",
+    "				if run.Bold {",
+    '					span.Weight = s.weight("weight-strong")',
+    "				}",
+    "				if run.Code {",
+    "					span.Font = mono",
+    "					span.Background = code",
+    ...(code.radius === undefined ? [] : [`					span.Radius = ${goLength(code.radius)}`]),
+    "				}",
+    "				if run.Mention {",
+    "					span.Color = mention",
+    ...(mention.weight === undefined ? [] : [`					span.Weight = ${goWeight(mention.weight)}`]),
+    "				}",
+    "				ui.RichText(c, span)",
     "			}",
-    "			if run.Code {",
-    '				span.Font = s.fontStack("mono-system")',
-    `				span.Background = ${goColor(component, code.background)}`,
-    ...(code.radius === undefined ? [] : [`				span.Radius = ${goLength(code.radius)}`]),
+    "		})",
+    "	}",
+    `	return ui.Column(c).MinWidth(0).Shrink(1).Gap(${goLength(gap)}).Children(func() {`,
+    `		for _, block := range ${blocks} {`,
+    "			switch block.Block {",
+    '			case "code":',
+    '				text := ""',
+    "				for _, run := range block.Runs {",
+    "					text += run.Text",
+    "				}",
+    `				ui.Column(c).MinWidth(0).Background(code)${code.radius === undefined ? "" : `.Radius(${goLength(code.radius)})`}${code.padding === undefined ? "" : `.Padding(${goLength(code.padding)})`}.Children(func() {`,
+    "					ui.RichText(c).Wrap().MinWidth(0).FontSize(size).TextColor(ink).Children(func() {",
+    "						ui.RichText(c, ui.Span{Text: text, Font: mono})",
+    "					})",
+    "				})",
+    '			case "item":',
+    `				ui.Row(c).MinWidth(0).Gap(${goLength(gap)}).Children(func() {`,
+    "					ui.RichText(c).FontSize(size).TextColor(ink).Children(func() {",
+    '						ui.RichText(c, ui.Span{Text: "•"})',
+    "					})",
+    "					paragraph(block.Runs)",
+    "				})",
+    "			default:",
+    "				paragraph(block.Runs)",
     "			}",
-    "			if run.Mention {",
-    `				span.Color = ${goColor(component, mention.color)}`,
-    ...(mention.weight === undefined ? [] : [`				span.Weight = ${goWeight(mention.weight)}`]),
-    "			}",
-    "			ui.RichText(c, span)",
     "		}",
     "	})",
     "}",
@@ -2699,14 +2876,30 @@ function goRich(component) {
 }
 
 /**
- * The component of a paragraph of runs in gpuikit (F1987-6.95): the text of all runs in a StyledText whose highlights give each run its
- * weight, style, font, background and color, in an InteractiveText whose press on a link run opens its address.
+ * The component of a text of runs in gpuikit (F1987-6.95, F1987-6.96): a column of its blocks, each the text of its runs in a StyledText
+ * whose highlights give each run its weight, style, background and color, in an InteractiveText whose press on a link run of an allowed
+ * scheme opens its address; an item is a row of a bullet and its paragraph, and a block of code one box of its text in the mono font. Each
+ * color is the one of the look, or of the last flag of a modifier that is set (F1987-6.97).
  */
 function rustRich(component) {
   const type = rustType(component.name);
   const run = `${type}Run`;
-  const runs = component.parts.runs;
-  const { scale, color, mention, code, link } = component.look;
+  const block = `${type}Block`;
+  const blocks = component.parts.blocks;
+  const flags = richFlags(component);
+  const inks = richInks(component);
+  const { scale, mention, code, gap } = component.look;
+  const fields = flags.map(rustSnake);
+  // A color of no flag is one line; else an if of each flag, the last first, as the formatter writes it.
+  const inkLine = (name, ink) => {
+    if (ink.over.length === 0) return [`        let ${name} = ${rustColor(component, ink.base)};`];
+    const over = [...ink.over].reverse();
+    return [`        let ${name} = if self.${rustSnake(over[0].flag)} {`, `            ${rustColor(component, over[0].value)}`,
+      ...over.slice(1).flatMap((each) => [`        } else if self.${rustSnake(each.flag)} {`, `            ${rustColor(component, each.value)}`]),
+      "        } else {", `            ${rustColor(component, ink.base)}`, "        };"];
+  };
+  const boxCalls = [...(code.padding === undefined ? [] : [`.p(self.look.step(${JSON.stringify(code.padding)}))`]),
+    ...(code.radius === undefined ? [] : [`.rounded(self.look.step(${JSON.stringify(code.radius)}))`]), ".bg(code)"];
   return [
     ...rustDoc("", `${run} is a run of ${component.summary}: its text, and whether it is bold, italic, code or a mention, or the address it links to.`),
     "#[derive(Clone, Default)]",
@@ -2719,19 +2912,66 @@ function rustRich(component) {
     "    pub href: Option<SharedString>,",
     "}",
     "",
-    ...rustDoc("", `${type} is ${component.summary}: the runs of ${runs} in one paragraph.`),
+    ...rustDoc("", `${block} is a block of ${component.summary}: a paragraph (the default), an item of a list or a block of code, of its runs.`),
+    "#[derive(Clone, Default)]",
+    `pub struct ${block} {`,
+    "    pub block: SharedString,",
+    `    pub runs: Vec<${run}>,`,
+    "}",
+    "",
+    ...rustDoc("", `${rustSnake(component.name)}_blocks reads the blocks of ${component.summary} from a value of a spec, a list of {block, runs}; a block or a run that is no object is left out.`),
+    `pub fn ${rustSnake(component.name)}_blocks(value: Option<&serde_json::Value>) -> Vec<${block}> {`,
+    "    let text = |value: Option<&serde_json::Value>| {",
+    "        value",
+    "            .and_then(|value| value.as_str())",
+    "            .map(|text| text.to_string())",
+    "    };",
+    "    let flag =",
+    "        |value: Option<&serde_json::Value>| value.and_then(|value| value.as_bool()) == Some(true);",
+    "    let list = value",
+    "        .and_then(|value| value.as_array())",
+    "        .cloned()",
+    "        .unwrap_or_default();",
+    "    list.iter()",
+    "        .filter_map(|each| each.as_object())",
+    `        .map(|fields| ${block} {`,
+    "            block: text(fields.get(\"block\")).unwrap_or_default().into(),",
+    "            runs: fields",
+    "                .get(\"runs\")",
+    "                .and_then(|runs| runs.as_array())",
+    "                .map(|runs| {",
+    "                    runs.iter()",
+    "                        .filter_map(|run| run.as_object())",
+    `                        .map(|field| ${run} {`,
+    "                            text: text(field.get(\"text\")).unwrap_or_default().into(),",
+    "                            bold: flag(field.get(\"bold\")),",
+    "                            italic: flag(field.get(\"italic\")),",
+    "                            code: flag(field.get(\"code\")),",
+    "                            mention: flag(field.get(\"mention\")),",
+    "                            href: text(field.get(\"href\")).map(SharedString::from),",
+    "                        })",
+    "                        .collect()",
+    "                })",
+    "                .unwrap_or_default(),",
+    "        })",
+    "        .collect()",
+    "}",
+    "",
+    ...rustDoc("", `${type} is ${component.summary}: the blocks of ${blocks}${flags.length === 0 ? "" : `, in the colors of ${flags.join(" and ")} while set`}.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
-    "    id: ElementId,",
-    `    ${runs}: Vec<${run}>,`,
+    "    id: SharedString,",
+    `    ${blocks}: Vec<${block}>,`,
+    ...fields.map((field) => `    ${field}: bool,`),
     "    look: FrameLook,",
     "}",
     "",
     `impl ${type} {`,
-    `    pub fn new(id: impl Into<ElementId>, ${runs}: Vec<${run}>, look: FrameLook) -> Self {`,
+    ...rustSignature(["id: impl Into<SharedString>", `${blocks}: Vec<${block}>`, ...fields.map((field) => `${field}: bool`), "look: FrameLook"]),
     "        Self {",
     "            id: id.into(),",
-    `            ${runs},`,
+    `            ${blocks},`,
+    ...fields.map((field) => `            ${field},`),
     "            look,",
     "        }",
     "    }",
@@ -2739,51 +2979,97 @@ function rustRich(component) {
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
-    "        let mut text = String::new();",
-    "        let mut highlights = Vec::new();",
-    "        let mut links = Vec::new();",
-    `        for run in &self.${runs} {`,
-    "            let range = text.len()..text.len() + run.text.len();",
-    "            text.push_str(&run.text);",
-    "            let mut style = gpui_kit::HighlightStyle::default();",
-    "            if run.bold {",
-    '                style.font_weight = Some(self.look.weight("weight-strong"));',
-    "            }",
-    "            if run.italic {",
-    "                style.font_style = Some(gpui_kit::FontStyle::Italic);",
-    "            }",
-    "            if run.code {",
-    `                style.background_color = Some(${rustColor(component, code.background)}.into());`,
-    "            }",
-    "            if run.mention {",
-    `                style.color = Some(${rustColor(component, mention.color)}.into());`,
-    ...(mention.weight === undefined ? [] : [`                style.font_weight = Some(${rustWeight(mention.weight)});`]),
-    "            }",
-    "            if let Some(href) = &run.href {",
-    `                style.color = Some(${rustColor(component, link.color)}.into());`,
-    "                style.underline = Some(gpui_kit::UnderlineStyle {",
-    "                    thickness: gpui_kit::px(1.),",
-    "                    ..Default::default()",
-    "                });",
-    "                links.push((range.clone(), href.clone()));",
-    "            }",
-    "            highlights.push((range, style));",
-    "        }",
-    "        let ranges = links",
-    "            .iter()",
-    "            .map(|(range, _)| range.clone())",
-    "            .collect::<Vec<_>>();",
-    `        let styled = gpui_kit::StyledText::new(text).with_highlights(highlights);`,
-    "        div()",
-    "            .min_w_0()",
-    `            .text_size(self.look.text(${JSON.stringify(scale)}))`,
-    `            .text_color(${rustColor(component, color)})`,
-    "            .child(gpui_kit::InteractiveText::new(self.id, styled).on_click(",
-    "                ranges,",
-    "                move |index, _, cx| {",
+    ...inkLine("ink", inks.text),
+    ...inkLine("mention", inks.mention),
+    ...inkLine("link", inks.link),
+    ...inkLine("code", inks.code),
+    `        let size = self.look.text(${JSON.stringify(scale)});`,
+    `        let gap = self.look.step(${JSON.stringify(gap)});`,
+    '        let strong = self.look.weight("weight-strong");',
+    ...(mention.weight === undefined ? [] : [`        let heavy = ${rustWeight(mention.weight)};`]),
+    '        let mono = FontStack::declared(declarations().token("ui-mono-font"));',
+    "        let id = self.id.clone();",
+    "        let boxes = self",
+    `            .${blocks}`,
+    "            .into_iter()",
+    "            .enumerate()",
+    "            .map(|(at, block)| {",
+    '                if block.block.as_ref() == "code" {',
+    "                    let text: String = block.runs.iter().map(|run| run.text.as_ref()).collect();",
+    "                    return div()",
+    "                        .min_w_0()",
+    ...boxCalls.map((call) => `                        ${call}`),
+    "                        .stack_font(&mono)",
+    "                        .child(text)",
+    "                        .into_any_element();",
+    "                }",
+    "                let mut text = String::new();",
+    "                let mut highlights = Vec::new();",
+    "                let mut links = Vec::new();",
+    "                for run in &block.runs {",
+    "                    let range = text.len()..text.len() + run.text.len();",
+    "                    text.push_str(&run.text);",
+    "                    let mut style = gpui_kit::HighlightStyle::default();",
+    "                    if run.bold {",
+    "                        style.font_weight = Some(strong);",
+    "                    }",
+    "                    if run.italic {",
+    "                        style.font_style = Some(gpui_kit::FontStyle::Italic);",
+    "                    }",
+    "                    if run.code {",
+    "                        style.background_color = Some(code.into());",
+    "                    }",
+    "                    if run.mention {",
+    "                        style.color = Some(mention.into());",
+    ...(mention.weight === undefined ? [] : ["                        style.font_weight = Some(heavy);"]),
+    "                    }",
+    "                    if let Some(href) = run.href.as_ref().filter(|href| {",
+    `                        [${RICH_SCHEMES.map((scheme) => JSON.stringify(scheme)).join(", ")}]`,
+    "                            .iter()",
+    "                            .any(|scheme| href.len() > scheme.len() && href.starts_with(scheme))",
+    "                    }) {",
+    "                        style.color = Some(link.into());",
+    "                        style.underline = Some(gpui_kit::UnderlineStyle {",
+    "                            thickness: gpui_kit::px(1.),",
+    "                            ..Default::default()",
+    "                        });",
+    "                        links.push((range.clone(), href.clone()));",
+    "                    }",
+    "                    highlights.push((range, style));",
+    "                }",
+    "                let ranges = links",
+    "                    .iter()",
+    "                    .map(|(range, _)| range.clone())",
+    "                    .collect::<Vec<_>>();",
+    "                let styled = gpui_kit::StyledText::new(text).with_highlights(highlights);",
+    "                let paragraph = gpui_kit::InteractiveText::new(",
+    '                    ElementId::Name(format!("{id}-{at}").into()),',
+    "                    styled,",
+    "                )",
+    "                .on_click(ranges, move |index, _, cx| {",
     "                    cx.open_url(&links[index].1);",
-    "                },",
-    "            ))",
+    "                });",
+    '                if block.block.as_ref() == "item" {',
+    "                    div()",
+    "                        .flex()",
+    "                        .min_w_0()",
+    "                        .gap(gap)",
+    '                        .child(div().flex_none().child("•"))',
+    "                        .child(div().flex_1().min_w_0().child(paragraph))",
+    "                        .into_any_element()",
+    "                } else {",
+    "                    div().min_w_0().child(paragraph).into_any_element()",
+    "                }",
+    "            })",
+    "            .collect::<Vec<_>>();",
+    "        div()",
+    "            .flex()",
+    "            .flex_col()",
+    "            .min_w_0()",
+    "            .gap(gap)",
+    "            .text_size(size)",
+    "            .text_color(ink)",
+    "            .children(boxes)",
     "    }",
     "}",
   ].join("\n");
@@ -7636,7 +7922,12 @@ export function goSpecArg(component, name, type) {
     return fallback === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${fallback})`;
   }
   if (name === "params" && type === "any") return `specParams(n, ${event})`;
+  // A context flag of a name is set by its prop or by a holder that provides that context (F1987-6.97).
+  const context = specParam(component, name)?.context;
+  if (type === "bool" && typeof context === "string") return `specFlag(n, ${prop}) || specContext(n, ${JSON.stringify(context)})`;
   if (type === "bool") return `specFlag(n, ${prop})`;
+  // The blocks of a text of runs are read from the value of the prop by the reader generated with the component (F1987-6.96).
+  if (type === `[]${component.name}Block`) return `${component.name}Blocks(n.Props[${prop}])`;
   if (type === "func()") return "children";
   if (type === "[]RadioChoice") return `specChoices(n, ${prop})`;
   if (type === "*string") return `specNow(n, ${prop})`;
@@ -7684,6 +7975,8 @@ export function rustSpecArg(component, name, type) {
   const prop = JSON.stringify(specPropName(component, rustCamel(name)));
   if (name === "binder" && type === "&Rc<Binder>") return "&binder";
   if (name === "look" && type === "FrameLook") return "look";
+  // A text of runs is keyed by the drawn path of its node (F1987-6.96).
+  if (name === "id" && component.parts.kind === "rich") return "n.path.clone()";
   if (type === "impl Into<SharedString>" && component.parts.kind === "field" && rustCamel(name) === component.parts.value) return "n.draft.clone()";
   if (type === "impl Into<SharedString>") {
     if (name === "item") return "n.item.clone()";
@@ -7692,7 +7985,11 @@ export function rustSpecArg(component, name, type) {
     const fallback = specTextDefault(component, rustCamel(name));
     return fallback === undefined ? `spec_text(n, ${prop})` : `spec_text_or(n, ${prop}, ${fallback})`;
   }
+  const context = specParam(component, rustCamel(name))?.context;
+  if (type === "bool" && typeof context === "string") return `spec_flag(n, ${prop}) || spec_context(n, ${JSON.stringify(context)})`;
   if (type === "bool") return `spec_flag(n, ${prop})`;
+  // The blocks of a text of runs are read by the reader generated with it (F1987-6.96).
+  if (type === `Vec<${rustType(component.name)}Block>`) return `crate::${FAMILIES[component.family].gpuikit.replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustSnake(component.name)}_blocks(n.props.get(${prop}))`;
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
     return `&spec_input(n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
@@ -7809,7 +8106,9 @@ export function pageSpecArg(component, name) {
   if (param.kind === "item") return "n.item";
   // A slot of children takes the children of the node together, as the count of the bell.
   if (param.kind === "children") return "specSlot(doc, children)";
+  if (param.kind === "flag" && typeof param.context === "string") return `(specFlag(n, ${prop}) || specContext(n, ${JSON.stringify(param.context)}))`;
   if (param.kind === "flag") return `specFlag(n, ${prop})`;
+  if (param.kind === "blocks") return `specList(n, ${prop})`;
   if (param.kind === "depth") return `specDepth(n, ${prop})`;
   if (param.kind === "tone") return `specNow(n, ${prop})`;
   if (param.kind === "options") return `specChoices(n, ${prop})`;
@@ -7844,6 +8143,20 @@ function pageSpecCall(component) {
 /** The text of spec-kinds.js: the import of each factory from the page file of its family and one drawer per component. */
 function pageSpecKinds(components) {
   const calls = components.map((component) => [component, pageSpecCall(component)]);
+  const provides = specProvides(components);
+  const provideLines = ["",
+    "/**",
+    " * Gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too: a node of a kind",
+    " * provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).",
+    " */",
+    "export function provideSpecContexts(tree, held = []) {",
+    "  for (const n of tree) {",
+    "    n.context = held;",
+    ...(provides.length === 0 ? ["    provideSpecContexts(n.children, held);"] : ["    const own = [...held];",
+      ...provides.map((each) => `    if (n.kind === ${JSON.stringify(each.kind)} && specText(n, ${JSON.stringify(each.prop)}) === ${JSON.stringify(each.value)}) own.push(${JSON.stringify(each.context)});`),
+      "    provideSpecContexts(n.children, own);"]),
+    "  }",
+    "}"];
   const imports = new Map();
   const add = (file, name) => {
     if (!imports.has(file)) imports.set(file, new Set());
@@ -7855,6 +8168,9 @@ function pageSpecKinds(components) {
     if (call.includes("designIcon(")) add("./icons.js", "designIcon");
     if (call.includes("CHROME[")) add("./chrome-metrics.js", "CHROME");
   }
+  for (const line of provideLines) {
+    for (const [, reader] of line.matchAll(/\b(spec[A-Z]\w*)\(/g)) add("./spec-surface.js", reader);
+  }
   const lines = [`// ${SPEC_KIND_HEADER}`, ""];
   for (const file of [...imports.keys()].sort()) lines.push(`import { ${[...imports.get(file)].sort().join(", ")} } from ${JSON.stringify(file)};`);
   lines.push("",
@@ -7865,7 +8181,7 @@ function pageSpecKinds(components) {
     " */",
     "export const generatedSpecKinds = () => ({");
   for (const [component, call] of calls) lines.push(`  ${JSON.stringify(specKindName(component))}: (doc, n, children, ctx) => ${call},`);
-  lines.push("});", "");
+  lines.push("});", ...provideLines, "");
   return lines.join("\n");
 }
 
@@ -7908,6 +8224,13 @@ function kitSpecKinds(components) {
   return lines.join("\n");
 }
 
+/**
+ * The contexts that the kinds of components provide, each {kind, prop, value, context}: a node of the kind provides the context to the
+ * nodes under it while its prop has the value (F1987-6.97).
+ */
+export const specProvides = (components) => components.flatMap((component) => (component.provides ?? [])
+  .map((each) => ({ kind: specKindName(component), prop: specPropName(component, each.param), value: each.value, context: each.context })));
+
 /** The two files of the drawers of the spec kinds for components: path → text. */
 export function specKindFiles(components, declaration = JSON.parse(readFileSync(join(ROOT, DECLARATION), "utf8"))) {
   const tokens = specColorTokens(declaration);
@@ -7936,6 +8259,19 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "\t}", "}", "",
     "// specIsToken reports whether name is a theme token that a color prop may name.",
     "func specIsToken(name string) bool {", "\t_, ok := specPaletteColors(Palette{})[name]", "\treturn ok", "}", "");
+  const provides = specProvides(drawn);
+  goLines.push(
+    "// specProvide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too: a",
+    "// node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).",
+    "func specProvide(tree []SpecDrawn, held []string) {", "\tfor i := range tree {", "\t\ttree[i].Context = held",
+    ...(provides.length === 0 ? ["\t\tspecProvide(tree[i].Children, held)"] : ["\t\town := held",
+      ...provides.flatMap((each) => [`\t\tif tree[i].Kind == ${JSON.stringify(each.kind)} && specText(tree[i], ${JSON.stringify(each.prop)}) == ${JSON.stringify(each.value)} {`,
+        `\t\t\town = append(own[:len(own):len(own)], ${JSON.stringify(each.context)})`, "\t\t}"]),
+      "\t\tspecProvide(tree[i].Children, own)"]),
+    "\t}", "}", "",
+    "// specContext reports whether a holder of the drawn node n provides the context name.",
+    "func specContext(n SpecDrawn, name string) bool {", "\tfor _, each := range n.Context {", "\t\tif each == name {", "\t\t\treturn true", "\t\t}", "\t}",
+    "\treturn false", "}", "");
   const rustLines = [`// ${SPEC_KIND_HEADER}`, "", "use std::{collections::BTreeMap, rc::Rc};", "", "use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Rgba, Window};", "",
     "use crate::binder::Binder;", "use crate::components::FrameLook;", "use crate::spec_surface::*;", "",
     "/// generated_spec_kinds is the drawer of each generated component by its name: the kinds that a spec surface draws",
@@ -7973,7 +8309,17 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "/// spec_token is the color of the theme token name in the palette of look, none for a name that is no token of SPEC_TOKENS.",
     "#[rustfmt::skip]",
     "pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {", "    let p = &look.palette;", "    Some(match name {",
-    ...tokens.map((token) => `        ${JSON.stringify(token)} => p.${rustField(token)},`), "        _ => return None,", "    })", "}", "");
+    ...tokens.map((token) => `        ${JSON.stringify(token)} => p.${rustField(token)},`), "        _ => return None,", "    })", "}", "",
+    "/// spec_provide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too:",
+    "/// a node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).",
+    "#[rustfmt::skip]",
+    "pub fn spec_provide(tree: &mut [SpecDrawn], held: &[String]) {", "    for n in tree.iter_mut() {", "        n.context = held.to_vec();",
+    ...(provides.length === 0 ? ["        spec_provide(&mut n.children, held);"] : ["        let mut own = held.to_vec();",
+      ...provides.map((each) => `        if n.kind == ${JSON.stringify(each.kind)} && spec_text(n, ${JSON.stringify(each.prop)}) == ${JSON.stringify(each.value)} { own.push(${JSON.stringify(each.context)}.into()); }`),
+      "        spec_provide(&mut n.children, &own);"]),
+    "    }", "}", "",
+    "/// spec_context reports whether a holder of the drawn node n provides the context name.",
+    "pub fn spec_context(n: &SpecDrawn, name: &str) -> bool {", "    n.context.iter().any(|each| each == name)", "}", "");
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
     [SPEC_KIND_FILES.kit]: kitSpecKinds(components) };
 }

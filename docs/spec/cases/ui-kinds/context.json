@@ -80,7 +80,7 @@
           {
             "name": "owner",
             "kind": "flag",
-            "context": "owner"
+            "context": 3
           }
         ],
         "parts": {
@@ -107,7 +107,7 @@
           }
         }
       },
-      "refusal": "the flag parameter owner has the context owner, which is not true"
+      "refusal": "the flag parameter owner has the context 3, which is neither true nor a context name"
     },
     {
       "name": "refuses.context-choice",

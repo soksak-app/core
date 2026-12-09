@@ -1100,3 +1100,207 @@ impl RenderOnce for GenericAvatar {
 }
 
 // generated:end genericAvatar
+
+// generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
+/// italic, code, a mention or a link: its text, and whether it is bold, italic, code or a mention, or the address it links to.
+#[derive(Clone, Default)]
+pub struct GenericRichTextRun {
+    pub text: SharedString,
+    pub bold: bool,
+    pub italic: bool,
+    pub code: bool,
+    pub mention: bool,
+    pub href: Option<SharedString>,
+}
+
+/// GenericRichTextBlock is a block of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are
+/// bold, italic, code, a mention or a link: a paragraph (the default), an item of a list or a block of code, of its runs.
+#[derive(Clone, Default)]
+pub struct GenericRichTextBlock {
+    pub block: SharedString,
+    pub runs: Vec<GenericRichTextRun>,
+}
+
+/// generic_rich_text_blocks reads the blocks of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose
+/// runs are bold, italic, code, a mention or a link from a value of a spec, a list of {block, runs}; a block or a run that is no object is
+/// left out.
+pub fn generic_rich_text_blocks(value: Option<&serde_json::Value>) -> Vec<GenericRichTextBlock> {
+    let text = |value: Option<&serde_json::Value>| {
+        value
+            .and_then(|value| value.as_str())
+            .map(|text| text.to_string())
+    };
+    let flag =
+        |value: Option<&serde_json::Value>| value.and_then(|value| value.as_bool()) == Some(true);
+    let list = value
+        .and_then(|value| value.as_array())
+        .cloned()
+        .unwrap_or_default();
+    list.iter()
+        .filter_map(|each| each.as_object())
+        .map(|fields| GenericRichTextBlock {
+            block: text(fields.get("block")).unwrap_or_default().into(),
+            runs: fields
+                .get("runs")
+                .and_then(|runs| runs.as_array())
+                .map(|runs| {
+                    runs.iter()
+                        .filter_map(|run| run.as_object())
+                        .map(|field| GenericRichTextRun {
+                            text: text(field.get("text")).unwrap_or_default().into(),
+                            bold: flag(field.get("bold")),
+                            italic: flag(field.get("italic")),
+                            code: flag(field.get("code")),
+                            mention: flag(field.get("mention")),
+                            href: text(field.get("href")).map(SharedString::from),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+        })
+        .collect()
+}
+
+/// GenericRichText is a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code,
+/// a mention or a link: the blocks of blocks, in the colors of onAccent while set.
+#[derive(IntoElement)]
+pub struct GenericRichText {
+    id: SharedString,
+    blocks: Vec<GenericRichTextBlock>,
+    on_accent: bool,
+    look: FrameLook,
+}
+
+impl GenericRichText {
+    pub fn new(
+        id: impl Into<SharedString>,
+        blocks: Vec<GenericRichTextBlock>,
+        on_accent: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            blocks,
+            on_accent,
+            look,
+        }
+    }
+}
+
+impl RenderOnce for GenericRichText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let ink = if self.on_accent {
+            self.look.palette.acc_fg
+        } else {
+            self.look.palette.fg
+        };
+        let mention = if self.on_accent {
+            self.look.palette.acc_fg
+        } else {
+            self.look.palette.rail
+        };
+        let link = if self.on_accent {
+            self.look.palette.acc_fg
+        } else {
+            self.look.palette.rail
+        };
+        let code = if self.on_accent {
+            self.look.palette.acc_soft
+        } else {
+            self.look.palette.bg4
+        };
+        let size = self.look.text("text-small-at-base");
+        let gap = self.look.step("u-2");
+        let strong = self.look.weight("weight-strong");
+        let heavy = self.look.weight("weight-strong");
+        let mono = FontStack::declared(declarations().token("ui-mono-font"));
+        let id = self.id.clone();
+        let boxes = self
+            .blocks
+            .into_iter()
+            .enumerate()
+            .map(|(at, block)| {
+                if block.block.as_ref() == "code" {
+                    let text: String = block.runs.iter().map(|run| run.text.as_ref()).collect();
+                    return div()
+                        .min_w_0()
+                        .p(self.look.step("u-2"))
+                        .rounded(self.look.step("r-1"))
+                        .bg(code)
+                        .stack_font(&mono)
+                        .child(text)
+                        .into_any_element();
+                }
+                let mut text = String::new();
+                let mut highlights = Vec::new();
+                let mut links = Vec::new();
+                for run in &block.runs {
+                    let range = text.len()..text.len() + run.text.len();
+                    text.push_str(&run.text);
+                    let mut style = gpui_kit::HighlightStyle::default();
+                    if run.bold {
+                        style.font_weight = Some(strong);
+                    }
+                    if run.italic {
+                        style.font_style = Some(gpui_kit::FontStyle::Italic);
+                    }
+                    if run.code {
+                        style.background_color = Some(code.into());
+                    }
+                    if run.mention {
+                        style.color = Some(mention.into());
+                        style.font_weight = Some(heavy);
+                    }
+                    if let Some(href) = run.href.as_ref().filter(|href| {
+                        ["https://", "http://", "mailto:"]
+                            .iter()
+                            .any(|scheme| href.len() > scheme.len() && href.starts_with(scheme))
+                    }) {
+                        style.color = Some(link.into());
+                        style.underline = Some(gpui_kit::UnderlineStyle {
+                            thickness: gpui_kit::px(1.),
+                            ..Default::default()
+                        });
+                        links.push((range.clone(), href.clone()));
+                    }
+                    highlights.push((range, style));
+                }
+                let ranges = links
+                    .iter()
+                    .map(|(range, _)| range.clone())
+                    .collect::<Vec<_>>();
+                let styled = gpui_kit::StyledText::new(text).with_highlights(highlights);
+                let paragraph = gpui_kit::InteractiveText::new(
+                    ElementId::Name(format!("{id}-{at}").into()),
+                    styled,
+                )
+                .on_click(ranges, move |index, _, cx| {
+                    cx.open_url(&links[index].1);
+                });
+                if block.block.as_ref() == "item" {
+                    div()
+                        .flex()
+                        .min_w_0()
+                        .gap(gap)
+                        .child(div().flex_none().child("•"))
+                        .child(div().flex_1().min_w_0().child(paragraph))
+                        .into_any_element()
+                } else {
+                    div().min_w_0().child(paragraph).into_any_element()
+                }
+            })
+            .collect::<Vec<_>>();
+        div()
+            .flex()
+            .flex_col()
+            .min_w_0()
+            .gap(gap)
+            .text_size(size)
+            .text_color(ink)
+            .children(boxes)
+    }
+}
+
+// generated:end genericRichText

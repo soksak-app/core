@@ -299,3 +299,136 @@ func (s *Shell) genericAvatar(c *ui.Context, text string) {
 }
 
 // generated:end genericAvatar
+
+// generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
+// italic, code, a mention or a link: its text, and whether it is bold, italic, code or a mention, or the address it links to.
+type genericRichTextRun struct {
+	Text    string
+	Bold    bool
+	Italic  bool
+	Code    bool
+	Mention bool
+	Href    string
+}
+
+// genericRichTextBlock is a block of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
+// italic, code, a mention or a link: a paragraph (the default), an item of a list or a block of code, of its runs.
+type genericRichTextBlock struct {
+	Block string
+	Runs  []genericRichTextRun
+}
+
+// genericRichTextBlocks reads the blocks of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs
+// are bold, italic, code, a mention or a link from a value of a spec, a list of {block, runs}; a block or a run that is no object is left
+// out.
+func genericRichTextBlocks(value any) []genericRichTextBlock {
+	list, _ := value.([]any)
+	read := make([]genericRichTextBlock, 0, len(list))
+	for _, each := range list {
+		fields, ok := each.(map[string]any)
+		if !ok {
+			continue
+		}
+		kind, _ := fields["block"].(string)
+		runs, _ := fields["runs"].([]any)
+		one := genericRichTextBlock{Block: kind}
+		for _, piece := range runs {
+			field, ok := piece.(map[string]any)
+			if !ok {
+				continue
+			}
+			text, _ := field["text"].(string)
+			href, _ := field["href"].(string)
+			one.Runs = append(one.Runs, genericRichTextRun{Text: text, Bold: field["bold"] == true, Italic: field["italic"] == true, Code: field["code"] == true,
+				Mention: field["mention"] == true, Href: href})
+		}
+		read = append(read, one)
+	}
+	return read
+}
+
+// genericRichTextLinked reports whether href is an address of a scheme that a link run opens.
+func genericRichTextLinked(href string) bool {
+	for _, scheme := range []string{"https://", "http://", "mailto:"} {
+		if len(href) > len(scheme) && href[:len(scheme)] == scheme {
+			return true
+		}
+	}
+	return false
+}
+
+// genericRichText draws a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic,
+// code, a mention or a link: the blocks of blocks, in the colors of onAccent while set, and returns it.
+func (s *Shell) genericRichText(c *ui.Context, blocks []genericRichTextBlock, onAccent bool) ui.Element {
+	ink := s.palette.Fg
+	if onAccent {
+		ink = s.palette.AccFg
+	}
+	mention := s.palette.Rail
+	if onAccent {
+		mention = s.palette.AccFg
+	}
+	link := s.palette.Rail
+	if onAccent {
+		link = s.palette.AccFg
+	}
+	code := s.palette.Bg4
+	if onAccent {
+		code = s.palette.AccSoft
+	}
+	size := s.textSmall()
+	mono := s.options.Declared.ChromeValue("ui-mono-font")
+	paragraph := func(runs []genericRichTextRun) {
+		ui.RichText(c).Wrap().MinWidth(0).Shrink(1).FontSize(size).TextColor(ink).Children(func() {
+			for _, run := range runs {
+				if genericRichTextLinked(run.Href) {
+					ui.Link(c, run.Text, run.Href).TextColor(link)
+					continue
+				}
+				span := ui.Span{Text: run.Text, Italic: run.Italic}
+				if run.Bold {
+					span.Weight = s.weight("weight-strong")
+				}
+				if run.Code {
+					span.Font = mono
+					span.Background = code
+					span.Radius = s.step("r-1")
+				}
+				if run.Mention {
+					span.Color = mention
+					span.Weight = s.weight("weight-strong")
+				}
+				ui.RichText(c, span)
+			}
+		})
+	}
+	return ui.Column(c).MinWidth(0).Shrink(1).Gap(s.step("u-2")).Children(func() {
+		for _, block := range blocks {
+			switch block.Block {
+			case "code":
+				text := ""
+				for _, run := range block.Runs {
+					text += run.Text
+				}
+				ui.Column(c).MinWidth(0).Background(code).Radius(s.step("r-1")).Padding(s.step("u-2")).Children(func() {
+					ui.RichText(c).Wrap().MinWidth(0).FontSize(size).TextColor(ink).Children(func() {
+						ui.RichText(c, ui.Span{Text: text, Font: mono})
+					})
+				})
+			case "item":
+				ui.Row(c).MinWidth(0).Gap(s.step("u-2")).Children(func() {
+					ui.RichText(c).FontSize(size).TextColor(ink).Children(func() {
+						ui.RichText(c, ui.Span{Text: "•"})
+					})
+					paragraph(block.Runs)
+				})
+			default:
+				paragraph(block.Runs)
+			}
+		}
+	})
+}
+
+// generated:end genericRichText

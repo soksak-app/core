@@ -1,42 +1,63 @@
 {
-  "description": "The text of runs (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a part rich draws one paragraph of the runs of a runs parameter, each {text, bold?, italic?, code?, mention?, href?} inline, with the looks of a mention, a code and a link run. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "description": "The text of runs (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a part rich draws the blocks of a blocks parameter, each {block?, runs}: a paragraph, an item of a list after a bullet or a block of code, whose runs {text, bold?, italic?, code?, mention?, href?} stand inline with the looks of a mention, a code and a link run; a modifier of a context flag colors the runs over the look, as on the accent fill of a bubble of the owner. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
   "kind": "richText",
-  "since": "F1987-6.95",
+  "since": "F1987-6.95; blocks F1987-6.96; context colors F1987-6.97",
   "cases": [
     {
-      "name": "paragraph",
+      "name": "blocks",
       "part": {
         "name": "sampleRich",
         "family": "controls",
-        "summary": "a sample paragraph of runs",
+        "summary": "a sample text of runs",
         "element": null,
         "role": null,
         "params": [
           {
-            "name": "runs",
-            "kind": "runs"
+            "name": "blocks",
+            "kind": "blocks"
+          },
+          {
+            "name": "onAccent",
+            "kind": "flag",
+            "context": "accent"
           }
         ],
         "parts": {
           "kind": "rich",
-          "runs": "runs"
+          "blocks": "blocks"
         },
         "look": {
           "scale": "text-small-at-base",
           "color": "fg",
+          "gap": "u-2",
           "mention": {
             "color": "rail",
             "weight": "weight-strong"
           },
           "code": {
             "background": "bg4",
-            "radius": "r-1"
+            "radius": "r-1",
+            "padding": "u-2"
           },
           "link": {
             "color": "rail"
           }
         },
         "states": [],
+        "modifiers": [
+          {
+            "modifier": "onAccent",
+            "look": {
+              "color": "acc-fg",
+              "mention": {
+                "color": "acc-fg"
+              },
+              "link": {
+                "color": "acc-fg"
+              }
+            }
+          }
+        ],
         "behaviors": [],
         "targets": {
           "page": {
@@ -46,20 +67,24 @@
       },
       "expect": {
         "page": [
-          "doc.createElement(\"p\")",
-          "span.textContent = run.text",
+          "doc.createElement(\"pre\")",
+          "bullet.textContent = \"•\"",
+          "span.textContent = String(run.text ?? \"\")",
           ".sample-rich-mention{color:var(--rail);font-weight:var(--weight-strong)}",
-          ".sample-rich-link{color:var(--rail);text-decoration:underline}"
+          ".sample-rich-link{color:var(--rail);text-decoration:underline}",
+          ".sample-rich--on-accent .sample-rich-mention{color:var(--acc-fg)}"
         ],
         "mygo": [
-          "ui.RichText(c)",
-          "ui.Link(c, run.Text, run.Href)",
-          "ui.RichText(c, span)"
+          "ui.Link(c, run.Text, run.Href).TextColor(link)",
+          "ui.RichText(c, span)",
+          "case \"code\":",
+          "case \"item\":",
+          "if onAccent {"
         ],
         "gpuikit": [
           "StyledText::new(text).with_highlights(highlights)",
-          "InteractiveText::new(self.id, styled)",
-          "cx.open_url(&links[index].1)"
+          "cx.open_url(&links[index].1);",
+          "let mention = if self.on_accent {"
         ]
       }
     },
@@ -68,34 +93,56 @@
       "part": {
         "name": "sampleRich",
         "family": "controls",
-        "summary": "a sample paragraph of runs",
+        "summary": "a sample text of runs",
         "element": null,
         "role": null,
         "params": [
           {
-            "name": "runs",
-            "kind": "runs"
+            "name": "blocks",
+            "kind": "blocks"
+          },
+          {
+            "name": "onAccent",
+            "kind": "flag",
+            "context": "accent"
           }
         ],
         "parts": {
           "kind": "rich",
-          "runs": "runs"
+          "blocks": "blocks"
         },
         "look": {
           "scale": "text-small-at-base",
           "color": "fg",
+          "gap": "u-2",
           "mention": {
-            "color": "nope"
+            "color": "nope",
+            "weight": "weight-strong"
           },
           "code": {
             "background": "bg4",
-            "radius": "r-1"
+            "radius": "r-1",
+            "padding": "u-2"
           },
           "link": {
             "color": "rail"
           }
         },
         "states": [],
+        "modifiers": [
+          {
+            "modifier": "onAccent",
+            "look": {
+              "color": "acc-fg",
+              "mention": {
+                "color": "acc-fg"
+              },
+              "link": {
+                "color": "acc-fg"
+              }
+            }
+          }
+        ],
         "behaviors": [],
         "targets": {
           "page": {

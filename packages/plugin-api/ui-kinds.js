@@ -33,5 +33,8 @@ export const TextArea = kind("TextArea");
 /** A round badge of a spec surface with its initials centered. */
 export const Avatar = kind("Avatar");
 
+/** A text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link. */
+export const RichText = kind("RichText");
+
 /** Draws item once per element of items, an array value, with the element as the row item:. */
 export const Each = ({ items, item }) => node("Each", { props: { items }, item });

@@ -68,7 +68,9 @@ type SpecDrawn struct {
 	Empty    bool
 	Inert    bool
 	Draft    string
-	commit   *specCommit
+	// Context is the contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
+	Context []string
+	commit  *specCommit
 }
 
 // specEmptyRow is the kind of the empty row that stands for a row of the window that core does not hold.
@@ -403,6 +405,7 @@ func (s *SpecSurface) build() ([]SpecDrawn, int) {
 	s.unfit = ""
 	nodes := 0
 	tree := s.resolve(s.spec, nil, "", "0", "", &nodes)
+	specProvide(tree, nil)
 	return tree, nodes
 }
 

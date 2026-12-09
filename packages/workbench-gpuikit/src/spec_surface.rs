@@ -87,6 +87,8 @@ pub struct SpecDrawn {
     pub empty: bool,
     pub inert: bool,
     pub draft: String,
+    /// The contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
+    pub context: Vec<String>,
     commit: Option<SpecCommit>,
 }
 
@@ -508,7 +510,8 @@ impl SpecSurface {
         self.unfit.replace(None);
         let mut nodes = 0;
         let spec = self.spec.clone();
-        let tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
+        let mut tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
+        crate::spec_kinds::spec_provide(&mut tree, &[]);
         (tree, nodes)
     }
 
