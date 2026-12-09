@@ -22,6 +22,10 @@ pub type Press = Rc<Pressing>;
 /// Value is the handler that an input of a value into an element runs with that value: the handler that key input runs.
 pub type Value = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
+/// RangeChange is the change of a generated range: it runs with the value at each move of a drag, and with done at the release
+/// ([controls](../../../docs/spec/settings.md#controls)).
+pub type RangeChange = Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
+
 /// Text is the handler that a change of the text of a field runs with the text: the handler that key input runs.
 pub type Text = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
 
