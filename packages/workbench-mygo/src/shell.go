@@ -136,7 +136,6 @@ type metrics struct {
 	homeRowPadY, homeRowMinH                                                                                           float32
 	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon                                                           float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
-	setTextKbd                                                                                                         float32
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
 	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
@@ -234,8 +233,6 @@ type metrics struct {
 	setPadX, setPanePadB float32
 	// setPluginLabGap and setPluginLabMinH are the gap and the least height of the name line of a plugin row.
 	setPluginLabGap, setPluginLabMinH float32
-	// setStatusR is the corner of the box of the rows of a Status.
-	setStatusR float32
 	// setPluginMetaGap is the space above the meta line of a plugin row (set-plugin-meta-gap).
 	setPluginMetaGap float32
 	// themeSwatchMinW is the least width of a column of the theme swatches, themeGridGap the gap of their grid and themeGridMargin the
@@ -254,6 +251,10 @@ type metrics struct {
 	setBrowseCatsGap, setCatH, setCatPadX, setCatGap, setCatCountSize, setCatR float32
 	// The box of the status rows has the corner setStatusR (set-status-r).
 	setStatusR float32
+	// The height and the side padding of a badge, and the corner of a pill (set-badge-h, set-badge-pad and set-r-pill).
+	setBadgeH, setBadgePad, setRPill float32
+	// The height of an item of the settings menu (set-menu-item-h).
+	setMenuItemH float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
@@ -383,6 +384,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-text-help", &m.setTextHelp)
 	read("set-text-xs", &m.setTextXs)
 	read("set-text-kbd", &m.setTextKbd)
+	read("set-badge-h", &m.setBadgeH)
+	read("set-badge-pad", &m.setBadgePad)
+	read("set-r-pill", &m.setRPill)
+	read("set-menu-item-h", &m.setMenuItemH)
 	read("set-actions-gap", &m.setActionsGap)
 	read("set-actions-margin", &m.setActionsMargin)
 	read("dbg-act-w", &m.dbgActW)
