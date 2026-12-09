@@ -1251,6 +1251,69 @@
           "class": "mark"
         }
       }
+    },
+    {
+      "name": "setupControl",
+      "family": "home",
+      "summary": "the control of a setup row: the state badge of the part over its file, set-caption-gap apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start",
+        "gap": "set-caption-gap",
+        "padding": [
+          "u-4",
+          "u-0"
+        ],
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-setup"
+        }
+      }
+    },
+    {
+      "name": "setupFile",
+      "family": "home",
+      "summary": "the file of a setup part under its state, muted at the small text, which wraps anywhere",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-setup__file"
+        }
+      }
     }
   ]
 }

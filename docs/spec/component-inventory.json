@@ -8123,12 +8123,20 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawSettingsRow"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "drawSetupRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "settings_row"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_setup.rs",
+          "symbol": "setup_row"
         }
       ]
     },
@@ -11126,8 +11134,8 @@
     {
       "name": "setupRow",
       "family": "home",
-      "summary": "the row of one setup part: name, state badge over the file path, and its action (Install / Repair / On / Off)",
-      "spec": null,
+      "summary": "the control of the row of one setup part: the state badge over the file path, a column in the control area of the settings row, which the action follows",
+      "spec": "setupControl",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11152,36 +11160,53 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".set-setup"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-setup > .set-caption"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-setup__state"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "setupControl"
-        },
-        {
-          "file": "packages/workbench/settings-declared.js",
-          "symbol": "setupRow"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "setupControlElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSetupRow"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "setupControl"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_row"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "SetupControl"
+        }
+      ]
+    },
+    {
+      "name": "setupFile",
+      "family": "home",
+      "summary": "the file of a setup part under its state, muted at the small text, which wraps anywhere",
+      "spec": "setupFile",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".set-setup__file"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "setupFileElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "setupFile"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "SetupFile"
         }
       ]
     },

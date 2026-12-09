@@ -629,9 +629,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
-.set-setup{display:flex;flex-direction:column;gap:var(--set-caption-gap);min-width:0}
-.set-setup > .set-caption{margin:0;overflow-wrap:anywhere}
-.set-setup__state{font-size:var(--text-control)}
 
 /* The layer of the debug view covers the whole plane and holds the card. While the view is open, the layer blocks the divider drag
    behind it. It paints no dim: native surfaces are composited above this document, so only part of the screen would be darkened, and

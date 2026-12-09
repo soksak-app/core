@@ -337,6 +337,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["projectMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.projectMark(c, specText(n, "text"), specText(n, "id"))
 	}
+	kinds["setupControl"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupControl(c, children)
+	}
+	kinds["setupFile"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupFile(c, specText(n, "text"))
+	}
 	kinds["chromeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBrand(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
 	}
@@ -757,6 +763,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["homeFootLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeSearchBox"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["projectMark"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "id", Kind: "text", Required: true}}
+	props["setupFile"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["chromeBrand"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeAct"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSwitch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}

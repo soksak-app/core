@@ -83,13 +83,6 @@ export function previewHead(name) {
   return head;
 }
 
-/** The control of one setup part: its state and its file (docs/spec/settings.md#agents). */
-export function setupControl(children) {
-  const control = element("span", "set-setup");
-  control.append(...children);
-  return control;
-}
-
 /** The buttons of the agent page below its rows (docs/spec/settings.md#agents). */
 export function setupActions(children) {
   const actions = setupSummaryElement(document.createElement("div"));

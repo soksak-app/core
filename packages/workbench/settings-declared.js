@@ -7,7 +7,8 @@ import * as set from "./settings-components.js";
 import { badge, button as componentButton, toggle } from "./settings-components.js";
 import { TONES } from "./components-form.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
-import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
+import { setupControlElement, setupFileElement } from "./components-home.js";
+import { lookPreviewBox, setupActions, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { folderControl } from "./settings-pages.js";
@@ -184,7 +185,8 @@ function setupRow(part, { install, change }) {
       expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "secondary", size: "sm",
     }));
   }
-  const control = setupControl([state, set.caption(part.file)]);
+  const control = setupControlElement(document.createElement("span"));
+  control.append(state, setupFileElement(document, { text: part.file }));
   const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
   el.dataset.expose = "core.settings-tab.status-row";
   return el;

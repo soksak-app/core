@@ -542,15 +542,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
   gap: var(--u-4);
 }
 
-/* The control of a setup part stacks its state and its file (docs/spec/settings.md#agents). */
-.set-setup {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--set-caption-gap);
-  padding: var(--u-4) 0;
-}
-
 /* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-value{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 .set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}

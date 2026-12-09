@@ -424,3 +424,19 @@ export function projectMarkElement(doc, { text, id } = {}) {
   return el;
 }
 // generated:end projectMark
+// generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the control of a setup row: the state badge of the part over its file, set-caption-gap apart and returns root. */
+export function setupControlElement(root) {
+  root.className = "set-setup";
+  return root;
+}
+// generated:end setupControl
+// generated:begin setupFile by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the file of a setup part under its state, muted at the small text, which wraps anywhere in the document doc, showing text. */
+export function setupFileElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-setup__file";
+  el.textContent = text;
+  return el;
+}
+// generated:end setupFile

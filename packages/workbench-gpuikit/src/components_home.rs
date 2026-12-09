@@ -2410,3 +2410,93 @@ impl RenderOnce for ProjectMark {
 }
 
 // generated:end projectMark
+
+// generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// SetupControl is the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element name.
+/// Its children are its items.
+#[derive(IntoElement)]
+pub struct SetupControl {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SetupControl {
+    /// new returns the control of a setup row: the state badge of the part over its file, set-caption-gap apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SetupControl {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SetupControl {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .gap(self.look.length("set-caption-gap"))
+            .pt(self.look.step("u-4"))
+            .pb(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end setupControl
+
+// generated:begin setupFile by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// SetupFile is the file of a setup part under its state, muted at the small text, which wraps anywhere, showing text in the color muted.
+/// It is no element.
+#[derive(IntoElement)]
+pub struct SetupFile {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SetupFile {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SetupFile {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SetupFile {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end setupFile

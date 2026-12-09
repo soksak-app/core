@@ -574,3 +574,23 @@ func (s *Shell) projectMark(c *ui.Context, text, id string) {
 }
 
 // generated:end projectMark
+
+// generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// setupControl draws the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element
+// name, and items draws its items.
+func (s *Shell) setupControl(c *ui.Context, items func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(s.step("u-4"), 0, s.step("u-4"), 0).AlignItems(ui.Start).Gap(float32(s.options.Declared.ChromeNumber("set-caption-gap", "px"))).Children(items)
+}
+
+// generated:end setupControl
+
+// generated:begin setupFile by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// setupFile draws the file of a setup part under its state, muted at the small text, which wraps anywhere, showing text in the color muted.
+// It is no element.
+func (s *Shell) setupFile(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+}
+
+// generated:end setupFile
