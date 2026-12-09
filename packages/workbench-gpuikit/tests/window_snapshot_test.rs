@@ -101,6 +101,7 @@ fn an_item_carries_the_facts_of_its_element() {
 /// An item carries the level of a heading, whether a radio is checked and whether a button holds its list open, as the binder element
 /// records them, and leaves out each state that the component does not state, by the shared cases of
 /// `docs/spec/cases/snapshot-item-states.json`, which the page and mygo read too.
+// contract: snapshot.item-states-by-the-shared-cases
 #[test]
 fn an_item_carries_the_states_of_its_element_by_the_shared_cases() {
     let path = concat!(

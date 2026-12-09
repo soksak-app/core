@@ -74,6 +74,7 @@ fn run(model: &mut Model, command: &str, params: Value) -> Value {
         .unwrap_or_else(|refusal| panic!("{command} {params}: {}", refusal.message))
 }
 
+// contract: notices.merge.each-case-gives-its-entries
 #[test]
 fn each_notice_merge_case_gives_its_entries() {
     let path = concat!(

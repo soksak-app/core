@@ -29,6 +29,7 @@ function rule(selector) {
   return match[2].replace(/\s+/g, "");
 }
 
+// contract: picker.lengths-are-the-steps-at-the-frame-factor
 test("the lengths of the picker case are the steps of the scale at the frame factor", () => {
   for (const { size, radius, frame, lengths } of CASE.cases) {
     const steps = scaleOf({ size, radius });

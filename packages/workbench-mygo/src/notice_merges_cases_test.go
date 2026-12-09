@@ -59,6 +59,7 @@ type caseTimer struct {
 
 // TestEachNoticeMergeCaseGivesItsEntries runs each case of notice-merges.json on the notice store of the workbench
 // (docs/spec/notifications.md#notices).
+// contract: notices.merge.each-case-gives-its-entries
 func TestEachNoticeMergeCaseGivesItsEntries(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "notice-merges.json"))
 	if err != nil {

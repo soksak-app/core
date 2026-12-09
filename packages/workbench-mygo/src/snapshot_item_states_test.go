@@ -13,6 +13,7 @@ import (
 // An item carries the level of a heading, whether a radio is checked and whether a button holds its list open, as the element tree
 // reports them, and leaves out each state that the element does not state, by the shared cases of
 // docs/spec/cases/snapshot-item-states.json, which the page and gpuikit read too (docs/spec/exposure.md#window-snapshot).
+// contract: snapshot.item-states-by-the-shared-cases
 func TestASnapshotItemCarriesTheStatesOfItsElementByTheSharedCases(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "snapshot-item-states.json"))
 	if err != nil {

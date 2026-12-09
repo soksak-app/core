@@ -23,6 +23,7 @@ fn applied(size: f32, text_size: f32) -> Applied {
     }
 }
 
+// contract: settings.text-size.texts-are-their-metrics
 #[test]
 fn the_settings_texts_are_their_metrics_at_no_text_size_factor() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

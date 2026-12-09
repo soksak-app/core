@@ -581,6 +581,7 @@ fn the_focus_of_a_part_is_the_shared_case() {
 
 /// A part of the frame draws each step at the frame factor, and a part without the frame draws it with the frame look at the factor 1,
 /// whatever look its caller passes, as the case `docs/spec/cases/part-frame.json` gives a step of each at a frame factor that is not 1.
+// contract: components.part-frame.only-a-frame-part-takes-the-frame-factor
 #[test]
 fn a_part_without_the_frame_draws_each_step_at_no_frame_factor() {
     let cases = case_file("part-frame.json");

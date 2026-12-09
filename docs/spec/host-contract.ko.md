@@ -2580,6 +2580,11 @@ Wails와 Tauri 호스트의 메인 페이지, mygo 호스트의 workbench, gpuik
 | `placeholder.params-hidden-tab-mounts-no-view` |  | 저장된 params가 불러온 plugin의 선언과 맞지 않는 숨은 탭은 설정 `memorySaver`가 꺼진 동안 view를 마운트하지 않고 어떤 배치도 그것을 쥐지 않으며, params가 맞는 같은 plugin의 숨은 탭은 숨은 채 마운트된다([불러오지 않은 플러그인](plugins.ko.md#불러오지-않은-플러그인), [메모리 절약](plugins.ko.md#메모리-절약)). |
 | `plugins.status.dependencies-are-the-selected-version-plugins-in-id-order` |  | plugin의 행은 설치가 고르는 registry version의 의존 plugin id를 id 순서로 `dependencies`에 싣는다. version의 `plugins` map의 각 package는 index에서 그 package를 가진 plugin의 id로 부르고, 그런 version이 없으면 `null`이다([plugin operation](installation.ko.md#애플리케이션-안의-plugin-작업)). |
 | `plugins.status.needs-are-the-dependencies-no-installed-plugin-names` |  | plugin의 행은 `dependencies` 중 어떤 설치 항목도 부르지 않는 id를 id 순서로 `needs`에 싣고, 고른 version이 없으면 `null`이다([plugin operation](installation.ko.md#애플리케이션-안의-plugin-작업)). |
+| `notices.merge.each-case-gives-its-entries` | `docs/spec/cases/notice-merges.json` | 파일의 각 case를 빈 알림 센터에서 실행하면 그 항목을 준다. 알림은 kind, 숫자 묶음을 하나로 본 title, 카드의 key로 합쳐진다([알림](notifications.ko.md#알림)). |
+| `components.part-frame.only-a-frame-part-takes-the-frame-factor` | `docs/spec/cases/part-frame.json` | frame의 part는 scale의 각 step을 frame 배율로 그리고, frame이 아닌 part는 호출자가 주는 look과 상관없이 배율 없이 그리며, 길이는 각 case가 준다([구조 field](host-parity.ko.md#구조-field)). |
+| `picker.lengths-are-the-steps-at-the-frame-factor` | `docs/spec/cases/picker-lengths.json` | picker의 각 길이는 case의 글자 크기와 반경에서 scale step, chrome metric 또는 frame text이고 거기에 frame 배율을 곱하며, 각 case가 point로 준다([렌더링](text-size.ko.md#표시)). |
+| `settings.text-size.texts-are-their-metrics` | `docs/spec/cases/settings-text-size.json` | 글자 크기 배율은 설정 탭과 프로젝트 홈의 글을 키우지 않는다. `-at-base`로 끝나는 metric은 크기 설정 곱하기 metric 나누기 `text-base`이고, 다른 text metric은 길이이며, 각 case가 그 값을 준다([렌더링](text-size.ko.md#표시)). |
+| `snapshot.item-states-by-the-shared-cases` | `docs/spec/cases/snapshot-item-states.json` | window snapshot의 항목은 element가 밝히는 대로 `level`, `checked`, `expanded`를 싣고 element가 밝히지 않는 상태는 뺀다. 각 case가 그 값을 준다([window snapshot](exposure.ko.md#창-snapshot)). |
 
 ## Runtime cases
 

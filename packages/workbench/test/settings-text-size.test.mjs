@@ -22,6 +22,7 @@ function rulesWith(css, property) {
     .map(([, selector, body]) => [selector.trim(), body]);
 }
 
+// contract: settings.text-size.texts-are-their-metrics
 test("every case gives each text at its metric: a length, or the size setting times an -at-base metric over text-base", () => {
   assert.ok(CASE.cases.length > 0, "settings-text-size.json has no case");
   for (const { name, size, textSize, texts } of CASE.cases) {

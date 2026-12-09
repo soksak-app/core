@@ -13,6 +13,7 @@ const tabs = {
 };
 
 for (const each of file.cases) {
+  // contract: notices.merge.each-case-gives-its-entries
   test(each.name, () => {
     // The clock of the window and its timers belong to the test: advance runs each timer whose time came, in the order of its time.
     let clock = 0;
