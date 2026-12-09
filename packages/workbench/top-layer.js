@@ -107,3 +107,8 @@ export function createTopLayer(send) {
     },
   };
 }
+
+/** The top layer of one placement, {items, cuts}: stub. */
+export function topLayerRequest() {
+  return { items: [], cuts: [] };
+}

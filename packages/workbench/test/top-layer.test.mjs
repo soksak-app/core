@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { createTopLayer, elementAt, partDrawings, pathOf, splitTopLayer, topLayerParts } from "../top-layer.js";
+import { createTopLayer, elementAt, partDrawings, pathOf, splitTopLayer, topLayerParts, topLayerRequest } from "../top-layer.js";
 
 const rect = (left, top, width, height) => () => ({ left, top, width, height });
 
@@ -79,4 +79,39 @@ test("the top layer follows the drawn revision", async () => {
   assert.deepEqual(sent[1], { revision: 2, parts: [{ ...drawings[0], html: "<i></i>" }] });
   assert.equal(layer.pick({ revision: 1, part: "toast 0", path: [0] }), null);
   assert.deepEqual(layer.pick({ revision: 2, part: "toast 0", path: [0] }), { part: "toast 0", path: [0] });
+});
+
+// A placement of a host that states no top layer keeps every part a cut and sends no drawing; once the host states it, the page
+// sends the drawings and the drawn parts become items; while a modal or a dialog surface holds the window, the layer is sent empty
+// and nothing is cut (docs/spec/native-surfaces.md#top-layer).
+test("a placement sends the top layer only to a host that draws it", async () => {
+  const sent = [];
+  const layer = createTopLayer((argument) => { sent.push(argument); return Promise.resolve(); });
+  const drawings = [{ id: "toast 0", rect: { x: 0, y: 0, w: 10, h: 10 }, radius: 2, html: "", className: "toast" }];
+  const viewport = { w: 800, h: 600 };
+  assert.deepEqual(topLayerRequest({ ready: false, held: false, drawings, layer, css: () => "css", viewport }),
+    { items: [], cuts: [{ x: 0, y: 0, w: 10, h: 10, cut: true }] });
+  assert.equal(sent.length, 0);
+  assert.deepEqual(topLayerRequest({ ready: true, held: false, drawings, layer, css: () => "css", viewport }),
+    { items: [], cuts: [{ x: 0, y: 0, w: 10, h: 10, cut: true }] });
+  assert.deepEqual(sent, [{ revision: 1, css: "css", viewport, parts: drawings }]);
+  layer.drawn(1);
+  assert.deepEqual(topLayerRequest({ ready: true, held: false, drawings, layer, css: () => "css", viewport }),
+    { items: [{ id: "toast 0", rect: { x: 0, y: 0, w: 10, h: 10 }, radius: 2 }], cuts: [] });
+  assert.equal(sent.length, 1);
+  assert.deepEqual(topLayerRequest({ ready: true, held: true, drawings, layer, css: () => "css", viewport }), { items: [], cuts: [] });
+  assert.deepEqual(sent[1], { revision: 2, viewport, parts: [] });
+});
+
+// The style sheets text is read only when the parts or the viewport changed, so a placement of every frame of a drag reads no sheet.
+test("the style sheets are read only for a changed drawing", () => {
+  const layer = createTopLayer(() => Promise.resolve());
+  let reads = 0;
+  const css = () => { reads += 1; return "css"; };
+  const drawings = [{ id: "toast 0", rect: { x: 0, y: 0, w: 10, h: 10 }, radius: 0, html: "", className: "toast" }];
+  layer.draw(drawings, css, { w: 1, h: 1 });
+  layer.draw(drawings, css, { w: 1, h: 1 });
+  assert.equal(reads, 1);
+  layer.draw(drawings, css, { w: 2, h: 1 });
+  assert.equal(reads, 2);
 });
