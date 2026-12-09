@@ -158,7 +158,7 @@ func TestAPluginPageWithBrowseItemsIsRefusedByName(t *testing.T) {
 // The head of a core page takes its title from the declared title of its settingsPages entry (docs/spec/settings.md#page-head).
 func TestTheHeadOfBrowseTakesItsTitleFromTheDeclaration(t *testing.T) {
 	_, s := browseShell(t, 3, func(page map[string]any) { page["title"] = "시험 제목" })
-	if got, want := s.settingsPageTitle(), "시험 제목"; got != want {
+	if got, want := s.pageHeadTitle(), "시험 제목"; got != want {
 		t.Fatalf("the head of Browse shows the title %q; want the declared title %q", got, want)
 	}
 }

@@ -190,3 +190,26 @@ test("the reader takes a scale of a text chrome metric and refuses another", () 
     assert.throws(() => read(scale), new RegExp(`the look scale ${scale} is not text-caption-at-base or text-small-at-base`));
   }
 });
+
+// F1987-7.22: the browser gives h<level> and p a margin by default, and mygo and gpuikit draw no space around a text, so the rule of a
+// heading and of a paragraph on the page sets the margin to 0; a text of another tag has no margin to reset.
+test("the page rule of a heading and of a paragraph draws no margin", () => {
+  const text = (change) => ({
+    name: "sampleTitle",
+    family: "settings",
+    summary: "a sample title",
+    element: "name",
+    role: null,
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" },
+    look: { size: "size-title", wrap: "wrap", color: "fg" },
+    states: [],
+    behaviors: [],
+    targets: { page: { class: "sample-title" } },
+    ...change,
+  });
+  const rule = (change) => writerOf("page", 1)(readSpec({ components: [text(change)] }, DECLARATION)[0]);
+  assert.equal(rule({ role: "heading", level: 2 }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
+  assert.equal(rule({ role: "paragraph" }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
+  assert.equal(rule({}), ".sample-title{font-size:var(--size-title);color:var(--fg)}");
+});

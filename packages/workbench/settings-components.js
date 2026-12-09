@@ -301,15 +301,18 @@ export function categoryChips({ options, now, command, params = (value) => ({ ca
 
 export function select({ key, options, now, label = null, disabled = false, command = "core.settings.change", params = null, scope = "common",
   valueName = "value", expose = "core.settings-tab.choice" }) {
-  if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
+  // A choice of the select is {value, text, hint?}. A now that is no value and an empty list are shown as an error of the workbench, and
+  // the box is drawn disabled with no text (docs/spec/host-parity.md).
+  const choices = options.map(([value, text, hint]) => ({ value, text, ...(hint === undefined ? {} : { hint }) }));
   // A chosen option sends the event settings-choose with its value to the box, which runs the command with that value.
   const choose = (value, box) => box.dispatchEvent(new (box.ownerDocument.defaultView.CustomEvent)("settings-choose", { detail: value }));
   const option = (item) => {
     item.dataset.expose = expose;
     item.dataset.set = key;
   };
-  const { wrap, box, shown } = formSelect(document, { options, now, label, disabled, chevron: designIcon("settings-down"), check: designIcon("settings-check"),
-    gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]), choose, option });
+  const { wrap, box, shown } = formSelect(document, { options: choices, now, label, disabled, report: (text) => showError(document, "workbench", text),
+    chevron: designIcon("settings-down"), check: designIcon("settings-check"), gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]),
+    choose, option });
   box.dataset.expose = expose;
   box.dataset.set = key;
   box.dataset.options = JSON.stringify(options.map(([value]) => String(value)));
@@ -838,6 +841,17 @@ export function setList({ sets, editingId = null, confirmingId = null, usedBy, r
   return list;
 }
 
+// generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the title of the head of a settings page, the name of a plugin on its page in the document doc, showing text, exposed as the element name. */
+export function settingsPageTitleElement(doc, { name, text } = {}) {
+  const el = doc.createElement("h2");
+  el.className = "set-head__title";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPageTitle
+
 /**
  * Page head: the back link and the title with its description at the left, and the scope control and the folder caption at the right.
  * back is a button or null; folder is the path of the project, or null when the page shows no folder (docs/spec/settings.md#page-head).
@@ -846,7 +860,8 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   const head = element("header", "set-head");
   const text = element("div", "set-head__text");
   if (back !== null) text.append(back);
-  text.append(element("h2", "set-head__title", title));
+  // The title is the heading core.settings-tab.title (docs/spec/settings.md#page-head).
+  text.append(settingsPageTitleElement(document, { name: "core.settings-tab.title", text: title }));
   // default: a head without a description, such as the page of a plugin without one, draws no description line.
   if (description) {
     const line = element("p", "set-head__desc", description);

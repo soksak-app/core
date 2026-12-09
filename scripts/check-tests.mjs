@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -989,6 +989,37 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-select.test.mjs", id: "gpuikit writes a select on the Select of gpui-base with the look, the keys and the placement of the spec, reporting and never panicking" },
     ],
     expected: "gpuikit draws a select of the spec on the Select of gpui-base with Positioner, the round arrows, Tab and the press outside, and reports through Binder::fail.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.29",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pluginSelectDraw(component) {" },
+      { file: "packages/plugin-api/ui-elements.js", symbol: "chosenValue(options, now) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-select-element.test.mjs", id: "the element of a select takes now of a number choice and sends choose with the number" },
+      { file: "packages/plugin-api/test/ui-select-element.test.mjs", id: "the runtime reports an undeclared design icon, stroke or chrome metric as part-error" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "the plugin element of radios takes now of a number choice and sends choose with the number" },
+    ],
+    expected: "The element of a select draws the page factory with the declared icons and metrics, exposes the box and each option, and sends choose and part-error.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.30",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect(" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustSelect(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/select-adoption.test.mjs", id: "controls.json declares controlsSelect, the select of the settings, with the text of its choice as an element" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "the page draws the select of the spec: formSelect and the rules of .set-select, .set-pop and .set-opt are the generated block" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "mygo draws every select of the settings with controlsSelect and reads every chrome metric that it names" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "gpuikit draws every select with ControlsSelect, and the hand Select and its panics are gone" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "the plugin binding holds the element of controlsSelect and its declarations" },
+      { file: "scripts/test/generate-select.test.mjs", id: "a select of a value element exposes the text of the chosen choice under that element name in every host" },
+    ],
+    expected: "controlsSelect draws every select of the settings in the page, mygo, gpuikit, the view kit and the plugin element, the text of its choice core.settings-tab.select-value.",
     levels: ["unit"],
   },
   {
@@ -4618,7 +4649,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-17-28",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width float32) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl" },
@@ -6388,7 +6419,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1259-5-3-4",
-    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect" }],
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_select_value_test.go", id: "TestTheSelectBoxHoldsItsValueAndTheChevronIconWithTheDesignInsets" }],
     expected: "The mygo select box holds its value and the chevron icon with the insets of the design select.",
     levels: ["unit"],
@@ -7034,7 +7065,7 @@ const FEATURE_LINKS = [
   {
     id: "F1250-4-16",
     implementation: [
-      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "settingsPageTitle" },
+      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "pageHeadTitle" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_plugin_list_titles_test.go", id: "TestTheHeadsOfThePluginListPagesShowTheirTitles" },
@@ -20974,7 +21005,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDrawer) {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "body := func(c *ui.Context, place SidebarSeat) {" },
       { file: "packages/native/src/platform/darwin/window_reveal.m", symbol: "static void keepFrame(NSWindow *window, BOOL wasVisible, NSRect given) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width float32) {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "\"titlebar\": s.surfaces.row" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "func (s *Shell) adopt(value any, chrome windowChrome) error {" },
       { file: "packages/host/go/src/windows.go", symbol: "func (s *Surfaces) startWorkbenchTitlebar(common Record, shown bool) error {" },
@@ -23142,7 +23173,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1865-5",
-    implementation: [{ file: "packages/workbench/components-form.js", symbol: "const within = (e, el) => e.composedPath().includes(el);" }],
+    implementation: [{ file: "packages/workbench/components-form.js", symbol: "const within = (event, el) => event.composedPath().includes(el);" }],
     tests: [{ file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Select opens its list, moves the highlight, and a chosen option runs the command with its value${shadow ? \" inside a shadow root\" : \"\"}" }],
     expected: "The list of a Select stays open for a press inside it in a document and in a shadow root.",
     levels: ["unit"],

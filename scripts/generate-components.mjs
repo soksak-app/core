@@ -454,7 +454,7 @@ export function readSpec(spec, declaration) {
     } else if (kind === "select") {
       // A select shows the choices of an options parameter and the one of a value parameter in its box, its chevron after it, and lists
       // the choices in its list, each the item, an option of an element name of its own (F1987-6.19).
-      onlyKeys(name, "the part", component.parts, ["kind", "options", "now", "chevron", "list", "item"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "options", "now", "chevron", "list", "item", "value"]);
       const { options, now, chevron, list, item } = component.parts;
       if (params.get(options)?.kind !== "options") refuse(name, `its select shows ${options}, which is no options parameter`);
       if (params.get(now)?.kind !== "value") refuse(name, `its select chooses ${now}, which is no value parameter`);
@@ -468,6 +468,15 @@ export function readSpec(spec, declaration) {
       if (item === null || typeof item !== "object") refuse(name, "its select has no item");
       onlyKeys(name, "the item", item, ["element", "look", "check", "hint", "states", "design"]);
       if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
+      // The text of the chosen choice in the box may be an element of its own, as the settings expose it (F1987-6.30).
+      const { value } = component.parts;
+      if (value !== undefined) {
+        if (value === null || typeof value !== "object") refuse(name, "its select value is no object");
+        onlyKeys(name, "the value", value, ["element"]);
+        if (params.get(value.element)?.kind !== "element" || [component.element, item.element].includes(value.element)) {
+          refuse(name, `the element ${value.element} of its value is no other parameter of the kind element`);
+        }
+      }
       if (component.role !== "combobox") refuse(name, "a select needs the role combobox");
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
@@ -1480,7 +1489,7 @@ function lookOf(component, target) {
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
 /** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
-const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit"]);
+const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit", "plugin"]);
 function unwritten(component, host) {
   if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
     throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
@@ -1629,9 +1638,10 @@ function pageSelectFactory(component) {
   const { class: boxClass, list: listClass, item: itemClass, kit } = component.targets.page;
   const element = kit === undefined ? component.params.find((param) => param.name === component.element) : undefined;
   const choice = kit === undefined ? component.params.find((param) => param.name === item.element) : undefined;
+  const current = kit === undefined ? component.parts.value?.element : undefined;
   const label = component.params.find((param) => param.kind === "text");
   const disabled = flagOf(component, "disabled");
-  const args = [...(kit === undefined ? [element.name, choice.name] : []), ...(label === undefined ? [] : [label.name]), options, now,
+  const args = [...(kit === undefined ? [element.name, choice.name, ...(current === undefined ? [] : [current])] : []), ...(label === undefined ? [] : [label.name]), options, now,
     ...(disabled === undefined ? [] : [`${disabled.name} = false`]), "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
   const { gap, edge } = component.parts.list.look;
   const lines = [
@@ -1660,6 +1670,7 @@ function pageSelectFactory(component) {
     '  const shown = doc.createElement("span");',
     `  shown.className = ${JSON.stringify(`${boxClass}__v`)};`,
     '  shown.textContent = chosen?.text ?? "";',
+    ...(current === undefined ? [] : [`  shown.dataset.expose = ${current};`]),
     "  box.append(shown);",
     '  box.insertAdjacentHTML("beforeend", chevron);',
     "  wrap.append(box);",
@@ -2491,6 +2502,8 @@ function pageTextRules(component) {
   const children = childrenOf(component);
   const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
+  // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
+  if (["heading", "paragraph"].includes(component.role)) declarations.push("margin:0");
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border") || component.look.edge === true;
@@ -2932,8 +2945,9 @@ function goSelect(component) {
   const [hover, expanded, dim] = ["hover", "expanded", "disabled"].map(state);
   const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
   const sides = (padding) => paddingSides(padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
-  const args = [[component.element, "string"], [item.element, "string"], ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"],
-    [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
+  const current = component.parts.value?.element;
+  const args = [[component.element, "string"], [item.element, "string"], ...(current === undefined ? [] : [[current, "string"]]),
+    ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"], [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
     ["press", "func(value string) map[string]any"]];
   const icon = (part) => `ui.Icon(c, s.declaredIcon(${JSON.stringify(part.icon)}, ${JSON.stringify(part.stroke)})).Size(${goLength(part.size)}, ${goLength(part.size)})`;
   const { gap: hintGap, ...hintText } = item.hint ?? {};
@@ -2967,6 +2981,9 @@ function goSelect(component) {
     "\tselector := ui.SelectBase(c, &value)",
     `\ttrigger := s.binder.Bound(selector.Trigger, ${component.element}).Role(ui.RoleComboBox).Cursor(ui.CursorPointer)`,
     ...(label === undefined ? [] : [`\tif ${label.name} != "" {`, `\t\ttrigger.Label(${label.name})`, "\t}"]),
+    // The combobox is a leaf of the tree of the fork (leafRole of ui/access.go), so the text of its value is an element only when it shows
+    // its children.
+    ...(current === undefined ? [] : ["\ttrigger.ShowChildren()"]),
     "\topen := selector.Open()",
     "\t// Tab closes the list as the focus leaves the box.",
     '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
@@ -2994,7 +3011,7 @@ function goSelect(component) {
     `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`,
     "\t}",
     "\ttrigger.Children(func() {",
-    `\t\tui.Text(c, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
+    `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
     `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
     "\t})",
     "\tselector.Popup(func(panel ui.Element) {",
@@ -4097,6 +4114,7 @@ function rustRadios(component) {
 function rustSelect(component) {
   const type = rustType(component.name);
   const { options, now, item, chevron, list } = component.parts;
+  const current = component.parts.value?.element;
   const look = component.look;
   const itemLook = item.look;
   const listLook = list.look;
@@ -4122,6 +4140,7 @@ function rustSelect(component) {
     "    binder: Rc<Binder>,",
     `    ${component.element}: SharedString,`,
     `    ${item.element}: SharedString,`,
+    ...(current === undefined ? [] : [`    ${current}: SharedString,`]),
     ...(label === undefined ? [] : [`    ${label.name}: Option<SharedString>,`]),
     "    item: SharedString,",
     `    ${options}: Vec<SelectOption>,`,
@@ -4132,11 +4151,13 @@ function rustSelect(component) {
     "}",
     "",
     `impl ${type} {`,
-    ...rustSignature(["binder: &Rc<Binder>", `${component.element}: impl Into<SharedString>`, `${item.element}: impl Into<SharedString>`, `${options}: Vec<SelectOption>`, "look: FrameLook"]),
+    ...rustSignature(["binder: &Rc<Binder>", `${component.element}: impl Into<SharedString>`, `${item.element}: impl Into<SharedString>`,
+      ...(current === undefined ? [] : [`${current}: impl Into<SharedString>`]), `${options}: Vec<SelectOption>`, "look: FrameLook"]),
     "        Self {",
     "            binder: binder.clone(),",
     `            ${component.element}: ${component.element}.into(),`,
     `            ${item.element}: ${item.element}.into(),`,
+    ...(current === undefined ? [] : [`            ${current}: ${current}.into(),`]),
     ...(label === undefined ? [] : [`            ${label.name}: None,`]),
     "            item: SharedString::default(),",
     `            ${options},`,
@@ -4276,13 +4297,12 @@ function rustSelect(component) {
     "            .size_full()",
     ...at("            ", sideCalls(look.padding)),
     "            .child(",
-    "                div()",
-    "                    .flex_1()",
-    "                    .min_w_0()",
-    "                    .overflow_hidden()",
-    "                    .text_ellipsis()",
-    "                    .whitespace_nowrap()",
-    "                    .child(shown.clone()),",
+    // The text of the chosen choice is the element of the value of the select, when the select names one.
+    ...(current === undefined ? ["                div()", "                    .flex_1()", "                    .min_w_0()", "                    .overflow_hidden()",
+      "                    .text_ellipsis()", "                    .whitespace_nowrap()", "                    .child(shown.clone()),"]
+      : ["                Bound::new(", "                    self.binder.clone(),", `                    self.${current}.clone(),`, "                    div()",
+        "                        .flex_1()", "                        .min_w_0()", "                        .overflow_hidden()", "                        .text_ellipsis()",
+        "                        .whitespace_nowrap()", "                        .child(shown.clone()),", "                )", "                .text(shown.clone()),"]),
     "            )",
     `            .child(${icon(chevron, color(chevron.color))});`,
     "        let press: Press = Rc::new({",
@@ -5255,7 +5275,8 @@ export function elementMembers(root = ROOT) {
  * class that ui-elements.js gives each element. A parameter of such a name would change how the element acts, so the writers refuse it.
  * Read once, when a writer first needs it.
  */
-const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "chooseOn", "reportError", "draw"]);
+const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "chooseOn", "chooseValue", "chosenValue", "iconOf",
+  "metricOf", "reportError", "draw"]);
 let everyMember = null;
 function everyElementHas(name) {
   everyMember ??= new Set([...elementMembers(ROOT), ...ELEMENT_RUNTIME]);
@@ -5332,13 +5353,14 @@ function pluginDraw(component) {
     const { options, now, item } = component.parts;
     const args = component.params.filter((param) => ["text", "flag"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
     return [
-      `    const { box, segments } = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${[...args, `${options}: this.${options}`, `${now}: this.${now} ?? undefined`, "report: (text) => this.reportError(text)"].join(", ")} });`,
+      `    const { box, segments } = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${[...args, `${options}: this.${options}`, `${now}: this.chosenValue(this.${options}, this.${now})`, "report: (text) => this.reportError(text)"].join(", ")} });`,
       `    if (this.${element.name} !== null) box.dataset.expose = this.${element.name};`,
       `    for (const { el } of segments) if (this.${item.element} !== null) el.dataset.expose = this.${item.element};`,
       "    this.chooseOn(segments);",
       "    return box;",
     ];
   }
+  if (component.parts.kind === "select") return pluginSelectDraw(component);
   if (kit !== undefined) {
     // The kit factory draws no element name, so the element sets the one of its attribute (S1).
     const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
@@ -5349,6 +5371,42 @@ function pluginDraw(component) {
   }
   const call = `${factory}(doc, { ${pageOptions(component).filter((param) => param.kind !== "depth").map((param) => `${param.name}: this.${param.name}`).join(", ")} })`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
+}
+
+/**
+ * The statements of the draw method of the element of a select (F1987-6.29): the page factory with the declared design icons of the
+ * chevron and the check at their strokes and the chrome metrics of the gap and the edge, which the runtime reads and reports when they are
+ * undeclared; the box and each option carry their element names, a choice of a new value is the event choose with its value, a report the
+ * event part-error, and now is the choice whose value reads as the attribute.
+ */
+function pluginSelectDraw(component) {
+  const { options, now, chevron, item } = component.parts;
+  const current = component.parts.value?.element;
+  const { gap, edge } = component.parts.list.look;
+  const kit = component.targets.page.kit;
+  const value = (name) => `${name}: this.${name}`;
+  const args = [
+    ...(kit === undefined ? [value(component.element), value(item.element), ...(current === undefined ? [] : [value(current)])] : []),
+    ...component.params.filter((param) => ["text", "flag"].includes(param.kind)).map((param) => value(param.name)),
+    value(options),
+    `${now}: this.chosenValue(this.${options}, this.${now})`,
+    "report: (text) => this.reportError(text)",
+    `chevron: this.iconOf(${JSON.stringify(chevron.icon)}, ${JSON.stringify(chevron.stroke)})`,
+    `check: this.iconOf(${JSON.stringify(item.check.icon)}, ${JSON.stringify(item.check.stroke)})`,
+    `gap: this.metricOf(${JSON.stringify(gap)})`,
+    `edge: this.metricOf(${JSON.stringify(edge)})`,
+    "choose: (value) => this.chooseValue(value)",
+    // The kit factory draws no element name, so the element completes each option with the one of its attribute (S1).
+    ...(kit === undefined ? [] : [`option: (each) => { if (this.${item.element} !== null) each.dataset.expose = this.${item.element}; }`]),
+  ];
+  return [
+    `    const { ${kit === undefined ? "wrap" : `wrap, box${current === undefined ? "" : ", shown"}`} } = ${PLUGIN_SHAPES[component.family]}.${kit ?? `${component.name}Element`}(doc, {`,
+    ...args.map((arg) => `      ${arg},`),
+    "    });",
+    ...(kit === undefined ? [] : [`    if (this.${component.element} !== null) box.dataset.expose = this.${component.element};`,
+      ...(current === undefined ? [] : [`    if (this.${current} !== null) shown.dataset.expose = this.${current};`])]),
+    "    return wrap;",
+  ];
 }
 
 /**
@@ -5381,7 +5439,7 @@ function pluginTypes(component) {
     if (param.kind === "number") return "number";
     if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
     if (param.kind === "choice") return param.values.map((value) => JSON.stringify(value)).join(" | ");
-    if (param.kind === "options") return "{ value: string | number; text: string; icon?: string }[]";
+    if (param.kind === "options") return `{ value: string | number; text: string; ${component.parts.kind === "select" ? "hint" : "icon"}?: string }[]`;
     return param.kind === "element" || param.optional ? "string | null" : "string";
   };
   const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
@@ -5394,8 +5452,9 @@ function pluginTypes(component) {
     );
   }
   lines.push("}");
-  if (events && component.parts.kind === "radios") {
-    lines.push(`/** The events of <${tag}>: choose, with the value of the radio that the person chooses, and part-error, with an error text. */`,
+  if (events && ["radios", "select"].includes(component.parts.kind)) {
+    const one = component.parts.kind === "radios" ? "radio" : "option";
+    lines.push(`/** The events of <${tag}>: choose, with the value of the ${one} that the person chooses, and part-error, with an error text. */`,
       `export interface ${type}EventMap extends HTMLElementEventMap {`, "  choose: CustomEvent<string | number>;", '  "part-error": CustomEvent<string>;', "}");
   } else if (events) {
     lines.push(`/** The events of <${tag}>: press, when the person presses it. */`, `export interface ${type}EventMap extends HTMLElementEventMap {`,

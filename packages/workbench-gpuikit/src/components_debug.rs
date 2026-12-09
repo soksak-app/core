@@ -18,7 +18,9 @@ use crate::{
     binder::{Binder, Press, Text},
     components::{FrameLook, Look, Palette},
     components_binder::Bound,
-    components_controls::{FieldState, Select, SelectOption, Text as Field, WorkbenchButton},
+    components_controls::{
+        ControlsSelect, FieldState, SelectOption, Text as Field, WorkbenchButton, choosing,
+    },
     components_notice::notice_progress,
     declarations::declarations,
 };
@@ -662,16 +664,18 @@ pub fn debug_compare(
     }))
     .collect();
     div().flex().flex_row().w_full().mb(style.space3).child(
-        Select::new(
+        ControlsSelect::new(
             binder,
             "core.debug.state.with",
+            "core.debug.state.with",
+            "core.settings-tab.select-value",
             options,
-            // default: no compared file selects the empty value No comparison.
-            with.unwrap_or_default().to_string(),
-            style.look,
+            style.look.unframed(),
         )
+        // default: no compared file selects the empty value No comparison.
+        .now(with.unwrap_or_default().to_string())
         .label("비교할 상태 파일")
-        .on_choose(choose),
+        .on_choose(choosing(choose)),
     )
 }
 
@@ -694,9 +698,18 @@ pub fn debug_filter_select(
             hint: None,
         })
         .collect();
-    Select::new(binder, name, options, now.to_string(), style.look)
-        .label(label)
-        .on_choose(choose)
+    ControlsSelect::new(
+        binder,
+        name,
+        name,
+        "core.settings-tab.select-value",
+        options,
+        style.look.unframed(),
+    )
+    .item(name)
+    .now(now.to_string())
+    .label(label)
+    .on_choose(choosing(choose))
 }
 
 /// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, at the

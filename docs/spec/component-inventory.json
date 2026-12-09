@@ -5940,7 +5940,7 @@
       "name": "controlsSelect",
       "family": "controls",
       "summary": "Select box: the chosen value (ellipsis) and a chevron in one field-high box; opens the option popover",
-      "spec": null,
+      "spec": "controlsSelect",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5984,31 +5984,23 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-text-w"
+          "symbol": ".set-select-w"
         },
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formSelect"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "select"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Select"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "SelectOption"
+          "symbol": "ControlsSelect"
         }
       ]
     },
@@ -6016,7 +6008,7 @@
       "name": "controlsSelectPopover",
       "family": "controls",
       "summary": "The floating list of a Select under (or over) its box, at least as wide as the box",
-      "spec": null,
+      "spec": "controlsSelect",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6041,14 +6033,14 @@
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Select"
+          "symbol": "ControlsSelect"
         }
       ]
     },
@@ -6056,7 +6048,7 @@
       "name": "controlsSelectOption",
       "family": "controls",
       "summary": "One option of a Select popover: check mark of the chosen value, label, optional mono hint at the end; highlighted row on acc-soft",
-      "spec": null,
+      "spec": "controlsSelect",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6108,14 +6100,14 @@
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Select"
+          "symbol": "ControlsSelect"
         }
       ]
     },
@@ -7149,7 +7141,7 @@
       "name": "settingsPageTitle",
       "family": "settings",
       "summary": "the page title in the head (also the plugin name and the search title)",
-      "spec": null,
+      "spec": "settingsPageTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7161,22 +7153,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-head__title"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPageTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTitle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginHead"
+          "symbol": "settingsPageTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
+          "symbol": "SettingsPageTitle"
         }
       ]
     },
