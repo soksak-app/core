@@ -46,5 +46,5 @@ test("mygo states the height on the pressed element of a text button of no box",
 });
 
 test("gpuikit states the height on the button div of a text button of no box", () => {
-  assert.match(written("gpuikit"), /\.h\([^)]*"notice-seg-h"[^)]*\)/);
+  assert.match(written("gpuikit"), /\.h\((?:declarations\(\)\.length|self\.look\.length)\("notice-seg-h"\)\)/);
 });
