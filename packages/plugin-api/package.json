@@ -25,6 +25,7 @@
     "./view-events": "./view-events.js",
     "./view-answer": "./view-answer.js",
     "./ui-protocol": "./ui-protocol.js",
+    "./ui-builder": "./ui-builder.js",
     "./view-host": "./view-host.js"
   },
   "files": [
@@ -74,6 +75,7 @@
     "view-events.js",
     "view-answer.js",
     "ui-protocol.js",
+    "ui-builder.js",
     "tab-notice.js",
     "view-host.js",
     "contract/plugin-categories.json",
