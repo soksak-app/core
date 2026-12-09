@@ -3,7 +3,7 @@
 // wire cases published under contract/page-wire are the listed files of docs/spec/cases/page-wire: the tab report and notify cases of
 // the view calls, and the exposure registration, forward and disposal cases that a stand-in of the tab host and the exposure port answers.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 // Each pair is [published folder of this package, case folder of the specification]. Each folder is a relative path from this test file,
@@ -39,6 +39,15 @@ test("the published plugin-categories.json is the case file of docs/spec/cases w
   const expected = readFileSync(new URL("../../../docs/spec/cases/plugin-categories.json", import.meta.url));
   const actual = readFileSync(new URL("../contract/plugin-categories.json", import.meta.url));
   assert.ok(expected.equals(actual), "contract/plugin-categories.json differs from docs/spec/cases/plugin-categories.json");
+});
+
+// The text length cases that a plugin replays, such as the cut of the sender name of the terminal plugin, are the case file of
+// docs/spec/cases with the same bytes (docs/spec/text-limits.md).
+test("the published text-lengths.json is the case file of docs/spec/cases with the same bytes", () => {
+  const published = new URL("../contract/text-lengths.json", import.meta.url);
+  assert.ok(existsSync(published), "the plugin API publishes no contract/text-lengths.json; run make create-published-cases");
+  const expected = readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url));
+  assert.ok(expected.equals(readFileSync(published)), "contract/text-lengths.json differs from docs/spec/cases/text-lengths.json; run make create-published-cases");
 });
 
 // The page wire cases that script the tab host calls (title, directory, footer, error and notify) and the exposure port calls (status and
