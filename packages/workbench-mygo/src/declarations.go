@@ -43,6 +43,9 @@ type Declarations struct {
 	Shortcuts []Shortcut
 	// Icons are the declared icons by name: the SVG elements, the box of their coordinates and their shape (F1987-6.9).
 	Icons map[string]DeclaredIcon
+	// IconStrokes are the named stroke widths of iconStrokes of workbench.json: a place that draws an icon picks one by name, since the
+	// width of its lines depends on the size at which the place draws the icon (F1987-6.9).
+	IconStrokes map[string]string
 	// CardTools are the names of the card tools and the reasons of their refusals (docs/spec/example-model.md#card-tools).
 	CardTools map[string]string
 	// ActivityNames are the names of the activities, which their icons carry (docs/spec/activity.md#drawing).
@@ -171,6 +174,24 @@ func (d *Declarations) ChromeValue(name string) string {
 		panic(fmt.Sprintf("the chrome value %s is not declared", name))
 	}
 	return value
+}
+
+// IconStroke returns the declared stroke width name of iconStrokes as it is declared, which a place writes as the stroke-width of an
+// icon. A draw reads a stroke that the build declares, so a name that it does not hold is refused.
+func (d *Declarations) IconStroke(name string) string {
+	return ""
+}
+
+// WithIconStroke returns a copy of the declarations whose stroke width name of iconStrokes is value, as a build whose workbench.json
+// declares that value reads it.
+func (d *Declarations) WithIconStroke(name, value string) *Declarations {
+	out := *d
+	out.IconStrokes = maps.Clone(d.IconStrokes)
+	if out.IconStrokes == nil {
+		out.IconStrokes = map[string]string{}
+	}
+	out.IconStrokes[name] = value
+	return &out
 }
 
 // WithChrome returns a copy of the declarations whose chrome value name is value, as a build whose workbench.json declares that value

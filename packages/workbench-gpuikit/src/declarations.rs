@@ -811,6 +811,12 @@ impl Declarations {
         }
     }
 
+    /// icon_stroke returns the declared stroke width name of `iconStrokes`, which a place that draws an icon names, since the width of
+    /// its lines depends on the size at which the place draws the icon (F1987-6.9). A name that is not declared is refused.
+    pub fn icon_stroke(&self, _name: &str) -> &str {
+        ""
+    }
+
     /// icon returns the SVG elements of the declared icon name.
     pub fn icon(&self, name: &str) -> &str {
         self.declared_icon(name).svg

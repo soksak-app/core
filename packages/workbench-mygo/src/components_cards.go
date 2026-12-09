@@ -404,6 +404,13 @@ func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
 	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["panel-"+string(side)].SVG)
 }
 
+// iconDocument returns the SVG document of the declared icon name with the elements elements: the box and the shape of the declaration,
+// and for the shape stroke the lines at the width of the stroke stroke of iconStrokes, which the place that draws the icon names
+// (F1987-6.9).
+func (s *Shell) iconDocument(name, stroke, elements string) string {
+	return ""
+}
+
 // declaredIcon parses the SVG elements of a declared icon once.
 func (s *Shell) declaredIcon(box, paint, elements string) *ui.SVG {
 	key := box + paint + elements

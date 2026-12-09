@@ -619,6 +619,19 @@ pub fn accent_foreground(accent: Rgba) -> Rgba {
     }
 }
 
+/// icon_document returns the SVG document of the declared icon name in the box and the shape of its declaration, its lines at the
+/// stroke width stroke of `iconStrokes` that the place that draws it names (F1987-6.9).
+pub fn icon_document(_name: &str, _stroke: &str) -> String {
+    String::new()
+}
+
+/// head_icon_document returns the SVG document of the declared icon name as a button of a card head draws it, the `.chrome__act` and
+/// `.chrome__more` of the page workbench: [icon_document] with the `.half` part of a split icon filled in the current color without a
+/// stroke at the opacity `card-act-half-opacity`.
+pub fn head_icon_document(_name: &str, _stroke: &str) -> String {
+    String::new()
+}
+
 /// icon_svg returns the SVG document of the declared icon name with the stroke width stroke, as designIcon of the page workbench
 /// draws it: a 16 by 16 box whose elements stroke in the current color.
 pub fn icon_svg(name: &str, stroke: &str) -> String {

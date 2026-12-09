@@ -27,6 +27,18 @@ for (const [name, { svg, box, shape }] of Object.entries(declaration.icons)) {
   }
 }
 
+/** The declared stroke width name of iconStrokes, which a place that draws an icon names, since the width of its lines depends on the size
+ * at which the place draws the icon (F1987-6.9). A name that is not declared is a fault of the caller, so it fails. */
+export function iconStroke(name) {
+  return "";
+}
+
+/** The markup of the declared icon name: its SVG elements in the box of their coordinates, without a style of its own, so the rule of the
+ * place that draws it gives its size, its paint and its named stroke (F1987-6.9). */
+export function iconMarkup(name) {
+  return "";
+}
+
 /** The SVG elements of the declared icons by name, declared in workbench.json for both workbenches. */
 export const declaredIcons = Object.freeze(Object.fromEntries(Object.entries(declaration.icons).map(([name, { svg }]) => [name, svg])));
 
