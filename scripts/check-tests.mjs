@@ -1079,6 +1079,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.44",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarNoSet\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "a window sidebar of no set shows the generated sidebarNoSet in the three workbenches" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "core.sidebars reports a window sidebar that shows no set with its rectangle and a null set" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet" },
+      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_window_sidebar_without_a_set_shows_where_a_set_is_chosen" },
+    ],
+    expected: "A window sidebar of no set keeps the order badge and the side name in its head, shows no layout word, and shows in its set area the generated sidebarNoSet of docs/spec/components/sidebar.json, 세트 없음 — 설정 › 작업 공간에서 고른다 in size-small of the mono font in fg3 with the padding u-3 u-4, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.43",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardHeadBadge\"," }],
     tests: [

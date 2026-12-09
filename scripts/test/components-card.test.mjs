@@ -100,3 +100,13 @@ test("the order badge of a window sidebar head is the generated sidebarHeadOrder
   assert.equal(component.element, null);
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });
+
+test("a window sidebar of no set shows the generated sidebarNoSet in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("sidebar", "sidebarNoSet");
+  // The text names where a set is chosen, as the design .sb-none draws it in place of the sections: 11 px in the mono font in fg3, the
+  // step size-small, wrapping, below the head at u-3 and in from the sides at u-4 (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+  // It is no element.
+  assert.deepEqual(component.look, { size: "size-small", mono: true, wrap: "wrap", color: "fg3", padding: ["u-3", "u-4"] });
+  assert.equal(component.element, null);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+});

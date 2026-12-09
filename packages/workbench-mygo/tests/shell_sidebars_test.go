@@ -3,6 +3,7 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -263,6 +264,10 @@ func TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet(t *testing.T) {
 		checked++
 		if top.Set != nil || top.Layout != nil || top.Card != nil || top.Placement != "window" || len(top.Sections) != 0 || top.Rect.W <= 0 || top.Rect.H <= 0 {
 			t.Fatalf("the top sidebar without a set is reported as %+v", *top)
+		}
+		// The set area shows where a set is chosen (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+		if !slices.Contains(f.tester.Texts(), "세트 없음 — 설정 › 작업 공간에서 고른다") {
+			t.Fatalf("the top sidebar without a set does not show where a set is chosen: %q", f.tester.Texts())
 		}
 	}
 	if checked == 0 {

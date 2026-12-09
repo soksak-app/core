@@ -3,6 +3,8 @@
 //! stored through the host, and a switch that turns off withdraws its sidebar and keeps its size
 //! ([fixed placement and persistence](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
 
+#[path = "support/fonts.rs"]
+mod fonts;
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
 #[path = "support/roles.rs"]
@@ -493,6 +495,25 @@ fn the_window_sidebars_stand_in_the_reading_order_of_their_places() {
         want.map(|side| json!(side)),
         "the heads in the element tree"
     );
+}
+
+/// A window sidebar that shows no set shows in its set area where a set is chosen, the generated `SidebarNoSet`, and keeps the order
+/// badge of its head, as its side keeps its place in `sidebarOrder`
+/// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
+#[test]
+fn a_window_sidebar_without_a_set_shows_where_a_set_is_chosen() {
+    let (mut app, fonts) = fonts::app(&[]);
+    let mut model = model();
+    model.common.insert(
+        "links".into(),
+        json!([{"place": "window-left", "plugin": "other", "set": "s1"}]),
+    );
+    let (_, _, _, _) = open(&mut app, model, 1200.);
+    assert!(
+        fonts.laid("세트 없음 — 설정 › 작업 공간에서 고른다"),
+        "the left sidebar without a set does not show where a set is chosen"
+    );
+    assert!(fonts.laid("왼쪽"), "the head shows the side name");
 }
 
 /// A window sidebar that shows no set, such as the sidebar of a plugin window link while the focused card belongs to another plugin,
