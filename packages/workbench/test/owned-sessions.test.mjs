@@ -86,9 +86,15 @@ test("core.session.secrets refuses a session that is not open", async () => {
     /session fixture-missing is not open/);
 });
 
-test("core.session.secrets answers its own refusal for secrets of another form, which the declaration does not refuse first", async () => {
-  for (const params of [{ session: "fixture-missing" }, { session: "fixture-missing", secrets: { name: "TOKEN" } }]) {
-    await assert.rejects(registry.run("core.session.secrets", params),
-      { message: "core.session.secrets secrets must be a non-empty array of {name, plugin, key}" }, JSON.stringify(params));
+test("the declaration of core.session.secrets types secrets, so the registry refuses its shape and the command an empty secrets", async () => {
+  for (const [params, message] of [
+    [{ session: "fixture-missing" }, "command core.session.secrets: parameter secrets is required"],
+    [{ session: "fixture-missing", secrets: { name: "TOKEN" } }, "invalid params for core.session.secrets"],
+    [{ session: "fixture-missing", secrets: [null] }, "invalid params for core.session.secrets"],
+    [{ session: "fixture-missing", secrets: [{ name: "TOKEN", plugin: "fixture-plain" }] }, "invalid params for core.session.secrets"],
+    [{ session: "fixture-missing", secrets: [{ name: 7, plugin: "fixture-plain", key: "token" }] }, "invalid params for core.session.secrets"],
+    [{ session: "fixture-missing", secrets: [] }, "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"],
+  ]) {
+    await assert.rejects(registry.run("core.session.secrets", params), { message }, JSON.stringify(params));
   }
 });

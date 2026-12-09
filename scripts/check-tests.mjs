@@ -482,7 +482,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "core.session.secrets refuses, in its order, before any keychain read and any sidecar request, and sends the read values in one env message under the owner" },
       { file: "packages/workbench/test/owned-sessions.test.mjs", id: "core.session.secrets refuses a session that is not open" },
-      { file: "packages/workbench/test/owned-sessions.test.mjs", id: "core.session.secrets answers its own refusal for secrets of another form, which the declaration does not refuse first" },
+      { file: "packages/workbench/test/owned-sessions.test.mjs", id: "the declaration of core.session.secrets types secrets, so the registry refuses its shape and the command an empty secrets" },
       { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestSessionSecretsRefusesInItsOrderBeforeAnyReadOrRequest" },
       { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestSessionSecretsSendsTheReadValuesInOneEnvMessageUnderTheOwner" },
       { file: "packages/workbench-gpuikit/tests/owned_session_secrets_test.rs", id: "session_secrets_refuses_in_its_order_before_any_read_or_request" },

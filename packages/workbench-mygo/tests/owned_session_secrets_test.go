@@ -96,16 +96,17 @@ func TestSessionSecretsRefusesInItsOrderBeforeAnyReadOrRequest(t *testing.T) {
 	f, owned, _, keychain := secretsShell(t)
 	before := len(owned.sent())
 	for _, c := range []struct{ surface, params, refusal string }{
+		// The shape of secrets, which the params schema of the declaration refuses with the texts of every registry.
+		{"tab-keys", `{"session":"s-missing"}`, "command core.session.secrets: parameter secrets is required"},
+		{"tab-keys", `{"session":"s-missing","secrets":{"name":"A"}}`, "invalid params for core.session.secrets"},
+		{"tab-keys", `{"session":"s-missing","secrets":[null]}`, "invalid params for core.session.secrets"},
+		{"tab-keys", `{"session":"s-missing","secrets":[{"name":"A","plugin":"keys"}]}`, "invalid params for core.session.secrets"},
 		// The form of secrets, before the session: the session of these requests is not open.
-		{"tab-keys", `{"session":"s-missing"}`, "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"},
 		{"tab-keys", `{"session":"s-missing","secrets":[]}`, "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"},
-		{"tab-keys", `{"session":"s-missing","secrets":{"name":"A"}}`, "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"},
-		{"tab-keys", `{"session":"s-missing","secrets":[null]}`, "core.session.secrets secrets[0] name must be a non-empty text without = or NUL"},
 		{"tab-keys", `{"session":"s-missing","secrets":[{"name":"","plugin":"keys","key":"token"}]}`, "core.session.secrets secrets[0] name must be a non-empty text without = or NUL"},
 		{"tab-keys", `{"session":"s-missing","secrets":[` + secretsToken + `,{"name":"A=B","plugin":"keys","key":"token"}]}`, "core.session.secrets secrets[1] name must be a non-empty text without = or NUL"},
 		{"tab-keys", `{"session":"s-missing","secrets":[{"name":"A\u0000B","plugin":"keys","key":"token"}]}`, "core.session.secrets secrets[0] name must be a non-empty text without = or NUL"},
 		{"tab-keys", `{"session":"s-missing","secrets":[{"name":"API_TOKEN","plugin":"keys","key":"token","value":"x"}]}`, "core.session.secrets secrets[0] has unknown member value"},
-		{"tab-keys", `{"session":"s-missing","secrets":[{"name":"A","plugin":"keys"}]}`, "core.session.secrets secrets[0] plugin and key must be non-empty texts"},
 		{"tab-keys", `{"session":"s-missing","secrets":[{"name":"A","plugin":"","key":"token"}]}`, "core.session.secrets secrets[0] plugin and key must be non-empty texts"},
 		{"tab-keys", `{"session":"s-missing","secrets":[` + secretsToken + `,{"name":"API_TOKEN","plugin":"keys","key":"empty"}]}`, "core.session.secrets secret API_TOKEN is given twice"},
 		// The session, before the settings: the caller of these requests is no consumer.

@@ -224,28 +224,39 @@ fn session_secrets_refuses_in_its_order_before_any_read_or_request() {
     let keys = (CONSUMER, "keys");
     let owner = (OWNER, "term");
     let form = "core.session.secrets secrets must be a non-empty array of {name, plugin, key}";
+    let shape = "invalid params for core.session.secrets";
     let named = |index: usize| {
         format!(
             "core.session.secrets secrets[{index}] name must be a non-empty text without = or NUL"
         )
     };
     let cases = [
-        // The form of secrets, before the session: the session of these requests is not open.
-        (keys, json!({"session": "s-missing"}), form.to_string()),
+        // The shape of secrets, which the params schema of the declaration refuses with the texts of every registry.
         (
             keys,
-            json!({"session": "s-missing", "secrets": []}),
-            form.to_string(),
+            json!({"session": "s-missing"}),
+            "command core.session.secrets: parameter secrets is required".to_string(),
         ),
         (
             keys,
             json!({"session": "s-missing", "secrets": {"name": "A"}}),
-            form.to_string(),
+            shape.to_string(),
         ),
         (
             keys,
             json!({"session": "s-missing", "secrets": [null]}),
-            named(0),
+            shape.to_string(),
+        ),
+        (
+            keys,
+            json!({"session": "s-missing", "secrets": [{"name": "A", "plugin": "keys"}]}),
+            shape.to_string(),
+        ),
+        // The form of secrets, before the session: the session of these requests is not open.
+        (
+            keys,
+            json!({"session": "s-missing", "secrets": []}),
+            form.to_string(),
         ),
         (
             keys,
@@ -266,11 +277,6 @@ fn session_secrets_refuses_in_its_order_before_any_read_or_request() {
             keys,
             json!({"session": "s-missing", "secrets": [{"name": "API_TOKEN", "plugin": "keys", "key": "token", "value": "x"}]}),
             "core.session.secrets secrets[0] has unknown member value".to_string(),
-        ),
-        (
-            keys,
-            json!({"session": "s-missing", "secrets": [{"name": "A", "plugin": "keys"}]}),
-            "core.session.secrets secrets[0] plugin and key must be non-empty texts".to_string(),
         ),
         (
             keys,
