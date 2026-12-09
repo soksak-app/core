@@ -198,3 +198,24 @@ func TestASectionSaveRefusedWithALongCauseWritesTheFullCause(t *testing.T) {
 		t.Fatalf("the shown error has %d characters, which is over the limit of 1024", n)
 	}
 }
+
+// A modified section surface shows the dot of a modified tab before the name of its section, in the caption of a list set and in the
+// tab of a tabs set, and loses it when the surface reports that it holds no changes (docs/spec/plugins.md#tab-reports).
+func TestAModifiedSectionShowsTheDotBeforeItsName(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	f.run("core.card.sidebar.set", map[string]string{"card": "boxprobe", "side": "left", "set": "set-page"})
+	tree := f.sectionOf("left", "fieldprobe.tree").SurfaceID
+	network := f.sectionOf("boxprobe:left", "boxprobe.network").SurfaceID
+	if f.tester.HasText("● 파일 트리") || f.tester.HasText("● 네트워크") || !f.tester.HasText("파일 트리") || !f.tester.HasText("네트워크") {
+		t.Fatalf("before a change the window shows %q", f.tester.Texts())
+	}
+	f.surfaceCalled(tree, "fieldprobe", "tab.modified", true)
+	f.surfaceCalled(network, "boxprobe", "tab.modified", true)
+	if !f.tester.HasText("● 파일 트리") || !f.tester.HasText("● 네트워크") {
+		t.Fatalf("the modified sections show %q, want the dot before the caption 파일 트리 and the tab 네트워크", f.tester.Texts())
+	}
+	f.surfaceCalled(tree, "fieldprobe", "tab.modified", false)
+	if f.tester.HasText("● 파일 트리") || !f.tester.HasText("파일 트리") || !f.tester.HasText("● 네트워크") {
+		t.Fatalf("after the caption section reported no changes the window shows %q", f.tester.Texts())
+	}
+}
