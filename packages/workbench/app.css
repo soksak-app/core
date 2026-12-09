@@ -451,7 +451,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
 /* The overlay toggles of the shown tab stand after the tab strip and before the card tools; each is the OverlayToggle of the view kit,
    which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
-.chrome__overlays{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
+.chrome > .chrome__overlays{margin-left:auto}
 .chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
 .chrome[data-overlays=menu] > .chrome__overlays{display:none}
@@ -971,3 +971,7 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__pair{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;padding:var(--card-group-frame-pad) var(--card-group-frame-pad) var(--card-group-frame-pad) var(--card-group-frame-pad);border:var(--bw) solid var(--edge);border-radius:var(--card-group-frame-radius)}
 /* generated:end cardToolPair */
+
+/* generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome__overlays{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
+/* generated:end cardOverlayRow */

@@ -19,6 +19,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardToolPair"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardToolPair(c, specText(n, "label"), children)
 	}
+	kinds["cardOverlayRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardOverlayRow(c, children)
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}

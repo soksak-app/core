@@ -211,6 +211,35 @@
           "class": "chrome__pair"
         }
       }
+    },
+    {
+      "name": "cardOverlayRow",
+      "family": "card",
+      "summary": "the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-acts-gap",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__overlays"
+        }
+      }
     }
   ]
 }

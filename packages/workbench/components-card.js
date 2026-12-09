@@ -123,7 +123,8 @@ export function chromeTab({ id, name }) {
 
 /** The row of the overlay toggles of a card head, between the tab strip and the card tools (docs/spec/plugins.md#tab-overlays). */
 export function chromeOverlays() {
-  const row = element("div", "chrome__overlays");
+  // The row is cardOverlayRow of the spec; the head places it after the tab strip.
+  const row = cardOverlayRowElement(document.createElement("div"));
   row.hidden = true;
   return row;
 }
@@ -323,3 +324,11 @@ export function cardToolPairElement(root, { label } = {}) {
   return root;
 }
 // generated:end cardToolPair
+
+// generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and returns root. */
+export function cardOverlayRowElement(root) {
+  root.className = "chrome__overlays";
+  return root;
+}
+// generated:end cardOverlayRow

@@ -213,11 +213,6 @@ func (s *Shell) closeMarkText(c *ui.Context, size float32, color ui.Color) {
 	ui.Text(c, tabCloseMark).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
 }
 
-// overlayToggleRow draws the row of the toggles of the tab overlays of a card head, which keeps its width (docs/spec/plugins.md#tab-overlays).
-func (s *Shell) overlayToggleRow(c *ui.Context, children func()) {
-	ui.Row(c).Gap(s.metrics.cardActsGap).AlignItems(ui.Center).Shrink(0).Children(children)
-}
-
 // surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
 func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
 	m := s.metrics
@@ -527,3 +522,13 @@ func (s *Shell) cardToolPair(c *ui.Context, label string, children func()) {
 }
 
 // generated:end cardToolPair
+
+// generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardOverlayRow draws the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its
+// width: a row of no element name, and children draws its items.
+func (s *Shell) cardOverlayRow(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).Children(children)
+}
+
+// generated:end cardOverlayRow

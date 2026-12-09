@@ -2533,7 +2533,7 @@
       "name": "cardOverlayRow",
       "family": "card",
       "summary": "the row of the tab overlay toggles in a card head, between the tab strip and the tools",
-      "spec": null,
+      "spec": "cardOverlayRow",
       "design": [],
       "page": [
         {
@@ -2542,19 +2542,19 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeOverlays"
+          "symbol": "cardOverlayRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "overlayToggleRow"
+          "symbol": "cardOverlayRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "toggle_row"
+          "symbol": "CardOverlayRow"
         }
       ]
     },

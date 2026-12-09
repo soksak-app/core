@@ -471,7 +471,10 @@ impl RenderOnce for CardHead {
             )
             .child(card_tabs(tabs))
             .map(|row| match overlays {
-                OverlaysFit::Bar if !toggles.is_empty() => row.child(toggle_row(toggles)),
+                OverlaysFit::Bar if !toggles.is_empty() => {
+                    // The row of the toggles is cardOverlayRow of the spec.
+                    row.child(CardOverlayRow::new(head_dot_look(look)).children(toggles))
+                }
                 _ => row.children(toggles),
             })
             .when_some(self.badge, |row, (text, tone)| {
@@ -598,18 +601,6 @@ fn tool_parts(
             })
             .collect(),
     }
-}
-
-/// toggle_row draws the row of the toggles of the tab overlays of a card head, the `.chrome__overlays` of the page workbench: the
-/// toggles `card-acts-gap` apart, which keeps its width ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
-fn toggle_row(toggles: Vec<OverlayToggle>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_none()
-        .flex_row()
-        .items_center()
-        .gap(declarations().length("card-acts-gap"))
-        .children(toggles)
 }
 
 /// badge_width returns the width in points of the Badge with text as it lays out in window: the text at `set-text-xs` in the semibold
@@ -2329,3 +2320,50 @@ impl RenderOnce for CardToolPair {
 }
 
 // generated:end cardToolPair
+
+// generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardOverlayRow is the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width:
+/// a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardOverlayRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardOverlayRow {
+    /// new returns the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardOverlayRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardOverlayRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(d.length("card-acts-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardOverlayRow
