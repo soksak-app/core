@@ -47,3 +47,11 @@ test("a nested row takes the padding, margin and widths of a row structure in ev
   assert.match(write("mygo", component), /ui\.Row\(c\)\.Padding\(.*\)\.Margin\(.*\)\.MaxWidth\(/);
   assert.match(write("gpuikit", component), /\.pt\([^)]*\)[\s\S]*\.mb\([^)]*\)[\s\S]*\.max_w\(/);
 });
+
+test("the gap of a nested row may be a chrome metric, as the gap of a row", () => {
+  const metric = Object.keys(DECLARATION.chrome).find((name) => /gap/.test(name));
+  const spec = sample("width");
+  spec.parts.children[0].look = { gap: metric };
+  const [component] = generator.readSpec({ components: [spec] }, DECLARATION);
+  assert.match(write("page", component), new RegExp(`sample-shrink__body\\{display:flex;gap:var\\(--${metric}\\)`));
+});
