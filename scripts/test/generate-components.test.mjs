@@ -919,6 +919,16 @@ test("the hover of a button of children underlines its text children, and after 
   assert.throws(() => readSpec({ components: [pressed] }, DECLARATION), /the state hover of a button of children draws only color, background, border, underline/);
 });
 
+test("a column of scroll scrolls its items in the height of its container, and a row may be as wide as a chrome metric", () => {
+  const [menu] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsMenu")] }, DECLARATION);
+  assert.match(writerOf("page", 1)(menu), /width:var\(--set-menu-w\);[^}]*height:var\(--fill\);min-height:0;overflow:auto\}/);
+  assert.match(writerOf("mygo")(menu), /ui\.Scroll\(c\)\.Shrink\(0\)\.FillHeight\(\)[^\n]*\.Width\(s\.metrics\.setMenuW\)/);
+  const rust = rustTokens(writerOf("gpuikit")(menu));
+  assert.match(rust, /div\(\)\.id\("settingsMenu"\)\.flex\(\)\.flex_col\(\)\.flex_none\(\)\.h_full\(\)\.overflow_y_scroll\(\)/);
+  assert.match(rust, /\.w\(declarations\(\)\.length\("set-menu-w"\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...bareRow({ scroll: true }) }] }, DECLARATION), /the look scroll is true on a column only/);
+});
+
 test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {

@@ -621,19 +621,8 @@ pub fn menu(
     search: impl IntoElement,
     groups: Vec<MenuGroup>,
 ) -> impl IntoElement {
-    let mut column = div()
-        .flex()
-        .flex_col()
-        .w(pane.menu_w)
-        .flex_shrink_0()
-        .h_full()
-        .gap(pane.menu_gap)
-        .px(pane.menu_pad_x)
-        .py(pane.menu_pad_y)
-        .border_r(pane.border)
-        .border_color(pane.rule)
-        .bg(pane.card)
-        .child(search);
+    // The menu is SettingsMenu of the spec, one column that scrolls in the height of the tab.
+    let mut column = SettingsMenu::new(pane.parts).child(search);
     for group in groups {
         column = column.child(SettingsMenuLabel::new(group.label, pane.parts));
         for item in group.items {
@@ -4205,3 +4194,61 @@ impl RenderOnce for SettingsBackLink {
 }
 
 // generated:end settingsBackLink
+// generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenu is the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one
+/// column that scrolls: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsMenu {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsMenu {
+    /// new returns the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one column that scrolls.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsMenu {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsMenu {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .id("settingsMenu")
+            .flex()
+            .flex_col()
+            .flex_none()
+            .h_full()
+            .overflow_y_scroll()
+            .gap(d.length("set-menu-gap"))
+            .pt(declarations().length("set-menu-pad-y"))
+            .pr(declarations().length("set-menu-pad-x"))
+            .pb(declarations().length("set-menu-pad-y"))
+            .pl(declarations().length("set-menu-pad-x"))
+            .w(declarations().length("set-menu-w"))
+            .bg(p.card)
+            .border_r(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsMenu

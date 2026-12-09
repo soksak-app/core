@@ -179,8 +179,9 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
 // A row of container (container: true) is the box whose width the rows inside it lay out by: a query container of its inline size on the
 // page; mygo and gpuikit give the width of a box to the rows that read it.
+// A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
-  ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+  "fillHeight", "scroll", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -611,7 +612,9 @@ export function readSpec(spec, declaration) {
       }
       for (const key of WIDTH_KEYS) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
-        const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        // A row may be as wide as a chrome metric, as the settings menu is set-menu-w wide (F1987-7.37).
+        const boxMetric = ((key === "minWidth" && value.fill !== undefined) || (kind === "row" && where === "the look"))
+          && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         if (value[key] !== undefined && !boxMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
         }
@@ -807,6 +810,8 @@ export function readSpec(spec, declaration) {
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
+      if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
+      if (value.scroll !== undefined && (value.scroll !== true || value.direction !== "column")) refuse(name, "the look scroll is true on a column only");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -2500,6 +2505,8 @@ function pageRules(component) {
     if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
     if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
     if (look.container === true) out.push("container-type:inline-size");
+    if (look.fillHeight === true) out.push("height:var(--fill)");
+    if (look.scroll === true) out.push("min-height:0", "overflow:auto");
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -3130,13 +3137,15 @@ function goRow(component) {
   const bare = component.element === null;
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
-  const kindOf = look.columns !== undefined ? "Grid" : look.direction === "column" ? "Column" : "Row";
+  // A column of scroll is a ui.Scroll, which lays its items in a column that scrolls.
+  const kindOf = look.columns !== undefined ? "Grid" : look.scroll === true ? "Scroll" : look.direction === "column" ? "Column" : "Row";
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
+  if (look.fillHeight === true) chain += ".FillHeight()";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
@@ -4749,6 +4758,9 @@ function rustRow(component) {
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
+  if (look.fillHeight === true) calls.push(".h_full()");
+  // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
+  if (look.scroll === true) calls.unshift(...(bare && component.parts.label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));

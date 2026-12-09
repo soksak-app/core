@@ -288,6 +288,49 @@
           "class": "set-back"
         }
       }
+    },
+    {
+      "name": "settingsMenu",
+      "family": "settings",
+      "summary": "the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one column that scrolls",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "set-menu-gap",
+        "padding": [
+          "set-menu-pad-y",
+          "set-menu-pad-x"
+        ],
+        "width": "set-menu-w",
+        "fixed": true,
+        "fillHeight": true,
+        "scroll": true,
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "rule"
+        },
+        "background": "card"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-menu"
+        }
+      }
     }
   ]
 }

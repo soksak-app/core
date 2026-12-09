@@ -20,28 +20,7 @@
 }
 
 /* The menu takes the .c-nav, .c-nav-h, .c-nav-i and .c-search rules of the settings design, on the tokens of the workbench
-   (docs/spec/settings.md#menu). */
-.set-menu {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: var(--set-menu-gap);
-  min-height: 0;
-  overflow: auto;
-  padding-top: var(--set-menu-pad-y);
-  padding-right: var(--set-menu-pad-x);
-  padding-bottom: var(--set-menu-pad-y);
-  padding-left: var(--set-menu-pad-x);
-  border-right: var(--bw) solid var(--rule);
-  background: var(--card);
-}
-
-.set-menu__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--set-menu-gap);
-}
-
+   (docs/spec/settings.md#menu); the menu itself is settingsMenu. */
 /* generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
 /* generated:end settingsMenuLabel */
@@ -786,6 +765,9 @@ button.set-back > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);fle
 button.set-back:hover{text-decoration:underline}
 button.set-back:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end settingsBackLink */
+/* generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-menu{display:flex;flex-direction:column;gap:var(--set-menu-gap);flex:0 0 auto;padding:var(--set-menu-pad-y) var(--set-menu-pad-x);width:var(--set-menu-w);border-right:var(--bw) solid var(--rule);background:var(--card);height:var(--fill);min-height:0;overflow:auto}
+/* generated:end settingsMenu */
 
 .set-confirm {
   display: flex;

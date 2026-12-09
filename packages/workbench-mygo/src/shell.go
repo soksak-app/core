@@ -195,6 +195,10 @@ type metrics struct {
 	setDescAfterGap float32
 	// setBoxR is the corner of the box of the rows of a section (set-box-r).
 	setBoxR float32
+	// setMenuW, setMenuGap, setMenuPadY and setMenuPadX are the width, the gap and the padding of the settings menu.
+	setMenuW, setMenuGap, setMenuPadY, setMenuPadX float32
+	// setBackPadY and setBackSpace are the padding of the back link of a plugin page and the space under it.
+	setBackPadY, setBackSpace float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -472,6 +476,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-grp-indent", &m.setGrpIndent)
 	read("set-desc-after-gap", &m.setDescAfterGap)
 	read("set-box-r", &m.setBoxR)
+	read("set-menu-w", &m.setMenuW)
+	read("set-menu-gap", &m.setMenuGap)
+	read("set-menu-pad-y", &m.setMenuPadY)
+	read("set-menu-pad-x", &m.setMenuPadX)
+	read("set-back-pad-y", &m.setBackPadY)
+	read("set-back-space", &m.setBackSpace)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

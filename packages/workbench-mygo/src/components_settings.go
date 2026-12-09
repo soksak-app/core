@@ -708,8 +708,8 @@ func (s *Shell) settingsPath(text ui.Element) ui.Element {
 // drawSettingsMenu draws the menu at the left of the tab as the menu of the settings design: the search field on top, the group of
 // the core pages, the group of the plugin list pages, and the group of the plugins with settings (docs/spec/settings.md#menu).
 func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane settingsPane) {
-	ui.Column(c).Width(pane.menuW).Shrink(0).FillHeight().Justify(ui.Start).Gap(pane.menuGap).Padding(pane.menuPadY, pane.menuPadX).
-		BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Background(s.palette.Card).Children(func() {
+	// The menu is settingsMenu of the spec, one column that scrolls in the height of the tab.
+	s.settingsMenu(c, func() {
 		s.drawSearchControl(c, model.find)
 		group := ""
 		for _, control := range model.nav {
@@ -1967,3 +1967,12 @@ func (s *Shell) settingsBackLink(c *ui.Context, name, command, label, item, icon
 }
 
 // generated:end settingsBackLink
+// generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenu draws the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in
+// one column that scrolls: a row of no element name, and children draws its items.
+func (s *Shell) settingsMenu(c *ui.Context, children func()) {
+	ui.Scroll(c).Shrink(0).FillHeight().Padding(s.metrics.setMenuPadY, s.metrics.setMenuPadX, s.metrics.setMenuPadY, s.metrics.setMenuPadX).Width(s.metrics.setMenuW).Gap(s.metrics.setMenuGap).Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end settingsMenu

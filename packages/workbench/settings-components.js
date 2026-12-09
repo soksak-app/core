@@ -912,19 +912,17 @@ function folderCaption(path) {
   return caption;
 }
 
-/** The menu: its search field and its groups in order (docs/spec/settings.md#menu). */
+/** The menu: settingsMenu of the spec in the nav of the settings menu, the search field, then each group of menuGroup. */
 export function menu(search, groups) {
-  const nav = element("nav", "set-menu");
+  const nav = settingsMenuElement(document.createElement("nav"));
   nav.setAttribute("aria-label", "설정 메뉴");
-  nav.append(search, ...groups);
+  nav.append(search, ...groups.flat());
   return nav;
 }
 
-/** A menu group: its label, settingsMenuLabel of the spec, and its items. */
+/** A menu group: its label, settingsMenuLabel of the spec, and its items, which stand in the column of the menu. */
 export function menuGroup(label, items) {
-  const group = element("div", "set-menu__group");
-  group.append(settingsMenuLabelElement(document, { text: label }), ...items);
-  return group;
+  return [settingsMenuLabelElement(document, { text: label }), ...items];
 }
 
 /**
@@ -967,6 +965,13 @@ export function settingsBackLinkElement(doc, { name, label, icon = "settings-lef
   return el;
 }
 // generated:end settingsBackLink
+// generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one column that scrolls and returns root. */
+export function settingsMenuElement(root) {
+  root.className = "set-menu";
+  return root;
+}
+// generated:end settingsMenu
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {

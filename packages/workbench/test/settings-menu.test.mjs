@@ -26,12 +26,12 @@ const menu = () => document.querySelector("#settingsTab > .set-menu");
 
 test("the menu has the width and the padding of the design and starts at the top of the tab", () => {
   assert.equal(getComputedStyle(document.getElementById("settingsTab")).gridTemplateColumns, "var(--set-menu-w) minmax(0, 1fr)");
+  // The menu is settingsMenu of the spec; jsdom does not expand a shorthand of several var() values, so the padding is read as written.
+  const rule = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((item) => item.selectorText === ".set-menu");
+  assert.equal(rule.style.getPropertyValue("padding"), "var(--set-menu-pad-y) var(--set-menu-pad-x)");
   const style = getComputedStyle(menu());
-  // jsdom does not expand a shorthand of several var() values, so the rule states each side.
-  assert.deepEqual([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-    ["var(--set-menu-pad-y)", "var(--set-menu-pad-x)", "var(--set-menu-pad-y)", "var(--set-menu-pad-x)"]);
   assert.equal(style.gap, "var(--set-menu-gap)");
-  assert.equal(style.justifyContent, "flex-start");
+  assert.equal(style.flexDirection, "column");
   const chrome = declaration.chrome;
   assert.deepEqual(
     ["set-menu-w", "set-menu-pad-y", "set-menu-pad-x", "set-menu-gap", "set-menu-item-h", "set-menu-item-pad-start", "set-menu-icon", "set-search-icon-x", "set-search-pad-start", "set-search-pad-end"].map((name) => chrome[name]),

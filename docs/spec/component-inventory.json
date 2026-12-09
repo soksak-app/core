@@ -6830,7 +6830,7 @@
       "name": "settingsMenu",
       "family": "settings",
       "summary": "the side menu: search field on top, then labelled groups of page items",
-      "spec": null,
+      "spec": "settingsMenu",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6849,36 +6849,20 @@
           "symbol": ".set-menu"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-menu__group"
-        },
-        {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "menu"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "menuGroup"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "menuEl"
+          "symbol": "settingsMenuElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsMenu"
+          "symbol": "settingsMenu"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "MenuGroup"
+          "symbol": "SettingsMenu"
         }
       ]
     },
