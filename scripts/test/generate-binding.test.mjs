@@ -236,3 +236,28 @@ test("gpuikit takes the id of a radio of an optional element name from its named
   assert.ok(drawn.includes('        let name = self.named.as_ref().map_or("", |(_, name)| name.as_ref());'), drawn);
   assert.ok(drawn.includes('        let id = ElementId::Name(format!("{name}/{}", self.label).into());'), drawn);
 });
+
+// A row holds its children in the slot of its element, so the children parameter is no attribute and no property, and its name, which
+// every element has (Element.children), is no member that the binding would change (F1987-9.21).
+test("the element of a row of children slots its children and takes no attribute of the children parameter", () => {
+  const row = { name: "sampleToast", family: "controls", summary: "a sample toast", element: "name", role: "status",
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children", label: "text" }, look: { gap: "u-4", align: "center" }, states: [], behaviors: [],
+    targets: { page: { class: "sample-toast" } } };
+  const [component] = readSpec({ components: [row] }, DECLARATION);
+  assert.equal(plugin(0).write(component), `/** <sok-sample-toast>: a sample toast. */
+ELEMENTS.set("sok-sample-toast", (Base) => class extends Base {
+  static observedAttributes = ["name", "text"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    const root = shapes.sampleToastElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});`);
+  assert.ok(!plugin(1).write(component).includes("children"), "the declarations name no children property");
+});
