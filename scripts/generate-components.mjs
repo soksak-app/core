@@ -178,9 +178,13 @@ const isBox = (look) => look.fill !== undefined || (look.border !== undefined &&
 const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page. text-control-at-base is the text of a
 // workbench button, the --text-control of the page.
-const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base"]);
+const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base", "sidebar-section-at-base"]);
 /** The step of the size setting that a scale metric names: caption of text-caption-at-base, the --text-caption of the page. */
 const scaleStep = (scale) => scale.replace(/^text-/, "").replace(/-at-base$/, "");
+/** The CSS size of a scale: a text step of the page, or a chrome metric at the base size, which the size setting scales (F1290-14-4n). */
+const pageScale = (scale) => (scale.startsWith("text-") ? `var(--text-${scaleStep(scale)})` : `calc(var(--size) * var(--${scale}) / var(--text-base))`);
+/** The mygo size of a scale: a text step of the shell, or the chrome metric at the base size of the shell. */
+const goScale = (scale) => (scale.startsWith("text-") ? `s.text${goName(scaleStep(scale), true)}()` : `s.textAt(s.metrics.${goName(scale)})`);
 /** The CSS value of a weight of a look: a step or a chrome metric as its custom property, or a number. */
 const pageWeight = (value) => (typeof value === "string" ? `var(--${value})` : String(value));
 /** The Rust value of a weight of a look: a step of the frame look, a declared chrome metric, or a number. */
@@ -739,7 +743,7 @@ export function readSpec(spec, declaration) {
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
         refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
       }
-      if (steps.has(value.line) && !steps.has(value.size)) refuse(name, `${where} line ${value.line} of the scale needs a size of the scale`);
+      if (steps.has(value.line) && !steps.has(value.size) && value.scale === undefined) refuse(name, `${where} line ${value.line} of the scale needs a size of the scale`);
       // ellipsis is one line that takes no width of its own and ends in … where its row cuts it (F1987-6.5); elide-start is that line
       // cut at its start, so the end of the text stays after … (F1987-6.7).
       if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
@@ -757,7 +761,7 @@ export function readSpec(spec, declaration) {
       if (value.scale !== undefined && value.size !== undefined) refuse(name, `${where} has both size and scale`);
       // line multiplies size, so a look with a line names its size or its scale, the size of the step of the size setting.
       if (value.line !== undefined && value.size === undefined && value.scale === undefined) refuse(name, `${where} line needs a size or a scale`);
-      if (value.line !== undefined && value.scale !== undefined && steps.has(value.line)) refuse(name, `${where} line ${value.line} of a scale is a chrome number`);
+      if (value.line !== undefined && value.scale?.startsWith("text-") && steps.has(value.line)) refuse(name, `${where} line ${value.line} of a scale is a chrome number`);
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
       // A box is a fill or a border, with its padding and its radius.
@@ -2720,7 +2724,7 @@ function pageDeclarations(component, look) {
   if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
   if (look.mono === true) out.push("font-family:var(--font-mono)");
   if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
-  if (look.scale !== undefined) out.push(`font-size:var(--text-${scaleStep(look.scale)})`);
+  if (look.scale !== undefined) out.push(`font-size:${pageScale(look.scale)}`);
   if (look.weight !== undefined) out.push(`font-weight:${pageWeight(look.weight)}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
@@ -3311,13 +3315,13 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   // A modifier of the size gives the text size in the variable size, and the line follows it.
   if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
-  if (look.scale !== undefined) chain += `.FontSize(${scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
+  if (look.scale !== undefined) chain += `.FontSize(${scaled(goScale(look.scale))})`;
   // The line of a box of a height is the height, which the method holds in height (F1987-6.23).
   if (look.height !== undefined && isBox(look)) chain += ".FixedLineHeight(height)";
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
   else if (look.line !== undefined) {
     // The line of a scale multiplies the text size of the shell at that step.
-    const base = size ?? (look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : length(look.size));
+    const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : length(look.size));
     chain += `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))`;
   }
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
@@ -4070,7 +4074,7 @@ function goTextMethod(component) {
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
     if (look.size !== undefined) font += `.FontSize(${sized ? "size" : length(look.size)})`;
-    if (look.scale !== undefined) font += `.FontSize(${scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
+    if (look.scale !== undefined) font += `.FontSize(${scaled(goScale(look.scale))})`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
