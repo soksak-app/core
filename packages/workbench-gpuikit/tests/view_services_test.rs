@@ -6,7 +6,8 @@ use soksak_workbench_gpuikit::{
     view_calls::{Call, Route, route},
     view_services::{
         clipboard_persist, clipboard_persisted, clipboard_read, clipboard_read_answer,
-        clipboard_text, error_line, failure_id, link, sidecar_route, sidecar_send,
+        Follows, clipboard_text, error_line, failure_id, files_watch, link, screen_watched,
+        session_of, sidecar_route, sidecar_send,
     },
 };
 
@@ -213,5 +214,92 @@ fn a_sidecar_call_names_a_declared_sidecar() {
     assert_eq!(
         failure_id(&json!({"id": ""})),
         Err("view call runtime.sidecar.onFailure requires a non-empty id".to_string())
+    );
+}
+
+#[test]
+fn the_session_and_the_file_watches_are_routed() {
+    assert_eq!(route("runtime.session.watch"), Route::RuntimeSessionWatch);
+    assert_eq!(route("runtime.session.unwatch"), Route::RuntimeSessionUnwatch);
+    assert_eq!(route("runtime.files.watch"), Route::RuntimeFilesWatch);
+    assert_eq!(route("runtime.files.unwatch"), Route::RuntimeFilesUnwatch);
+}
+
+/// A file watch names a non-empty array of paths and whether it is recursive, false when absent, for the generation of the view; an
+/// unwatch names the watch, a positive integer ([file watches](../../../docs/spec/native-surfaces.md#file-watches)).
+#[test]
+fn a_file_watch_names_its_paths_and_an_unwatch_its_watch() {
+    assert_eq!(
+        files_watch(&call("runtime.files.watch", json!({"paths": ["/a"]}))),
+        Ok(("filesWatch", json!({"surface": "a1", "generation": 3, "paths": ["/a"], "recursive": false})))
+    );
+    assert_eq!(
+        files_watch(&call("runtime.files.watch", json!({"paths": ["/a", "/b"], "recursive": true}))),
+        Ok(("filesWatch", json!({"surface": "a1", "generation": 3, "paths": ["/a", "/b"], "recursive": true})))
+    );
+    for params in [json!({"paths": []}), json!({"paths": [1]}), json!({})] {
+        assert_eq!(
+            files_watch(&call("runtime.files.watch", params.clone())),
+            Err("view call runtime.files.watch requires paths as a non-empty array of texts".to_string()),
+            "{params}"
+        );
+    }
+    assert_eq!(
+        files_watch(&call("runtime.files.watch", json!({"paths": ["/a"], "recursive": 1}))),
+        Err("view call runtime.files.watch requires recursive as a boolean".to_string())
+    );
+    assert_eq!(
+        files_watch(&call("runtime.files.unwatch", json!({"watch": 4}))),
+        Ok(("filesUnwatch", json!({"surface": "a1", "generation": 3, "watch": 4})))
+    );
+    for params in [json!({"watch": 0}), json!({"watch": 1.5}), json!({})] {
+        assert_eq!(
+            files_watch(&call("runtime.files.unwatch", params.clone())),
+            Err("view call runtime.files.unwatch requires watch as a positive integer".to_string()),
+            "{params}"
+        );
+    }
+    assert_eq!(
+        files_watch(&call("runtime.files.watch", json!("/a"))),
+        Err("view call runtime.files.watch requires an object".to_string())
+    );
+}
+
+/// A session watch names a non-empty session; the first watch of a session registers the screen notifications at its sidecar and the
+/// last unwatch ends the registration, and a reply that names another session or another watching fails.
+#[test]
+fn a_screen_watch_registers_once_for_its_session() {
+    assert_eq!(
+        session_of("runtime.session.watch", &json!({"session": "s1"})),
+        Ok("s1".to_string())
+    );
+    assert_eq!(
+        session_of("runtime.session.unwatch", &json!({"session": ""})),
+        Err("view call runtime.session.unwatch requires a non-empty session".to_string())
+    );
+    let mut follows = Follows::default();
+    assert!(follows.watch_screen("s1", "a1", 3), "the first watch registers");
+    follows.screen_registered("s1", true);
+    assert!(!follows.watch_screen("s1", "b2", 1), "a registered session registers no more");
+    assert_eq!(
+        follows.screen_watchers("s1"),
+        vec![("a1".to_string(), 3), ("b2".to_string(), 1)]
+    );
+    assert!(!follows.unwatch_screen("s1", "a1", 3), "a watch is left");
+    assert!(follows.unwatch_screen("s1", "b2", 1), "the last unwatch ends the registration");
+    follows.screen_registered("s1", false);
+    assert!(follows.screen_watchers("s1").is_empty());
+    assert!(!follows.unwatch_screen("s1", "b2", 1), "an unwatch of no watch changes nothing");
+    assert_eq!(
+        screen_watched(&json!({"session": "s1", "watching": true}), "s1", true),
+        Ok(())
+    );
+    assert_eq!(
+        screen_watched(&json!({"session": "s2", "watching": true}), "s1", true),
+        Err("runtime.session.watch: the sidecar reply names no session s1".to_string())
+    );
+    assert_eq!(
+        screen_watched(&json!({"session": "s1", "watching": true}), "s1", false),
+        Err("runtime.session.watch: the sidecar reply names another watching for session s1".to_string())
     );
 }
