@@ -304,6 +304,11 @@ impl FrameLook {
         )
     }
 
+    /// opacity returns the alpha step name of the scale as an opacity, such as `alpha-3`, the opacity of a disabled control.
+    pub fn opacity(&self, name: &str) -> f32 {
+        scale_step(self.size, f32::from(self.palette.r), name)
+    }
+
     /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
     /// scales has the factor already.
     pub fn ratio(&self, name: &str) -> f32 {

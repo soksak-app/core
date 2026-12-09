@@ -819,6 +819,7 @@ function pageOver(component, look) {
   if (look.underline === true) out.push("text-decoration:underline");
   if (look.background !== undefined) out.push(`background:${pageColor(component, look.background)}`);
   if (look.border !== undefined) out.push(`border-color:${pageColor(component, look.border)}`);
+  if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
   return out.join(";");
 }
 
@@ -1086,8 +1087,10 @@ function goField(component) {
   const drawn = (key) => drawsOver(component, key);
   // The weight starts at the weight of the look, or the regular weight of a look of none.
   const variables = [["color", "color", look.color && goColor(component, look.color)], ["weight", "weight", goWeight(look.weight ?? "weight-regular")],
-    ["background", "background", look.background && goColor(component, look.background)], ["border", "edge", look.border && goColor(component, look.border)]]
-    .filter(([key, , base]) => base !== undefined && drawn(key));
+    ["background", "background", look.background && goColor(component, look.background)], ["border", "edge", look.border && goColor(component, look.border)],
+    // The opacity starts whole.
+    ["opacity", "opacity", "float32(1)"]]
+    .filter(([key, , base]) => base !== undefined && (key === "opacity" ? component.states.some((state) => state.look.opacity !== undefined) : drawn(key)));
   const valueOf = (key, variable, base) => (variables.some(([each]) => each === key) ? variable : goColor(component, base));
   if (variables.length > 0) {
     lines.push(`\t${variables.map(([, variable]) => variable).join(", ")} := ${variables.map(([, , base]) => base).join(", ")}`);
@@ -1095,8 +1098,10 @@ function goField(component) {
   const assign = (over, indent) => {
     const names = [];
     const values = [];
-    for (const [key, variable] of [["color", "color"], ["weight", "weight"], ["background", "background"], ["border", "edge"]]) {
-      if (over[key] !== undefined) names.push(variable), values.push(key === "weight" ? goWeight(over[key]) : goColor(component, over[key]));
+    for (const [key, variable] of [["color", "color"], ["weight", "weight"], ["background", "background"], ["border", "edge"], ["opacity", "opacity"]]) {
+      if (over[key] === undefined) continue;
+      names.push(variable);
+      values.push(key === "weight" ? goWeight(over[key]) : key === "opacity" ? goLength(over[key]) : goColor(component, over[key]));
     }
     return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
   };
@@ -1118,6 +1123,7 @@ function goField(component) {
   if (background !== undefined) chain += `.Background(${valueOf("background", "background", background)})`;
   if (border !== undefined) chain += `.Border(s.palette.BorderWidth, ${valueOf("border", "edge", border)})`;
   if (radius !== undefined) chain += `.Radius(${goLength(radius)})`;
+  if (variables.some(([key]) => key === "opacity")) chain += ".Opacity(opacity)";
   if (placeholder !== undefined) chain += `.Placeholder(${placeholder})`;
   chain += flagStates(component).map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
@@ -1568,6 +1574,7 @@ function rustFieldComponent(component) {
     if (each.look.weight !== undefined) {
       calls.push(isStep(each.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(each.look.weight)}))` : `.font_weight(FontWeight(${each.look.weight}.))`);
     }
+    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
   }
   lines.push(...rustWhen("focused", "field", [".shadow(ring)"]), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
