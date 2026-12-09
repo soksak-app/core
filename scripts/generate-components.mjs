@@ -486,7 +486,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars", "kind", "provides", "holders"]);
+  "targets", "title", "bars", "kind", "provides", "holders", "files"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -2466,6 +2466,13 @@ export function readSpec(spec, declaration) {
       }
     }
     for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && component.parts.axis === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    // files: the file of each host in the directory of the family file that holds the block, when it is not the family file (F1987-24.00).
+    if (component.files !== undefined) {
+      onlyKeys(name, "the files", component.files, ["page", "css", "mygo", "gpuikit"]);
+      for (const host of Object.keys(component.files)) {
+        try { componentFile(component, host); } catch (error) { refuse(name, error.message.replace(/^\w+: /, "")); }
+      }
+    }
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
@@ -2844,8 +2851,33 @@ function unwritten(component, host) {
   }
 }
 
-/** The factory of a component on the page, by its part. */
+/** The distinct designIcon calls of a factory text, in their order. */
+const iconCalls = (text) => [...new Set([...text.matchAll(/designIcon\([^()]*\)/g)].map((match) => match[0]))];
+
+/**
+ * The factory of a component on the page. A factory in a page file of the files map, as components-form.js, imports nothing, so each
+ * declared icon is markup that the caller passes, iconMarkup, iconMarkup2 and on, as formSection takes the chevron (F1987-25.03).
+ */
 function pageFactory(component) {
+  const text = pageFactoryOfKind(component);
+  if (component.files?.page === undefined) return text;
+  const calls = iconCalls(text);
+  if (calls.length === 0) return text;
+  const names = calls.map((_, at) => (at === 0 ? "iconMarkup" : `iconMarkup${at + 1}`));
+  let written = text;
+  calls.forEach((call, at) => { written = written.split(call).join(names[at]); });
+  const signature = new RegExp(`^(export function ${pageFactoryName(component)}\\()(.*)(\\) \\{)$`, "m");
+  written = written.replace(signature, (_, open, args, close) => {
+    const added = /\{ (.*) \} = \{\}$/.test(args) ? args.replace(/\{ (.*) \} = \{\}$/, `{ $1, ${names.join(", ")} } = {}`)
+      : `${args}, { ${names.join(", ")} } = {}`;
+    return `${open}${added}${close}`;
+  });
+  const words = calls.map((call, at) => `${names[at]} is the markup of ${call.replace(/^designIcon\(|\)$/g, "")}`).join("; ");
+  return `// ${words}, which the caller passes, as this file imports nothing.\n${written}`;
+}
+
+/** The factory of a component on the page, by its part. */
+function pageFactoryOfKind(component) {
   unwritten(component, "page");
   if (component.parts.kind === "select") return pageSelectFactory(component);
   if (component.parts.kind === "radios") return pageRadiosFactory(component);
@@ -11199,13 +11231,16 @@ const contextNamed = (write, style) => (component) => {
     : `${style} ${flags.join(" and ")} ${flags.length === 1 ? "is the flag" : "are the flags"} of its holder, which the caller passes; nothing is inherited.\n${text}`;
 };
 
+/** A component, or a family name that stands for a component of that family without a files map. */
+const asComponent = (component) => (typeof component === "string" ? { name: component, family: component } : component);
+
 export const TARGETS = Object.freeze([
-  { target: "page", file: (component) => componentFile(component, "page"), comment: "js", write: contextNamed(pageFactory, "//") },
-  { target: "page", file: (component) => componentFile(component, "css"), comment: "css", write: pageRules },
-  { target: "mygo", file: (component) => componentFile(component, "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
-  { target: "gpuikit", file: (component) => componentFile(component, "gpuikit"), comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
-  { target: "plugin", file: (component) => pluginFile("ui-elements.js")(component.family), comment: "js", write: pluginElement },
-  { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(component.family), comment: "js", write: pluginTypes },
+  { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
+  { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
+  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
+  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
+  { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
+  { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },
 ]);
 
 const BEGIN = "generated:begin";
@@ -11645,6 +11680,8 @@ export function pageSpecArg(component, name) {
   if (name === "root") return "specRoot(doc, n)";
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
+  const markup = /^iconMarkup(\d*)$/.exec(name);
+  if (markup !== null && component.files?.page !== undefined) return iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
   const { parts } = component;
   if (parts.kind === "select") {
     if (name === "chevron") return `designIcon(${JSON.stringify(parts.chevron.icon)}, ${JSON.stringify(parts.chevron.stroke)})`;
