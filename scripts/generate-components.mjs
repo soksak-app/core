@@ -2460,11 +2460,7 @@ export function readSpec(spec, declaration) {
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
         ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : [])];
-      onlyKeys(name, `the target ${target}`, value, target === "page" ? [...pageKeys, "file"] : ["class", "inherits", "reason"]);
-      // file: the js file of packages/workbench that holds the factory, when it is not the page file of the family (F1987-25.00).
-      if (value.file !== undefined && (typeof value.file !== "string" || !/^[a-z][a-z0-9-]*\.js$/.test(value.file))) {
-        refuse(name, `the page file ${value.file} is no js file of packages/workbench`);
-      }
+      onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
         if (!["controls", "room"].includes(component.family)) refuse(name, `the kit factory ${value.kit} is of a family that a plugin draws, controls or room`);
@@ -2836,37 +2832,8 @@ function unwritten(component, host) {
   }
 }
 
-/** The page file that holds the factory of component: the file that its target names, else the page file of its family (F1987-25.00). */
-export const pageFileOf = (component) => (component.targets?.page?.file === undefined ? FAMILIES[component.family].page
-  : `packages/workbench/${component.targets.page.file}`);
-
-/** The distinct designIcon calls of a factory text, in their order. */
-const iconCalls = (text) => [...new Set([...text.matchAll(/designIcon\([^()]*\)/g)].map((match) => match[0]))];
-
-/**
- * The factory of a component on the page. A factory in a page file of its own target imports nothing, so each declared icon is markup that
- * the caller passes, iconMarkup, iconMarkup2 and on, as formSection of components-form.js takes the chevron (F1987-25.00).
- */
-function pageFactory(component) {
-  const text = pageFactoryOfKind(component);
-  if (component.targets.page.file === undefined) return text;
-  const calls = iconCalls(text);
-  if (calls.length === 0) return text;
-  const names = calls.map((_, at) => (at === 0 ? "iconMarkup" : `iconMarkup${at + 1}`));
-  let written = text;
-  calls.forEach((call, at) => { written = written.split(call).join(names[at]); });
-  const signature = new RegExp(`^(export function ${pageFactoryName(component)}\\()(.*)(\\) \\{)$`, "m");
-  written = written.replace(signature, (_, open, args, close) => {
-    const added = /\{ (.*) \} = \{\}$/.test(args) ? args.replace(/\{ (.*) \} = \{\}$/, `{ $1, ${names.join(", ")} } = {}`)
-      : `${args}, { ${names.join(", ")} } = {}`;
-    return `${open}${added}${close}`;
-  });
-  const words = calls.map((call, at) => `${names[at]} is the markup of ${call.replace(/^designIcon\(|\)$/g, "")}`).join("; ");
-  return `// ${words}, which the caller passes, as this file imports nothing.\n${written}`;
-}
-
 /** The factory of a component on the page, by its part. */
-function pageFactoryOfKind(component) {
+function pageFactory(component) {
   unwritten(component, "page");
   if (component.parts.kind === "select") return pageSelectFactory(component);
   if (component.parts.kind === "radios") return pageRadiosFactory(component);
@@ -11221,7 +11188,7 @@ const contextNamed = (write, style) => (component) => {
 };
 
 export const TARGETS = Object.freeze([
-  { target: "page", file: (family, component) => (component === undefined ? FAMILIES[family].page : pageFileOf(component)), comment: "js", write: contextNamed(pageFactory, "//") },
+  { target: "page", file: (family) => FAMILIES[family].page, comment: "js", write: contextNamed(pageFactory, "//") },
   { target: "page", file: (family) => FAMILIES[family].css, comment: "css", write: pageRules },
   { target: "mygo", file: (family) => FAMILIES[family].mygo, comment: "go", pad: true, write: contextNamed(goMethod, "//") },
   { target: "gpuikit", file: (family) => FAMILIES[family].gpuikit, comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
@@ -11291,7 +11258,7 @@ export function componentOutputs(components, root = ROOT) {
   const byFile = new Map();
   for (const target of TARGETS) {
     for (const component of components) {
-      const path = target.file(component.family, component);
+      const path = target.file(component.family);
       // A family that a workbench does not draw has no file of that workbench.
       if (path === null) continue;
       if (!byFile.has(path)) byFile.set(path, { comment: target.comment, pad: target.pad === true, components: [] });
@@ -11666,8 +11633,6 @@ export function pageSpecArg(component, name) {
   if (name === "root") return "specRoot(doc, n)";
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
-  const markup = /^iconMarkup(\d*)$/.exec(name);
-  if (markup !== null && component.targets.page.file !== undefined) return iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
   const { parts } = component;
   if (parts.kind === "select") {
     if (name === "chevron") return `designIcon(${JSON.stringify(parts.chevron.icon)}, ${JSON.stringify(parts.chevron.stroke)})`;
@@ -11755,9 +11720,9 @@ function pageSpecKinds(components) {
     imports.get(file).add(name);
   };
   for (const [component, call] of calls) {
-    add(`./${pageFileOf(component).replace(/^.*\//, "")}`, pageFactoryName(component));
-    if (component.parts.kind === "field" && component.parts.suggest !== undefined) add(`./${pageFileOf(component).replace(/^.*\//, "")}`, `${component.parts.suggest}Element`);
-    if (component.parts.rows !== undefined) add(`./${pageFileOf(component).replace(/^.*\//, "")}`, `${component.parts.rows}Element`);
+    add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, pageFactoryName(component));
+    if (component.parts.kind === "field" && component.parts.suggest !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.suggest}Element`);
+    if (component.parts.rows !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.rows}Element`);
     for (const [, reader] of call.matchAll(/\b(spec[A-Z]\w*)\(/g)) add("./spec-surface.js", reader);
     if (call.includes("designIcon(")) add("./icons.js", "designIcon");
     if (call.includes("CHROME[")) add("./chrome-metrics.js", "CHROME");
