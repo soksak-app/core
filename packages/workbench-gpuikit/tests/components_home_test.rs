@@ -118,7 +118,6 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
                             &look,
                             &press,
                             None::<gpui_kit::Div>,
-                            (div(), div()),
                         )
                     }),
                 ),
@@ -139,7 +138,7 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
     );
     assert_eq!(
         facts("core.home.pin", 1),
-        (Some(String::new()), Some(false))
+        (Some("beta 위에 고정".into()), Some(false))
     );
     // A row button is the action size and stands at the end of its row, inside the end padding of the row and the list line.
     let remove = rect(&find(&binder, "core.home.remove-ask", 0));
@@ -265,7 +264,6 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
                         &look,
                         &press,
                         None::<gpui_kit::Div>,
-                        (div(), div()),
                     ),
                 ]),
             )
@@ -323,7 +321,6 @@ fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
                     &look,
                     &press,
                     None::<gpui_kit::Div>,
-                    (div(), div()),
                 )])
                 .into_any_element()
         });

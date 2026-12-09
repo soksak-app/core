@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -776,6 +776,59 @@ const FEATURE_LINKS = [
       { file: "scripts/test/components-home.test.mjs", id: "every host draws the key hints of the footer from the spec, and homeHint, drawHomeKeys and home_keys are gone" },
     ],
     expected: "The key hints of the home footer are homeFoot, homeFootKey, homeFootCap and homeFootLabel of docs/spec/components/home.json, written into the page, mygo and gpuikit: a row that wraps of key caps in the mono font in a box of the edge line, each followed by its label.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.75",
+    implementation: [
+      { file: "packages/workbench/settings-components.js", symbol: 'list.setAttribute("role", "list");' },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: 'crate::components::accessible(div().id("status-list"), "list", label)' },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "Role(ui.RoleList).Label(row.name)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-components.test.mjs", id: "Status is a list named by the label of its item" },
+      { file: "packages/workbench-gpuikit/tests/components_settings_test.rs", id: "a_status_is_a_list_named_by_the_label_of_its_item" },
+    ],
+    expected: "The box of the rows of a Status has the role list and the label of its item in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.74",
+    implementation: [
+      { file: "packages/workbench/home.js", symbol: "parts.homeRowPinElement(document, {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.homeRowPin(c, \"core.home.pin\", \"core.home.pin\", " },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "HomeRowPin::new(" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the buttons of a row are homeRowPin and homeRowRemove, ghost icon buttons of the stroke home, the pin warn while pressed" },
+      { file: "scripts/test/components-home.test.mjs", id: "every host draws the buttons of a row from the spec, and homeRowAction, drawHomePin, drawHomeRemove and home_row_button are gone" },
+    ],
+    expected: "The pin and remove buttons of a project row are homeRowPin and homeRowRemove of docs/spec/components/home.json, ghost icon buttons of the stroke home in fg2, the pressed pin in warn, named by the project and the action, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.73",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: "function goIconMethod(" }],
+    tests: [
+      { file: "scripts/test/generate-icon-item.test.mjs", id: "the reader takes an item of a button of an icon" },
+      { file: "scripts/test/generate-icon-item.test.mjs", id: "mygo binds the pressed element with its item" },
+      { file: "scripts/test/generate-icon-item.test.mjs", id: "gpuikit keys the element and its hover by its item" },
+    ],
+    expected: "A button of an icon may take an item, which mygo binds the pressed element with and gpuikit keys the element and its hover by, so the buttons of one name in many rows stay apart.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.72",
+    implementation: [
+      { file: "packages/workbench/home.js", symbol: "parts.homeRowActionsElement(" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.homeRowActions(c, func() {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "HomeRowActions::new(" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the buttons of a row are homeRowActions, a row shown while the row is selected or pinned or while the pointer is over home-row" },
+      { file: "scripts/test/components-home.test.mjs", id: "every host draws the buttons of a row from the spec, and no host hides a button of its own" },
+    ],
+    expected: "The pin and remove buttons of a project row are homeRowActions of docs/spec/components/home.json, written into the page, mygo and gpuikit: kept in place at no opacity and shown while the row is selected, pinned or under the pointer, both buttons alike.",
     levels: ["unit"],
   },
   {
@@ -7648,7 +7701,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "button.Size(s.metrics.actW, s.metrics.buttonSmH)" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "read(\"button-sm-h\", &m.buttonSmH)" },
-      { file: "packages/workbench/home.css", symbol: ".home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--icon-stroke-home)}" },
+      { file: "packages/workbench/components-home.js", symbol: "el.innerHTML = designIcon(icon, \"home\");" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_row_buttons_test.go", id: "TestTheHomeRowButtonsAreTheDesignSmallIconButton" },
@@ -20407,7 +20460,7 @@ const FEATURE_LINKS = [
     id: "F1777",
     implementation: [
       { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.drawHomeFoot(c)" },
-      { file: "packages/workbench/home.js", symbol: "iconName: 'row-close'" },
+      { file: "packages/workbench/home.js", symbol: "icon: 'row-close'" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_test.go", id: "TestTheHomeKeyHintFollowsTheListWhenItScrolls" },

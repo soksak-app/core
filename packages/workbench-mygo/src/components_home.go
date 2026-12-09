@@ -182,7 +182,7 @@ func isGitAddress(query string) bool {
 }
 
 // drawHomeRow draws one row: the confirm state of a removal, or the letter square, the name, the badge, the path, the space count, the day, and
-// the pin and remove buttons, which show on hover or selection and stay on a pinned row.
+// the pin and remove buttons, which show while the row is selected or pinned or under the pointer.
 func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, separated bool) {
 	m := s.metrics
 	if s.home.confirm == project.ID {
@@ -245,19 +245,18 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 				s.homeRowMetaLine(c, s.homeDay(time.UnixMilli(int64(project.LastOpened))))
 			}
 		})
-		// The buttons stand together, home-ra-gap apart (.home-row__actions). They keep their place while they are hidden, as the web
-		// row draws them at opacity 0, so a hover or a selection moves nothing in the row.
-		hidden := !(selected || line.Hovered())
-		ui.Row(c).Shrink(0).Gap(m.homeRaGap).Children(func() {
-			pin := s.drawHomePin(c, project)
-			remove := s.drawHomeRemove(c, project)
-			if hidden {
-				remove.Opacity(0)
-				if !project.Pinned {
-					pin.Opacity(0)
-				}
+		// The buttons keep their place while they are hidden and show while the row is selected or pinned or under the pointer
+		// (homeRowActions), so a hover or a selection moves nothing in the row.
+		// The name and the tooltip of a row button are the project and the action (homeRowPin, homeRowRemove); the pin presses
+		// core.home.pin and the remove asks by core.home.confirm with the answer ask, which removes nothing.
+		s.homeRowActions(c, func() {
+			pin, icon := "위에 고정", "pin"
+			if project.Pinned {
+				pin, icon = "고정 풀기", "pinOn"
 			}
-		})
+			s.homeRowPin(c, "core.home.pin", "core.home.pin", project.Title+" "+pin, icon, project.ID, projectParam{project.ID}, project.Pinned)
+			s.homeRowRemove(c, "core.home.remove-ask", "core.home.confirm", project.Title+" 목록에서 빼기", "row-close", project.ID, confirmParam{project.ID, "ask"})
+		}, selected, project.Pinned, line.Hovered())
 	})
 }
 
@@ -304,6 +303,70 @@ func (s *Shell) homeRowMetaLine(c *ui.Context, text string) {
 }
 
 // generated:end homeRowMetaLine
+
+// generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowActions draws the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or
+// under the pointer: a row of no element name, and buttons draws its items.
+func (s *Shell) homeRowActions(c *ui.Context, buttons func(), selected, pinned, hovered bool) {
+	row := ui.Row(c).Shrink(0).Gap(s.metrics.homeRaGap)
+	if !(selected || pinned || hovered) {
+		row.Opacity(0)
+	}
+	row.Children(buttons)
+}
+
+// generated:end homeRowActions
+
+// generated:begin homeRowPin by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowPin draws the pin button of a project row, pressed while the project is pinned: the declared icon icon at the named stroke home in
+// the color fg2, and label is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) homeRowPin(c *ui.Context, name, command, label, icon, item string, params any, pressed bool) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(s.metrics.actW, s.metrics.buttonSmH).Shrink(0).Center().Radius(s.step("r-2"))
+	color := s.palette.Fg2
+	if pressed {
+		color = s.palette.Warn
+	}
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// .c-btn.ghost:hover:not(:disabled)).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.metrics.actIcon
+		ui.Icon(c, s.declaredIcon(icon, "home")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end homeRowPin
+
+// generated:begin homeRowRemove by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowRemove draws the remove button of a project row, which asks before the project leaves the list: the declared icon icon at the
+// named stroke home in the color fg2, and label is its name and its tooltip. It presses the command command with params under the element
+// name name.
+func (s *Shell) homeRowRemove(c *ui.Context, name, command, label, icon, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(s.metrics.actW, s.metrics.buttonSmH).Shrink(0).Center().Radius(s.step("r-2"))
+	color := s.palette.Fg2
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// .c-btn.ghost:hover:not(:disabled)).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.metrics.actIcon
+		ui.Icon(c, s.declaredIcon(icon, "home")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end homeRowRemove
 
 // drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
 // radius of the design (docs/design/settings-projects-plugins.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
@@ -356,32 +419,6 @@ func markHue(id string) int {
 		hue = (hue*31 + int(unit)) % 360
 	}
 	return hue
-}
-
-// drawHomePin draws the pin button, which runs core.home.pin, with the tooltip Pin to top or Unpin.
-func (s *Shell) drawHomePin(c *ui.Context, project projectRecord) ui.Element {
-	title := "위에 고정"
-	if project.Pinned {
-		title = "고정 풀기"
-	}
-	button := s.binder.Press(c, "core.home.pin", "core.home.pin", project.ID, projectParam{project.ID})
-	name := "pin"
-	if project.Pinned {
-		name = "pinOn"
-	}
-	button.Size(s.metrics.actW, s.metrics.buttonSmH).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title).Children(func() {
-		ui.Icon(c, s.homeIcon(name)).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
-	})
-	return button
-}
-
-// drawHomeRemove draws the × button, which runs core.home.confirm with the answer ask and does not remove the project.
-func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) ui.Element {
-	button := s.binder.Press(c, "core.home.remove-ask", "core.home.confirm", project.ID, confirmParam{project.ID, "ask"})
-	button.Size(s.metrics.actW, s.metrics.buttonSmH).Center().Radius(s.radiusSmall()).Label("목록에서 빼기").Tooltip("목록에서 빼기").Children(func() {
-		ui.Icon(c, s.homeIcon("row-close")).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
-	})
-	return button
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block

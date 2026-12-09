@@ -15,7 +15,9 @@ use gpui_kit::{
         Button,
         input::{Input, InputState},
     },
-    div, px, rgb,
+    div,
+    prelude::FluentBuilder,
+    px, rgb,
 };
 
 use crate::{
@@ -74,13 +76,10 @@ pub struct HomeLook {
     pub row_gap: f32,
     pub name_text: f32,
     pub name_gap: f32,
-    pub ra_gap: f32,
     pub act_w: f32,
     pub act_h: f32,
-    pub act_icon: f32,
     pub confirm_mix: f32,
     pub control_text: f32,
-    pub radius: f32,
     pub border_width: f32,
     /// The mark of a project (`mark`, `mark-r`, `mark-saturation`, `mark-lightness`, `mark-fg`) and its text size.
     pub mark: f32,
@@ -151,13 +150,10 @@ impl HomeLook {
             row_gap: length("u-6"),
             name_text: length("home-name-text"),
             name_gap: length("home-name-gap"),
-            ra_gap: length("home-ra-gap"),
             act_w: length("act-w"),
             act_h: length("button-sm-h"),
-            act_icon: length("act-icon"),
             confirm_mix: declared.share("home-confirm-mix"),
             control_text: f32::from(look.text("text-control-at-base")),
-            radius: f32::from(look.radius_small()),
             border_width: f32::from(palette.bw),
             mark: length("mark"),
             mark_r: length("mark-r"),
@@ -843,17 +839,17 @@ pub fn home_row(
     look: &HomeLook,
     press: &HomeRowPress,
     badge: Option<impl IntoElement>,
-    icons: (impl IntoElement, impl IntoElement),
 ) -> impl IntoElement {
     let HomeRowState {
         selected,
         separated,
     } = state;
-    let group = SharedString::from(format!("home-row-{}", project.id));
     let bg4 = look.bg4;
+    // Every row is the group home-row, whose hover shows its buttons (homeRowActions); the hover of a group is that of the row that
+    // holds the element.
     let mut line = div()
-        .id(ElementId::Name(group.clone()))
-        .group(group.clone())
+        .id(ElementId::Name(format!("home-row-{}", project.id).into()))
+        .group("home-row")
         .flex()
         .flex_row()
         .items_center()
@@ -909,33 +905,31 @@ pub fn home_row(
             (!project.day.is_empty())
                 .then(|| HomeRowMetaLine::new(project.day.to_string(), look.frame)),
         );
-    let (pin_title, pin_name) = if project.pinned {
-        ("고정 풀기", "home-unpin")
+    // The name and the tooltip of a row button are the project and the action (homeRowPin, homeRowRemove).
+    let (pin_action, pin_icon) = if project.pinned {
+        ("고정 풀기", "pinOn")
     } else {
-        ("위에 고정", "home-pin")
+        ("위에 고정", "pin")
     };
-    let pin = home_row_button(
+    let pin = HomeRowPin::new(
         binder,
         "core.home.pin",
-        format!("{pin_name}-{}", project.id),
-        pin_title,
-        look,
-        &press.pin,
-        icons.0,
-        selected || project.pinned,
-        &group,
-    );
-    let remove = home_row_button(
+        format!("{} {pin_action}", project.title),
+        pin_icon,
+        project.id.clone(),
+        project.pinned,
+        look.frame,
+    )
+    .on_press(press.pin.clone());
+    let remove = HomeRowRemove::new(
         binder,
         "core.home.remove-ask",
-        format!("home-remove-{}", project.id),
-        "목록에서 빼기",
-        look,
-        &press.remove,
-        icons.1,
-        selected,
-        &group,
-    );
+        format!("{} 목록에서 빼기", project.title),
+        "row-close",
+        project.id.clone(),
+        look.frame,
+    )
+    .on_press(press.remove.clone());
     line.child(mark(&project.id, &project.title, look))
         .child(
             div()
@@ -963,11 +957,7 @@ pub fn home_row(
         )
         .child(meta)
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_shrink_0()
-                .gap(px(look.ra_gap))
+            HomeRowActions::new(selected, project.pinned, look.frame)
                 .child(pin)
                 .child(remove),
         )
@@ -1167,39 +1157,258 @@ impl RenderOnce for HomeRowMetaLine {
 
 // generated:end homeRowMetaLine
 
-/// home_row_button draws a pin or remove button of a row: a button of the action size with the small radius that centres its icon.
-/// It shows while shown holds or the pointer is on the row of group.
-#[allow(clippy::too_many_arguments)]
-fn home_row_button(
-    binder: &Rc<Binder>,
-    name: &'static str,
-    id: String,
-    title: &'static str,
-    look: &HomeLook,
-    press: &Press,
-    icon: impl IntoElement,
-    shown: bool,
-    group: &SharedString,
-) -> impl IntoElement {
-    let run = press.clone();
-    let mut button = Button::new(ElementId::Name(id.into()))
-        .accessibility_label(title)
-        .w(px(look.act_w))
-        .h(px(look.act_h))
-        .rounded(px(look.radius))
-        .on_click(move |_, window, cx| run(window, cx))
-        .child(div().size(px(look.act_icon)).flex_shrink_0().child(icon));
-    if !shown {
-        button = button
-            .opacity(0.)
-            .group_hover(group.clone(), |style| style.opacity(1.));
-    }
-    Bound::new(binder.clone(), name, button)
-        .role("button")
-        .text("")
-        .disabled(false)
-        .on_press(press.clone())
+// generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowActions is the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under
+/// the pointer: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowActions {
+    selected: bool,
+    pinned: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeRowActions {
+    /// new returns the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer.
+    pub fn new(selected: bool, pinned: bool, look: FrameLook) -> Self {
+        Self {
+            selected,
+            pinned,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_none()
+            .gap(d.length("home-ra-gap"))
+            .when(!(self.selected || self.pinned), |row| {
+                row.opacity(0.)
+                    .group_hover("home-row", |style| style.opacity(1.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowActions
+
+// generated:begin homeRowPin by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowPin is the pin button of a project row, pressed while the project is pinned: the declared icon icon at the named stroke home in
+/// the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label is
+/// its name and its tooltip.
+#[derive(IntoElement)]
+pub struct HomeRowPin {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    pressed: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl HomeRowPin {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        pressed: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            pressed,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for HomeRowPin {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else if self.pressed {
+            self.look.palette.warn
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("home");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("button-sm-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end homeRowPin
+
+// generated:begin homeRowRemove by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowRemove is the remove button of a project row, which asks before the project leaves the list: the declared icon icon at the named
+/// stroke home in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role
+/// button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct HomeRowRemove {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl HomeRowRemove {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for HomeRowRemove {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("home");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("button-sm-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end homeRowRemove
 
 /// home_confirm_row draws the confirm state of the removal of a row: the question on the error color at the confirm share and the
 /// cancel and remove buttons, the Button controls that record the elements `core.home.confirm`.

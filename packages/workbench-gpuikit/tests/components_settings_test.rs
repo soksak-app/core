@@ -870,6 +870,43 @@ fn the_look_preview_is_a_group_named_by_the_label_of_its_section(app: &mut TestA
     assert_eq!(groups, [Some("미리보기".to_string())]);
 }
 
+/// The box of the rows of a Status is a list of the accessibility tree named by the label of its item, as in every host
+/// (docs/spec/settings.md#controls).
+#[gpui_kit::test]
+fn a_status_is_a_list_named_by_the_label_of_its_item(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let look = look();
+            let lines = vec![StatusLine {
+                state: "설치됨".into(),
+                tone: Tone::Ok,
+                label: "MCP 등록".into(),
+                path: "~/.claude.json".into(),
+                action: None,
+            }];
+            div()
+                .w(px(600.))
+                .child(status(binder, &look, "에이전트 설정", lines))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let lists: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::List))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert_eq!(lists, [Some("에이전트 설정".to_string())]);
+}
+
 /// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
 /// the box pads them by the line width, and the head of a card holds the dot CardHeadDot of u-3 and the name card-head-gap after it
 /// (docs/spec/settings.md#look).
@@ -1184,8 +1221,8 @@ fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
         ];
         div()
             .w(px(600.))
-            .child(status(binder, &look, lines))
-            .child(status(binder, &look, Vec::new()))
+            .child(status(binder, &look, "상태", lines))
+            .child(status(binder, &look, "상태", Vec::new()))
             .into_any_element()
     });
     let rows: Vec<&Recorded> = tree
@@ -2127,6 +2164,7 @@ fn sheet_drawn() -> SheetDrawn {
             .child(div().w(px(600.)).child(status(
                 binder,
                 &look,
+                "상태",
                 vec![StatusLine {
                     state: "설치됨".into(),
                     tone: Tone::Ok,
@@ -2473,7 +2511,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .child(page_head(binder, &drawn_pane, head))
                 .child(order(binder, &look, "order", rows))
                 .child(side_list(binder, &look, "sides", sides))
-                .child(status(binder, &look, lines))
+                .child(status(binder, &look, "상태", lines))
                 .child(plugin_row(binder, &look, plugin))
                 .child(account_list(binder, &look, accounts, div()))
                 .into_any_element()

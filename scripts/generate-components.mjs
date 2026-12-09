@@ -456,7 +456,7 @@ export function readSpec(spec, declaration) {
     const items = paramsOf(component, "item");
     if (items.length > 1) refuse(name, "only one parameter is an item");
     // A button of an icon may take an item too, as the close control of each toast is core.notices.close keyed by its notice (F1987-6.33).
-    const pressedButton = component.behaviors.includes("press") && component.parts.kind === "button";
+    const pressedButton = component.behaviors.includes("press") && component.parts.kind === "button" && component.look.icon?.scale === undefined;
     const itemPart = pressedButton || (!component.behaviors.includes("press") && ["text", "row"].includes(component.parts.kind));
     if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
@@ -1147,11 +1147,8 @@ export function readSpec(spec, declaration) {
       // The radius is an r- step or a chrome metric, as set-r-in of the close control of the settings chip.
       if (radius !== undefined) metric(name, "radius", radius);
       if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
-      // The hover draws the color of the icon and the background; a state of a flag is heard and draws no look of its own.
-      for (const state of component.states) {
-        if (state.state === "hover") onlyKeys(name, "the state hover", state.look, ["color", "background"]);
-        else if (Object.keys(state.look).length > 0) refuse(name, `the state ${state.state} of a button of an icon draws no look`);
-      }
+      // The hover and a state of a flag draw the color of the icon and the background, the hover over the state (F1987-6.73).
+      for (const state of component.states) onlyKeys(name, `the state ${state.state}`, state.look, ["color", "background"]);
       if ((component.modifiers ?? []).length > 0) refuse(name, "a button of an icon has no modifier");
     } else if (childrenOf(component) !== undefined) {
       // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths, its
@@ -5821,14 +5818,21 @@ function rustIconComponent(component) {
       `            format!("${color.mode}-{}", self.look.palette.mode),`, `            self.look.text(${JSON.stringify(icon.scale)}),`, "        ) {",
       "            Ok(icon) => Some(icon),", "            Err(error) => {", '                self.binder.fail("workbench", error);', "                None",
       "            }", "        };");
-  } else if (hover === undefined) lines.push(`        let color = ${base};`);
-  else {
+  }
+  // A state of a flag draws its icon color under the hover, the first set flag in the order of the states (F1987-6.73).
+  const flagColors = scaled ? [] : flagStates(component).filter((state) => state.look.color !== undefined)
+    .map((state) => [`self.${flagOf(component, state.state).name}`, rustColor(component, state.look.color)]);
+  const colorLines = (arms) => (arms.length === 0 ? [`        let color = ${base};`]
+    : [`        let color = if ${arms[0][0]} {`, `            ${arms[0][1]}`, ...arms.slice(1).flatMap(([condition, value]) => [`        } else if ${condition} {`, `            ${value}`]),
+      "        } else {", `            ${base}`, "        };"]);
+  // An image icon has no color of its own and no hover.
+  if (!scaled && hover === undefined) lines.push(...colorLines(flagColors));
+  else if (!scaled) {
     // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
     lines.push(`        let (${off === undefined ? "hover" : "hovered"}, on_hover) = crate::components::hovered(`,
       `            ElementId::Name(format!(${item === undefined ? '"{}/hover", self.' + element.name : '"{}/{}/hover", self.' + element.name + ', self.' + item.name}).into()),`, "            window,", "            cx,", "        );");
     if (off !== undefined) lines.push(`        let hover = hovered && !self.${off.name};`);
-    lines.push(...(hover.look.color === undefined ? [`        let color = ${base};`]
-      : ["        let color = if hover {", `            ${rustColor(component, hover.look.color)}`, "        } else {", `            ${base}`, "        };"]));
+    lines.push(...colorLines([...(hover.look.color === undefined ? [] : [["hover", rustColor(component, hover.look.color)]]), ...flagColors]));
     if (hover.look.background !== undefined) lines.push(...rustLetLines("background", rustColor(component, hover.look.background)));
   }
   if (!scaled) lines.push(`        let size = ${length(icon.size)};`,
@@ -5841,6 +5845,8 @@ function rustIconComponent(component) {
       : icon.width === undefined ? [] : [`            .w(${length(icon.width)})`, `            .h(${length(icon.height)})`]),
     ...(radius === undefined ? [] : [`            .rounded(${length(radius)})`]),
     `            .tipped(self.${text.name}.clone(), self.look.look())`,
+    ...flagStates(component).filter((state) => state.look.background !== undefined)
+      .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .focus_visible(move |style| style.shadow(ring))",
@@ -5964,8 +5970,10 @@ function rustRow(component) {
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
   if (look.reveal !== undefined) {
-    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`,
-      `    row.opacity(0.).group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`, "})");
+    // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
+    const hover = `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`;
+    const shown = `row.opacity(0.)${hover}`.length <= 60 ? [`    row.opacity(0.)${hover}`] : ["    row.opacity(0.)", `        ${hover}`];
+    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`, ...shown, "})");
   }
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {

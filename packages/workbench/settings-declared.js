@@ -273,12 +273,12 @@ const COMPONENTS = {
       // default: a source whose status is not loaded yet has no rows.
       const rows = (sourceOf(item) ?? []).map((row) => pluginStatusRow(item.source, row, command));
       // A Status without rows draws no list: the bordered box of the design holds rows, and an empty box is a line the design does not show.
-      return { control: rows.length === 0 ? null : set.status({ rows, expose: "core.settings-tab.status-row" }), wide: true };
+      return { control: rows.length === 0 ? null : set.status({ rows, label: item.label, expose: "core.settings-tab.status-row" }), wide: true };
     }
     // The parts of the value of core.setup; a source that gives null has no parts.
     // default: a source whose status is not loaded yet has no parts.
     const parts = sourceOf(item)?.parts ?? [];
-    return { control: set.status({ rows: parts.map((part) => partRow(part, command)) }), wide: true };
+    return { control: set.status({ rows: parts.map((part) => partRow(part, command)), label: item.label }), wide: true };
   },
   // The agent setup status: the parts of the machine, one row each, and the summary with the check and install-all buttons. The commands of
   // the item are check, install and change, by position (docs/spec/settings.md#agents).

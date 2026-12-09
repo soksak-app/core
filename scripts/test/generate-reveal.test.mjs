@@ -63,5 +63,6 @@ test("gpuikit draws the row at no opacity until a flag or the hover of its group
   assert.ok(drawn.includes("    selected: bool,") && drawn.includes("    pinned: bool,"), drawn);
   assert.ok(drawn.includes(".when(!(self.selected || self.pinned), |row| {"), drawn);
   assert.ok(drawn.includes('group_hover("sample-row", |style| style.opacity(1.))'), drawn);
-  assert.ok(drawn.includes("row.opacity(0.).group_hover("), drawn);
+  // rustfmt breaks a chain wider than 60 characters, so the writer writes the hover on its own line as the formatter does.
+  assert.ok(drawn.includes('                row.opacity(0.)\n                    .group_hover("sample-row", |style| style.opacity(1.))\n'), drawn);
 });

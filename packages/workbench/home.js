@@ -191,20 +191,21 @@ export function createHome(root) {
     if (layouts.has(project.root)) main.append(parts.homeRowMissingElement(document, { text: "레이아웃을 열 수 없음" }));
     // default: a project that was never opened has no last-opened time, so its row shows no day.
     const day = project.lastOpened === undefined || project.lastOpened === null ? '' : dayLabel(project.lastOpened, Date.now());
-    const pinTitle = project.pinned ? '고정 풀기' : '위에 고정';
-    const pin = parts.homeRowAction({
-      className: 'home-row__pin act', iconName: project.pinned ? 'pinOn' : 'pin', pressed: Boolean(project.pinned), title: pinTitle, label: `${project.title} ${pinTitle}`,
-      expose: 'core.home.pin', command: 'core.home.pin', params: { project: project.id },
+    // The name and the tooltip of a row button are the project and the action (homeRowPin, homeRowRemove).
+    const pin = parts.homeRowPinElement(document, {
+      name: 'core.home.pin', label: `${project.title} ${project.pinned ? '고정 풀기' : '위에 고정'}`, icon: project.pinned ? 'pinOn' : 'pin', pressed: Boolean(project.pinned),
     });
-    const remove = parts.homeRowAction({
-      className: 'home-row__remove act', iconName: 'row-close', title: `${project.title} 목록에서 빼기`, label: `${project.title} 목록에서 빼기`,
-      expose: 'core.home.remove-ask', command: 'core.home.confirm', params: { project: project.id, answer: 'ask' },
-    });
+    mark(pin, 'core.home.pin', { project: project.id });
+    const remove = parts.homeRowRemoveElement(document, { name: 'core.home.remove-ask', label: `${project.title} 목록에서 빼기`, icon: 'row-close' });
+    mark(remove, 'core.home.confirm', { project: project.id, answer: 'ask' });
     // The meta holds the space count and, for a project that was opened, the day of its last opening.
     const meta = parts.homeRowMetaElement(document.createElement('div'));
     meta.append(parts.homeRowMetaLineElement(document, { text: `스페이스 ${project.spaces.length}` }));
     if (day !== '') meta.append(parts.homeRowMetaLineElement(document, { text: day }));
-    row.append(letterMark({ name: project.title, id: project.id }), main, meta, parts.homeRowActions([pin, remove]));
+    // The buttons keep their place and show while the row is selected or pinned or under the pointer (homeRowActions).
+    const actions = parts.homeRowActionsElement(document.createElement('div'), { selected: selected === project.id, pinned: Boolean(project.pinned) });
+    actions.append(pin, remove);
+    row.append(letterMark({ name: project.title, id: project.id }), main, meta, actions);
     return row;
   }
 

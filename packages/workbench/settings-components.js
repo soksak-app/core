@@ -707,10 +707,13 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status). A row is
- * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}.
+ * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}. The box is a list named by label,
+ * the label of the item, in every host (docs/spec/settings.md#controls).
  */
-export function status({ rows, expose = "core.settings-tab.setup" }) {
+export function status({ rows, label, expose = "core.settings-tab.setup" }) {
   const list = element("div", "set-status");
+  list.setAttribute("role", "list");
+  list.setAttribute("aria-label", label);
   for (const part of rows) {
     const row = element("div", "set-status__row");
     row.dataset.expose = expose;
