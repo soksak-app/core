@@ -31,7 +31,7 @@ test("the inactive settings chip is the design .tchip: the ink fg2, a transparen
     "padding:0 var(--u-6)",
     "gap:var(--u-3)",
   ]);
-  assertDeclarations(".settings-chip__label", ["font-family:var(--ui-mono-font)", "font-size:var(--size-control)"]);
+  assertDeclarations(".settings-chip__open__label", ["font-family:var(--ui-mono-font)", "font-size:var(--size-control)"]);
 });
 
 // The close control of the chip is the design .tchip-x: a square of the icon box size-control + 2 × u-2 with the radius set-r-in in fg3, u-1

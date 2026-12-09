@@ -36,55 +36,18 @@ func (s *Shell) drawBell(c *ui.Context) {
 }
 
 // drawSettingsChip draws the chip of the settings tab beside the project tabs while the window has a settings tab
-// (docs/spec/settings.md#opening-and-closing). The chip runs core.settings.open, which brings the tab to the front, and its close
-// control runs core.settings.close. The chip has the rail border while the tab is in front.
+// (docs/spec/settings.md#opening-and-closing): the group chromeSettingsChip of the open button, which runs core.settings.open and brings
+// the tab to the front, and the close control, which runs core.settings.close. The group and the open button take the state active
+// while the tab is in front (docs/spec/components/menu.json).
 func (s *Shell) drawSettingsChip(c *ui.Context) {
 	if !s.settingsTab.open {
 		return
 	}
-	m := s.metrics
 	front := s.settingsTabInFront()
-	size := s.frameFont(s.textControl())
-	// In front the chip and its close control stand in one group with the surface bg4 and the border line2 (the design group .tgroup.on).
-	// The chip keeps the transparent border bw of .settings-chip__open in front and behind, so its size does not change.
-	gap := s.frameLength(m.chromeGap)
-	// The chip is a line of the base text with u-1 above and below it (heightOf of scale.js).
-	chipH := s.frameLength(s.step("line-base") + 2*s.step("u-1"))
-	chips := func() {
-		open := s.binder.Press(c, "core.settings-tab.chip", "core.settings.open", "", nil)
-		chip := open.Height(chipH).PaddingX(s.frameLength(s.step("u-6"))).AlignItems(ui.Center).Radius(s.radiusSmall()).Gap(s.frameLength(s.step("u-3"))).
-			Border(s.palette.BorderWidth, ui.Transparent)
-		chip.Label("설정").Children(func() {
-			// The gear is the settings icon of the title bar gear, at its size and stroke.
-			icon := s.frameLength(m.actIcon)
-			ui.Icon(c, s.settingsGearIcon()).Size(icon, icon).TextColor(s.settingsChipColor(front))
-			ui.Text(c, "설정").SingleLine().Font(settingsChipFont(s.settingsMono())).FontSize(size).TextColor(s.settingsChipColor(front))
-		})
-		// The close control is the design .tchip-x: a square of the icon box of size-control and twice u-2 (iconBoxOf of scale.js) with
-		// the radius set-r-in, u-1 before the end of the group, and the icon settings-close in fg3; hovered, it fills with line2 and the icon takes fg.
-		closing := s.binder.Press(c, "core.settings-tab.close", "core.settings.close", "", nil)
-		side := s.frameLength(s.step("size-control") + 2*s.step("u-2"))
-		closing.Size(side, side).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Radius(s.frameLength(m.titleChipXRadius)).
-			Margin(0, s.frameLength(s.step("u-1")), 0, 0).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
-		ink := s.palette.Fg3
-		if closing.Hovered() {
-			closing.Background(s.palette.Line2)
-			ink = s.palette.Fg
-		}
-		closing.Children(func() {
-			icon := s.frameLength(m.titleChipXIcon)
-			ui.Icon(c, s.designIcon("settings-close")).Size(icon, icon).Shrink(0).TextColor(ink)
-		})
-	}
-	if front {
-		// A box paints its surface and border, which a row does not (the bell draws its count the same way). It is as high as the chip
-		// and its border, as .settings-chip[data-on=true] is, so the chip stands at the height it has behind.
-		ui.Box(c).Shrink(0).Margin(0, 0, 0, gap).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Line2).Radius(s.radiusSmall()).Children(func() {
-			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(chips)
-		})
-		return
-	}
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Margin(0, 0, 0, gap).Children(chips)
+	s.chromeSettingsChip(c, func() {
+		s.chromeSettingsChipOpen(c, "core.settings-tab.chip", "core.settings.open", "설정", "settings", nil, front)
+		s.chromeSettingsChipClose(c, "core.settings-tab.close", "core.settings.close", "설정 탭 닫기", "settings-close", nil)
+	}, front)
 }
 
 // drawAct draws an icon switch, the .act of packages/workbench/app.css, with its lengths at scale.
@@ -233,15 +196,6 @@ func (s *Shell) drawWindowRoot(c *ui.Context, width, height float32) ui.Element 
 	return s.binder.Watched(ui.Column(c).Size(width, height).Background(s.palette.Bg).TextColor(s.palette.Fg).KeepAll().Clip())
 }
 
-// settingsChipColor is the colour of the icon and the text of the settings chip: fg while its tab is in front, fg2 behind it
-// (docs/design/settings-projects-plugins.html, .tgroup.on .tchip and .tchip; docs/spec/settings.md#opening-and-closing).
-func (s *Shell) settingsChipColor(front bool) ui.Color {
-	if front {
-		return s.palette.Fg
-	}
-	return s.palette.Fg2
-}
-
 // actColor is the colour of the icon or text of a switch of the title bar: fg2 at rest, and fg when hovered. The on state does not
 // change the colour: in the design cascade .c-btn.ghost (docs/design/settings-projects-plugins.html line 180) comes after .tb-tg[aria-pressed=true]
 // (line 87) with the same specificity, so the pressed switch keeps fg2, and only the hover rule (line 181) draws fg.
@@ -252,12 +206,6 @@ func (s *Shell) actColor(on, hovered bool) ui.Color {
 	return s.palette.Fg2
 }
 
-// settingsChipFont is the font of the settings chip label: the mono face of the design (.tchip font), which the caller passes as the declared
-// ui-mono-font value.
-func settingsChipFont(mono string) string {
-	return mono
-}
-
 // generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // chromeTools draws the group of tools at the end of the title bar: a row of no element name, and children draws its items.
@@ -266,6 +214,60 @@ func (s *Shell) chromeTools(c *ui.Context, children func()) {
 }
 
 // generated:end chromeTools
+// generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeSettingsChip draws the group of the settings tab chip beside the project tabs, framed while the settings tab is in front: a row of
+// no element name, and children draws its items.
+func (s *Shell) chromeSettingsChip(c *ui.Context, children func(), active bool) {
+	row := ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-1")), 0, 0).AlignItems(ui.Center).Radius(s.frameLength(s.step("r-2")))
+	if active {
+		row.Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Line2)
+	}
+	row.Children(children)
+}
+
+// generated:end chromeSettingsChip
+// generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeSettingsChipOpen draws the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
+// label in the color fg2. It presses the command command with params under the element name name.
+func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon string, params any, active bool) {
+	color, edge := s.palette.Fg2, ui.Color{}
+	if active {
+		color = s.palette.Fg
+	}
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-3"))).Padding(0, s.frameLength(s.step("u-6")), 0, s.frameLength(s.step("u-6"))).Radius(s.frameLength(s.step("r-2")))
+	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
+	button.Height(s.frameLength(s.step("line-base") + 2*s.step("u-1")))
+	button.Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).TextColor(color)
+	})
+}
+
+// generated:end chromeSettingsChipOpen
+// generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeSettingsChipClose draws the close button of the settings tab chip: the declared icon icon at the named stroke design in the color
+// fg3, and label is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, icon string, params any) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
+	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))
+	button.Size(s.frameLength(s.step("size-control")+2*s.step("u-2")), s.frameLength(s.step("size-control")+2*s.step("u-2"))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
+	color := s.palette.Fg3
+	// The hover draws the icon in the token fg and the background in line2 (docs/design/settings-projects-plugins.html, .tchip-x:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(s.palette.Line2)
+	}
+	button.Children(func() {
+		size := s.frameLength(s.metrics.setMenuIcon)
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end chromeSettingsChipClose
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It

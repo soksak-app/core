@@ -156,8 +156,12 @@ test("gpuikit draws the icon of a child in the color of the states and the heigh
     "            .border(self.look.palette.bw)",
     "            .border_color(crate::components::transparent())",
     "            .child(",
-    '                crate::components::Icon::new(self.icon.clone(), self.look.length("act-icon"), color)',
-    '                    .drawn("act"),',
+    "                crate::components::Icon::new(",
+    "                    self.icon.clone(),",
+    '                    self.look.length("act-icon"),',
+    "                    color,",
+    "                )",
+    '                .drawn("act"),',
   ]) {
     assert.ok(drawn.includes(`${line}\n`), `${line}\n${drawn}`);
   }
@@ -180,7 +184,7 @@ test("the writers draw the square icon box from the steps and the chrome radius 
   assert.ok(rules.includes("border-radius:var(--set-r-in)"), rules);
   assert.ok(rules.includes("button.sample-close:hover{color:var(--fg);background:var(--line2)}"), rules);
   const drawn = writerOf("mygo")(component);
-  const side = 's.frameLength(s.step("size-control") + 2*s.step("u-2"))';
+  const side = 's.frameLength(s.step("size-control")+2*s.step("u-2"))';
   assert.ok(drawn.includes(`\tbutton.Size(${side}, ${side}).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))\n`), drawn);
   assert.ok(drawn.includes("\ts.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))\n"), drawn);
   const rust = writerOf("gpuikit")(component);

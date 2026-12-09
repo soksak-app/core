@@ -120,6 +120,24 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}
 :root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
 /* generated:end chromeTools */
+/* generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.settings-chip{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--u-1) 0 0;border-radius:var(--r-2)}
+:root[data-frame-text] .settings-chip{zoom:var(--frame-text)}
+.settings-chip[data-active]{background:var(--bg4);border:var(--bw) solid var(--line2)}
+/* generated:end chromeSettingsChip */
+/* generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.settings-chip__open{display:flex;align-items:center;gap:var(--u-3);padding:0 var(--u-6);border:var(--bw) solid transparent;background:none;border-radius:var(--r-2);height:calc(var(--line-base) + var(--u-1) + var(--u-1));box-sizing:border-box;color:var(--fg2);cursor:pointer}
+button.settings-chip__open > svg{width:var(--act-icon);height:var(--act-icon);flex:none}
+.settings-chip__open__label{font-family:var(--ui-mono-font);font-size:var(--size-control);flex:none;white-space:nowrap}
+button.settings-chip__open[data-active]{color:var(--fg)}
+button.settings-chip__open:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeSettingsChipOpen */
+/* generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:calc(var(--size-control) + var(--u-2) + var(--u-2));height:calc(var(--size-control) + var(--u-2) + var(--u-2));padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
+button.settings-chip__close > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+button.settings-chip__close:hover{color:var(--fg);background:var(--line2)}
+button.settings-chip__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeSettingsChipClose */
 /* generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.bar-tab-add{font-family:var(--font-mono);font-size:var(--size-title);flex:none;white-space:nowrap;padding:0 var(--u-4);border:0;background:none;border-radius:var(--bar-tab-radius);box-sizing:border-box;color:var(--muted);cursor:pointer}
 button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}
@@ -178,8 +196,7 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 .act:hover{color:var(--fg);background:var(--inset)}
 .act.notice-bell{color:var(--fg2)}
 .act.notice-bell:hover{color:var(--fg)}
-/* The gear of the settings tab chip is drawn as the gear of the title bar. */
-.act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
+.act svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
   stroke-linecap:round;stroke-linejoin:round}
 
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */

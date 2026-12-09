@@ -147,7 +147,7 @@ type metrics struct {
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The close control of the settings chip (.tchip-x): its radius and its icon size. Its lengths are steps of the scale.
-	titleChipXRadius, titleChipXIcon float32
+	setRIn, setMenuIcon float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
@@ -343,8 +343,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("act-h", &m.actH)
 	read("button-sm-h", &m.buttonSmH)
 	read("act-icon", &m.actIcon)
-	read("set-r-in", &m.titleChipXRadius)
-	read("set-menu-icon", &m.titleChipXIcon)
+	read("set-r-in", &m.setRIn)
+	read("set-menu-icon", &m.setMenuIcon)
 	read("tabs-gap", &m.tabsGap)
 	read("tabs-pad", &m.tabsPad)
 	read("bar-tab-gap", &m.barTabGap)

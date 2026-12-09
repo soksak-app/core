@@ -1675,7 +1675,8 @@ function goIconMethod(component) {
 
 /** The side of a square icon box in mygo: the size of the text step and twice the space step, at the frame factor for a part of the frame. */
 function goSquare(square, frame) {
-  const side = `s.step("size-${square.text}")${square.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(square.space)})`}`;
+  // gofmt writes a sum among the two arguments of Size without spaces.
+  const side = `s.step("size-${square.text}")${square.space === "u-0" ? "" : `+2*s.step(${JSON.stringify(square.space)})`}`;
   return frame ? `s.frameLength(${side})` : side;
 }
 
@@ -2353,9 +2354,15 @@ function rustTextComponent(component) {
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
         const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size}, color)`;
         const drawn = `.drawn(${JSON.stringify(child.look.stroke)})`;
+        // rustfmt breaks the arguments of the Icon over their own lines while the call reaches the 100 columns of a line.
+        const args = [`self.${child.icon}.clone()`, size, "color"];
         if (`            .child(${icon}${drawn})${end}`.length <= 100) lines.push(`            .child(${icon}${drawn})${end}`);
         else if (`                ${icon}${drawn},`.length <= 100) lines.push("            .child(", `                ${icon}${drawn},`, `            )${end}`);
-        else lines.push("            .child(", `                ${icon}`, `                    ${drawn},`, `            )${end}`);
+        else if (`                ${icon}`.length < 100) lines.push("            .child(", `                ${icon}`, `                    ${drawn},`, `            )${end}`);
+        else {
+          lines.push("            .child(", "                crate::components::Icon::new(", ...args.map((arg) => `                    ${arg},`), "                )",
+            `                ${drawn},`, `            )${end}`);
+        }
         return;
       }
       const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""), `.child(self.${child.text}.clone())`];

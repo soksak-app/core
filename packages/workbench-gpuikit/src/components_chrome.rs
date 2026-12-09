@@ -253,8 +253,9 @@ impl RenderOnce for Bell {
     }
 }
 
-/// SettingsChip is the chip of the settings tab beside the project tabs: the gear and the label, whose press brings the tab to the
-/// front, and the close control. In front, the chip and its close control stand in one group of bg4 with the border line2.
+/// SettingsChip is the chip of the settings tab beside the project tabs: the group ChromeSettingsChip of the open button, the gear and
+/// the label, whose press brings the tab to the front, and the close control (docs/spec/components/menu.json). In front, the group and the
+/// open button take the state active.
 #[derive(IntoElement)]
 pub struct SettingsChip {
     binder: Rc<Binder>,
@@ -301,77 +302,32 @@ impl SettingsChip {
 }
 
 impl RenderOnce for SettingsChip {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let p = look.palette;
-        let ink = if self.front { p.fg } else { p.fg2 };
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let (open_name, close_name) = self.names;
-        let chip = div()
-            .id(ElementId::Name(open_name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            // A line of the base text with u-1 above and below it (heightOf of scale.js).
-            .h(look.step("line-base") + look.step("u-1") * 2.)
-            .px(look.step("u-6"))
-            .gap(look.step("u-3"))
-            .rounded(look.radius_small())
-            .border(p.bw)
-            .border_color(transparent())
-            .on_click(pressed(self.open.clone()))
-            .child(Icon::new("settings", look.length("act-icon"), ink).drawn("act"))
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(look.text("text-control-at-base"))
-                    .text_color(ink)
-                    .child(self.label.clone()),
-            );
-        let (hover, on_hover) = hovered(
-            ElementId::Name(format!("{close_name}/hover").into()),
-            window,
-            cx,
+        let open = ChromeSettingsChipOpen::new(
+            &self.binder,
+            open_name,
+            self.label,
+            "settings",
+            self.front,
+            self.look,
         );
-        // The icon box of size-control with u-2 on each side (iconBoxOf of scale.js).
-        let side = look.step("size-control") + look.step("u-2") * 2.;
-        let closing = div()
-            .id(ElementId::Name(close_name.clone()))
-            .flex()
-            .items_center()
-            .justify_center()
-            .flex_none()
-            .size(side)
-            .mr(look.step("u-1"))
-            .aria_label(self.close_label.clone())
-            .rounded(look.length("set-r-in"))
-            .when(hover, |closing| closing.bg(p.line2))
-            .on_hover(on_hover)
-            .on_click(pressed(self.close.clone()))
-            .child(Icon::new(
-                "settings-close",
-                look.length("set-menu-icon"),
-                if hover { p.fg } else { p.fg3 },
-            ));
-        div()
-            .flex()
-            .items_center()
-            .flex_none()
-            .ml(look.length("u-4"))
-            .when(self.front, |group| {
-                group
-                    .bg(p.bg4)
-                    .border(p.bw)
-                    .border_color(p.line2)
-                    .rounded(look.radius_small())
+        let close = ChromeSettingsChipClose::new(
+            &self.binder,
+            close_name,
+            self.close_label,
+            "settings-close",
+            self.look,
+        );
+        ChromeSettingsChip::new(self.front, self.look)
+            .part(match self.open {
+                Some(press) => open.on_press(press),
+                None => open,
             })
-            .child(bound(
-                self.binder.clone(),
-                open_name,
-                chip,
-                self.label,
-                self.open,
-            ))
-            .child(bound(self.binder, close_name, closing, "", self.close))
+            .part(match self.close {
+                Some(press) => close.on_press(press),
+                None => close,
+            })
     }
 }
 
@@ -901,6 +857,245 @@ impl RenderOnce for ChromeTools {
 }
 
 // generated:end chromeTools
+// generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSettingsChip is the group of the settings tab chip beside the project tabs, framed while the settings tab is in front: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ChromeSettingsChip {
+    active: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ChromeSettingsChip {
+    /// new returns the group of the settings tab chip beside the project tabs, framed while the settings tab is in front.
+    pub fn new(active: bool, look: FrameLook) -> Self {
+        Self {
+            active,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ChromeSettingsChip {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ChromeSettingsChip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .pr(self.look.step("u-1"))
+            .rounded(self.look.step("r-2"))
+            .when(self.active, |row| {
+                row.bg(p.bg4).border(p.bw).border_color(p.line2)
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end chromeSettingsChip
+// generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSettingsChipOpen is the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
+/// label in the color fg2. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ChromeSettingsChipOpen {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    active: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeSettingsChipOpen {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        active: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            active,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeSettingsChipOpen {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let mut color = self.look.palette.fg2;
+        if self.active {
+            color = self.look.palette.fg;
+        }
+        let button = div()
+            .id(id)
+            .track_focus(&focus)
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-6"))
+            .pl(self.look.step("u-6"))
+            .rounded(self.look.step("r-2"))
+            .h(self.look.step("line-base") + self.look.step("u-1") * 2.)
+            .border(self.look.palette.bw)
+            .border_color(crate::components::transparent())
+            .when(self.active, |button| {
+                button.text_color(self.look.palette.fg)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    self.look.length("act-icon"),
+                    color,
+                )
+                .drawn("act"),
+            )
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.step("size-control"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeSettingsChipOpen
+// generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSettingsChipClose is the close button of the settings tab chip: the declared icon icon at the named stroke design in the color
+/// fg3, which the hover draws in fg and the background in line2. It is the element of its name with the role button, and label is its name
+/// and its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeSettingsChipClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeSettingsChipClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeSettingsChipClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg3
+        };
+        let background = self.look.palette.line2;
+        let size = self.look.length("set-menu-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let button = div()
+            .id(id)
+            .track_focus(&focus)
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.step("size-control") + self.look.step("u-2") * 2.)
+            .h(self.look.step("size-control") + self.look.step("u-2") * 2.)
+            .rounded(self.look.length("set-r-in"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeSettingsChipClose
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the

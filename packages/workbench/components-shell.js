@@ -258,6 +258,43 @@ export function chromeToolsElement(root) {
   return root;
 }
 // generated:end chromeTools
+// generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the group of the settings tab chip beside the project tabs, framed while the settings tab is in front and returns root. */
+export function chromeSettingsChipElement(root, { active = false } = {}) {
+  root.className = "settings-chip";
+  root.toggleAttribute("data-active", active);
+  return root;
+}
+// generated:end chromeSettingsChip
+// generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the open button of the settings tab chip, the gear and its label, in fg while the tab is in front in the document doc, showing label, exposed as the element name. */
+export function chromeSettingsChipOpenElement(doc, { name, label, icon, active = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "settings-chip__open";
+  el.type = "button";
+  el.toggleAttribute("data-active", active);
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "act"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "settings-chip__open__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end chromeSettingsChipOpen
+// generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the close button of the settings tab chip in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeSettingsChipCloseElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "settings-chip__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end chromeSettingsChipClose
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the add button + at the end of a tab strip or of the column of the projects in the document doc, showing text, exposed as the element name. */
 export function chromeBarAddElement(doc, { name, text, place = "project" } = {}) {

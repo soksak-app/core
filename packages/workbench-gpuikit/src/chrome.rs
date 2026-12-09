@@ -94,7 +94,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     "core.settings-tab.chip".into(),
                     "core.settings-tab.close".into(),
                 ),
-                ("설정".into(), "닫기".into()),
+                ("설정".into(), "설정 탭 닫기".into()),
                 model.settings.front,
                 look,
             )
