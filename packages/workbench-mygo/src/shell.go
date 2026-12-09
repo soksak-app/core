@@ -150,12 +150,15 @@ type metrics struct {
 	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
 	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
 	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
-	// padding, the gap before the label and the icon of a segment.
+	// padding, the gap before the label and the icon of a segment. The close control of the settings chip (.tchip-x) reads the radius
+	// and the icon size too.
 	setSegPad, fieldH, setR, setRIn, setSegBPad, setSegBGap, setMenuIcon float32
+	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
+	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
+	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
+	setInputPad, setPopR, setPopMaxH, setPopGap, setPopEdge, setPopShadowY, setPopShadowBlur, setBtnGap, setRChip, setOptPadStart, setOptHintGap, setFocusRing float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
-	// The close control of the settings chip (.tchip-x): its radius and its icon size. Its lengths are steps of the scale.
-	setRIn, setMenuIcon float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
@@ -344,6 +347,18 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-seg-b-pad", &m.setSegBPad)
 	read("set-seg-b-gap", &m.setSegBGap)
 	read("set-menu-icon", &m.setMenuIcon)
+	read("set-input-pad", &m.setInputPad)
+	read("set-pop-r", &m.setPopR)
+	read("set-pop-max-h", &m.setPopMaxH)
+	read("set-pop-gap", &m.setPopGap)
+	read("set-pop-edge", &m.setPopEdge)
+	read("set-pop-shadow-y", &m.setPopShadowY)
+	read("set-pop-shadow-blur", &m.setPopShadowBlur)
+	read("set-btn-gap", &m.setBtnGap)
+	read("set-r-chip", &m.setRChip)
+	read("set-opt-pad-start", &m.setOptPadStart)
+	read("set-opt-hint-gap", &m.setOptHintGap)
+	read("set-focus-ring", &m.setFocusRing)
 	m.markFg = declared.ChromeValue("mark-fg")
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
@@ -361,8 +376,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("act-h", &m.actH)
 	read("button-sm-h", &m.buttonSmH)
 	read("act-icon", &m.actIcon)
-	read("set-r-in", &m.setRIn)
-	read("set-menu-icon", &m.setMenuIcon)
 	read("tabs-gap", &m.tabsGap)
 	read("tabs-pad", &m.tabsPad)
 	read("bar-tab-gap", &m.barTabGap)

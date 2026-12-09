@@ -230,7 +230,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		if control.browseSort {
 			width = pane.browseSortW
 		}
-		s.drawSelect(c, control, pane, width)
+		s.settingsSelect(c, control, width)
 	case controlSegment:
 		s.drawSegment(c, control, pane)
 	case controlChips:
@@ -502,71 +502,38 @@ func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane setting
 	})
 }
 
-func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {
-	// A select of a plugin setting has no value while nothing is chosen, and then it shows no option.
-	value := ""
-	if control.Value != nil {
-		value = *control.Value
+// settingsSelect draws the select of a setting as the Select of the component set (controlsSelect of docs/spec/components/controls.json):
+// a choice per option with its label and its hint in the order of the options, as the page lists them, the text of the chosen choice the
+// element core.settings-tab.select-value. A select of a prompt lists the empty value with its label first and shows it while nothing is
+// chosen, as the page does (docs/spec/settings.md#status). A side select has the width width of its column; the select of a setting fills
+// its column and cuts a long label at its end.
+func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width float32) {
+	options := make([]RadioChoice, 0, len(control.Options)+1)
+	now := control.Value
+	if control.prompt {
+		options = append(options, RadioChoice{Value: "", Text: control.Label})
+		if now == nil {
+			now = text("")
+		}
 	}
-	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	selector := ui.SelectBase(c, &value)
-	s.binder.Bound(selector.Trigger, control.Name)
-	edge := s.palette.Edge
-	if selector.Trigger.Hovered() {
-		edge = s.palette.Rail
+	for _, value := range control.Options {
+		options = append(options, RadioChoice{Value: value, Text: control.labels[value], Hint: control.hints[value]})
 	}
-	if selector.Trigger.Focused() {
-		edge = s.palette.Focus
-	}
-	// .set-select:focus-visible: the focus color on the border, without an outline. The select has the width of its column
-	// and no minimum (min-width:0), so the label of a long choice is cut at its end and does not widen it.
-	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(0, s.metrics.space2, 0, pane.inputPadX).Gap(s.metrics.space2).Radius(pane.inputR).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
-	// A side select has the width of its widest option; the select of a setting fills its column and cuts a long label at its end.
+	box := s.controlsSelect(c, control.Name, control.Name, "core.settings-tab.select-value", control.Label, control.item(), options, now,
+		control.Disabled, control.Command.Name, func(value string) map[string]any {
+			params := make(map[string]any, len(control.Command.Params)+1)
+			for key, param := range control.Command.Params {
+				params[key] = param
+			}
+			if control.param != "" {
+				params[control.param] = value
+			}
+			return params
+		})
 	if width > 0 {
-		trigger.Width(width).Shrink(0)
+		box.Width(width).Shrink(0)
 	} else {
-		trigger.Grow(1).Shrink(1).MinWidth(0)
-	}
-	// A disabled select stands at the disabled opacity of an input (.set-select:disabled), not at the opacity of its row.
-	if control.Disabled {
-		trigger.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
-	}
-	trigger.Children(func() {
-		ui.Text(s.binder.Name(c, "core.settings-tab.select-value", control.item()), control.labels[value]).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
-		// The chevron is the icon settings-down of set-menu-icon in the muted color, as .set-select svg and .c-select of the design.
-		ui.Icon(c, s.designIcon("settings-down")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Muted)
-	})
-	selector.Popup(func(panel ui.Element) {
-		panel.Padding(pane.nameGap).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall())
-		option := func(id string) {
-			item := selector.Item(id).Padding(pane.fieldPadY, pane.fieldPadX).AlignItems(ui.Center)
-			if item.Highlighted() {
-				item.Background(s.palette.Rule)
-			}
-			item.Children(func() {
-				ui.Text(c, control.labels[id]).FontSize(s.textControl())
-				if hint, ok := control.hints[id]; ok {
-					// The hint stands at the end of the option, after a gap of the design's .set-opt__hint (docs/spec/settings.md#sidebar-sets).
-					ui.Spacer(c).Grow(1)
-					ui.Text(c, hint).Margin(0, 0, 0, pane.optHintGap).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
-				}
-			})
-		}
-		if control.Groups == nil {
-			for _, id := range control.Options {
-				option(id)
-			}
-			return
-		}
-		for _, group := range control.Groups {
-			ui.Text(c, group.Label).FontSize(s.textSmall()).TextColor(s.palette.Muted)
-			for _, id := range group.Values {
-				option(id)
-			}
-		}
-	})
-	if selector.Trigger.Changed() {
-		s.runControl(control, value)
+		box.Grow(1).Shrink(1).MinWidth(0)
 	}
 }
 
@@ -1117,7 +1084,7 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, h
 			wrap := ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0)
 			wrap.Children(func() {
 				if control.kind == controlSelect {
-					s.drawSelect(c, control, pane, pane.orderSelectW)
+					s.settingsSelect(c, control, pane.orderSelectW)
 					return
 				}
 				s.drawControl(c, control, pane)
@@ -1173,7 +1140,7 @@ func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane, 
 			wrap := ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0)
 			wrap.Children(func() {
 				if control.kind == controlSelect {
-					s.drawSelect(c, control, pane, pane.orderSelectW)
+					s.settingsSelect(c, control, pane.orderSelectW)
 					return
 				}
 				s.drawControl(c, control, pane)

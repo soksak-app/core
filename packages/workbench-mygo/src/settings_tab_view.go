@@ -1301,9 +1301,16 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 		case controlSlider:
 			part(control, "core.settings-tab.number-value", "", true)
 		case controlSelect:
+			// The text is the one that controlsSelect shows: the label of the chosen value, the prompt of the empty value, and the label of
+			// the first option while nothing is chosen (docs/spec/host-parity.md).
 			shown := ""
-			if control.Value != nil {
+			switch {
+			case control.prompt && (control.Value == nil || *control.Value == ""):
+				shown = control.Label
+			case control.Value != nil:
 				shown = control.labels[*control.Value]
+			case len(control.Options) > 0:
+				shown = control.labels[control.Options[0]]
 			}
 			part(control, "core.settings-tab.select-value", shown, false)
 		}

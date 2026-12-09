@@ -1975,7 +1975,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, ControlsSegmented, Select, Toggle,
+    Button, Chip, Choice, ControlsSegmented, ControlsSelect, Toggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2046,17 +2046,21 @@ fn sheet_drawn() -> SheetDrawn {
                 )
                 .now("turn"),
             )
-            .child(Select::new(
-                binder,
-                "core.settings-tab.choice",
-                vec![SelectOption {
-                    value: "open".into(),
-                    text: "열기".into(),
-                    hint: None,
-                }],
-                "open",
-                look,
-            ))
+            .child(
+                ControlsSelect::new(
+                    binder,
+                    "core.settings-tab.choice",
+                    "core.settings-tab.choice",
+                    "core.settings-tab.select-value",
+                    vec![SelectOption {
+                        value: "open".into(),
+                        text: "열기".into(),
+                        hint: None,
+                    }],
+                    look.unframed(),
+                )
+                .now("open"),
+            )
             .child(Chip::new(
                 binder,
                 "core.settings-tab.value-chip",

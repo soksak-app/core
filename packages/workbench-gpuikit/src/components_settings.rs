@@ -2324,21 +2324,25 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
     options.extend(editor.remaining);
     let add = editor.on_add;
     // The first option is the prompt of the select and names no section, so its choice adds none.
-    let adder = controls::Select::new(
+    let adder = controls::ControlsSelect::new(
         binder,
         "core.settings-tab.add",
+        "core.settings-tab.add",
+        "core.settings-tab.select-value",
         options,
-        SharedString::default(),
-        *look,
+        look.unframed(),
     )
-    .key(format!("add:{id}"))
+    .item(format!("add:{id}"))
+    .now(SharedString::default())
     .label("섹션 추가")
     .disabled(none)
-    .on_choose(Rc::new(move |section: SharedString, window, cx| {
-        if !section.is_empty() {
-            add(section, window, cx)
-        }
-    }));
+    .on_choose(controls::choosing(Rc::new(
+        move |section: SharedString, window: &mut Window, cx: &mut App| {
+            if !section.is_empty() {
+                add(section, window, cx)
+            }
+        },
+    )));
     let sections = div()
         .flex()
         .flex_col()
@@ -3230,20 +3234,22 @@ pub fn browse_head(
                         .w(d.length("set-browse-sort-w"))
                         .flex_shrink_0()
                         .child(
-                            controls::Select::new(
+                            controls::ControlsSelect::new(
                                 binder,
                                 "core.settings-tab.browse-sort",
+                                "core.settings-tab.browse-sort",
+                                "core.settings-tab.select-value",
                                 vec![
                                     option("installs", "설치 많은 순"),
                                     option("updated", "최근 업데이트 순"),
                                     option("name", "이름 순"),
                                 ],
-                                head.sort,
-                                *look,
+                                look.unframed(),
                             )
-                            .key("browse-sort")
+                            .item("browse-sort")
+                            .now(head.sort)
                             .label("정렬")
-                            .on_choose(head.on_sort),
+                            .on_choose(controls::choosing(head.on_sort)),
                         ),
                 ),
         )
@@ -3574,15 +3580,18 @@ pub fn account_new(
                         .flex_col()
                         .w(d.length("set-account-kind-w"))
                         .child(
-                            controls::Select::new(
+                            controls::ControlsSelect::new(
                                 binder,
                                 "core.settings-tab.account-kind",
+                                "core.settings-tab.account-kind",
+                                "core.settings-tab.select-value",
                                 form.kinds,
-                                form.kind,
-                                *look,
+                                look.unframed(),
                             )
+                            .item("account-kind")
+                            .now(form.kind)
                             .label("종류")
-                            .on_choose(form.on_kind),
+                            .on_choose(controls::choosing(form.on_kind)),
                         ),
                 )
                 .child(match form.add {

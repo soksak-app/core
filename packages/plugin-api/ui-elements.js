@@ -226,6 +226,46 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
 });
 // generated:end controlsSegmented
 
+// generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-select>: the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices under it. */
+ELEMENTS.set("sok-controls-select", (Base) => class extends Base {
+  static observedAttributes = ["name", "option", "current", "label", "options", "now", "disabled"];
+  static required = ["name", "option", "current"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get option() { return this.getAttribute("option"); }
+  set option(value) { if (value === null) this.removeAttribute("option"); else this.setAttribute("option", value); }
+  get current() { return this.getAttribute("current"); }
+  set current(value) { if (value === null) this.removeAttribute("current"); else this.setAttribute("current", value); }
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  get options() { return JSON.parse(this.getAttribute("options") ?? "[]"); }
+  set options(value) { this.setAttribute("options", JSON.stringify(value)); }
+  get now() { return this.getAttribute("now"); }
+  set now(value) { if (value === null) this.removeAttribute("now"); else this.setAttribute("now", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    const { wrap, box, shown } = shapes.formSelect(doc, {
+      label: this.label,
+      disabled: this.disabled,
+      options: this.options,
+      now: this.chosenValue(this.options, this.now),
+      report: (text) => this.reportError(text),
+      chevron: this.iconOf("settings-down", "design"),
+      check: this.iconOf("settings-check", "design"),
+      gap: this.metricOf("set-pop-gap"),
+      edge: this.metricOf("set-pop-edge"),
+      choose: (value) => this.chooseValue(value),
+      option: (each) => { if (this.option !== null) each.dataset.expose = this.option; },
+    });
+    if (this.name !== null) box.dataset.expose = this.name;
+    if (this.current !== null) shown.dataset.expose = this.current;
+    return wrap;
+  }
+});
+// generated:end controlsSelect
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

@@ -256,6 +256,7 @@ test("a select of a value element exposes the text of the chosen choice under th
   const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write(component);
   assert.ok(write("page").includes("  shown.dataset.expose = current;"), write("page"));
   assert.ok(write("mygo").includes("ui.Text(s.binder.Name(c, current, item), shown)"), write("mygo"));
+  assert.ok(write("mygo").includes("\ttrigger.ShowChildren()\n"), write("mygo"));
   assert.ok(write("mygo").includes("func (s *Shell) sampleSelect(c *ui.Context, name, option, current, label, item string,"), write("mygo"));
   const rust = flat(write("gpuikit"));
   for (const part of ["current: SharedString,", "current: impl Into<SharedString>,", "Bound::new(self.binder.clone(), self.current.clone(), div()",

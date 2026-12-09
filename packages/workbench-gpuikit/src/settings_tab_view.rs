@@ -13,7 +13,7 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsSegmented, Folder, Number, Search, Select,
+        Badge, Button, Caption, Choice, ControlsSegmented, ControlsSelect, Folder, Number, Search,
         SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
@@ -662,9 +662,11 @@ fn item_row(
         .disabled(disabled)
         .on_choose(choosing(choose(presses())))
         .into_any_element(),
-        "Select" if chosen => Select::new(
+        "Select" if chosen => ControlsSelect::new(
             draw.binder,
             "core.settings-tab.choice",
+            "core.settings-tab.choice",
+            "core.settings-tab.select-value",
             choices
                 .into_iter()
                 .map(|(value, label)| SelectOption {
@@ -673,13 +675,13 @@ fn item_row(
                     hint: None,
                 })
                 .collect(),
-            now,
-            draw.look,
+            draw.look.unframed(),
         )
-        .key(key.clone())
+        .item(key.clone())
+        .now(now)
         .label(name.to_string())
         .disabled(disabled)
-        .on_choose(choose(presses()))
+        .on_choose(choosing(choose(presses())))
         .into_any_element(),
         "Folder" => {
             let path = value.as_str()?.to_string();

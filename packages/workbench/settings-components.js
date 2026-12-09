@@ -301,15 +301,18 @@ export function categoryChips({ options, now, command, params = (value) => ({ ca
 
 export function select({ key, options, now, label = null, disabled = false, command = "core.settings.change", params = null, scope = "common",
   valueName = "value", expose = "core.settings-tab.choice" }) {
-  if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
+  // A choice of the select is {value, text, hint?}. A now that is no value and an empty list are shown as an error of the workbench, and
+  // the box is drawn disabled with no text (docs/spec/host-parity.md).
+  const choices = options.map(([value, text, hint]) => ({ value, text, ...(hint === undefined ? {} : { hint }) }));
   // A chosen option sends the event settings-choose with its value to the box, which runs the command with that value.
   const choose = (value, box) => box.dispatchEvent(new (box.ownerDocument.defaultView.CustomEvent)("settings-choose", { detail: value }));
   const option = (item) => {
     item.dataset.expose = expose;
     item.dataset.set = key;
   };
-  const { wrap, box, shown } = formSelect(document, { options, now, label, disabled, chevron: designIcon("settings-down"), check: designIcon("settings-check"),
-    gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]), choose, option });
+  const { wrap, box, shown } = formSelect(document, { options: choices, now, label, disabled, report: (text) => showError(document, "workbench", text),
+    chevron: designIcon("settings-down"), check: designIcon("settings-check"), gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]),
+    choose, option });
   box.dataset.expose = expose;
   box.dataset.set = key;
   box.dataset.options = JSON.stringify(options.map(([value]) => String(value)));
