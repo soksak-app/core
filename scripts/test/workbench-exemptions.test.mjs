@@ -12,8 +12,11 @@ const states = { " ": "", "~": " Remains: the gaps.", o: " Done: the gaps.", "-"
 const item = (state, text) => workbenchExemptions([{ file: "docs/features.md", text: `- [${state}] F1 — ${text}${states[state]}` }], ROWS);
 
 test("an item of a workbench names a package of its row in a code span and lists its gaps under each label", () => {
-  assert.deepEqual(item(" ", "The gaps of `packages/bench`: Cases: `area.one`, `area.two`. Names: `core.x`. Host calls: `linkOpen`, `logQuery`."), [
-    { file: "docs/features.md", item: "F1", open: true, workbench: "bench", lists: { cases: ["area.one", "area.two"], names: ["core.x"], hostCalls: ["linkOpen", "logQuery"] } },
+  assert.deepEqual(item(" ", "The gaps of `packages/bench`: Cases: `area.one`, `area.two`. Names: `core.x`. Host calls: `linkOpen`, `logQuery`. View calls: `tab.title`, `page.done`. Events: `host theme`. Requests: `surface.window`. Listeners: `components.rs Card::render`. Case reads: `a.json`. Mentions: `src/a.rs web`."), [
+    { file: "docs/features.md", item: "F1", open: true, workbench: "bench", lists: {
+      cases: ["area.one", "area.two"], names: ["core.x"], hostCalls: ["linkOpen", "logQuery"], viewCalls: ["tab.title", "page.done"], events: ["host theme"],
+      requests: ["surface.window"], listeners: ["components.rs Card::render"], caseReads: ["a.json"], mentions: ["src/a.rs web"],
+    } },
   ]);
   assert.deepEqual(item(" ", "The second package `packages/web-layout`. Names: `core.y`.").map(({ workbench }) => workbench), ["web"]);
   assert.deepEqual(item(" ", "The bench of packages/bench. Names: `core.x`."), [], "a package outside a code span names no workbench");

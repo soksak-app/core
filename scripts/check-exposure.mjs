@@ -297,6 +297,15 @@ export function auditWorkbenchExposure(workbenches, readers, exemptions) {
   });
 }
 
+/** The findings of rules 1 and 2 of the exposure check for the workbenches of the repository, with the exemptions that its checklists list. */
+export function repositoryWorkbenchExposure() {
+  const workbenches = repositoryWorkbenches(ROOT);
+  const coreExposes = readJson(join(WORKBENCH, "exposure.json")).exposes;
+  const bridge = readFileSync(join(ROOT, "packages/plugin-api/view.js"), "utf8");
+  const readers = Object.fromEntries(Object.entries(READERS).map(([language, read]) => [language, (row) => read(row, coreExposes, bridge)]));
+  return auditWorkbenchExposure(workbenches, readers, repositoryExemptions(ROOT, workbenches));
+}
+
 if (process.argv[1]?.endsWith("check-exposure.mjs")) {
   const coreExposes = readJson(join(WORKBENCH, "exposure.json")).exposes;
   const names = `${JSON.stringify(coreExposureNames(coreExposes), null, 2)}\n`;
@@ -313,9 +322,7 @@ if (process.argv[1]?.endsWith("check-exposure.mjs")) {
   errors.push(...auditDeclarationCopies(copies, (path) => readFileSync(join(ROOT, path), "utf8")));
   const jsonFiles = [...new Set(copies.flatMap(({ source, copy }) => [source, copy]))].filter((path) => path.endsWith(".json"));
   errors.push(...auditDuplicateKeys(jsonFiles.map((path) => ({ path, text: readFileSync(join(ROOT, path), "utf8") }))));
-  const bridge = readFileSync(join(ROOT, "packages/plugin-api/view.js"), "utf8");
-  const readers = Object.fromEntries(Object.entries(READERS).map(([language, read]) => [language, (row) => read(row, coreExposes, bridge)]));
-  errors.push(...auditWorkbenchExposure(workbenches, readers, repositoryExemptions(ROOT, workbenches)));
+  errors.push(...repositoryWorkbenchExposure());
 
   if (errors.length) {
     console.error(errors.join("\n"));

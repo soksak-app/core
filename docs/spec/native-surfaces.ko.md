@@ -147,7 +147,7 @@ view는 run이 시작될 때 event `run-start`를 받고 animation frame을 한 
 - **영역.** view는 [view bridge](plugins.ko.md#view-표면)의 `composition.create({regions, overlays})`로 선언된 영역과 overlay의 composition을 만든다. key는 선언과 같고 값은 view document의 element다. controller는 각 element의 inset을 view frame인 view의 viewport에 대해 재고, 완전한 snapshot을 제출한다([surface composition](surface-composition.ko.md#페이지-api)). 각 동작은 아래 view call 경로의 view call로 보내며, 메인 page는 hybrid composition이 쓰는 것과 같은 표면의 page 동작으로 그것을 실행한다:
   - `composition.declaration`은 표면에 선언된 `{kind, regions, overlays}`를 돌려주며, 없는 `regions`와 `overlays`는 빈 배열이다.
   - `composition.place`는 `{regions, overlays}`로 완전한 snapshot 하나를 배치한다. 메인 page는 그것에 자기 document의 composition revision 번호를 매기고, 표면을 빼는 place가 실행되는 동안에는 배치를 보내지 않는다([영역 수명](#region-lifetime)).
-  - `document.attach`는 `{name}`으로 memory saver의 영역 기록을 거쳐 붙으므로 영역은 저장된 interactionState를 한 번 복원하고, `{history}`로 답한다([memory saver](plugins.ko.md#메모리-절약)). `document.load` `{name, url}`, `document.zoom` `{name, zoom}`, `document.go` `{name, action, offset?}`, `document.post` `{name, message}`, `document.subscribe` `{name, stream}`, `document.unsubscribe` `{name, handle}`, `document.detach` `{name}`은 표면의 document 동작을 실행한다.
+  - `document.attach`는 `{name}`으로 memory saver의 영역 기록을 거쳐 붙으므로 영역은 저장된 interactionState를 한 번 복원하고, `{history}`로 답한다([memory saver](plugins.ko.md#메모리-절약)). `document.load` `{name, url}`, `document.zoom` `{name, zoom}`, `document.go` `{name, action, offset?}`, `document.post` `{name, message}`, `document.subscribe` `{name, stream}`, `document.unsubscribe` `{name, handle}`, `document.capture` `{name, options}`([영역 캡처](#영역-캡처)), `document.boxes` `{name, selector, properties}`([상자 조회](#상자-조회)), `document.detach` `{name}`은 표면의 document 동작을 실행한다.
   - `image.attach` `{name, sidecar}`, `image.focus` `{name}`, `image.caret` `{name, x, y, width, height}`, `image.text` `{name, text}`, `image.detach` `{name}`은 표면의 image 동작을 실행한다. view가 요청한 detach는 두 워크벤치 모두에서 그 표면의 자리를 유지한다: detach가 실행되는 동안에도 표면은 모든 배치에 놓이며, page 시작이 알리는 image detach(`pendingSurfaces`, [page 시작](native-host.ko.md#page-시작))만 표면을 배치에서 뺀다.
   - `composition.report`는 text로 composition의 실패를 표면의 `report` 호스트 호출로 알린다.
 
@@ -192,14 +192,14 @@ View의 `runtime.log`는 이 application-call 중계와 open-call 감사에서 �
      - `runtime.program.run`은 `{name, args}`로 plugin이 `name`으로 선언한 프로그램([programs](plugins.ko.md#pluginjson))을 인자 text `args`와 함께 실행하며, 프로그램이 끝나면 `{code, stdout, stderr, truncated}`로 답한다([프로그램 실행](#프로그램-실행)). `args`가 없으면 빈 배열이다. 빈 문자열이 아닌 text가 아닌 `name`은 `view call runtime.program.run requires a non-empty name`으로 거부하고, 있지만 text 배열이 아닌 `args`는 `view call runtime.program.run args must be an array of texts`로 거부한다.
      - `{paths, recursive}`인 `runtime.files.watch`는 call의 view 문서를 위해 절대 경로 `paths`를 감시하고 시스템이 모든 경로를 잡은 뒤 `{watch}`로 응답하며, `{watch}`인 `runtime.files.unwatch`는 감시의 참조 하나를 놓고 `null`로 응답한다([파일 감시](#파일-감시)). host는 각 변경을 `{watch}`인 view event `files.changed`로 보낸다.
      - `{name, params}`인 `runtime.dialog.open`은 view의 plugin의 dialog `name`을 열고 그 close의 result로 답한다. `{result}`인 `runtime.dialog.close`는 호출한 dialog view의 dialog를 닫는다. 두 호출의 거부와 끝은 [dialog](plugins.ko.md#dialogs)가 정한다.
-     - `tab.title`, `tab.footer`, `tab.directory`, `tab.modified`, `tab.error`는 값을 params로 받아 surface의 tab report를 surface context 항목과 같은 방식으로 실행하며, 올바르지 않은 값은 같은 방식으로 거부한다. `tab.notify`는 알림 필드 `{kind, title, text, action, system}`([플러그인 알림](notifications.ko.md#플러그인-알림))을 받고 알림의 `id`로 답한다. `tab.progress`는 `{id, progress}`를, `tab.done`은 `{id, kind, title}`을 받는다. `tab.keep`은 `{reason, on}`을 받는다. `tab.progress`, `tab.done`, `tab.keep`은 각각 `null`로 답한다. 페이지 호출 `page.notify`, `page.progress`, `page.done`은 `tab.notify`, `tab.progress`, `tab.done`과 같은 필드를 받고 같은 방식으로 답한다. 그 알림의 source는 플러그인이며 카드가 없고, `system` 알림은 그 알림을 낸 surface에 대해 보관된다.
+     - `tab.title`, `tab.footer`, `tab.directory`, `tab.modified`, `tab.error`는 값을 params로 받아 surface의 tab report를 surface context 항목과 같은 방식으로 실행하며, 올바르지 않은 값은 같은 방식으로 거부한다. `tab.notify`는 알림 필드 `{kind, title, text, action, system}`([플러그인 알림](notifications.ko.md#플러그인-알림))을 받고 알림의 `id`로 답한다. `tab.progress`는 `{id, progress}`를, `tab.done`은 `{id, kind, title}`을 받는다. `tab.keep`은 `{reason, on}`을 받는다. `tab.focus`는 view에서 focus를 가진 노출 element의 `{name, index}`를, 없으면 `null`을 받아 surface에 대해 기록한다([키보드 포커스](exposure.ko.md#키보드-포커스)). `tab.progress`, `tab.done`, `tab.keep`, `tab.focus`는 각각 `null`로 답한다. 페이지 호출 `page.notify`, `page.progress`, `page.done`은 `tab.notify`, `tab.progress`, `tab.done`과 같은 필드를 받고 같은 방식으로 답한다. 그 알림의 source는 플러그인이며 카드가 없고, `system` 알림은 그 알림을 낸 surface에 대해 보관된다.
      - `tab.params`는 `{params}`를 받아 [탭 인자](plugins.ko.md#pluginjson)의 검사와 거부로 view의 탭 인자를 바꾸고 `null`로 답한다.
      - `surface.menu`는 view의 좌표로 나타낸 view 안의 오른쪽 click 점 `{x, y}`를 받고, surface의 plugin이 `surface.menu`를 선언하면([plugin.json](plugins.ko.md#pluginjson)) surface의 적용된 frame만큼 그 점을 창으로 옮겨 `core.surface.menu {surface, x, y}`를 실행한다. menu를 열면 `true`를, plugin이 menu를 선언하지 않은 surface나 section surface에는 `false`를 답한다. 두 유한한 수가 아닌 점은 `view call surface.menu requires x and y as finite numbers`로, 적용된 frame이 없는 surface는 `view call surface.menu surface <surface> has no applied frame`로 거부된다. web view의 기본 menu는 Reload처럼 어떤 명령도 선언하지 않은 조작을 담으므로, view bridge는 plugin이 취소하지 않은 각 오른쪽 click의 기본 context menu를 취소하고 이 call을 보낸다.
      - `runtime.log`는 main page로 중계하지 않는다. Host가 [view record 전달](logging.ko.md#view-record-전달)의 clock/batch writer request로 직접 처리하며 main page는 이 call을 지원하지 않는다.
      - `runtime.error`는 view가 자기 page에 보여 주는 오류의 오류 줄 `{where, text}`를 받아, page의 오류 표시의 기록 경로로 `error workbench surface <surface> <where>: <text>`를 application log에 쓴다. 그래서 view는 main page의 오류 표시와 같이 각 오류를 보여 주는 순간 기록한다. `where`는 control 문자와 `: `가 없는 비어 있지 않은 문자열이고, `text`는 비어 있지 않은 문자열이다. 다른 값은 `view call runtime.error requires a non-empty where without a control character or ": "`나 `view call runtime.error requires a non-empty text`로 거부되고 아무것도 쓰이지 않는다. 이 call은 `null`로 답한다.
      - `runtime.log.levels`는 지원되지 않는다. view에는 level 질의가 없으므로 call은 `view call runtime.log.levels is not served`로 거부된다. 기록은 `runtime.log`로 넘기고, 저장 여부는 event log의 writer가 정한다([logging](logging.ko.md#정책)).
      - `runtime.contributions`는 `{point}`를 받아, surface context의 `contributions(point)`가 돌려주는 것처럼 view의 plugin의 extension point `point`에 연결된 항목을 각각 `{plugin, index, item, module, folder}`로 돌려준다. `index`는 그 plugin의 `contributes` 안에서 항목의 위치이고, `folder`는 contributor의 설치 folder 절대 경로이며, `module`은 core root 위 module의 URL(`soksak://core/modules/...`)이다. plugin이 선언하지 않은 point는 surface context의 오류로 거부된다. `runtime.contributions.fail`은 `{point, plugin, index, reason}`을 받아 surface context의 `fail(reason)`처럼 그 연결된 항목을 `reason`과 함께 `invalid`로 만들고 `null`로 답한다. 비어 있지 않은 문자열이 아닌 `reason`은 `view call runtime.contributions.fail requires a non-empty reason`으로, 연결되지 않은 항목은 `view call runtime.contributions.fail: <point> has no connected item <index> of <plugin>`으로 거부된다.
-     - `runtime.textSize.read`는 surface의 text scale을, `runtime.settings.read`는 plugin 설정의 값을 돌려준다. `runtime.textSize.on`과 `runtime.settings.on`은 아래 view event의 변경 구독을 등록한다. read가 아닌 각 call은 `null`로 답한다.
+     - `runtime.textSize.read`는 surface의 text scale을, `runtime.settings.read`는 plugin 설정의 값을 local key마다 member 하나로 돌려준다. secret 설정은 값이 저장돼 있어도 그 안에 member가 없다. 그 값은 consumer의 `core.settings.secret.read`만 읽기 때문이다([비밀 설정](settings.ko.md#비밀-설정)). `runtime.textSize.on`과 `runtime.settings.on`은 아래 view event의 변경 구독을 등록한다. read가 아닌 각 call은 `null`로 답한다.
      - `runtime.status.watch`는 `{name, surface?}`를, `runtime.status.unwatch`는 `{name, surface?}`를 받는다. `surface`가 있으면 창 안에 있는 view plugin의 surface이며, plugin의 status는 그 surface에서 따른다(의존 plugin의 status는 아래와 같이 그 plugin의 surface를 적는다). Watch는 이름과 surface의 쌍으로 구분하며, 다른 plugin의 surface이거나 창이 가지지 않은 `surface`의 watch는 `view call runtime.status.watch surface <surface> is not a surface of <plugin>`으로 거부된다. unwatch는 시작할 때 surface를 확인한 view 자신의 watch만 끝내므로 `surface`를 확인하지 않는다. surface는 view가 unwatch하기 전에 닫힐 수 있다. section view는 `core.sidebars`가 그 view에 보고한 surface의 status를 이 방식으로 따른([section](plugins.ko.md#섹션)). 둘 다 view가 값을 따르는 status를 이름으로 정한다. 이름은 owner가 `core`인 core status이거나, owner가 view plugin의 id인 그 plugin의 status이거나, view plugin의 `dependencies`에 든 plugin이 `exposes.status`에 선언한 status이며 owner는 그 plugin의 id다([dependencies](plugins.ko.md#pluginjson)). view plugin의 category 설정 값이 가리키는 plugin([plugin category](plugins.ko.md#plugin-categories))은 여기와 아래 command에서 의존 plugin과 같이 다룬다. 의존 plugin의 status는 watch가 적은 `surface`(그때는 창 안에 있는 그 plugin의 surface)에서 따르거나, `surface` 없이 [표면 선택](exposure.ko.md#표면-선택)이 다른 plugin의 view를 위해 고르는 그 plugin의 surface에서 따르며, 창 안에 있는 그 plugin의 surface가 아닌 `surface`는 `view call runtime.status.watch surface <surface> is not a surface of <owner>`로 거부하고, view는 그 plugin의 다른 항목을 읽지 않는다. 빈 이름이나 문자열이 아닌 이름은 아무것도 실행하지 않고 거부된다: `view call <command> requires a non-empty name`. owner가 이 중 어느 것도 아닌 이름은 아무것도 실행하지 않고 거부된다: `view call <command> <name> is neither a core status nor a status of <plugin> or of its dependencies`. 의존 plugin이 `exposes.status`에 선언하지 않은 이름은 `view call runtime.status.watch <name> is not a declared status`로 거부된다. owner의 exposure가 선언하지 않은 status의 watch도 같은 문구로 거부된다. watch는 페이지가 따라가기를 등록하면 `null`로 답하며, 같은 이름의 두 번째 watch는 아무것도 등록하지 않는다. view가 watch하지 않는 이름의 unwatch는 `null`로 답하고 아무것도 바꾸지 않는다. watch의 거부는 `runtime.error`와 같이 `surface <surface> status <name>: <text>`를 application log에 기록한다. divider drag 같은 run이 계속되는 동안, 값을 전달한 적 있는 watch는 status 값을 잡아 두고 run이 끝날 때 최신 값을 전달한다. 모든 layout이 core status를 바꾸고 view는 자기 geometry를 placement에서 받기 때문이다. run은 settled drawing이 present되었을 때, 그 drawing이 실패했을 때, 또는 그 preparation이 실패하거나 취소되었을 때 끝나므로, 이 전달이 그 drawing과 경쟁하지 않는다. 대체된 값은 `event: "status"`와 함께 `workbench.view.event.cancel`로 기록한다. 이 event는 [events](events.json)가 workbench가 전달하지 않는 view event에 대해 선언한 event이며, page는 view event의 cancel로 이를 기록한다(`packages/plugin-api/view-events.js`). `page.view.*` event는 선언되어 있지 않다.
      - `core.*` command는 `runtime.command`가 실행하듯 실행한다. view plugin의 command는 exposure의 주인 검사를 거쳐 실행하므로, plugin이 등록한 command만 실행된다. view plugin이 `dependencies`에 적은 plugin이나 view plugin의 category 설정이 가리키는 plugin의 command는 그 plugin이 `exposes.commands`에 선언한 경우에 실행한다. exposure가 surface를 명명하지 않은 그 주인의 command를 실행하듯 실행한다([표면 선택](exposure.ko.md#표면-선택)). command를 등록한 그 plugin의 선호 tab surface가 실행하고, 그 plugin의 tab surface가 등록하지 않은 동안에는 숨겨졌든 보이든 그 command를 가장 먼저 등록한 그 plugin의 section surface가 실행한다. drawing이나 place가 빼 놓은 section은 surface 없는 요청에서와 같이 여기서도 그 plugin의 section surface가 아니다. 그 section은 commit이 놓아줄 때까지만 있고, 메인 페이지는 그 section에 요청을 전달하지 않는다([섹션](plugins.ko.md#섹션)). 그 plugin의 어떤 것도 command를 등록하지 않았으면(plugin이 load되지 않았거나 그 page가 열려 있지 않은 경우 등) exposure의 거부 `owner <owner> has not registered command <name>`으로 거부하고, page를 열지 않는다. 의존 plugin의 이름 중 그 exposure가 command로 선언하지 않은 것은 아무것도 실행하지 않고 `view call <name> is not a declared command`로 거부한다. 다른 주인의 이름은 `command <name> belongs to <owner>, not <plugin>`으로, 주인이 없는 이름은 `view call <name> names no owner`로 거부한다. 위 목록이 제공하지 않는 `tab.` 또는 `runtime.` 이름은 `view call <name> is not served`로 거부한다.
      - 의존 plugin command에 관한 결정: view는 `dependencies`에 있는 plugin의 선언된 command를 실행한다. agent session launcher처럼 다른 plugin 위에 만든 plugin은 그 plugin의 command가 필요하고, `dependencies`는 plugin이 다른 plugin에 요구하는 것의 유일한 선언이기 때문이다([plugin.json](plugins.ko.md#pluginjson)). 반론에는 다음과 같이 답했다. 권한: plugin이 `exposes.commands`에 선언한 command는 이미 exposure의 모든 client에게 `command.run`으로 실행되므로([메서드](exposure.ko.md#메서드)), 의존하는 view는 exposure가 막는 command를 얻지 않으며, 그 params는 다른 client와 같이 주인의 선언으로 검사된다. 선언되지 않은 의존: `dependsOn`은 의존의 package가 가리키는 load된 plugin에만 성립하므로, sidecar나 load된 plugin이 없는 package는 command를 주지 않고, view 자신의 plugin에 대한 의존은 자기 plugin의 경우다. 주인이 `tab`이나 `runtime`인 이름은 의존의 경우보다 먼저 not served로 거부하므로, plugin id가 그 이름을 가질 수 없다. load되지 않았거나 page가 열려 있지 않은 의존: call은 exposure의 거부로 거부되고 아무것도 열지 않는다. command는 부수 효과로 layout을 바꾸지 않으며, 기다림은 그것을 끝낼 event 없이 call을 붙잡기 때문이다. view는 그 거부를 `runtime.error`로 보인다. call의 cancel은 call을 끝내고 command는 계속 실행되게 두며, 이는 전달되는 모든 command와 같다.
@@ -258,6 +258,91 @@ Tauri host는 현재 view-message envelope를 한 번 decode하고 reply, call �
 - **process 시작.** 호스트는 view를 만들 때 `host.trace.view.process-request {plugin, surface}`를 쓰고, 그 view의 첫 ready message에서 `host.trace.view.process-ready {plugin, surface}`를 쓴다.
 - **응답성.** WebKit이 view의 WebContent process가 응답성 검사에 답하지 않는다고 알리면, 호스트는 `host.trace.view.unresponsive {plugin, surface}`를 쓰고 `view-responsiveness {surface, plugin, generation, responsive: false}`를 창의 메인 page에 보낸다. process가 다시 답하면 호스트는 `host.trace.view.responsive {plugin, surface}`를 쓰고 같은 generation의 `responsive: true`를 보낸다. 호스트는 callback을 설치한 view의 generation을 보관하고 retired view의 callback을 거부하며, 알림은 ordered main-page source event stream으로 보낸다. 메인 page는 해당 generation이 current일 때만 알림을 적용하고 오래된 알림은 `event: view-responsiveness`인 `workbench.view.event.cancel`로 기록한다. 이 알림은 view의 어떤 call도 끝내지 않는다. 메인 page는 view surface마다 상태를 `core.plugin.views {plugin, surface, responsive}`에 보관하고, surface가 dispose되면 이를 지운다. 문서 영역은 알림을 받지 않는다. `view-presentation-abandoned` 알림은 완료된 presentation wait를 기록하고 plugin의 abandoned-presentation count에 더한다. Live view state를 바꾸지 않으므로 기존 presentation event 경로를 유지한다.
 - **process 종료.** view process가 끝나면 호스트는 view가 열어 둔 각 call을 `process-ended` 이유로 끝내고, `host.call.peer-lost`를 `error`로 쓰며, view의 presentation wait를 끝낸다. 호스트는 표면의 document·image 영역을 닫고 창의 메인 page에 `view-process-ended {surface}` event를 보내며, 메인 page는 새 view가 영역을 다시 붙일 때까지 그 표면의 영역을 잊는다. 그 뒤 호스트는 view를 다시 만들고, 새 view는 저장된 탭 상태에서 상태를 복원한다. 재시작 한도는 [plugins](plugins.ko.md#view-표면)의 한도다. 같은 표면의 실패가 300초 안에 4번 일어나면 재시작을 멈춘다. 네 번째 실패에서 호스트는 `error: view channel: <surface>: the view failed 4 times within 300 seconds and is created again when its tab is reopened`을 application log에 쓰고, 창의 메인 page에 `view-stopped {surface, plugin, reason}` event를 보낸다. reason은 `the view failed 4 times within 300 seconds and is created again when its tab is reopened`이다. 메인 page는 reason을 표시 경로로 card에 보여 주며, 사용자가 탭을 다시 열 때까지 card가 이를 유지한다.
+
+### View call 이름
+
+workbench가 답하는 view call은 이 표의 행이며, 이 표가 그 하나뿐인 목록이다. 각 행은 call과 그것을 정의하는 문장을 적는다. [workbench conformance](host-parity.ko.md#workbench-conformance) 규칙 5는 각 workbench의 view-call router를 이 표와 비교한다. router가 route하지 않는 행은 그 workbench의 공백이고, router가 route하는데 표에 없는 call은 실패한다. `runtime.log`는 host가 답하므로 행이 아니다. `runtime.theme`과 `runtime.log.levels`는 모든 workbench가 served되지 않는다며 거부하므로 행이 아니다. `core.*` 명령은 exposure의 명령으로 실행되고 그 이름은 exposure 검사의 규칙 2가 판정하므로 행이 아니다.
+
+workbench의 router는 그 언어의 package 배치에서 정해지며, call을 거부하기만 하는 갈래는 route하지 않는다.
+
+- JavaScript: workbench의 package의 source가 `answerViewCall`을 import하는 module의 함수 `run`의 `switch (command)`의 case. module은 Node가 그 package에서 import를 푸는 대로 정한다.
+- Go: `src/view_calls.go`의 각 `switch call.Command`의 case.
+- Rust: `src/view_calls.rs`의 함수 `route`의 `match command`의 arm. `Route::Refused`를 돌려주는 arm은 route하지 않는다.
+
+workbench의 router가 route하지 않는 call은, 어떤 행도 이름 붙이지 않는 call을 포함해, 모든 workbench에서 같은 문구 `view call <call> is not routed`로 거부되므로, view의 답은 그 workbench가 call을 route하는지 알려 준다. 이 표는 routing runtime case의 출처다. `scripts/generate-contract.mjs`가 표에서 `docs/spec/cases/runtime/view-call-names.json`을 쓴다. 행마다 case `view-call.routes.<call>` 하나가 있고, 그 view step은 params `null`로 call을 하며 workbench가 그것을 route한다고 말한다(`routes: true`: unrouted call의 거부가 아닌 어떤 답이나 거부). 그리고 어떤 행도 이름 붙이지 않는 call의 case `view-call.unrouted.refused-with-one-text`가 있다. `node scripts/check-parity-runtime.mjs --static`은 file이 generator의 출력과 다르면 실패하므로 손으로 더한 case는 차이이며, runtime 실행이 각 행을 모든 application에서 판정한다([실행 parity](host-parity.ko.md#parity-facts)).
+
+| View call | 정의 |
+| --- | --- |
+| `tab.state.read` | [view 표면](#view-표면), view call |
+| `tab.state.write` | [view 표면](#view-표면), view call |
+| `overlay.state.read` | [view 표면](#view-표면), view call |
+| `overlay.state.write` | [view 표면](#view-표면), view call |
+| `runtime.native.call` | [view 표면](#view-표면), view call |
+| `runtime.sidecar.send` | [view 표면](#view-표면), view call |
+| `runtime.clipboard.read` | [view 표면](#view-표면), view call |
+| `runtime.clipboard.persistPNG` | [view 표면](#view-표면), view call |
+| `runtime.clipboard.writeText` | [view 표면](#view-표면), view call |
+| `runtime.native.on` | [view 표면](#view-표면), view call |
+| `runtime.sidecar.on` | [view 표면](#view-표면), view call |
+| `runtime.sidecar.onFailure` | [view 표면](#view-표면), view call |
+| `runtime.command.register` | [view 표면](#view-표면), view call |
+| `runtime.status.watch` | [view 표면](#view-표면), view call |
+| `runtime.status.unwatch` | [view 표면](#view-표면), view call |
+| `runtime.session.watch` | [view 표면](#view-표면), view call |
+| `runtime.session.unwatch` | [view 표면](#view-표면), view call |
+| `runtime.files.watch` | [view 표면](#view-표면), view call |
+| `runtime.files.unwatch` | [view 표면](#view-표면), view call |
+| `runtime.command.run` | [view 표면](#view-표면), view call |
+| `runtime.data.get` | [view 표면](#view-표면), view call |
+| `runtime.data.set` | [view 표면](#view-표면), view call |
+| `runtime.data.replace` | [view 표면](#view-표면), view call |
+| `runtime.data.on` | [view 표면](#view-표면), view call |
+| `runtime.links.open` | [view 표면](#view-표면), view call |
+| `runtime.program.run` | [view 표면](#view-표면), view call |
+| `runtime.dialog.open` | [view 표면](#view-표면), view call |
+| `runtime.dialog.close` | [view 표면](#view-표면), view call |
+| `tab.title` | [view 표면](#view-표면), view call |
+| `tab.focus` | [키보드 포커스](exposure.ko.md#키보드-포커스) |
+| `tab.params` | [view 표면](#view-표면), view call |
+| `tab.footer` | [view 표면](#view-표면), view call |
+| `surface.menu` | [view 표면](#view-표면), view call |
+| `tab.directory` | [view 표면](#view-표면), view call |
+| `tab.modified` | [view 표면](#view-표면), view call |
+| `tab.error` | [view 표면](#view-표면), view call |
+| `tab.notify` | [view 표면](#view-표면), view call |
+| `tab.progress` | [view 표면](#view-표면), view call |
+| `tab.done` | [view 표면](#view-표면), view call |
+| `page.notify` | [view 표면](#view-표면), view call |
+| `page.progress` | [view 표면](#view-표면), view call |
+| `page.done` | [view 표면](#view-표면), view call |
+| `tab.keep` | [view 표면](#view-표면), view call |
+| `runtime.error` | [view 표면](#view-표면), view call |
+| `runtime.shortcuts.read` | [view 표면](#view-표면), view call |
+| `runtime.contributions` | [view 표면](#view-표면), view call |
+| `runtime.contributions.fail` | [view 표면](#view-표면), view call |
+| `runtime.textSize.read` | [view 표면](#view-표면), view call |
+| `runtime.textSize.on` | [view 표면](#view-표면), view call |
+| `runtime.log.levels.on` | [view 표면](#view-표면), view call |
+| `runtime.settings.read` | [view 표면](#view-표면), view call |
+| `runtime.settings.on` | [view 표면](#view-표면), view call |
+| `composition.declaration` | [view 표면](#view-표면), 영역 |
+| `composition.place` | [view 표면](#view-표면), 영역 |
+| `composition.report` | [view 표면](#view-표면), 영역 |
+| `document.attach` | [view 표면](#view-표면), 영역 |
+| `document.load` | [view 표면](#view-표면), 영역 |
+| `document.zoom` | [view 표면](#view-표면), 영역 |
+| `document.go` | [view 표면](#view-표면), 영역 |
+| `document.capture` | [영역 캡처](#영역-캡처) |
+| `document.boxes` | [상자 조회](#상자-조회) |
+| `document.post` | [view 표면](#view-표면), 영역 |
+| `document.subscribe` | [view 표면](#view-표면), 영역 |
+| `document.unsubscribe` | [view 표면](#view-표면), 영역 |
+| `document.detach` | [view 표면](#view-표면), 영역 |
+| `image.attach` | [view 표면](#view-표면), 영역 |
+| `image.focus` | [view 표면](#view-표면), 영역 |
+| `image.caret` | [view 표면](#view-표면), 영역 |
+| `image.text` | [view 표면](#view-표면), 영역 |
+| `image.detach` | [view 표면](#view-표면), 영역 |
 
 ### 섹션 자리
 

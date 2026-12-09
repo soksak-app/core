@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-main-thread-lock check-real-paths check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners measure-watch-candidates check-host-contracts
+.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-main-thread-lock check-real-paths check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-parity check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners measure-watch-candidates check-host-contracts
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -277,6 +277,11 @@ check-generated-copies:
 check-hosts-same:
 	@node scripts/check-hosts-same.mjs
 
+# The parity facts of the workbenches and the static part of the runtime cases (docs/spec/host-parity.md#parity-facts).
+check-parity:
+	@node scripts/check-parity.mjs
+	@node scripts/check-parity-runtime.mjs --static
+
 # JS/TS, Rust, Go, Objective-C, and shell test cases use the same observable case contract. Each case of a compiled language
 # declares its build in scripts/language-test-cases.json, and the adapter runs it before the tests under a limit of its own.
 # The cases build with the declared macOS minimum: go-env holds MACOSX_DEPLOYMENT_TARGET, which cargo also reads.
@@ -543,7 +548,7 @@ build: install
 test-headless-owners: build-sok
 	@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system --exclude-folder platform/windows/system
 
-test-all: install check-docs check-exposure check-tests check-page-wire-cases check-hosts-same check-components
+test-all: install check-docs check-exposure check-tests check-page-wire-cases check-hosts-same check-parity check-components
 	@pnpm test
 	@$(MAKE) test-language
 	@pnpm check-breaks

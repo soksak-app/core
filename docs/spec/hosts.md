@@ -877,13 +877,76 @@ All four macOS application bundle build targets assemble the new bundle beside t
 
 ## Workbench implementations
 
-Each row is one implementation of the workbench; [workbench conformance](host-parity.md#workbench-conformance) states the rules that hold the rows to one contract, and its checks read this table. A row names the packages of the implementation, its language and the applications that show it. The locations that a check reads in a package (sources, tests, the host-call table, the component files and the declaration copies) follow from the package layout of its language.
+Each row is one implementation of the workbench; [workbench conformance](host-parity.md#workbench-conformance) states the rules that hold the rows to one contract, and its checks read this table. A row names the packages of the implementation, its language and the applications that show it. The locations that a check reads in a package (sources, tests, the host-call table, the view-call router, the component files and the declaration copies) follow from the package layout of its language; [view call names](native-surfaces.md#view-call-names) states the router of each language.
 
 | Workbench | Packages | Language | Applications |
 | --- | --- | --- | --- |
 | page | `packages/workbench`, `packages/soksak` | JavaScript | `wailsv3`, `tauriv2` |
 | mygo | `packages/workbench-mygo` | Go | `mygo` |
 | gpuikit | `packages/workbench-gpuikit` | Rust | `gpuikit` |
+
+### Window event names
+
+The table states each event that the workbench of a window receives, and it is the source of the window events of rule 5 of [workbench conformance](host-parity.md#workbench-conformance): a `host` event is a host event that the host sends to a window by name, and a `sidecar` event is the member `event` of the body of a `sidecar-message` that the workbench reads itself (a [background session](persistent-services.md#background-session-messages) or an [owned session](persistent-services.md#owned-session-messages)). `reads` means that every workbench reads the event, because the specification states an effect of it that only the workbench of the window produces; `may read` means that a workbench reads it or produces its effect another way, such as the appearance that a workbench follows through the application. The parity facts of each workbench ([parity facts](host-parity.md#parity-facts)) name the events that it reads; an event that a workbench reads and the table lacks is a fact that the contract does not state, and a row `reads` that a workbench does not read is a gap of that workbench (``Events: `<kind> <name>` ``). A row whose last cell says not stated names an event that the specification has yet to state; F2107 states it.
+
+| Event | Kind | Workbench | Stated in |
+| --- | --- | --- | --- |
+| `appearance` | host | may read | [hosts](hosts.md) |
+| `debug-log-changed` | host | reads | [host-contract](host-contract.md) |
+| `debug-save-done` | host | reads | [debug](debug.md) |
+| `debug-save-progress` | host | reads | [debug](debug.md) |
+| `diagnostics-surface-released` | host | reads | [endpoint](endpoint.md) |
+| `diagnostics-tick` | host | may read | [exposure](exposure.md) |
+| `document-capture` | host | reads | [native-surfaces](native-surfaces.md) |
+| `document-message` | host | reads | [native-surfaces](native-surfaces.md) |
+| `document-state` | host | reads | [native-surfaces](native-surfaces.md) |
+| `document-stream` | host | reads | [native-surfaces](native-surfaces.md) |
+| `exposure-registered` | host | reads | [native-surfaces](native-surfaces.md) |
+| `exposure-request` | host | reads | [hosts](hosts.md) |
+| `files-dropped` | host | reads | [native-surfaces](native-surfaces.md) |
+| `image-detach-ended` | host | reads | [diagnostics](diagnostics.md) |
+| `image-event` | host | reads | [native-surfaces](native-surfaces.md) |
+| `log-policy` | host | reads | [hosts](hosts.md) |
+| `memory-pressure` | host | reads | [hosts](hosts.md) |
+| `menu-command` | host | reads | not stated (F2107) |
+| `motion` | host | may read | [endpoint](endpoint.md) |
+| `notification-activated` | host | reads | not stated (F2107) |
+| `notification-posted` | host | reads | not stated (F2107) |
+| `notification-state` | host | reads | not stated (F2107) |
+| `overlay-pick` | host | may read | not stated (F2107) |
+| `page-reload` | host | may read | [hosts](hosts.md) |
+| `plugins-changed` | host | reads | [hosts](hosts.md) |
+| `plugins-folders-changed` | host | reads | [diagnostics](diagnostics.md) |
+| `project-activate` | host | may read | [projects](projects.md) |
+| `project-activity` | host | reads | [persistent-services](persistent-services.md) |
+| `project-clone` | host | reads | [native-host](native-host.md) |
+| `project-close-request` | host | reads | [hosts](hosts.md) |
+| `project-remove-request` | host | reads | not stated (F2107) |
+| `setup-changed` | host | reads | [cli](cli.md) |
+| `sidecar-failure` | host | reads | [native-surfaces](native-surfaces.md) |
+| `sidecar-message` | host | reads | [native-surfaces](native-surfaces.md) |
+| `sidecars-changed` | host | reads | [installation](installation.md) |
+| `surface-input` | host | may read | not stated (F2107) |
+| `surface-pressed` | host | reads | [exposure](exposure.md) |
+| `theme` | host | may read | [native-surfaces](native-surfaces.md) |
+| `view-call` | host | reads | [hosts](hosts.md) |
+| `view-presentation-abandoned` | host | reads | [native-surfaces](native-surfaces.md) |
+| `view-process-ended` | host | reads | [hosts](hosts.md) |
+| `view-reply` | host | reads | [hosts](hosts.md) |
+| `view-responsiveness` | host | reads | [native-surfaces](native-surfaces.md) |
+| `view-source-ended` | host | may read | [native-surfaces](native-surfaces.md) |
+| `view-source-registered` | host | may read | [native-surfaces](native-surfaces.md) |
+| `view-stopped` | host | reads | [hosts](hosts.md) |
+| `window-active` | host | reads | [cli](cli.md) |
+| `window-responder` | host | reads | [hosts](hosts.md) |
+| `workspace-changed` | host | reads | [host-contract](host-contract.md) |
+| `activity` | sidecar | reads | [persistent-services](persistent-services.md) |
+| `connection` | sidecar | reads | [persistent-services](persistent-services.md) |
+| `program.state` | sidecar | reads | [persistent-services](persistent-services.md) |
+| `screen` | sidecar | reads | [persistent-services](persistent-services.md) |
+| `session.ended` | sidecar | reads | [persistent-services](persistent-services.md) |
+| `session.program` | sidecar | reads | [persistent-services](persistent-services.md) |
+| `session.screen` | sidecar | reads | [persistent-services](persistent-services.md) |
 
 ## mygo host
 

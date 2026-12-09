@@ -16,12 +16,16 @@
 //! #[cfg(all(test, ...))], have no facts.
 //!
 //!   cargo run -q --locked -p soksak-rust-syntax < sources.json
+//!
+//! With the argument --parity it prints the parity facts of the sources instead (parity.rs).
 
 use proc_macro2::{Delimiter, Spacing, Span, TokenStream, TokenTree};
 use serde_json::{Value, json};
 use std::io::Read;
 use syn::visit::{self, Visit};
 use syn::{Attribute, ImplItem, Item, Meta, UseTree, Visibility};
+
+mod parity;
 
 fn line(span: Span) -> usize {
     span.start().line
@@ -343,8 +347,19 @@ fn main() {
             std::process::exit(1);
         }
     };
+    let parity = std::env::args().skip(1).any(|argument| argument == "--parity");
     let mut output = Vec::new();
     for source in &sources {
+        if parity {
+            match parity::facts(source) {
+                Ok(facts) => output.push(facts),
+                Err(error) => {
+                    eprintln!("rust-syntax: {error}");
+                    std::process::exit(1);
+                }
+            }
+            continue;
+        }
         let (Some(file), Some(text)) = (source["file"].as_str(), source["text"].as_str()) else {
             eprintln!("rust-syntax: a source of the standard input has no file and text: {source}");
             std::process::exit(1);

@@ -149,7 +149,10 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs", "scripts/rust-syntax/src/parity.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs", "scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("parity check", "js-ts", ["scripts/check-parity.mjs", "scripts/parity/facts-js.mjs", "scripts/parity/facts.mjs"], ["scripts/test/check-parity.test.mjs", "scripts/test/parity-readers.test.mjs"], { sharedTests: true }),
+  lane("runtime parity runner", "js-ts", ["scripts/check-parity-runtime.mjs", "scripts/generate-contract.mjs"], ["scripts/test/check-parity-runtime.test.mjs"]),
+  lane("parity Go reader", "go", ["scripts/parity-go.go"], ["scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs", "scripts/test/platform/linux/system/main-thread-calls.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/check-native-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("binding audit Go reader", "go", ["scripts/purego-bindings.go"], ["scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -402,6 +405,65 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F2110",
+    implementation: [
+      { file: "scripts/check-parity.mjs", symbol: "export function auditMembers(facts, members) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity.test.mjs", id: "a plugin.json member that the table lacks fails, and a dotted field names itself and its first member" },
+    ],
+    expected: "Each plugin.json member that a workbench reads is a row of the manifest table, exposes and settings among them, and check-parity fails for a member the table lacks.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2107-5",
+    implementation: [
+      { file: "scripts/parity/facts-js.mjs", symbol: "facts.members.push(`exposes.${member}`);" },
+    ],
+    tests: [
+      { file: "scripts/test/parity-readers.test.mjs", id: "the JavaScript reader gives the facts of the shared sources" },
+      { file: "scripts/test/check-parity.test.mjs", id: "a plugin.json member that the table lacks fails, and a dotted field names itself and its first member" },
+    ],
+    expected: "A read of a member of a value named exposes is the member exposes.<name>, and a dotted member that the plugin.json table lacks fails.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2109-1",
+    implementation: [
+      { file: "scripts/check-parity-runtime.mjs", symbol: "export function caseSteps(file, json) {" },
+      { file: "scripts/check-parity-runtime.mjs", symbol: "export function runtimeFindings(apps, cases, exemptions) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "a case is its steps in order, and a case with command and params is the one step run" },
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "a step fails when its answer is not the refusal, the success or the value that it states" },
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the runtime findings are the gaps of each labelled workbench, judged against the open items that list them" },
+    ],
+    expected: "A runtime case runs its steps in order, a step answers what it states, and each gap of a labelled workbench is listed under Runtime: of an open item.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2109-3",
+    implementation: [
+      { file: "scripts/generate-contract.mjs", symbol: "export function viewCallCasesText(markdown) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the contract generator writes one routing case per row of the view call names table and the unrouted case" },
+    ],
+    expected: "The view call names table generates one routing runtime case per row and the unrouted case, and the static check fails when the file differs from the output.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2109-2",
+    implementation: [
+      { file: "scripts/check-parity-runtime.mjs", symbol: "export function staticFindings({ files, rows, commands, unrun }) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the static findings join the cases with the rows and the declared commands with the steps" },
+    ],
+    expected: "Each case of a runtime case file is a row of the runtime cases table, each row a case, and each core command is run by a step or listed unrun.",
+    levels: ["unit"],
+  },
   {
     id: "F2006",
     implementation: [
@@ -25800,6 +25862,14 @@ export function auditWorkbenchCases(specification, files, sides, exemptions = []
   return errors;
 }
 
+/** The findings of the workbench cases of the repository (rule 4 of workbench conformance), with the exemptions that its checklists list. */
+export function repositoryWorkbenchCases() {
+  const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
+  return auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
+    repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
+    sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT)));
+}
+
 /** Current counts come from the discovered inventory and canonical checklist, never copied document totals. */
 export function inventorySummary({ trackCount, implementationCount, testCount }, checklistSource) {
   const counts = checklistCounts(checklistSource);
@@ -25969,10 +26039,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   errors.push(...auditDeclaredContractCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
     repositoryFiles().filter((path) => CONTRACT_DECLARATION_SOURCES.some(({ directory, file }) => path.startsWith(directory) && file.test(path)))
       .map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));
-  const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
-  errors.push(...auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
-    repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
-    sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT))));
+  errors.push(...repositoryWorkbenchCases());
   // F795-3 to F795-10 replace the stand-ins that this audit finds; until they are complete the check prints the count of
   // each kind, and F795-11 makes every finding an error when they are complete.
   const standIns = auditStandIns(repositoryFiles());
