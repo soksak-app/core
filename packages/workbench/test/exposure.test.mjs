@@ -16,7 +16,7 @@ globalThis.document = dom.window.document;
 // The trace of the page leaves through the host wire, and the trace module reads the wire when it is imported, so the modules are
 // imported while a case without calls is selected. Each test that traces selects its own case (docs/spec/cases/page-wire/README.md).
 const imports = selectPageWire("exposure-none-exposure");
-const { createRegistry, installExposure, isSectionSurface, markViewSurface, registry, registerSurfacePort, dispatchSurfaceRequest } = await import("../exposure.js");
+const { createRegistry, installExposure, markViewSurface, registry, registerSurfacePort, dispatchSurfaceRequest } = await import("../exposure.js");
 const { setTraceEnabled } = await import("../performance.js");
 const { surfaceKindOf } = await import("../surface-listing.js");
 const { flushEvents } = await import("../page-log.js");
@@ -894,13 +894,6 @@ test("observe follows a surface status in the page, switches surfaces on registr
     .map(([, arg]) => arg.surface);
   assert.deepEqual(unwatched, ["tab-a", "tab-b"]);
   await wire.finish();
-});
-
-test("a section surface id is recognized by its sidebar and section form, and a tab id is not", () => {
-  assert.equal(isSectionSurface("spc-aaaaaa/left/probe.tree"), true);
-  assert.equal(isSectionSurface("spc-aaaaaa/c3:right/probe.dom"), true);
-  assert.equal(isSectionSurface("tab-a"), false);
-  assert.equal(isSectionSurface("c3:tab"), false);
 });
 
 test("a request without surface chooses a tab surface, and a section surface answers only a request that names it", async () => {

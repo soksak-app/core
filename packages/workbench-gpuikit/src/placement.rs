@@ -59,7 +59,8 @@ pub const SERVICE: &str = "service/";
 /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 pub const OVERLAY: &str = "overlay/";
 
-/// SurfaceKind is the kind of a view surface of a window, which its id tells: a tab, the service of a plugin, or a tab overlay.
+/// SurfaceKind is the kind of a view surface of a window: a tab, the service of a plugin, or a tab overlay. The window tells it from
+/// what it holds ([Model::surface_kind]); the form of an id tells it only for an id that the window does not hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SurfaceKind {
     Tab,
@@ -68,8 +69,9 @@ pub enum SurfaceKind {
 }
 
 impl SurfaceKind {
-    /// of returns the kind of the surface id: a service for an id that starts with `service/`, a tab overlay for an id that starts
-    /// with `overlay/`, which no tab id has, and a tab otherwise.
+    /// of returns the kind that the form of the surface id states: a service for an id that starts with `service/`, a tab overlay for
+    /// an id that starts with `overlay/`, and a tab otherwise. A tab id may have either form, so only an id that the window does not
+    /// hold as a tab is read this way ([surface ids](../../../docs/spec/exposure.md#surface-ids)).
     pub fn of(id: &str) -> Self {
         if id.starts_with(SERVICE) {
             Self::Service
@@ -93,8 +95,24 @@ impl SurfaceKind {
 impl Model {
     /// surface_kind returns the kind of the surface id from what the window holds, not from the form of the id
     /// ([surface ids](../../../docs/spec/exposure.md#surface-ids)).
+    /// A tab that a space of the window holds is a tab whatever its id holds, as no form limits a tab id; any other id has the form
+    /// that its kind states.
     pub fn surface_kind(&self, id: &str) -> SurfaceKind {
-        SurfaceKind::of(id)
+        if held_tab(self, id) {
+            SurfaceKind::Tab
+        } else {
+            SurfaceKind::of(id)
+        }
+    }
+
+    /// overlay_parts returns the tab id and the overlay name of the surface id of a tab overlay, None for a surface of another kind,
+    /// a tab whose id has the form of an overlay id included.
+    pub fn overlay_parts<'a>(&self, id: &'a str) -> Option<(&'a str, &'a str)> {
+        if self.surface_kind(id) == SurfaceKind::Overlay {
+            overlay_of(id)
+        } else {
+            None
+        }
     }
 }
 
@@ -108,10 +126,11 @@ pub fn overlay_id(tab: &str, overlay: &str) -> String {
     format!("{OVERLAY}{tab}/{overlay}")
 }
 
-/// overlay_of returns the tab id and the overlay name of the tab overlay surface id, None for an id of another kind. A tab id holds
-/// no `/`, so the first `/` after the start ends it.
+/// overlay_of returns the tab id and the overlay name of an id of the form of a tab overlay surface id, None for an id of another form.
+/// The overlay name `<plugin>.<id>` holds no `/`, so the last `/` ends the tab id, which may hold one
+/// ([surface ids](../../../docs/spec/exposure.md#surface-ids)).
 pub fn overlay_of(id: &str) -> Option<(&str, &str)> {
-    id.strip_prefix(OVERLAY)?.split_once('/')
+    id.strip_prefix(OVERLAY)?.rsplit_once('/')
 }
 
 /// declared_overlay returns the plugin that declares the overlay named name among the loaded plugins of model and its declaration,
@@ -206,7 +225,7 @@ pub fn services_pending(model: &Model, held: &Held) -> Result<bool, String> {
         .any(|service| held.starts.get(&service.id) != Some(&service.start));
     let left = held.surfaces.iter().any(|placed| {
         placed["id"].as_str().is_some_and(|id| {
-            SurfaceKind::of(id) == SurfaceKind::Service
+            model.surface_kind(id) == SurfaceKind::Service
                 && !services.iter().any(|service| service.id == id)
         })
     });
@@ -315,7 +334,7 @@ enum Refused {
 fn view_of<'a>(model: &'a Model, id: &str, tab: &Value) -> Result<View<'a>, Refused> {
     // default: a stored tab may have no plugin (layout/stored.json), and the empty plugin names no loaded plugin.
     let tab_plugin = tab["plugin"].as_str().unwrap_or_default();
-    if let Some((tab_id, name)) = overlay_of(id) {
+    if let Some((tab_id, name)) = model.overlay_parts(id) {
         let (plugin, overlay) = declared_overlay(model, name).ok_or_else(|| {
             Refused::Placement(format!(
                 "surface {id}: no loaded plugin declares the tab overlay {name}"
@@ -360,7 +379,7 @@ fn view_of<'a>(model: &'a Model, id: &str, tab: &Value) -> Result<View<'a>, Refu
 /// until its tab closes or its plugin leaves ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)). An unloaded tab is not
 /// kept, so the host releases its view ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
 fn kept(model: &Model, id: &str) -> bool {
-    match overlay_of(id) {
+    match model.overlay_parts(id) {
         Some((tab, name)) => held_tab(model, tab) && declared_overlay(model, name).is_some(),
         None => held_tab(model, id) && !model.tab_unloaded(id),
     }
@@ -471,7 +490,7 @@ pub fn build(
             );
             continue;
         }
-        let tab_id = overlay_of(&id).map_or(id.as_str(), |(tab, _)| tab);
+        let tab_id = model.overlay_parts(&id).map_or(id.as_str(), |(tab, _)| tab);
         let (card, tab) = shown_tab(project, tab_id)?.ok_or_else(|| {
             format!(
                 "surface {id} is no surface of the shown space of {}",

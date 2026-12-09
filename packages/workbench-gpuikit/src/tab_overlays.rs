@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     layout::{card_data, tree::is_place},
-    placement::{declared_overlay, overlay_id, overlay_of},
+    placement::{declared_overlay, overlay_id},
     plugins::LoadedPlugin,
     shell::Model,
 };
@@ -123,7 +123,7 @@ impl Model {
         command: &str,
         params: &Value,
     ) -> Result<Value, String> {
-        let Some((_, name)) = overlay_of(surface) else {
+        let Some((_, name)) = self.overlay_parts(surface) else {
             return Err(format!(
                 "view call {command} is served to a tab overlay only"
             ));

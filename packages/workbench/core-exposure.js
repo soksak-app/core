@@ -50,7 +50,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -362,10 +362,13 @@ const planeOrigin = () => {
 const shift = (rect, origin) => ({ x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h });
 
 /**
- * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, the plugin of a service, the plugin that
- * declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
+ * Finds the plugin of a surface: the plugin of its mount, then the plugin of its section, the plugin of the open dialog, the plugin of a
+ * service, the plugin that declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
  */
 function surfacePlugin(surface) {
+  // A mounted surface names its plugin, whatever its id holds (docs/spec/exposure.md#surface-ids).
+  const mount = mountedSurface(surface);
+  if (mount !== null) return mount.pluginId;
   // default: a surface that is no section is looked up as the page of the open dialog, then as a service, then as a tab overlay.
   const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);
   if (owner !== null) return owner;
@@ -1289,7 +1292,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   onModalState(coreChanged);
   onSaved(coreChanged);
 
-  await connectExposure({ surfacePlugin, preferred, registrationChanged: coreChanged,
+  await connectExposure({ surfacePlugin, surfaceKind: mountedSurfaceKind, preferred, registrationChanged: coreChanged,
     // The owned session that a surface shows, for the record of a status read (workbench.status.read).
     sessionOf: (surface) => ownedSessionsState().find((entry) => entry.shownBy === surface)?.session ?? null, // default: null when the surface shows no owned session, as docs/spec/events.json states for workbench.status.read: "(null when it shows none)".
     // A modal that the command opened holds the input of the window once the host answered its show
