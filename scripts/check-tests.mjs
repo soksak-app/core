@@ -880,6 +880,17 @@ const FEATURE_LINKS = [
     expected: "The head row of the debug card is written from the spec, and a row of a border keeps its padding and width in mygo.",
     levels: ["unit"],
   },
+  {
+    id: "F1987-8.50",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) cardButton(" },
+    ],
+    tests: [
+      { file: "scripts/test/component-parts-moved.test.mjs", id: "a button of the debug view is the workbench button of the spec, its width the column of its row" },
+    ],
+    expected: "A button of the debug view is the workbench button cardButton of the spec in every host.",
+    levels: ["unit"],
+  },
 
 
 

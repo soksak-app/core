@@ -12,10 +12,11 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Facts, Press},
     components::{Look, Palette},
     components_binder::Root,
+    components_cards::CardButton,
     components_debug::{
-        DebugActions, DebugBar, DebugButton, DebugCaption, DebugFileText, DebugNote, DebugPath,
-        DebugRow, DebugSaveRow, DebugStyle, debug_button, debug_file_row, debug_head, debug_pane,
-        debug_progress, debug_timeline_row, debug_view,
+        DebugActions, DebugBar, DebugCaption, DebugFileText, DebugNote, DebugPath, DebugRow,
+        DebugSaveRow, DebugStyle, debug_file_row, debug_head, debug_pane, debug_progress,
+        debug_timeline_row, debug_view,
     },
     declarations::declarations,
 };
@@ -300,9 +301,44 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
                     &style,
                     "logs/app.log",
                     "512 B",
-                    state.then(|| DebugButton::new("core.debug.state", "state", none.clone())),
-                    DebugButton::new("core.debug.view", "view", view.clone()),
-                    DebugButton::new("core.debug.save", "save", none.clone()),
+                    state.then(|| {
+                        CardButton::new(
+                            binder,
+                            "core.debug.state",
+                            "state",
+                            "logs/app.log",
+                            "",
+                            "",
+                            false,
+                            true,
+                            style.look.unframed(),
+                        )
+                        .on_press(none.clone())
+                    }),
+                    CardButton::new(
+                        binder,
+                        "core.debug.view",
+                        "view",
+                        "logs/app.log",
+                        "",
+                        "",
+                        false,
+                        true,
+                        style.look.unframed(),
+                    )
+                    .on_press(view.clone()),
+                    CardButton::new(
+                        binder,
+                        "core.debug.save",
+                        "save",
+                        "logs/app.log",
+                        "",
+                        "",
+                        false,
+                        true,
+                        style.look.unframed(),
+                    )
+                    .on_press(none.clone()),
                 )
             });
             div().w(px(640.)).children(rows).into_any_element()
@@ -361,19 +397,34 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
                 .child(DebugCaption::new("the files", style.look.unframed()))
                 .child(
                     DebugActions::new(style.look.unframed())
-                        .child(debug_button(
-                            binder,
-                            &style,
-                            DebugButton::new("core.debug.save-all", "save all", none.clone())
-                                .disabled(true),
-                            None,
-                        ))
-                        .child(debug_button(
-                            binder,
-                            &style,
-                            DebugButton::new("core.debug.timeline", "timeline", none),
-                            None,
-                        )),
+                        .child(
+                            CardButton::new(
+                                binder,
+                                "core.debug.save-all",
+                                "save all",
+                                "",
+                                "",
+                                "",
+                                true,
+                                false,
+                                style.look.unframed(),
+                            )
+                            .on_press(none.clone()),
+                        )
+                        .child(
+                            CardButton::new(
+                                binder,
+                                "core.debug.timeline",
+                                "timeline",
+                                "",
+                                "",
+                                "",
+                                false,
+                                false,
+                                style.look.unframed(),
+                            )
+                            .on_press(none),
+                        ),
                 )
                 .into_any_element()
         },
@@ -409,12 +460,20 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
             let style = style();
             let none: Press = Rc::new(|_, _| {});
             let bar = DebugBar::new(style.look.unframed())
-                .part(debug_button(
-                    binder,
-                    &style,
-                    DebugButton::new("core.debug.list", "list", none),
-                    None,
-                ))
+                .part(
+                    CardButton::new(
+                        binder,
+                        "core.debug.list",
+                        "list",
+                        "",
+                        "",
+                        "",
+                        false,
+                        false,
+                        style.look.unframed(),
+                    )
+                    .on_press(none),
+                )
                 .part(DebugPath::new(
                     "logs/app.log · 512 B",
                     style.look.unframed(),
@@ -481,9 +540,30 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                 debug_timeline_row(
                     binder,
                     &style,
-                    DebugButton::new("core.debug.timeline.select", "o", none.clone())
-                        .accessible("select the row"),
-                    DebugButton::new("core.debug.timeline.context", "around", none.clone()),
+                    CardButton::new(
+                        binder,
+                        "core.debug.timeline.select",
+                        "o",
+                        "",
+                        "",
+                        "select the row",
+                        false,
+                        false,
+                        style.look.unframed(),
+                    )
+                    .on_press(none.clone()),
+                    CardButton::new(
+                        binder,
+                        "core.debug.timeline.context",
+                        "around",
+                        "",
+                        "",
+                        "",
+                        false,
+                        false,
+                        style.look.unframed(),
+                    )
+                    .on_press(none.clone()),
                     DebugRow {
                         line: format!("line {selected}").into(),
                         context: !selected,
@@ -495,12 +575,20 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                 .w(px(600.))
                 .child(
                     DebugSaveRow::new(style.look.unframed())
-                        .child(debug_button(
-                            binder,
-                            &style,
-                            DebugButton::new("core.debug.timeline.save", "save", none.clone()),
-                            None,
-                        ))
+                        .child(
+                            CardButton::new(
+                                binder,
+                                "core.debug.timeline.save",
+                                "save",
+                                "",
+                                "",
+                                "",
+                                false,
+                                false,
+                                style.look.unframed(),
+                            )
+                            .on_press(none.clone()),
+                        )
                         .child(
                             DebugNote::new("the file can hold typed text", style.look.unframed())
                                 .named(binder, "core.debug.timeline.warning"),

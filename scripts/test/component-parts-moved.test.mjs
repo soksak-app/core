@@ -12,11 +12,11 @@ const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const inventory = JSON.parse(readFileSync(join(REPOSITORY, INVENTORY), "utf8"));
 const states = coverage(inventory, (path) => readFileSync(join(REPOSITORY, path), "utf8"));
 
-/** Asserts that the part name is written from the spec in every workbench that draws it. */
-function fromSpec(name) {
+/** Asserts that the part name is written from the spec, the component spec, in every workbench that draws it. */
+function fromSpec(name, spec = name) {
   const at = inventory.parts.findIndex((part) => part.name === name);
   assert.ok(at >= 0, `the inventory lists ${name}`);
-  assert.equal(inventory.parts[at].spec, name, `${name} names its component`);
+  assert.equal(inventory.parts[at].spec, spec, `${name} names its component`);
   for (const host of ["page", "mygo", "gpuikit"]) assert.equal(states[at].hosts[host], "spec", `${name} in ${host}`);
 }
 
@@ -44,4 +44,8 @@ test("the question line of a picker is written from the spec", () => {
 
 test("the head row of the debug card is written from the spec", () => {
   fromSpec("debugHead");
+});
+
+test("a button of the debug view is the workbench button of the spec, its width the column of its row", () => {
+  fromSpec("debugButton", "cardButton");
 });

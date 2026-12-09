@@ -16,12 +16,13 @@ use serde_json::json;
 use crate::{
     binder::Text,
     components::FrameLook,
+    components_cards::CardButton,
     components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
-        DebugActions, DebugBar, DebugButton, DebugCaption, DebugChoiceRow, DebugFileText,
-        DebugFilterRow, DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow,
-        DebugStyle, debug_button, debug_file_row, debug_filter_field, debug_head, debug_line,
-        debug_pane, debug_progress, debug_rows, debug_timeline_row, debug_view,
+        DebugActions, DebugBar, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
+        DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
+        debug_file_row, debug_filter_field, debug_head, debug_line, debug_pane, debug_progress,
+        debug_rows, debug_timeline_row, debug_view,
     },
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
@@ -549,12 +550,20 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let head = debug_head(
         &style,
         "디버그",
-        DebugActions::new(style.look.unframed()).child(debug_button(
-            binder,
-            &style,
-            DebugButton::new("core.debug.close", "닫기", close.clone()),
-            None,
-        )),
+        DebugActions::new(style.look.unframed()).child(
+            CardButton::new(
+                binder,
+                "core.debug.close",
+                "닫기",
+                "",
+                "",
+                "",
+                false,
+                false,
+                style.look.unframed(),
+            )
+            .on_press(close.clone()),
+        ),
     );
     let state_files = draw.model.debug_state_files();
     let (bar, body) = match (&shown.viewing, &shown.state) {
@@ -566,13 +575,20 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             (Some(bar.into_any_element()), body.into_any_element())
         }
         (None, Some(state)) => {
-            let list = DebugButton::new(
+            let list = CardButton::new(
+                binder,
                 "core.debug.state.list",
                 "목록",
-                draw.press("core.debug.list", json!({})),
-            );
+                "",
+                "",
+                "",
+                false,
+                false,
+                style.look.unframed(),
+            )
+            .on_press(draw.press("core.debug.list", json!({})));
             let bar = DebugBar::new(style.look.unframed())
-                .part(debug_button(binder, &style, list, None))
+                .part(list)
                 .part(DebugPath::new(state.path.clone(), style.look.unframed()));
             // The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends
             // the comparison.
@@ -639,17 +655,24 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             (Some(bar.into_any_element()), body.into_any_element())
         }
         (Some(viewing), _) => {
-            let list = DebugButton::new(
+            let list = CardButton::new(
+                binder,
                 "core.debug.list",
                 "목록",
-                draw.press("core.debug.list", json!({})),
-            );
+                "",
+                "",
+                "",
+                false,
+                false,
+                style.look.unframed(),
+            )
+            .on_press(draw.press("core.debug.list", json!({})));
             let cut = viewing
                 .truncated
                 .then(|| DebugNote::new("앞부분 생략", style.look.unframed()));
             let path = format!("{} · {}", viewing.path, size_text(viewing.size));
             let bar = DebugBar::new(style.look.unframed())
-                .part(debug_button(binder, &style, list, None))
+                .part(list)
                 .part(DebugPath::new(path, style.look.unframed()))
                 .children(cut);
             let body = match &viewing.content {
@@ -686,22 +709,43 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                             entry.path.clone(),
                             facts.clone(),
                             state_files.contains(&entry.path).then(|| {
-                                DebugButton::new(
+                                CardButton::new(
+                                    binder,
                                     "core.debug.state",
                                     "상태",
-                                    draw.press("core.debug.state", file.clone()),
+                                    entry.path.clone(),
+                                    "",
+                                    "",
+                                    false,
+                                    true,
+                                    style.look.unframed(),
                                 )
+                                .on_press(draw.press("core.debug.state", file.clone()))
                             }),
-                            DebugButton::new(
+                            CardButton::new(
+                                binder,
                                 "core.debug.view",
                                 "보기",
-                                draw.press("core.debug.view", file.clone()),
-                            ),
-                            DebugButton::new(
+                                entry.path.clone(),
+                                "",
+                                "",
+                                false,
+                                true,
+                                style.look.unframed(),
+                            )
+                            .on_press(draw.press("core.debug.view", file.clone())),
+                            CardButton::new(
+                                binder,
                                 "core.debug.save",
                                 "저장",
-                                draw.press("core.debug.save", file),
-                            ),
+                                entry.path.clone(),
+                                "",
+                                "",
+                                false,
+                                true,
+                                style.look.unframed(),
+                            )
+                            .on_press(draw.press("core.debug.save", file)),
                         )
                     });
             // Save all stands above the list under its caption, disabled while a save of the logs folder runs, whose progress
@@ -710,17 +754,30 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             let saving = shown.operation.as_ref().is_some_and(|operation| {
                 operation.action == "save-all" && operation.state == "running"
             });
-            let save_all = DebugButton::new(
+            let save_all = CardButton::new(
+                binder,
                 "core.debug.save-all",
                 "모두 저장",
-                draw.press("core.debug.save-all", json!({})),
+                "",
+                "",
+                "",
+                saving,
+                false,
+                style.look.unframed(),
             )
-            .disabled(saving);
-            let timeline = DebugButton::new(
+            .on_press(draw.press("core.debug.save-all", json!({})));
+            let timeline = CardButton::new(
+                binder,
                 "core.debug.timeline",
                 "타임라인",
-                draw.press("core.debug.timeline", json!({})),
-            );
+                "",
+                "",
+                "",
+                false,
+                false,
+                style.look.unframed(),
+            )
+            .on_press(draw.press("core.debug.timeline", json!({})));
             let head = [
                 DebugCaption::new(
                     "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.",
@@ -728,11 +785,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 )
                 .into_any_element(),
                 DebugActions::new(style.look.unframed())
-                    .children(
-                        [save_all, timeline]
-                            .into_iter()
-                            .map(|button| debug_button(binder, &style, button, None)),
-                    )
+                    .children([save_all, timeline])
                     .into_any_element(),
             ];
             let progress = writing.map(|(written, total)| {
@@ -767,26 +820,49 @@ fn timeline_pane(
         false => "따라가기 다시 시작",
     };
     let mut buttons = vec![
-        DebugButton::new(
+        CardButton::new(
+            binder,
             "core.debug.timeline.list",
             "목록",
-            draw.press("core.debug.list", json!({})),
-        ),
-        DebugButton::new(
+            "",
+            "",
+            "",
+            false,
+            false,
+            style.look.unframed(),
+        )
+        .on_press(draw.press("core.debug.list", json!({}))),
+        CardButton::new(
+            binder,
             "core.debug.timeline.follow",
             follow,
-            draw.press(
-                "core.debug.timeline.follow",
-                json!({"on": !timeline.following}),
-            ),
-        ),
+            "",
+            "",
+            "",
+            false,
+            false,
+            style.look.unframed(),
+        )
+        .on_press(draw.press(
+            "core.debug.timeline.follow",
+            json!({"on": !timeline.following}),
+        )),
     ];
     if timeline.older {
-        buttons.push(DebugButton::new(
-            "core.debug.timeline.older",
-            "이전 행",
-            draw.press("core.debug.timeline.older", json!({})),
-        ));
+        buttons.push(
+            CardButton::new(
+                binder,
+                "core.debug.timeline.older",
+                "이전 행",
+                "",
+                "",
+                "",
+                false,
+                false,
+                style.look.unframed(),
+            )
+            .on_press(draw.press("core.debug.timeline.older", json!({}))),
+        );
     }
     let omitted = (timeline.omitted > 0).then(|| {
         DebugNote::new(
@@ -842,11 +918,7 @@ fn timeline_pane(
     // and the selects share the lines of DebugFilterRow (docs/spec/debug.md).
     let text = fields.remove(0);
     let bar = DebugBar::new(style.look.unframed())
-        .children(
-            buttons
-                .into_iter()
-                .map(|button| debug_button(binder, style, button, None)),
-        )
+        .children(buttons)
         .children(omitted)
         .child(text);
     let filter = selects
@@ -855,16 +927,20 @@ fn timeline_pane(
             row.part(item)
         });
     let save = DebugSaveRow::new(style.look.unframed())
-        .child(debug_button(
-            binder,
-            style,
-            DebugButton::new(
+        .child(
+            CardButton::new(
+                binder,
                 "core.debug.timeline.save",
                 "선택한 행 저장",
-                draw.press("core.debug.timeline.save", json!({})),
-            ),
-            None,
-        ))
+                "",
+                "",
+                "",
+                false,
+                false,
+                style.look.unframed(),
+            )
+            .on_press(draw.press("core.debug.timeline.save", json!({}))),
+        )
         .child(
             DebugNote::new(WARNING, style.look.unframed())
                 .named(binder, "core.debug.timeline.warning"),
@@ -878,23 +954,33 @@ fn timeline_pane(
         debug_timeline_row(
             binder,
             style,
-            DebugButton::new(
+            CardButton::new(
+                binder,
                 "core.debug.timeline.select",
                 mark,
-                draw.press(
-                    "core.debug.timeline.select",
-                    json!({"row": index, "selected": !selected}),
-                ),
+                index.to_string(),
+                "",
+                label,
+                false,
+                false,
+                style.look.unframed(),
             )
-            .key(index.to_string())
-            .accessible(label),
-            DebugButton::new(
+            .on_press(draw.press(
+                "core.debug.timeline.select",
+                json!({"row": index, "selected": !selected}),
+            )),
+            CardButton::new(
+                binder,
                 "core.debug.timeline.context",
                 "주변",
-                draw.press("core.debug.timeline.context", json!({"row": index})),
+                index.to_string(),
+                "",
+                "행 주변 보기",
+                false,
+                false,
+                style.look.unframed(),
             )
-            .key(index.to_string())
-            .accessible("행 주변 보기"),
+            .on_press(draw.press("core.debug.timeline.context", json!({"row": index}))),
             DebugRow {
                 line: timeline.shown_line(row).into(),
                 context: timeline.is_context(row),

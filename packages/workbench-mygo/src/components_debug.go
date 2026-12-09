@@ -44,19 +44,6 @@ func (s *Shell) debugCaption(c *ui.Context, text string) {
 
 // generated:end debugCaption
 
-// drawDebugButton draws a button of the view, the workbench button that the shell draws through st.Button; accessible names the button
-// in place of its label when it is not empty. A width that is not zero is the width of a cell that keeps its size in its row, which the
-// button fills.
-func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label, accessible string, params any, disabled bool, width float32) {
-	if width == 0 {
-		st.Button(c, name, command, label, item, "", accessible, params, disabled, false)
-		return
-	}
-	ui.Box(c).Width(width).Shrink(0).Children(func() {
-		st.Button(c, name, command, label, item, "", accessible, params, disabled, true)
-	})
-}
-
 // generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 // debugBar draws the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane: a row of no element
@@ -180,12 +167,12 @@ func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, 
 		params := map[string]any{"path": file.Path}
 		s.debugFileActions(c, func() {
 			if hasState {
-				s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", file.Path, "상태", "", params, false, st.ActW)
+				s.cardButton(c, "core.debug.state", "core.debug.state", "상태", file.Path, "", "", params, false, true)
 			} else {
 				debugFileSpace(c)
 			}
-			s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", file.Path, "보기", "", params, false, st.ActW)
-			s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", file.Path, "저장", "", params, false, st.ActW)
+			s.cardButton(c, "core.debug.view", "core.debug.view", "보기", file.Path, "", "", params, false, true)
+			s.cardButton(c, "core.debug.save", "core.debug.save", "저장", file.Path, "", "", params, false, true)
 		})
 	})
 }
@@ -243,8 +230,8 @@ func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, ro
 			mark, label = "●", "행 선택 해제"
 		}
 		item := strconv.Itoa(index)
-		s.drawDebugButton(c, st, "core.debug.timeline.select", "core.debug.timeline.select", item, mark, label, map[string]any{"row": index, "selected": !row.Selected}, false, 0)
-		s.drawDebugButton(c, st, "core.debug.timeline.context", "core.debug.timeline.context", item, "주변", "행 주변 보기", map[string]any{"row": index}, false, 0)
+		s.cardButton(c, "core.debug.timeline.select", "core.debug.timeline.select", mark, item, "", label, map[string]any{"row": index, "selected": !row.Selected}, false, false)
+		s.cardButton(c, "core.debug.timeline.context", "core.debug.timeline.context", "주변", item, "", "행 주변 보기", map[string]any{"row": index}, false, false)
 		s.drawDebugRowText(s.binder.Name(c, "core.debug.timeline.row", item), st, row)
 	})
 }
@@ -302,16 +289,15 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 }
 
 // DebugStyle is the look of the card: the colors of the theme, the chrome metrics of workbench.json that .set-card and .dbg-card of
-// packages/workbench/app.css name, the drawing of the close switch and of a workbench button (the cardButton of the shell).
+// packages/workbench/app.css name and the drawing of the close switch.
 type DebugStyle struct {
 	Card, Background, Edge, Rail, Fg, Muted, Scrim ui.Color
 	Border, Radius, ButtonRadius, Top              float32
 	ShadowY, ShadowBlur, ShadowAlpha               float32
 	PanePadX, PaneTop, PaneBottom                  float32
-	RowGap, RowH, ActW, BarGap, CaptionGap         float32
+	RowGap, RowH, BarGap, CaptionGap               float32
 	FieldPadY, Space1, Space2, Space3              float32
 	LineHeight, TextControl, TextSmall             float32
 	Plain                                          PlainControls
 	Close                                          func(c *ui.Context, button ui.Element, title string)
-	Button                                         func(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element
 }

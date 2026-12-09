@@ -57,11 +57,9 @@ pub struct DebugStyle {
     pub pane_pad_x: Pixels,
     pub pane_top: Pixels,
     pub pane_bottom: Pixels,
-    /// A file row: its gap, its least height and the width of an action, and the gap of a bar (dbg-row-gap, dbg-row-h, dbg-act-w,
-    /// dbg-bar-gap).
+    /// A file row: its gap and its least height, and the gap of a bar (dbg-row-gap, dbg-row-h, dbg-bar-gap).
     pub row_gap: Pixels,
     pub row_h: Pixels,
-    pub act_w: Pixels,
     pub bar_gap: Pixels,
     /// The space under the caption (set-caption-gap).
     pub caption_gap: Pixels,
@@ -111,7 +109,6 @@ impl DebugStyle {
             pane_bottom: declared.length("dbg-pane-pad-bottom"),
             row_gap: declared.length("dbg-row-gap"),
             row_h: declared.length("dbg-row-h"),
-            act_w: declared.length("dbg-act-w"),
             bar_gap: declared.length("dbg-bar-gap"),
             caption_gap: declared.length("set-caption-gap"),
             space1: declared.length("u-2"),
@@ -294,81 +291,6 @@ impl RenderOnce for DebugCaption {
 }
 
 // generated:end debugCaption
-
-/// DebugButton is a button of the view: its element name, its key among the buttons of its name, its text, the name that it gives an
-/// accessibility client when the text is a mark, the handler of its press, and whether it is disabled.
-pub struct DebugButton {
-    pub name: SharedString,
-    pub key: SharedString,
-    pub label: SharedString,
-    pub accessible: Option<SharedString>,
-    pub press: Press,
-    pub disabled: bool,
-}
-
-impl DebugButton {
-    /// new returns the enabled button of the name name with the text label that runs press.
-    pub fn new(
-        name: impl Into<SharedString>,
-        label: impl Into<SharedString>,
-        press: Press,
-    ) -> Self {
-        Self {
-            name: name.into(),
-            key: SharedString::default(),
-            label: label.into(),
-            accessible: None,
-            press,
-            disabled: false,
-        }
-    }
-
-    /// key sets the key of the button among the buttons of its name, which keeps the keyboard focus of each apart.
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    /// accessible sets the name that the button gives an accessibility client.
-    pub fn accessible(mut self, label: impl Into<SharedString>) -> Self {
-        self.accessible = Some(label.into());
-        self
-    }
-
-    /// disabled sets whether the button is disabled.
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-}
-
-/// debug_button draws a button of the view, the workbench button CardButton, which runs the press of button unless it is disabled,
-/// in a cell that keeps its size in its row. A width sets the width of the cell, the width of an action of a file row, which the
-/// button fills.
-pub fn debug_button(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    button: DebugButton,
-    width: Option<Pixels>,
-) -> impl IntoElement {
-    let drawn = CardButton::new(
-        binder,
-        button.name,
-        button.label,
-        button.key,
-        "",
-        button.accessible.unwrap_or_default(),
-        button.disabled,
-        width.is_some(),
-        style.look.unframed(),
-    )
-    .on_press(button.press);
-    div()
-        .flex()
-        .flex_none()
-        .when_some(width, |cell, width| cell.w(width))
-        .child(drawn)
-}
 
 // generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -899,21 +821,19 @@ impl RenderOnce for DebugBar {
 // generated:end debugBar
 
 /// debug_file_row draws a file of the list, the generated DebugFileRow core.debug.file keyed and labelled by its path: its path, its
-/// facts (size and modification time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and u-4
-/// apart. The column of the state action keeps its place on a file without a state.
+/// facts (size and modification time) at the small text size in the muted color, and its three actions, the workbench buttons
+/// CardButton that fill the columns of DebugFileActions, each dbg-act-w wide and u-4 apart. The column of the state action keeps its place
+/// on a file without a state.
 pub fn debug_file_row(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     file: impl Into<SharedString>,
     facts: impl Into<SharedString>,
-    state: Option<DebugButton>,
-    view: DebugButton,
-    save: DebugButton,
+    state: Option<CardButton>,
+    view: CardButton,
+    save: CardButton,
 ) -> impl IntoElement {
-    let width = Some(style.act_w);
     let file: SharedString = file.into();
-    let state = state.map(|state| state.key(file.clone()));
-    let (view, save) = (view.key(file.clone()), save.key(file.clone()));
     DebugFileRow::new(
         binder,
         "core.debug.file",
@@ -926,11 +846,11 @@ pub fn debug_file_row(
     .child(
         DebugFileActions::new(style.look.unframed())
             .child(match state {
-                Some(state) => debug_button(binder, style, state, width).into_any_element(),
+                Some(state) => state.into_any_element(),
                 None => DebugFileSpace.into_any_element(),
             })
-            .child(debug_button(binder, style, view, width))
-            .child(debug_button(binder, style, save, width)),
+            .child(view)
+            .child(save),
     )
 }
 
@@ -1232,14 +1152,14 @@ pub struct DebugRow {
 pub fn debug_timeline_row(
     binder: &Rc<Binder>,
     style: &DebugStyle,
-    select: DebugButton,
-    context: DebugButton,
+    select: CardButton,
+    context: CardButton,
     row: DebugRow,
 ) -> impl IntoElement {
     let color = if row.context { style.muted } else { style.fg };
     DebugTimelineRow::new(style.look.unframed())
-        .part(debug_button(binder, style, select, None))
-        .part(debug_button(binder, style, context, None))
+        .part(select)
+        .part(context)
         .part(
             Bound::new(
                 binder.clone(),
