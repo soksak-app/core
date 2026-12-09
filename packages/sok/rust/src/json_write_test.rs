@@ -126,3 +126,10 @@ fn a_finite_number_read_from_configuration_refuses_a_number_json_cannot_carry() 
         Err("the value is NaN, which JSON cannot carry".to_string())
     );
 }
+
+#[test]
+fn a_whole_number_is_finite_in_a_constant() {
+    const EIGHTY: Finite = Finite::whole(80);
+    assert_eq!(EIGHTY.get(), 80.0);
+    assert_eq!(json_value(&EIGHTY), Ok(serde_json::json!(80.0)));
+}
