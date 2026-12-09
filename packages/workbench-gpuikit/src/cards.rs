@@ -619,7 +619,13 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             .collect::<Vec<_>>();
         for (key, value) in [
             ("label", label.map_or(Value::Null, |label| json!(label))),
-            ("footer", Value::Null),
+            (
+                "footer",
+                model
+                    .footers
+                    .get(tab_id)
+                    .map_or(Value::Null, |footer| json!(footer)),
+            ),
             ("modified", json!(model.modified.contains(tab_id))),
             (
                 "error",
@@ -699,7 +705,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                 Value::Null,
                 json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
             ),
-            None => (json!(status_text(&data)), Value::Null),
+            None => (json!(status_text(model, &data)), Value::Null),
         };
         cards.push(json!({
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
@@ -813,11 +819,17 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     )
 }
 
-/// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.
-fn status_text(data: &Value) -> String {
+/// status_text returns the footer that the active tab of the card with data reported with `tab.footer`, which its content footer
+/// shows, empty without one ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+fn status_text(model: &Model, data: &Value) -> String {
     card_data::active_tab(data)
-        .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
-        // default: a card without an active tab names no plugin.
+        .and_then(|tab| {
+            tab["id"]
+                .as_str()
+                .and_then(|id| model.footers.get(id))
+                .cloned()
+        })
+        // default: a card without an active tab, or whose active tab reported no footer, shows the empty text.
         .unwrap_or_default()
 }
 
@@ -1463,12 +1475,16 @@ fn card(
     let status = match draw.model.card_line(id) {
         Some((line, entry)) => notice_line(draw, line, entry, data).into_any_element(),
         None => {
-            // The content footer names the sides folded for lack of space in place of the status text
+            // The content footer shows the footer of the active tab followed by the sides folded for lack of space
             // ([example model](../../../docs/spec/example-model.md#example-model)).
-            let text = match &sides.fold {
-                Some(fold) => fold.clone(),
-                None => status_text(data),
-            };
+            let text = [
+                status_text(draw.model, data),
+                sides.fold.clone().unwrap_or_default(),
+            ]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
             card_status(draw.binder, &draw.look, text, p.muted, failed).into_any_element()
         }
     };

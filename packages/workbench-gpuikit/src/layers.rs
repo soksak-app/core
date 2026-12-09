@@ -154,6 +154,7 @@ impl Model {
                 self.overlays_open.remove(tab);
                 self.directories.remove(tab);
                 self.labels.remove(tab);
+                self.footers.remove(tab);
                 self.tab_errors.remove(tab);
                 self.closed_tabs.insert(tab.to_string());
                 self.withdraw_tab_notices(tab);

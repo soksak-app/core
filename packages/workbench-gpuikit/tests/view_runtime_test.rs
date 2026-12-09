@@ -5,8 +5,7 @@
 //! policy in force; `runtime.shortcuts.read` answers the rows of the shortcut table that hold while a view has the keyboard;
 //! `runtime.contributions` answers the connected items of an extension point of the plugin of the view and
 //! `runtime.contributions.fail` makes one of them invalid ([extension points](../../../docs/spec/plugins.md#extension-points)); and
-//! `runtime.error` records the error that a view shows on its own page. The page and mygo answer the same
-//! (`packages/plugin-api/view-answer.js`, `packages/workbench-mygo/src/view_calls.go`).
+//! `runtime.error` records the error that a view shows on its own page.
 
 #[path = "support/roles.rs"]
 mod roles;

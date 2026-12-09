@@ -3971,8 +3971,8 @@ fn core_grid_reports_the_cards_of_the_shown_space_with_their_tabs_and_acts() {
         assert_eq!(entry["tabs"], tabs, "the tabs of {card}");
         assert_eq!(
             (&entry["active"], &entry["status"], &entry["notice"]),
-            (&json!(active), &json!("notes"), &Value::Null),
-            "the active tab of {card} and the plugin that its status line shows"
+            (&json!(active), &json!(""), &Value::Null),
+            "the active tab of {card} and the empty status line of a tab without a footer"
         );
         let acts = binder
             .reported("core.card.header", card)

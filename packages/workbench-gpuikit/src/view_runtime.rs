@@ -1,13 +1,17 @@
 //! The runtime calls of a view that read the window ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): the
 //! values of the settings of the plugin of the view and their follow, the follow of the log levels, the rows of the shortcut table
 //! that hold while a view has the keyboard, the connected items of an extension point of the plugin and their failure, and the error
-//! line of an error that a view shows on its own page.
+//! line of an error that a view shows on its own page; and the reports of a tab and the notices of a tab and of a page, which take
+//! the checks and the texts of `packages/plugin-api/tab-notice.js`.
 
 use std::collections::HashMap;
 
 use serde_json::{Map, Value, json};
 
-use crate::{contributions, declarations::Shortcut, settings_plugins::Form, shell::Model};
+use crate::{
+    contributions, declarations::Shortcut, layout::card_data, notices::CardNotice,
+    settings_plugins::Form, shell::Model, tab_overlays::cards_of,
+};
 
 /// CORE_ROOT is the core root of a view, from which it imports the module of a contribution item
 /// ([plugin processes](../../../docs/spec/plugin-processes.md), rule 4).
@@ -130,7 +134,247 @@ pub fn error_line(params: &Value) -> Result<(&str, &str), String> {
     Ok((place, text))
 }
 
+/// NOTICE_FIELDS are the fields of a notice of `tab.notify` and `page.notify`.
+const NOTICE_FIELDS: [&str; 5] = ["kind", "title", "text", "action", "system"];
+
+/// NOTICE_KINDS are the kinds of a notice.
+const NOTICE_KINDS: [&str; 5] = ["success", "info", "warning", "error", "progress"];
+
+/// TITLE_ERROR, TEXT_ERROR and ID_ERROR are the refusals of a notice title, a notice text and a notice id of another form.
+const TITLE_ERROR: &str = "a notice title must be 1 to 120 characters without control characters";
+const TEXT_ERROR: &str = "a notice text must be 0 to 1024 characters without control characters";
+const ID_ERROR: &str = "a notice id must be a non-empty string";
+
+/// FOOTER_ERROR is the refusal of a footer of another form.
+const FOOTER_ERROR: &str = "a tab footer must be 1 to 1024 characters without control characters";
+
+/// length returns the length of text as the page counts it, in UTF-16 code units.
+fn length(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+/// controlled returns whether text holds a control character, U+0000 to U+001F or U+007F to U+009F.
+fn controlled(text: &str) -> bool {
+    text.chars()
+        .any(|c| matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}'))
+}
+
+/// plain returns the members of value, an object whose keys are among allowed, and refuses another value or a key outside allowed
+/// with the text of the page, which names the object as name.
+fn plain<'a>(
+    value: &'a Value,
+    allowed: &[&str],
+    name: &str,
+) -> Result<&'a Map<String, Value>, String> {
+    let members = value
+        .as_object()
+        .ok_or_else(|| format!("{name} must be an object"))?;
+    if let Some(extra) = members.keys().find(|key| !allowed.contains(&key.as_str())) {
+        // default: every caller allows at least one key.
+        let (last, first) = allowed.split_last().unwrap_or((&"", &[][..]));
+        return Err(format!(
+            "{name} takes only {} and {last}; found {extra}",
+            first.join(", ")
+        ));
+    }
+    Ok(members)
+}
+
+/// is_title returns whether value is a notice title: a text of 1 to 120 characters without control characters.
+fn is_title(value: &Value) -> bool {
+    value
+        .as_str()
+        .is_some_and(|text| (1..=120).contains(&length(text)) && !controlled(text))
+}
+
+/// check_action returns the action `{label, command, params?}` of a notice with a label of 1 to 24 characters, a non-empty command
+/// and params that are an object, and refuses another value with the text of the page.
+fn check_action(value: &Value) -> Result<Value, String> {
+    let action = plain(value, &["label", "command", "params"], "a notice action")?;
+    if !action
+        .get("label")
+        .and_then(Value::as_str)
+        .is_some_and(|label| (1..=24).contains(&length(label)))
+    {
+        return Err("a notice action label must be 1 to 24 characters".to_string());
+    }
+    if !action
+        .get("command")
+        .and_then(Value::as_str)
+        .is_some_and(|command| !command.is_empty())
+    {
+        return Err("a notice action command must be a non-empty string".to_string());
+    }
+    let mut checked = json!({"label": action["label"], "command": action["command"]});
+    if let Some(params) = action.get("params") {
+        if !params.is_object() {
+            return Err("a notice action params must be an object".to_string());
+        }
+        checked["params"] = params.clone();
+    }
+    Ok(checked)
+}
+
+/// check_notice returns the fields of a notice of `tab.notify` or `page.notify` as `{kind, title, text, action?, system?}`: kind and
+/// title are required, and an absent text is the empty text. Another value is refused with the text of the page.
+pub fn check_notice(params: &Value) -> Result<Map<String, Value>, String> {
+    let notice = plain(params, &NOTICE_FIELDS, "a notice")?;
+    let kind = notice
+        .get("kind")
+        .and_then(Value::as_str)
+        .filter(|kind| NOTICE_KINDS.contains(kind))
+        .ok_or_else(|| {
+            "a notice kind must be success, info, warning, error or progress".to_string()
+        })?;
+    let title = notice
+        .get("title")
+        .filter(|title| is_title(title))
+        .ok_or_else(|| TITLE_ERROR.to_string())?;
+    // default: a notice without a text has the empty text.
+    let text = notice.get("text").cloned().unwrap_or_else(|| json!(""));
+    if !text
+        .as_str()
+        .is_some_and(|text| length(text) <= 1024 && !controlled(text))
+    {
+        return Err(TEXT_ERROR.to_string());
+    }
+    let mut checked = Map::from_iter([
+        ("kind".to_string(), json!(kind)),
+        ("title".to_string(), title.clone()),
+        ("text".to_string(), text),
+    ]);
+    if let Some(action) = notice.get("action") {
+        checked.insert("action".to_string(), check_action(action)?);
+    }
+    if let Some(system) = notice.get("system") {
+        if !system.is_boolean() {
+            return Err("a notice system must be true or false".to_string());
+        }
+        checked.insert("system".to_string(), system.clone());
+    }
+    Ok(checked)
+}
+
+/// check_progress returns the fields `{id, progress}` of `tab.progress` or `page.progress`: a non-empty id and a progress from 0 to 1,
+/// or null while the amount is unknown. Another value is refused with the text of the page.
+pub fn check_progress(params: &Value) -> Result<Value, String> {
+    let fields = plain(params, &["id", "progress"], "a notice progress")?;
+    let id = notice_id(fields)?;
+    let progress = fields
+        .get("progress")
+        .filter(|progress| {
+            progress.is_null()
+                || progress
+                    .as_f64()
+                    .is_some_and(|amount| (0. ..=1.).contains(&amount))
+        })
+        .ok_or_else(|| {
+            "a notice progress must be a number from 0 to 1, or null while the amount is unknown"
+                .to_string()
+        })?;
+    Ok(json!({"id": id, "progress": progress}))
+}
+
+/// check_done returns the fields `{id, kind, title}` of `tab.done` or `page.done`: a non-empty id, the kind success or error and a
+/// notice title. Another value is refused with the text of the page.
+pub fn check_done(params: &Value) -> Result<Value, String> {
+    let fields = plain(params, &["id", "kind", "title"], "a finished notice")?;
+    let id = notice_id(fields)?;
+    let kind = fields
+        .get("kind")
+        .and_then(Value::as_str)
+        .filter(|kind| matches!(*kind, "success" | "error"))
+        .ok_or_else(|| "a finished notice must be success or error".to_string())?;
+    let title = fields
+        .get("title")
+        .filter(|title| is_title(title))
+        .ok_or_else(|| TITLE_ERROR.to_string())?;
+    Ok(json!({"id": id, "kind": kind, "title": title}))
+}
+
+/// notice_id returns the member id of fields, a non-empty text.
+fn notice_id(fields: &Map<String, Value>) -> Result<&str, String> {
+    fields
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| ID_ERROR.to_string())
+}
+
+/// footer reads the params of `tab.footer`: a text of 1 to 1024 characters without control characters, which the content footer
+/// of the card of the tab shows while the tab is active, or null, which removes it; another value is refused with the text of the
+/// page ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub fn footer(params: &Value) -> Result<Option<String>, String> {
+    match params {
+        Value::Null => Ok(None),
+        Value::String(text) if (1..=1024).contains(&length(text)) && !controlled(text) => {
+            Ok(Some(text.clone()))
+        }
+        _ => Err(FOOTER_ERROR.to_string()),
+    }
+}
+
 impl Model {
+    /// tab_card returns the content card of an open project of the window that holds the tab tab, a tab of a layer with a home in
+    /// its home card, or None for a tab that no card holds.
+    pub fn tab_card(&self, tab: &str) -> Option<String> {
+        self.open
+            .iter()
+            .filter_map(|id| self.project(id))
+            .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
+            .flat_map(|space| cards_of(&space["layout"]["state"]["root"]))
+            .find(|node| {
+                card_data::tabs_of(&node["data"])
+                    .iter()
+                    .any(|held| held["id"] == tab)
+            })
+            .and_then(|node| node["card"].as_str())
+            .map(str::to_string)
+    }
+
+    /// tab_notify answers the view call `tab.notify` of the view of the tab tab: it checks the notice as the page does, gives the card
+    /// that holds the tab the notice with the tab as its source and answers its id. A tab that no card holds is refused with `no tab
+    /// <tab>` ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+    pub fn tab_notify(&mut self, tab: &str, params: &Value) -> Result<Value, String> {
+        let notice = check_notice(params)?;
+        let card = self.tab_card(tab).ok_or_else(|| format!("no tab {tab}"))?;
+        // default: check_notice gives the kind, the title and the text as texts.
+        let text = |key: &str| notice[key].as_str().unwrap_or_default().to_string();
+        let actions = notice.get("action").cloned().into_iter().collect();
+        self.give_card_notice(CardNotice {
+            card,
+            tab: tab.to_string(),
+            kind: text("kind"),
+            title: text("title"),
+            text: text("text"),
+            actions,
+        })
+        .map(Value::from)
+    }
+
+    /// page_notify answers the view call `page.notify` of a view of plugin: it checks the notice as the page does and gives plugin
+    /// the notice through `core.notices.add {plugin}`, which belongs to no card, and answers its id
+    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+    pub fn page_notify(&mut self, plugin: &str, params: &Value) -> Result<Value, String> {
+        let mut notice = check_notice(params)?;
+        notice.insert("plugin".to_string(), json!(plugin));
+        self.notice_command("core.notices.add", &Value::Object(notice))
+            .map_err(|refusal| refusal.message)
+    }
+
+    /// notice_report answers the view call `tab.progress`, `page.progress`, `tab.done` or `page.done` command: it checks the fields as
+    /// the page does and runs `core.notices.progress` or `core.notices.done` with them
+    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+    pub fn notice_report(&mut self, command: &str, params: &Value) -> Result<(), String> {
+        let (checked, run) = match command.ends_with(".progress") {
+            true => (check_progress(params)?, "core.notices.progress"),
+            false => (check_done(params)?, "core.notices.done"),
+        };
+        self.notice_command(run, &checked)
+            .map(drop)
+            .map_err(|refusal| refusal.message)
+    }
+
     /// view_settings returns the values of the settings of plugin by their local keys, each the applied value of the setting. A secret
     /// setting has no member: no settings file holds its value, and only its consumer reads it through
     /// `core.settings.secret.read` ([secret settings](../../../docs/spec/settings.md#secret-settings)).

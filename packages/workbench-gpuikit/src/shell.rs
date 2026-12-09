@@ -495,6 +495,9 @@ pub struct Model {
     /// labels holds the title that the view of each tab reported with `tab.title`, by tab id, which the tab shows in place of its
     /// name and the layout does not store ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) labels: HashMap<String, String>,
+    /// footers holds the footer text that the view of each tab reported with `tab.footer`, by tab id, which the content footer of the
+    /// card of the tab shows while the tab is active; it is not saved with the layout ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) footers: HashMap<String, String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -701,6 +704,7 @@ impl Model {
             closing: None,
             directories: HashMap::new(),
             labels: HashMap::new(),
+            footers: HashMap::new(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -1684,6 +1688,7 @@ impl Model {
                     self.modified.remove(&tab);
                     self.directories.remove(&tab);
                     self.labels.remove(&tab);
+                    self.footers.remove(&tab);
                     self.tab_errors.remove(&tab);
                 }
             }
@@ -4686,6 +4691,41 @@ impl Shell {
             Route::TextSizeOn => self
                 .view_text_size(&call, true)
                 .map(|_| Value::Null)
+                .map_err(view_calls::failed),
+            // The view reports the footer text of its tab, or removes it with null.
+            Route::TabFooter => view_runtime::footer(&call.params)
+                .map(|footer| {
+                    match footer {
+                        Some(footer) => self.model.footers.insert(call.surface.clone(), footer),
+                        None => self.model.footers.remove(&call.surface),
+                    };
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            Route::TabNotify => self
+                .model
+                .tab_notify(&call.surface, &call.params)
+                .map(|id| {
+                    cx.notify();
+                    id
+                })
+                .map_err(view_calls::failed),
+            Route::PageNotify => self
+                .model
+                .page_notify(&call.plugin, &call.params)
+                .map(|id| {
+                    cx.notify();
+                    id
+                })
+                .map_err(view_calls::failed),
+            Route::NoticeReport => self
+                .model
+                .notice_report(&call.command, &call.params)
+                .map(|()| {
+                    cx.notify();
+                    Value::Null
+                })
                 .map_err(view_calls::failed),
             Route::SettingsRead => Ok(self.model.view_settings(&call.plugin)),
             // The view follows the values that it would read now, so the first event is the first change.

@@ -79,7 +79,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 
 /// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
 /// the window, which the features list tracks (F2092).
-pub const NOT_ROUTED: [&str; 40] = [
+pub const NOT_ROUTED: [&str; 33] = [
     "runtime.sidecar.send",
     "runtime.clipboard.read",
     "runtime.clipboard.persistPNG",
@@ -95,13 +95,6 @@ pub const NOT_ROUTED: [&str; 40] = [
     "runtime.program.run",
     "runtime.dialog.open",
     "runtime.dialog.close",
-    "tab.footer",
-    "tab.notify",
-    "tab.progress",
-    "tab.done",
-    "page.notify",
-    "page.progress",
-    "page.done",
     "composition.declaration",
     "composition.place",
     "composition.report",
@@ -144,6 +137,10 @@ pub enum Route {
     SurfaceMenu,
     TextSizeRead,
     TextSizeOn,
+    TabFooter,
+    TabNotify,
+    PageNotify,
+    NoticeReport,
     SettingsRead,
     SettingsOn,
     LogLevelsOn,
@@ -167,7 +164,9 @@ pub enum Route {
 /// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)), `runtime.settings.read` and `runtime.settings.on`
 /// read and follow the settings of the plugin of the view, `runtime.log.levels.on` follows the log levels, `runtime.shortcuts.read`
 /// reads the shortcut rows of a view, `runtime.contributions` and `runtime.contributions.fail` read and fail the items of an extension
-/// point of the plugin, and `runtime.error` records an error that the view shows ([view_runtime](crate::view_runtime)). `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// point of the plugin, `runtime.error` records an error that the view shows, `tab.footer` reports the footer of the tab of the
+/// view, `tab.notify` and `page.notify` give the card of the tab and the plugin of the view a notice, and `tab.progress`, `tab.done`,
+/// `page.progress` and `page.done` move a progress notice ([view_runtime](crate::view_runtime)). `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
@@ -192,6 +191,10 @@ pub fn route(command: &str) -> Route {
         "surface.menu" => Route::SurfaceMenu,
         "runtime.textSize.read" => Route::TextSizeRead,
         "runtime.textSize.on" => Route::TextSizeOn,
+        "tab.footer" => Route::TabFooter,
+        "tab.notify" => Route::TabNotify,
+        "page.notify" => Route::PageNotify,
+        "tab.progress" | "tab.done" | "page.progress" | "page.done" => Route::NoticeReport,
         "runtime.settings.read" => Route::SettingsRead,
         "runtime.settings.on" => Route::SettingsOn,
         "runtime.log.levels.on" => Route::LogLevelsOn,

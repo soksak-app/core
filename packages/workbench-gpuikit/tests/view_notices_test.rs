@@ -3,8 +3,7 @@
 //! card of the tab shows while the tab is active, which `core.grid` reports as `footer` and as the `status` of the card; `tab.notify`
 //! gives the card of the tab a notice and `page.notify` gives the plugin of the view a notice, and `tab.progress`, `tab.done`,
 //! `page.progress` and `page.done` move a progress notice, with the checks and the texts of the plugin API
-//! (`packages/plugin-api/tab-notice.js`). The page and mygo answer the same (`packages/plugin-api/view-answer.js`,
-//! `packages/workbench-mygo/src/view_calls.go`).
+//! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 
 #[path = "support/roles.rs"]
 mod roles;
