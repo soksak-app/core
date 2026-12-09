@@ -942,7 +942,9 @@ function pageTextRules(component) {
   const sizes = (look) => {
     const out = [];
     if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
-    if (look.height !== undefined) {
+    // A height of a chrome metric is the height that the design gives a placement; the width fill is the chrome metric fill.
+    if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
+    else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
     }
     out.push(...pageStructure(look));
