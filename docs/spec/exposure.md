@@ -281,8 +281,8 @@ The [memory saver](plugins.md#memory-saver) of the main page has these entries.
 The [tab overlays](plugins.md#tab-overlays) that plugins declare have these entries in the main page and in the mygo workbench.
 
 - Command `core.tab.overlay {tab, overlay, shown}` shows the overlay `<plugin>.<id>` over the tab when `shown` is true and hides it when `shown` is false, keeps the active tab of the card and the focused card, and answers `{tab, overlay, shown, surface}` with the overlay surface id `overlay/<tab id>/<overlay>`; an application that changes nothing answers the same. An overlay that is not an overlay of the tab is refused with `tab overlay <overlay> does not match tab <tab>`.
-- Element `core.tab.overlay`: the toggles of the overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order, each pressed (`aria-pressed`) while its overlay is shown and with the parameters `{tab, overlay, shown}` of the command that it runs, where `shown` is the opposite of the shown state.
-- Status `core.grid` reports `overlays`, `[{overlay, label, shown}]`, for each tab of a content card.
+- Element `core.tab.overlay`: the toggles of the overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order, each pressed (`aria-pressed`) while its overlay is shown and with the parameters `{tab, overlay, shown}` of the command that it runs, where `shown` is the opposite of the shown state. The head of a layer draws the toggles of the overlays of its tab in the view that holds the seat of the layer, as core entries of that document ([layer head](plugins.md#layer-head)).
+- Status `core.grid` reports `overlays`, `[{overlay, label, shown}]`, for each tab of a content card and for each tab of a layer without a home.
 
 ## Modals
 

@@ -281,8 +281,8 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 플러그인이 선언한 [탭 오버레이](plugins.ko.md#탭-오버레이)는 메인 페이지와 mygo workbench에 다음 항목을 가진다.
 
 - Command `core.tab.overlay {tab, overlay, shown}`은 `shown`이 true면 탭 위에 오버레이 `<plugin>.<id>`를 보이고 false면 숨기며, 카드의 active 탭과 focus 카드를 지키고, 오버레이 표면 id `overlay/<tab id>/<overlay>`로 `{tab, overlay, shown, surface}`를 답한다. 아무것도 바꾸지 않는 적용도 같은 것을 답한다. 탭의 오버레이가 아닌 오버레이는 `tab overlay <overlay> does not match tab <tab>`으로 거부한다.
-- Element `core.tab.overlay`: 각 카드 머리에서 보이는 탭의 오버레이 토글이며, tab strip 뒤, 카드 도구 앞에 카드 순서와 오버레이 순서로 선다. 각각 오버레이가 보이는 동안 눌린 상태(`aria-pressed`)이고, 자기가 실행하는 명령의 parameter `{tab, overlay, shown}`을 가진다. `shown`은 보이는 상태의 반대다.
-- Status `core.grid`는 content card의 각 탭에 대해 `overlays` `[{overlay, label, shown}]`을 알린다.
+- Element `core.tab.overlay`: 각 카드 머리에서 보이는 탭의 오버레이 토글이며, tab strip 뒤, 카드 도구 앞에 카드 순서와 오버레이 순서로 선다. 각각 오버레이가 보이는 동안 눌린 상태(`aria-pressed`)이고, 자기가 실행하는 명령의 parameter `{tab, overlay, shown}`을 가진다. `shown`은 보이는 상태의 반대다. 레이어의 머리줄은 레이어의 자리를 가진 view에서 그 탭의 오버레이 토글을 그 문서의 core 항목으로 그린다([레이어 머리줄](plugins.ko.md#layer-head)).
+- Status `core.grid`는 content card의 각 탭과 home 없는 레이어의 각 탭에 대해 `overlays` `[{overlay, label, shown}]`을 알린다.
 
 ## Modals
 
