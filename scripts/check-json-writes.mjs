@@ -45,6 +45,12 @@ const FLOAT_TYPE = /^&?(?:mut\s+)?(?:Option<\s*)?f(?:32|64)\s*>?$/;
 /** A float named by its type inside a member: a conversion to f32 or f64, a cast to them, or a float duration. */
 const FLOAT_NAMED = /\b(?:f32|f64)\b|\.as_secs_f(?:32|64)\s*\(/;
 
+/** Arithmetic with a float literal: `place - 0.5`, `2.0 * w`. A float literal alone, such as `"x": 0.`, is finite. */
+const FLOAT_ARITHMETIC = /[\w)\]]\s*[-+*\/]\s*\d+\.\d*(?![\w.])|(?<![\w.])\d+\.\d*\s*[-+*\/]\s*[\w(]/;
+
+/** The type that bindingsAt gives a closure whose body is a float, so a call of it is a float. */
+const FLOAT_CLOSURE = "fn -> f64";
+
 /** A call whose text holds no float of the built value: json_number(...) and Finite::at(...), which refuse the number with its path. */
 const SETTLED = [/\bjson_number\s*\(/g, /\bFinite::at\s*\(/g];
 
@@ -103,19 +109,52 @@ function fieldTypeByName(structs) {
   };
 }
 
+/** The body of the closure that value, the text of a let from start in scope, binds, or undefined for no closure. A block body is
+ * read to its matching `}` in scope, past the `;` that ends value. */
+function closureBody(scope, start, value) {
+  const head = /^\s*(?:move\s+)?\|[^|]*\|\s*(?:->\s*[^{]*)?/.exec(value);
+  if (!head) return undefined;
+  if (value[head[0].length] !== "{") return value.slice(head[0].length);
+  const open = start + head[0].length;
+  let depth = 0;
+  for (let i = open; i < scope.length; i++) {
+    if (scope[i] === "{") depth++;
+    else if (scope[i] === "}" && --depth === 0) {
+      return unsettled(scope.slice(open, i + 1)).replace(/"(?:[^"\\]|\\.)*"/g, (text) => " ".repeat(text.length));
+    }
+  }
+  return value.slice(head[0].length);
+}
+
+/** The value a closure body returns: a block's text after its last `;` at the top level of the block, else the whole body. */
+function tailOf(body) {
+  const block = body.trim();
+  if (!block.startsWith("{")) return body;
+  let depth = 0;
+  let last = 0;
+  for (let i = 0; i < block.length; i++) {
+    if ("({[".includes(block[i])) depth++;
+    else if (")}]".includes(block[i])) depth--;
+    else if (block[i] === ";" && depth === 1) last = i + 1;
+  }
+  return last > 0 ? block.slice(last) : block;
+}
+
 /** The declared types of the bindings and parameters of the function that holds offset: `name: Type`, and `let name = ...` whose
- * value names a float type or a float binding. `self` is the type of the enclosing impl. */
-function bindingsAt(source, offset) {
+ * value holds a float as floatMember finds one (a float type named, arithmetic with a float literal, a float binding or field, a call
+ * of a float closure); a closure whose body holds one is a float closure. `self` is the type of the enclosing impl. */
+function bindingsAt(source, offset, structs, byName) {
   const fn = source.lastIndexOf("fn ", offset);
   const scope = source.slice(Math.max(0, fn), offset);
   const bindings = new Map();
   for (const declared of scope.matchAll(/\b(\w+)\s*:\s*(&?\s*(?:mut\s+)?[\w:]+(?:<[^<>]*>)?)/g)) bindings.set(declared[1], declared[2].trim());
   for (const bound of scope.matchAll(/\blet\s+(?:mut\s+)?(\w+)\s*=\s*([^;]*);/g)) {
     const value = unsettled(bound[2]).replace(/"(?:[^"\\]|\\.)*"/g, (text) => " ".repeat(text.length));
-    const floats = FLOAT_NAMED.test(value) || [...value.matchAll(/(?<![\w.])([a-z_]\w*)(?![\w.(!:])/g)].some((name) => FLOAT_TYPE.test(bindings.get(name[1]) ?? ""));
+    const closure = closureBody(scope, bound.index + bound[0].length - bound[2].length - 1, value);
     const literal = /^\s*([A-Z]\w*)\s*\{/.exec(value);
+    const floats = floatMember(closure !== undefined ? tailOf(closure) : value, bindings, structs, byName) !== undefined;
     if (literal) bindings.set(bound[1], literal[1]);
-    else if (floats) bindings.set(bound[1], "f64");
+    else if (floats) bindings.set(bound[1], closure !== undefined ? FLOAT_CLOSURE : "f64");
     else bindings.delete(bound[1]);
   }
   const impl = [...source.slice(0, offset).matchAll(/\bimpl\b(?:<[^>]*>)?\s+(?:[\w:<>, ]+\s+for\s+)?(\w+)/g)].pop();
@@ -126,6 +165,10 @@ function bindingsAt(source, offset) {
 /** The member of body whose declared type is a float, or a float named by its type, or undefined. */
 function floatMember(body, bindings, structs, byName) {
   if (FLOAT_NAMED.test(body)) return FLOAT_NAMED.exec(body);
+  if (FLOAT_ARITHMETIC.test(body)) return FLOAT_ARITHMETIC.exec(body);
+  for (const call of body.matchAll(/(?<![\w.:])([a-z_]\w*)\s*\(/g)) {
+    if (bindings.get(call[1]) === FLOAT_CLOSURE) return call;
+  }
   for (const path of body.matchAll(/(?<![\w.:])([a-z_]\w*)((?:\.[a-z_]\w*)*)(?![\w(!:]|\s*[(!]|\s*::)/g)) {
     const [head, ...fields] = [path[1], ...(path[2] ? path[2].slice(1).split(".") : [])];
     let type = bindings.get(head);
@@ -153,7 +196,7 @@ export function jsonFloatMembers(files, read) {
     for (const macro of source.matchAll(/\bjson!\s*\(/g)) {
       const open = macro.index + macro[0].length - 1;
       const body = unsettled(balanced(source, open)).replace(/"(?:[^"\\]|\\.)*"/g, (text) => " ".repeat(text.length));
-      const float = floatMember(body, bindingsAt(source, open), structs, byName);
+      const float = floatMember(body, bindingsAt(source, open, structs, byName), structs, byName);
       if (!float) continue;
       const line = source.slice(0, open + float.index).split("\n").length;
       findings.push(`${file}:${line}: a json! member holds a value declared f32 or f64; make it Finite of json_write.rs where the number enters, or take it through json_number, which refuses a number JSON cannot carry with its path`);

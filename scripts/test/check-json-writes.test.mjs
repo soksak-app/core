@@ -167,6 +167,25 @@ test("a let takes a float from a float field it reads, from arithmetic with a fl
   }), ["packages/workbench-gpuikit/src/g.rs:9", "packages/workbench-gpuikit/src/g.rs:10", "packages/workbench-gpuikit/src/g.rs:11"]);
 });
 
+test("a closure is a float closure by the value it returns, not by the floats inside its block", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/h.rs": [
+      "fn a(icon: f64) -> Result<Value, String> {",
+      "    let column = |depth: usize| {",
+      "        let start = icon + depth as f64 * 2.0;",
+      '        Ok::<_, String>(json!({"icon": Finite::at("icon", start)?}))',
+      "    };",
+      "    let width = |depth: usize| {",
+      "        let start = icon + depth as f64;",
+      "        start * 2.0",
+      "    };",
+      '    let a = json!({"c": column(1)?});',
+      '    let b = json!({"w": width(1)});',
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/h.rs:11"]);
+});
+
 test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
