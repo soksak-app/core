@@ -395,6 +395,22 @@ pub fn part_focus_handle(
         .tab_stop(stop)
 }
 
+/// reveal_nearest scrolls the scroller of scroll by the least distance that shows the box bounds of an element inside it, its top when
+/// the box is higher than the view, as `scrollIntoView({ block: "nearest" })` of the page and ScrollIntoView of mygo do; a box that
+/// the view already shows scrolls nothing.
+pub fn reveal_nearest(scroll: &gpui_kit::ScrollHandle, bounds: gpui_kit::Bounds<Pixels>) {
+    let view = scroll.bounds();
+    let mut offset = scroll.offset();
+    if bounds.top() < view.top() || bounds.size.height > view.size.height {
+        offset.y += view.top() - bounds.top();
+    } else if bounds.bottom() > view.bottom() {
+        offset.y -= bounds.bottom() - view.bottom();
+    } else {
+        return;
+    }
+    scroll.set_offset(offset);
+}
+
 /// FrameLook is what the components of the frame chrome draw with: the colors of the applied theme, the text size setting and the
 /// frame factor, the common setting textSize, with which every length and text of the frame chrome grows
 /// ([rendering](../../../docs/spec/text-size.md#rendering)).

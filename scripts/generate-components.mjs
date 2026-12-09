@@ -359,7 +359,7 @@ const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "scrollInto", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -1271,7 +1271,9 @@ export function readSpec(spec, declaration) {
       && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined)) {
       refuse(name, `a ${kind} without an element has no role`);
     }
-    if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
+    // A pressed row is one press target of the role button, as an entry of the notice center (F1987-42.03).
+    if (kind === "row" && component.behaviors.includes("press") && (bare || component.role !== "button")) refuse(name, "a pressed row has the role button and an element name");
+    if (kind === "row" && !bare && !component.behaviors.includes("press") && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
     if (component.role === "listbox" && kind !== "row") refuse(name, "the role listbox needs a row part");
     if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
     if (["listitem", "status", "row", "tablist"].includes(component.role) && (kind !== "row" || bare)) refuse(name, `the role ${component.role} needs a row of an element name`);
@@ -1602,7 +1604,7 @@ export function readSpec(spec, declaration) {
     };
     let placed;
     if (!["row", "radios"].includes(kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined)) {
-      if (kind !== "text" && kind !== "button") refuse(name, `a part of the kind ${kind} takes no place, stage or level`);
+      if (kind !== "text" && kind !== "button" && kind !== "dot") refuse(name, `a part of the kind ${kind} takes no place, stage or level`);
       placement(component.look);
       placed = component.look;
       const { place, stage, level, ...rest } = component.look;
@@ -1964,6 +1966,8 @@ export function readSpec(spec, declaration) {
       if (value.focusWithin !== undefined && bare) refuse(name, "a row of no element name takes no focus");
       // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
       // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
+      // scrollInto names a flag that scrolls the row into the view that holds it, as the shown entry of the notice center (F1987-42.03).
+      if (value.scrollInto !== undefined && params.get(value.scrollInto)?.kind !== "flag") refuse(name, `the look scrollInto ${value.scrollInto} is no flag parameter`);
       if (value.reveal !== undefined) {
         onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave"]);
         // leave: the row takes no place until it shows, as the fold of a sidebar head outside a hovered card (F1987-25.12).
@@ -2691,7 +2695,7 @@ export function readSpec(spec, declaration) {
       if (stated && modified(param)) refuse(name, `the flag parameter ${param.name} is read by both a state and a modifier`);
       // The flag of the turn of a mark is read by the mark (F1987-6.33).
       // The flag of the hold of a countdown is read by the countdown (F1987-6.34).
-      const revealed = component.look?.reveal?.flags?.includes(param.name) === true;
+      const revealed = component.look?.reveal?.flags?.includes(param.name) === true || component.look?.scrollInto === param.name;
       // The secret flag of a field masks its line (F1987-6.39).
       const secret = kind === "field" && component.parts.secret === param.name;
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
@@ -3637,6 +3641,10 @@ function pageRowFactory(component) {
   const copied = ["markup", "classes"].filter((key) => component.parts[key] !== undefined).map((key) => `${component.parts[key]} = ""`);
   const options = [...shown, ...copied, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
+  // A pressed row is one press target of its item, which its caller binds (F1987-42.03).
+  const pressedRow = component.behaviors.includes("press");
+  const pressItem = pressedRow ? paramsOf(component, "item")[0]?.name : undefined;
+  if (pressItem !== undefined) options.splice(options.indexOf(component.element) + 1, 0, `${pressItem} = ""`);
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
   // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
@@ -3659,6 +3667,11 @@ function pageRowFactory(component) {
     // gives is its exposure, as a tab of the debug view is the element of its name (F1987-8.46).
     // A row of an empty label names no accessible name, as the named row below does: aria-label="" is no name and is not written.
     ...(labelled ? [`  if (${component.element} !== undefined) root.dataset.expose = ${component.element};`,`  root.setAttribute("role", ${JSON.stringify(component.role ?? "group")});`, `  if (${label} !== "") root.setAttribute("aria-label", ${label});`] : []),
+    // A pressed row takes the focus of the keys and keys its element by its item (F1987-42.03).
+    ...(pressedRow ? ["  root.tabIndex = 0;"] : []),
+    ...(pressItem === undefined ? [] : [`  if (${pressItem} !== "") root.dataset.key = ${pressItem};`]),
+    // A row of scrollInto scrolls into the view that holds it once its caller has placed it, after the task that draws it (F1987-42.03).
+    ...(component.look.scrollInto === undefined ? [] : [`  if (${component.look.scrollInto}) queueMicrotask(() => root.scrollIntoView({ block: "nearest" }));`]),
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
@@ -6876,7 +6889,9 @@ function pagePartRules(component) {
     }
     // A row of the frame zooms by the frame text factor while the root holds it, unless its container zooms.
     const frame = zooms(component) ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
-    const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)]
+    // A pressed row shows the pointer cursor and draws the focus of a part while the keys focus it (F1987-42.03).
+    if (component.behaviors.includes("press")) out.push("cursor:pointer");
+    const focus = component.behaviors.includes("press") ? [pageFocus(`${selector}:focus-visible`)] : look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)]
       : look.focusWithin === "field" ? [`${selector}:focus-within{outline:none;border-color:var(--${FOCUS.edge});box-shadow:0 0 0 var(--${FOCUS.width}) var(--${FOCUS.ring})}`] : [];
     // A state of a flag frames the row while the flag marks it: its background and a line of bw on every side.
     const states = flagStates(component).map((state) => `${selector}${state.state === "disabled" ? ROW_DISABLED.selector : flagState(component, state.state).selector}{${[
@@ -7855,6 +7870,9 @@ function goRow(component) {
     else if (param.kind === "text") params.push([param.name, "string"]);
     else if (param.kind === "scroll") params.push([param.name, "*ui.ScrollState"]);
   }
+  // A pressed row takes the steps that its press runs in order before its children (F1987-42.03).
+  const pressedRow = component.behaviors.includes("press");
+  if (pressedRow) params.splice(params.findIndex(([, type]) => type === "func()" || type === "...func()"), 0, ["steps", "[]PressStep"]);
   // The flags of a row follow its children, and a row of reveal takes the hover of its group last (F1987-6.67).
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
   // The choices that a modifier reads follow its flags.
@@ -7871,7 +7889,8 @@ function goRow(component) {
   const kindOf = look.columns !== undefined ? "Grid" : look.scroll === true ? "Scroll" : look.direction === "column" ? "Column" : "Row";
   // A named row of an item binds its element with the item (F1987-6.45).
   const item = paramsOf(component, "item")[0];
-  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
+  let chain = pressedRow ? `s.binder.PressAll(c, ${component.element}, ${item === undefined ? '""' : item.name}, steps...).${kindOf}()`
+    : `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
   // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
   if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
   const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : isFillTrack(value) ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
@@ -7965,9 +7984,11 @@ function goRow(component) {
   if (look.layer !== undefined) chain += ".KeepAll().Modal()";
   if (component.role === "dialog") chain += ".Focusable().FocusRing(false)";
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
-  const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
+  const rowRole = { button: "Button", group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
   if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
   else if (component.parts.label !== undefined) chain += `.Role(${component.role === "list" ? "ui.RoleList" : "ui.RoleGroup"}).Label(${component.parts.label})`;
+  // A pressed row shows the pointer cursor and keeps its items in the element tree, as a button hides the elements inside it (F1987-42.03).
+  if (pressedRow) chain += ".Cursor(ui.CursorPointer).ShowChildren()";
   // The optional title of a named row is its tooltip, which mygo shows for a text that is not empty (F1987-25.32).
   if (!bare && intoOf(component, "title") !== undefined) chain += `.Tooltip(${intoOf(component, "title").name})`;
   // A tab list of roving keys is a focus group: one stop of Tab, whose arrows, Home and End move the focus among its tabs.
@@ -8004,7 +8025,8 @@ function goRow(component) {
   const rowHover = component.states.find((state) => state.state === "hover");
   // A flag modifier of a bound bounds the row while its flag is set; the window less a margin is the height of the window of c (F1987-8.67).
   const bounded = (component.modifiers ?? []).filter((modifier) => ROW_BOUND_KEYS.some((key) => modifier.look[key] !== undefined));
-  if ((focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || rowHover !== undefined || bounded.length > 0) && modified.length === 0) chain = `row := ${chain}`;
+  const into = look.scrollInto;
+  if ((pressedRow || into !== undefined || focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || rowHover !== undefined || bounded.length > 0) && modified.length === 0) chain = `row := ${chain}`;
   const rowRadius = radius ?? "0";
   if (rowHover !== undefined) {
     const off = flagStates(component).some((state) => state.state === "disabled") ? ` && !${flagOf(component, "disabled").name}` : "";
@@ -8015,6 +8037,10 @@ function goRow(component) {
     chain += `\n\tif row.FocusWithin() {\n\t\trow.BorderColor(${goColor(component, FOCUS.edge)})\n\t}`
       + `\n\ts.edgeFocus(row, row.FocusWithin(), ${rowRadius}, ${goColor(component, FOCUS.ring)})`;
   } else if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${rowRadius})`;
+  // A pressed row draws the focus of a part while the keys focus it (F1987-42.03).
+  if (pressedRow) chain += `\n\ts.partFocus(row, row.FocusVisible(), ${rowRadius})`;
+  // A row of scrollInto scrolls into the view that holds it while its flag is set (F1987-42.03).
+  if (into !== undefined) chain += `\n\tif ${into} {\n\t\trow.ScrollIntoView()\n\t}`;
   for (const state of framed) {
     const calls = [...(state.look.opacity === undefined ? [] : [`.Opacity(${goLength(state.look.opacity)})`]),
       ...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
@@ -8063,7 +8089,7 @@ function goRow(component) {
       ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
       : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
     : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
-  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
+  if (pressedRow || into !== undefined || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
   else chain = `${end}${chain}.Children(${items})`;
   // A row over the window stands in an overlay of mygo, the top layer of the window, and returns its element (F1987-36.11).
@@ -10633,8 +10659,16 @@ function rustSteps(items) {
  * The lines that record a named row through Bound: its element name and its role, and its label as its text when it has one; the formatter
  * breaks the chain one call a line when it is wider than a line.
  */
-function rustBoundRow(component, element, label) {
+function rustBoundRow(component, element, label, pressed = false) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
+  // A pressed row records its focus and its press, which the binder runs as a press of a person does (F1987-42.03).
+  if (pressed) {
+    const item = paramsOf(component, "item")[0];
+    return ["        let bound = Bound::new(self.binder, self.${element}, row)".replace("${element}", element),
+      ...(item === undefined ? [] : [`            .item(self.${rustSnake(item.name)}.clone())`]), "            .focus(&focus)",
+      `            .role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`            .text(self.${rustSnake(label)})`]),
+      "            .disabled(press.is_none());", "        match press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"];
+  }
   // A row of an item records it, so a row of a keyed list has the same item on every host (F2117).
   const item = paramsOf(component, "item")[0];
   const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(self.${rustSnake(label)})`])];
@@ -10780,10 +10814,14 @@ function rustRow(component) {
     || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
   const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
   const slots = list === undefined ? [] : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
+  const pressedRow = component.behaviors.includes("press");
+  const into = look.scrollInto === undefined ? undefined : rustSnake(look.scrollInto);
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
+    // A pressed row keeps its press, and a row of scrollInto the scroll handle of the scroller that holds it (F1987-42.03).
+    ...(pressedRow ? ["press: Option<Press>"] : []), ...(into === undefined ? [] : ["scroll: Option<gpui_kit::ScrollHandle>"]),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"])];
@@ -10792,7 +10830,8 @@ function rustRow(component) {
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
-    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...labelled(["key: None"])];
+    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...(pressedRow ? ["press: None"] : []), ...(into === undefined ? [] : ["scroll: None"]),
+    ...labelled(["key: None"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   // A row reads each chrome length through its look, so a look that a modifier scales, as a toast behind the front one of the deck, scales
   // the row; a look at the frame factor 1 reads the declared length.
@@ -10808,7 +10847,7 @@ function rustRow(component) {
   // One rule lays the columns of a row: a list of explicit tracks is a grid of the track lists of gpui-pre (rustGridTracks), and a fill
   // track, which repeats, is an AutoFillGrid in a flex row, which takes its count of columns from its width (F1987-14.18, F1987-8.10).
   const grid = look.columns !== undefined && fillTrackOf(look) === undefined;
-  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []),
+  const calls = [...(focused || pressedRow ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ...(pressedRow ? [".cursor_pointer()"] : []),
     ...(scrolled ? [bare ? `.id(${JSON.stringify(component.name)})` : `.id(${rowId})`] : []), grid ? ".grid()" : ".flex()"];
   // A layer fills its holder, which the Dialog of gpui_base places over the window and in which it keeps the focus and Escape; gpui
   // orders it by the priority of the Dialog, so it writes no z-index (F1987-8.64).
@@ -10968,6 +11007,17 @@ function rustRow(component) {
       // The formatter breaks the arguments of the ring, as the call is wider than a line of the closure.
       "        .shadow(crate::components::edge_ring(", `            ${rustColor(component, FOCUS.ring, "p")},`, `            self.look.length(${JSON.stringify(FOCUS.width)}),`, "        ))", "})");
   } else if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
+  // A pressed row draws the focus of a part while the keys focus it and runs its press on a click (F1987-42.03).
+  if (pressedRow) {
+    calls.push(".focus_visible(move |style| style.shadow(ring))", ".when_some(press.clone(), |row, press| {", "    row.on_click(move |_, window, cx| press(window, cx))", "})");
+  }
+  // A row of scrollInto scrolls the scroller that holds it to its box in the frame after its flag is set: a canvas over the row reads the
+  // box in its prepaint (F1987-42.03).
+  if (into !== undefined) {
+    calls.push(".when_some(self.scroll.clone().filter(|_| reveal), |row, scroll| {", "    row.relative().child(", "        gpui_kit::canvas(",
+      "            move |bounds, _, _| crate::components::reveal_nearest(&scroll, bounds),", "            |_, _, _, _| {},", "        )",
+      "        .absolute()", "        .size_full(),", "    )", "})");
+  }
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
   if (look.reveal !== undefined) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
@@ -11049,7 +11099,7 @@ function rustRow(component) {
   // (F1987-8.64). The basis of a row that wraps at a basis reads the look in the render too (F1987-7.15).
   const render = [
       `impl RenderOnce for ${type} {`,
-      focused || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+      focused || pressedRow || into !== undefined || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
         // A dialog card reads the height of the window (F1987-8.66).
         : (look.maxHeight !== undefined && windowShare(look.maxHeight)) || (component.modifiers ?? []).some((modifier) => modifier.look.maxHeight?.margin !== undefined)
           ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
@@ -11061,6 +11111,14 @@ function rustRow(component) {
       // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
       ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
         "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
+      // A pressed row is a focus stop of the keys of its own id (F1987-42.03).
+      ...(pressedRow && !focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);",
+        "        let ring = crate::components::part_focus(&self.look);", "        let press = self.press.clone();"] : []),
+      // The row scrolls into view once each time its flag is set, which a state of the window under its id keeps (F1987-42.03).
+      ...(into === undefined ? [] : ["        let revealed = window.use_keyed_state(",
+        `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/reveal", self.${element}${item === undefined ? "" : `, self.${rustSnake(item)}`}).into()),`,
+        "            cx,", "            |_, _| false,", "        );", `        let reveal = self.${into} && !*revealed.read(cx);`,
+        `        revealed.update(cx, |shown, _| *shown = self.${into});`]),
       // The row keeps whether the pointer is over it under its element name and its item.
       ...(rowHover === undefined ? [] : ["        let (hovered, on_hover) = crate::components::hovered(",
         `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/hover", self.${element}${item === undefined ? "" : `, self.${rustSnake(item)}`}).into()),`,
@@ -11083,9 +11141,9 @@ function rustRow(component) {
           // rustfmt keeps a short chain on the line of its last call when only that call breaks, as the AutoFillGrid of a bare row.
           : overflowLast !== null ? overflowLast
           : ["        div()", ...calls.map((call) => `            ${call}`)])
-        : [...(focused ? [] : [`        let id = ${rowId};`]),
+        : [...(focused || pressedRow ? [] : [`        let id = ${rowId};`]),
           ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
-          ...rustBoundRow(component, element, label)])),
+          ...rustBoundRow(component, element, label, pressedRow)])),
   ];
   const keepsLook = render.some((line) => line.includes("self.look")) || padded !== undefined;
   const kept = (list) => (keepsLook ? list : list.filter((entry) => !entry.startsWith("look:") && entry !== rustLookValue(look)));
@@ -11113,6 +11171,10 @@ function rustRow(component) {
     "        self.children.push(part.into_any_element());",
     "        self",
     "    }",
+    ...(pressedRow ? ["", "    /// on_press makes press the press of the row, which a click and the binder run.", "    pub fn on_press(mut self, press: Press) -> Self {",
+      "        self.press = Some(press);", "        self", "    }"] : []),
+    ...(into === undefined ? [] : ["", "    /// scrolled_by gives the row the scroll handle of the scroller that holds it, which it scrolls to its box while it is revealed.",
+      "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }"]),
     ...slots.flatMap((slot) => ["", `    /// ${slot} adds part as the next part of the ${slot} of the row.`, `    pub fn ${slot}(mut self, part: impl IntoElement) -> Self {`,
       `        self.${slot}.push(part.into_any_element());`, "        self", "    }"]),
     ...labelled(["", `    /// keyed keys the row by key in place of its ${bareLabel}, so two rows of one ${bareLabel} are two elements.`,
