@@ -69,7 +69,7 @@ impl Render for Toasts {
                         .child(
                             ToastBox::new(look.unframed())
                                 .part(
-                                    ToastBody::new()
+                                    ToastBody::new(look.unframed())
                                         .part(ToastTitle::new(
                                             "The save failed.",
                                             look.palette.fg,

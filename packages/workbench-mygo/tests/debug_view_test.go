@@ -25,9 +25,9 @@ func debugEntries() []workbench.DebugEntry {
 	}
 }
 
-// debugShell returns a shell that is made and not started, whose runs of commands are kept in calls: the debug view of a test is the
+// debugViewShell returns a shell that is made and not started, whose runs of commands are kept in calls: the debug view of a test is the
 // view of a shell, drawn by the components of the shell in its look, as the window draws it.
-func debugShell(t *testing.T, calls *[]call) *shellFixture {
+func debugViewShell(t *testing.T, calls *[]call) *shellFixture {
 	t.Helper()
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -73,7 +73,7 @@ func TestTheDebugFilesAreNewestFirstAndThenByPath(t *testing.T) {
 func TestTheDebugViewListsEachFileWithItsActions(t *testing.T) {
 	var calls []call
 	view := workbench.DebugView{Entries: debugEntries()}
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	positional(t, tt, "core.debug.card", 0)
 	positional(t, tt, "core.debug.scrim", 0)
 	positional(t, tt, "core.debug.file", 2)
@@ -110,7 +110,7 @@ func TestAFailedStepShowsItsErrorInTheView(t *testing.T) {
 	errors := workbench.NewShownErrors(func(line string) { lines = append(lines, line) })
 	failure := "list: no folder"
 	view := workbench.DebugView{Failure: &failure}
-	tt := drawDebug(&view, errors, debugShell(t, new([]call)))
+	tt := drawDebug(&view, errors, debugViewShell(t, new([]call)))
 	// The view holds no copy of the failure; the error toast shows it and writes the line.
 	if tt.HasText(failure) || !slices.Equal(lines, []string{"debug: list: no folder"}) {
 		t.Fatalf("texts %q, written %q", tt.Texts(), lines)
@@ -125,7 +125,7 @@ func TestAFailedStepShowsItsErrorInTheView(t *testing.T) {
 func TestASaveOfTheLogsFolderShowsItsProgressAndDisablesItsButton(t *testing.T) {
 	var calls []call
 	view := workbench.DebugView{Operation: &workbench.DebugOperation{Action: "save-all", State: "running", Written: 1024 * 1024, Total: 4 * 1024 * 1024, Writing: true}}
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	positional(t, tt, "core.debug.progress", 0)
 	if !hasPart(tt, "1.0 / 4.0 MB") {
 		t.Fatalf("the progress shows %q", tt.Texts())
@@ -139,7 +139,7 @@ func TestASaveOfTheLogsFolderShowsItsProgressAndDisablesItsButton(t *testing.T) 
 func TestAShownTextFileHasItsPathTextAndCut(t *testing.T) {
 	var calls []call
 	view := workbench.DebugView{Viewing: &workbench.DebugShown{Path: "logs/app.log", Size: 512, Truncated: true, Kind: "text", Text: "line one"}}
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	if node := positional(t, tt, "core.debug.text", 0); node.Label != "line one" {
 		t.Fatalf("the text is %q", node.Label)
 	}
@@ -164,7 +164,7 @@ func TestAShownStateFileHasItsTreeAndDifferences(t *testing.T) {
 		Path: "logs/state-a.json", Lines: []string{"time: \"x\"", "windows [1]", "  [0]: 1"}, With: "logs/state-b.json",
 		Differences: []workbench.DebugDifference{{Path: "time", A: &a}}, Compare: []string{"logs/state-b.json"},
 	}}
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	positional(t, tt, "core.debug.state.tree", 0)
 	positional(t, tt, "core.debug.state.differences", 0)
 	if node := positional(t, tt, "core.debug.state.line", 2); node.Label != "  [0]: 1" {
@@ -190,7 +190,7 @@ func timelineView() workbench.DebugView {
 func TestTheTimelineHasItsRowsAndTheirButtons(t *testing.T) {
 	var calls []call
 	view := timelineView()
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	if node := positional(t, tt, "core.debug.timeline.row", 1); node.Label != "  t2 info host b" {
 		t.Fatalf("the row is %q", node.Label)
 	}
@@ -225,7 +225,7 @@ func TestATimelineWithoutOlderRowsAndNotFollowing(t *testing.T) {
 	var calls []call
 	view := timelineView()
 	view.Timeline.Older, view.Timeline.Following, view.Timeline.Omitted = false, false, 0
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	if !absent(tt, "core.debug.timeline.older") {
 		t.Fatal("a timeline without older rows has the older button")
 	}
@@ -241,7 +241,7 @@ func TestATimelineWithoutOlderRowsAndNotFollowing(t *testing.T) {
 func TestATimelineFilterRunsItsCommandWhenTheFieldSubmits(t *testing.T) {
 	var calls []call
 	view := timelineView()
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	pressPositional(t, tt, "core.debug.timeline.event", 0)
 	tt.Type("host.start")
 	tt.Key(0, ui.KeyEnter)
@@ -257,7 +257,7 @@ func TestAShownImageHasItsElement(t *testing.T) {
 		t.Fatal(err)
 	}
 	view := workbench.DebugView{Viewing: &workbench.DebugShown{Path: "logs/captures/a.png", Size: 70, Kind: "image", Image: source}}
-	tt := drawDebug(&view, noErrors(), debugShell(t, new([]call)))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, new([]call)))
 	positional(t, tt, "core.debug.image", 0)
 }
 
@@ -272,7 +272,7 @@ func onePixel(t *testing.T) []byte {
 
 func TestEveryFilterControlOfTheTimelineHasItsName(t *testing.T) {
 	view := timelineView()
-	tt := drawDebug(&view, noErrors(), debugShell(t, new([]call)))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, new([]call)))
 	for _, name := range []string{"channel", "level", "layer", "class", "text", "event", "event-prefix", "surface", "session", "cid", "run", "from", "to"} {
 		positional(t, tt, "core.debug.timeline."+name, 0)
 	}
@@ -367,7 +367,7 @@ func TestTheStateFilesOfTheListAreInPathOrder(t *testing.T) {
 func TestChoosingAStateFileRunsTheComparison(t *testing.T) {
 	var calls []call
 	view := workbench.DebugView{State: &workbench.DebugStateView{Path: "logs/state-a.json", Compare: []string{"logs/state-b.json"}}}
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	pressPositional(t, tt, "core.debug.state.with", 0)
 	if err := tt.Click("logs/state-b.json"); err != nil {
 		t.Fatal(err)
@@ -381,7 +381,7 @@ func TestChoosingAStateFileRunsTheComparison(t *testing.T) {
 func TestChoosingALevelRunsTheFilter(t *testing.T) {
 	var calls []call
 	view := timelineView()
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	pressPositional(t, tt, "core.debug.timeline.level", 0)
 	if err := tt.Click("warn"); err != nil {
 		t.Fatal(err)
@@ -395,7 +395,7 @@ func TestChoosingALevelRunsTheFilter(t *testing.T) {
 func TestALeftFilterFieldRunsTheFilter(t *testing.T) {
 	var calls []call
 	view := timelineView()
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	pressPositional(t, tt, "core.debug.timeline.session", 0)
 	tt.Type("s-1")
 	if len(calls) != 0 {
@@ -435,7 +435,7 @@ func TestALongSelectStaysInsideTheWindow(t *testing.T) {
 		compare[index] = fmt.Sprintf("logs/state-%d.json", index)
 	}
 	view := workbench.DebugView{State: &workbench.DebugStateView{Path: "logs/state-a.json", Compare: compare}}
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	pressPositional(t, tt, "core.debug.state.with", 0)
 	bottom := float32(0)
 	var find func(nodes []ui.ElementNode)
@@ -464,7 +464,7 @@ func TestALongSelectStaysInsideTheWindow(t *testing.T) {
 func TestTheSelectsOfTheTimelineFilterAreBound(t *testing.T) {
 	var calls []call
 	view := timelineView()
-	tt := drawDebug(&view, noErrors(), debugShell(t, &calls))
+	tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
 	if loose := workbench.Audit(tt.ElementTree()); len(loose) != 0 {
 		t.Fatalf("the audit of the timeline lists %+v", loose)
 	}

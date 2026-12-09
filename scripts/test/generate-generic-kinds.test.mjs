@@ -140,7 +140,7 @@ test("a List draws the rows of its window through the list of its host in the ge
     /"List": \(doc, n, children, ctx\) => specList\(ctx, n, genericListElement\(specRoot\(doc, n\), \{ layout: specTextOr\(n, "layout", "column"\) \}\), children, \(\) => genericListRowElement\(specRoot\(doc, n\)\)\),/);
   assert.match(files[SPEC_KIND_FILES.mygo],
     /kinds\["List"\] = [^\n]*\n\t\ts\.specList\(c, n, func\(rows func\(\)\) \{ s\.genericList\(c, rows, specTextOr\(n, "layout", "column"\)\) \}, func\(c \*ui\.Context, row func\(\)\) ui\.Element \{ return s\.genericListRow\(c, row\) \}\)\n/);
-  assert.match(files[SPEC_KIND_FILES.gpuikit], /kinds\.insert\("List"\.into\(\), [^\n]*spec_list\(n, children, window, cx, \|rows\| crate::components_generic::GenericList::new\(spec_text_or\(n, "layout", "column"\)\)\.children\(rows\)\.into_any_element\(\), \|row\| crate::components_generic::GenericListRow::new\(look\)\.child\(row\)\.into_any_element\(\)\)/);
+  assert.match(files[SPEC_KIND_FILES.gpuikit], /kinds\.insert\("List"\.into\(\), [^\n]*spec_list\(n, children, window, cx, look, \|rows\| crate::components_generic::GenericList::new\(spec_text_or\(n, "layout", "column"\), look\)\.children\(rows\)\.into_any_element\(\), \|row\| crate::components_generic::GenericListRow::new\(look\)\.child\(row\)\.into_any_element\(\)\)/);
 });
 
 test("the layout grid of a List wraps its rows into lines on every host", () => {
@@ -173,7 +173,7 @@ test("a List scrolls its rows in the generated scroll part of the list on every 
   assert.match(body(js, "export function specList("), /genericListScrollElement\(doc\.createElement\("div"\)\)/);
   assert.match(body(go, "func (s *Shell) specList("), /s\.genericListScroll\(c, func\(\) \{/);
   assert.doesNotMatch(body(go, "func (s *Shell) specList("), /ui\.Scroll\(c\)/);
-  assert.match(body(rust, "pub fn spec_list("), /GenericListScroll::new\(&scroll\)/);
+  assert.match(body(rust, "pub fn spec_list("), /GenericListScroll::new\(&scroll, look\)/);
   assert.doesNotMatch(body(rust, "pub fn spec_list("), /overflow_y_scroll/);
 });
 

@@ -526,6 +526,16 @@ function specTabOf(plugin, id) {
 }
 
 let specs = null;
+const specLoadListeners = new Set();
+/** The value of core.ui.load: the load of the plugins of the spec surfaces of the window, read at the last frame of the spec host. */
+export function specLoadState() {
+  return { plugins: specs ? specs.load() : [] };
+}
+/** Runs listener after each frame of the spec host, which reads core.ui.load again; returns its removal. */
+export function onSpecLoad(listener) {
+  specLoadListeners.add(listener);
+  return () => specLoadListeners.delete(listener);
+}
 /** Runs core.ui.field.set on the spec surfaces of the window: null, or the refusal {inert, message} (spec-host.js fieldSet). */
 export function specFieldSet({ surface, name, item = "", value }) {
   return specHost().fieldSet(surface, name, item, value);
@@ -543,6 +553,9 @@ function specHost() {
     report: (text) => dispatchEvent(new ErrorEvent("error", { message: text })),
     showError: (place, text) => showError(document, place, text),
     runUI: (command, params, owner, caller, marks) => registry.runUI(command, params, owner, caller, marks),
+    loaded: () => {
+      for (const listener of specLoadListeners) listener();
+    },
   });
   return specs;
 }

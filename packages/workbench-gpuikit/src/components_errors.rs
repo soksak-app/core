@@ -15,7 +15,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Look, mix, transparent},
+    components::{FrameLook, Icon, Look, Tipped, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -205,14 +205,14 @@ impl RenderOnce for ToastLine {
 
 /// ToastBody is the body of a toast, which grows: its head, its text and the row of its actions: a row of no element name. Its children are
 /// its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct ToastBody {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastBody {
     /// new returns the body of a toast, which grows: its head, its text and the row of its actions.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -250,14 +250,14 @@ impl RenderOnce for ToastBody {
 // generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
 /// ToastActionRow is the row of the actions of a toast, below its text: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct ToastActionRow {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastActionRow {
     /// new returns the row of the actions of a toast, below its text.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -457,14 +457,14 @@ impl RenderOnce for ToastStack {
 
 /// ToastHead is the head of a toast: the mark of its kind and its title, at the first line of the title: a row of no element name. Its
 /// children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct ToastHead {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastHead {
     /// new returns the head of a toast: the mark of its kind and its title, at the first line of the title.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }

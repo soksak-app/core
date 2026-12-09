@@ -23,7 +23,10 @@ use crate::{
     registry::{self, Refusal},
     shell::{Model, Screen},
     sidebar_sections::DrawnSidebar,
-    spec_surface::{SpecAnswer, SpecCall, SpecDrawn, SpecElements, SpecFrame, SpecSurface},
+    spec_surface::{
+        SpecAnswer, SpecCall, SpecDrawn, SpecElements, SpecFrame, SpecPluginLoad, SpecSurface,
+        spec_load_of, spec_monotonic,
+    },
     surfaces::SurfaceSlots,
     top_layer::TopShape,
     view_commands,
@@ -210,11 +213,13 @@ impl Model {
 }
 
 /// SpecInput is what a report of the text widget of a spec surface did: the draft was set, the commit call runs (and the draft is
-/// cleared once it ran when clear holds), or nothing runs ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+/// cleared once it ran when clear holds), the suggest call of its suggestion list runs, or nothing runs ([local input](../../../docs/spec/spec-renderer.md#local-input)).
 #[derive(Clone, Debug, PartialEq)]
 pub enum SpecInput {
     Drafted,
     Commit(SpecCall, bool),
+    /// Suggest is the suggest command of a row of the open suggestion list, whose answer {text, caret} goes to suggested.
+    Suggest(SpecCall),
     Kept,
 }
 
@@ -439,8 +444,11 @@ impl SpecHost {
     }
 
     /// input takes the report event of the text widget expose in the row item of the mounted surface id: "draft" with its text sets
-    /// the draft, "Enter", "Shift+Enter" and "Mod+Enter" commit by the key, and "blur" commits on blur. It returns None for another
-    /// event or a surface that is not mounted. The widget reports no key during a composition and draws no suggestion list.
+    /// the draft, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
+    /// the key, and "blur" hides the list and commits on blur. While the suggestion list is open, "ArrowDown", "ArrowUp", "Escape",
+    /// "Enter" and "Tab" are its keys (suggest_key), "pick" with the key of a row runs it (suggest_pick) and "mark" marks it
+    /// (suggest_mark). It returns None for another event or a surface that is not mounted. The widget reports no key during a
+    /// composition.
     pub fn input(
         &mut self,
         id: &str,
@@ -450,21 +458,64 @@ impl SpecHost {
         text: Option<&str>,
     ) -> Option<SpecInput> {
         let surface = self.surfaces.get_mut(id)?;
+        // The caret of the widget, and whether its suggestion list is open at it.
+        let caret = surface.caret(expose, item);
+        let open =
+            caret.is_some_and(|caret| !surface.suggestions(expose, item, caret).rows.is_empty());
+        let suggest =
+            |call: Option<SpecCall>| Some(call.map_or(SpecInput::Kept, SpecInput::Suggest));
         let call = match event {
             "draft" => {
                 // default: a draft report without a text empties the draft.
                 surface.set_draft(expose, item, text.unwrap_or_default());
                 return Some(SpecInput::Drafted);
             }
+            "caret" => {
+                // default: a caret that is no count places no list.
+                let caret = text.and_then(|text| text.parse::<usize>().ok());
+                surface.set_caret(expose, item, caret);
+                return Some(SpecInput::Kept);
+            }
+            "ArrowDown" | "ArrowUp" | "Escape" | "Enter" | "Tab" if open => {
+                // default: an open list has its caret.
+                let caret = caret.unwrap_or_default();
+                return suggest(surface.suggest_key(expose, item, event, caret));
+            }
+            "pick" | "mark" => {
+                let (Some(caret), Some(key)) = (caret, text) else {
+                    return Some(SpecInput::Kept);
+                };
+                if event == "mark" {
+                    surface.suggest_mark(expose, item, key, caret);
+                    return Some(SpecInput::Kept);
+                }
+                return suggest(surface.suggest_pick(expose, item, key, caret));
+            }
             "Enter" | "Shift+Enter" | "Mod+Enter" => surface
                 .commit_key(expose, item, event, false, false)
                 .map(|call| SpecInput::Commit(call, true)),
-            "blur" => surface
-                .commit(expose, item, "blur", false)
-                .map(|call| SpecInput::Commit(call, false)),
+            "blur" => {
+                surface.set_caret(expose, item, None);
+                surface
+                    .commit(expose, item, "blur", false)
+                    .map(|call| SpecInput::Commit(call, false))
+            }
+            "ArrowDown" | "ArrowUp" | "Escape" | "Tab" => return Some(SpecInput::Kept),
             _ => return None,
         };
         Some(call.unwrap_or(SpecInput::Kept))
+    }
+
+    /// suggested applies the answer of the suggest command of the text widget expose in the row item of the surface id: its text
+    /// becomes the draft and its caret is returned for the widget to place; None for an answer of no text or a surface not mounted.
+    pub fn suggested(
+        &mut self,
+        id: &str,
+        expose: &str,
+        item: &str,
+        answer: &Value,
+    ) -> Option<usize> {
+        self.surfaces.get_mut(id)?.suggested(expose, item, answer)
     }
 
     /// committed clears the draft of the text widget expose in the row item of the surface id after its commit by Enter ran.
@@ -517,6 +568,22 @@ impl SpecHost {
                 (id.clone(), surface.frame())
             })
             .collect()
+    }
+
+    /// load returns the entries of `core.ui.load` for the mounted surfaces, each grouped under the service process of its plugin that
+    /// process_of names ([load](../../../docs/spec/plugin-ui.md#load)).
+    pub fn load(&self, process_of: impl Fn(&str) -> String) -> Vec<SpecPluginLoad> {
+        let surfaces: Vec<&SpecSurface> = self.surfaces.values().collect();
+        let process = |surface: &SpecSurface| {
+            // default: a mounted surface has its mount.
+            let plugin = self
+                .mounts
+                .get(surface.surface())
+                .map(|mount| mount.plugin.as_str())
+                .unwrap_or_default();
+            process_of(plugin)
+        };
+        spec_load_of(&surfaces, process, spec_monotonic())
     }
 
     /// presented records that the frame which drew the trees was presented.

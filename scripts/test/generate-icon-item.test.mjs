@@ -42,7 +42,7 @@ test("the page takes no item: the caller tells the buttons apart by the params o
 
 test("mygo binds the pressed element with its item", () => {
   const drawn = writerOf("mygo")(read(rowButton()));
-  assert.ok(drawn.includes("func (s *Shell) sampleRowAct(c *ui.Context, name, command, label, icon, item string, params any, pressed bool) {"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleRowAct(c *ui.Context, name, command, label, icon, item string, params any, pressed bool) ui.Element {"), drawn);
   assert.ok(drawn.includes("button := s.binder.Press(c, name, command, item, params)"), drawn);
 });
 

@@ -172,7 +172,7 @@ func (s *Shell) toastAction(c *ui.Context, name, command, text, item string, par
 
 // toastClose draws the close control of a toast, which runs core.notices.close: the declared icon icon at the named stroke design in the
 // color fg2, and text is its name and its tooltip. It presses the command command with params under the element name name.
-func (s *Shell) toastClose(c *ui.Context, name, command, text, icon, item string, params any) {
+func (s *Shell) toastClose(c *ui.Context, name, command, text, icon, item string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
 	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
@@ -187,6 +187,7 @@ func (s *Shell) toastClose(c *ui.Context, name, command, text, icon, item string
 		size := s.metrics.noticeGlyph
 		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
 	})
+	return button
 }
 
 // generated:end toastClose
@@ -196,7 +197,7 @@ func (s *Shell) toastClose(c *ui.Context, name, command, text, icon, item string
 // toastLineClose draws the close control of a toast in the line form, in the inverted foregrounds of the line, which runs
 // core.notices.close: the declared icon icon at the named stroke design in the color fg2-inv, and text is its name and its tooltip. It
 // presses the command command with params under the element name name.
-func (s *Shell) toastLineClose(c *ui.Context, name, command, text, icon, item string, params any) {
+func (s *Shell) toastLineClose(c *ui.Context, name, command, text, icon, item string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
 	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
@@ -211,6 +212,7 @@ func (s *Shell) toastLineClose(c *ui.Context, name, command, text, icon, item st
 		size := s.metrics.noticeGlyph
 		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
 	})
+	return button
 }
 
 // generated:end toastLineClose

@@ -66,6 +66,8 @@ impl Render for Card {
             head: palette.card,
             line: palette.edge,
             body: palette.bg,
+            // The group of the sheet is a group of the person, framed in edge.
+            frame: palette.edge,
         };
         Root::new(binder.clone()).child(
             div()

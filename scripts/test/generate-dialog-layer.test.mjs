@@ -155,7 +155,7 @@ test("a gpuikit row keeps its look only when it reads it, as clippy denies a dea
   const struct = (text) => text.slice(text.indexOf("pub struct"), text.indexOf("}"));
   const layered = writerOf("gpuikit")(readOne(layer()));
   assert.ok(!struct(layered).includes("look: FrameLook"), `the layer keeps a look it never reads:\n${layered}`);
-  assert.ok(!layered.includes("FrameLook"), `the layer takes a look argument it never reads:\n${layered}`);
+  assert.ok(layered.includes("_look: FrameLook"), `the layer takes no look argument as the other rows do:\n${layered}`);
   const carded = writerOf("gpuikit")(readOne(card()));
   assert.ok(struct(carded).includes("look: FrameLook"), `the card drops the look it reads:\n${carded}`);
   for (const name of ["DebugScrim", "DebugRows"]) {

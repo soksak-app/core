@@ -124,7 +124,7 @@ pub fn debug_view(
         .part(head)
         .part(pane);
     let card = TopShape::new(layer, "debug.card", style.radius, card);
-    let scrim = DebugScrim::new(binder, "core.debug.scrim", label.clone()).part(card);
+    let scrim = DebugScrim::new(binder, "core.debug.scrim", label.clone(), look).part(card);
     Dialog::new(cx)
         .focus_handle(focus)
         .accessibility_label(label)
@@ -383,14 +383,14 @@ impl RenderOnce for DebugTitle {
 
 /// DebugActions is the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
 /// of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct DebugActions {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl DebugActions {
     /// new returns the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -486,6 +486,7 @@ impl DebugRows {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
+        _look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
@@ -608,6 +609,7 @@ impl DebugFileRow {
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
         label: impl Into<SharedString>,
+        _look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
@@ -676,6 +678,7 @@ impl DebugScrim {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
+        _look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
@@ -919,18 +922,24 @@ pub fn debug_file_row(
     save: CardButton,
 ) -> impl IntoElement {
     let file: SharedString = file.into();
-    DebugFileRow::new(binder, "core.debug.file", file.clone(), file.clone())
-        .child(DebugPath::new(file, style.look.unframed()))
-        .child(DebugNote::new(facts, style.look.unframed()))
-        .child(
-            DebugFileActions::new(style.look.unframed())
-                .child(match state {
-                    Some(state) => state.into_any_element(),
-                    None => DebugFileSpace.into_any_element(),
-                })
-                .child(view)
-                .child(save),
-        )
+    DebugFileRow::new(
+        binder,
+        "core.debug.file",
+        file.clone(),
+        file.clone(),
+        style.look.unframed(),
+    )
+    .child(DebugPath::new(file, style.look.unframed()))
+    .child(DebugNote::new(facts, style.look.unframed()))
+    .child(
+        DebugFileActions::new(style.look.unframed())
+            .child(match state {
+                Some(state) => state.into_any_element(),
+                None => DebugFileSpace.into_any_element(),
+            })
+            .child(view)
+            .child(save),
+    )
 }
 
 /// ShownImage is a PNG file that the view shows. It keeps the image that GPUI draws, whose identity is the hash of its bytes, so each

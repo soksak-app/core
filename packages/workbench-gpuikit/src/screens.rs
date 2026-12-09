@@ -106,7 +106,7 @@ pub fn error_toasts(
         );
         // The head is ToastHead of the spec, the row of the mark and the title.
         let mut parts = vec![
-            ToastHead::new()
+            ToastHead::new(look)
                 .part(mark)
                 // The title is in the color of the text of its box: fg on the card, bg on the inverted line.
                 .part(ToastTitle::new(title, if line { p.bg } else { p.fg }, look))
@@ -127,7 +127,7 @@ pub fn error_toasts(
             .on_press(draw.press("core.card.focus", json!({"card": card})));
             match line {
                 true => action.into_any_element(),
-                false => ToastActionRow::new().part(action).into_any_element(),
+                false => ToastActionRow::new(look).part(action).into_any_element(),
             }
         }));
         parts
@@ -167,7 +167,7 @@ pub fn error_toasts(
     let card = |toast: &Toast, look: FrameLook| {
         let body = parts(toast, false, look)
             .into_iter()
-            .fold(ToastBody::new(), |body, part| body.part(part));
+            .fold(ToastBody::new(look), |body, part| body.part(part));
         holder(toast)
             .w(look.length("toast-width"))
             .flex_shrink_0()
@@ -557,7 +557,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let head = debug_head(
         &style,
         "디버그",
-        DebugActions::new().child(
+        DebugActions::new(style.look.unframed()).child(
             CardButton::new(
                 binder,
                 "core.debug.close",
@@ -628,16 +628,27 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));
             let compare = DebugChoiceRow::new(style.look.unframed()).part(select);
-            let differences = DebugRows::new(binder, "core.debug.state.differences", "차이")
-                .children(state.differences.iter().map(|difference| {
-                    debug_line(
-                        binder,
-                        &style,
-                        "core.debug.state.difference",
-                        difference.line(),
-                    )
-                }));
-            let tree = DebugRows::new(binder, "core.debug.state.tree", "상태").children(
+            let differences = DebugRows::new(
+                binder,
+                "core.debug.state.differences",
+                "차이",
+                style.look.unframed(),
+            )
+            .children(state.differences.iter().map(|difference| {
+                debug_line(
+                    binder,
+                    &style,
+                    "core.debug.state.difference",
+                    difference.line(),
+                )
+            }));
+            let tree = DebugRows::new(
+                binder,
+                "core.debug.state.tree",
+                "상태",
+                style.look.unframed(),
+            )
+            .children(
                 state
                     .lines
                     .iter()
@@ -780,7 +791,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     style.look.unframed(),
                 )
                 .into_any_element(),
-                DebugActions::new()
+                DebugActions::new(style.look.unframed())
                     .children([save_all, timeline])
                     .into_any_element(),
             ];
@@ -998,9 +1009,14 @@ fn timeline_pane(
     let body = debug_rows([
         filter.into_any_element(),
         save.into_any_element(),
-        DebugRows::new(binder, "core.debug.timeline.rows", "타임라인")
-            .children(rows)
-            .into_any_element(),
+        DebugRows::new(
+            binder,
+            "core.debug.timeline.rows",
+            "타임라인",
+            style.look.unframed(),
+        )
+        .children(rows)
+        .into_any_element(),
     ]);
     (bar, body)
 }

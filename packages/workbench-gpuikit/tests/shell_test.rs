@@ -4437,8 +4437,8 @@ fn the_shell_refuses_another_method_and_shows_a_value_that_is_no_request() {
     assert!(shown[0].1.contains("missing field `id`"), "{shown:?}");
 }
 
-/// ids returns the ids of the projects of the shell, in their order.
-fn ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+/// project_ids returns the ids of the projects of the shell, in their order.
+fn project_ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
     cx.update(|_, cx| {
         let model = shell.read(cx).model();
         model
@@ -4475,7 +4475,7 @@ fn the_remove_button_of_a_row_asks_and_its_cancel_restores_the_row() {
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(confirming(&shell, cx), None);
     assert_eq!(count(&binder, "core.home.confirm"), 0);
-    assert_eq!(ids(&shell, cx), ["p", "q"]);
+    assert_eq!(project_ids(&shell, cx), ["p", "q"]);
     assert_eq!(host.made(), [], "the answers ask and no call no host call");
 }
 
@@ -4492,13 +4492,13 @@ fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
     press(&binder, cx, "core.home.remove-ask", 1);
     press(&binder, cx, "core.home.confirm", 1);
     assert_eq!(failures(&shell, cx), []);
-    assert_eq!(ids(&shell, cx), ["p", "q"], "a kept tab keeps the project");
+    assert_eq!(project_ids(&shell, cx), ["p", "q"], "a kept tab keeps the project");
     assert_eq!(host.made(), [("projectRemoveAsk".to_string(), json!("q"))]);
     host.answer("projectRemoveAsk", json!(true));
     press(&binder, cx, "core.home.remove-ask", 1);
     press(&binder, cx, "core.home.confirm", 1);
     assert_eq!(failures(&shell, cx), []);
-    assert_eq!(ids(&shell, cx), ["p"]);
+    assert_eq!(project_ids(&shell, cx), ["p"]);
     assert_eq!(confirming(&shell, cx), None);
     let retained = ["a1", "a2", "b1", "c1"]
         .map(|tab| json!({"surface": tab, "root": "/projects/p", "plugin": "notes"}));
@@ -4569,7 +4569,7 @@ fn removing_the_shown_project_shows_the_next_held_project_or_the_project_home() 
     remove("q", cx);
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
-    assert_eq!(ids(&shell, cx), Vec::<String>::new());
+    assert_eq!(project_ids(&shell, cx), Vec::<String>::new());
     remove("q", cx);
     assert_eq!(
         failures(&shell, cx),

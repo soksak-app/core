@@ -957,14 +957,14 @@ impl RenderOnce for SettingsSectionNote {
 
 /// SettingsBrowseCount is the cell of the count line of Browse at the end of its line: a row of no element name. Its children are its
 /// items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsBrowseCount {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseCount {
     /// new returns the cell of the count line of Browse at the end of its line.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -996,14 +996,14 @@ impl RenderOnce for SettingsBrowseCount {
 
 /// SettingsBrowseSub is the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps: a row
 /// of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsBrowseSub {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseSub {
     /// new returns the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1041,14 +1041,14 @@ impl RenderOnce for SettingsBrowseSub {
 
 /// SettingsBrowseSort is the cell of the select Sort of Browse, set-browse-sort-w wide: a row of no element name. Its children are its
 /// items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsBrowseSort {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseSort {
     /// new returns the cell of the select Sort of Browse, set-browse-sort-w wide.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1085,14 +1085,14 @@ impl RenderOnce for SettingsBrowseSort {
 
 /// SettingsBrowseSearch is the cell of the search of Browse, which grows from set-browse-search-min: a row of no element name. Its children
 /// are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsBrowseSearch {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseSearch {
     /// new returns the cell of the search of Browse, which grows from set-browse-search-min.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1132,14 +1132,14 @@ impl RenderOnce for SettingsBrowseSearch {
 
 /// SettingsBrowseTop is the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps: a row of no element
 /// name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsBrowseTop {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseTop {
     /// new returns the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1222,14 +1222,14 @@ impl RenderOnce for SettingsBrowseHead {
 
 /// SettingsHeadScope is the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
 /// start with no space between them: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsHeadScope {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsHeadScope {
     /// new returns the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1440,14 +1440,14 @@ impl RenderOnce for SettingsBrowseTitle {
 
 /// SettingsBrowseText is the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves:
 /// a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsBrowseText {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseText {
     /// new returns the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1705,14 +1705,14 @@ impl RenderOnce for SettingsBrowseBox {
 
 /// SettingsBrowseCard is the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box: a row of no
 /// element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsBrowseCard {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseCard {
     /// new returns the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1763,14 +1763,14 @@ impl RenderOnce for SettingsToolFill {
 
 /// SettingsToolSearch is the place of the search in the toolbar of Installed, set-tool-search-w wide: a row of no element name. Its
 /// children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsToolSearch {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsToolSearch {
     /// new returns the place of the search in the toolbar of Installed, set-tool-search-w wide.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -2024,14 +2024,14 @@ impl RenderOnce for SettingsFoot {
 
 /// SettingsThemeGrid is the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the
 /// rest of its width, theme-grid-gap apart, with theme-grid-margin under it: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsThemeGrid {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsThemeGrid {
     /// new returns the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -2245,14 +2245,14 @@ impl RenderOnce for SettingsPluginNeeds {
 
 /// SettingsSetNew is the line of the button New set under the set cards, which keeps the button at its own width at the start of the line:
 /// a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsSetNew {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsSetNew {
     /// new returns the line of the button New set under the set cards, which keeps the button at its own width at the start of the line.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -2377,14 +2377,14 @@ impl RenderOnce for SettingsPluginActions {
 
 /// SettingsAccountList is the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills
 /// the width of its section: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsAccountList {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsAccountList {
     /// new returns the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -2416,14 +2416,14 @@ impl RenderOnce for SettingsAccountList {
 
 /// SettingsPluginList is the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its
 /// box: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsPluginList {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsPluginList {
     /// new returns the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -2692,14 +2692,19 @@ pub fn foot(
 }
 
 /// main_column draws the column beside the menu: the page head, which takes the height of its content, the pane, which takes the room
-/// between the head and the foot, and the foot ([frame components](../../../docs/spec/settings.md#frame-components)).
+/// between the head and the foot, and the foot ([frame components](../../../docs/spec/settings.md#frame-components)), at the look of
+/// the parts of look.
 pub fn main_column(
+    look: &SettingsPane,
     head: impl IntoElement,
     pane: impl IntoElement,
     foot: impl IntoElement,
 ) -> impl IntoElement {
     // The column is SettingsMain of the spec.
-    SettingsMain::new().child(head).child(pane).child(foot)
+    SettingsMain::new(look.parts)
+        .child(head)
+        .child(pane)
+        .child(foot)
 }
 
 /// settings_tab draws the settings tab: the menu and the main column in a row on bg1, the surface of the window of the design (.win),
@@ -3793,7 +3798,7 @@ pub fn set_list(
     SettingsSetList::new(look.unframed())
         .children(cards.into_iter().map(|card| set_card(binder, look, card)))
         .child(
-            SettingsSetNew::new().child(
+            SettingsSetNew::new(look.unframed()).child(
                 controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
                     .icon("settings-plus")
                     .on_press(create),
@@ -4425,8 +4430,12 @@ fn plugin_row_lines(
         None => controls::ControlsRowName::new(name.clone(), look.unframed()).into_any_element(),
     };
     // The head is SettingsPluginHead of the spec and its name line SettingsPluginLab.
-    let head = SettingsPluginHead::new()
-        .child(SettingsPluginLab::new().child(title).children(badges))
+    let head = SettingsPluginHead::new(look.unframed())
+        .child(
+            SettingsPluginLab::new(look.unframed())
+                .child(title)
+                .children(badges),
+        )
         .when_some(about, |head, about| {
             head.child(
                 Bound::new(
@@ -4525,7 +4534,7 @@ pub fn plugin_list(
         .enumerate()
         .flat_map(|(index, row)| plugin_row_lines(binder, look, row, index > 0))
         .collect();
-    SettingsPluginList::new()
+    SettingsPluginList::new(look.unframed())
         .children(lines)
         .when(empty, |list| {
             list.child(controls::Caption::new("맞는 플러그인이 없다.", *look))
@@ -4837,10 +4846,10 @@ pub fn browse_head(
     };
     SettingsBrowseHead::new(look.unframed())
         .child(
-            SettingsBrowseTop::new()
-                .child(SettingsBrowseSearch::new().child(search))
+            SettingsBrowseTop::new(look.unframed())
+                .child(SettingsBrowseSearch::new(look.unframed()).child(search))
                 .child(
-                    SettingsBrowseSort::new().child(
+                    SettingsBrowseSort::new(look.unframed()).child(
                         controls::ControlsSelect::new(
                             binder,
                             "core.settings-tab.browse-sort",
@@ -4868,7 +4877,7 @@ pub fn browse_head(
             head.on_category,
         ))
         .child(
-            SettingsBrowseSub::new()
+            SettingsBrowseSub::new(look.unframed())
                 .child(
                     controls::ControlsSegmented::new(
                         binder,
@@ -4897,7 +4906,10 @@ pub fn browse_head(
                     .key("hideInstalled")
                     .on_change(head.on_hide),
                 )
-                .child(SettingsBrowseCount::new().child(controls::Caption::new(count, *look))),
+                .child(
+                    SettingsBrowseCount::new(look.unframed())
+                        .child(controls::Caption::new(count, *look)),
+                ),
         )
 }
 
@@ -5126,7 +5138,7 @@ pub fn account_list(
     accounts: Vec<Account>,
     new: impl IntoElement,
 ) -> impl IntoElement {
-    SettingsAccountList::new()
+    SettingsAccountList::new(look.unframed())
         .children(
             accounts
                 .into_iter()
@@ -5230,7 +5242,7 @@ pub fn theme_swatches(
         .axis(Axis::Horizontal)
         .aria_label("테마")
         .w_full()
-        .child(SettingsThemeGrid::new().children(swatches))
+        .child(SettingsThemeGrid::new(look.unframed()).children(swatches))
 }
 
 /// SwatchColors is the color of each part of a theme swatch ([theme](../../../docs/spec/settings.md#theme),
@@ -5797,14 +5809,14 @@ impl RenderOnce for SettingsMenuItem {
 
 /// SettingsMain is the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other
 /// in the room beside the menu and the height of the tab: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsMain {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsMain {
     /// new returns the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -5905,14 +5917,14 @@ impl RenderOnce for SettingsBody {
 
 /// SettingsPluginHead is the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the
 /// other in the room beside the Mark: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsPluginHead {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsPluginHead {
     /// new returns the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -5950,14 +5962,14 @@ impl RenderOnce for SettingsPluginHead {
 
 /// SettingsPluginLab is the name line of a plugin row (.c-lab): the name and the badges on lines that wrap: a row of no element name. Its
 /// children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct SettingsPluginLab {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsPluginLab {
     /// new returns the name line of a plugin row (.c-lab): the name and the badges on lines that wrap.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }

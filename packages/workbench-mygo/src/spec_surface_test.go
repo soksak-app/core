@@ -141,8 +141,8 @@ func TestSpecSurfaceAppliesOncePerFrameInArrivalOrder(t *testing.T) {
 	if surface.builds != 1 {
 		t.Fatalf("built the tree %d times in one frame", surface.builds)
 	}
-	load := SpecLoadOf([]*SpecSurface{surface})
-	if len(load) != 1 || load[0].Plugin != "clubhouse" || load[0].Surfaces != 1 || load[0].Updates != 3 || load[0].Applied != 2 {
+	load := loadOf(surface)
+	if len(load) != 1 || load[0].Plugin != "clubhouse" || load[0].Surfaces != 1 || load[0].UpdatesPerSecond != 3 || load[0].AppliedPerSecond != 2 {
 		t.Fatalf("load %+v, want 3 updates and 2 applied", load)
 	}
 	if frame := surface.Frame(); frame.Applied || surface.builds != 1 {
@@ -169,7 +169,7 @@ func TestSpecSurfaceCountsRefusalsAndKeepsTheLastTree(t *testing.T) {
 	if notice := findDrawn(surface.Tree(), "Column").Children[1].Props["text"]; notice != "kept" {
 		t.Fatalf("notice %v, want the last tree", notice)
 	}
-	if refused := SpecLoadOf([]*SpecSurface{surface})[0].Refused; !reflect.DeepEqual(refused, map[string]int{"stateBytes": 1}) {
+	if refused := loadOf(surface)[0].Refused; !reflect.DeepEqual(refused, map[string]int{"stateBytes": 1}) {
 		t.Fatalf("refused %v", refused)
 	}
 }
@@ -193,7 +193,7 @@ func TestSpecSurfaceRefusesMoreNodesThanTheCap(t *testing.T) {
 	if frame.Applied || !reflect.DeepEqual(frame.Refused, []string{want}) || !reflect.DeepEqual(answers, []string{want}) || surface.Revision() != 0 {
 		t.Fatalf("frame %+v answers %v revision %d", frame, answers, surface.Revision())
 	}
-	if refused := SpecLoadOf([]*SpecSurface{surface})[0].Refused; refused["nodes"] != 1 {
+	if refused := loadOf(surface)[0].Refused; refused["nodes"] != 1 {
 		t.Fatalf("refused %v", refused)
 	}
 }
@@ -216,7 +216,7 @@ func TestSpecSurfaceUndoesEveryMessageOfAFrameOverTheNodeCap(t *testing.T) {
 		"lists": map[string]wireWindow{"l": {Length: 10, Rows: rowsOf(0, 10)}}})
 	offer(surface, "ui.state", first, &answers)
 	surface.Frame()
-	bytes := SpecLoadOf([]*SpecSurface{surface})[0].StateBytes
+	bytes := loadOf(surface)[0].StateBytes
 	notice, _ := json.Marshal(map[string]any{"surface": "s", "base": 1, "revision": 2,
 		"ops": []any{map[string]any{"op": "replace", "path": "/notice", "value": "b"}}})
 	grow, _ := json.Marshal(map[string]any{"surface": "s", "base": 2, "revision": 3,
@@ -232,7 +232,7 @@ func TestSpecSurfaceUndoesEveryMessageOfAFrameOverTheNodeCap(t *testing.T) {
 	if surface.Revision() != 1 || surface.state.State["notice"] != "a" || held.Length != 10 || len(held.Rows) != 10 {
 		t.Fatalf("revision %d notice %v window %d/%d, want the state of revision 1", surface.Revision(), surface.state.State["notice"], held.Length, len(held.Rows))
 	}
-	if after := SpecLoadOf([]*SpecSurface{surface})[0].StateBytes; after != bytes || bytes == 0 {
+	if after := loadOf(surface)[0].StateBytes; after != bytes || bytes == 0 {
 		t.Fatalf("state bytes %d after the refused frame, %d before", after, bytes)
 	}
 }
@@ -517,7 +517,7 @@ func TestSpecSurfaceRefusesAMissingPropAndAnUnknownColorToken(t *testing.T) {
 	if frame.Applied || !reflect.DeepEqual(frame.Refused, []string{want}) || !reflect.DeepEqual(answers, []string{want}) || surface.Revision() != 0 {
 		t.Fatalf("frame %+v answers %v revision %d", frame, answers, surface.Revision())
 	}
-	if refused := SpecLoadOf([]*SpecSurface{surface})[0].Refused; refused["shape"] != 1 {
+	if refused := loadOf(surface)[0].Refused; refused["shape"] != 1 {
 		t.Fatalf("refused %v", refused)
 	}
 	answers = nil
@@ -663,5 +663,72 @@ func TestSpecSuggestAnchor(t *testing.T) {
 		if got := specSuggestAnchor(field, tc.caret, tc.ok); got != tc.want {
 			t.Errorf("%s: anchor %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+// loadOf is the load of surfaces, each served by the process "service", read at the clock of the first surface.
+func loadOf(surfaces ...*SpecSurface) []SpecPluginLoad {
+	return SpecLoadOf(surfaces, func(*SpecSurface) string { return "service" }, surfaces[0].clock())
+}
+
+// The load of a plugin counts the messages received and applied in the last second per plugin and per service process, keeps the
+// refusals since start, and measures the applies and the layouts over the last 256 (docs/spec/plugin-ui.md#load).
+func TestSpecLoadCountsPerSecondPerProcessAndTimesTheLast256(t *testing.T) {
+	now := 1000.0
+	clock := func() float64 { return now }
+	one, two := newSpecRoom(t), newSpecRoom(t)
+	two.surface = "tab-2"
+	one.SetClock(clock)
+	two.SetClock(clock)
+	var answers []string
+	offer(one, "ui.state", roomState(1, "one", 0), &answers)
+	offer(one, "ui.state", roomState(1, "again", 0), &answers)
+	one.Frame()
+	now = 1500
+	offer(two, "ui.state", roomState(1, "two", 0), &answers)
+	two.Frame()
+	process := func(surface *SpecSurface) string {
+		return map[string]string{"tab-1": "svc-a", "tab-2": "svc-b"}[surface.surface]
+	}
+	load := SpecLoadOf([]*SpecSurface{two, one}, process, now)
+	if len(load) != 1 {
+		t.Fatalf("load %+v, want one plugin", load)
+	}
+	got := load[0]
+	want := []SpecProcessLoad{
+		{Surfaces: []string{"tab-1"}, UpdatesPerSecond: 2, AppliedPerSecond: 1},
+		{Surfaces: []string{"tab-2"}, UpdatesPerSecond: 1, AppliedPerSecond: 1},
+	}
+	if got.Surfaces != 2 || got.UpdatesPerSecond != 3 || got.AppliedPerSecond != 2 || !reflect.DeepEqual(got.Processes, want) {
+		t.Fatalf("load %+v, want 3 updates and 2 applied over svc-a and svc-b", got)
+	}
+	now = 2200
+	got = SpecLoadOf([]*SpecSurface{one, two}, process, now)[0]
+	if got.UpdatesPerSecond != 1 || got.AppliedPerSecond != 1 || got.Processes[0].UpdatesPerSecond != 0 {
+		t.Fatalf("load %+v, want only the messages of the last second", got)
+	}
+	encoded, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(encoded, &fields); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"plugin", "processes", "surfaces", "updatesPerSecond", "appliedPerSecond", "refused", "nodes", "stateBytes", "applyMs", "layoutMs"} {
+		if _, ok := fields[name]; !ok {
+			t.Fatalf("load %s has no %s", encoded, name)
+		}
+	}
+	samples := make([]float64, 300)
+	for i := range samples {
+		samples[i] = float64(i + 1)
+	}
+	// The last 256 of 300 samples are 45..300: p50 is the 128th (172), p95 the 244th (288), max 300.
+	if times := specTimesOf(samples); times != (SpecTimes{P50: 172, P95: 288, Max: 300}) {
+		t.Fatalf("times %+v", times)
+	}
+	if times := specTimesOf(nil); times != (SpecTimes{}) {
+		t.Fatalf("times of no sample %+v", times)
 	}
 }

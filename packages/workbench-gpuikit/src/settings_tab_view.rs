@@ -229,6 +229,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         head = head.folder(project.root.clone());
     }
     let column = main_column(
+        &look,
         page_head(draw.binder, &look, head),
         pane(
             draw.binder,
@@ -1732,6 +1733,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
         body.push(Caption::new("일치하는 설정이 없다.", draw.look).into_any_element());
     }
     main_column(
+        look,
         page_head(draw.binder, look, head),
         pane(
             draw.binder,
@@ -2504,11 +2506,19 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                     })
                     .collect();
                 row = row.select(
-                    Select::new(draw.binder, "core.settings-tab.link", options.clone(), choice, draw.look)
-                        .key(format!("link:{place}:{}", list.plugin.as_deref().unwrap_or_default()))
-                        .label(format!("{name} 세트"))
-                        .disabled(list.switches && !on)
-                        .on_choose(choose(presses)),
+                    ControlsSelect::new(
+                        draw.binder,
+                        "core.settings-tab.link",
+                        "core.settings-tab.link",
+                        "core.settings-tab.select-value",
+                        options.clone(),
+                        draw.look.unframed(),
+                    )
+                    .item(format!("link:{place}:{}", list.plugin.as_deref().unwrap_or_default()))
+                    .now(choice)
+                    .label(format!("{name} 세트"))
+                    .disabled(list.switches && !on)
+                    .on_choose(choosing(choose(presses))),
                 );
             }
             if list.switches {
@@ -2982,6 +2992,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
         true,
     );
     main_column(
+        look,
         page_head(draw.binder, look, head),
         pane(
             draw.binder,

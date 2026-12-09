@@ -138,7 +138,7 @@ const draftKey = (expose, item) => `${expose}\u0000${item}`;
  * and workbench.ui.inert; maxBytes is the declared maxBytes of the surface.
  */
 export class SpecSurface {
-  constructor(plugin, surface, spec, { caps = UI_CAPS, maxBytes, events = null } = {}) {
+  constructor(plugin, surface, spec, { caps = UI_CAPS, maxBytes, events = null, clock = () => performance.now() } = {}) {
     checkSpecNode(surface, spec, "");
     this.plugin = plugin;
     this.surface = surface;
@@ -167,6 +167,13 @@ export class SpecSurface {
     this.updates = 0;
     this.applied = 0;
     this.refused = {};
+    // clock reads the time in milliseconds; received and appliedAt hold the times of the messages received and applied in the last
+    // second, applies and layouts the start and the duration of the last 256 applies and builds (docs/spec/plugin-ui.md#load).
+    this.clock = clock;
+    this.received = [];
+    this.appliedAt = [];
+    this.applies = [];
+    this.layouts = [];
     // texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
     this.texts = new Map();
     this.problemList = [];
@@ -190,6 +197,9 @@ export class SpecSurface {
     this.emit("info", "workbench.ui.inert", { surface: this.surface, plugin: this.plugin });
   }
 
+  /** Reads the clock of the load of the surface, in milliseconds. */
+  now() { return this.clock(); }
+
   /** The revision of the applied state. */
   get revision() { return this.state.revision; }
 
@@ -199,6 +209,9 @@ export class SpecSurface {
   /** Holds a message of the service until the next frame; answer(reply, error) receives its reply then. */
   offer(call, params, answer) {
     this.pending.push({ call, params, answer });
+    const now = this.now();
+    this.received.push(now);
+    this.received = this.received.filter((at) => at > now - 1000);
   }
 
   /**
@@ -221,6 +234,7 @@ export class SpecSurface {
           continue;
         }
         let result;
+        const started = this.now();
         try {
           result = applyUiMessageUndoable(this.state, message.call, message.params, { caps: this.caps, maxBytes: this.maxBytes });
         } catch (error) {
@@ -232,6 +246,7 @@ export class SpecSurface {
           continue;
         }
         const { reply, undo } = result;
+        if (reply.outcome === "applied") specLast256(this.applies, [started, this.now() - started]);
         if (reply.outcome === "need-state") frame.needState = true;
         if (reply.outcome === "applied") {
           undos.push(undo);
@@ -256,6 +271,9 @@ export class SpecSurface {
           this.nodes = nodes;
           this.dirty = false;
           this.applied += appliedNow;
+          const now = this.now();
+          for (let i = 0; i < appliedNow; i++) this.appliedAt.push(now);
+          this.appliedAt = this.appliedAt.filter((at) => at > now - 1000);
           frame.applied = true;
           this.drawnRevision = this.state.revision;
           for (const answer of answers) {
@@ -373,9 +391,11 @@ export class SpecSurface {
 
   /** Resolves the spec against the surface state and the local state: the tree and the number of its nodes. */
   build() {
+    const started = this.now();
     this.builds++;
     const count = { nodes: 0 };
     const tree = this.resolve(this.spec, null, "", "0", "", count);
+    specLast256(this.layouts, [started, this.now() - started]);
     provideSpecContexts(tree);
     return { tree, nodes: count.nodes };
   }
@@ -706,22 +726,77 @@ export class SpecSurface {
   }
 }
 
-/** The load of the plugins of surfaces, ordered by plugin: the entry of each plugin in the status core.ui.load. */
-export function specLoadOf(surfaces) {
+/** The number of applies and layouts that the times of core.ui.load are measured over. */
+const SPEC_SAMPLES = 256;
+
+/** Adds sample to samples and keeps the last 256. */
+function specLast256(samples, sample) {
+  samples.push(sample);
+  // The samples are an array of [start, ms], not text.
+  const extra = samples.length - SPEC_SAMPLES;
+  if (extra > 0) samples.splice(0, extra);
+}
+
+/** The times of the last 256 of samples in their order: the nearest-rank p50 and p95 and the max; zero without one. */
+export function specTimesOf(samples) {
+  const sorted = samples.slice(-SPEC_SAMPLES).sort((a, b) => a - b);
+  if (sorted.length === 0) return { p50: 0, p95: 0, max: 0 };
+  const rank = (p) => sorted[Math.max(1, Math.ceil(p * sorted.length)) - 1];
+  return { p50: rank(0.5), p95: rank(0.95), max: sorted.at(-1) };
+}
+
+/** The durations of samples [start, ms] in the order of their starts. */
+function specMergedMs(samples) {
+  return samples.slice().sort((a, b) => a[0] - b[0]).map(([, ms]) => ms);
+}
+
+/**
+ * The load of the plugins of surfaces at now, ordered by plugin: the entry of each plugin in the status core.ui.load
+ * (docs/spec/plugin-ui.md#load), with the processes of each plugin by processOf(surface), ordered by their key.
+ */
+export function specLoadOf(surfaces, processOf, now) {
   const byPlugin = new Map();
+  const since = (times) => times.filter((at) => at > now - 1000).length;
   for (const surface of surfaces) {
     if (!byPlugin.has(surface.plugin)) {
-      byPlugin.set(surface.plugin, { plugin: surface.plugin, surfaces: 0, updates: 0, applied: 0, refused: {}, nodes: 0, stateBytes: 0 });
+      byPlugin.set(surface.plugin, {
+        load: { plugin: surface.plugin, processes: [], surfaces: 0, updatesPerSecond: 0, appliedPerSecond: 0, refused: {}, nodes: 0, stateBytes: 0, applyMs: null, layoutMs: null },
+        processes: new Map(),
+        applies: [],
+        layouts: [],
+      });
     }
-    const load = byPlugin.get(surface.plugin);
+    const entry = byPlugin.get(surface.plugin);
+    const { load } = entry;
+    const updates = since(surface.received);
+    const applied = since(surface.appliedAt);
     load.surfaces++;
-    load.updates += surface.updates;
-    load.applied += surface.applied;
+    load.updatesPerSecond += updates;
+    load.appliedPerSecond += applied;
     load.nodes += surface.nodes;
     load.stateBytes += uiSurfaceBytes(surface.state);
     for (const [reason, count] of Object.entries(surface.refused)) load.refused[reason] = (load.refused[reason] ?? 0) + count;
+    const key = processOf(surface);
+    if (!entry.processes.has(key)) entry.processes.set(key, { surfaces: [], updatesPerSecond: 0, appliedPerSecond: 0 });
+    const process = entry.processes.get(key);
+    process.surfaces.push(surface.surface);
+    process.updatesPerSecond += updates;
+    process.appliedPerSecond += applied;
+    entry.applies.push(...surface.applies);
+    entry.layouts.push(...surface.layouts);
   }
-  return [...byPlugin.keys()].sort().map((plugin) => byPlugin.get(plugin));
+  return [...byPlugin.keys()].sort().map((plugin) => {
+    const { load, processes, applies, layouts } = byPlugin.get(plugin);
+    load.processes = [...processes.keys()].sort().map((key) => {
+      const process = processes.get(key);
+      process.surfaces.sort();
+      return process;
+    });
+    load.applyMs = specTimesOf(specMergedMs(applies));
+    const { p50, p95 } = specTimesOf(specMergedMs(layouts));
+    load.layoutMs = { p50, p95 };
+    return load;
+  });
 }
 
 /**

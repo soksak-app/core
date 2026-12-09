@@ -716,6 +716,7 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
             height: 28.,
         };
         let column = main_column(
+            pane,
             head,
             settings_pane(binder, pane, &scroll, "look", [page]),
             foot(
@@ -3168,6 +3169,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
                 .debug_selector(|| "menu".into())
                 .child(menu),
             main_column(
+                &pane,
                 div(),
                 div().flex_grow(1.).child(
                     div()

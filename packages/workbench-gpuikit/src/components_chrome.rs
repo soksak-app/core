@@ -1484,14 +1484,14 @@ impl RenderOnce for PickerLayer {
 
 /// DialogBackdrop is the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes
 /// every pointer under the dialog and blurs the window by scrim-blur: a row of no element name. Its children are its items.
-#[derive(Default, IntoElement)]
+#[derive(IntoElement)]
 pub struct DialogBackdrop {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl DialogBackdrop {
     /// new returns the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur.
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }

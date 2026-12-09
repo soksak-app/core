@@ -506,3 +506,109 @@ fn a_field_set_refuses_with_the_code_of_its_cause() {
         "an inert surface refuses with 1010 as on mygo and page"
     );
 }
+
+/// The text widget reports its caret, the keys of its open suggestion list, a pick and a mark of a row; the host opens the list at the
+/// caret, runs the suggest command for Enter, Tab and a pick, and applies its answer {text, caret}; a blur closes the list.
+#[test]
+fn the_text_widget_reports_drive_its_suggestion_list() {
+    let model = model(None);
+    let mut host = SpecHost::default();
+    let spec = r#"{"kind": "TextArea", "expose": "boxprobe.note",
+        "commit": {"command": "boxprobe.say", "valueName": "text", "on": ["enter"]},
+        "suggest": {"list": "members", "item": {"kind": "Text", "props": {"text": "item:/name"}}, "command": "boxprobe.mention"}}"#;
+    host.sync(model.spec_mounts(&[]), |mount| {
+        let declared = model.spec_ui(&mount.plugin, &mount.ui)?;
+        Ok((spec.to_string(), declared.max_bytes))
+    });
+    let rows = json!([{"key": "a", "value": {"name": "Alice"}}, {"key": "b", "value": {"name": "albert"}},
+        {"key": "c", "value": {"name": "Bob"}}]);
+    host.offer(
+        "boxprobe",
+        "ui.state",
+        json!({"surface": "tab-one", "revision": 1, "state": {},
+            "lists": {"members": {"length": 3, "from": 0, "rows": rows}}}),
+        Box::new(|_| {}),
+    )
+    .expect("the offer");
+    host.frame();
+    let input = |host: &mut SpecHost, event: &str, text: Option<&str>| {
+        host.input("tab-one", "boxprobe.note", "", event, text)
+    };
+    let mention = |name: &str, text: &str, caret: usize| {
+        let mut call = SpecCall {
+            command: "boxprobe.mention".to_string(),
+            params: Map::new(),
+            revision: 1,
+        };
+        call.params.insert("name".into(), json!(name));
+        call.params.insert("text".into(), json!(text));
+        call.params.insert("caret".into(), json!(caret));
+        SpecInput::Suggest(call)
+    };
+    assert_eq!(
+        input(&mut host, "draft", Some("hi @al")),
+        Some(SpecInput::Drafted)
+    );
+    assert_eq!(input(&mut host, "caret", Some("6")), Some(SpecInput::Kept));
+    let shown = |host: &mut SpecHost| {
+        host.surface_mut("tab-one")
+            .unwrap()
+            .suggestions("boxprobe.note", "", 6)
+    };
+    assert_eq!(shown(&mut host).mark.as_deref(), Some("a"));
+    assert_eq!(input(&mut host, "ArrowDown", None), Some(SpecInput::Kept));
+    assert_eq!(shown(&mut host).mark.as_deref(), Some("b"));
+    assert_eq!(input(&mut host, "mark", Some("a")), Some(SpecInput::Kept));
+    assert_eq!(shown(&mut host).mark.as_deref(), Some("a"));
+    assert_eq!(
+        input(&mut host, "Enter", None),
+        Some(mention("Alice", "hi @al", 6)),
+        "Enter of an open list runs the suggest command, not the commit"
+    );
+    assert_eq!(
+        host.suggested(
+            "tab-one",
+            "boxprobe.note",
+            "",
+            &json!({"text": "hi @Alice ", "caret": 10})
+        ),
+        Some(10)
+    );
+    assert_eq!(
+        host.surface_of_id("tab-one")
+            .unwrap()
+            .draft("boxprobe.note", ""),
+        "hi @Alice "
+    );
+    assert_eq!(
+        input(&mut host, "draft", Some("hi @b")),
+        Some(SpecInput::Drafted)
+    );
+    assert_eq!(input(&mut host, "caret", Some("5")), Some(SpecInput::Kept));
+    assert_eq!(
+        input(&mut host, "pick", Some("c")),
+        Some(mention("Bob", "hi @b", 5))
+    );
+    assert_eq!(
+        input(&mut host, "draft", Some("x @a")),
+        Some(SpecInput::Drafted)
+    );
+    assert_eq!(input(&mut host, "caret", Some("4")), Some(SpecInput::Kept));
+    assert_eq!(
+        input(&mut host, "Tab", None),
+        Some(mention("Alice", "x @a", 4))
+    );
+    assert_eq!(input(&mut host, "caret", Some("4")), Some(SpecInput::Kept));
+    assert_eq!(input(&mut host, "blur", None), Some(SpecInput::Kept));
+    assert!(
+        host.surface_mut("tab-one")
+            .unwrap()
+            .caret("boxprobe.note", "")
+            .is_none(),
+        "a blur hides the list"
+    );
+    match input(&mut host, "Enter", None) {
+        Some(SpecInput::Commit(call, true)) => assert_eq!(call.command, "boxprobe.say"),
+        other => panic!("Enter of a closed list commits: {other:?}"),
+    }
+}

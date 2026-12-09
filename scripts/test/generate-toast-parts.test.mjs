@@ -155,7 +155,7 @@ test("a button of an icon takes an item: mygo binds it, gpuikit keys the element
   const read = readOne(sampleClose());
   assert.ok(Array.isArray(read), read);
   const [component] = read;
-  assert.match(written("mygo", component), /func \(s \*Shell\) sampleClose\(c \*ui\.Context, name, command, text, icon, item string, params any\) \{/);
+  assert.match(written("mygo", component), /func \(s \*Shell\) sampleClose\(c \*ui\.Context, name, command, text, icon, item string, params any\) ui\.Element \{/);
   assert.match(written("mygo", component), /button := s\.binder\.Press\(c, name, command, item, params\)/);
   const rust = written("gpuikit", component);
   assert.match(rust, /let id = ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\);/);

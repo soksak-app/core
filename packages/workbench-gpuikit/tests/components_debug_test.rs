@@ -397,7 +397,7 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
                 .w(px(600.))
                 .child(DebugCaption::new("the files", style.look.unframed()))
                 .child(
-                    DebugActions::new()
+                    DebugActions::new(style.look.unframed())
                         .child(
                             CardButton::new(
                                 binder,

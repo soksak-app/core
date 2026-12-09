@@ -16,8 +16,10 @@ export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.rep
  * clock of the frame in milliseconds, and after(ms, run) runs run once after ms and returns what cancels it: the one timer of the host,
  * which an ElapsedText needs (docs/spec/spec-renderer.md#generic-kinds).
  */
-export function createSpecHost({ requestFrame, emit, report, showError, runUI, now = () => Date.now(), after = defaultAfter }) {
+export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {}, now = () => Date.now(), after = defaultAfter }) {
   const surfaces = new Map();
+  // The entries of core.ui.load, read once per frame (docs/spec/plugin-ui.md#load).
+  let lastLoad = [];
   // The push of the ui.on subscription of the service of each plugin.
   const subscribed = new Map();
   // The surfaces that a frame drew since the last record of presentation.
@@ -186,6 +188,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
         draw(entry);
       }
     }
+    // The load changes at most once per frame; each process of the load is the service of its plugin.
+    lastLoad = specLoadOf([...surfaces.values()].map((entry) => entry.surface), (surface) => surface.plugin, performance.now());
+    loaded();
     tick();
     // The frame after a draw records its presentation.
     if (drawn.size > 0) schedule();
@@ -351,7 +356,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
     scrollRequest: (id, list) => surfaces.get(id)?.surface.scrollRequest(list) ?? "",
 
     /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */
-    load: () => specLoadOf([...surfaces.values()].map((entry) => entry.surface)),
+    load: () => lastLoad,
   };
 }
 

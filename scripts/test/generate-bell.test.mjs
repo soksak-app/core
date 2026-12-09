@@ -67,7 +67,7 @@ test("the page draws the badge in a span over the top end corner of the button",
 test("mygo draws the badge in an absolute box at the top end corner of the button", () => {
   const [bell] = readOne(sampleBell());
   const method = writerOf("mygo")(bell);
-  assert.match(method, /^func \(s \*Shell\) sampleBell\(c \*ui\.Context, name, command, label, icon string, params any, count func\(\)\) \{$/m);
+  assert.match(method, /^func \(s \*Shell\) sampleBell\(c \*ui\.Context, name, command, label, icon string, params any, count func\(\)\) ui\.Element \{$/m);
   assert.match(method, /\t\tui\.Icon\(c, s\.declaredIcon\(icon, "act"\)\)\.Size\(size, size\)\.TextColor\(color\)\n\t\tif count != nil \{\n\t\t\tui\.Box\(c\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Children\(count\)\n\t\t\}\n\t\}\)/);
 });
 

@@ -65,7 +65,7 @@ test("each family of the inventory names the target files of the page, mygo and 
     "packages/plugin-api/ui-elements.d.ts"]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
-  const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
+  const [{ bars: _bars, ...bar }] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, family: "bars" }] }, DECLARATION), /component statusBar: has the family bars, which is no family of/);
   const files = generator.TARGETS.map((target) => target.file("menu"));
   assert.deepEqual(files, [generator.FAMILIES.menu.page, generator.FAMILIES.menu.css, generator.FAMILIES.menu.mygo, generator.FAMILIES.menu.gpuikit, null, null]);
@@ -225,7 +225,9 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
   };
   for (const [name, text] of Object.entries(hand)) {
     const { start, end } = blocksOf(go, "components_bars.go").get(name);
-    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
+    // The block of statusBar goes on with the bars that draw it (F2083), which generate-bars.test.mjs checks.
+    const expected = goStatements(text);
+    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")).slice(0, expected.length), expected, `${name} draws another chain`);
   }
 });
 
@@ -555,6 +557,7 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs a fill or a border, padding and radius/],
     [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
+    // A scale gives the size of its text, so only a line with neither a size nor a scale is refused (F2071).
     [{ ...CHIP_LOOK, size: undefined, line: "line-height" }, undefined, /the look line needs a size or a scale/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
   ]) {
@@ -1092,16 +1095,17 @@ test("the mygo writer draws a row of no element name as a ui.Row of the context,
 }`));
 });
 
+// A row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read; its new still takes the look.
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
-  // A row that reads nothing of the frame look keeps none, and a row of no argument is its default too, as clippy asks.
-  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(Default, IntoElement)]
+  // A row that reads nothing of the frame look keeps none and takes it as _look.
+  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
 pub struct SampleTools {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SampleTools {
-    pub fn new() -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
         }
@@ -1267,7 +1271,7 @@ test("a text of no element name is no heading, as gpuikit records a heading only
 // chromeBarAdd is the add button + of the tab strips and of the column of the projects (F1987-4.7). The hosts drew it by hand with
 // three differences, which the design decides: the corner is bar-tab-radius of the design .ptab (5px) in place of r-2 of mygo and
 // gpuikit, the font is the mono of the design .ptab in place of the UI font of mygo and gpuikit, and the page zooms it once, through the
-// strips and the column that hold it. The heights are those of each place: space-tab-h beside the space tabs, project-chip-h beside the
+// strips and the column that hold it. The hover fills bg4 as the ghost buttons of the design do (F1987-6.36). The heights are those of each place: space-tab-h beside the space tabs, project-chip-h beside the
 // project tabs of a row, and project-tab-add-h at the width fill in the column.
 const barAdd = () => repositorySpec().find((component) => component.name === "chromeBarAdd");
 

@@ -16,6 +16,7 @@
     "core.grid",
     "core.sessions",
     "core.surfaces",
+    "core.ui.load",
     "core.tab.memory",
     "core.drop",
     "core.notifications",

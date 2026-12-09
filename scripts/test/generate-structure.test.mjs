@@ -265,24 +265,26 @@ test("the writers draw a heading with its level and a paragraph with its role", 
 // disabled mark a button for the person who hears it, and active and highlighted mark an item that the person sees chosen or under the
 // keys. The page marks the element by aria-expanded, disabled, data-active and data-highlighted and draws the state by that mark; mygo
 // marks the pressed element and reads the flag; gpuikit draws the state while the flag is set, and a disabled button takes no press.
+// A highlighted button is an item under the keys, so it takes the behavior focus and an item parameter as well (F1987-6.35).
 const flagged = (state, look = { color: "fg" }) => ({
   name: "sampleButton",
   family: "settings",
   summary: "a sample button",
   element: "name",
   role: "button",
-  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: state, kind: "flag" }],
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: state, kind: "flag" },
+    ...(state === "highlighted" ? [{ name: "item", kind: "item" }] : [])],
   parts: { kind: "button", text: "label" },
   look: { wrap: "none", color: "muted" },
   states: [{ state, look }],
-  behaviors: ["press"],
+  behaviors: state === "highlighted" ? ["press", "focus"] : ["press"],
   targets: { page: { class: "sample-button" } },
 });
 
 test("a state of a flag needs the flag of its name, and expanded and disabled need a button part", () => {
   for (const state of ["expanded", "disabled", "active"]) assert.equal(read(flagged(state)).states[0].state, state);
   // The keys move among the instances of an item by the behavior focus, which the state highlighted draws (F1987-6.35).
-  refused(flagged("highlighted"), /the state highlighted of a button needs the behavior focus/);
+  refused({ ...flagged("highlighted"), behaviors: ["press"] }, /the state highlighted of a button needs the behavior focus/);
   const unflagged = flagged("expanded");
   unflagged.params = unflagged.params.slice(0, 2);
   refused(unflagged, /the state expanded needs the flag parameter expanded/);

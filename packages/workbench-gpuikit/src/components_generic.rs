@@ -1589,7 +1589,7 @@ pub struct GenericList {
 
 impl GenericList {
     /// new returns the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid.
-    pub fn new(layout: impl Into<SharedString>) -> Self {
+    pub fn new(layout: impl Into<SharedString>, _look: FrameLook) -> Self {
         Self {
             layout: layout.into(),
             children: Vec::new(),
@@ -1680,7 +1680,7 @@ pub struct GenericListScroll {
 
 impl GenericListScroll {
     /// new returns the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them.
-    pub fn new(position: &gpui_kit::ScrollHandle) -> Self {
+    pub fn new(position: &gpui_kit::ScrollHandle, _look: FrameLook) -> Self {
         Self {
             position: position.clone(),
             children: Vec::new(),

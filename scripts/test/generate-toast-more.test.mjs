@@ -101,6 +101,7 @@ test("a button of a box of mygo is a pressed element of the padding, the radius 
     "\tbutton.Children(func() {",
     "\t\tui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(color)",
     "\t})",
+    // The draw method of a press part returns the pressed element (F2071).
     "\treturn button",
     "}",
   ].join("\n"));
