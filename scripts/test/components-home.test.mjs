@@ -280,3 +280,36 @@ test("gpuikit draws the path of a row with its tooltip and the meta from the spe
   assert.ok(tokens.includes(rustTokens('HomeRowPath::new(binder, "core.home.row-path", project.root.clone(), look.frame)')), "gpuikit draws HomeRowPath");
   assert.ok(tokens.includes(rustTokens("HomeRowMeta::new(look.frame)")), "gpuikit draws HomeRowMeta");
 });
+
+// The project list (F1987-6.63): a list box of the element core.home.list labelled 프로젝트, as the design .ln-list (role listbox) and the
+// page draw it: its rows are options that the selection marks. mygo drew a list of RoleList and gpuikit no role; every host now draws
+// the list box of the spec with the rule line, the list radius, the card background and a clip of its rows.
+test("the project list is the list box homeList of the family home, of the declared element core.home.list", () => {
+  const list = repositorySpec().find((component) => component.name === "homeList");
+  assert.equal(list?.role, "listbox");
+  assert.equal(list.parts.label, "label");
+  assert.deepEqual(list.look, { direction: "column", border: { sides: ["top", "right", "bottom", "left"], color: "rule" }, radius: "home-list-r", background: "card", clip: true });
+  for (const path of ["packages/workbench/exposure.json", "packages/workbench-mygo/src/exposure.json", "packages/workbench-gpuikit/src/exposure.json"]) {
+    assert.ok(read(path).includes('"name": "core.home.list"'), `${path} declares core.home.list`);
+  }
+});
+
+test("the page draws the project list from the spec as the list box of core.home.list labelled 프로젝트", () => {
+  const rule = declarationsOf(read(CSS), ".home__list");
+  for (const [property, value] of Object.entries({ display: "flex", "flex-direction": "column", overflow: "hidden", border: "var(--bw) solid var(--rule)",
+    "border-radius": "var(--home-list-r)", background: "var(--card)" })) assert.equal(rule.get(property), value, `.home__list ${property}`);
+  assert.notEqual(blockOf(PAGE, "homeList"), "", `${PAGE} has no generated block homeList`);
+  const home = read("packages/workbench/home.js");
+  assert.match(home, /parts\.homeListElement\(document\.createElement\('div'\), \{ name: 'core\.home\.list', label: '프로젝트' \}\)/);
+  assert.equal(home.includes('homeRegion("home__list"'), false, "the page draws the list by hand");
+});
+
+test("mygo and gpuikit draw the project list from the spec, and drawHomeList and home_list are gone", () => {
+  assert.match(blockOf(MYGO, "homeList"), /ui\.Column\(s\.binder\.Name\(c, name, ""\)\).*\.Clip\(\).*\.Role\(ui\.RoleList\)\.Label\(label\)\.Children\(rows\)/);
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomeList("), false, "mygo keeps drawHomeList");
+  assert.match(read("packages/workbench-mygo/src/home_page.go"), /s\.homeList\(c, "core\.home\.list", "프로젝트", func\(\) \{/);
+  const list = rustTokens(blockOf(GPUIKIT, "homeList"));
+  assert.ok(list.includes(rustTokens('crate::components::accessible(div().id(id), "listbox", self.label.clone())')), list);
+  assert.equal(read(GPUIKIT).includes("pub fn home_list("), false, "gpuikit keeps home_list");
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens('HomeList::new(binder, "core.home.list", "프로젝트", look.frame)')));
+});
