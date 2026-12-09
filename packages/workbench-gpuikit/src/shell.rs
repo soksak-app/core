@@ -3808,9 +3808,9 @@ impl Shell {
                 .into_iter()
                 .map(|error| ("surface layout".to_string(), error)),
         );
+        self.record_verification();
         // A part that met an error in the frame, such as radios whose value is no choice, queued it in the binder.
         failures.extend(self.binder.take_failures());
-        self.record_verification();
         self.send_changes(cx);
         self.follow_statuses(cx);
         self.follow_text_sizes(cx);
@@ -9565,15 +9565,18 @@ enum Asker {
 }
 
 /// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the answer of the `setTheme`
-/// call that goes before it, None without one, and the result of the placement: the preparation that the host answered for a
-/// request that it presented, or None for a placement that sent no request.
-type PlacementWork = Box<
-    dyn FnOnce(&Calls) -> (Option<Result<(), String>>, Result<Option<Value>, String>) + Send,
->;
+/// call that goes before it, None without one, and the result of the placement: the preparation that the host
+/// answered for a request that it presented, or None for a placement that sent no request.
+type PlacementWork =
+    Box<dyn FnOnce(&Calls) -> (Option<Result<(), String>>, Result<Option<Value>, String>) + Send>;
 
 /// refuse_placement refuses a placement with error before its preparation and cancels the transaction opened, which no preparation
 /// took over.
-fn refuse_placement(calls: &Calls, error: String, opened: Option<u64>) -> Result<(), String> {
+fn refuse_placement(
+    calls: &Calls,
+    error: String,
+    opened: Option<u64>,
+) -> Result<Option<Value>, String> {
     match opened {
         Some(ticket) => match calls("cancelSurfaces", json!({ "ticket": ticket })) {
             Ok(_) => Err(error),

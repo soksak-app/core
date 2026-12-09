@@ -5364,14 +5364,16 @@ const FEATURE_LINKS = [
   {
     id: "F1164",
     implementation: [
-      { file: "packages/workbench/tab-session.js", symbol: "const keepsSession = (tab) => !isDialogSurface(tab);" },
-      { file: "packages/workbench-mygo/src/tab_store.go", symbol: "func keepsSession(tab string) bool { return !host.IsDialogSurface(tab) }" },
+      { file: "packages/workbench/tab-session.js", symbol: "function sessionKeeper(surfaceKind) {" },
+      { file: "packages/workbench-mygo/src/tab_store.go", symbol: "func (s *TabSessions) keepsSession(tab string) bool { return s.ports.Kind(tab) != \"dialog\" }" },
     ],
     tests: [
       { file: "packages/workbench/test/tab-session.test.mjs", id: "the regions of a dialog surface keep no tab session" },
       { file: "packages/workbench-mygo/tests/tab_state_test.go", id: "TestTheRegionsOfADialogSurfaceKeepNoTabSession" },
+      { file: "packages/workbench/test/tab-session.test.mjs", id: "a tab whose id has the form of a dialog id keeps its tab session" },
+      { file: "packages/workbench-mygo/tests/tab_state_test.go", id: "TestATabWhoseIdHasTheFormOfADialogIdKeepsItsTabSession" },
     ],
-    expected: "The page workbench and the mygo workbench neither read nor write a tab session of a dialog surface.",
+    expected: "The page workbench and the mygo workbench neither read nor write a tab session of a surface that the window holds as a dialog surface, by its kind and not by the form of its id.",
     levels: ["unit"],
   },
   {
@@ -5918,14 +5920,14 @@ const FEATURE_LINKS = [
   {
     id: "F1129-6",
     implementation: [
-      { file: "packages/host/go/src/modals.go", symbol: "func IsDialogSurface(surface string) bool { return strings.HasPrefix(surface, \"dialog/\") }" },
-      { file: "packages/host/rust/src/modals.rs", symbol: "pub fn is_dialog_surface(surface: &str) -> bool {" },
+      { file: "packages/host/go/src/modals.go", symbol: "func (s *Surfaces) heldDialog(surface string) bool {" },
+      { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "pub fn is_dialog(&self, surface: &str) -> bool {" },
     ],
     tests: [
-      { file: "packages/host/go/tests/modals_test.go", id: "TestTheHostKnowsEachDialogSurfaceByItsId" },
-      { file: "packages/host/rust/tests/modals_test.rs", id: "the_host_knows_each_dialog_surface_by_its_id" },
+      { file: "packages/host/go/src/modals_workbench_test.go", id: "TestTheHostKeysADialogSurfaceByItsStartValue" },
+      { file: "packages/host/rust/src/modals.rs", id: "the_host_keys_a_dialog_surface_by_its_start_value" },
     ],
-    expected: "Each host marks the surface host of each dialog surface and only of a dialog surface.",
+    expected: "Each host takes a placed surface as the dialog surface by the start value dialog of its view, never by the form of its id.",
     levels: ["unit"],
   },
   {
@@ -6050,10 +6052,10 @@ const FEATURE_LINKS = [
     id: "F1129-3",
     implementation: [
       { file: "packages/host/go/src/modals.go", symbol: "func (s *Surfaces) placedDialog(placed []Placement) {" },
-      { file: "packages/host/rust/src/modals.rs", symbol: "pub fn placed_dialog(&self, placed: &[crate::surfaces::Placement]) -> DialogPlacement {" },
+      { file: "packages/host/rust/src/modals.rs", symbol: "pub fn placed_dialog(" },
       { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "void sp_surface_set_layer(void *handle, int layer) {" },
-      { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewStopReason(surface string) string {" },
-      { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "pub fn view_stop_reason(surface: &str) -> String {" },
+      { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewStopReason(surface string, dialog bool) string {" },
+      { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "pub fn view_stop_reason(surface: &str, dialog: bool) -> String {" },
     ],
     tests: [
       { file: "packages/host/go/src/modals_workbench_test.go", id: "TestAPlacedDialogSurfaceBlursTheOtherDocumentsButNotItsOwn" },
@@ -21056,7 +21058,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/section-surfaces.js", symbol: "export const sectionSurfaceId = (space, sidebar, sectionId) =>" },
       { file: "packages/workbench/section-surfaces.js", symbol: "export function storedSurfaceKept(tabIds, spaceCards)" },
       { file: "packages/host/go/src/workspace.go", symbol: "func listTabSessions(directory string) (any, error)" },
-      { file: "packages/host/rust/src/workspace.rs", symbol: "fn valid_section_surface(id: &str) -> bool" },
+      { file: "packages/host/rust/src/workspace.rs", symbol: "fn tab_session_id(name: &str) -> Option<String> {" },
     ],
     tests: [
       { file: "packages/workbench/test/sidebar-section-surfaces.test.mjs", id: "the same window sidebar section of two spaces gives two section surfaces with their own ids" },
@@ -23917,8 +23919,8 @@ const FEATURE_LINKS = [
   {
     id: "F1835",
     implementation: [
-      { file: "packages/host/go/src/workspace.go", symbol: "var sectionSurfaceID = regexp.MustCompile(" },
-      { file: "packages/host/rust/src/workspace.rs", symbol: "fn valid_section_surface(id: &str) -> bool {" },
+      { file: "packages/host/go/src/workspace.go", symbol: "func tabSessionPath(directory, tab string) (string, error) {" },
+      { file: "packages/host/rust/src/workspace.rs", symbol: "fn tab_session_path(directory: &Path, tab: &str) -> Result<PathBuf, String> {" },
     ],
     tests: [
       { file: "packages/host/go/tests/workspace_test.go", id: "TestTabSessionNamesASectionSurfaceFile" },

@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -676,34 +675,40 @@ func checkTabStateEntry(tab string, entry Record) error {
 // section surface (docs/spec/projects.md#persistence).
 const tabSessionFormat = 1
 
-// sectionSurfaceID is the form of a section surface id <space>/<sidebar>/<section> (docs/spec/plugins.md#sections): the space
-// is spc- followed by six characters of a-z and 2-7, the sidebar is a window side (left, right, top or bottom) or <card>:<side>
-// with a card id of the tab form and one of the same four sides, and the section is <plugin>.<name>, each an identifier that
-// starts with a lowercase letter.
-var sectionSurfaceID = regexp.MustCompile(`^spc-[a-z2-7]{6}/(?:top|bottom|left|right|[a-z0-9-]+:(?:top|bottom|left|right))/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$`)
+// tabSessionNameLimit is the largest file name <name>.json of a session file, in bytes: one file name of the file systems of the hosts.
+const tabSessionNameLimit = 255
 
-// validTabSession reports whether tab is a session id: a tab id or a section surface id.
-func validTabSession(tab string) bool {
-	return validProjectID(tab) || sectionSurfaceID.MatchString(tab)
-}
-
-// tabSessionName returns the file name of the session of tab: the RFC 3986 percent-encoding of the id, which keeps the
-// unreserved characters. url.QueryEscape encodes every other byte. It encodes a space as "+", which no session id holds,
-// because validTabSession refuses a space. The standard library has no RFC 3986 encoder: url.PathEscape keeps ":".
+// tabSessionName returns the file name of the session of tab without .json: the RFC 3986 percent-encoding of the id, which keeps the
+// unreserved characters (letters, digits, "-", ".", "_", "~") and writes every other byte as %XX with uppercase hex digits. The
+// standard library has no RFC 3986 encoder: url.PathEscape keeps ":", and url.QueryEscape writes a space as "+".
 func tabSessionName(tab string) string {
-	return url.QueryEscape(tab)
+	const hex = "0123456789ABCDEF"
+	var name strings.Builder
+	for i := 0; i < len(tab); i++ {
+		c := tab[i]
+		if 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '.' || c == '_' || c == '~' {
+			name.WriteByte(c)
+			continue
+		}
+		name.WriteByte('%')
+		name.WriteByte(hex[c>>4])
+		name.WriteByte(hex[c&15])
+	}
+	return name.String()
 }
 
-// tabSessionPath returns the session file of tab in directory, or an error for a tab that is neither a tab id nor a section
-// surface id.
+// tabSessionPath returns the session file of tab in directory. The store takes any non-empty surface id and reads no form of it
+// (docs/spec/exposure.md#surface-ids); the encoding holds no "/", so the file stands in the folder. An empty id and an id whose file name
+// exceeds tabSessionNameLimit are refused.
 func tabSessionPath(directory, tab string) (string, error) {
 	if tab == "" {
 		return "", errors.New("tab session requires a tab")
 	}
-	if !validTabSession(tab) {
-		return "", fmt.Errorf("invalid tab session tab: %s", tab)
+	file := tabSessionName(tab) + ".json"
+	if len(file) > tabSessionNameLimit {
+		return "", fmt.Errorf("tab session file name of %s exceeds %d bytes", tab, tabSessionNameLimit)
 	}
-	return filepath.Join(directory, "tab-sessions", tabSessionName(tab)+".json"), nil
+	return filepath.Join(directory, "tab-sessions", file), nil
 }
 
 // readTabSession returns the document of the session file of tab, or nil when the file does not exist; a document of
@@ -761,8 +766,8 @@ func putTabSession(directory, tab string, regions Record) (any, error) {
 	return int(info.Size()), nil
 }
 
-// listTabSessions returns the session ids that have a session file, in name order; an absent directory has none. A file whose
-// name is not the session name of its id is not a session file and is not listed.
+// listTabSessions returns the session ids that have a session file, in name order; an absent directory has none. A file <name>.json
+// whose name is not the percent-encoding of the id that it decodes to is refused with its name.
 func listTabSessions(directory string) (any, error) {
 	files, err := os.ReadDir(filepath.Join(directory, "tab-sessions"))
 	if os.IsNotExist(err) {
@@ -778,9 +783,10 @@ func listTabSessions(directory string) (any, error) {
 		if !ok || file.IsDir() {
 			continue
 		}
-		tab, err := url.QueryUnescape(name)
-		if err != nil || !validTabSession(tab) || tabSessionName(tab) != name {
-			return nil, fmt.Errorf("tab-sessions/%s does not name a tab id or a section surface id", file.Name())
+		// url.PathUnescape decodes %XX and keeps "+", so a name that is not the encoding of its id fails the comparison.
+		tab, err := url.PathUnescape(name)
+		if err != nil || tab == "" || tabSessionName(tab) != name {
+			return nil, fmt.Errorf("tab-sessions/%s does not name a surface id", file.Name())
 		}
 		tabs = append(tabs, tab)
 	}

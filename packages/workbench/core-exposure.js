@@ -32,8 +32,8 @@ import {
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
-  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen,
   setGroupChoices, chooseGroupChoice,
+  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";

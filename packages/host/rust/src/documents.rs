@@ -2287,9 +2287,10 @@ fn view_failed(
             }
             let record = data.documents.lifecycle().spec(surface);
             if !data.documents.lifecycle().fail(surface, Instant::now()) {
+                let dialog = record.as_ref().is_some_and(|spec| spec.start.is_dialog());
                 log_error(
                     "view channel",
-                    format!("{surface}: {}", view_stop_reason(surface)),
+                    format!("{surface}: {}", view_stop_reason(surface, dialog)),
                 );
                 let Some(spec) = record else {
                     return log_error(
@@ -2302,7 +2303,7 @@ fn view_failed(
                 if let Err(error) = crate::windows::emit_view_source_event(
                     window,
                     "view-stopped",
-                    view_stopped_event(surface, &spec.plugin),
+                    view_stopped_event(surface, &spec.plugin, dialog),
                 ) {
                     log_error("view channel", error);
                 }

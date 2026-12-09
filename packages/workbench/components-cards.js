@@ -2,8 +2,8 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
-import { iconMarkup } from "./icons.js";
 import { formSegmented } from "./components-form.js";
+import { iconMarkup } from "./icons.js";
 
 /** Whether the event e is a left press on no button, tool menu or field of the group card. */
 const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button, input, .chrome__acts, .chrome__more");

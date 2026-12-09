@@ -602,53 +602,8 @@ fn check_tab_state_entry(tab: &str, entry: &Map<String, Value>) -> Result<(), St
 /// (docs/spec/projects.md#persistence).
 const TAB_SESSION_FORMAT: u64 = 1;
 
-/// Whether tab is an identifier: lowercase letters, digits and hyphens.
-fn valid_tab(tab: &str) -> bool {
-    !tab.is_empty()
-        && tab
-            .bytes()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-}
-
-/// Whether text is a plugin or section name: a lowercase letter, then lowercase letters, digits and hyphens.
-fn valid_identifier(text: &str) -> bool {
-    let mut chars = text.chars();
-    matches!(chars.next(), Some('a'..='z'))
-        && chars.all(|c| matches!(c, 'a'..='z' | '0'..='9' | '-'))
-}
-
-/// Whether id is a section surface id `<space>/<sidebar>/<section>` (docs/spec/plugins.md#sections): the space is `spc-`
-/// followed by six characters of a-z and 2-7, the sidebar is a window side (left, right, top or bottom) or `<card>:<side>` with
-/// a card id of the tab form and one of the same four sides, and the section is `<plugin>.<name>`.
-fn valid_section_surface(id: &str) -> bool {
-    let Some((space, rest)) = id.split_once('/') else {
-        return false;
-    };
-    let space_ok = space.strip_prefix("spc-").is_some_and(|code| {
-        code.len() == 6
-            && code
-                .bytes()
-                .all(|c| c.is_ascii_lowercase() || (b'2'..=b'7').contains(&c))
-    });
-    let Some((sidebar, section)) = rest.split_once('/') else {
-        return false;
-    };
-    let sidebar_ok = match sidebar.split_once(':') {
-        None => matches!(sidebar, "top" | "bottom" | "left" | "right"),
-        Some((card, side)) => {
-            valid_tab(card) && matches!(side, "top" | "bottom" | "left" | "right")
-        }
-    };
-    let section_ok = section
-        .split_once('.')
-        .is_some_and(|(plugin, name)| valid_identifier(plugin) && valid_identifier(name));
-    space_ok && sidebar_ok && section_ok
-}
-
-/// Whether tab is a session id: a tab id or a section surface id.
-fn valid_tab_session(tab: &str) -> bool {
-    valid_tab(tab) || valid_section_surface(tab)
-}
+/// The largest file name `<name>.json` of a session file, in bytes: one file name of the file systems of the hosts.
+const TAB_SESSION_NAME_LIMIT: usize = 255;
 
 /// The file name of the session of tab: its RFC 3986 percent-encoding, which keeps the unreserved characters (letters, digits,
 /// `-`, `.`, `_` and `~`).
@@ -661,24 +616,28 @@ fn tab_session_name(tab: &str) -> String {
     utf8_percent_encode(tab, SESSION_NAME).to_string()
 }
 
-/// The session id whose file name is name (without .json), or None when name is not the session name of a session id.
+/// The surface id whose file name is name (without .json), or None when name is not the percent-encoding of the id that it decodes
+/// to.
 fn tab_session_id(name: &str) -> Option<String> {
-    // default: a name that does not decode to UTF-8 is not the session name of a session id, and the listing reports its file.
+    // default: a name that does not decode to UTF-8 is not the encoding of a surface id, and the listing reports its file.
     let tab = percent_decode_str(name).decode_utf8().ok()?.into_owned();
-    (valid_tab_session(&tab) && tab_session_name(&tab) == name).then_some(tab)
+    (!tab.is_empty() && tab_session_name(&tab) == name).then_some(tab)
 }
 
-/// The session file of tab in directory, or an error for a tab that is neither a tab id nor a section surface id.
+/// The session file of tab in directory. The store takes any non-empty surface id and reads no form of it
+/// (docs/spec/exposure.md#surface-ids); the encoding holds no `/`, so the file stands in the folder. An empty id and an id whose
+/// file name exceeds TAB_SESSION_NAME_LIMIT are refused.
 fn tab_session_path(directory: &Path, tab: &str) -> Result<PathBuf, String> {
     if tab.is_empty() {
         return Err("tab session requires a tab".into());
     }
-    if !valid_tab_session(tab) {
-        return Err(format!("invalid tab session tab: {tab}"));
+    let file = format!("{}.json", tab_session_name(tab));
+    if file.len() > TAB_SESSION_NAME_LIMIT {
+        return Err(format!(
+            "tab session file name of {tab} exceeds {TAB_SESSION_NAME_LIMIT} bytes"
+        ));
     }
-    Ok(directory
-        .join("tab-sessions")
-        .join(format!("{}.json", tab_session_name(tab))))
+    Ok(directory.join("tab-sessions").join(file))
 }
 
 /// Returns the document of the session file of tab, or null when the file does not exist; a document of another
@@ -774,7 +733,7 @@ fn list_tab_sessions(directory: &Path) -> Result<Value, String> {
         }
         let Some(tab) = tab_session_id(stem) else {
             return Err(format!(
-                "tab-sessions/{} does not name a tab id or a section surface id",
+                "tab-sessions/{} does not name a surface id",
                 name.to_string_lossy()
             ));
         };

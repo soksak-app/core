@@ -459,16 +459,6 @@ func groupNameLabel(label ui.Element, padX, start float32, name string) {
 	label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, padX, 0, start).Label(name).Tooltip(name)
 }
 
-// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
-
-// cardHeadDot draws the accent dot at the start of a card head, and returns it.
-func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
-	fill := s.palette.Rail
-	diameter := s.step("u-3")
-	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
-}
-
-// generated:end cardHeadDot
 // badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
 // at each side, as drawBadge draws it.
 func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
@@ -488,3 +478,14 @@ func (s *Shell) drawCardBadge(c *ui.Context, id string) {
 	}
 	s.drawBadge(c, ui.Box(c.Key("card-badge-"+id)), badge.Text, badge.Tone, "", s.readSettingsPane())
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeadDot draws the accent dot at the start of a card head, and returns it.
+func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
+	fill := s.palette.Rail
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end cardHeadDot
