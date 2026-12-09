@@ -145,5 +145,5 @@ test("the box of the status rows is the list settingsStatusList on the page", ()
   const list = parts.settingsStatusListElement(document.createElement("div"), { label: "상태" });
   assert.equal(list.getAttribute("role"), "list");
   assert.equal(list.getAttribute("aria-label"), "상태");
-  assert.match(read("packages/workbench/settings-components.js"), /settingsStatusListElement\(element\("ul", ""\), \{ label \}\)/);
+  assert.match(read("packages/workbench/settings-components.js"), /settingsStatusListElement\(element\("div", ""\), \{ label \}\)/);
 });

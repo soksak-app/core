@@ -218,6 +218,8 @@ type metrics struct {
 	// its text at setCatCountSize and the corner setCatR (set-browse-cats-gap, set-cat-h, set-cat-pad-x, set-cat-gap, set-cat-count-size,
 	// set-cat-r).
 	setBrowseCatsGap, setCatH, setCatPadX, setCatGap, setCatCountSize, setCatR float32
+	// The box of the status rows has the corner setStatusR (set-status-r).
+	setStatusR float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
@@ -520,6 +522,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-cat-gap", &m.setCatGap)
 	read("set-cat-count-size", &m.setCatCountSize)
 	read("set-cat-r", &m.setCatR)
+	read("set-status-r", &m.setStatusR)
 	read("set-control-w", &m.setControlW)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)

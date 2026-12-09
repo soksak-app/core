@@ -9705,8 +9705,8 @@
     {
       "name": "settingsStatusList",
       "family": "settings",
-      "summary": "Status: one box of rows, each state badge, label over path, and an action button",
-      "spec": null,
+      "summary": "the box of the status rows: a list in the rule line with the set-status-r corner",
+      "spec": "settingsStatusList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9734,6 +9734,52 @@
           "file": "packages/workbench/settings.css",
           "symbol": ".set-status"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsStatusListElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsStatusList"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsStatusList"
+        }
+      ]
+    },
+    {
+      "name": "settingsStatusRow",
+      "family": "settings",
+      "summary": "one status row: badge, title over path, action button (split from settingsStatusList, F1987-17.05)",
+      "spec": null,
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 274,
+          "selector": ".integ-list"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 275,
+          "selector": ".integ-row"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 277,
+          "selector": ".integ-l"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 278,
+          "selector": ".integ-p"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-status__row"

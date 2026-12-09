@@ -726,15 +726,23 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
   return grid;
 }
 
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the box of the status rows, a list in the rule line with the set-status-r corner and returns root. */
+export function settingsStatusListElement(root, { label } = {}) {
+  root.className = "set-status";
+  root.setAttribute("role", "list");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end settingsStatusList
+
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status). A row is
  * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}. The box is a list named by label,
  * the label of the item, in every host (docs/spec/settings.md#controls).
  */
 export function status({ rows, label, expose = "core.settings-tab.setup" }) {
-  const list = element("div", "set-status");
-  list.setAttribute("role", "list");
-  list.setAttribute("aria-label", label);
+  const list = settingsStatusListElement(element("div", ""), { label });
   for (const part of rows) {
     const row = element("div", "set-status__row");
     row.dataset.expose = expose;

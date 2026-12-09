@@ -791,9 +791,9 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.75",
     implementation: [
-      { file: "packages/workbench/settings-components.js", symbol: 'list.setAttribute("role", "list");' },
-      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: 'crate::components::accessible(div().id("status-list"), "list", label)' },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "Role(ui.RoleList).Label(row.name)" },
+      { file: "packages/workbench/settings-components.js", symbol: 'root.setAttribute("role", "list");' },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: 'crate::components::accessible(div().id(id), "list", self.label.clone())' },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsStatusList(c, row.name, func() {" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-components.test.mjs", id: "Status is a list named by the label of its item" },

@@ -114,6 +114,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsBrowseTop".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseTop::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsBrowseSearch".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseSearch::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsBrowseSort".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseSort::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("settingsStatusList".into(), { Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsStatusList::new(spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsBrowseCategory".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_settings::SettingsBrowseCategory::new(&binder, n.expose.clone(), spec_name(n, "choice"), spec_choices(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).on_choose(spec_choose(&press, n)).into_any_element() }) as SpecDrawer });
     kinds.insert("settingsBrowseSub".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseSub::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsBrowseCount".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseCount::new(look).children(children).into_any_element()) as SpecDrawer });
@@ -225,6 +226,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsFootOk", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("settingsFootSaved", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsSearchCrumb", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsStatusList", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsBrowseCategory", vec![SpecProp { name: "options", kind: "options", required: true }]);
     props.insert("settingsBrowseTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginWarnMark", vec![SpecProp { name: "icon", kind: "icon", required: true }]);

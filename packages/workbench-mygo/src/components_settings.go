@@ -2319,6 +2319,16 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	})
 }
 
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsStatusList draws the box of the status rows, a list in the rule line with the set-status-r corner: a row of no element name, and
+// items draws its items.
+func (s *Shell) settingsStatusList(c *ui.Context, label string, items func()) {
+	ui.Column(c).FillWidth().BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setStatusR).Clip().Role(ui.RoleList).Label(label).Children(items)
+}
+
+// generated:end settingsStatusList
+
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and
 // set-status-r corner whose rows (.set-status__row) stand on the background with a rule line between two rows. A row is the badge in the
 // column set-status-badge-w wide, its label at set-text and weight 550 over its path, which ends with … when it does not fit, and the
@@ -2332,7 +2342,7 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 		if len(row.controls) == 0 {
 			return
 		}
-		ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.statusR).Clip().Role(ui.RoleList).Label(row.name).Children(func() {
+		s.settingsStatusList(c, row.name, func() {
 			for index, control := range row.controls {
 				if index > 0 {
 					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)

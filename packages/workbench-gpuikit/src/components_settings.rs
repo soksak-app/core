@@ -3302,6 +3302,64 @@ pub struct StatusLine {
     pub action: Option<(SharedString, Press)>,
 }
 
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsStatusList is the box of the status rows, a list in the rule line with the set-status-r corner: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsStatusList {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsStatusList {
+    /// new returns the box of the status rows, a list in the rule line with the set-status-r corner.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsStatusList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsStatusList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name("set-status".into());
+        crate::components::accessible(div().id(id), "list", self.label.clone())
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .rounded(d.length("set-status-r"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsStatusList
+
 /// status draws a Status, the design's .integ-list: one box with the rule edge and the set-status-r corner whose rows stand on the
 /// background color with a rule line between two rows. A row is the element core.settings-tab.status-row with the role status, padded
 /// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
@@ -3371,17 +3429,7 @@ pub fn status(
         Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("status")
     });
     div().w_full().when(!empty, |list| {
-        list.child(
-            crate::components::accessible(div().id("status-list"), "list", label)
-                .flex()
-                .flex_col()
-                .w_full()
-                .border(p.bw)
-                .border_color(p.rule)
-                .rounded(d.length("set-status-r"))
-                .overflow_hidden()
-                .children(rows),
-        )
+        list.child(SettingsStatusList::new(label, look.unframed()).children(rows))
     })
 }
 

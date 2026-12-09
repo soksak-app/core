@@ -1616,12 +1616,9 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 }
 
 /* .integ-list and .integ-row of the settings design. */
-.set-status {
-  width: var(--fill);
-  overflow: hidden;
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--set-status-r);
-}
+/* generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-status{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;position:relative;overflow:hidden;width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-status-r)}
+/* generated:end settingsStatusList */
 
 .set-status__row {
   display: grid;

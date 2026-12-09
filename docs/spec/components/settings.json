@@ -818,6 +818,50 @@
       }
     },
     {
+      "name": "settingsStatusList",
+      "family": "settings",
+      "summary": "the box of the status rows, a list in the rule line with the set-status-r corner",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "clip": true,
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-status-r"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-status"
+        }
+      }
+    },
+    {
       "name": "settingsBrowseCategory",
       "family": "settings",
       "summary": "the category chips of Browse, each a pill with its label and count",
