@@ -281,9 +281,10 @@ func (s *Shell) settingsPlain() PlainControls {
 	return plain
 }
 
-// settingsText is the size of the settings text metric name at the size setting, as the text of the design grows with the page.
+// settingsText is the size of the settings text metric name, a chrome metric, which is the same length at every size setting and text
+// size factor: the settings tab and the project home are in no card and are no frame chrome (docs/spec/text-size.md#rendering).
 func (s *Shell) settingsText(name string) float32 {
-	return float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber(name, "px")) / s.metrics.textBase
+	return float32(s.options.Declared.ChromeNumber(name, "px"))
 }
 
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.
