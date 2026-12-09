@@ -454,18 +454,20 @@ fn a_reply_and_a_value_of_a_view_carry_the_surface_of_the_view() {
     );
 }
 
-/// A view subscribes to the requests of the exposure through `runtime.native.on`; the events of the regions are not implemented,
-/// and another event is not served.
+/// A view subscribes to the requests of the exposure and to the events of its regions through `runtime.native.on`, and another
+/// event is not served.
 #[test]
-fn a_view_subscribes_to_the_requests_of_the_exposure_and_to_no_other_host_event() {
-    assert_eq!(native_on(&json!({"name": "exposure-request"})), Ok(()));
-    assert_eq!(
-        native_on(&json!({"name": "document-state"})),
-        Err(
-            "view call runtime.native.on document-state is not implemented in the gpuikit workbench"
-                .to_string()
-        )
-    );
+fn a_view_subscribes_to_the_requests_of_the_exposure_and_the_events_of_its_regions() {
+    for name in [
+        "exposure-request",
+        "document-state",
+        "document-message",
+        "document-stream",
+        "document-capture",
+        "image-event",
+    ] {
+        assert_eq!(native_on(&json!({"name": name})), Ok(()), "{name}");
+    }
     assert_eq!(
         native_on(&json!({"name": "status"})),
         Err("native event status is not served".to_string())

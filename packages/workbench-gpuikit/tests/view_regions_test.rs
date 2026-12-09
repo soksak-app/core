@@ -1,7 +1,9 @@
 //! The composition and region calls of the views of the gpuikit workbench
 //! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions): `composition.declaration` answers the declared
 //! composition of the surface of the view, `composition.place` places one complete snapshot with the next composition revision of the
-//! window, and `composition.report` records a failure of the composition, as the page and the mygo workbench answer them.
+//! window, `composition.report` records a failure of the composition, the `document.*` calls run the document operations of the
+//! surface, `document.attach` through the region record, and a view receives the region events that it subscribed to through
+//! `runtime.native.on`, as the page and the mygo workbench answer them.
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
@@ -308,4 +310,277 @@ fn a_composition_report_is_recorded_at_its_place() {
             .any(|text| text.contains("no frame") || text == "lost"),
         "{shown:?}"
     );
+}
+
+/// events returns `[surface, generation, data]` of each view event event that the window sent through `viewEvent`, in their order.
+fn events(record: &Record, event: &str) -> Vec<Value> {
+    calls(record, "viewEvent")
+        .into_iter()
+        .filter(|argument| argument["event"] == event)
+        .map(|argument| {
+            json!([
+                argument["surface"],
+                argument["generation"],
+                argument["data"]
+            ])
+        })
+        .collect()
+}
+
+/// documents returns the names of the document regions that the region record holds for the surface a1.
+fn documents(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    cx.update(|_, cx| shell.read(cx).document_regions("a1"))
+}
+
+/// The document operations of a view run as host calls of its surface with the named fields of the call only, so a surface in the
+/// params reaches no host call; `document.subscribe` answers the handle of the reply of the host, and a refusal of the host or a
+/// call without a region name is the refusal of the call.
+#[test]
+fn a_view_runs_the_document_operations_of_its_surface_with_the_named_fields() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    let mut call =
+        |id: u64, command: &str, params: Value| view_call(&shell, cx, &record, id, command, params);
+    assert_eq!(
+        call(
+            1,
+            "document.load",
+            json!({"name": "page", "url": "https://a.test/", "surface": "b1"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(2, "document.zoom", json!({"name": "page", "zoom": 1.5})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(3, "document.go", json!({"name": "page", "action": "back"})),
+        Ok(json!(true))
+    );
+    assert_eq!(
+        call(
+            4,
+            "document.go",
+            json!({"name": "page", "action": "entry", "offset": -1})
+        ),
+        Ok(json!(true))
+    );
+    assert_eq!(
+        call(
+            5,
+            "document.capture",
+            json!({"name": "page", "options": {"rect": null}})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            6,
+            "document.boxes",
+            json!({"name": "page", "selector": "a", "properties": ["href"]})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            7,
+            "document.post",
+            json!({"name": "page", "message": {"x": 1}})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            8,
+            "document.subscribe",
+            json!({"name": "page", "stream": "elements"})
+        ),
+        Ok(json!(4))
+    );
+    assert_eq!(
+        call(
+            9,
+            "document.unsubscribe",
+            json!({"name": "page", "handle": 4})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            10,
+            "document.load",
+            json!({"name": "page", "url": "refused"})
+        ),
+        Err("load refused".to_string())
+    );
+    assert_eq!(
+        call(11, "document.load", json!({"url": "https://a.test/"})),
+        Err("view call document.load requires a non-empty region name".to_string())
+    );
+    assert_eq!(
+        call(12, "document.post", json!("page")),
+        Err("view call document.post requires an object".to_string())
+    );
+    let sent = |name: &str| calls(&record, name);
+    assert_eq!(
+        sent("documentLoad"),
+        vec![
+            json!({"surface": "a1", "document": "page", "url": "https://a.test/"}),
+            json!({"surface": "a1", "document": "page", "url": "refused"}),
+        ]
+    );
+    assert_eq!(
+        sent("documentZoom"),
+        vec![json!({"surface": "a1", "document": "page", "zoom": 1.5})]
+    );
+    assert_eq!(
+        sent("documentGo"),
+        vec![
+            json!({"surface": "a1", "document": "page", "action": "back"}),
+            json!({"surface": "a1", "document": "page", "action": "entry", "offset": -1}),
+        ]
+    );
+    assert_eq!(
+        sent("documentCapture"),
+        vec![json!({"surface": "a1", "document": "page", "options": {"rect": null}})]
+    );
+    assert_eq!(
+        sent("documentBoxes"),
+        vec![json!({"surface": "a1", "document": "page", "selector": "a", "properties": ["href"]})]
+    );
+    assert_eq!(
+        sent("documentPost"),
+        vec![json!({"surface": "a1", "document": "page", "message": {"x": 1}})]
+    );
+    assert_eq!(
+        sent("documentSubscribe"),
+        vec![json!({"surface": "a1", "document": "page", "stream": "elements"})]
+    );
+    assert_eq!(
+        sent("documentUnsubscribe"),
+        vec![json!({"surface": "a1", "document": "page", "handle": 4})]
+    );
+}
+
+/// `document.attach` attaches through the region record: the window stores no session history of a tab, so the region attaches
+/// without an interactionState and answers `{history: false}`, and the record holds the region until its detach, a refused attach
+/// or the end of its view ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[test]
+fn a_document_attaches_through_the_region_record() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            "document.attach",
+            json!({"name": "page"})
+        ),
+        Ok(json!({"history": false}))
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            2,
+            "document.attach",
+            json!({"name": "refused"})
+        ),
+        Err("the document region refused is attached".to_string())
+    );
+    assert_eq!(
+        calls(&record, "documentAttach"),
+        vec![
+            json!({"surface": "a1", "document": "page"}),
+            json!({"surface": "a1", "document": "refused"}),
+        ]
+    );
+    assert_eq!(documents(&shell, cx), vec!["page".to_string()]);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            3,
+            "document.detach",
+            json!({"name": "page"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        calls(&record, "documentDetach"),
+        vec![json!({"surface": "a1", "document": "page"})]
+    );
+    assert_eq!(documents(&shell, cx), Vec::<String>::new());
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            4,
+            "document.attach",
+            json!({"name": "page"})
+        ),
+        Ok(json!({"history": false}))
+    );
+    assert_eq!(documents(&shell, cx), vec!["page".to_string()]);
+    let ended = json!({"surface": "a1", "generation": 2});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_ended(&ended, cx)));
+    settle(cx);
+    assert_eq!(documents(&shell, cx), Vec::<String>::new());
+}
+
+/// A view receives each region event of its surface that it subscribed to through `runtime.native.on`, with the data of the host,
+/// through `viewEvent`; an event that it did not subscribe to and an event of another surface do not reach it.
+#[test]
+fn a_view_receives_the_region_events_that_it_subscribed_to() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    for (id, name) in [(1, "document-state"), (2, "document-capture")] {
+        assert_eq!(
+            view_call(
+                &shell,
+                cx,
+                &record,
+                id,
+                "runtime.native.on",
+                json!({"name": name})
+            ),
+            Ok(Value::Null)
+        );
+    }
+    let state = json!({"surface": "a1", "document": "page", "state": {"url": "https://a.test/"}});
+    let other = json!({"surface": "b1", "document": "page", "state": {}});
+    let message = json!({"surface": "a1", "document": "page", "message": {"x": 1}});
+    let captured = json!({"surface": "a1", "document": "page", "id": 3});
+    for (name, payload) in [
+        ("document-state", &state),
+        ("document-state", &other),
+        ("document-message", &message),
+        ("document-capture", &captured),
+    ] {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.region_event(name, payload, cx)));
+        settle(cx);
+    }
+    assert_eq!(
+        events(&record, "document-state"),
+        vec![json!(["a1", 2, state])]
+    );
+    assert_eq!(events(&record, "document-message"), Vec::<Value>::new());
+    assert_eq!(
+        events(&record, "document-capture"),
+        vec![json!(["a1", 2, captured])]
+    );
+    let ended = json!({"surface": "a1", "generation": 2});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_ended(&ended, cx)));
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.region_event("document-state", &state, cx)
+        })
+    });
+    settle(cx);
+    assert_eq!(events(&record, "document-state").len(), 1);
 }

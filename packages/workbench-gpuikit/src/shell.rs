@@ -3338,6 +3338,14 @@ impl Shell {
         &self.model
     }
 
+    /// document_regions returns the names of the document regions that the region record holds for surface.
+    pub fn document_regions(&self, _surface: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// region_event takes payload, the value of the region event name of the host.
+    pub fn region_event(&mut self, _name: &str, _payload: &Value, _cx: &mut Context<Self>) {}
+
     /// fields returns the text fields of the window.
     pub fn fields(&self) -> &Fields {
         &self.fields
