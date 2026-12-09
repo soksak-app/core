@@ -123,6 +123,9 @@ fn model(file: &CaseFile) -> Result<Model, String> {
         "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
     }}});
     let mut model = Model::declared("main", &environment, &manifests)?;
+    // The page opens the tab state store during its start, before any status reads it
+    // ([store readiness](../../../docs/spec/plugins.md#memory-saver)).
+    model.tab_states.open(&Value::Null)?;
     model.projects = vec![Project {
         id: "p".into(),
         title: "project p".into(),
