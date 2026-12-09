@@ -100,7 +100,7 @@
 1. `revision <= current`인 `ui.state`는 `{outcome: "unchanged", current}`로 답한다. 그렇지 않으면 그 상태와 목록이 surface 상태를 대신하고(이름이 없는 목록의 창은 `{length: 0, from: 0, rows: []}`), `current`는 `revision`이 되며, `inert`는 false가 되고, `applied`로 답한다.
 2. `revision <= base`인 `ui.patch`는 `ui <surface>: patch revision <revision> must be above its base <base>`로 거부한다. `base`가 `current`와 다른 패치, 그리고 surface가 inert인 동안의 모든 패치는 `{outcome: "need-state", current}`로 답하고 아무것도 적용하지 않는다. 그 밖에는 op를 순서대로 사본에 적용한다. 모든 op가 적용되면 사본이 surface 상태가 되고, `current`는 `revision`이 되며, `applied`로 답한다. op 하나가 실패하면 그 문구로 호출을 거부하고 아무것도 적용하지 않는다. 서비스의 다음 패치는 현재가 아닌 base를 가리키게 되어 `need-state`로 답을 받는다.
 3. `revision < current`인 `ui.rows.reply`는 `{outcome: "stale", current}`로, `revision > current`이면 `need-state`로 답한다. 같으면 목록이 있어야 하고(`ui <surface>: no list <list>`) 응답의 창이 길이 안에 있어야 한다. 목록의 창은 길이는 그대로인 채 응답의 `{length, from, rows}`가 되고, `current`는 그대로이며, `applied`로 답한다.
-4. 코어는 `ui.rows {surface, list, from, count, revision}`로 행을 요청한다. `revision`은 현재 리비전이고 `[from, from + count)`는 길이 안에 있다. 서비스는 그 리비전의 그 범위 행으로 답한다. 범위가 오가는 동안 코어는 가진 행을 그리고, 없는 행은 추정 높이의 빈 행으로 그린다. 타이머는 없다.
+4. 코어는 `ui.rows {surface, list, from, count, revision}`로 행을 요청한다. `revision`은 현재 리비전이고 `[from, from + count)`는 길이 안에 있다. 서비스는 그 리비전의 그 범위 행으로 답한다. 코어는 목록마다 가장 최근의 요청 하나만 유지한다. `from`과 행 수가 그 목록의 최근 `ui.rows`와 다른 응답(목록 끝이 짧은 경우는 예외)은 창이 그 사이 움직였으므로 규칙 3 전에 `stale`로 답하고 버린다. 범위가 오가는 동안 코어는 가진 행을 그리고, 없는 행은 추정 높이의 빈 행으로 그린다. 타이머는 없다.
 
 `state`에 대한 op는 RFC 6902와 RFC 6901을 따르며 거부는 다음과 같다. `<i>`는 op의 인덱스다.
 
@@ -136,9 +136,9 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 ### 서비스 종료
 
-서비스의 프로세스가 끝나거나 서비스가 다시 로드되면, 창에 있는 그 플러그인의 모든 스펙 surface는 마지막 트리를 그린 채 inert가 된다. 누르기, 키, 커밋은 명령을 실행하지 않고 `workbench.ui.inert {surface, plugin}`으로 기록된다. surface의 요소 항목은 [창 snapshot](exposure.ko.md#창-snapshot)에서 `inert: true`를 보고한다. 그 요소에 대한 `element.act`는 `element <name> of <surface> is inert: the service of <plugin> is not running`으로 거부한다. 오류 표시는 자리 `ui <plugin>`에 `the service of <plugin> ended; its screens wait for it to start again`을 보여 준다. 서비스는 [서비스](plugins.ko.md#services)의 규칙대로 다시 시작한다. 다시 시작한 서비스는 `ui.on`으로 구독하고, 각 surface의 현재 리비전이 담긴 `ui.mounted`를 받으며, 다음에 적용되는 `ui.state`가 surface를 다시 살린다. 재시작 한도에 이르면 오류 표시는 서비스의 실패 문구를 보여 주고, surface는 `core.service.reload`가 돌 때까지 inert로 남는다.
+서비스 프로세스가 끝나거나 그 서비스가 다시 로드되면, 그것이 서비스하던 스펙 surface만 정확히 마지막 트리를 그린 채 inert가 된다. 누르기, 키, 커밋은 명령을 실행하지 않고 `workbench.ui.inert {surface, plugin}`으로 기록된다. surface의 요소 항목은 [창 snapshot](exposure.ko.md#창-snapshot)에서 `inert: true`를 보고한다. 그 요소에 대한 `element.act`는 `element <name> of <surface> is inert: the service of <plugin> is not running`으로 거부한다. 오류 표시는 자리 `ui <plugin>`에 `the service of <plugin> ended; its screens wait for it to start again`을 보여 준다. 서비스는 [서비스](plugins.ko.md#services)의 규칙대로 다시 시작한다. 다시 시작한 서비스는 `ui.on`으로 구독하고, 각 surface의 현재 리비전이 담긴 `ui.mounted`를 받으며, 다음에 적용되는 `ui.state`가 surface를 다시 살린다. 재시작 한도에 이르면 오류 표시는 서비스의 실패 문구를 보여 주고, surface는 `core.service.reload`가 돌 때까지 inert로 남는다.
 
-이유: 사람은 화면이 보여 주던 것을 계속 읽을 수 있어야 하고, 화면의 어떤 것도 아무 프로세스도 갖지 않은 상태에 작용해서는 안 된다. 이것은 새 동작이다. 오늘의 view surface는 다시 만들어지고, 복원할 때까지 예전 내용을 전혀 그리지 않는다.
+이유: 사람은 화면이 보여 주던 것을 계속 읽을 수 있어야 하고, 화면의 어떤 것도 아무 프로세스도 갖지 않은 상태에 작용해서는 안 된다. 서비스 프로세스가 어느 surface를 서비스하는지는 설정 `viewProcess`를 따른다([view 프로세스](plugin-processes.ko.md#view-프로세스)). `plugin`이면 창에 있는 그 플러그인의 모든 스펙 surface, `view`이면 surface 하나다. 이것은 새 동작이다. 오늘의 view surface는 다시 만들어지고, 복원할 때까지 예전 내용을 전혀 그리지 않는다.
 
 ### 트리의 이벤트
 
@@ -154,7 +154,7 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 ## 부하
 
-`core.ui.load`는 코어의 상태이며 `{plugins: [{plugin, surfaces, updatesPerSecond, appliedPerSecond, refused: {<reason>: <count>}, nodes, stateBytes, applyMs: {p50, p95, max}, layoutMs: {p50, p95}}]}`이고 플러그인 순서로 정렬한다. 그래서 과부하는 `sok status core.ui.load --watch`로 보인다. `surfaces`는 그 플러그인의 마운트된 스펙 surface 수, `updatesPerSecond`는 지난 1초에 받은 메시지 수, `appliedPerSecond`는 지난 1초에 적용한 메시지 수, `refused`는 시작 이후의 거부를 상한 이름이나 `shape`, `revision`, `op`별로 센 값, `nodes`와 `stateBytes`는 그 플러그인 surface들의 합이다. 시간은 최근 256번의 적용과 배치로 잰다. 상태는 호스트 프레임당 많아야 한 번 바뀐다.
+`core.ui.load`는 코어의 상태이며 `{plugins: [{plugin, processes: [{surfaces: [<surface>], updatesPerSecond, appliedPerSecond}], surfaces, updatesPerSecond, appliedPerSecond, refused: {<reason>: <count>}, nodes, stateBytes, applyMs: {p50, p95, max}, layoutMs: {p50, p95}}]}`이고 플러그인 순서로 정렬한다. 그래서 과부하는 `sok status core.ui.load --watch`로 보인다. `processes`는 플러그인의 서비스 프로세스마다 로직 부하와 그것이 서비스하는 surface를 보고한다. 상한은 surface마다 적용한다. `surfaces`는 그 플러그인의 마운트된 스펙 surface 수, `updatesPerSecond`는 지난 1초에 받은 메시지 수, `appliedPerSecond`는 지난 1초에 적용한 메시지 수, `refused`는 시작 이후의 거부를 상한 이름이나 `shape`, `revision`, `op`별로 센 값, `nodes`와 `stateBytes`는 그 플러그인 surface들의 합이다. 시간은 최근 256번의 적용과 배치로 잰다. 상태는 호스트 프레임당 많아야 한 번 바뀐다.
 
 코어는 메시지를 적용하면 `ui.applied {surface, revision}`을, 그것을 그린 프레임이 표시되면 `ui.presented {surface, revision}`을 기록한다.
 
