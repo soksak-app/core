@@ -1954,3 +1954,18 @@ test("mygo closes the select list on Tab, not when the focus leaves the box", ()
   assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
   assert.doesNotMatch(block, /trigger\.Focused\(\)/);
 });
+
+test("a row of scroll x scrolls its items along its line with no bar and keeps its position in a scroll parameter", () => {
+  const strip = { ...bareRow({ align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" }),
+    params: [{ name: "children", kind: "children" }, { name: "strip", kind: "scroll" }] };
+  const [row] = readSpec({ components: [strip] }, DECLARATION);
+  const page = writerOf("page", 1)(row);
+  assert.match(page, /flex:1 1 0;min-width:0;min-height:0[^}]*overflow-x:auto;overflow-y:hidden;scrollbar-width:none\}/);
+  assert.match(page, /\.sample-tools::-webkit-scrollbar\{display:none\}/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /ui\.ScrollHorizontal\(c\)\.Scrollbars\(false\)\.TrackScroll\(strip\)\.Grow\(1\)\.Basis\(0\)\.MinWidth\(0\)\.MinHeight\(0\)\.Children\(func\(\) \{\n\t\tui\.Row\(c\)[^\n]*\.Gap\(s\.metrics\.cardTabsGap\)\.FillHeight\(\)\.Children\(children\)\n\t\}\)/);
+  const rust = rustTokens(writerOf("gpuikit")(row));
+  assert.match(rust, /div\(\)\.id\("sampleTools"\)\.flex\(\)\.items_center\(\)\.flex_grow\(1\.\)[^;]*\.overflow_x_scroll\(\)\.track_scroll\(&self\.strip\)/);
+  assert.throws(() => readSpec({ components: [{ ...strip, look: { ...strip.look, direction: "column" } }] }, DECLARATION), /the look scroll x is a flex row/);
+  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x is a bare row of one scroll parameter/);
+});

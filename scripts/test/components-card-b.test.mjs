@@ -296,3 +296,18 @@ test("the close mark names itself by its close label and a press on it stops at 
   const block = rust.slice(rust.indexOf("generated:begin cardTabClose"), rust.indexOf("generated:end cardTabClose"));
   assert.match(block, /cx\.stop_propagation\(\);/);
 });
+
+test("the strip of the tabs of a card head is the generated cardTabStrip in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardTabStrip");
+  // The strip takes the room that the head leaves and scrolls its tabs along its line with no bar, card-tabs-gap apart; it keeps its
+  // position in a scroll parameter, which keeps the active tab in view (docs/spec/example-model.md#card-tabs).
+  assert.deepEqual(component.look, { align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/app.css"), /\.chrome__tabs\{[^}]*overflow-x:auto;overflow-y:hidden;scrollbar-width:none/);
+  assert.match(read("packages/workbench/plane.js"), /cardTabStripElement\(/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardTabStrip\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardTabStrip::new\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func tabStrip\(|func tabRow\(/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /fn card_tabs\(/);
+  assert.doesNotMatch(read("packages/workbench/components-card.js"), /function chromeTabs\(/);
+});
