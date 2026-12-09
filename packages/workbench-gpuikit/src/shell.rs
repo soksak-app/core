@@ -17,8 +17,9 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render,
-    ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
+    AnyElement, App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, ParentElement,
+    Pixels, Point, Render, ScrollHandle, SharedString, Size, Styled, Task, WeakEntity, Window, div,
+    px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -71,6 +72,9 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_view, settings_values,
     shortcuts::window_rows,
+    spec_host::{SPEC_CALLS, SpecHost, SpecPush},
+    spec_kinds::generated_spec_kinds,
+    spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
     tab_state, text_size,
@@ -442,6 +446,12 @@ pub struct Model {
     /// packages holds the package of each loaded plugin by its id, which the `dependencies` of a plugin name
     /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub packages: BTreeMap<String, String>,
+    /// folders holds the folder of the release of each loaded plugin by its id, under which the spec of a spec surface of the plugin
+    /// lies ([plugin UI](../../../docs/spec/plugin-ui.md#declaration)).
+    pub folders: BTreeMap<String, String>,
+    /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
+    /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
+    pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
@@ -557,6 +567,16 @@ impl Model {
                 Some((
                     entry["manifest"]["id"].as_str()?.to_string(),
                     entry["package"].as_str()?.to_string(),
+                ))
+            })
+            .collect();
+        model.folders = accepted
+            .entries
+            .iter()
+            .filter_map(|entry| {
+                Some((
+                    entry["manifest"]["id"].as_str()?.to_string(),
+                    entry["folder"].as_str()?.to_string(),
                 ))
             })
             .collect();
@@ -685,6 +705,8 @@ impl Model {
             sessions: Default::default(),
             roles: None,
             packages: BTreeMap::new(),
+            folders: BTreeMap::new(),
+            spec_surfaces: BTreeMap::new(),
             answers: HashMap::new(),
             request_places: HashMap::new(),
             view_replies: Vec::new(),
@@ -2129,9 +2151,22 @@ pub struct Draw<'a> {
     pub frame: FrameLook,
     pub look: Look,
     pub shell: WeakEntity<Shell>,
+    /// spec holds the drawn tree of each mounted spec surface of the frame by its id, which the seat of the surface takes once
+    /// ([spec_host](crate::spec_host)).
+    pub spec: &'a RefCell<BTreeMap<String, AnyElement>>,
 }
 
 impl Draw<'_> {
+    /// seat returns the body of the surface id: the drawn tree of a spec surface, which has no view, or the native view element of
+    /// any other surface.
+    pub fn seat(&self, id: &str) -> AnyElement {
+        match self.spec.borrow_mut().remove(id) {
+            Some(tree) => tree,
+            None => crate::components_cards::NativeView::new(self.surfaces.clone(), id.to_string())
+                .into_any_element(),
+        }
+    }
+
     /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an
     /// error of the command shows as a toast of the window. The binder keeps the command and the params of the handler, which the
     /// element that the handler presses records.
@@ -2402,6 +2437,16 @@ pub struct Shell {
     /// find_focus is whether the find field of the settings tab takes the keyboard in the next frame, which
     /// `core.settings-tab.find.focus` asks for.
     find_focus: bool,
+    /// spec holds the mounted spec surfaces of the window ([spec_host](crate::spec_host)).
+    spec: SpecHost,
+    /// spec_services holds the view of the service of each plugin that subscribed with `ui.on`, its surface and its generation,
+    /// which the events `ui.mounted`, `ui.unmounted` and `ui.rows` go to.
+    spec_services: HashMap<String, (String, u64)>,
+    /// spec_answers holds the answers of the messages of the services that the frames of the spec surfaces gave, which the window
+    /// sends after the frame.
+    spec_answers: Rc<RefCell<Vec<(Call, Result<Value, Refusal>)>>>,
+    /// spec_gaps holds the kinds that no generated component draws, which the dispatcher reports and the window shows once.
+    spec_gaps: Rc<RefCell<Vec<String>>>,
     /// folder_checks are the host calls `projectFolder` of the latest round of the folder checks of the project home.
     folder_checks: Vec<Task<()>>,
     /// root_focus is the focus of the root of the window, which holds the keyboard while no element holds it, so the keys of the
@@ -2464,6 +2509,10 @@ impl Shell {
             restart: None,
             restart_due: false,
             data_watches: HashSet::new(),
+            spec: SpecHost::default(),
+            spec_services: HashMap::new(),
+            spec_answers: Rc::default(),
+            spec_gaps: Rc::default(),
             request_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
@@ -3359,6 +3408,9 @@ impl Shell {
     /// that changed, and shows each read of a watched status that failed. Every change of the model draws a frame, so the activities
     /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
+        // The frame that drew the trees of the spec surfaces was presented ([spec_host](crate::spec_host)).
+        self.spec.presented();
+        self.model.events.extend(self.spec.take_events());
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
@@ -3421,6 +3473,11 @@ impl Shell {
                 match asker {
                     Asker::Request(id) => self.send_reply(id, &answer, cx),
                     Asker::View(call) => self.send_view_reply(&call, &answer, cx),
+                    Asker::Spec(surface) => {
+                        if let Err(refusal) = answer {
+                            self.model.fail(&format!("ui {surface}"), refusal.message);
+                        }
+                    }
                 }
             }
         }
@@ -4540,6 +4597,11 @@ impl Shell {
         } else {
             call
         };
+        if SPEC_CALLS.contains(&call.command.as_str()) {
+            self.spec_call(call, cx);
+            cx.notify();
+            return;
+        }
         if let Some(refusal) =
             view_calls::not_served(self.model.surface_kind(&call.surface), &call.command)
         {
@@ -7758,6 +7820,8 @@ enum Run {
 enum Asker {
     Request(u64),
     View(Call),
+    /// Spec is the press of an element of the spec surface, which shows a refusal as the error of the surface.
+    Spec(String),
 }
 
 /// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the answer of the `setTheme`
@@ -7883,6 +7947,218 @@ impl Shell {
     }
 }
 
+/// The spec surfaces of the window ([spec_host](crate::spec_host)): the view calls `ui.*` of the services, one frame of the mounted
+/// surfaces before the window draws, and the presses of their elements, which run on the service of the plugin.
+impl Shell {
+    /// spec_call serves the view call `ui.*` call. Only a service is served it: `ui.on` subscribes the service of its plugin and is
+    /// answered before `ui.mounted` of each mounted surface; a message waits for the next frame of its surface, which answers it.
+    fn spec_call(&mut self, call: Call, cx: &mut Context<Self>) {
+        if self.model.surface_kind(&call.surface) != SurfaceKind::Service {
+            let refusal = format!("view call {} is served only to a service", call.command);
+            self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
+            return;
+        }
+        if call.command == "ui.on" {
+            self.spec_services
+                .insert(call.plugin.clone(), (call.surface.clone(), call.generation));
+            self.send_view_reply(&call, &Ok(Value::Null), cx);
+            let pushes = self.spec.on(&call.plugin);
+            self.push_spec(pushes, cx);
+            return;
+        }
+        let (answers, asked) = (self.spec_answers.clone(), call.clone());
+        let answer = Box::new(move |answer: Result<SpecReply, String>| {
+            let answer = answer
+                .map(|reply| json!({"outcome": reply.outcome, "current": reply.current}))
+                .map_err(view_calls::failed);
+            answers.borrow_mut().push((asked, answer));
+        });
+        if let Err(refusal) =
+            self.spec
+                .offer(&call.plugin, &call.command, call.params.clone(), answer)
+        {
+            self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
+        }
+    }
+
+    /// push_spec sends each event of pushes to the view of the service of its plugin that subscribed with `ui.on`.
+    fn push_spec(&mut self, pushes: Vec<SpecPush>, cx: &mut Context<Self>) {
+        for (plugin, name, data) in pushes {
+            let Some((surface, generation)) = self.spec_services.get(&plugin).cloned() else {
+                continue;
+            };
+            let event =
+                json!({"surface": surface, "generation": generation, "event": name, "data": data});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
+
+    /// spec_frame mounts and unmounts the spec surfaces of the window, applies the messages that each holds, asks the services for the
+    /// windows of rows that the trees need, answers the messages and returns the drawn tree of each mounted surface by its id, drawn
+    /// with the generated components at the look of the frame.
+    fn spec_frame(
+        &mut self,
+        look: FrameLook,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> BTreeMap<String, AnyElement> {
+        // silent: a window that drew no plane has no sidebars, and a sidebar that does not read shows its error where it is drawn.
+        let sidebars = self.model.drawn_sidebars(self.plane).unwrap_or_default();
+        let wanted = self.model.spec_mounts(&sidebars);
+        let model = &self.model;
+        let pushes = self.spec.sync(wanted, |mount| {
+            let declared = model.spec_ui(&mount.plugin, &mount.ui)?;
+            let folder = model.folders.get(&mount.plugin).ok_or_else(|| {
+                format!(
+                    "ui {}: plugin {} has no release folder",
+                    mount.surface, mount.plugin
+                )
+            })?;
+            let spec = std::fs::read_to_string(Path::new(folder).join(&declared.spec)).map_err(
+                |error| {
+                    format!(
+                        "ui {}: spec {} of {}: {error}",
+                        mount.surface, declared.spec, mount.plugin
+                    )
+                },
+            )?;
+            Ok((spec, declared.max_bytes))
+        });
+        let statuses = self.spec.statuses();
+        for (id, (_, error)) in &statuses {
+            let known = self.model.spec_surfaces.get(id).map(|(_, error)| error);
+            if let Some(error) = error
+                && known != Some(&Some(error.clone()))
+            {
+                self.model.fail(&format!("ui {id}"), error.clone());
+            }
+        }
+        self.model.spec_surfaces = statuses;
+        self.push_spec(pushes, cx);
+        let mut rows = Vec::new();
+        for (id, frame) in self.spec.frame() {
+            for request in frame.rows {
+                // default: a surface that the frame just mounted has its mount, so its plugin is known.
+                let plugin = self
+                    .model
+                    .spec_surfaces
+                    .get(&id)
+                    .map(|(plugin, _)| plugin.clone())
+                    .unwrap_or_default();
+                rows.push((plugin, "ui.rows", json!(request)));
+            }
+        }
+        self.push_spec(rows, cx);
+        self.model.events.extend(self.spec.take_events());
+        for (call, answer) in std::mem::take(&mut *self.spec_answers.borrow_mut()) {
+            self.send_view_reply(&call, &answer, cx);
+        }
+        let gaps = self.spec_gaps.clone();
+        let report: Rc<dyn Fn(String)> = Rc::new(move |gap| gaps.borrow_mut().push(gap));
+        let shell = cx.entity().downgrade();
+        let press: SpecPress = Rc::new(
+            move |expose: &str,
+                  item: &str,
+                  event: &str,
+                  chosen: Option<SharedString>,
+                  _window: &mut Window,
+                  cx: &mut App| {
+                let (expose, item, event) =
+                    (expose.to_string(), item.to_string(), event.to_string());
+                let ran = shell.update(cx, |shell, cx| {
+                    shell.spec_press(
+                        &expose,
+                        &item,
+                        &event,
+                        chosen.map(|value| value.to_string()),
+                        cx,
+                    );
+                    cx.notify();
+                });
+                if let Err(error) = ran {
+                    panic!("{expose}: the shell of a drawn spec element is gone: {error}");
+                }
+            },
+        );
+        let dispatcher = SpecDispatcher::new(
+            "gpuikit",
+            report,
+            vec![generated_spec_kinds(self.binder.clone(), look, press)],
+        );
+        let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
+        let mut drawn = BTreeMap::new();
+        for id in ids {
+            if let Some(tree) = self.spec.tree(&id) {
+                let nodes = dispatcher.draw(&id, &tree, window, cx);
+                drawn.insert(id, div().size_full().children(nodes).into_any_element());
+            }
+        }
+        for gap in std::mem::take(&mut *self.spec_gaps.borrow_mut()) {
+            self.model.fail("ui", gap);
+        }
+        drawn
+    }
+
+    /// spec_press runs the event of the element expose in the row item of a spec surface on the service of its plugin, with the
+    /// chosen value of a select under params.value. An inert surface runs nothing and records `workbench.ui.inert`.
+    fn spec_press(
+        &mut self,
+        expose: &str,
+        item: &str,
+        event: &str,
+        chosen: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self
+            .spec
+            .elements()
+            .groups()
+            .into_iter()
+            .find(|(_, names)| names.iter().any(|name| name == expose))
+            .map(|(id, _)| id)
+        else {
+            return;
+        };
+        let Some(call) = self
+            .spec
+            .surface_mut(&id)
+            .and_then(|surface| surface.press(expose, item, event))
+        else {
+            self.model.events.extend(self.spec.take_events());
+            return;
+        };
+        let mut params = call.params;
+        if let Some(chosen) = chosen {
+            params.insert("value".to_string(), Value::String(chosen));
+        }
+        // default: a mounted surface has its mount, so its plugin is known.
+        let plugin = self
+            .model
+            .spec_surfaces
+            .get(&id)
+            .map(|(plugin, _)| plugin.clone())
+            .unwrap_or_default();
+        let caller = Caller {
+            plugin: Some(plugin),
+            surface: Some(id.clone()),
+            kind: "surface".to_string(),
+        };
+        self.run_request(
+            Asker::Spec(id),
+            caller,
+            call.command,
+            Value::Object(params),
+            cx,
+        );
+    }
+}
+
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
@@ -7907,6 +8183,16 @@ impl Render for Shell {
             }
             _ => self.model.folders_hidden(),
         }
+        // The spec surfaces apply their messages once per frame, before the frame draws their trees with the generated components.
+        let spec_look = self
+            .model
+            .look()
+            .expect("the applied look")
+            .map(|applied| applied.frame().expect("the applied theme"));
+        let spec_drawn = RefCell::new(match spec_look {
+            Some(look) => self.spec_frame(look, window, cx),
+            None => BTreeMap::new(),
+        });
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.
@@ -7996,6 +8282,7 @@ impl Render for Shell {
             frame,
             look,
             shell: cx.entity().downgrade(),
+            spec: &spec_drawn,
         };
         let viewport = window.viewport_size();
         let (width, height) = (viewport.width, viewport.height);

@@ -80,6 +80,7 @@ pub mod settings_values;
 pub mod shell;
 pub mod shortcuts;
 pub mod sidebar_sections;
+pub mod spec_host;
 pub mod spec_kinds;
 pub mod spec_surface;
 pub mod status_watches;

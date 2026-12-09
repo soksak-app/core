@@ -12,8 +12,8 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
-        card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
+        OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status, card_status_row,
+        dragged, group_card, group_focus_color, sided, stage, status_note,
     },
     components_chrome::ChromeBarAdd,
     components_controls::WorkbenchButton,
@@ -430,9 +430,7 @@ fn section_set(
     sidebar: &DrawnSidebar,
     area: (f32, f32),
 ) -> Option<AnyElement> {
-    let seat = |surface: &str| {
-        NativeView::new(draw.surfaces.clone(), surface.to_string()).into_any_element()
-    };
+    let seat = |surface: &str| draw.seat(surface);
     let select = |section: &str| {
         draw.press(
             "core.sidebar.section.select",
@@ -1558,9 +1556,7 @@ fn card(
                 .iter()
                 .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
         })
-        .map(|tab| {
-            NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
-        });
+        .map(|tab| draw.seat(&draw.model.seat_of(tab)));
     // A card whose every tab is a layer tab draws the empty state ([empty card](../../../docs/spec/example-model.md#empty-card)).
     let empty = empty_card_body(card_data::drawn_tabs(data).len(), fullscreen)
         .filter(|_| !is_place(id))

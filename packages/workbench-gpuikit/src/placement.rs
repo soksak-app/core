@@ -439,7 +439,7 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
                 model
                     .plugins
                     .iter()
-                    .any(|loaded| loaded.surface && loaded.id == plugin)
+                    .any(|loaded| has_view(loaded) && loaded.id == plugin)
             });
             let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
             if viewed && !unloaded {
@@ -469,6 +469,16 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
     })
 }
 
+/// has_view returns whether loaded has a surface that a view draws: a plugin whose surface composition is a spec has none, as the
+/// window draws its tree ([spec_host](crate::spec_host)).
+fn has_view(loaded: &LoadedPlugin) -> bool {
+    loaded.surface
+        && loaded
+            .composition
+            .as_ref()
+            .is_none_or(|composition| crate::spec_host::spec_ui_of(composition).is_none())
+}
+
 /// seated_layers returns each layer of a project of the window whose tab is not unloaded and whose plugin the window loaded with a
 /// surface, with its project.
 fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
@@ -482,7 +492,7 @@ fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
                 model
                     .plugins
                     .iter()
-                    .any(|loaded| loaded.surface && loaded.id == plugin)
+                    .any(|loaded| has_view(loaded) && loaded.id == plugin)
             })
         })
         .filter_map(|layer| {
@@ -743,7 +753,10 @@ pub fn build(
     if let Some(project) = model.opened() {
         for sidebar in sidebars {
             for drawn in &sidebar.sections {
-                if next.declared.contains(&drawn.surface_id) {
+                // A section of a spec composition has no view: the window draws its tree ([spec_host](crate::spec_host)).
+                if next.declared.contains(&drawn.surface_id)
+                    || crate::spec_host::spec_ui_of(&drawn.section.composition).is_some()
+                {
                     continue;
                 }
                 let section = SectionSeat::new(model, sidebar, drawn)?;

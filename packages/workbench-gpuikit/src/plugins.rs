@@ -187,6 +187,9 @@ pub struct LoadedPlugin {
     /// background is whether plugin.json declares `background`, whose session keeps the program of a hidden tab, so the memory
     /// saver never unloads a tab of the plugin ([background sessions](../../../docs/spec/plugins.md#background-sessions)).
     pub background: bool,
+    /// ui is `ui.surfaces` of plugin.json by its key: the spec and the maxBytes of each spec surface that a composition of the kind
+    /// `spec` names ([plugin UI](../../../docs/spec/plugin-ui.md#declaration)).
+    pub ui: BTreeMap<String, crate::spec_host::SpecUi>,
 }
 
 impl LoadedPlugin {
@@ -361,6 +364,7 @@ impl LoadedPlugin {
             service,
             unload,
             background: manifest.get("background").is_some(),
+            ui: crate::spec_host::spec_uis(id, manifest)?,
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.
             programs: manifest

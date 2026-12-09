@@ -164,6 +164,8 @@ pub struct SpecSurface {
     surface: String,
     spec: SpecNode,
     caps: UiCaps,
+    /// max_bytes is the maxBytes of the ui.surfaces entry of the surface, the cap of bytes of its state, None for the cap stateBytes.
+    max_bytes: Option<usize>,
     state: UiSurface,
     /// events are the events of the surface that the workbench has not taken yet.
     events: Vec<Event>,
@@ -219,6 +221,7 @@ impl SpecSurface {
             surface: surface.into(),
             spec,
             caps,
+            max_bytes: None,
             state: UiSurface::new(),
             events: Vec::new(),
             drawn_revision: 0,
@@ -239,6 +242,12 @@ impl SpecSurface {
             problems: RefCell::default(),
             unfit: RefCell::default(),
         })
+    }
+
+    /// set_max_bytes sets the cap of bytes of the state of the surface, the maxBytes of its ui.surfaces entry; None keeps the cap
+    /// stateBytes ([caps](../../../docs/spec/plugin-ui.md#caps)).
+    pub fn set_max_bytes(&mut self, max_bytes: Option<usize>) {
+        self.max_bytes = max_bytes;
     }
 
     /// take_events returns the events of the surface since the last take (docs/spec/events.json), which the workbench queues.
@@ -317,7 +326,7 @@ impl SpecSurface {
                     &message.call,
                     &message.params,
                     &self.caps,
-                    None,
+                    self.max_bytes,
                 ) {
                     Err(refusal) => {
                         *self.refused.entry(refusal.reason.into()).or_default() += 1;
