@@ -716,16 +716,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
   font-size: var(--set-text-sm);
 }
 
-.set-btn--icon {
-  width: var(--field-h);
-  padding-right: 0;
-  padding-left: 0;
-}
-
-.set-btn--icon.set-btn--sm {
-  width: var(--button-sm-h);
-}
-
 .set-btn svg,
 .set-segmented__b svg,
 .set-badge svg {

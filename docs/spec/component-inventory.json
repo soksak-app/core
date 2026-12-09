@@ -5314,7 +5314,7 @@
       "name": "controlsIconButton",
       "family": "controls",
       "summary": "Square icon-only Button (md 28 or sm 24) whose label is its accessible name and tooltip, e.g. the reset ↺ of a row",
-      "spec": null,
+      "spec": "controlsButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5334,28 +5334,20 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--icon"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formButton"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "iconButton"
+          "symbol": "controlsButtonElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsButton"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Button"
+          "symbol": "ControlsButton"
         }
       ]
     },

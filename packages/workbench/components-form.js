@@ -121,24 +121,20 @@ export function setFormFolded(section, folded) {
   head.setAttribute("aria-expanded", String(!folded));
 }
 
-/** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its name and title. */
-export function formButton(doc, { label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, title = null }) {
+/**
+ * Button: a variant, a size (md 28 or sm 24) and an optional icon markup before the label. The icon-only form is controlsButton of the
+ * spec (docs/spec/components/controls.json), which the caller draws through controlsButtonElement.
+ */
+export function formButton(doc, { label, variant = "secondary", size = "md", icon = null, disabled = false, title = null }) {
   if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
   if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
-  if (iconOnly && icon === null) throw new Error(`the icon-only button ${label} names no icon`);
   const el = part(doc, "button", "set-btn");
   el.type = "button";
   el.dataset.variant = variant;
   if (size === "sm") el.classList.add("set-btn--sm");
   if (icon !== null) el.insertAdjacentHTML("afterbegin", icon);
-  if (iconOnly) {
-    el.classList.add("set-btn--icon");
-    el.setAttribute("aria-label", label);
-    el.title = label;
-  } else {
-    el.append(label);
-    if (title !== null) el.title = title;
-  }
+  el.append(label);
+  if (title !== null) el.title = title;
   el.disabled = disabled;
   return el;
 }
