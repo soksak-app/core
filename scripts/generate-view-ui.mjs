@@ -29,6 +29,7 @@ export const VIEW_UI_FILES = Object.freeze({
   style: "packages/plugin-api/ui-style.js",
   icons: "packages/plugin-api/ui-icons.js",
   theme: "packages/plugin-api/view-theme.js",
+  declaration: "packages/plugin-api/workbench-declaration.json",
   room: "packages/plugin-api/ui-room.js",
   roomStyle: "packages/plugin-api/ui-room-style.js",
 });
@@ -259,7 +260,9 @@ export const DEFAULT_THEME = Object.freeze({ scheme: ${JSON.stringify(declaratio
 export const ROOM_STYLE = ${JSON.stringify(roomClasses.length === 0 ? "" : roomCss)};
 `;
   return { [VIEW_UI_FILES.shapes]: read(SHAPES_SOURCE), [VIEW_UI_FILES.style]: style, [VIEW_UI_FILES.icons]: icons, [VIEW_UI_FILES.theme]: theme,
-    [VIEW_UI_FILES.room]: read(ROOM_SOURCE), [VIEW_UI_FILES.roomStyle]: roomStyle };
+    [VIEW_UI_FILES.room]: read(ROOM_SOURCE), [VIEW_UI_FILES.roomStyle]: roomStyle,
+    // The copy of the declaration that the tests of the package read, so that no test reads a path of another package.
+    [VIEW_UI_FILES.declaration]: read("packages/workbench/workbench.json") };
 }
 
 /** One finding per generated file whose tracked text differs from what the sources produce now, or that is missing. */
