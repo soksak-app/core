@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/url"
 	"os"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -92,8 +93,10 @@ func (f *Frontend) noteTopLayer(views []mygo.NativePlacement, blended bool) {
 }
 
 // topLayerBlended tells whether the surface on system blends what it paints after a hole over the native view.
+// Only a Linux surface whose frames are drawn in memory shapes the window of its drawing area, so its covers show opaque; the
+// frames of the GPU renderer, also in software, go through its surface and blend (docs/spec/native-surfaces.md#top-layer).
 func topLayerBlended(system string, inMemory bool) bool {
-	return true
+	return !(system == "linux" && inMemory)
 }
 
 // TopLayer is the top layer of the window that the status states. Call it on the main thread.
@@ -133,7 +136,7 @@ func (f *Frontend) placeNativeView() {
 // and gives it back when the surface shows. surface gives the surface host of the element that a view names.
 func (f *Frontend) placeSurfaces(system platform.Platform, surface func(view uintptr) (unsafe.Pointer, bool), views []mygo.NativePlacement) {
 	f.frames.SetNativeViews(int64(len(views)))
-	f.noteTopLayer(views, true)
+	f.noteTopLayer(views, topLayerBlended(runtime.GOOS, f.content.DrawnInMemory()))
 	placed := make(map[uintptr]placedSurface, len(views))
 	for _, view := range views {
 		last, shown := f.placed[view.View]
