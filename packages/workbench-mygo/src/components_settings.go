@@ -1297,6 +1297,14 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			s.drawBareRows(c, group.rows, pane, inner)
 			return
 		}
+		if group.browse {
+			s.settingsBrowseColumn(c, func() {
+				for _, row := range group.rows {
+					s.drawSettingsRow(c, row, inner)
+				}
+			})
+			return
+		}
 		// The tool row of Installed stands before the box and its browse card after it, outside the card of the rows
 		// (docs/spec/settings.md#installed).
 		rows := group.rows
