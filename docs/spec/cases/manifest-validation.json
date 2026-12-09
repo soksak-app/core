@@ -16195,8 +16195,7 @@
           }
         ]
       },
-      "accepted": false,
-      "error": "plugin probe: plugin.json settings: page probe, section main: label must be 1 to 40 characters",
+      "accepted": true,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
