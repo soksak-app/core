@@ -108,8 +108,11 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
-/** The wraps of a text look: one line that does not shrink, lines that wrap, and one line cut at its end or at its start. */
-const WRAPS = Object.freeze(["none", "wrap", "ellipsis", "elide-start"]);
+/**
+ * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
+ * fits, so the text shrinks to any width, and one line cut at its end or at its start.
+ */
+const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start"]);
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -118,7 +121,11 @@ const BOX_KEYS = Object.freeze(["fill", "radius"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
 const SCALES = Object.freeze(["caption", "small"]);
 // The tags of the page element of a text; a text without a tag is a span.
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
+// An anchor a is the tag of a link, whose address is a text parameter into href.
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
+// The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
+// core.url.open {url}, and title, the tooltip of the element. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
+const INTOS = Object.freeze(["href", "title"]);
 // The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
@@ -181,8 +188,9 @@ const boxed = (component) => modifies(component, "height") || modifies(component
 /** The modifiers of a part that draw over its hover, with the condition of each. */
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 const BEHAVIORS = Object.freeze(["press"]);
-// A radio is a button that one of its row checks (F1987-6.4).
-const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph"]);
+// A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
+// href.
+const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
@@ -245,10 +253,20 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
-        : param.kind === "depth" ? ["name", "kind"] : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : [])];
+        : param.kind === "depth" ? ["name", "kind"]
+        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
         refuse(name, `the flag parameter ${param.name} names the state ${param.state}, which no flag sets`);
+      }
+      if (param.into !== undefined) {
+        // A text goes into each place of into once; a value that may be absent goes into no place.
+        if (!Array.isArray(param.into) || param.into.length === 0) refuse(name, `the parameter ${param.name} goes into no place`);
+        for (const [at, place] of param.into.entries()) {
+          if (!INTOS.includes(place)) refuse(name, `the parameter ${param.name} goes into ${place}, which is not ${INTOS.join(" or ")}`);
+          if (param.into.indexOf(place) !== at) refuse(name, `the parameter ${param.name} goes into ${place} twice`);
+        }
+        if (param.optional) refuse(name, `the optional parameter ${param.name} goes into no place`);
       }
       if (param.kind === "choice") {
         // A choice holds one of its values, each a name, and starts at its default.
@@ -278,6 +296,10 @@ export function readSpec(spec, declaration) {
     }
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
+    for (const place of INTOS) {
+      const into = component.params.filter((param) => param.into?.includes(place));
+      if (into.length > 1) refuse(name, `the parameters ${into.map((param) => param.name).join(" and ")} go into ${place}`);
+    }
     // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
     // button is the element of a parameter of the kind element, as every other named part.
     const bare = component.element === null && (kind === "row" || kind === "text");
@@ -293,6 +315,17 @@ export function readSpec(spec, declaration) {
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
+    // A link is a named text whose parameter into href holds its address, the anchor a of the page; a title is the tooltip of an element,
+    // which gpuikit gives the id of its element name.
+    const href = intoOf(component, "href");
+    const title = intoOf(component, "title");
+    if (component.role === "link" && kind !== "text") refuse(name, "a link needs a text part");
+    if ((component.role === "link") !== (href !== undefined)) refuse(name, "a link needs a parameter into href, and a parameter into href the role link");
+    if ((component.targets?.page?.tag === "a") !== (href !== undefined)) refuse(name, "the page tag a needs a parameter into href, and a parameter into href the page tag a");
+    if ((href !== undefined || title !== undefined) && (component.element === null || params.get(component.element)?.optional)) {
+      refuse(name, `a parameter into ${href !== undefined ? "href" : "title"} needs an element name`);
+    }
+    if (title !== undefined && component.look.wrap === "elide-start") refuse(name, "a text cut at its start has its text as its title");
     if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
     // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
     if (["heading", "paragraph"].includes(component.role) && kind !== "text") refuse(name, `the role ${component.role} needs a text part`);
@@ -449,8 +482,8 @@ export function readSpec(spec, declaration) {
       }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
-    const pressed = component.role === "button" || component.role === "radio";
-    if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button and a button needs press");
+    const pressed = ["button", "radio", "link"].includes(component.role);
+    if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button or link, and a button or a link needs press");
     // A radio draws the state checked while its flag checked is set, and a flag is read by its state.
     const checked = component.states.some((state) => state.state === "checked");
     if (component.role === "radio" && !checked) refuse(name, "a radio needs the state checked");
@@ -547,6 +580,9 @@ export function readSpec(spec, declaration) {
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
 
+/** The text parameter of a component that goes into the place place (INTOS), or undefined. */
+const intoOf = (component, place) => component.params.find((param) => param.into?.includes(place));
+
 /** The look of a component that a target draws: the look of the spec without what the target inherits. */
 function lookOf(component, target) {
   const look = { ...component.look };
@@ -566,9 +602,9 @@ function pageFactory(component) {
 }
 
 /**
- * The factory of a component in the shape of the view component kit, named by targets.page.kit: doc and one object of its texts and
- * flags, in the order of the spec, a flag false by default. It draws what the factory of the page draws without the element name, which
- * the kit binds with the command (S1).
+ * The factory of a component in the shape of the view component kit, named by targets.page.kit: doc and one object of its texts, flags
+ * and choices, in the order of the spec, a flag false by default and a choice at its default. It draws what the factory of the page
+ * draws without the element name, which the kit binds with the command (S1).
  */
 function pageKitFactory(component) {
   return pageTextFactory(component, true);
@@ -652,7 +688,7 @@ function pageTextFactory(component, kit = false) {
     : component.role === "paragraph" ? "p" : (component.targets.page.tag ?? "span");
   // A text of no element name is exposed as no element.
   const exposed = element === undefined ? "" : `, exposed ${element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`}`;
-  const options = component.params.filter((param) => param.kind === "text" || param.kind === "flag");
+  const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind));
   const lines = kit ? [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}; the kit binds its element name and its command. */`,
     `export function ${component.targets.page.kit}(doc, { ${options.map(arg).join(", ")} }) {`,
@@ -1717,7 +1753,8 @@ function everyElementHas(name) {
 }
 
 /**
- * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts and the flags.
+ * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts, the flags,
+ * the tones and the choices.
  * A size or a length is no attribute, since the element takes the size of its box. A color parameter is refused until the binding names
  * how its attribute names a theme token.
  */
@@ -1728,7 +1765,7 @@ function pluginParams(component) {
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
   }
-  return component.params.filter((param) => ["element", "text", "flag", "tone"].includes(param.kind));
+  return component.params.filter((param) => ["element", "text", "flag", "tone", "choice"].includes(param.kind));
 }
 
 /** The property of a parameter on the element: its getter and setter over the attribute of the same name. */
@@ -1763,13 +1800,13 @@ function pluginDraw(component) {
   const kit = component.targets.page.kit;
   if (kit !== undefined) {
     // The kit factory draws no element name, so the element sets the one of its attribute (S1).
-    const options = component.params.filter((param) => param.kind === "text" || param.kind === "flag").map((param) => `${param.name}: this.${param.name}`);
+    const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
     const lines = [`    const el = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${options.join(", ")} });`];
     if (element !== undefined) lines.push(`    if (this.${element.name} !== null) el.dataset.expose = this.${element.name};`);
     lines.push(`    return ${pressed(component) ? "this.pressOn(el)" : "el"};`);
     return lines;
   }
-  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map((param) => `this.${param.name}`);
+  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag"), ...paramsOf(component, "choice")].map((param) => `this.${param.name}`);
   const call = `${factory}(doc, ${args.join(", ")})`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
 }
@@ -1802,6 +1839,7 @@ function pluginTypes(component) {
   const typeOf = (param) => {
     if (param.kind === "flag") return "boolean";
     if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
+    if (param.kind === "choice") return param.values.map((value) => JSON.stringify(value)).join(" | ");
     return param.kind === "element" || param.optional ? "string | null" : "string";
   };
   const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
