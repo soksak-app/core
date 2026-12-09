@@ -3028,7 +3028,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             look,
             &draw.fields.settings_scroll,
             format!("plugin/{}/preview", page.id),
-            page_column(vec![body.into_any_element()]),
+            vec![page_column(vec![body.into_any_element()])],
         ),
         foot(look, "바꾼 값은 바로 저장된다", None::<Caption>),
     )
