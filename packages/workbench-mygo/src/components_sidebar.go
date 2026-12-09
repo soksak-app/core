@@ -465,9 +465,10 @@ type SidebarMetrics struct {
 	// FoldButton and FoldIcon are the sizes of the fold control of a status line and of its icon.
 	FoldButton float32
 	FoldIcon   float32
-	// IconStroke is the stroke of its icon, FoldRadiusRatio the share of the theme radius in its corners, and FoldHoverMix the share
-	// of the text color in its background under the pointer.
-	IconStroke, FoldRadiusRatio, FoldHoverMix float32
+	// IconStroke is the stroke of its icon and FoldHoverMix the share of the text color in its background under the pointer.
+	IconStroke, FoldHoverMix float32
+	// FoldRadius returns the radius of its corners at the theme radius, the radius step r-2.
+	FoldRadius func(radius float32) float32
 }
 
 // tabStripHeight is the height of the row of the chips of a tabs set of the width: the rows that the chips fill when they wrap at the
