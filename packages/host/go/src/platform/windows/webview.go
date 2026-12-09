@@ -575,8 +575,14 @@ func (v *nativeWebview) callDevTools(call devToolsCall, complete func(error)) er
 // The native view of a window is a child window of the class nativeViewClass, which the framework puts in the window under its
 // content (docs/spec/native-surfaces.md#surface-host-container). It answers a hit test with HTTRANSPARENT, so the system gives the
 // pointer to the window under it in the same thread, the content of the framework, wherever no window inside the native view takes
-// it.
+// it, and its window region is the union of the shown parts of its child windows, so it draws and takes the pointer only where a child
+// window of it shows (docs/spec/hosts.md#windows-state).
 const nativeViewClass = "soksak-native-view"
+
+// nativeViewChildSubclass is the identifier of the subclass procedure that watches a child window of a native view.
+const nativeViewChildSubclass = 0x736f6b76
+
+var procGetWindowRgn = user32.NewProc("GetWindowRgn")
 
 const (
 	wmNcHitTest    = 0x0084
@@ -611,8 +617,17 @@ var registerNativeViewClass = sync.OnceValue(func() error {
 })
 
 func nativeViewProc(window, message, wParam, lParam uintptr) uintptr {
-	if message == wmNcHitTest {
+	switch message {
+	case wmNcHitTest:
 		return htTransparent
+	case wmParentNotify:
+		switch wParam & 0xffff {
+		case wmCreate:
+			watchViewChild(window, lParam)
+			setViewRegionReported(window, lParam, surfaceContentUnchanged)
+		case wmDestroy:
+			setViewRegionReported(window, lParam, surfaceContentGone)
+		}
 	}
 	// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
 	result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
@@ -660,9 +675,137 @@ func nativeViewOf(window uintptr) (uintptr, error) {
 	if view == 0 {
 		return 0, fmt.Errorf("creation: %w", err)
 	}
+	if err := setViewRegion(view, 0, surfaceContentUnchanged); err != nil {
+		// default: the view that this function created is destroyed, so a later call makes it again.
+		procDestroyWindow.Call(view)
+		return 0, err
+	}
 	nativeViews.of[window] = view
 	return view, nil
 }
+
+// setViewRegion sets the window region of the native view view: the union of the shown parts of its child windows, each child
+// rectangle cut to the window region of that child. changed is a child window whose state the message that calls this function gives,
+// because the view may not show it yet: shown, hidden or gone, or unchanged.
+func setViewRegion(view, changed uintptr, state int) error {
+	origin, err := windowRect(view)
+	if err != nil {
+		return err
+	}
+	region, _, err := procCreateRectRgn.Call(0, 0, 0, 0)
+	if region == 0 {
+		return fmt.Errorf("region of the native view %#x: %w", view, err)
+	}
+	// default: DeleteObject of a region that this function made frees it, and its result names only whether it was one.
+	deleteRegion := func(region uintptr) { procDeleteObject.Call(region) }
+	for child := relatedWindow(view, gwChild); child != 0; child = relatedWindow(child, gwHwndNext) {
+		// default: GetWindowLongPtrW of a window that exists answers its style.
+		style, _, _ := procGetWindowLongPtrW.Call(child, gwlStyle)
+		shown := style&wsVisibleStyle != 0
+		if child == changed {
+			switch state {
+			case surfaceContentShown:
+				shown = true
+			case surfaceContentHidden, surfaceContentGone:
+				shown = false
+			}
+		}
+		if !shown {
+			continue
+		}
+		frame, err := windowRect(child)
+		if err != nil {
+			deleteRegion(region)
+			return err
+		}
+		x, y := frame.left-origin.left, frame.top-origin.top
+		part, _, err := procCreateRectRgn.Call(uintptr(x), uintptr(y), uintptr(frame.right-origin.left), uintptr(frame.bottom-origin.top))
+		if part == 0 {
+			deleteRegion(region)
+			return fmt.Errorf("region of the child window %#x: %w", child, err)
+		}
+		own, _, err := procCreateRectRgn.Call(0, 0, 0, 0)
+		if own == 0 {
+			deleteRegion(part)
+			deleteRegion(region)
+			return fmt.Errorf("region of the child window %#x: %w", child, err)
+		}
+		// default: GetWindowRgn answers ERROR (0) for a window without a window region, whose whole rectangle shows, and OffsetRgn
+		// and CombineRgn answer the kind of the region, ERROR only for an invalid region, which the regions above are not.
+		if kind, _, _ := procGetWindowRgn.Call(child, own); kind != 0 {
+			procOffsetRgn.Call(own, uintptr(x), uintptr(y))
+			procCombineRgn.Call(part, part, own, rgnAnd)
+		}
+		deleteRegion(own)
+		procCombineRgn.Call(region, region, part, rgnOr)
+		deleteRegion(part)
+	}
+	// The system owns the region after SetWindowRgn succeeded.
+	if done, _, err := procSetWindowRgn.Call(view, region, 1); done == 0 {
+		deleteRegion(region)
+		return fmt.Errorf("region of the native view %#x: %w", view, err)
+	}
+	return nil
+}
+
+// setViewRegionReported sets the region of the native view view for a message of the system and writes a failure to standard error.
+func setViewRegionReported(view, changed uintptr, state int) {
+	if err := setViewRegion(view, changed, state); err != nil {
+		logError("native view", err.Error())
+	}
+}
+
+// watchViewChild subclasses child, a new child window of the native view view, when it belongs to the thread of the view, so its
+// placement, show, hide and region set the region of view again. A child window of another thread cannot be subclassed; its creation
+// and destruction still set the region.
+func watchViewChild(view, child uintptr) {
+	// default: GetWindowThreadProcessId of a window answers its thread, and its error holds nothing.
+	if thread, _, _ := procGetWindowThreadProcessId.Call(child, 0); uint32(thread) != sys.GetCurrentThreadId() {
+		return
+	}
+	// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
+	if done, _, _ := procSetWindowSubclass.Call(child, viewChildProc(), nativeViewChildSubclass, view); done == 0 {
+		logError("native view", fmt.Sprintf("the child window %#x of the view %#x was not subclassed, so its placement keeps the region", child, view))
+	}
+}
+
+// viewChildProc is the subclass procedure of a child window of a native view, whose reference data is the view. Every placement, show,
+// hide and region change of the child sends WM_WINDOWPOSCHANGED, and a ShowWindow while the view is hidden sends only WM_SHOWWINDOW.
+var viewChildProc = sync.OnceValue(func() uintptr {
+	var procedure uintptr
+	procedure = syscall.NewCallback(func(window, message, wParam, lParam, _, view uintptr) uintptr {
+		switch message {
+		case wmShowWindow:
+			if lParam == 0 {
+				state := surfaceContentHidden
+				if wParam != 0 {
+					state = surfaceContentShown
+				}
+				setViewRegionReported(view, window, state)
+			}
+		case wmWindowPosChanged:
+			// The WINDOWPOS is memory of the system, which a copy of the system reads, as readAddress reads COM memory.
+			var position windowPos
+			// default: RtlMoveMemory returns nothing and sets no error.
+			procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&position)), lParam, unsafe.Sizeof(position))
+			state := surfaceContentUnchanged
+			switch {
+			case position.flags&swpShowWindow != 0:
+				state = surfaceContentShown
+			case position.flags&swpHideWindow != 0:
+				state = surfaceContentHidden
+			}
+			setViewRegionReported(view, window, state)
+		case wmNcDestroy:
+			// default: the removal of a subclass that the system already removed fails, and the window leaves either way.
+			procRemoveWindowSubclass.Call(window, procedure, nativeViewChildSubclass)
+		}
+		// default: DefSubclassProc answers the message, and its value is the whole answer.
+		result, _, _ := procDefSubclassProc.Call(window, message, wParam, lParam)
+		return result
+	})
+	return procedure
+})
 
 // knownNativeView returns the native view that window has, or 0 when it has none: a view that was destroyed with its window, or a
 // handle that the system gave again to a window inside another window, is not the view of window and is forgotten. Call it with

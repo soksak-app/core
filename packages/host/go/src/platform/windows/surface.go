@@ -314,7 +314,12 @@ func (h *surfaceHost) setRegion(changed uintptr, state int) error {
 		return fmt.Errorf("region of the host %#x: %w", h.window, err)
 	}
 	// The image views of the host lie beside it, so they take its place, its show and its cut here (image_region.go).
-	return h.carryImages()
+	carried := h.carryImages()
+	if h.inMainPage {
+		return carried
+	}
+	// The region of a native view holds the shown part of each host in it, so it follows the region of the host.
+	return errors.Join(carried, setViewRegion(h.parent, 0, surfaceContentUnchanged))
 }
 
 // cut cuts region, in the pixels of the host of width × height pixels, to the clip of the host and leaves out its visible DOM overlays

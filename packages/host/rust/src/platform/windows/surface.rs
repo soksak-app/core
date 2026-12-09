@@ -1,10 +1,11 @@
 //! The surface hosts of a window on Windows (docs/spec/native-surfaces.md#surface-hosts-on-windows). A surface host is a hidden child
-//! window of the class `soksak-surface-host` in the top-level window of a window with a registered main web view. Its native content is
+//! window of the class `soksak-surface-host` in the top-level window of a window with a registered main web view, or in the native view
+//! of a window without one (webview.rs), whose window region this module keeps as well. Its native content is
 //! made of its child windows, which Windows moves, hides, clips and destroys with it. Its window region is the union of its shown child
 //! windows without its visible DOM overlays, so the page of the main web view shows and takes the pointer wherever the host shows no content. The host watches each
 //! child window of its thread through a subclass procedure and sets the region again when the child is placed, shown, hidden or
-//! destroyed. The Rust host has no native view and no clip, which only the mygo host of the Go host library uses. Call every function on
-//! the UI thread, which owns the windows.
+//! destroyed. The Rust host has no clip, which only the mygo host of the Go host library uses. Call every function on the UI thread,
+//! which owns the windows.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -12,8 +13,8 @@ use std::sync::OnceLock;
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use ::windows::Win32::Graphics::Gdi::{
-    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, HRGN, RGN_DIFF, RGN_OR,
-    ScreenToClient, SetWindowRgn,
+    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, GetWindowRgn, HRGN, OffsetRgn, RGN_AND,
+    RGN_DIFF, RGN_ERROR, RGN_OR, ScreenToClient, SetWindowRgn,
 };
 use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::System::Threading::GetCurrentThreadId;
@@ -38,6 +39,8 @@ const CLASS: PCWSTR = w!("soksak-surface-host");
 const CONTENT_SUBCLASS: usize = 0x736f_6b63;
 /// The identifier of the subclass procedure that drops the window overlays of a window at its destruction.
 const OVERLAYS_SUBCLASS: usize = 0x736f_6b6f;
+/// The identifier of the subclass procedure that watches a child window of a native view.
+const VIEW_CHILD_SUBCLASS: usize = 0x736f_6b76;
 
 /// The state of a child window that the message which sets the region gives, because the window may not show it yet.
 #[derive(Clone, Copy, PartialEq)]
@@ -50,8 +53,12 @@ enum Content {
 
 /// The state of one surface host.
 struct SurfaceHost {
-    /// The window that holds the hosts of its window, which is that top-level window.
+    /// The top-level window of the host, whose workbench takes the keyboard of the host and whose window overlays its region leaves out.
+    top: HWND,
+    /// The window that holds the hosts of its window: that top-level window when it has a registered main web view, or its native view.
     parent: HWND,
+    /// Whether the frame of the host is in the page of the main web view of top; otherwise it is in the client area of the native view.
+    in_main_page: bool,
     /// The layer of the seat of its surface, 0 before the host gives one, and the turn in which the host took it: the hosts of a parent
     /// stand in the order of their layers and the hosts of one layer in the order of their turns.
     layer: u8,
@@ -89,7 +96,7 @@ fn host_of(surface: Handle, what: &str) -> Result<HWND, String> {
 /// The top-level window of surface, whose workbench takes the keyboard of the surface.
 pub(super) fn window_of_surface(surface: Handle, what: &str) -> Result<Handle, String> {
     host_of(surface, what)?;
-    Ok(HOSTS.with(|hosts| hosts.borrow()[&surface].parent.0 as Handle))
+    Ok(HOSTS.with(|hosts| hosts.borrow()[&surface].top.0 as Handle))
 }
 
 /// Registers the class of the surface hosts once.
@@ -309,7 +316,139 @@ fn set_region(window: HWND, changed: HWND, state: Content) -> Result<(), String>
     cut(window, &region, size)?;
     surface_shadow::round(window, &region, size)?;
     region.give(window)?;
-    carry_beside(window)
+    let carried = carry_beside(window);
+    // The region of a native view holds the shown part of each host in it, so it follows the region of the host.
+    let view = HOSTS.with(|hosts| {
+        hosts
+            .borrow()
+            .get(&(window.0 as Handle))
+            .filter(|host| !host.in_main_page)
+            .map(|host| host.parent)
+    });
+    match (carried, view.map(set_view_region)) {
+        (Ok(()), None | Some(Ok(()))) => Ok(()),
+        (Err(failure), None | Some(Ok(()))) | (Ok(()), Some(Err(failure))) => Err(failure),
+        (Err(carried), Some(Err(view))) => Err(format!("{carried}; {view}")),
+    }
+}
+
+/// Sets the window region of the native view view: the union of the shown parts of its child windows, each child rectangle cut to the
+/// window region of that child, so the view draws and takes the pointer only where a child window of it shows
+/// (docs/spec/hosts.md#windows-state).
+pub(super) fn set_view_region(view: HWND) -> Result<(), String> {
+    set_view_region_with(view, HWND::default(), Content::Unchanged)
+}
+
+/// Sets the window region of the native view view, as set_view_region does, with changed in the state that the message which sets the
+/// region gives, because the view may not show it yet.
+fn set_view_region_with(view: HWND, changed: HWND, state: Content) -> Result<(), String> {
+    let origin = window_rect(view)?;
+    let region = Region::new(0, 0, 0, 0)?;
+    // default: GetWindow fails for a window without a child and at the end of the list, which ends the walk.
+    let mut child = unsafe { GetWindow(view, GW_CHILD) }.ok();
+    while let Some(current) = child {
+        let mut shown = unsafe { GetWindowLongPtrW(current, GWL_STYLE) } as u32 & WS_VISIBLE.0 != 0;
+        if current == changed {
+            match state {
+                Content::Shown => shown = true,
+                Content::Hidden | Content::Gone => shown = false,
+                Content::Unchanged => {}
+            }
+        }
+        if shown {
+            let frame = window_rect(current)?;
+            let (x, y) = (frame.left - origin.left, frame.top - origin.top);
+            let part = Region::new(x, y, frame.right - origin.left, frame.bottom - origin.top)?;
+            let own = Region::new(0, 0, 0, 0)?;
+            // GetWindowRgn answers ERROR for a window without a window region, whose whole rectangle shows.
+            if unsafe { GetWindowRgn(current, own.0) } != RGN_ERROR {
+                // OffsetRgn and CombineRgn answer the kind of the region, ERROR only for an invalid region, which these are not.
+                let _kind = unsafe { OffsetRgn(own.0, x, y) };
+                let _kind = unsafe { CombineRgn(Some(part.0), Some(part.0), Some(own.0), RGN_AND) };
+            }
+            let _kind = unsafe { CombineRgn(Some(region.0), Some(region.0), Some(part.0), RGN_OR) };
+        }
+        // default: GetWindow fails after the last child window, which ends the walk.
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    region.give(view)
+}
+
+/// Sets the region of the native view view and writes a failure to standard error, for the messages that the system sends.
+fn set_view_region_reported(view: HWND, changed: HWND, state: Content) {
+    if let Err(failure) = set_view_region_with(view, changed, state) {
+        eprintln!("native view: {failure}");
+    }
+}
+
+/// Watches child, a new child window of the native view view, when it belongs to the thread of the view, so its placement, show, hide
+/// and region set the region of view again, and sets that region. A child window of another thread cannot be subclassed; its creation
+/// and destruction still set the region.
+pub(super) fn view_child_created(view: HWND, child: HWND) {
+    if unsafe { GetWindowThreadProcessId(child, None) } == unsafe { GetCurrentThreadId() }
+        && !unsafe {
+            SetWindowSubclass(
+                child,
+                Some(view_child_procedure),
+                VIEW_CHILD_SUBCLASS,
+                view.0 as usize,
+            )
+        }
+        .as_bool()
+    {
+        eprintln!(
+            "native view: the child window {:#x} of the view {:#x} was not subclassed, so its placement keeps the region",
+            child.0 as Handle, view.0 as Handle
+        );
+    }
+    set_view_region_reported(view, child, Content::Unchanged);
+}
+
+/// Sets the region of the native view view without child, a child window that the system destroys.
+pub(super) fn view_child_destroyed(view: HWND, child: HWND) {
+    set_view_region_reported(view, child, Content::Gone);
+}
+
+/// The subclass procedure of a child window of a native view, whose reference data is the view. Every placement, show, hide and region
+/// change of the child sends WM_WINDOWPOSCHANGED, and a ShowWindow while the view is hidden sends only WM_SHOWWINDOW.
+unsafe extern "system" fn view_child_procedure(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _subclass: usize,
+    view: usize,
+) -> LRESULT {
+    match message {
+        WM_SHOWWINDOW if lparam.0 == 0 => {
+            let state = if wparam.0 != 0 {
+                Content::Shown
+            } else {
+                Content::Hidden
+            };
+            set_view_region_reported(hwnd(view), window, state);
+        }
+        WM_WINDOWPOSCHANGED => {
+            // SAFETY: the system passes a WINDOWPOS with WM_WINDOWPOSCHANGED, valid while the message is handled.
+            let flags = unsafe { (*(lparam.0 as *const WINDOWPOS)).flags };
+            let state = if flags.contains(SWP_SHOWWINDOW) {
+                Content::Shown
+            } else if flags.contains(SWP_HIDEWINDOW) {
+                Content::Hidden
+            } else {
+                Content::Unchanged
+            };
+            set_view_region_reported(hwnd(view), window, state);
+        }
+        WM_NCDESTROY => {
+            // The removal of a subclass that the system already removed fails, and the window leaves either way.
+            let _removed = unsafe {
+                RemoveWindowSubclass(window, Some(view_child_procedure), VIEW_CHILD_SUBCLASS)
+            };
+        }
+        _ => {}
+    }
+    unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }
 
 /// Places the image views and the shadow host of the host window, which lie beside it, at its place, its show and its cut
@@ -331,7 +470,7 @@ fn cut(window: HWND, region: &Region, size: (i32, i32)) -> Result<(), String> {
         hosts
             .borrow()
             .get(&(window.0 as Handle))
-            .map(|host| (host.parent, host.frame, host.overlays.clone()))
+            .map(|host| (host.top, host.frame, host.overlays.clone()))
             // default: a window that is no longer a host, during its destruction, has no overlays to leave out.
             .unwrap_or_default()
     });
@@ -414,7 +553,7 @@ pub fn set_window_overlays(window: Handle, overlays: &[WindowOverlay]) -> Result
         hosts
             .borrow()
             .iter()
-            .filter(|(_, host)| host.parent == top)
+            .filter(|(_, host)| host.top == top)
             .map(|(host, _)| *host)
             .collect()
     });
@@ -482,15 +621,23 @@ pub fn set_surface_overlays(surface: Handle, overlays: &[DOMOverlay]) -> Result<
     set_region(window, HWND::default(), Content::Unchanged)
 }
 
-/// Creates a hidden surface host in window, the top-level window of a registered main web view. The host lies above every child window
-/// of window but its window buttons until it takes its layer (set_surface_layer).
+/// Creates a hidden surface host in the window that holds the surface hosts of window: window itself when it is the top-level window of
+/// a registered main web view, or its native view (webview.rs). The host lies above every child window of that window but its window
+/// buttons until it takes its layer (set_surface_layer).
 pub fn create_surface(window: Handle) -> Result<Handle, String> {
-    let parent = hwnd(window);
-    if !unsafe { IsWindow(Some(parent)) }.as_bool() {
+    let top = hwnd(window);
+    if !unsafe { IsWindow(Some(top)) }.as_bool() {
         return Err(format!("surface host: {window:#x} names no window"));
     }
-    super::webview::view_of(window)
-        .map_err(|_| format!("surface host: the window {window:#x} has no main web view"))?;
+    let (parent, in_main_page) = if super::webview::view_of(window).is_ok() {
+        (top, true)
+    } else if let Some(view) = super::webview::known_native_view(top) {
+        (view, false)
+    } else {
+        return Err(format!(
+            "surface host: the window {window:#x} has no main web view and no native view"
+        ));
+    };
     register_class()?;
     let instance =
         unsafe { GetModuleHandleW(PCWSTR::null()) }.map_err(|e| error("surface host module", e))?;
@@ -516,7 +663,9 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
         hosts.borrow_mut().insert(
             handle,
             SurfaceHost {
+                top,
                 parent,
+                in_main_page,
                 layer: 0,
                 turn: 0,
                 shadow: None,
@@ -678,9 +827,17 @@ pub fn place_surface(surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<
     if ![x, y, w, h].iter().all(|value| value.is_finite()) || w < 0.0 || h < 0.0 {
         return Err("the frame of a surface host is no rectangle".into());
     }
-    let parent = HOSTS.with(|hosts| hosts.borrow()[&surface].parent);
+    let (parent, in_main_page) = HOSTS.with(|hosts| {
+        let host = &hosts.borrow()[&surface];
+        (host.parent, host.in_main_page)
+    });
     let scale = scale_of(parent)?;
-    let origin = page_origin(parent)?;
+    // default: the frame of a host in a native view counts from the client area of the view.
+    let origin = if in_main_page {
+        page_origin(parent)?
+    } else {
+        POINT::default()
+    };
     let [left, top, right, bottom] = pixel_edges(x, y, w, h, scale);
     unsafe {
         SetWindowPos(

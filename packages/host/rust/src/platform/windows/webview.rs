@@ -434,6 +434,129 @@ pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), Str
         .map_err(|e| error("web view color scheme", e))
 }
 
+/// The class of the native views (docs/spec/hosts.md#windows-state).
+const NATIVE_VIEW_CLASS: PCWSTR = ::windows::core::w!("soksak-native-view");
+
+thread_local! {
+    /// The native view of each window that asked for one, by that window.
+    static NATIVE_VIEWS: RefCell<HashMap<Handle, Handle>> = RefCell::default();
+}
+
+/// Registers the class of the native views once.
+fn register_native_view_class() -> Result<(), String> {
+    use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use ::windows::Win32::UI::WindowsAndMessaging::{RegisterClassExW, WNDCLASSEXW};
+    static REGISTERED: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+    REGISTERED
+        .get_or_init(|| {
+            let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }
+                .map_err(|e| error("native view module", e))?;
+            let class = WNDCLASSEXW {
+                cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+                lpfnWndProc: Some(native_view_procedure),
+                hInstance: instance.into(),
+                lpszClassName: NATIVE_VIEW_CLASS,
+                ..Default::default()
+            };
+            if unsafe { RegisterClassExW(&class) } == 0 {
+                return Err(error(
+                    "native view class",
+                    ::windows::core::Error::from_thread(),
+                ));
+            }
+            Ok(())
+        })
+        .clone()
+}
+
+/// The window procedure of a native view. It answers a hit test with HTTRANSPARENT, so the system gives the pointer to the window under
+/// it in the same thread, the content of the framework, and it keeps its window region the union of the shown parts of its child
+/// windows: it watches each child window of its thread from its creation and sets the region again when a child window is created or
+/// destroyed (surface.rs).
+unsafe extern "system" fn native_view_procedure(
+    window: HWND,
+    message: u32,
+    wparam: ::windows::Win32::Foundation::WPARAM,
+    lparam: ::windows::Win32::Foundation::LPARAM,
+) -> ::windows::Win32::Foundation::LRESULT {
+    use ::windows::Win32::Foundation::LRESULT;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        DefWindowProcW, HTTRANSPARENT, WM_CREATE, WM_DESTROY, WM_NCHITTEST, WM_PARENTNOTIFY,
+    };
+    match message {
+        WM_NCHITTEST => return LRESULT(HTTRANSPARENT as isize),
+        WM_PARENTNOTIFY => {
+            let child = HWND(lparam.0 as *mut c_void);
+            match (wparam.0 & 0xffff) as u32 {
+                WM_CREATE => super::surface::view_child_created(window, child),
+                WM_DESTROY => super::surface::view_child_destroyed(window, child),
+                _ => {}
+            }
+        }
+        _ => {}
+    }
+    unsafe { DefWindowProcW(window, message, wparam, lparam) }
+}
+
+/// The native view of window, a hidden child window of it of the class `soksak-native-view` with an empty window region, which the
+/// framework places in its content and shows, and in which the surface hosts of a window without a main web view lie
+/// (docs/spec/native-surfaces.md#surface-hosts-on-windows). Each call for one window returns the same view while the view is a window
+/// inside window, also after the framework moved it into a child window of window; a destroyed view is made again. Call it on the UI
+/// thread, whose message loop runs the window.
+pub fn native_view(window: Handle) -> Result<Handle, String> {
+    use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN,
+        WS_CLIPSIBLINGS,
+    };
+    let top = HWND(window as *mut c_void);
+    if !unsafe { IsWindow(Some(top)) }.as_bool() {
+        return Err(format!("native view: {window:#x} names no window"));
+    }
+    if let Some(view) = known_native_view(top) {
+        return Ok(view.0 as Handle);
+    }
+    register_native_view_class()?;
+    let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }
+        .map_err(|e| error("native view module", e))?;
+    let view = unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            NATIVE_VIEW_CLASS,
+            PCWSTR::null(),
+            WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
+            0,
+            0,
+            0,
+            0,
+            Some(top),
+            None,
+            Some(instance.into()),
+            None,
+        )
+    }
+    .map_err(|e| error("native view creation", e))?;
+    if let Err(failure) = super::surface::set_view_region(view) {
+        // The view that this function created is destroyed, so a later call makes it again.
+        let _destroyed = unsafe { DestroyWindow(view) };
+        return Err(failure);
+    }
+    NATIVE_VIEWS.with(|views| views.borrow_mut().insert(window, view.0 as Handle));
+    Ok(view.0 as Handle)
+}
+
+/// The native view that window has, or None when it has none: a view that was destroyed, or a handle that the system gave again to a
+/// window inside another window, is not the view of window and is forgotten.
+pub(super) fn known_native_view(window: HWND) -> Option<HWND> {
+    let key = window.0 as Handle;
+    let view = HWND(NATIVE_VIEWS.with(|views| views.borrow().get(&key).copied())? as *mut c_void);
+    if unsafe { IsWindow(Some(view)) }.as_bool() && unsafe { GetAncestor(view, GA_ROOT) } == window {
+        return Some(view);
+    }
+    NATIVE_VIEWS.with(|views| views.borrow_mut().remove(&key));
+    None
+}
+
 #[cfg(test)]
 #[path = "webview_test.rs"]
 pub(super) mod tests;
