@@ -119,7 +119,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 			if row.needs {
 				description = ""
 			}
-			if row.warn {
+			if row.pluginWarn {
 				// The description of a row that warns is the warning settingsPluginWarn of the spec under its name: the warn mark and
 				// the text in the warn color (docs/spec/settings.md#plugin-page).
 				ui.Column(c).Grow(1).Basis(0).Gap(pane.nameGap).Children(func() {
