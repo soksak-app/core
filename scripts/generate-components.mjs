@@ -410,7 +410,9 @@ export function readSpec(spec, declaration) {
     }
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
-      onlyKeys(name, `the target ${target}`, value, target === "page" && kind === "text" ? ["class", "tag", "inherits", "reason"] : ["class", "inherits", "reason"]);
+      // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
+      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : [])];
+      onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.tag !== undefined && !PAGE_TAGS.includes(value.tag)) refuse(name, `the target ${target} has the tag ${value.tag}`);
       for (const key of value.inherits ?? []) if (!["font"].includes(key)) refuse(name, `the target ${target} inherits ${key}`);
       if (value.inherits !== undefined && typeof value.reason !== "string") refuse(name, `the target ${target} inherits without a reason`);
@@ -437,6 +439,12 @@ function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
+  if (component.targets.page.kit !== undefined) return pageKitFactory(component);
+  return pageTextFactory(component);
+}
+
+/** The factory of a component in the shape of the view component kit, named by targets.page.kit. */
+function pageKitFactory(component) {
   return pageTextFactory(component);
 }
 
