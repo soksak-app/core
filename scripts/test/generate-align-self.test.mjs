@@ -58,13 +58,42 @@ test("the reader takes alignSelf start, center, end and stretch on a text and a 
   assert.throws(() => one(row({ gap: "u-1", alignSelf: "left" })), /the look alignSelf left is not start, center, end or stretch/);
 });
 
-// A button and a text of a box draw an outer element of their own in mygo and gpuikit, which the writers do not align yet.
-test("the reader refuses alignSelf on a text of a box and on a button by name", () => {
-  assert.throws(() => one(text({ scale: "text-small-at-base", fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" })),
-    /the look alignSelf of a text of a box is not written yet/);
+/** The button of no children and no icon of the status family, the sample of a press part. */
+const statusButton = () => {
   const status = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/status.json"), "utf8")).components;
-  const button = status.find((component) => component.parts.kind === "button" && component.parts.children === undefined && component.look.icon === undefined);
-  assert.throws(() => one({ ...button, look: { ...button.look, alignSelf: "end" } }), /the look alignSelf needs a text or a row part/);
+  return status.find((component) => component.parts.kind === "button" && component.parts.children === undefined && component.look.icon === undefined);
+};
+
+/** A text of the flag own, whose modifier own draws the self alignment value (F1987-6.84). */
+const owned = (value) => ({ ...text({ ...SMALL }), params: [{ name: "text", kind: "text" }, { name: "own", kind: "flag" }],
+  modifiers: [{ modifier: "own", look: { alignSelf: value } }] });
+
+// A text of a box, a button and a modifier draw the self alignment on their outer element (F1987-6.84).
+test("the reader takes alignSelf on a text of a box, a button and a modifier, and refuses another value", () => {
+  assert.doesNotThrow(() => one(text({ scale: "text-small-at-base", fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" })));
+  const button = statusButton();
+  assert.doesNotThrow(() => one({ ...button, look: { ...button.look, alignSelf: "end" } }));
+  assert.doesNotThrow(() => one(owned("end")));
+  assert.throws(() => one(owned("left")), /the modifier own alignSelf left is not start, center, end or stretch/);
+});
+
+test("the three hosts draw alignSelf of a text of a box and of a button on the outer element", () => {
+  const boxed = one(text({ scale: "text-small-at-base", fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" }));
+  assert.match(pageCss(boxed), /^\.sample-line\{[^}]*align-self:flex-end[;}]/);
+  assert.match(mygo(boxed), /\tui\.Box\(c\)[^\n]*\.AlignSelf\(ui\.End\)[^\n]*\.Children\(func\(\) \{/);
+  assert.match(gpuikit(boxed), /\n {12}\.self_end\(\)\n/);
+  const button = statusButton();
+  const pressed = one({ ...button, look: { ...button.look, alignSelf: "center" } });
+  assert.match(pageCss(pressed), /align-self:center/);
+  assert.match(mygo(pressed), /\tbutton := s\.binder\.Press\([^\n]*\.AlignSelf\(ui\.Center\)\n/);
+  assert.match(gpuikit(pressed), /\n {12}\.self_center\(\)\n/);
+});
+
+test("a modifier draws alignSelf while the caller chooses it", () => {
+  const part = one(owned("end"));
+  assert.match(pageCss(part), /\.sample-line--own\{align-self:flex-end\}/);
+  assert.match(mygo(part), /\tline := ui\.Text\(c, text\)[^\n]*\n\tif own \{\n\t\tline\.AlignSelf\(ui\.End\)\n\t\}\n\}$/);
+  assert.match(gpuikit(part), /\.when\(self\.own, \|text\| text\.self_end\(\)\)/);
 });
 
 test("the page writes align-self of the flex alignment", () => {
