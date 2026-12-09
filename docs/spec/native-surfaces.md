@@ -344,6 +344,10 @@ A call that the router of a workbench does not route, a call that no row names a
 | `image.caret` | [view surfaces](#view-surfaces), regions |
 | `image.text` | [view surfaces](#view-surfaces), regions |
 | `image.detach` | [view surfaces](#view-surfaces), regions |
+| `ui.on` | [plugin UI](plugin-ui.md#messages), view call |
+| `ui.state` | [plugin UI](plugin-ui.md#messages), view call |
+| `ui.patch` | [plugin UI](plugin-ui.md#messages), view call |
+| `ui.rows.reply` | [plugin UI](plugin-ui.md#messages), view call |
 
 ### Section seats
 

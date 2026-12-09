@@ -912,6 +912,58 @@
       ]
     },
     {
+      "name": "view-call.routes.ui.on",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "ui.on",
+          "params": null,
+          "routes": true
+        }
+      ]
+    },
+    {
+      "name": "view-call.routes.ui.patch",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "ui.patch",
+          "params": null,
+          "routes": true
+        }
+      ]
+    },
+    {
+      "name": "view-call.routes.ui.rows.reply",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "ui.rows.reply",
+          "params": null,
+          "routes": true
+        }
+      ]
+    },
+    {
+      "name": "view-call.routes.ui.state",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "ui.state",
+          "params": null,
+          "routes": true
+        }
+      ]
+    },
+    {
       "name": "view-call.unrouted.refused-with-one-text",
       "steps": [
         {

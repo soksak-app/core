@@ -346,6 +346,10 @@ workbench의 router가 route하지 않는 call은, 어떤 행도 이름 붙이�
 | `image.caret` | [view 표면](#view-표면), 영역 |
 | `image.text` | [view 표면](#view-표면), 영역 |
 | `image.detach` | [view 표면](#view-표면), 영역 |
+| `ui.on` | [plugin UI](plugin-ui.ko.md#메시지), view call |
+| `ui.state` | [plugin UI](plugin-ui.ko.md#메시지), view call |
+| `ui.patch` | [plugin UI](plugin-ui.ko.md#메시지), view call |
+| `ui.rows.reply` | [plugin UI](plugin-ui.ko.md#메시지), view call |
 
 ### 섹션 자리
 
