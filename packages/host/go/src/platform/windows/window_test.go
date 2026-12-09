@@ -669,3 +669,46 @@ func TestTheMainWebViewIsTheWorkbenchOfItsWindow(t *testing.T) {
 		}
 	}
 }
+
+// contract: platform.windows.displays.lists-the-monitors
+func TestTheDisplaysAreTheMonitorsWithTheirSizeAndScale(t *testing.T) {
+	text, err := (implementation{}).Screens()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var screens []map[string]float64
+	if err := json.Unmarshal([]byte(text), &screens); err != nil {
+		t.Fatalf("the displays %s: %v", text, err)
+	}
+	if len(screens) == 0 {
+		t.Fatal("the desktop has no display")
+	}
+	for _, screen := range screens {
+		for _, key := range []string{"x", "y", "width", "height", "scale"} {
+			if value, found := screen[key]; !found || math.IsNaN(value) || math.IsInf(value, 0) {
+				t.Fatalf("%s of %v is no number", key, screen)
+			}
+		}
+		if screen["width"] <= 0 || screen["height"] <= 0 || screen["scale"] <= 0 {
+			t.Fatalf("the display %v", screen)
+		}
+	}
+}
+
+// contract: platform.windows.displays.lists-the-monitors
+func TestTheRefreshRateOfAShownWindowIsNoneOrAboveOne(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	procShowWindow.Call(window, swShowNoActivate)
+	rate, err := (implementation{}).WindowRefreshRate(platform.Window(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rate != nil && *rate <= 1 {
+		t.Fatalf("the refresh rate %d names no rate", *rate)
+	}
+	destroyTestWindow(t, window)
+	if _, err := (implementation{}).WindowRefreshRate(platform.Window(window)); err == nil {
+		t.Fatal("a destroyed window has a refresh rate")
+	}
+}

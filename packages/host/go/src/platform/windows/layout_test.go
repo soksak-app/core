@@ -3,6 +3,8 @@
 package windows
 
 import (
+	"errors"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -295,12 +297,8 @@ func TestThePresentationWaitsNeedAMainWebView(t *testing.T) {
 // contract: platform.windows.presentation.settled-wait-takes-the-presentation
 func TestTheSettledWaitTakesTheMainPresentation(t *testing.T) {
 	holdDesktop(t)
-	window := uintptr(0x7005)
-	var controller byte
-	registerTestWebview(t, window, unsafe.Pointer(&controller))
-	if err := (implementation{}).SetMainWebview(platform.Window(window)); err != nil {
-		t.Fatal(err)
-	}
+	window := testWindow(t)
+	_, presented := drawingTestWebview(t, window)
 	present, err := (implementation{}).MainPresentation(platform.Window(window))
 	if err != nil {
 		t.Fatal(err)
@@ -311,13 +309,149 @@ func TestTheSettledWaitTakesTheMainPresentation(t *testing.T) {
 	if !held {
 		t.Fatal("the presentation is not held for its owner")
 	}
-	if err := (implementation{}).AfterSettled(platform.Window(window), present, func(float64, error) {}); err == nil {
-		t.Fatal("the settled wait ran on Windows")
+	settled := waitSettled(t, window, present)
+	if !runMessagesUntil(func() bool { return settled.ended }) {
+		t.Fatal("the settled wait did not end")
+	}
+	if settled.err != nil || math.IsNaN(settled.time) || settled.time <= 0 || *presented != 1 {
+		t.Fatalf("the settled wait answered %v at %v after %d presentations", settled.err, settled.time, *presented)
 	}
 	presentations.Lock()
 	_, held = presentations.of[present]
 	presentations.Unlock()
 	if held {
 		t.Fatal("the settled wait did not release the presentation")
+	}
+}
+
+// settledAnswer is the answer of a settled or a refresh wait of a test: whether it ended, with its time and its failure.
+type settledAnswer struct {
+	ended bool
+	time  float64
+	err   error
+}
+
+// waitSettled starts the settled wait of window with present and returns its answer, which the wait fills when it ends.
+func waitSettled(t *testing.T, window uintptr, present unsafe.Pointer) *settledAnswer {
+	t.Helper()
+	answer := &settledAnswer{}
+	if err := (implementation{}).AfterSettled(platform.Window(window), present, func(time float64, err error) {
+		answer.ended, answer.time, answer.err = true, time, err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return answer
+}
+
+// settleFunction starts the settled wait of window with a presentation of a function that answers failure, and returns whether the
+// function ran and the answer of the wait.
+func settleFunction(t *testing.T, window uintptr, failure error) (*bool, *settledAnswer) {
+	t.Helper()
+	called := new(bool)
+	present, err := (implementation{}).FunctionPresentation(func(presented func(error)) error {
+		if *called {
+			t.Error("the presentation ran twice")
+		}
+		*called = true
+		presented(failure)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return called, waitSettled(t, window, present)
+}
+
+// contract: platform.windows.presentation.settled-wait-ends-after-the-composition
+func TestTheSettledWaitOfAFunctionEndsAfterTheCompositionThatFollowsItsAnswer(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	before := layoutClock()
+	called, settled := settleFunction(t, window, nil)
+	if !runMessagesUntil(func() bool { return settled.ended }) || !*called {
+		t.Fatalf("the settled wait ended %v, called the presentation %v", settled.ended, *called)
+	}
+	if settled.err != nil || !(settled.time >= before) {
+		t.Fatalf("the settled wait answered %v at %v, before the call at %v", settled.err, settled.time, before)
+	}
+	_, failed := settleFunction(t, window, errors.New("the frame was not drawn"))
+	if !runMessagesUntil(func() bool { return failed.ended }) {
+		t.Fatal("the failed settled wait did not end")
+	}
+	if failed.err == nil || !strings.Contains(failed.err.Error(), "the frame was not drawn") {
+		t.Fatalf("the failed settled wait answered %v", failed.err)
+	}
+}
+
+// waitRefresh starts the refresh wait of window and returns its answer.
+func waitRefresh(t *testing.T, window uintptr) *settledAnswer {
+	t.Helper()
+	answer := &settledAnswer{}
+	if err := (implementation{}).AfterRefresh(platform.Window(window), func(time float64, err error) {
+		answer.ended, answer.time, answer.err = true, time, err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return answer
+}
+
+// contract: platform.windows.presentation.settled-wait-follows-the-open-transaction
+func TestASettledWaitWaitsForTheOpenTransactionOfItsWindow(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	answers := &layoutAnswers{}
+	beginLayout(t, window, 1, answers)
+	called, settled := settleFunction(t, window, nil)
+	// Two refreshes after the answer of the presentation: a wait that did not follow the transaction would have ended by then.
+	for range 2 {
+		refreshed := waitRefresh(t, window)
+		if !runMessagesUntil(func() bool { return refreshed.ended }) {
+			t.Fatal("the refresh wait did not end")
+		}
+	}
+	if !*called || settled.ended {
+		t.Fatalf("called the presentation %v, the settled wait ended %v inside the open transaction", *called, settled.ended)
+	}
+	if !commitLayout(window, 1) {
+		t.Fatal("the transaction was not committed")
+	}
+	if !runMessagesUntil(func() bool { return settled.ended }) || settled.err != nil {
+		t.Fatalf("the settled wait after the commit ended %v with %v", settled.ended, settled.err)
+	}
+}
+
+// contract: platform.windows.presentation.injected-failure-fails-one-settled-wait
+func TestAnInjectedFailureFailsTheNextSettledWaitOnce(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	if err := (implementation{}).InjectSettledFailure(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	_, failed := settleFunction(t, window, nil)
+	if !runMessagesUntil(func() bool { return failed.ended }) || failed.err == nil {
+		t.Fatalf("the injected settled wait ended %v with %v", failed.ended, failed.err)
+	}
+	_, settled := settleFunction(t, window, nil)
+	if !runMessagesUntil(func() bool { return settled.ended }) || settled.err != nil {
+		t.Fatalf("the next settled wait ended %v with %v", settled.ended, settled.err)
+	}
+}
+
+// contract: platform.windows.presentation.refresh-wait-ends-at-the-next-composition
+func TestTheRefreshWaitEndsOnTheUIThreadAfterTheCall(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	before := layoutClock()
+	refreshed := waitRefresh(t, window)
+	if !runMessagesUntil(func() bool { return refreshed.ended }) {
+		t.Fatal("the refresh wait did not end")
+	}
+	if refreshed.err != nil || !(refreshed.time >= before) {
+		t.Fatalf("the refresh wait answered %v at %v, before the call at %v", refreshed.err, refreshed.time, before)
+	}
+	destroyed := testWindow(t)
+	destroyTestWindow(t, destroyed)
+	if err := (implementation{}).AfterRefresh(platform.Window(destroyed), func(float64, error) {}); err == nil {
+		t.Fatal("a destroyed window took a refresh wait")
 	}
 }
