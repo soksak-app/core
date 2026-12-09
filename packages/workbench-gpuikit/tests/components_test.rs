@@ -129,20 +129,6 @@ fn the_tokens_read_lengths_numbers_and_shares() {
 }
 
 #[test]
-#[should_panic(expected = "workbench.json declares no chrome token none")]
-fn an_undeclared_token_stops_with_its_name() {
-    declarations().token("none");
-}
-
-#[test]
-#[should_panic(
-    expected = "workbench.json: chrome token set-disabled-opacity is \".45\", not a length in px"
-)]
-fn a_number_is_no_length() {
-    declarations().length("set-disabled-opacity");
-}
-
-#[test]
 fn a_mix_with_transparent_keeps_the_color_at_its_share_of_opacity() {
     let rail = hex("#7b82ff").unwrap();
     let mixed = mix(rail, 0.22, transparent());

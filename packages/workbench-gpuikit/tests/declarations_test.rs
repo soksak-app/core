@@ -3,7 +3,10 @@
 
 use gpui_kit::px;
 use serde_json::{Value, json};
-use soksak_workbench_gpuikit::declarations::{Declarations, ICON_SHAPES, declarations, rgba};
+use soksak_workbench_gpuikit::{
+    components::{FrameLook, Palette, take_draw_errors},
+    declarations::{Declarations, ICON_SHAPES, declarations, rgba},
+};
 
 /// A declared icon holds its SVG elements, the box of their coordinates and its shape, which belong to the coordinates of the icon and
 /// not to a place that draws it (F1987-6.9): the Lucide icons of the chrome are on the box 24, the design icons on 16, the arrows of a
@@ -58,21 +61,51 @@ fn the_declarations_name_the_entries_of_the_workbench() {
     );
 }
 
-/// A value that a component reads and the declaration does not hold is a defect of the build: the read stops with its name, so no
-/// measure falls back to a value of the component.
+/// A value that a component reads and the declaration does not hold, or holds in another form, never stops the frame: each read falls
+/// back to its neutral value (length, step and number 0, color transparent, text empty, opacity 1) and queues its error once, which the
+/// shell records ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 #[test]
-#[should_panic(expected = "workbench.json declares no chrome token none")]
-fn a_chrome_token_that_is_not_declared_stops_with_its_name() {
-    declarations().length("none");
+fn a_lookup_miss_falls_back_to_its_neutral_value_and_queues_its_error_once() {
+    let d = declarations();
+    take_draw_errors();
+    assert_eq!(d.token("none"), "");
+    assert_eq!(d.length("none"), px(0.));
+    assert_eq!(d.length("set-card-max-h"), px(0.));
+    assert_eq!(d.number("none"), 0.);
+    assert_eq!(d.share("none"), 0.);
+    assert_eq!(d.lengths("none"), [px(0.); 4]);
+    assert_eq!(d.rgba("none"), 0);
+    assert_eq!(d.length("none"), px(0.));
+    let errors = take_draw_errors();
+    for expected in [
+        "workbench.json declares no chrome token none",
+        "workbench.json: chrome token set-card-max-h is \"74vh\", not a length in px",
+    ] {
+        assert!(
+            errors.iter().any(|error| error == expected),
+            "{errors:?} lacks {expected}"
+        );
+    }
+    let unique: std::collections::HashSet<&String> = errors.iter().collect();
+    assert_eq!(
+        unique.len(),
+        errors.len(),
+        "each error is queued once: {errors:?}"
+    );
 }
 
-/// A chrome token of another unit stops with its name and its text.
+/// A step that the scale does not hold draws 0 and queues its error once.
 #[test]
-#[should_panic(
-    expected = "workbench.json: chrome token set-card-max-h is \"74vh\", not a length in px"
-)]
-fn a_chrome_token_of_another_unit_stops_with_its_name() {
-    declarations().length("set-card-max-h");
+fn a_missing_scale_step_draws_zero_and_queues_its_error_once() {
+    let look = FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 1.,
+    };
+    take_draw_errors();
+    assert_eq!(look.step("u-999"), px(0.));
+    assert_eq!(look.step("u-999"), px(0.));
+    assert_eq!(take_draw_errors(), ["the scale has no step u-999"]);
 }
 
 /// A box of one to four lengths gives its four edges in the order of CSS.
