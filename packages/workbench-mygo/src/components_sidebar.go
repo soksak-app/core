@@ -570,3 +570,13 @@ func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children fu
 }
 
 // generated:end sidebarHead
+
+// generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarLineHold draws the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard
+// focus holds: a row of no element name, and children draws its items.
+func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end sidebarLineHold
