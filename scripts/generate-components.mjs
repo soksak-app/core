@@ -3666,13 +3666,12 @@ function goSelect(component) {
     // its children.
     ...(current === undefined ? [] : ["\ttrigger.ShowChildren()"]),
     "\topen := selector.Open()",
-    "\t// Tab closes the list as the focus leaves the box.",
-    '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
-    "\tif open && *focused && !trigger.Focused() {",
+    // Tab closes the list, as a native select's list does. The focus leaving the box keeps it open: the debug view's card takes the
+    // focus while the list shows, and an open list stays open (docs/spec/debug.md).
+    "\tif open && trigger.Shortcut(0, ui.KeyTab) {",
     "\t\tselector.SetOpen(false)",
     "\t\topen = false",
     "\t}",
-    "\t*focused = trigger.Focused()",
     "\t// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.",
     '\tat := ui.Local(trigger, "at", func() int { return 0 })',
     `\tif open && len(${options}) > 0 {`,
