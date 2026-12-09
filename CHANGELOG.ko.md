@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2063: 설정과 view component kit의 Text field는 `maxLength`를 maxlength 속성의 UTF-16 수 대신 글자, 곧 Unicode scalar 값으로 지키고, 입력기가 조합하는 글은 조합이 끝난 뒤에만 잘라 한글 음절이 깨지지 않는다.
 - F2063: page는 `core.url.open`의 주소를, Go host는 `runtime.links.open`으로 여는 URL을 글자, 곧 Unicode scalar 값으로 세므로, 기본 평면 밖의 글자 8192자의 주소를 다른 host처럼 받는다.
 - F2063: Text 설정 값은 page, `@soksak/plugin-api`, gpuikit에서 `maxLength`에 대해 글자, 곧 Unicode scalar 값으로 센다. UTF-16 단위로 세던 mygo와 gpuikit도 2048자까지의 address와 Folder 값을 받는다. 두 workbench는 address와 Folder 값의 규칙을 sok에서 가져오므로, gpuikit도 Windows 경로를 Folder 값으로 받는다.
 - F2063: Manifest reader인 `@soksak/plugin-api`와 Go, Rust의 sok가 plugin 설명, surface menu 제목, 설정 선언의 label, 설명, 경고, Folder, address, Text의 기본값, sidebar set 제목을 UTF-16 단위 대신 글자, 곧 Unicode scalar 값으로 센다. 전에는 기본 평면 밖의 글자로 된 글이 한도의 절반에서 막혔다. `@soksak/plugin-api`도 sok처럼 1~40자의 label이 없거나 1~200자를 벗어난 설명을 가진 설정 section을 거절한다.

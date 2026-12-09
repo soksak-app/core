@@ -302,10 +302,32 @@ export function formField(doc, { now = "", secret = false, multiline = false, ro
   input.spellcheck = false;
   input.autocomplete = "off";
   if (placeholder !== null) input.placeholder = placeholder;
-  if (maxLength !== null) input.maxLength = maxLength;
+  if (maxLength !== null) cutAtLength(input, maxLength);
   if (label !== null) input.setAttribute("aria-label", label);
   input.disabled = disabled;
   return input;
+}
+
+/**
+ * Holds the text of a field to maxLength characters, Unicode scalar values (docs/spec/text-limits.md#unit), where the maxlength
+ * attribute would count UTF-16 units: a longer text keeps its first maxLength characters and the caret at the same place or at the
+ * end of the cut. A text that an input method still composes is not cut, which would break a Hangul syllable in the middle; the cut
+ * runs when the composition ends.
+ */
+function cutAtLength(input, maxLength) {
+  let composing = false;
+  const cut = () => {
+    const characters = [...input.value];
+    if (characters.length <= maxLength) return;
+    // default: a field without a caret, such as one that is not focused, keeps the caret at the end of the cut.
+    const caret = input.selectionStart ?? input.value.length;
+    input.value = characters.slice(0, maxLength).join("");
+    const end = Math.min(caret, input.value.length);
+    input.setSelectionRange(end, end);
+  };
+  input.addEventListener("compositionstart", () => { composing = true; });
+  input.addEventListener("compositionend", () => { composing = false; cut(); });
+  input.addEventListener("input", (event) => { if (!composing && !event.isComposing) cut(); });
 }
 
 /**
