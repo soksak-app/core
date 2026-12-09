@@ -169,3 +169,29 @@ func TestAHeldPresentationNamesItsHold(t *testing.T) {
 		})
 	}
 }
+
+// The top layer of a mygo window is the covers of the native view elements of its last frame: null before a frame gives a cover,
+// and then the covers of each frame in the order of the elements and of their covers, none included, blended.
+// contract: mygo.top-layer.states-its-covers
+func TestTheTopLayerOfMygoIsTheCoversOfItsViews(t *testing.T) {
+	f := &Frontend{}
+	f.noteTopLayer([]mygo.NativePlacement{{View: 1}})
+	if layer := f.TopLayer(); layer != nil {
+		t.Fatalf("the top layer before a cover = %+v, want null", layer)
+	}
+	f.noteTopLayer([]mygo.NativePlacement{
+		{View: 1, Covers: []mygo.RectF{{X: 1, Y: 2, W: 3, H: 4}, {X: 5, Y: 6, W: 7, H: 8}}},
+		{View: 2, Covers: []mygo.RectF{{X: 9, Y: 10, W: 11, H: 12}}},
+	})
+	text, _ := json.Marshal(f.TopLayer())
+	want := `{"items":[{"id":"cover 0.0","rect":{"x":1,"y":2,"w":3,"h":4},"radius":0},` +
+		`{"id":"cover 0.1","rect":{"x":5,"y":6,"w":7,"h":8},"radius":0},` +
+		`{"id":"cover 1.0","rect":{"x":9,"y":10,"w":11,"h":12},"radius":0}],"blended":true}`
+	if string(text) != want {
+		t.Fatalf("the top layer = %s, want %s", text, want)
+	}
+	f.noteTopLayer(nil)
+	if text, _ := json.Marshal(f.TopLayer()); string(text) != `{"items":[],"blended":true}` {
+		t.Fatalf("the top layer of a frame without a cover = %s, want it empty", text)
+	}
+}

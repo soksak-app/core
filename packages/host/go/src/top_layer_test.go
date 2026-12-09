@@ -223,3 +223,25 @@ func TestTopLayerStatus(t *testing.T) {
 		}
 	}
 }
+
+// ownTopLayer is a frontend that states its own top layer, as the mygo workbench does.
+type ownTopLayer struct {
+	Frontend
+	layer *WindowTopLayer
+}
+
+func (f ownTopLayer) TopLayer() *WindowTopLayer { return f.layer }
+
+// The status of a window whose frontend states its own top layer states that top layer, and not the host's.
+// contract: surfaces.top-layer.status-of-the-workbench
+func TestTopLayerStatusOfTheWorkbench(t *testing.T) {
+	own := &WindowTopLayer{Items: []TopLayerItem{{ID: "cover 0.0", Rect: Rect{W: 5, H: 6}}}, Blended: true}
+	s := &Surfaces{window: ownTopLayer{layer: own}}
+	if got := s.topLayerStatus(); got != own {
+		t.Fatalf("the status states %+v, want the top layer of the workbench %+v", got, own)
+	}
+	s = &Surfaces{window: ownTopLayer{}}
+	if got := s.topLayerStatus(); got != nil {
+		t.Fatalf("the status states %+v before the workbench has a top layer, want null", got)
+	}
+}
