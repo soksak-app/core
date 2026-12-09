@@ -116,3 +116,20 @@ test("the draft places a part over its parent, stacks it by its named layer and 
   // is drawn from its spec in the integration, so its page rule holds no position to convert.)
   assert.ok(missing("debugBar").includes("look field for position"));
 });
+
+// A nested row is a row child named by its key, the last word of its class, that holds the parts the page code appends to it through a
+// slot of a children parameter of that key; the generator nests parts in a row, so neither is a todo (F1987-18.02).
+test("a nested row of an account is a row child of its key that holds the parts of its caller", () => {
+  const { component, todo } = convertPart("settingsAccountRow");
+  const head = component.parts.children.find((child) => child.kind === "row" && child.key === "head");
+  assert.deepEqual(head, { kind: "row", key: "head", look: { wrap: true, align: "center", gap: "u-2" }, children: [{ kind: "slot", children: "head" }] });
+  assert.ok(component.params.some((param) => param.name === "head" && param.kind === "children"));
+  assert.deepEqual(todo.filter((item) => ["nested parts", "nested row"].includes(item.what)), []);
+  // The generator reads the nested parts; the role that a row of an element needs is the one refusal left.
+  assert.deepEqual(todo.filter((item) => item.what === "readSpec" && /row holds|child|nested|slot/.test(item.why)), []);
+  // The list of the sets holds the parts of its caller only, as the line of its new button is a part of its own, settingsSetNew, and
+  // its draft has nothing left to do.
+  const sets = convertPart("settingsSetList");
+  assert.equal(sets.component.parts.children, "children");
+  assert.deepEqual(sets.todo, []);
+});
