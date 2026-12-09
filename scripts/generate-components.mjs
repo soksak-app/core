@@ -344,8 +344,8 @@ const BEHAVIORS = Object.freeze(["press", "focus"]);
 // A combobox is the box of a select (F1987-6.19). A listitem and a status are named rows, as the caption of a section and the status
 // line of a card sidebar (F1987-6.45).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox", "listbox", "listitem", "status"]);
-/** The roles of a row of an element name. */
+  "combobox", "listbox", "listitem", "status", "list"]);
+/** The roles of a row of an element name. A list is a row of no element name, named by its label (F1987-17.04). */
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
@@ -696,7 +696,9 @@ export function readSpec(spec, declaration) {
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
       const { label } = component.parts;
       if (component.role === "listbox" && label === undefined) refuse(name, "a row of the role listbox needs a label");
-      if (component.parts.label !== undefined && bare) refuse(name, "a row of no element name has no label");
+      // A list is the one row of no element name that has a label, its accessible name, as the box of the status rows (F1987-17.04).
+      if (component.role === "list" && label === undefined) refuse(name, "a row of the role list needs a label");
+      if (component.parts.label !== undefined && bare && component.role !== "list") refuse(name, "a row of no element name has no label");
       if (label !== undefined && params.get(label)?.kind !== "text") refuse(name, `its row is labelled by ${label}, which is no text parameter`);
       if (component.role === "listbox" && label !== undefined && (params.get(label).optional || params.get(label).into !== undefined)) {
         refuse(name, `its label ${label} is no text parameter that is always given`);
@@ -837,7 +839,8 @@ export function readSpec(spec, declaration) {
     // A row of no element name has no role, and a text of no element name has no role but paragraph, which no target records as a role
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
-    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
+    if (component.role === "list" && (kind !== "row" || !bare)) refuse(name, "the role list needs a row of no element name");
+    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress" && component.role !== "list") {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
@@ -2652,8 +2655,9 @@ function pageRowFactory(component) {
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
   const depths = paramsOf(component, "depth");
   const listbox = component.role === "listbox";
+  const list = component.role === "list";
   const choices = rowChoices(component);
-  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`),
+  const options = [...(listbox ? [component.element, component.parts.label] : []), ...(list ? [component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`),
     ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
@@ -2663,6 +2667,8 @@ function pageRowFactory(component) {
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
+    // A list states its role and its label, as the element may be an ol or a ul whose marks its rules reset (F1987-17.04).
+    ...(list ? ['  root.setAttribute("role", "list");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
     // A row of the role listitem or status states its role; a group is the element that the shell creates, which names no role, and the
     // row takes its accessible name from the text that it holds (F1987-6.45).
     ...(["listitem", "status"].includes(component.role) ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
@@ -4462,6 +4468,8 @@ function pageRulesOf(component) {
       : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
+    // A list resets the margin, the indent and the marks of an ol or a ul that the page gives it (F1987-17.04).
+    if (component.role === "list") out.push("margin:0", ...(look.padding === undefined ? ["padding:0"] : []), "list-style:none");
     if (look.wrap === true) out.push("flex-wrap:wrap");
     if (look.align === "center") out.push("align-items:center");
     if (look.align === "start") out.push("align-items:flex-start");
@@ -5356,6 +5364,8 @@ function goRow(component) {
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
   const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status" }[component.role];
   if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
+  // A list of no element name has the role list and its label as its accessible name (F1987-17.04).
+  else if (component.role === "list") chain += `.Role(ui.RoleList).Label(${component.parts.label})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -7616,6 +7626,8 @@ function rustRow(component) {
       `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
   }
   // A row of no element name returns its div, so its chain ends without the statement end.
+  // A list of no element name is accessible as a list of its label, by the id of its class (F1987-17.04).
+  const listed = bare && component.role === "list";
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
     : `${type} is ${component.summary}: a row${hasSize ? " of its size" : ""}${look.background === undefined ? "" : ` in ${colorWords(look.background)}`}${look.borderTop === undefined ? "" : ` whose top line has the width ${rustSnake(look.borderTop.width)}`}, recorded as the element of its name${item === undefined ? "" : " keyed by its item"} with the role ${component.role}${label === undefined ? "" : ` and the label ${label}`}. Its children are its items.`;
@@ -7662,7 +7674,10 @@ function rustRow(component) {
     ...(calls.some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is; rustfmt keeps a chain on one line while it is at most 60
     // columns wide (chain_width).
-    ...(bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
+    ...(listed ? [`        let id = ElementId::Name(${JSON.stringify(component.targets.page.class)}.into());`,
+      // The render returns the accessible div as it is, as clippy refuses a binding that is only returned.
+      ...rustAccessibleLines(component, "row", `self.${rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)).map((line, at) => (at === 0 ? line.replace("let row = ", "") : line))]
+      : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
       : ["        div()", ...calls.map((call) => `            ${call}`)])
       : [...(focused ? [] : [`        let id = ${rowId};`]),
         ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
