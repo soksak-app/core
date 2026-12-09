@@ -99,6 +99,8 @@ pub(crate) struct Overlay {
     dialog_keys: Mutex<bool>,
     /// Whether a dialog that the workbench draws itself is open (set_dialog_background).
     workbench_dialog: Mutex<bool>,
+    /// The radius in px of the blur behind a dialog that the workbench reported last (set_dialog_background).
+    dialog_radius: Mutex<Option<f64>>,
 }
 
 impl Overlay {
@@ -111,6 +113,31 @@ impl Overlay {
             // default: a lock that a panicking thread poisoned still holds the claim, which this call replaces; the panic
             // hook records the panic.
             .unwrap_or_else(PoisonError::into_inner) = enabled;
+    }
+
+    /// Records the radius in px of the blur behind a dialog, the chrome metric scrim-blur that the workbench reported.
+    pub fn set_dialog_radius(&self, radius: f64) {
+        *self
+            .dialog_radius
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the radius, which this call replaces; the panic
+            // hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner) = Some(radius);
+    }
+
+    /// The radius in px of the blur behind a dialog: the one that the workbench reported last, else scrim-blur of the embedded
+    /// declaration, the same chrome metric, for a dialog that a modal web view or a dialog surface opened before any report.
+    pub fn dialog_radius(&self) -> Result<f64, String> {
+        let reported = *self
+            .dialog_radius
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the radius, which is only read; the panic hook
+            // records the panic.
+            .unwrap_or_else(PoisonError::into_inner);
+        match reported {
+            Some(radius) => Ok(radius),
+            None => declared_dialog_radius(),
+        }
     }
 
     fn workbench_dialog(&self) -> bool {
@@ -441,10 +468,12 @@ pub(crate) fn set_background(window: &Window, enabled: bool) -> Result<(), Strin
     // (docs/spec/hosts.md#gpuikit-decisions). The step does not wait, as the blur of the documents does not, and a window
     // that closed before it is left alone.
     let platform = platform::current()?;
+    // The radius that the workbench reported, scrim-blur; a window without its data is reported by the step, as a closed one.
+    let radius = window_data(window).and_then(|data| data.overlay.dialog_radius());
     let held = window.clone();
     crate::framework::Manager::post(window, move || {
         let blurred = open_owner(&held).and_then(|owner| match owner {
-            Some(owner) => platform.set_window_dialog_background(owner, enabled),
+            Some(owner) => platform.set_window_dialog_background(owner, enabled, radius.clone()?),
             None => Ok(()),
         });
         log_failure("dialog background", blurred);
@@ -581,17 +610,49 @@ pub(crate) fn discard(window: &Window, overlay: &Overlay) -> Result<(), String> 
     close_holding(|| overlay.discard(), || modal_hold(window, false))
 }
 
-/// The argument of [`set_dialog_background`].
+/// The argument of [`set_dialog_background`]: whether the dialog is open and the radius of the blur in px, the chrome metric
+/// scrim-blur of the design, which an open dialog needs (docs/spec/hosts.md#gpuikit-decisions).
 #[derive(Debug, Deserialize)]
 pub struct DialogBackground {
     pub enabled: bool,
+    #[serde(default)]
+    pub radius: Option<f64>,
+}
+
+impl DialogBackground {
+    /// Returns the request, or an error for an open dialog without a positive finite radius.
+    pub fn validated(self) -> Result<Self, String> {
+        match (self.enabled, self.radius) {
+            (true, Some(radius)) if radius > 0. && radius.is_finite() => Ok(self),
+            (true, radius) => Err(format!(
+                "setDialogBackground: an open dialog needs a positive radius in px, not {radius:?}"
+            )),
+            (false, _) => Ok(self),
+        }
+    }
+}
+
+/// scrim-blur of the embedded declaration in px.
+fn declared_dialog_radius() -> Result<f64, String> {
+    let declaration: serde_json::Value =
+        serde_json::from_str(crate::workspace::WORKBENCH_DECLARATION)
+            .map_err(|error| format!("workbench.json: {error}"))?;
+    declaration["chrome"]["scrim-blur"]
+        .as_str()
+        .and_then(|text| text.strip_suffix("px"))
+        .and_then(|number| number.parse::<f64>().ok())
+        .ok_or_else(|| "workbench.json: chrome scrim-blur is not a length in px".to_string())
 }
 
 /// Records whether a dialog that the workbench of window draws itself is open, and blurs the document and image regions as a
 /// modal of the mode dialog does. A workbench that draws its dialogs itself calls it (docs/spec/hosts.md#gpuikit-decisions,
 /// K2), as the mygo workbench calls it on the Go language host library.
 pub fn set_dialog_background(window: &Window, request: DialogBackground) -> Result<(), String> {
+    let request = request.validated()?;
     let data = window_data(window)?;
+    if let Some(radius) = request.radius.filter(|_| request.enabled) {
+        data.overlay.set_dialog_radius(radius);
+    }
     data.overlay.set_workbench_dialog(request.enabled);
     documents::set_background(window, data.overlay.dialog());
     Ok(())

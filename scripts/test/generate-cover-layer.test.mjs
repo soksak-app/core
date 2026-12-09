@@ -140,7 +140,7 @@ test("setDialogBackground carries the radius scrim-blur to the native blur", () 
   const native = read("packages/native/src/platform/darwin/webview_geometry.m");
   assert.ok(native.includes("bool sp_window_dialog_background(void *window, bool enabled, double radius)"), "darwin takes no radius");
   assert.ok(!native.includes("[filter setValue:@3 forKey:kCIInputRadiusKey]"), "darwin keeps the constant radius");
-  assert.ok(read("packages/host/rust/src/platform/platform.rs").includes("fn set_window_dialog_background(&self, window: Handle, enabled: bool, radius: f64)"));
+  assert.match(read("packages/host/rust/src/platform/platform.rs"), /fn set_window_dialog_background\(\s*&self,\s*window: Handle,\s*enabled: bool,\s*radius: f64,?\s*\)/);
   // The page blurs each web document by the rule of the chrome metric (chrome-metrics.test.mjs), not by a native radius.
   assert.equal(DECLARATION.chrome["scrim-blur"], "3px");
 });

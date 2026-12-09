@@ -463,7 +463,12 @@ impl Platform for Linux {
     ) -> Result<(), String> {
         webview::set_window_overlays(window, overlays)
     }
-    fn set_window_dialog_background(&self, _window: Handle, _enabled: bool) -> Result<(), String> {
+    fn set_window_dialog_background(
+        &self,
+        _window: Handle,
+        _enabled: bool,
+        _radius: f64,
+    ) -> Result<(), String> {
         // The native filter of the drawing below the composition on Linux is an item of its own (docs/features.md F2101); the
         // window stays unchanged, as a window with a main page does, whose page blurs itself.
         Ok(())

@@ -757,6 +757,8 @@ type Surfaces struct {
 	lastPageCallEnd string
 	// workbenchDialog is true while a dialog that the workbench draws itself is open (SetDialogBackground).
 	workbenchDialog bool
+	// workbenchDialogRadius is the radius in px of the blur that the workbench reported with its dialog (SetDialogBackground).
+	workbenchDialogRadius float64
 	// dialogSurface is the id of the dialog surface that the last placement shows, or empty (placedDialog).
 	dialogSurface string
 	// dialogKeys is true while the keys of the window wait for the dialog surface to take the keyboard. Only the UI thread uses it.

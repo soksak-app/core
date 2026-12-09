@@ -700,7 +700,7 @@ func (s *Shell) tellBackground() {
 		return
 	}
 	s.backgroundTold = open
-	s.calls.CallInOrder("appearance", "setDialogBackground", host.DialogBackground{Enabled: open}, func(_ any, err error) {
+	s.calls.CallInOrder("appearance", "setDialogBackground", host.DialogBackground{Enabled: open, Radius: float64(s.dialogBackdropBlur())}, func(_ any, err error) {
 		if err != nil {
 			s.fail(err)
 		}

@@ -4408,9 +4408,10 @@ impl Shell {
         }
     }
 
-    /// tell_background tells the host with `setDialogBackground {enabled}` when the debug view, the dialog that the workbench draws
-    /// itself, opened or closed, so the host blurs the documents, the image regions and the view of the workbench under it; the host
-    /// derives a dialog surface from the placement, so an open dialog or a shown modal is not told
+    /// tell_background tells the host with `setDialogBackground {enabled, radius}`, radius the chrome metric scrim-blur, when the
+    /// debug view, the dialog that the workbench draws itself, opened or closed, so the host blurs the documents, the image regions
+    /// and the view of the workbench under it; the host derives a dialog surface from the placement, so an open dialog or a shown
+    /// modal is not told
     /// ([native modals](../../../docs/spec/native-modals.md), [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
     fn tell_background(&mut self, cx: &mut Context<Self>) {
         let open = self.model.debug.open;
@@ -4421,7 +4422,12 @@ impl Shell {
         self.call_in_order(
             "appearance",
             "setDialogBackground",
-            move |calls| calls("setDialogBackground", json!({ "enabled": open })),
+            move |calls| {
+                calls(
+                    "setDialogBackground",
+                    json!({ "enabled": open, "radius": declarations().number("scrim-blur") }),
+                )
+            },
             |_, told| told.map(drop),
             cx,
         );
