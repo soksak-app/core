@@ -223,14 +223,6 @@ func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics
 		FontWeight(weight).TextColor(color)
 }
 
-// setHeader draws the head row of a window sidebar, the design .sb-h, as the element core.sidebar.head of the sidebar.
-func setHeader(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, children func()) {
-	// A window sidebar is a card, so the row is the head of a card, head-h high, and the set that follows starts below it. It draws no line
-	// below it, as the design .sb-h has no border (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).Role(ui.RoleStatus).Label(frame.Label).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, 0, metrics.CardHeadPad).
-		Children(children)
-}
-
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHeadOrder draws the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
