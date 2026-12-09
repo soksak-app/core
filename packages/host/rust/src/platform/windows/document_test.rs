@@ -437,7 +437,7 @@ mod background {
     use super::super::background::{
         Still, blur_box_width, blur_deviation, blur_pixels, blur_window, show_still, still_of_png,
     };
-    use super::super::{close_document, place_document, set_document_background};
+    use super::super::{close_document, place_document, set_document_background, web_view_shown};
     use super::regions::{class_of, frame_in, hwnd, region};
     use crate::platform::Insets;
     use crate::platform::windows::surface::tests::TestSurface;
@@ -578,6 +578,66 @@ mod background {
             blur_window(view),
             None,
             "a still after the disabling was shown"
+        );
+        close_document(document).expect("the region was not closed");
+    }
+
+    /// While a still covers a region its web view is hidden: the browser window of a windowed WebView2 is a child that this host does
+    /// not create, so a sibling above it covers it only when that child clips its siblings, which WebView2 does not promise; a hidden
+    /// web view is not rendered, which leaves the still the only painter of the region. Disabling shows the web view again with its
+    /// window.
+    // contract: platform.windows.document.background-is-a-blurred-still
+    #[test]
+    fn a_still_hides_the_web_view_of_its_region() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let _shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
+        let surface = TestSurface::new(&window);
+        crate::platform::windows::surface::place_surface(surface.0, 0.0, 0.0, 200.0, 100.0)
+            .expect("the host was not placed");
+        crate::platform::windows::surface::set_surface_hidden_handle(surface.0, false)
+            .expect("the host was not shown");
+        let (document, _) = region(&surface, "background-hides");
+        let insets = Insets {
+            left: 10.0,
+            top: 10.0,
+            right: 10.0,
+            bottom: 10.0,
+        };
+        place_document(document, insets, true).expect("the region was not placed");
+        assert!(
+            web_view_shown(document),
+            "a shown region without a still hides its web view"
+        );
+        set_document_background(document, true).expect("the background was not enabled");
+        assert!(
+            web_view_shown(document),
+            "the web view was hidden before its still arrived"
+        );
+        let black = Still {
+            width: 1,
+            height: 1,
+            pixels: vec![0, 0, 0, 255],
+        };
+        show_still(document, black).expect("the still was not shown");
+        assert!(
+            !web_view_shown(document),
+            "the web view shows under its still"
+        );
+        place_document(document, insets, true).expect("the region was not placed");
+        assert!(
+            !web_view_shown(document),
+            "placing the region showed the web view under its still"
+        );
+        set_document_background(document, false).expect("the background was not disabled");
+        assert!(
+            web_view_shown(document),
+            "disabling kept the web view hidden"
+        );
+        place_document(document, insets, false).expect("the region was not hidden");
+        assert!(
+            !web_view_shown(document),
+            "a hidden region shows its web view"
         );
         close_document(document).expect("the region was not closed");
     }
