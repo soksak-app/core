@@ -5,7 +5,6 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use crate::components_controls::MapPress as _;
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, Palette, Tipped},
@@ -1271,7 +1270,6 @@ impl RenderOnce for SettingsHeadScope {
 // generated:end settingsHeadScope
 // generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SettingsHeadFolder is the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs
 /// in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element of its
 /// name with the role paragraph.
@@ -2755,7 +2753,10 @@ pub fn key_line(
         .children(keys.into_iter().map(|pair| {
             controls::ControlsKeyItem::new(pane.parts)
                 .part(controls::ControlsKeyBox::new(pair.key, pane.parts))
-                .part(controls::ControlsKeyText::new(format!(" {}", pair.label), pane.parts))
+                .part(controls::ControlsKeyText::new(
+                    format!(" {}", pair.label),
+                    pane.parts,
+                ))
         }))
         .children(after)
 }
