@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { ELEMENTS } from "../ui-elements.js";
+import { repositoryCoverage } from "../../../scripts/component-coverage.mjs";
 import { TARGETS, repositorySpec } from "../../../scripts/generate-components.mjs";
 
 const writer = (target, index = 0) => TARGETS.filter((entry) => entry.target === target)[index].write;
@@ -45,4 +46,12 @@ test("the kit factory of the spec draws the span that the hand-written formValue
 test("the plugin binding has the element of the value of the spec", () => {
   assert.ok(valueOf() !== undefined, "no component of the spec has the kit factory formValue");
   assert.ok(ELEMENTS.has("sok-controls-value"), "ui-elements.js defines no sok-controls-value");
+});
+
+test("the inventory names controlsValue as the spec of the part, and every workbench and the kit draw it only inside its generated block", () => {
+  const state = repositoryCoverage().find((each) => each.name === "controlsValue");
+  assert.ok(state !== undefined, "the inventory has no part controlsValue");
+  assert.deepEqual(state.hosts, { page: "spec", mygo: "spec", gpuikit: "spec", plugin: "spec" });
+  assert.deepEqual(state.hand, []);
+  assert.equal(state.fromSpec, true);
 });
