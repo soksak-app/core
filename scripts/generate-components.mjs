@@ -466,9 +466,9 @@ export function readSpec(spec, declaration) {
         if (param.optional && !param.into.every((place) => OPTIONAL_INTOS.includes(place))) refuse(name, `the optional parameter ${param.name} goes into no place but ${OPTIONAL_INTOS.join(" and ")}`);
       }
       if (param.kind === "choice") {
-        // A choice holds one of its values, each a name, and starts at its default.
+        // A choice holds one of its values, each a name or a number, as a member color 0 to 5 (F1987-6.99), and starts at its default.
         if (!Array.isArray(param.values) || param.values.length === 0) refuse(name, `the choice parameter ${param.name} has no values`);
-        for (const value of param.values) if (!/^[a-z][a-z0-9-]*$/.test(value)) refuse(name, `the choice parameter ${param.name} has the value ${value}`);
+        for (const value of param.values) if (!/^[a-z0-9][a-z0-9-]*$/.test(value)) refuse(name, `the choice parameter ${param.name} has the value ${value}`);
         if (!param.values.includes(param.default)) refuse(name, `the choice parameter ${param.name} defaults to ${param.default}, which is none of its values`);
       }
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
@@ -1297,7 +1297,10 @@ export function readSpec(spec, declaration) {
         onlyKeys(name, `${where} code`, over.code ?? {}, ["background"]);
         onlyKeys(name, `${where} link`, over.link ?? {}, ["color"]);
         for (const ink of [over.color, over.mention?.color, over.link?.color]) if (ink !== undefined) color(where, ink);
-        if (over.code?.background !== undefined && !tokens.has(over.code.background)) refuse(name, `${where} code background ${over.code.background} is no theme token`);
+        // The code background on a flag may be a theme token at an alpha step, as the code on the accent fill is acc-fg at alpha-2 (F1987-6.99).
+        const back = over.code?.background;
+        if (back !== null && typeof back === "object") color(`${where} code background`, back);
+        else if (back !== undefined && !tokens.has(back)) refuse(name, `${where} code background ${back} is no theme token`);
       }
     } else if (kind === "countdown") {
       // A countdown has the height of its bar, a chrome metric, one color, a token or a color parameter, and an opacity, a chrome number;
@@ -4666,7 +4669,9 @@ const goWidth = (look, key, frame) => {
   return `.${call}(${goLength(look[key], frame)})`;
 };
 
-function goStructure(look, frame = false, depth = "depth", box = isBox(look)) {
+// The padding of a box is drawn by its box (a text or a button of a box), and a field or a row draws its own padding inside its border, so a
+// caller names box (F1987-9.02).
+function goStructure(look, frame = false, depth = "depth", box = false) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
   const sides = look.padding === undefined ? [] : paddingSides(look.padding).map(length);
@@ -5502,7 +5507,7 @@ function goTextMethod(component) {
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
   // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
   const shown = look.breaks === "keep" ? `keptLines(${text.name})` : text.name;
-  const textLine = (at) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -6080,7 +6085,8 @@ function rustFieldComponent(component) {
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
     lines.push(`            .h(${step(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : ` + ${step(look.height.space)} * 2.`})`);
   }
-  const { color: _color, ...text } = look;
+  // The frame of the field draws its height, background, border and radius below, and its text look the rest.
+  const { color: _color, height: _height, background: _background, border: _border, radius: _radius, ...text } = look;
   lines.push(...rustLook(component, text, "            "));
   if (look.background !== undefined) lines.push(`            .bg(${paint(look.background)})`);
   if (look.border !== undefined) lines.push("            .border(self.look.palette.bw)", `            .border_color(${paint(look.border)})`);
@@ -7832,15 +7838,21 @@ function rustTextComponent(component) {
     const args = `${condition}, |${local}| ${inner[0].trim()}`;
     return inner.length === 1 && args.length <= 60 ? [`            .when(${args})`] : [`            .when(${condition}, |${local}| {`, ...inner, "            })"];
   };
-  if (hover !== undefined) lines.push(...hoverOf(off === undefined ? undefined : `!${off}`, baseHover));
-  for (const { state, id } of overHover) {
-    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => state.look[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${id}_hover_${key})`);
-    lines.push(...hoverOf(off === undefined ? `self.${id}` : `self.${id} && !${off}`, calls));
-  }
-  for (const each of hovers) {
-    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => each.hover[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${each.id}_hover_${key})`);
-    lines.push(...hoverOf(off === undefined ? each.rust : `${each.rust} && !${off}`, calls));
-  }
+  // GPUI sets the hover style of an element once and asserts it (gpui-pre 0.3.15 src/elements/div.rs:867), so each hover draws while its
+  // own condition holds and no later one does: the hover of the part, then each state over the hover, then each modifier of a hover, the
+  // later in the place of the earlier, as the later rule of the page wins (F1987-9.03).
+  const rustNot = (condition) => (/^self\.\w+$/.test(condition) ? `!${condition}`
+    : /^&\*self\.\w+ == "[^"]*"$/.test(condition) ? condition.replace(" == ", " != ") : `!(${condition})`);
+  const hoverings = [...(hover === undefined ? [] : [{ condition: undefined, calls: baseHover }]),
+    ...overHover.map(({ state, id }) => ({ condition: `self.${id}`,
+      calls: overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => state.look[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${id}_hover_${key})`) })),
+    ...hovers.map((each) => ({ condition: each.rust,
+      calls: overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => each.hover[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${each.id}_hover_${key})`) }))];
+  hoverings.forEach(({ condition, calls }, at) => {
+    const holds = [...(condition === undefined ? [] : [condition]), ...hoverings.slice(at + 1).map((later) => rustNot(later.condition)),
+      ...(off === undefined ? [] : [`!${off}`])];
+    lines.push(...hoverOf(holds.length === 0 ? undefined : holds.join(" && "), calls));
+  });
   // Each modifier, then each state of a flag, draws over the look while the caller chooses it.
   for (const each of overLooks(component)) {
     const calls = [];

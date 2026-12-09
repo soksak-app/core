@@ -7,8 +7,8 @@
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::spec_surface::{
-    SpecClock, SpecDrawn, SpecListMeasure, SpecSurface, spec_elapsed_label, spec_list_measure,
-    spec_stick_end, spec_suggest_side,
+    SpecClock, SpecDrawn, SpecListMeasure, SpecSurface, spec_elapsed_label, spec_elapsed_label_at,
+    spec_list_measure, spec_stick_end, spec_suggest_side,
 };
 
 fn cases() -> Vec<Value> {
@@ -125,10 +125,18 @@ fn an_elapsed_text_gives_the_label_of_its_case_at_each_frame_clock() {
         };
         let tree = surface(&each).tree();
         let name = each["name"].as_str().unwrap();
+        // A case of an offset reads the local time of that zone, minutes east of UTC; the host reads the zone of the system.
+        let offset = each.get("offset").and_then(Value::as_i64);
         for tick in clock {
             let now = tick["now"].as_u64().unwrap();
-            let (text, _) = spec_elapsed_label(&tree[0], now);
+            let (text, next) = match offset {
+                Some(minutes) => spec_elapsed_label_at(&tree[0], now, &|_| minutes),
+                None => spec_elapsed_label(&tree[0], now),
+            };
             assert_eq!(text, tick["label"].as_str().unwrap(), "{name} at {now}");
+            if let Some(want) = tick.get("next") {
+                assert_eq!(next, want.as_u64(), "{name} next at {now}");
+            }
         }
     }
 }

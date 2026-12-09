@@ -165,8 +165,9 @@ impl RenderOnce for GenericDivider {
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-/// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock, showing
-/// label in the color fg. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+/// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form
+/// time, the clock time of the start after its first hour, showing label in the color fg. A named item is the element of its name, whose
+/// text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
 pub struct GenericElapsedText {
     named: Option<(Rc<Binder>, SharedString)>,
@@ -1154,9 +1155,6 @@ impl RenderOnce for GenericTextArea {
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
-            .rounded(declarations().length("set-r"))
-            .border(self.look.palette.bw)
-            .border_color(self.look.palette.edge)
             .bg(self.look.palette.bg)
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)
@@ -1186,15 +1184,21 @@ impl RenderOnce for GenericTextArea {
 #[derive(IntoElement)]
 pub struct GenericCard {
     tone: SharedString,
+    color: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl GenericCard {
     /// new returns a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border.
-    pub fn new(tone: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        tone: impl Into<SharedString>,
+        color: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
             tone: tone.into(),
+            color: color.into(),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1232,6 +1236,24 @@ impl RenderOnce for GenericCard {
             .border_l(p.bw)
             .border_color(p.edge)
             .rounded(self.look.step("r-2"))
+            .when(&*self.color == "0", |row| {
+                row.bg(p.member_0).border_color(p.rail)
+            })
+            .when(&*self.color == "1", |row| {
+                row.bg(p.member_1).border_color(p.ok)
+            })
+            .when(&*self.color == "2", |row| {
+                row.bg(p.member_2).border_color(p.focus)
+            })
+            .when(&*self.color == "3", |row| {
+                row.bg(p.member_3).border_color(p.fail)
+            })
+            .when(&*self.color == "4", |row| {
+                row.bg(p.member_4).border_color(p.warn)
+            })
+            .when(&*self.color == "5", |row| {
+                row.bg(p.member_5).border_color(p.no)
+            })
             .when(&*self.tone == "end", |row| {
                 row.bg(p.rail).border_color(p.rail)
             })
@@ -1397,7 +1419,7 @@ impl RenderOnce for GenericRichText {
             self.look.palette.rail
         };
         let code = if self.on_accent {
-            self.look.palette.acc_soft
+            self.look.alpha(self.look.palette.acc_fg, "alpha-2")
         } else {
             self.look.palette.bg4
         };

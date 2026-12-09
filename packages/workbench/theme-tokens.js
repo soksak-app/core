@@ -31,6 +31,8 @@ export function tokensOf({ theme, mode, radius, gap, font, size }) {
     "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--acc-fg": accentForeground(c.rail), "--focus": c.focus,
     "--no": c.no, "--fail": c.fail, "--ok": c.ok, "--warn": c.warn, "--bg4": c.bg4, "--line2": c.line2,
     "--bg0": c.bg0, "--bg1": c.bg1, "--bg2": c.bg2, "--line": c.line, "--fg2": c.fg2, "--fg3": c.fg3, "--acc-soft": c["acc-soft"], "--fg2-inv": c["fg2-inv"],
+    // The member palette: a Card of a member color stands on member-<k> (F1987-6.99).
+    "--member-0": c["member-0"], "--member-1": c["member-1"], "--member-2": c["member-2"], "--member-3": c["member-3"], "--member-4": c["member-4"], "--member-5": c["member-5"],
     // The shape values are kept by the settings, not by the theme: a theme sets them once when it is selected.
     "--r": `${radius}px`, "--half-gap": `${halfGap}px`,
     "--bw": theme.shape.bw,

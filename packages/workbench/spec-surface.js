@@ -975,14 +975,50 @@ export function specElapsed(ms) {
   return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m`;
 }
 
+/** The offset of the local time of the system at the clock ms, minutes east of UTC. */
+export const specLocalOffset = (ms) => -new Date(ms).getTimezoneOffset();
+
+const DAY = 86400000;
+const HOUR = 3600000;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The label of a clock time at, in the local time of the offset off, against the clock now (C199 of the room): HH:mm on the day of now,
+ * the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2, 2025 08:00,
+ * 2025년 1월 2일 08:00), in Korean for a lang of ko; and next, the clock of the next change of the label, null for none.
+ */
+function specTimeLabel(at, now, lang, offset) {
+  const local = new Date(at + offset(at) * 60000);
+  const today = new Date(now + offset(now) * 60000);
+  const pad = (value) => String(value).padStart(2, "0");
+  const clock = `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
+  const [year, month, day] = [local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()];
+  const korean = lang.startsWith("ko");
+  if (year === today.getUTCFullYear() && month === today.getUTCMonth() && day === today.getUTCDate()) {
+    // The label changes at the next local midnight, where the day of now ends.
+    return { text: clock, next: Math.floor((now + offset(now) * 60000) / DAY) * DAY + DAY - offset(now) * 60000 };
+  }
+  if (year === today.getUTCFullYear()) {
+    const newYear = Date.UTC(year + 1, 0, 1);
+    return { text: korean ? `${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day} ${clock}`, next: newYear - offset(newYear) * 60000 };
+  }
+  return { text: korean ? `${year}년 ${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day}, ${year} ${clock}`, next: null };
+}
+
 /**
  * The text of the ElapsedText node n at the frame clock now, its prefix and the label of the time since its start, and next, the clock
- * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix.
+ * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix. A
+ * node of the form time draws the time since its start for an hour and then the clock time of its start (specTimeLabel) in the local
+ * time of offset, the zone of the system unless a replay gives one (docs/spec/spec-renderer.md#generic-kinds).
  */
-export function specElapsedLabel(n, now) {
+export function specElapsedLabel(n, now, offset = specLocalOffset) {
   const prefix = specText(n, "prefix");
   const start = n.props.start;
   if (typeof start !== "number" || !Number.isFinite(start)) return { text: prefix, next: null };
+  if (specText(n, "form") === "time" && now - start >= HOUR) {
+    const { text, next } = specTimeLabel(start, now, specText(n, "lang"), offset);
+    return { text: `${prefix}${text}`, next };
+  }
   const seconds = Math.max(0, Math.floor((now - start) / 1000));
   const step = seconds < 3600 ? 1000 : 60000;
   return { text: `${prefix}${specElapsed(now - start)}`, next: start + (Math.floor((seconds * 1000) / step) + 1) * step };

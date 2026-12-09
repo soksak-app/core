@@ -114,25 +114,6 @@ test("a TextArea is at least one row high and grows to its maxRows on every writ
   assert.match(files[SPEC_KIND_FILES.mygo], /kinds\["TextArea"\] = [^\n]*\n[^\n]*specCount\(n, "rows"\), specCount\(n, "maxRows"\)\)/);
 });
 
-test("a Card of the tone end provides accent to the nodes under it, and a Card of another tone provides nothing", async () => {
-  const { provideSpecContexts } = await import("../../packages/workbench/spec-kinds.js");
-  const node = (kind, props, children = []) => ({ kind, props, children });
-  const tree = [node("Card", { tone: "end" }, [node("RichText", {})]), node("Card", { tone: "start" }, [node("RichText", {})])];
-  provideSpecContexts(tree);
-  assert.deepEqual(tree[0].children[0].context, ["accent"]);
-  assert.deepEqual(tree[1].children[0].context, []);
-  const card = repositorySpec().find((component) => component.kind === "Card");
-  assert.deepEqual(card.provides, [{ param: "tone", value: "end", context: "accent" }]);
-});
-
-test("a Divider draws its label between two lines and an ElapsedText reads its label from the clock of its host", () => {
-  const divider = repositorySpec().find((component) => component.kind === "Divider");
-  assert.equal(divider.parts.kind, "divider");
-  const elapsed = repositorySpec().find((component) => component.kind === "ElapsedText");
-  assert.equal(elapsed.params.find((param) => param.name === elapsed.parts.text).clock, true);
-  assert.match(files[SPEC_KIND_FILES.page], /"ElapsedText": [^\n]*label: ctx\.clock\(n\)/);
-});
-
 test("a List draws the rows of its window through the list of its host in the generated list box, a row box around each row", () => {
   const list = repositorySpec().find((component) => component.kind === "List");
   assert.deepEqual(list.parts, { kind: "row", children: "children", rows: "genericListRow" });
@@ -158,4 +139,23 @@ test("the gpuikit suggest keys are intercepted before the field's actions", () =
   // so only an intercepted keystroke keeps Enter and the arrows from the InputState actions.
   assert.match(rust, /intercept_keystrokes/);
   assert.doesNotMatch(rust, /capture_key_down/);
+});
+
+test("a Card of the tone end provides accent to the nodes under it, and a Card of another tone provides nothing", async () => {
+  const { provideSpecContexts } = await import("../../packages/workbench/spec-kinds.js");
+  const node = (kind, props, children = []) => ({ kind, props, children });
+  const tree = [node("Card", { tone: "end" }, [node("RichText", {})]), node("Card", { tone: "start" }, [node("RichText", {})])];
+  provideSpecContexts(tree);
+  assert.deepEqual(tree[0].children[0].context, ["accent"]);
+  assert.deepEqual(tree[1].children[0].context, []);
+  const card = repositorySpec().find((component) => component.kind === "Card");
+  assert.deepEqual(card.provides, [{ param: "tone", value: "end", context: "accent" }]);
+});
+
+test("a Divider draws its label between two lines and an ElapsedText reads its label from the clock of its host", () => {
+  const divider = repositorySpec().find((component) => component.kind === "Divider");
+  assert.equal(divider.parts.kind, "divider");
+  const elapsed = repositorySpec().find((component) => component.kind === "ElapsedText");
+  assert.equal(elapsed.params.find((param) => param.name === elapsed.parts.text).clock, true);
+  assert.match(files[SPEC_KIND_FILES.page], /"ElapsedText": [^\n]*label: ctx\.clock\(n\)/);
 });

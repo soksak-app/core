@@ -114,3 +114,25 @@ test("gpuikit draws a column of blocks, an InteractiveText whose allowed link ru
   assert.match(code, /\["https:\/\/", "http:\/\/", "mailto:"\]/);
   assert.match(code, /cx\.open_url/);
 });
+
+// The code box on the accent fill (F1987-6.99): acc-soft over the accent fill of an owner bubble composites to the fill, so the box would
+// not show; on the accent it is the text on the accent at the low alpha step, as acc-soft is the accent at a low alpha.
+const CODE_ON_ACCENT = { alpha: "alpha-2", of: "acc-fg" };
+
+test("the code background of a modifier is a token or a theme token at an alpha step, drawn on every host", () => {
+  const accent = { ...ACCENT, look: { ...ACCENT.look, code: { background: CODE_ON_ACCENT } } };
+  const component = one(rich({ modifiers: [accent] }));
+  assert.throws(() => one(rich({ modifiers: [{ ...accent, look: { code: { background: { alpha: "alpha-2", of: "nope" } } } }] })), /nope is no theme token/);
+  assert.throws(() => one(rich({ modifiers: [{ ...accent, look: { code: { background: { alpha: "nope", of: "acc-fg" } } } }] })), /alpha nope is no step alpha- of the scale/);
+  const rules = write("page", "css")(component);
+  assert.ok(rules.includes(".sample-rich--on-accent .sample-rich-code,.sample-rich--on-accent .sample-rich-pre{background:color-mix(in srgb, var(--acc-fg) var(--alpha-2), transparent)}"), rules);
+  assert.match(write("mygo", "go")(component), /\tcode := s\.palette\.Bg4\n\tif onAccent \{\n\t\tcode = s\.alpha\(s\.palette\.AccFg, "alpha-2"\)\n\t\}/);
+  assert.match(write("gpuikit", "rust")(component), /let code = if self\.on_accent \{\n +self\.look\.alpha\(self\.look\.palette\.acc_fg, "alpha-2"\)\n +\} else \{\n +self\.look\.palette\.bg4\n +\};/);
+});
+
+test("the generic RichText draws its code on the accent as acc-fg at the low alpha step", () => {
+  const spec = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/generic.json"), "utf8"));
+  const component = spec.components.find((each) => each.name === "genericRichText");
+  const accent = component.modifiers.find((each) => each.modifier === "onAccent");
+  assert.deepEqual(accent.look.code.background, CODE_ON_ACCENT);
+});

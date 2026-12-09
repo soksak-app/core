@@ -128,3 +128,12 @@ test("the page, mygo and gpuikit draw the box, the line, the body and the action
   const rustParts = read("packages/workbench-gpuikit/src/components_errors.rs");
   for (const gone of ["pub fn toast_box(", "pub fn toast_body(", "pub fn toast_action_row(", "pub fn toast_line("]) assert.ok(!rustParts.includes(gone), `components_errors.rs keeps ${gone}`);
 });
+
+// mygo lays out border boxes (ui/layout.go of the mygo fork: sizes include the padding and the border, as CSS box-sizing:border-box), so
+// the box of toastBox, a line of bw on each side, leaves its text the width of the row less its padding and its two borders, and its
+// least height holds the close control, the padding and the two borders (F1987-9.04).
+test("mygo measures the text of a toast inside the padding and the border of its box", () => {
+  const go = read("packages/workbench-mygo/src/errors_screen.go");
+  assert.ok(go.includes("textWidth := max(1, maxWidth-m.toastPadX-m.toastPadRight-2*s.palette.BorderWidth-closeWidth-m.toastGap)"), "the text width leaves out the border");
+  assert.ok(go.includes("height: max(height, closeHeight+m.toastPadTop+m.toastPadBottom+2*s.palette.BorderWidth)"), "the least height leaves out the border");
+});

@@ -164,7 +164,7 @@
       "name": "genericElapsedText",
       "kind": "ElapsedText",
       "family": "generic",
-      "summary": "the time since a start in a spec surface after its prefix, which the host draws from its frame clock",
+      "summary": "the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour",
       "element": "name",
       "role": null,
       "params": [
@@ -828,6 +828,20 @@
           "default": "default"
         },
         {
+          "name": "color",
+          "kind": "choice",
+          "values": [
+            "none",
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "default": "none"
+        },
+        {
           "name": "children",
           "kind": "children"
         }
@@ -858,6 +872,54 @@
       "states": [],
       "behaviors": [],
       "modifiers": [
+        {
+          "modifier": "color",
+          "value": "0",
+          "look": {
+            "background": "member-0",
+            "border": "rail"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "1",
+          "look": {
+            "background": "member-1",
+            "border": "ok"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "2",
+          "look": {
+            "background": "member-2",
+            "border": "focus"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "3",
+          "look": {
+            "background": "member-3",
+            "border": "fail"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "4",
+          "look": {
+            "background": "member-4",
+            "border": "warn"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "5",
+          "look": {
+            "background": "member-5",
+            "border": "no"
+          }
+        },
         {
           "modifier": "tone",
           "value": "end",
@@ -993,7 +1055,10 @@
               "color": "acc-fg"
             },
             "code": {
-              "background": "acc-soft"
+              "background": {
+                "alpha": "alpha-2",
+                "of": "acc-fg"
+              }
             }
           }
         }
