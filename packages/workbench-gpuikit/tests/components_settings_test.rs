@@ -3322,3 +3322,35 @@ fn a_category_chip_under_the_pointer_moves_its_line_toward_the_text_color(
         found.join("\n")
     );
 }
+
+use soksak_workbench_gpuikit::components_settings::SettingsSectionNote;
+
+/// The note line under the box of a section is SettingsSectionNote of the spec: it follows the box, and its frame holds set-desc-after-gap
+/// above the text and set-grp-d-gap under it (docs/spec/settings.md#plugin-page, F1987-7.31).
+#[test]
+fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box() {
+    let pane = pane();
+    let note = "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.";
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(600.))
+            .child(section(
+                binder,
+                &pane,
+                "",
+                "",
+                [(false, div().h(px(20.)))],
+                [SettingsSectionNote::new(note, pane.parts)],
+                true,
+            ))
+            .into_any_element()
+    });
+    let line = text(&texts, note).bounds();
+    assert!(line.origin.y >= px(20.), "the note stands under the box");
+    assert!(
+        line.size.height
+            > px(metric("set-desc-after-gap") + metric("set-grp-d-gap") + metric("set-text-help")),
+        "the frame of the note holds its gaps and its line"
+    );
+    assert!(line.size.width <= px(metric("w-reading")));
+}
