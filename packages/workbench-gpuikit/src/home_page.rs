@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::{
     components::{Icon, Logo},
-    components_controls::{Badge, Button, Tone, Variant},
+    components_controls::{Badge, ControlsButton, Tone, Variant},
     components_home::{
         HomeKeys, HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions,
         home_clone_progress, home_confirm_row, home_frame, home_git_row, home_group,
@@ -60,9 +60,19 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         .key(shortcut_hint("core.home.search.focus"))
         .on_query(draw.input("core.home.search", "query"));
     let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
-        let button = Button::new(binder, name, label.to_string(), draw.look)
-            .icon(icon.to_string())
-            .on_press(draw.press(name, json!({})));
+        let button = ControlsButton::new(
+            binder,
+            name,
+            label.to_string(),
+            "",
+            Some(icon.to_string().into()),
+            false,
+            false,
+            "secondary",
+            "md",
+            draw.look.unframed(),
+        )
+        .on_press(draw.press(name, json!({})));
         match primary {
             true => button.variant(Variant::Primary),
             false => button,
@@ -101,9 +111,19 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     // a project, the row whose button clones a git address, and otherwise the line that no project matches.
     let query = draw.model.query.trim();
     let primary = |name: &'static str, label: &str, command: &'static str, params| {
-        Button::new(binder, name, label.to_string(), draw.look)
-            .variant(Variant::Primary)
-            .on_press(draw.press(command, params))
+        ControlsButton::new(
+            binder,
+            name,
+            label.to_string(),
+            "",
+            None,
+            false,
+            false,
+            "primary",
+            "md",
+            draw.look.unframed(),
+        )
+        .on_press(draw.press(command, params))
     };
     if matching.is_empty() && !query.is_empty() {
         let line = if query.starts_with('/') || query.starts_with('~') {
@@ -173,14 +193,18 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
 fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> impl IntoElement {
     if draw.model.confirming.as_deref() == Some(project.id.as_str()) {
         let answer = |label: &str, answer: &str, variant: Variant| {
-            Button::new(
+            ControlsButton::new(
                 draw.binder,
                 "core.home.confirm",
                 label.to_string(),
-                draw.look,
+                format!("{}:{answer}", project.id),
+                None,
+                false,
+                false,
+                variant.name(),
+                "md",
+                draw.look.unframed(),
             )
-            .key(format!("{}:{answer}", project.id))
-            .variant(variant)
             .on_press(draw.press(
                 "core.home.confirm",
                 json!({"project": project.id, "answer": answer}),

@@ -13,8 +13,8 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsSegmented, ControlsSelect, Folder, Number, Search,
-        SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
+        Badge, Caption, Choice, ControlsButton, ControlsSegmented, ControlsSelect, Folder, Number,
+        Search, SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
@@ -810,26 +810,31 @@ fn item_row(
                 }
                 .named(draw.binder, "core.settings-tab.secret-state")
             });
-            let set = Button::new(
+            let set = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.secret-set",
                 "설정",
-                draw.look,
+                key.clone(),
+                None,
+                false,
+                off,
+                "primary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .variant(Variant::Primary)
-            .small()
-            .disabled(off)
             .on_press(send);
-            let clear = Button::new(
+            let clear = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.secret-clear",
                 "지우기",
-                draw.look,
+                key.clone(),
+                None,
+                false,
+                off,
+                "secondary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .small()
-            .disabled(off)
             .on_press(draw.press(
                 "core.settings.secret.clear",
                 json!({"plugin": plugin, "key": item_key}),

@@ -56,6 +56,18 @@ pub enum Variant {
     Danger,
 }
 
+impl Variant {
+    /// name is the variant as the controls button of the component set names it: primary, secondary, ghost or danger.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Variant::Primary => "primary",
+            Variant::Secondary => "secondary",
+            Variant::Ghost => "ghost",
+            Variant::Danger => "danger",
+        }
+    }
+}
+
 /// ButtonLook is the colors and the measures of a Button in its variant and size (`.set-btn` of the page workbench).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ButtonLook {
@@ -822,10 +834,18 @@ impl Folder {
 impl RenderOnce for Folder {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let button = Button::new(&self.binder, self.name, "찾아보기", self.look)
-            .key(self.key)
-            .small()
-            .disabled(self.disabled);
+        let button = ControlsButton::new(
+            &self.binder,
+            self.name,
+            "찾아보기",
+            self.key,
+            None,
+            false,
+            self.disabled,
+            "secondary",
+            "sm",
+            self.look.unframed(),
+        );
         div()
             .flex()
             .flex_row()
