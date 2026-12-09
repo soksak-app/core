@@ -3096,31 +3096,35 @@ pub fn order(
     let key: SharedString = key.into();
     let list_key = key.clone();
     // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
-    let rows = rows.into_iter().enumerate().map(|(index, row)| {
-        let key = SharedString::from(format!("{key}:{index}"));
-        let mut line = SettingsOrderRow::new(
-            binder,
-            "core.settings-tab.order-row",
-            key.clone(),
-            SharedString::from((index + 1).to_string()),
-            row.label.clone(),
-            look.unframed(),
-        );
-        if let Some(note) = row.note {
-            line = line.marks(special_text(
-                div().flex_shrink_0(),
-                note,
-                look.text("text-caption-at-base"),
-                look.palette.muted,
-            ));
-        }
-        for mark in row.marks {
-            line = line.marks(mark);
-        }
-        line.moves(move_buttons(
-            binder, look, &key, &row.label, row.up, row.down,
-        ))
-    });
+    let rows = rows
+        .into_iter()
+        .enumerate()
+        .map(|(index, row)| {
+            let key = SharedString::from(format!("{key}:{index}"));
+            let mut line = SettingsOrderRow::new(
+                binder,
+                "core.settings-tab.order-row",
+                key.clone(),
+                SharedString::from((index + 1).to_string()),
+                row.label.clone(),
+                look.unframed(),
+            );
+            if let Some(note) = row.note {
+                line = line.marks(special_text(
+                    div().flex_shrink_0(),
+                    note,
+                    look.text("text-caption-at-base"),
+                    look.palette.muted,
+                ));
+            }
+            for mark in row.marks {
+                line = line.marks(mark);
+            }
+            line.moves(move_buttons(
+                binder, look, &key, &row.label, row.up, row.down,
+            ))
+        })
+        .collect::<Vec<_>>();
     SettingsOrderList::new("순서", look.unframed())
         .keyed(list_key)
         .children(rows)

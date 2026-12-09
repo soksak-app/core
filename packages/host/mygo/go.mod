@@ -47,7 +47,7 @@ require (
 // window, which the host needs to show and to place its views; on Windows it
 // draws the frames of a hidden window and sets the height of a hidden title
 // bar after the window was created.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.37
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.40
 
 replace github.com/soksak-app/core/packages/host/go => ../go
 
@@ -56,3 +56,7 @@ replace github.com/soksak-app/core/packages/sok/go => ../../sok/go
 replace github.com/soksak-app/core/packages/watch/go => ../../watch/go
 
 replace github.com/soksak-app/core/packages/workbench-mygo => ../../workbench-mygo
+
+// mygo calls purego.RegisterFuncHandoff on Linux, which only the soksak fork of purego has; the
+// replace of the mygo module does not reach a module that requires it, so each module states it.
+replace github.com/ebitengine/purego => github.com/min-0-max/purego v0.11.1-soksak.2

@@ -771,7 +771,6 @@ input.set-search-input:focus{outline:none}
 /* generated:end settingsToolFill */
 
 /* .c-order of the settings design. */
-/* The card of an order, which holds its rows (docs/spec/settings.md#order-rows). */
 /* .sl and .sl-r of the settings design: the side list of a sidebar group, whose rows stand directly in the card of the section
    (docs/spec/settings.md#order-rows). Each row control after the set select takes an automatic column, then the buttons. */
 /* generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -1059,7 +1058,7 @@ button.set-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offs
 /* generated:end controlsTextBox */
 
 /* generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-help{display:flex;align-items:center;gap:var(--u-2);padding:var(--u-2) 0 0 0;font-family:var(--ui-font);font-size:var(--set-text-help);line-height:var(--set-help-line);display:none}
+.set-help{display:flex;align-items:center;gap:var(--u-2);margin:var(--u-2) 0 0 0;font-family:var(--ui-font);font-size:var(--set-text-help);line-height:var(--set-help-line);display:none}
 .set-help[data-shown="true"]{display:flex}
 /* generated:end controlsHelpLine */
 

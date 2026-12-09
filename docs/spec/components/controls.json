@@ -2161,7 +2161,7 @@
       "look": {
         "align": "center",
         "gap": "u-2",
-        "padding": [
+        "margin": [
           "u-2",
           "u-0",
           "u-0",

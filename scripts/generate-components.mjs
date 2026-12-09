@@ -3117,7 +3117,7 @@ function pageBars(component) {
       " */",
       `export function create${type}(root, { values, bind }) {`,
       "  const doc = root.ownerDocument;",
-      `  ${component.name}Element(root);`,
+      `  ${component.name}Apply(root);`,
       "  const slots = [",
     ];
     const drawn = [];

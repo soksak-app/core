@@ -980,7 +980,7 @@ func (s *Shell) controlsTextBox(c *ui.Context, name, label string, children func
 // controlsHelpLine draws the help line under a control: its warn icon and its message at the error or the warn color, hidden while no
 // message is shown as the element name, which is also its label of the item item: a row, and children draws its items.
 func (s *Shell) controlsHelpLine(c *ui.Context, name, item string, children func(), shown bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Padding(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleStatus).Label(name)
+	row := ui.Row(s.binder.Name(c, name, item)).Margin(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleStatus).Label(name)
 	if !(shown) {
 		row.Hidden(true)
 	}

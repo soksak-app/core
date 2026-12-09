@@ -2518,7 +2518,6 @@ impl RenderOnce for NoticeCardClose {
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
 /// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
 pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
-    // default: without an override of the application the platform value decides, as on mygo and the page.
     override_motion.unwrap_or(platform)
 }
 

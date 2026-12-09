@@ -1541,7 +1541,7 @@
     "notice-meta-gap": "6px",
     "notice-radius-sm": "6px",
     "notice-radius-xs": "4px",
-    "notice-filter-pad": "0 9px",
+    "notice-filter-pad": "9px",
     "notice-filter-pad-x": "9px",
     "notice-src-size": "10.5px",
     "notice-act-gap": "12px",
