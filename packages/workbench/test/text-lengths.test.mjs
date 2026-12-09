@@ -53,7 +53,7 @@ test("the title and the text of an error line count scalar values", (t) => {
   t.after(() => dom.window.close());
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   beginSettings({ common: {}, projects: [] }, null);
-  for (const { count, title, text } of cases.errorLines) {
+  for (const { count, title, text } of cases["errorLines"]) {
     const notices = createNotices({ settings: () => false, view: globalThis, log: () => {} });
     const display = createErrorDisplay(dom.window.document, notices);
     display.show(wide.repeat(count), "", "lengths");

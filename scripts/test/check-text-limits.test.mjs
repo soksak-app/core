@@ -70,6 +70,15 @@ test("a text limit whose case each named host replays passes the coverage", (t) 
   assert.deepEqual(coverageProblems(root), []);
 });
 
+test("a cut whose list of cases each named host replays by its key passes the coverage", (t) => {
+  const root = repository(t, {
+    "docs/spec/a.md": SPEC, "docs/spec/text-limits.json": { limits: [{ ...NAME, case: "errorLines" }, PATH], replays: REPLAYS },
+    "docs/spec/cases/text-lengths.json": { ...CASES, errorLines: [{ count: 41, title: 40 }] },
+    "packages/page/test/text-limits.test.mjs": 'for (const line of cases["errorLines"]) run(line);',
+  });
+  assert.deepEqual(coverageProblems(root), []);
+});
+
 test("a text limit without a case or without the replay of a host fails the coverage", (t) => {
   const root = repository(t, {
     "docs/spec/a.md": SPEC,

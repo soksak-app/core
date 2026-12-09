@@ -4,7 +4,7 @@
 // text or number the specification no longer holds fails too, so the list and the specification change together. An entry of the
 // class platform names the unit of its platform, which its line states, and an entry of the class text is stated in characters, the
 // one word of docs/spec/text-limits.md#unit for Unicode scalar values. The coverage check (--coverage) requires for each entry of the
-// class text a case of docs/spec/cases/text-lengths.json, a limit or a cut by its name, and a replay of that case in each host that the
+// class text a case of docs/spec/cases/text-lengths.json, a limit by its name or a list of cuts by its key, and a replay of that case in each host that the
 // entry names: the test file of the host in `replays` holds the name of the case as a quoted text.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -59,9 +59,14 @@ export function inventoryProblems(root) {
 export function coverageProblems(root) {
   const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
   const casesPath = join(root, "docs/spec/cases/text-lengths.json");
-  // default: a repository without the case file has no case, and a case file without limits or cuts has none of them.
+  // default: a repository without the case file has no case.
   const file = existsSync(casesPath) ? JSON.parse(readFileSync(casesPath, "utf8")) : {};
-  const cases = new Set([...(file.limits ?? []), ...(file.cuts ?? [])].map((item) => item.name));
+  // A case is a limit of `limits` by its name, or a list of cuts by its key, such as errorLines.
+  const cases = new Set([
+    // default: a case file without limits has no limit.
+    ...(file.limits ?? []).map((item) => item.name),
+    ...Object.keys(file).filter((key) => key !== "limits" && Array.isArray(file[key])),
+  ]);
   const replays = list.replays ?? {};
   const problems = [];
   for (const entry of (list.limits ?? []).filter((item) => item.class === "text")) {
