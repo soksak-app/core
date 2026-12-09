@@ -10,7 +10,7 @@ use gpui_kit::{
     Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FontWeight,
     InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
     StatefulInteractiveElement, Styled, Transformation, Window,
-    base::{Button, RadioGroup},
+    base::{Button, Radio, RadioGroup},
     div, percentage, point,
     prelude::FluentBuilder,
     px, relative, rgba, svg,
@@ -956,125 +956,6 @@ impl RenderOnce for NoticeClearAllButton {
 
 // generated:end noticeClearAllButton
 
-// generated:begin noticeCenterFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-
-/// NoticeCenterFilter is one filter choice of the notice center (전체 n, 오류·경고 n, 진행 중 n), a text radio whose chosen one is fg at the strong
-/// weight, showing text in the color muted. It is the element of its name with the role radio.
-#[derive(IntoElement)]
-pub struct NoticeCenterFilter {
-    binder: Rc<Binder>,
-    name: SharedString,
-    text: SharedString,
-    item: SharedString,
-    checked: bool,
-    look: FrameLook,
-    press: Option<Press>,
-    commands: crate::settings_controls::Gestures,
-}
-
-impl NoticeCenterFilter {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        text: impl Into<SharedString>,
-        item: impl Into<SharedString>,
-        checked: bool,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            text: text.into(),
-            item: item.into(),
-            checked,
-            look: look.unframed(),
-            press: None,
-            commands: crate::settings_controls::Gestures::default(),
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-
-    /// command makes the part run command, whose press the part makes from the command when it draws.
-    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self
-            .commands
-            .on(crate::settings_controls::Gesture::Press, command);
-        self
-    }
-
-    /// controls returns the control that the part shows for the status walk of the settings tab.
-    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
-        let mut control =
-            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
-        control.command = self.commands.press().cloned();
-        control.disabled = self.press.is_none() && self.commands.press().is_none();
-        vec![control]
-    }
-}
-
-impl NoticeCenterFilter {
-    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        if self.press.is_none() {
-            self.press = self
-                .commands
-                .press()
-                .and_then(|command| self.binder.press(command));
-        }
-        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
-        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
-        let ring = crate::components::part_focus(&self.look);
-        let button = crate::components::accessible(div().id(id), "radio", self.text.clone())
-            .aria_toggled(crate::components::toggled(self.checked))
-            .track_focus(&focus)
-            .cursor_pointer()
-            .flex_none()
-            .whitespace_nowrap()
-            .text_size(self.look.text("text-caption-at-base"))
-            .text_color(self.look.palette.muted)
-            .pr(declarations().length("notice-filter-pad"))
-            .pl(declarations().length("notice-filter-pad"))
-            .h(declarations().length("notice-seg-h"))
-            .flex()
-            .items_center()
-            .when(self.checked, |button| {
-                button
-                    .text_color(self.look.palette.fg)
-                    .font_weight(self.look.weight("weight-strong"))
-            })
-            .focus_visible(move |style| style.shadow(ring))
-            .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    press(window, cx)
-                })
-            })
-            .child(self.text.clone());
-        let bound = Bound::new(self.binder, self.name, button)
-            .item(self.item.clone())
-            .focus(&focus)
-            .role("radio")
-            .checked(self.checked)
-            .text(self.text)
-            .disabled(self.press.is_none());
-        match self.press {
-            Some(press) => bound.on_press(press),
-            None => bound,
-        }
-    }
-}
-
-impl RenderOnce for NoticeCenterFilter {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.text.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
-    }
-}
-
-// generated:end noticeCenterFilter
 // generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeClearButton is the clear control of a group of the notice center, which runs core.notices.clear with its group in one line,
@@ -1830,26 +1711,83 @@ pub struct FilterChoice {
     pub press: Press,
 }
 
-/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high: each choice is the generated
-/// NoticeCenterFilter, a radio named `core.notices.filter` keyed by its filter, which runs its press when a person or the binder
-/// presses it, checked while it is the filter now of the center.
+/// NoticeFilterLook is the look of the filter segment of the center: the fill of the group and its inset, and for one choice its fill,
+/// the color of its label and its weight, or none for the regular weight.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct NoticeFilterLook {
+    pub group_fill: Option<Rgba>,
+    pub group_inset: Pixels,
+    pub fill: Option<Rgba>,
+    pub ink: Rgba,
+    pub weight: Option<f32>,
+}
+
+/// notice_filter_look returns the look of the filter segment in look for a choice that is checked when on, the look of
+/// `.notice-center__filters button` of the page: no group fill and no inset, no fill of a choice, the checked choice in fg at weight
+/// 600 and the others in muted.
+pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {
+    let p = &look.palette;
+    NoticeFilterLook {
+        group_fill: None,
+        group_inset: px(0.),
+        fill: None,
+        ink: if on { p.fg } else { p.muted },
+        weight: on.then_some(600.),
+    }
+}
+
+/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high in the look of `notice_filter_look`: each
+/// choice is a radio named `core.notices.filter` with the parameter `filter` and the side padding `notice-filter-pad` in the caption
+/// size, which runs its press when a person or the binder presses it.
 pub fn notice_filters(
     binder: &Rc<Binder>,
-    frame: FrameLook,
+    look: &Look,
     choices: Vec<FilterChoice>,
     now: &str,
 ) -> impl IntoElement {
+    let declared = declarations();
+    let count = choices.len();
+    let pad = edges("notice-filter-pad");
+    let outer = notice_filter_look(look, false);
     let mut group = RadioGroup::new("notice-filters")
         .axis(Axis::Horizontal)
         .flex()
         .flex_none()
         .items_center()
-        .h(declarations().length("notice-seg-h"))
+        .h(declared.length("notice-seg-h"))
+        .p(outer.group_inset)
+        .when_some(outer.group_fill, |segment, fill| segment.bg(fill))
         .aria_label(SharedString::from("알림 필터"));
-    for choice in choices {
+    for (index, choice) in choices.into_iter().enumerate() {
         let on = choice.filter.as_ref() == now;
+        let drawn = notice_filter_look(look, on);
+        let click = choice.press.clone();
+        let segment = Radio::new(ElementId::Name(
+            format!("core.notices.filter/{index}").into(),
+        ))
+        .checked(on)
+        .set_position(index + 1, count)
+        .accessibility_label(choice.text.clone())
+        .h_full()
+        .flex()
+        .items_center()
+        .pl(pad.left)
+        .pr(pad.right)
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .text_size(look.text("text-caption-at-base"))
+        .text_color(drawn.ink)
+        .when_some(drawn.weight, |segment, weight| {
+            segment.font_weight(FontWeight(weight))
+        })
+        .when_some(drawn.fill, |segment, fill| segment.bg(fill))
+        .on_change(move |_, _, window, cx| click(window, cx))
+        .child(choice.text.clone());
         group = group.child(
-            NoticeCenterFilter::new(binder, "core.notices.filter", choice.text, choice.filter, on, frame)
+            Bound::new(binder.clone(), "core.notices.filter", segment)
+                .role("radio")
+                .text(choice.text.to_string())
+                .params(serde_json::json!({"filter": choice.filter.to_string()}))
                 .on_press(choice.press),
         );
     }
@@ -1904,7 +1842,6 @@ pub fn notice_ring(
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
 /// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
 pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
-    // default: without an override of the application the platform value decides, as on mygo and the page.
     override_motion.unwrap_or(platform)
 }
 

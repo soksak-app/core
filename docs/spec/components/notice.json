@@ -413,26 +413,6 @@
       "targets": { "page": { "class": "notice-center__clear" } }
     },
     {
-      "name": "noticeCenterFilter",
-      "family": "notice",
-      "summary": "one filter choice of the notice center (전체 n, 오류·경고 n, 진행 중 n), a text radio whose chosen one is fg at the strong weight",
-      "element": "name",
-      "role": "radio",
-      "params": [
-        { "name": "name", "kind": "element" },
-        { "name": "text", "kind": "text" },
-        { "name": "item", "kind": "item" },
-        { "name": "checked", "kind": "flag" }
-      ],
-      "parts": { "kind": "button", "text": "text" },
-      "look": { "scale": "text-caption-at-base", "wrap": "none", "color": "muted", "padding": ["u-0", "notice-filter-pad"], "height": "notice-seg-h" },
-      "states": [
-        { "state": "checked", "look": { "color": "fg", "weight": "weight-strong" }, "design": "packages/workbench/app.css .notice-center__filter[aria-checked=\"true\"]" }
-      ],
-      "behaviors": ["press"],
-      "targets": { "page": { "class": "notice-center__filter" } }
-    },
-    {
       "name": "noticeCardAction",
       "family": "notice",
       "summary": "the action of the status line of a card, in brackets, which runs its command in one line",

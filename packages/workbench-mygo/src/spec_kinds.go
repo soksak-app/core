@@ -402,9 +402,6 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeClearButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeClearButton(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
 	}
-	kinds["noticeCenterFilter"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.noticeCenterFilter(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"), specFlag(n, "checked"))
-	}
 	kinds["noticeCardAction"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeCardAction(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
 	}
@@ -755,7 +752,6 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
 	props["noticeClearAllButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeClearButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
-	props["noticeCenterFilter"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardAction"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

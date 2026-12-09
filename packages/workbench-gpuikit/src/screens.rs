@@ -343,7 +343,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         &draw.look,
         Section::Bar,
         [
-            notice_filters(draw.binder, draw.frame, choices, center.filter.name())
+            notice_filters(draw.binder, &draw.look, choices, center.filter.name())
                 .into_any_element(),
             notice_spacer().into_any_element(),
             NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),

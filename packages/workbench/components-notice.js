@@ -381,20 +381,6 @@ export function noticeClearAllButtonElement(doc, { name, text } = {}) {
 }
 // generated:end noticeClearAllButton
 
-// generated:begin noticeCenterFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates one filter choice of the notice center (전체 n, 오류·경고 n, 진행 중 n), a text radio whose chosen one is fg at the strong weight in the document doc, showing text, exposed as the element name. */
-export function noticeCenterFilterElement(doc, { name, text, item = "", checked = false } = {}) {
-  const el = doc.createElement("button");
-  el.className = "notice-center__filter";
-  el.type = "button";
-  el.setAttribute("role", "radio");
-  el.setAttribute("aria-checked", String(checked));
-  el.dataset.expose = name;
-  if (item !== "") el.dataset.key = item;
-  el.textContent = text;
-  return el;
-}
-// generated:end noticeCenterFilter
 // generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear control of a group of the notice center, which runs core.notices.clear with its group in one line in the document doc, showing text, exposed as the element name. */
 export function noticeClearButtonElement(doc, { name, text, item = "" } = {}) {

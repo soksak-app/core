@@ -665,18 +665,18 @@ const FEATURE_LINKS = [
   {
     id: "F2011-3",
     implementation: [
-      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub struct NoticeCenterFilter {" },
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {" },
     ],
     tests: [
-      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_params" },
+      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_filters_draw_the_look_of_the_page" },
     ],
-    expected: "The filters of the gpuikit notice center are the generated NoticeCenterFilter of notice.json: no group box and no fill, muted labels and the checked one in fg at weight-strong, each a radio keyed by its filter.",
+    expected: "The filters of the gpuikit notice center draw no group box and no fill, muted labels and the checked one in fg at weight 600.",
     levels: ["unit"],
   },
   {
     id: "F2011-2",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeCenterFilter(c *ui.Context, name, command, text, item string, params any, checked bool) ui.Element {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/notice_filter_look_test.go", id: "TestTheNoticeFiltersDrawTheLookOfThePage" },
