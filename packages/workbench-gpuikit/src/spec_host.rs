@@ -29,7 +29,13 @@ use crate::{
 };
 
 /// SPEC_CALLS are the view calls of the protocol that a service sends to the spec surfaces of its plugin.
-pub const SPEC_CALLS: [&str; 4] = ["ui.on", "ui.state", "ui.patch", "ui.rows.reply"];
+pub const SPEC_CALLS: [&str; 5] = [
+    "ui.on",
+    "ui.state",
+    "ui.patch",
+    "ui.rows.reply",
+    "ui.scroll",
+];
 
 /// SpecUi is an entry of `ui.surfaces` of plugin.json: the path of its surface spec in the plugin release and maxBytes, the cap of
 /// bytes of its state, None for the cap stateBytes ([declaration](../../../docs/spec/plugin-ui.md#declaration)).
@@ -392,6 +398,30 @@ impl SpecHost {
                 Ok(())
             }
             _ => Err(format!("ui {id}: not a mounted spec surface of {plugin}")),
+        }
+    }
+
+    /// scroll keeps `ui.scroll {surface, list, to}` of the service of plugin for the drawer of the drawn list, which scrolls it to the
+    /// start or the end at the next frame; a surface that is not a mounted spec surface of plugin, params of another form and a list
+    /// that the surface does not draw are refused ([messages](../../../docs/spec/plugin-ui.md#messages)).
+    pub fn scroll(&mut self, plugin: &str, params: &Value) -> Result<(), String> {
+        // default: params without a text surface name no surface, which no mount holds.
+        let id = params["surface"].as_str().unwrap_or_default().to_string();
+        let owned = self
+            .mounts
+            .get(&id)
+            .is_some_and(|mount| mount.plugin == plugin);
+        let Some(surface) = self.surfaces.get_mut(&id).filter(|_| owned) else {
+            return Err(format!("ui {id}: not a mounted spec surface of {plugin}"));
+        };
+        let shape = "view call ui.scroll params must be {surface, list, to} with to start or end";
+        match (
+            params.as_object(),
+            params["list"].as_str(),
+            params["to"].as_str(),
+        ) {
+            (Some(fields), Some(list), Some(to)) if fields.len() == 3 => surface.scroll(list, to),
+            _ => Err(shape.to_string()),
         }
     }
 

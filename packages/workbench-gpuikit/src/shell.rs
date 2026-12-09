@@ -11117,6 +11117,17 @@ impl Shell {
             self.push_spec(pushes, cx);
             return;
         }
+        // A scroll applies to the drawn list at once and is drawn at the next frame
+        // ([messages](../../../docs/spec/plugin-ui.md#messages)).
+        if call.command == "ui.scroll" {
+            let answer = self
+                .spec
+                .scroll(&call.plugin, &call.params)
+                .map(|()| Value::Null)
+                .map_err(view_calls::failed);
+            self.send_view_reply(&call, &answer, cx);
+            return;
+        }
         let (answers, asked) = (self.spec_answers.clone(), call.clone());
         let answer = Box::new(move |answer: Result<SpecReply, String>| {
             let answer = answer
@@ -11194,15 +11205,18 @@ impl Shell {
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
         for (id, frame) in self.spec.frame() {
+            // default: a surface that the frame just mounted has its mount, so its plugin is known.
+            let plugin = self
+                .model
+                .spec_surfaces
+                .get(&id)
+                .map(|(plugin, _)| plugin.clone())
+                .unwrap_or_default();
+            for scrolled in frame.scrolled {
+                rows.push((plugin.clone(), "ui.scrolled", json!(scrolled)));
+            }
             for request in frame.rows {
-                // default: a surface that the frame just mounted has its mount, so its plugin is known.
-                let plugin = self
-                    .model
-                    .spec_surfaces
-                    .get(&id)
-                    .map(|(plugin, _)| plugin.clone())
-                    .unwrap_or_default();
-                rows.push((plugin, "ui.rows", json!(request)));
+                rows.push((plugin.clone(), "ui.rows", json!(request)));
             }
         }
         self.push_spec(rows, cx);
