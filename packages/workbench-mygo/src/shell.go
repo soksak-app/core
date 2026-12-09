@@ -193,6 +193,8 @@ type metrics struct {
 	setGrpTGap, setGrpDGap, setGrpIndent float32
 	// setDescAfterGap is the space between the box of a section and the note line under it (set-desc-after-gap).
 	setDescAfterGap float32
+	// setBoxR is the corner of the box of the rows of a section (set-box-r).
+	setBoxR float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -469,6 +471,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-grp-d-gap", &m.setGrpDGap)
 	read("set-grp-indent", &m.setGrpIndent)
 	read("set-desc-after-gap", &m.setDescAfterGap)
+	read("set-box-r", &m.setBoxR)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

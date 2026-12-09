@@ -885,6 +885,26 @@ test("a row may have no element name and then has no role, and a row of an eleme
   assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
 });
 
+/** A row of no element name that is a group named by its label and a query container of its width, as the box of a section (F1987-7.35). */
+const labelledBox = () => ({ ...bareRow({ direction: "column", border: { sides: ["top", "right", "bottom", "left"], color: "rule" }, radius: "set-box-r",
+  background: "card", container: true }), role: "group", params: [{ name: "label", kind: "text" }, { name: "children", kind: "children" }],
+parts: { kind: "row", children: "children", label: "label" } });
+
+test("a row of a label is a group of that name in each writer, and a row of container is a query container on the page", () => {
+  const [box] = readSpec({ components: [labelledBox()] }, DECLARATION);
+  assert.match(writerOf("page", 1)(box), /container-type:inline-size/);
+  const page = writerOf("page")(box);
+  assert.match(page, /export function sampleToolsElement\(root, \{ label = "" \} = \{\}\)/);
+  assert.match(page, /if \(label !== ""\) \{\n {4}root\.setAttribute\("role", "group"\);\n {4}root\.setAttribute\("aria-label", label\);/);
+  assert.match(writerOf("mygo")(box), /func \(s \*Shell\) sampleTools\(c \*ui\.Context, label string, children func\(\)\) \{/);
+  assert.match(writerOf("mygo")(box), /\.Radius\(s\.metrics\.setBoxR\)\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Children\(children\)/);
+  const rust = rustTokens(writerOf("gpuikit")(box));
+  assert.match(rust, /crate::components::accessible\(div\(\)\.id\(id\),"group",self\.label\.clone\(\)\)/);
+  assert.match(rust, /\.rounded\(d\.length\("set-box-r"\)\)\.children\(self\.children\)\}\}/);
+  assert.throws(() => readSpec({ components: [{ ...labelledBox(), role: null }] }, DECLARATION), /a row of a label needs the role group/);
+  assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
+});
+
 test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {

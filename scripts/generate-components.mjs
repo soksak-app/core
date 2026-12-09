@@ -177,8 +177,10 @@ const INTOS = Object.freeze(["href", "title"]);
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
-  ...ROW_STRUCTURE_KEYS]);
+// A row of container (container: true) is the box whose width the rows inside it lay out by: a query container of its inline size on the
+// page; mygo and gpuikit give the width of a box to the rows that read it.
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
+  ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -479,8 +481,16 @@ export function readSpec(spec, declaration) {
       }
       if (component.role !== "combobox") refuse(name, "a select needs the role combobox");
     } else if (kind === "row") {
-      onlyKeys(name, "the part", component.parts, ["kind", "children"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "label"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      // A row of no element name may be a group named by a text parameter, as the box of the rows of a section is named after it; it is no
+      // element of the binder, so no command reaches it, and the accessibility tree reads its role and its name.
+      const { label } = component.parts;
+      if (label !== undefined) {
+        if (!bare) refuse(name, "a label names a row of no element name; a row of an element is named by its element");
+        if (params.get(label)?.kind !== "text") refuse(name, `its label ${label} is no text parameter`);
+        if (component.role !== "group") refuse(name, "a row of a label needs the role group");
+      }
     } else if (kind === "dot") {
       // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
       // dots of the same name; a dot of no element has none of them (F1987-6.8).
@@ -556,7 +566,8 @@ export function readSpec(spec, declaration) {
     // A row of no element name has no role, and a text of no element name has no role but paragraph, which no target records as a role
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
-    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
+    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress"
+      && !(kind === "row" && component.role === "group" && component.parts.label !== undefined)) {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
@@ -795,6 +806,7 @@ export function readSpec(spec, declaration) {
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
+      if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -1837,12 +1849,16 @@ function pageKitFactory(component) {
  * it the class of the row and returns it; the items are appended to it.
  */
 function pageRowFactory(component) {
-  // A row of a flag state takes its flags and marks root by each, as a part marks its element.
+  // A row of a flag state takes its flags and marks root by each, as a part marks its element; a row of a label is a group of that name.
   const flags = paramsOf(component, "flag");
+  const { label } = component.parts;
+  const options = [...(label === undefined ? [] : [`${label} = ""`]), ...flags.map((flag) => `${flag.name} = false`)];
   return [
-    `/** Sets the class of root to ${component.summary} and returns root. */`,
-    `export function ${component.name}Element(root${flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag.name} = false`).join(", ")} } = {}`}) {`,
+    `/** Sets the class of root to ${component.summary}${label === undefined ? "" : `, a group named ${label},`} and returns root. */`,
+    `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    // A row of an empty label is no group, as a section of no title names no box.
+    ...(label === undefined ? [] : [`  if (${label} !== "") {`, '    root.setAttribute("role", "group");', `    root.setAttribute("aria-label", ${label});`, "  }"]),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
@@ -2479,6 +2495,7 @@ function pageRules(component) {
     }
     if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
     if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
+    if (look.container === true) out.push("container-type:inline-size");
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -3101,6 +3118,7 @@ function goRow(component) {
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
+    else if (param.kind === "text") params.push([param.name, "string"]);
   }
   // The flags of a row follow its children.
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
@@ -3127,6 +3145,7 @@ function goRow(component) {
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  else if (component.parts.label !== undefined) chain += `.Role(ui.RoleGroup).Label(${component.parts.label})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -4703,12 +4722,15 @@ function rustRow(component) {
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
   const named = (items) => (bare ? [] : items);
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  // A row of a label is a group of that name in the accessibility tree, of the id of its name.
+  const label = component.parts.label === undefined ? null : rustSnake(component.parts.label);
+  const labelled = (items) => (label === null ? [] : items);
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...labelled([`${label}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
-    "children: Vec::new()"];
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...labelled([`${label}: impl Into<SharedString>`]),
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...labelled([`${label}: ${label}.into()`]), ...(hasSize ? ["size"] : []),
+    ...lengths, ...flags, rustLookValue(look), "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
@@ -4732,7 +4754,7 @@ function rustRow(component) {
     calls.push(`.border_color(${rustColor(component, look.border.color, "p")})`);
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
-  if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  if (look.radius !== undefined) calls.push(`.rounded(${rowLength(look.radius)})`);
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
@@ -4758,7 +4780,7 @@ function rustRow(component) {
       `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
   }
   // A row of no element name returns its div, so its chain ends without the statement end.
-  if (bare) calls.push(calls.pop().replace(/;$/, ""));
+  if (bare && label === null) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
     : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
   return [
@@ -4798,8 +4820,11 @@ function rustRow(component) {
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
-    // A row of no element name is its div, which the render returns as it is.
-    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+    // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
+    ...(bare && label !== null ? [`        let id = ElementId::Name(self.${label}.clone());`,
+      ...rustAccessibleLines(component, "row", `self.${label}.clone()`, calls.map((call) => `            ${call}`))
+        .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
+      : bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
         ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
@@ -5359,8 +5384,9 @@ function pluginDraw(component) {
   // A range draws the page factory of its options, as a field does.
   if (component.parts.kind === "field" || component.parts.kind === "range") return pluginFieldDraw(component);
   if (component.parts.kind === "row") {
-    // A row holds the children of the element in its slot.
-    return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+    // A row holds the children of the element in its slot; a row of a label names its group by the attribute of the label.
+    const { label } = component.parts;
+    return [`    const root = ${factory}(doc.createElement("div")${label === undefined ? "" : `, { ${label}: this.${label} }`});`, `    root.append(doc.createElement("slot"));`, "    return root;"];
   }
   const element = component.params.find((param) => param.name === component.element);
   const kit = component.targets.page.kit;

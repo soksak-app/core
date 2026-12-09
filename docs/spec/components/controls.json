@@ -593,6 +593,50 @@
           "class": "set-row__desc"
         }
       }
+    },
+    {
+      "name": "controlsBox",
+      "family": "controls",
+      "summary": "the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card fill, which its rows lay out by",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "rows",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "rows",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-box-r",
+        "background": "card",
+        "container": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-box"
+        }
+      }
     }
   ]
 }

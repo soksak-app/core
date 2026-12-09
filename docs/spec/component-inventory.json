@@ -7562,7 +7562,7 @@
       "name": "settingsBox",
       "family": "settings",
       "summary": "the box (card) that holds the rows of a section, one rule line between rows",
-      "spec": null,
+      "spec": "controlsBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7582,23 +7582,19 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formBox"
+          "symbol": "controlsBoxElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBareRows"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsBox"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsBox"
         }
       ]
     },

@@ -319,6 +319,20 @@ ELEMENTS.set("sok-controls-row-description", (Base) => class extends Base {
   }
 });
 // generated:end controlsRowDescription
+// generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-box>: the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card fill, which its rows lay out by. */
+ELEMENTS.set("sok-controls-box", (Base) => class extends Base {
+  static observedAttributes = ["label"];
+  static required = [];
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsBoxElement(doc.createElement("div"), { label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsBox
 
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {

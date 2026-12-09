@@ -54,9 +54,9 @@ export function formSurface(doc, children) {
   return el;
 }
 
-/** The box of the rows of a Section, .set-box. */
-export function formBox(doc, children) {
-  const box = part(doc, "div", "set-box");
+/** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
+export function formBox(doc, children, label = "") {
+  const box = controlsBoxElement(part(doc, "div", ""), { label });
   box.append(...children);
   return box;
 }
@@ -95,7 +95,8 @@ export function formSection(doc, { label = null, titleName = null, description =
   if (description !== null && description !== "") el.append(controlsSectionDescriptionElement(doc, { text: description }));
   el.append(...before);
   if (box !== null) {
-    const holder = formBox(doc, box);
+    // The box is a group named after its section, as each workbench names it.
+    const holder = formBox(doc, box, label === null || label === "" ? "" : `${label} 카드`);
     if (fold !== null) holder.id = fold.id;
     el.append(holder);
   }
@@ -577,3 +578,14 @@ export function controlsRowDescriptionElement(doc, { text } = {}) {
   return el;
 }
 // generated:end controlsRowDescription
+// generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card fill, which its rows lay out by, a group named label, and returns root. */
+export function controlsBoxElement(root, { label = "" } = {}) {
+  root.className = "set-box";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end controlsBox

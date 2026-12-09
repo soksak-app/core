@@ -947,13 +947,13 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			after = append([]settingsRow{rows[len(rows)-1]}, after...)
 			rows = rows[:len(rows)-1]
 		}
-		// The box is the card of the rows, a group named after the section, so the rows of a section stay one exposed card.
-		// The box and the line between two rows are in the rule color (.c-card, .c-row of the design).
-		box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.boxR).Background(s.palette.Card).Clip()
+		// The box is the card of the rows, controlsBox of the spec, a group named after the section, so the rows of a section stay one
+		// exposed card. The line between two rows is in the rule color (.c-row of the design).
+		label := ""
 		if group.name != "" {
-			box.Role(ui.RoleGroup).Label(group.name + " 카드")
+			label = group.name + " 카드"
 		}
-		box.Children(func() {
+		s.controlsBox(c, label, func() {
 			if group.order {
 				// The rows of a side list stand directly in the card, as the design's .sl in its .c-card.
 				s.drawSideList(c, rows, inner)

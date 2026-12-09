@@ -367,3 +367,12 @@ func (s *Shell) controlsRowDescription(c *ui.Context, text string) {
 }
 
 // generated:end controlsRowDescription
+// generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsBox draws the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card
+// fill, which its rows lay out by: a row of no element name, and rows draws its items.
+func (s *Shell) controlsBox(c *ui.Context, label string, rows func()) {
+	ui.Column(c).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setBoxR).Role(ui.RoleGroup).Label(label).Children(rows)
+}
+
+// generated:end controlsBox

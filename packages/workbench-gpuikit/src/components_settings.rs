@@ -465,18 +465,13 @@ pub fn section(
             ))
         })
         .when(!rows.is_empty(), |column| {
-            column.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .border(pane.border)
-                    .border_color(pane.rule)
-                    .rounded(pane.box_r)
-                    .bg(pane.card)
-                    .overflow_hidden()
-                    .children(rows),
-            )
+            // The box of the rows is ControlsBox of the spec, a group named after the section.
+            let label = if title.is_empty() {
+                String::new()
+            } else {
+                format!("{title} 카드")
+            };
+            column.child(controls::ControlsBox::new(label, pane.parts).children(rows))
         })
         .children(after)
 }

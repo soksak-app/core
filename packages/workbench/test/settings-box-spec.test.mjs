@@ -16,7 +16,7 @@ test("the box of a section is controlsBox, a group named after the section", () 
   const box = el.querySelector(".set-box");
   assert.equal(box.getAttribute("role"), "group");
   assert.equal(box.getAttribute("aria-label"), "모양 카드");
-  assert.match(form, /controlsBoxElement\(part\(doc, "div", ""\), \{ label: /, "formBox draws the box with controlsBox");
+  assert.match(form, /controlsBoxElement\(part\(doc, "div", ""\), \{ label \}\)/, "formBox draws the box with controlsBox");
   const bare = formSection(doc, { box: [] }).el.querySelector(".set-box");
   assert.equal(bare.getAttribute("role"), null, "a box of a section of no title is no group");
 });
