@@ -22,6 +22,7 @@ function declarationsOf(selector) {
 }
 
 for (const part of focus.parts) {
+  // contract: settings-focus.every-case
   test(`${part.name} takes the focus of the settings`, () => {
     const rule = declarationsOf(part.page);
     if (part.form === "border") {

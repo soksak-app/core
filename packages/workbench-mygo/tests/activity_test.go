@@ -73,6 +73,7 @@ func activityCases(t *testing.T) (tabs []struct {
 	return file.Tabs, file.Windows
 }
 
+// contract: activity.every-case
 func TestActivityCases(t *testing.T) {
 	tabs, windows := activityCases(t)
 	for _, kase := range tabs {

@@ -13,6 +13,7 @@ use soksak_workbench_gpuikit::activity::{
 };
 use support::cases::{Case, List, load};
 
+// contract: activity.every-case
 fn main() {
     let arguments = Arguments::from_args();
     let path = "activity.json";

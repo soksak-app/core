@@ -211,6 +211,7 @@ func readOwnedChoices(t *testing.T, choices []string) error {
 
 // TestEachLimitOfATabReportAndOfANoticeCountsUnicodeScalarValues checks each limit of text-lengths.json with the letter a and with a
 // character outside the basic plane (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices).
+// contract: text-lengths.every-case
 func TestEachLimitOfATabReportAndOfANoticeCountsUnicodeScalarValues(t *testing.T) {
 	cases := readTextLengthCases(t)
 	for _, limit := range cases.Limits {

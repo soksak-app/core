@@ -27869,7 +27869,7 @@ export function auditDeclaredContractCases(specification, files) {
 // function that the case loader runs for each case. The Go folder src/ joins with F1798-4-10.
 const WORKBENCH_TEST_LAYOUTS = Object.freeze({
   JavaScript: { folders: ["test/"], file: /\.test\.mjs$/, test: /^\s*(?:await\s+)?test\(/ },
-  Go: { folders: ["tests/"], file: /_test\.go$/, test: /^func Test/ },
+  Go: { folders: ["src/", "tests/"], file: /_test\.go$/, test: /^func Test/ },
   Rust: { folders: ["src/", "tests/"], file: /\.rs$/, test: /^\s*(?:#\[test\]|(?:pub\s+)?fn\s)/ },
 });
 

@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use soksak_workbench_gpuikit::cards::{CardToolCan, CardToolState, card_tool_row, tab_close_shown};
 use support::cases::{Case, List, load};
 
+// contract: card-tools.every-case
 fn main() {
     let arguments = Arguments::from_args();
     let path = "card-tools.json";
