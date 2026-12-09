@@ -6,15 +6,19 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{px, size};
+use gpui_kit::{
+    Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px, size,
+};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     layers::Frame,
     placement::Held,
     shell::{Model, Project},
-    spec_host::{SpecHost, SpecLayer, SpecMount, spec_request, spec_ui_of},
+    spec_host::{SpecHost, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of},
     spec_surface::{SpecCall, SpecReply},
+    surfaces::SurfaceSlots,
+    top_layer::Part,
     view_commands,
     view_exposure::surfaces_status,
     window_snapshot::spec_group,
@@ -264,4 +268,47 @@ fn an_element_of_an_inert_spec_surface_refuses_an_act_and_snapshots_inert() {
         group["element"],
         json!([{"name": "boxprobe.title", "items": [{"index": 0, "role": "text", "inert": true}]}])
     );
+}
+
+/// TopSpec draws the spec layer layer with a tree of its own size as a part of the top layer of slots.
+struct TopSpec {
+    layer: SpecLayer,
+    slots: Rc<SurfaceSlots>,
+}
+
+impl Render for TopSpec {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(spec_layer_part(
+            &self.layer,
+            div().size_full().into_any_element(),
+            Some(&self.slots),
+        ))
+    }
+}
+
+// A shown layer of a spec tab belongs to its card: it lies in the top layer of the window, above the native views of the cards, and
+// stays in the base layer under the cover of a dialog surface, as the selection layer does; in the top layer it records its frame as
+// an item, so the input shape of the layer takes its presses
+// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+#[test]
+fn a_spec_layer_is_a_part_of_the_top_layer_at_its_frame() {
+    assert!(Part::SpecLayers.lies_in_the_layer(false));
+    assert!(!Part::SpecLayers.lies_in_the_layer(true));
+    let layer = layered().spec_layers().remove(0);
+    let slots = Rc::new(SurfaceSlots::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| TopSpec {
+        layer: layer.clone(),
+        slots: slots.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let items = slots.top_items();
+    assert_eq!(items.len(), 1, "one item for the spec layer");
+    assert_eq!(items[0].id.as_ref(), "spec tab-layer");
+    assert_eq!(items[0].radius, px(0.));
+    assert_eq!(
+        (items[0].bounds.origin.x, items[0].bounds.origin.y),
+        (px(80.), px(90.))
+    );
+    assert_eq!(items[0].bounds.size, size(px(300.), px(200.)));
 }
