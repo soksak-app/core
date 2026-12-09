@@ -1088,3 +1088,21 @@ test("gpuikit draws every add button of the strips and of the column through Chr
   assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
   for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });
+
+// A look may name the color none, the transparent color, as the ghost button of the component set draws no frame and no fill at rest
+// (.set-btn[data-variant="ghost"] of settings.css): the page writes transparent, mygo ui.Transparent and gpuikit transparent()
+// (F1987-7.90).
+test("the color none is transparent on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.look = { ...chip.look, background: "none" };
+  chip.states = [{ ...chip.states[0], look: { color: "fg", background: "none" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /background:transparent/);
+  assert.doesNotMatch(block(text(".css")), /var\(--none\)/);
+  assert.match(block(text(".go")), /ui\.Transparent/);
+  assert.match(block(text(".rs")), /crate::components::transparent\(\)/);
+});
