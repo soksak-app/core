@@ -6047,7 +6047,7 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/index.js", symbol: "programs requires a surface, sections, a service or tab overlays" },
       { file: "packages/sok/go/src/manifest.go", symbol: "programs requires a surface, sections, a service or tab overlays" },
       { file: "packages/sok/rust/src/manifest.rs", symbol: "programs requires a surface, sections, a service or tab overlays" },
-      { file: "packages/workbench/environment.js", symbol: "function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars, programs) {" },
+      { file: "packages/workbench/environment.js", symbol: "function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars, programs, spec) {" },
       { file: "packages/workbench/environment.js", symbol: "function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {" },
     ],
     tests: [

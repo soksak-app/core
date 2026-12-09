@@ -498,7 +498,9 @@ function updateCard(el, card, rect) {
   }
   // The shown overlay of the tab takes the seat of the tab, and the tab keeps its surface out of sight (docs/spec/plugins.md#tab-overlays).
   const surface = seatedSurface(shown);
-  setData(slot, "nativeSurface", "view");
+  // A spec surface is drawn by the page in the slot, so the slot holds no native view (docs/spec/plugin-ui.md).
+  if (surface.composition?.kind === "spec") delete slot.dataset.nativeSurface;
+  else setData(slot, "nativeSurface", "view");
   setData(slot, "nativeSurfaceId", surface.surfaceId);
   setData(slot, "nativeLayer", "10");
   setData(slot, "nativePlugin", surface.pluginId);

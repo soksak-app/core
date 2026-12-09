@@ -44,3 +44,12 @@ renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mou
 ## Service 종료
 
 plugin의 service가 끝나면 그 surface의 tree는 그려진 채로 inert가 된다. 어떤 element도 command를 실행하지 않고, commit은 아무것도 실행하지 않으며, 그린 모든 node가 inert로 표시되어 그 element는 window snapshot에서 `inert: true`를 보고한다. error 표시는 `the service of <plugin> ended; its screens wait for it to start again`을 위치 `ui <plugin>`으로 보여 준다. tree는 다음에 적용되는 `ui.state`로 다시 살아난다.
+
+## Page workbench
+
+wailsv3와 tauriv2 workbench는 spec surface를 workbench 문서 안, 그 tab이나 section의 slot에 그린다. slot에는 native view가 없다. page가 mygo, gpuikit와 다른 점은 다음과 같다:
+
+- spec은 mount할 때 page가 제공하는 plugin release의 주소, 곧 plugin module과 같은 곳에서 읽는다.
+- host frame은 문서의 다음 animation frame이다. surface의 message는 그 frame을 기다리고, page에는 표시된 frame의 callback이 없으므로 `workbench.ui.presented`는 revision을 그린 frame 다음의 animation frame에서 기록한다.
+- page는 tree를 생성된 factory(`spec-kinds.js`)의 element로 그리고, 적용된 frame마다 surface의 tree 전체를 다시 그리며 두 tree를 비교하지 않는다. focus를 가진 element는 element 이름과 row key로 다시 focus되므로, key가 있는 row는 적용 사이에 focus를 유지한다.
+- element의 press는 page의 command registry를 거쳐 plugin의 service에서 그 event를 실행하고, 요청에 `ui {surface, revision}`을 싣는다. service의 view process가 끝나면 surface는 inert가 된다.
