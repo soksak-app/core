@@ -6649,11 +6649,33 @@ function goColor(component, value) {
 }
 
 /** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric, at the frame factor when frame. */
+/**
+ * The fields of the metrics struct of the mygo shell (packages/workbench-mygo/src/shell.go), which the shell fills by hand: a chrome
+ * metric that it lacks is read by its declared number in pixels (F1987-27).
+ */
+const GO_METRIC_FIELDS = (() => {
+  let text;
+  try {
+    text = readFileSync(join(ROOT, "packages/workbench-mygo/src/shell.go"), "utf8");
+  } catch {
+    return new Set();
+  }
+  const body = /\ntype metrics struct \{\n([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
+  const fields = new Set();
+  for (const line of body.split("\n")) {
+    const code = line.replace(/\/\/.*$/, "").trim();
+    if (code === "") continue;
+    for (const name of code.replace(/\s+(float32|string|int|bool|[*\w.\[\]]+)$/, "").split(",")) if (/^\w+$/.test(name.trim())) fields.add(name.trim());
+  }
+  return fields;
+})();
+
 const goLength = (value, frame = false) => {
   // A length of the frame is the length times the frame factor of the shell.
   if (frame) return `s.frameLength(${goLength(value)})`;
   if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
-  return isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`;
+  if (isStep(value)) return `s.step(${JSON.stringify(value)})`;
+  return GO_METRIC_FIELDS.has(goName(value)) ? `s.metrics.${goName(value)}` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(value)}, "px"))`;
 };
 
 /** The builder calls of a wrap of a text in mygo, which goText draws for its look and a modifier of a wrap for itself (F1987-9.25). */
