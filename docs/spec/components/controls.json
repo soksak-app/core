@@ -2642,7 +2642,7 @@
       "family": "controls",
       "summary": "Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip",
       "element": "name",
-      "role": null,
+      "role": "group",
       "params": [
         {
           "name": "name",

@@ -614,7 +614,7 @@ func (s *Shell) controlsBadge(c *ui.Context, name, item, text, icon, tone, tip s
 	if chip {
 		height = float32(s.options.Declared.ChromeNumber("set-chip-badge-h", "px"))
 	}
-	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Tooltip(tip).Row().AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
+	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Tooltip(tip).Role(ui.RoleGroup).Label(text).Row().AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
 		if icon != "" {
 			ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
 		}

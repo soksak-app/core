@@ -3801,10 +3801,18 @@ impl ControlsBadge {
                     .child(self.text.clone()),
             );
         match self.named {
-            Some((binder, name)) => Bound::new(binder, name, text)
-                .item(self.item.clone())
-                .text(self.text)
-                .into_any_element(),
+            Some((binder, name)) => {
+                let text = crate::components::accessible(
+                    text.id(ElementId::Name(format!("{name}/{}", self.item).into())),
+                    "group",
+                    self.text.clone(),
+                );
+                Bound::new(binder, name, text)
+                    .item(self.item.clone())
+                    .role("group")
+                    .text(self.text)
+                    .into_any_element()
+            }
             None => text.into_any_element(),
         }
     }

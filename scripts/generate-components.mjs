@@ -8510,7 +8510,9 @@ function goTextMethod(component) {
       // A border draws the line of the theme width on every side, in place of the fill or with it (F1987-6.66).
       const fill = look.fill === undefined ? "" : `.Background(${tone === undefined ? goColor(component, look.fill) : "fill"})`;
       const edge = look.border === undefined ? "" : `.Border(s.palette.BorderWidth, ${goColor(component, look.border)})`;
-      const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}${goSelf(look)}`;
+      // A box of the role group is a group named by its text, as the badge of a settings row (F1987-30.19).
+      const grouped = component.role === "group" ? `.Role(ui.RoleGroup).Label(${text.name})` : "";
+      const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}${goSelf(look)}${grouped}`;
       // A text of children lays them in a row of the box at the center across, with the gap of the look, as a button of children does
       // (F1987-30.06).
       if (childrenOf(component) !== undefined) lines.push(`\t${box}.Row().AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}.Children(func() {`, ...bodyLinesPlain(), "\t})");
@@ -11976,13 +11978,17 @@ function rustTextComponent(component) {
   if (broken) lines.splice(chainStart, lines.length - chainStart, ...lines.slice(chainStart).map((line) => line.slice(4)));
   if (named && !press && component.role !== null) {
     // A named item of a role is accessible of the id of its name in the arm of its name, as GPUI gives a role only to an element of an id.
-    const args = [`${local}.id(ElementId::Name(name.clone()))`, JSON.stringify(boundRole(component.role)), `self.${text.name}.clone()`];
+    // An item of a keyed list takes an id of its name and its item, so the badges of one name keep ids of their own (F1987-30.19).
+    const idOf = kept === undefined ? "name.clone()" : `format!("{name}/{}", self.${rustSnake(kept.name)}).into()`;
+    const args = [`${local}.id(ElementId::Name(${idOf}))`, JSON.stringify(boundRole(component.role)), `self.${text.name}.clone()`];
     const one = `                let ${local} = crate::components::accessible(${args.join(", ")});`;
     lines.push("        match self.named {", "            Some((binder, name)) => {",
       ...(one.length <= 100 && args.join(", ").length <= 60 ? [one]
         : [`                let ${local} = crate::components::accessible(`, ...args.map((arg) => `                    ${arg},`), "                );"]),
       ...(component.role === "heading" ? [`                let ${local} = ${local}.aria_level(${component.level});`] : []),
-      `                Bound::new(binder, name, ${local})`, ...(press ? ["                    .focus(&focus)"] : []),
+      `                Bound::new(binder, name, ${local})`, ...itemCall.map((call) => `                    ${call}`), ...(press ? ["                    .focus(&focus)"] : []),
+      // A named group records its role, as a badge of the settings is a group of its text (F1987-30.19).
+      ...(component.role === "group" ? ['                    .role("group")'] : []),
       ...(component.role === "heading" ? ['                    .role("heading")', `                    .level(${component.level})`] : []),
       ...(component.role === "paragraph" ? ['                    .role("paragraph")'] : []), `                    .text(self.${text.name})`,
       "                    .into_any_element()", "            }", `            None => ${local}.into_any_element(),`, "        }");
