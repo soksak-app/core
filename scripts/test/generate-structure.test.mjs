@@ -331,7 +331,8 @@ test("gpuikit records the expanded state of a button, as the page sets aria-expa
 // A press part that holds the keyboard focus and a row of the look focusWithin that holds it in an item draw the one focus of the parts
 // (docs/spec/cases/part-focus.json), the values of the focus of a settings field: a line of the edge around the box and the ring outside
 // it. The page draws it by :focus-visible and :focus-within, mygo by partFocus of the shell, and gpuikit by a focus handle that the
-// window keeps for the part and the shadows of part_focus.
+// window keeps for the part and the shadows of part_focus, which the block names by their path in the crate, so a family file needs no
+// import of them.
 const FOCUS = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/part-focus.json"), "utf8"));
 const focusRule = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
   + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
@@ -367,21 +368,21 @@ test("gpuikit gives a press part a focus handle of the window and draws the focu
   const button = squeezed(rust(read(flagged("active"))));
   assert.ok(button.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), button);
   assert.ok(button.includes('letid=ElementId::Name(format!("{}/{}",self.name,self.label).into());'), button);
-  assert.ok(button.includes("letfocus=part_focus_handle(id.clone(),true,window,cx);letring=part_focus(&self.look);"), button);
+  assert.ok(button.includes("letfocus=crate::components::part_focus_handle(id.clone(),true,window,cx);letring=crate::components::part_focus(&self.look);"), button);
   assert.ok(button.includes("letbutton=div().id(id).track_focus(&focus)"), button);
   assert.ok(button.includes(".focus_visible(move|style|style.shadow(ring))"), button);
   assert.ok(button.includes('Bound::new(self.binder,self.name,button).focus(&focus).role("button")'), button);
   // A disabled button is no stop of the keys, as the page and mygo pass over a disabled button.
-  assert.ok(squeezed(rust(read(flagged("disabled")))).includes("letfocus=part_focus_handle(id.clone(),!self.disabled,window,cx);"), rust(read(flagged("disabled"))));
+  assert.ok(squeezed(rust(read(flagged("disabled")))).includes("letfocus=crate::components::part_focus_handle(id.clone(),!self.disabled,window,cx);"), rust(read(flagged("disabled"))));
 });
 
 test("gpuikit draws the focus of the parts on a row of the look focusWithin while an item holds the focus", () => {
   const within = squeezed(rust(read(row({ focusWithin: true }))));
   assert.ok(within.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), within);
-  assert.ok(within.includes("letfocus=part_focus_handle(ElementId::Name(self.name.clone()),false,window,cx);"), within);
+  assert.ok(within.includes("letid=ElementId::Name(self.name.clone());letfocus=crate::components::part_focus_handle(id.clone(),false,window,cx);"), within);
   assert.ok(within.includes("letwithin=focus.contains_focused(window,cx)&&!focus.is_focused(window);"), within);
-  assert.ok(within.includes("letrow=div().id(ElementId::Name(self.name.clone())).track_focus(&focus).flex()"), within);
-  assert.ok(within.includes(".when(within,|row|row.shadow(part_focus(&self.look)))"), within);
+  assert.ok(within.includes("letrow=div().id(id).track_focus(&focus).flex()"), within);
+  assert.ok(within.includes(".when(within,|row|{row.shadow(crate::components::part_focus(&self.look))})"), within);
   assert.ok(!squeezed(rust(read(row({})))).includes("part_focus"), rust(read(row({}))));
 });
 
@@ -389,7 +390,8 @@ test("gpuikit draws the focus of the parts on a row of the look focusWithin whil
 
 // A state draws a background and a border color over the look, as the chip of the settings draws bg4 and line2 while it is on, an item of
 // a picker acc-soft while the keys hold it and the add button of the tabs its chip while the pointer is over it. A part with a state of a
-// border keeps a line as wide as bw in every state, transparent in the look, so the state does not move what is around it.
+// border keeps a line as wide as bw in every state, transparent in the look, so the state does not move what is around it. gpuikit names
+// the transparent color by its path in the crate, so a family file needs no import of it.
 const hovered = (look) => ({ ...flagged("active"), params: flagged("active").params.slice(0, 2), states: [{ state: "hover", look }] });
 
 test("a state takes a background and a border of a theme color, and the look of the part takes neither", () => {
@@ -422,10 +424,144 @@ test("mygo draws the background and the border of a state on the pressed element
 
 test("gpuikit draws the background and the border of a state, and a part of a border state keeps a transparent line", () => {
   const on = squeezed(rust(read(flagged("active", { color: "fg", background: "bg4", border: "line2" }))));
-  assert.ok(on.includes(".border(self.look.palette.bw).border_color(transparent())"), on);
+  assert.ok(on.includes(".border(self.look.palette.bw).border_color(crate::components::transparent())"), on);
   assert.ok(on.includes(".when(self.active,|button|{button.text_color(self.look.palette.fg).bg(self.look.palette.bg4).border_color(self.look.palette.line2)})"), on);
   const hover = squeezed(rust(read(hovered({ background: "bg4" }))));
   assert.ok(hover.includes("lethover_background=self.look.palette.bg4;"), hover);
   assert.ok(hover.includes(".hover(move|style|style.bg(hover_background))"), hover);
   assert.ok(!hover.includes(".border("), hover);
+});
+
+// ---- the modifiers of a part ---------------------------------------------------------------------------------------------------------
+
+// A modifier draws a look over the look of the part while the caller chooses it: a flag modifier while its flag is set, as a small button
+// of the settings (.set-btn--sm), and a value of a choice parameter while the parameter holds it, as a primary button
+// ([data-variant="primary"]). The page marks the element by the class <class>--<flag> and by the data attribute of the choice, mygo
+// and gpuikit read the flag and the value; the modifiers draw before the states, so a state draws over a modifier.
+const SMALL = { name: "sm", kind: "flag" };
+const VARIANT = { name: "variant", kind: "choice", values: ["plain", "primary", "ghost"], default: "plain" };
+const PRIMARY = { modifier: "variant", value: "primary", look: { color: "acc-fg", background: "rail", border: "rail" } };
+const modified = (modifiers, params = [SMALL, VARIANT], extra = {}) => ({
+  name: "sampleButton",
+  family: "settings",
+  summary: "a sample button",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, ...params],
+  parts: { kind: "button", text: "label" },
+  look: { wrap: "none", color: "muted" },
+  states: [],
+  modifiers,
+  behaviors: ["press"],
+  targets: { page: { class: "sample-button" } },
+  ...extra,
+});
+const both = () => read(modified([{ modifier: "sm", look: { color: "fg" } }, PRIMARY]));
+
+test("a modifier reads a flag or a value of a choice parameter and draws color, weight, background and border", () => {
+  assert.deepEqual(both().modifiers.map((each) => each.modifier), ["sm", "variant"]);
+  refused(modified([{ modifier: "label", look: { color: "fg" } }], []), /the modifier label names no flag and no choice parameter/);
+  refused(modified([{ ...PRIMARY, value: "loud" }], [VARIANT]), /the modifier variant has the value loud, which is none of its values/);
+  refused(modified([{ modifier: "sm", value: "on", look: { color: "fg" } }], [SMALL]), /the modifier sm of a flag takes no value/);
+  refused(modified([{ modifier: "variant", look: { color: "fg" } }], [VARIANT]), /the modifier variant of a choice needs a value/);
+  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width and square/);
+  refused(modified([PRIMARY], [{ ...VARIANT, default: "nope" }]), /the choice parameter variant defaults to nope, which is none of its values/);
+  refused(modified([PRIMARY], [{ ...VARIANT, values: [] }]), /the choice parameter variant has no values/);
+  refused(modified([], [VARIANT]), /the choice parameter variant is read by no modifier/);
+  refused(modified([{ modifier: "active", look: { color: "fg" } }], [{ name: "active", kind: "flag" }], { states: [{ state: "active", look: { color: "fg" } }] }),
+    /the flag parameter active is read by both a state and a modifier/);
+  refused({ ...text({ color: "muted" }), params: [...text({}).params, SMALL], modifiers: [{ modifier: "sm", look: { background: "bg4" } }] },
+    /the modifier sm draws a background or a border only on a button part/);
+});
+
+test("the page marks the element by the class of a flag modifier and the data of a choice, and draws each modifier before the states", () => {
+  const factory = page(both());
+  assert.ok(factory.includes('export function sampleButtonElement(doc, label, name, sm, variant = "plain") {'), factory);
+  assert.ok(factory.includes('  el.classList.toggle("sample-button--sm", sm);'), factory);
+  assert.ok(factory.includes("  el.dataset.variant = variant;"), factory);
+  const rules = css(both()).split("\n");
+  assert.ok(rules[0].includes("border:var(--bw) solid transparent;"), rules.join("\n"));
+  assert.ok(rules.includes("button.sample-button.sample-button--sm{color:var(--fg)}"), rules.join("\n"));
+  assert.ok(rules.includes('button.sample-button[data-variant="primary"]{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}'), rules.join("\n"));
+  const stated = css(read(modified([{ modifier: "sm", look: { color: "fg" } }], [SMALL, { name: "active", kind: "flag" }],
+    { states: [{ state: "active", look: { color: "fg2" } }] }))).split("\n");
+  assert.ok(stated.indexOf("button.sample-button.sample-button--sm{color:var(--fg)}") < stated.indexOf("button.sample-button[data-active]{color:var(--fg2)}"), stated.join("\n"));
+});
+
+test("mygo takes a flag modifier and a choice and draws each modifier from the variables of the look", () => {
+  const drawn = go(both());
+  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, sm bool, variant string) {"), drawn);
+  assert.ok(drawn.includes('\tcolor, background, edge := s.palette.Muted, ui.Color{}, ui.Color{}\n\tif sm {\n\t\tcolor = s.palette.Fg\n\t}\n'
+    + '\tif variant == "primary" {\n\t\tcolor, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail\n\t}\n'), drawn);
+  assert.ok(drawn.includes("\tbutton.Background(background).Border(s.palette.BorderWidth, edge)\n"), drawn);
+});
+
+test("gpuikit keeps a flag modifier and a choice and draws each modifier while the caller chooses it", () => {
+  const drawn = squeezed(rust(both()));
+  assert.ok(drawn.includes("sm:bool,variant:SharedString,look:FrameLook,"), drawn);
+  assert.ok(drawn.includes("sm:bool,variant:implInto<SharedString>,look:FrameLook,"), drawn);
+  assert.ok(drawn.includes("sm,variant:variant.into(),look,"), drawn);
+  // The formatter keeps a short closure on the line of the call, without a block.
+  assert.ok(drawn.includes(".when(self.sm,|button|button.text_color(self.look.palette.fg))"), drawn);
+  assert.ok(drawn.includes('.when(&*self.variant=="primary",|button|{button.text_color(self.look.palette.acc_fg).bg(self.look.palette.rail).border_color(self.look.palette.rail)})'), drawn);
+  assert.ok(drawn.includes(".border(self.look.palette.bw).border_color(crate::components::transparent())"), drawn);
+});
+
+// ---- the sizes of a modifier and the hover under a modifier ---------------------------------------------------------------------------
+
+// A modifier draws the size of a button part from steps of the scale: the small button of the settings draws a smaller text, height and
+// padding, and the icon button a square box without side padding. Two modifiers add up as their fields do: the box of a small icon button
+// is square at the small height, as a square box takes its height as its width (aspect-ratio 1), so no rule names the pair. A modifier
+// may also draw over the hover of the part, as the ghost button draws bg4 under the pointer.
+const SIZED = { modifier: "sm", look: { size: "size-control", height: { text: "small", space: "u-2" }, padding: ["u-0", "u-4"] } };
+const ICON = { modifier: "icon", look: { square: true, padding: ["u-0"] } };
+const GHOST = { modifier: "variant", value: "ghost", look: { color: "fg2" }, hover: { color: "fg", background: "bg4" } };
+const sized = (modifiers = [SIZED, ICON, GHOST], look = {}) => read({
+  ...modified(modifiers, [SMALL, { name: "icon", kind: "flag" }, { ...VARIANT, values: ["plain", "ghost"] }]),
+  look: { wrap: "none", color: "muted", size: "size-base", padding: ["u-0", "u-6"], ...look },
+  states: [{ state: "hover", look: { color: "fg" } }],
+});
+
+test("the sizes of a modifier are steps of the scale, and a length that is no step is refused", () => {
+  assert.deepEqual(sized().modifiers.map((each) => each.modifier), ["sm", "icon", "variant"]);
+  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size 12px is no step size- of the scale/);
+  refused({ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size set-text-sm is no step size- of the scale/);
+  refused(modified([{ modifier: "sm", look: { height: "button-sm-h" } }], [SMALL]), /the modifier sm height is no text step and space step of the scale/);
+  refused(modified([{ modifier: "sm", look: { padding: ["8px"] } }], [SMALL]), /the modifier sm padding 8px is no step u- of the scale/);
+  refused(modified([{ modifier: "sm", look: { square: false } }], [SMALL]), /the modifier sm square is not true/);
+  refused(modified([{ modifier: "sm", look: { size: "size-control" } }], [SMALL]), /the modifier sm size needs a size in the look/);
+});
+
+test("the page draws the sizes of each modifier, a square box at the height of every modifier, and the hover under a modifier", () => {
+  const rules = css(sized()).split("\n");
+  assert.ok(rules[0].includes("padding:0 var(--u-6);") && !rules[0].includes(";padding:0;"), rules[0]);
+  assert.ok(rules[0].includes("box-sizing:border-box"), rules[0]);
+  assert.ok(rules.includes("button.sample-button.sample-button--sm{font-size:var(--size-control);height:calc(var(--line-small) + 2 * var(--u-2));padding:0 var(--u-4)}"), rules.join("\n"));
+  assert.ok(rules.includes("button.sample-button.sample-button--icon{padding:0;aspect-ratio:1}"), rules.join("\n"));
+  const hover = rules.indexOf('button.sample-button[data-variant="ghost"]:hover{color:var(--fg);background:var(--bg4)}');
+  assert.ok(hover > rules.indexOf("button.sample-button:hover{color:var(--fg)}"), rules.join("\n"));
+});
+
+test("mygo draws the sizes of each modifier from variables and the box calls, and the hover under a modifier", () => {
+  const drawn = go(sized());
+  assert.ok(drawn.includes('\tcolor, background, size, pad := s.palette.Muted, ui.Color{}, s.step("size-base"), [4]float32{0, s.step("u-6"), 0, s.step("u-6")}\n'), drawn);
+  assert.ok(drawn.includes('\tif sm {\n\t\tsize, pad = s.step("size-control"), [4]float32{0, s.step("u-4"), 0, s.step("u-4")}\n\t}\n'), drawn);
+  assert.ok(drawn.includes("\tif icon {\n\t\tpad = [4]float32{0, 0, 0, 0}\n\t}\n"), drawn);
+  assert.ok(drawn.includes(".FontSize(size)"), drawn);
+  assert.ok(drawn.includes(".AlignItems(ui.Center).Justify(ui.Center)"), drawn);
+  assert.ok(drawn.includes('\tif sm {\n\t\tbutton.Height(s.step("line-small") + 2*s.step("u-2"))\n\t}\n'), drawn);
+  assert.ok(drawn.includes("\tif icon {\n\t\tbutton.AspectRatio(1)\n\t}\n"), drawn);
+  assert.ok(drawn.includes("\tif hovered {\n\t\tcolor = s.palette.Fg\n\t\tif variant == \"ghost\" {\n\t\t\tcolor, background = s.palette.Fg, s.palette.Bg4\n\t\t}\n\t}\n"), drawn);
+  assert.ok(drawn.includes(".Padding(pad[0], pad[1], pad[2], pad[3])"), drawn);
+});
+
+test("gpuikit draws the sizes of each modifier from the steps of the frame look, and the hover under a modifier", () => {
+  const drawn = squeezed(rust(sized()));
+  assert.ok(drawn.includes(".flex().items_center().justify_center()"), drawn);
+  assert.ok(drawn.includes('.text_size(self.look.step("size-control"))'), drawn);
+  assert.ok(drawn.includes('.h(self.look.step("line-small")+self.look.step("u-2")*2.)'), drawn);
+  assert.ok(drawn.includes('.pt(gpui_kit::px(0.)).pr(self.look.step("u-4"))'), drawn);
+  assert.ok(drawn.includes(".aspect_square()"), drawn);
+  assert.ok(drawn.includes("letvariant_ghost_hover_color=self.look.palette.fg;letvariant_ghost_hover_background=self.look.palette.bg4;"), drawn);
+  assert.ok(drawn.includes('.when(&*self.variant=="ghost",|button|{button.hover(move|style|{style.text_color(fg).text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background)})})'), drawn);
 });
