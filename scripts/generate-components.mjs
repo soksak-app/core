@@ -139,6 +139,9 @@ const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono"
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
+// The cursor of a disabled part: the default arrow of a button (mygo ui.CursorDefault, the arrow of gpuikit), else not-allowed (F1987-7.97).
+const goCursor = (value) => (value === "default" ? "ui.CursorDefault" : "ui.CursorNotAllowed");
+const rustCursor = (value) => (value === "default" ? ".cursor(gpui_kit::CursorStyle::Arrow)" : ".cursor_not_allowed()");
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
 // The icon of a button part: the size at which it draws the declared icon, a text step or a chrome metric, the named stroke of
 // iconStrokes of that place, and the box of the button, a width and a height of chrome metrics (F1987-6.9).
@@ -1120,7 +1123,7 @@ export function readSpec(spec, declaration) {
       }
       // A state of a field, a range or a button part may show the cursor not-allowed, as a disabled field of the design does.
       if (cursor !== undefined) {
-        if (cursor !== "not-allowed") refuse(name, `the state ${state.state} cursor ${cursor} is not not-allowed`);
+        if (cursor !== "not-allowed" && !(cursor === "default" && kind === "button")) refuse(name, `the state ${state.state} cursor ${cursor} is not not-allowed nor default of a button`);
         if (!["field", "range", "button"].includes(kind)) refuse(name, `the state ${state.state} draws a cursor only on a field, a range or a button part`);
       }
       // A disabled field dims once: a field that draws a border or a background dims its frame and its text at the opacity of its disabled
@@ -2854,7 +2857,7 @@ function goRange(component) {
     "\t})",
   ];
   // The state disabled draws its opacity and its cursor while its flag is set.
-  const over = `${disabled?.look.opacity === undefined ? "" : `.Opacity(${goLength(disabled.look.opacity)})`}${disabled?.look.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`;
+  const over = `${disabled?.look.opacity === undefined ? "" : `.Opacity(${goLength(disabled.look.opacity)})`}${disabled?.look.cursor === undefined ? "" : `.Cursor(${goCursor(disabled.look.cursor)})`}`;
   if (over !== "") lines.push(`\tif ${flag.name} {`, `\t\tslider${over}`, "\t}");
   lines.push("\ts.partFocus(slider, slider.FocusVisible(), radius)", "\treturn slider", "}");
   return lines.join("\n");
@@ -3011,7 +3014,7 @@ function goSelect(component) {
     expanded === undefined ? `\ts.partFocus(trigger, trigger.FocusVisible(), ${goLength(look.radius)})`
       : `\ts.selectFocus(trigger, open, trigger.FocusVisible(), ${goLength(look.radius)}, ${goColor(component, expanded.ring.color)}, ${goLength(expanded.ring.width)})`,
     "\tif off {",
-    `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`,
+    `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : `.Cursor(${goCursor(dim.cursor)})`}`,
     "\t}",
     "\ttrigger.Children(func() {",
     `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
@@ -3426,7 +3429,7 @@ function goTextMethod(component) {
     else if (height !== undefined) lines.push(`\t${local}.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
     // A state of a flag draws its opacity and its cursor on the pressed element while its flag is set.
     for (const each of overs.filter((item) => item.state !== undefined)) {
-      const calls = `${each.look.opacity === undefined ? "" : `.Opacity(${goLength(each.look.opacity)})`}${each.look.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`;
+      const calls = `${each.look.opacity === undefined ? "" : `.Opacity(${goLength(each.look.opacity)})`}${each.look.cursor === undefined ? "" : `.Cursor(${goCursor(each.look.cursor)})`}`;
       if (calls !== "") lines.push(`\tif ${each.go} {`, `\t\t${local}${calls}`, "\t}");
     }
     // The box of each modifier: its height, its width and a square box, which takes its height as its width.
@@ -3943,7 +3946,7 @@ function rustFieldComponent(component) {
     if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
-    if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
+    if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
   }
   lines.push(...(bare ? [] : rustWhen("focused", "field", [".shadow(ring)"])), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
@@ -4000,7 +4003,7 @@ function rustRange(component) {
       : [`${indent}.shadow(crate::components::edge_ring(`, `${indent}    ${color(thumb.edge)},`, `${indent}    self.look.palette.bw,`, `${indent}))`];
   })();
   const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(disabled.look.opacity)}))`]),
-    ...(disabled?.look.cursor === undefined ? [] : [".cursor_not_allowed()"])];
+    ...(disabled?.look.cursor === undefined ? [] : [rustCursor(disabled.look.cursor)])];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a range of the state that the caller keeps, which holds the bounds, the step and the value, on a track in ${colorWords(track)} filled in ${colorWords(fill)} up to the value, with a thumb in ${colorWords(thumb.color)}. It is the element of its ${element.name} with the role slider.`),
     "#[derive(IntoElement)]",
@@ -4511,7 +4514,7 @@ function rustSelect(component) {
     );
   }
   lines.push("            .when(visible, |face| {", "                face.shadow(crate::components::part_focus(&self.look))", "            })");
-  const dimCalls = [...(dim?.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(dim.opacity)}))`]), ...(dim?.cursor === undefined ? [] : [".cursor_not_allowed()"])];
+  const dimCalls = [...(dim?.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(dim.opacity)}))`]), ...(dim?.cursor === undefined ? [] : [rustCursor(dim.cursor)])];
   if (dimCalls.length > 0) {
     lines.push("            .when(off, |face| {", `                face${dimCalls[0]}`, ...dimCalls.slice(1).map((call) => `                    ${call}`), "            })");
   }
@@ -5397,7 +5400,7 @@ function rustTextComponent(component) {
     else if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
-    if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
+    if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.
     // A modifier of the slot alone draws on the slot of its svg child, not on the part (F1987-6.35).
