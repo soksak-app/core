@@ -37,3 +37,8 @@ test("an exposed box that names no role is a group", () => {
   assert.equal(component.role, "group");
   assert.deepEqual(todo, []);
 });
+
+test("a rule over the class of another part is no todo of the holder; that part reads it", () => {
+  const { todo } = convertPart("cardFrame");
+  assert.ok(!todo.some((item) => item.what === "inner part" && /\.chrome(?![\w-])/.test(item.where)));
+});

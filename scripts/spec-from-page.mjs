@@ -656,7 +656,7 @@ const HOLDER_PROPERTIES = Object.freeze({
  * of the spec, whose mark is a condition of the holder (holderMark of the generator) and whose declarations are over-look fields, on a
  * text or a button part. Returns {entry?, todo}: the entry of the fields it converts and a todo of the rest.
  */
-function holderOf(rule, base, kind, components, parts) {
+function holderOf(rule, base, kind, components, parts, owners = new Map(), self = null) {
   const conditional = (decls) => (decls.length === 0 ? []
     : [{ kind: "conditional", where: rule.where, what: decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" }]);
   if (/\(@media/.test(rule.where)) return { todo: conditional(rule.decls) };
@@ -665,6 +665,9 @@ function holderOf(rule, base, kind, components, parts) {
   // part, which needs a component of its own with a holder entry, not a rule of this part.
   const subject = selector.replace(/\[[^\]]*\]|\([^)]*\)/g, "").split(/[\s>+~]+/).filter(Boolean).at(-1) ?? "";
   if (!new RegExp(`^\\.${escape(base)}(?![\\w-])`).test(subject)) {
+    // A rule over the class of another part is a holder rule of that part, which its own draft reads with the rules of its class.
+    const other = /^\.([\w-]+)/.exec(subject)?.[1];
+    if (other !== undefined && owners.has(other) && owners.get(other) !== self) return { todo: [] };
     return { todo: [{ kind: "source", where: rule.where, what: "inner part", why: "a rule the part holds over an inner class or a tag; it is a look of that inner part, which needs a component of its own" }] };
   }
   const match = new RegExp(`^\\.([\\w-]+)((?:\\[[^\\]]+\\]|:[\\w-]+|\\.[\\w-]+)*)( > | )\\.${escape(base)}$`).exec(selector);
@@ -762,11 +765,21 @@ function builds(fn, code, depth = 0) {
  * conditional, generator (a field the generator lacks or refuses) and source (the page code does not show it).
  */
 export function convertPart(name, read = readRepo) {
-  const { listing, sheets, code } = pageSources(read);
+  const { listing } = pageSources(read);
   const part = listing.parts.find((each) => each.name === name);
   if (part === undefined) throw new Error(`${INVENTORY} lists no part ${name}`);
+  return draftOf(part, read, null, new Set());
+}
+
+/**
+ * The draft of a part of the inventory, or of an item class that a part makes once per entry (given, F1987-27): {component, todo,
+ * uses?, companions?}. Each item class becomes a companion draft of its own, named by the class, whose todo names its part.
+ */
+function draftOf(part, read, given, seen) {
+  const { listing, sheets, code } = pageSources(read);
+  const { name } = part;
   const todo = [];
-  let base = baseClassOf(part);
+  let base = given ?? baseClassOf(part);
   if (base === null) {
     const found = baseFromCode(part, code);
     base = found.base ?? null;
@@ -831,6 +844,7 @@ export function convertPart(name, read = readRepo) {
   ]);
   const nested = [];
   const uses = [];
+  const companions = [];
   for (const selector of inner) {
     if (selector === `.${base}` || selector.startsWith(`.${base}--`)) continue;
     // A rule that names the class of the part in a context, a state or a holder is read by rulesOf with the rules of the class; a tag before
@@ -855,7 +869,13 @@ export function convertPart(name, read = readRepo) {
     // An element made in the same loop as the part itself belongs to each one of them.
     const baseLoops = new Set(creatorsOf(base, code).filter((creator) => creator.inLoop).map((creator) => `${creator.file}:${creator.fn}`));
     if (creatorsOf(plain, code).some((creator) => creator.inLoop && !baseLoops.has(`${creator.file}:${creator.fn}`))) {
-      todo.push({ kind: "source", where: selector, what: "inner part", why: "an item that the page code makes once per entry; it needs a component of its own and is a child of the caller" });
+      // The item is a component of its own, a draft named by its class, which the caller places in the children of the part.
+      if (seen.has(plain)) continue;
+      seen.add(plain);
+      const itemName = camel(plain.replace(/__/g, "-"));
+      const item = draftOf({ name: itemName, family: part.family, summary: `an item of ${part.summary}`, page: [] }, read, plain, seen);
+      companions.push(item.component, ...(item.companions ?? []));
+      todo.push(...item.todo.map((each) => ({ part: `.${plain}`, ...each })));
       continue;
     }
     const child = innerPart(plain, sheets, code);
@@ -876,7 +896,7 @@ export function convertPart(name, read = readRepo) {
   for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule; the spec needs its flag and state" });
   const holders = [];
   for (const each of rules.conditional) {
-    const held = holderOf(each, base, kind, specComponents(read), listing.parts);
+    const held = holderOf(each, base, kind, specComponents(read), listing.parts, owners, name);
     if (held.entry !== undefined) holders.push(held.entry);
     todo.push(...held.todo);
   }
@@ -963,7 +983,7 @@ export function convertPart(name, read = readRepo) {
   } catch (error) {
     todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
   }
-  return { component, todo, ...(uses.length > 0 ? { uses } : {}) };
+  return { component, todo, ...(uses.length > 0 ? { uses } : {}), ...(companions.length > 0 ? { companions } : {}) };
 }
 
 /** The owner of each page class: the part of the inventory whose first class it is, or the component of the spec that writes it. */
