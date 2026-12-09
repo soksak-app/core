@@ -277,6 +277,8 @@ const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of the list of a select, each needed: its box, its shadow, its distance from the box and from the edge of the window. */
 const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "maxHeight", "shadow", "gap", "edge"]);
 /** The chrome metrics of a declared shadow <name>: its offset below, its blur and its opacity of black (F1987-6.20). */
+/** The look of the suggestion list of a field: a list without the shadow and the window edge of a select, as it opens over its holder. */
+const SUGGEST_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "gap", "maxHeight"]);
 const SHADOW_METRICS = Object.freeze(["y", "blur", "opacity"]);
 const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
@@ -444,7 +446,16 @@ export function readSpec(spec, declaration) {
         refuse(name, `its part draws the icon ${component.parts.icon}, which is no icon parameter`);
       }
     } else if (kind === "field") {
-      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "rows", "maxRows"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "rows", "maxRows", "suggest"]);
+      // A field may list the choices of an options parameter above itself at its start, each the element of an element parameter, as the
+      // mention list of the room composer (F1987-6.92); its looks are read with the look.
+      const suggest = component.parts.suggest;
+      if (suggest !== undefined) {
+        if (suggest === null || typeof suggest !== "object") refuse(name, "its suggest is no object");
+        onlyKeys(name, "the suggest", suggest, ["options", "element", "list", "item"]);
+        if (params.get(suggest.options)?.kind !== "options") refuse(name, `its suggest lists ${suggest.options}, which is no options parameter`);
+        if (params.get(suggest.element)?.kind !== "element") refuse(name, `its suggest names its items by ${suggest.element}, which is no element parameter`);
+      }
       const { value, type, placeholder } = component.parts;
       if (params.get(value)?.kind !== "text") refuse(name, `its field shows ${value}, which is no text parameter`);
       if (!FIELD_TYPES.includes(type)) refuse(name, `the field type ${type} is not ${FIELD_TYPES.join(" or ")}`);
@@ -899,6 +910,39 @@ export function readSpec(spec, declaration) {
       for (const [key, value] of [["border", border], ["background", background], ["placeholder", placeholder]]) if (value !== undefined) color(`the look ${key}`, value);
       if (radius !== undefined && !(steps.has(radius) && radius.startsWith("r-"))) refuse(name, `the look radius ${radius} is no step r- of the scale`);
       if (align !== undefined && align !== "end") refuse(name, `the look align ${align} is not end`);
+      // The suggestion list: a box of a padding, a border, a radius, a background, its distance gap above the field and its most height,
+      // and an item of a height, a padding, a radius and a color, which the highlighted state fills (F1987-6.92).
+      const suggest = component.parts.suggest;
+      if (suggest !== undefined) {
+        const length = (where, step, kind) => {
+          const ofKind = typeof step === "string" && steps.has(step) && (kind === "u" ? /^u-\d+$/.test(step) : step.startsWith(`${kind}-`));
+          if (!ofKind) refuse(name, `${where} ${step} is no step ${kind}- of the scale`);
+        };
+        onlyKeys(name, "the suggest list", suggest.list ?? {}, ["look"]);
+        const listLook = suggest.list?.look ?? {};
+        onlyKeys(name, "the suggest list look", listLook, SUGGEST_LIST_KEYS);
+        if (SUGGEST_LIST_KEYS.some((key) => listLook[key] === undefined)) refuse(name, `the suggest list look needs ${SUGGEST_LIST_KEYS.join(", ").replace(/, (\w+)$/, " and $1")}`);
+        structure("the suggest list look", { padding: listLook.padding });
+        color("the suggest list look border", listLook.border);
+        color("the suggest list look background", listLook.background);
+        length("the suggest list look radius", listLook.radius, "r");
+        for (const key of ["gap", "maxHeight"]) length(`the suggest list look ${key}`, listLook[key], "u");
+        onlyKeys(name, "the suggest item", suggest.item ?? {}, ["look", "states"]);
+        const itemLook = suggest.item?.look ?? {};
+        onlyKeys(name, "the suggest item look", itemLook, ["height", "padding", "radius", "color"]);
+        structure("the suggest item look", { padding: itemLook.padding });
+        length("the suggest item look height", itemLook.height, "u");
+        if (itemLook.radius !== undefined) length("the suggest item look radius", itemLook.radius, "r");
+        color("the suggest item look color", itemLook.color);
+        const states = suggest.item?.states ?? [];
+        for (const state of states) {
+          onlyKeys(name, `the suggest item state ${state.state}`, state, ["state", "look", "design"]);
+          if (state.state !== "highlighted") refuse(name, `the suggest item has the state ${state.state}`);
+          onlyKeys(name, "the suggest item state highlighted", state.look, ["background"]);
+          color("the suggest item state highlighted background", state.look.background);
+        }
+        if (!states.some((state) => state.state === "highlighted")) refuse(name, "the suggest item needs the state highlighted");
+      }
     } else if (kind === "range") {
       // A range draws a track of a height u-, a radius r- and a least width w-, in a color, filled in a color up to the value, and a thumb
       // of a diameter u- with a ring u- inside its edge; the cursor over it is the pointer. Each length is a step of its kind or a declared
@@ -2023,14 +2067,16 @@ function pageFieldFactory(component) {
   const value = component.parts.value;
   const placeholder = component.params.find((param) => param.name === component.parts.placeholder);
   // The value of a field is empty while it is absent, as an input shows no text of an absent value.
+  const suggest = component.parts.suggest;
   const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.optional ? `${param.name} = null`
-    : param.kind === "flag" ? `${param.name} = false` : param.name === value ? `${param.name} = ""` : param.name);
+    : param.kind === "flag" ? `${param.name} = false` : param.name === value ? `${param.name} = ""` : param.name === suggest?.options ? `${param.name} = []` : param.name);
   const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
   // A text area is a textarea of its rows, which grows with its text at each input up to the max-height of its rules (F1987-6.91).
   const area = component.parts.rows !== undefined;
   const lines = [
     `/** Creates ${component.summary} in the document doc, showing ${value}, exposed ${exposed}. */`,
-    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
+    `export function ${component.name}Element(doc, { ${[...component.params.filter((param) => pageOptions(component).includes(param) || param.name === suggest?.options).map(arg),
+      ...(suggest === undefined ? [] : ["choose = () => {}"])].join(", ")} } = {}) {`,
     `  const el = doc.createElement(${area ? '"textarea"' : '"input"'});`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(area ? [`  el.rows = ${component.parts.rows};`, '  el.addEventListener("input", () => {', '    el.style.height = "auto";',
@@ -2041,8 +2087,83 @@ function pageFieldFactory(component) {
   if (placeholder !== undefined) {
     lines.push(placeholder.optional ? `  if (${placeholder.name} !== null) el.placeholder = ${placeholder.name};` : `  el.placeholder = ${placeholder.name};`);
   }
-  lines.push(`  el.value = ${value};`, "  return el;", "}");
+  lines.push(`  el.value = ${value};`, ...(suggest === undefined ? [] : pageSuggest(component)), "  return el;", "}");
   return lines.join("\n");
+}
+
+/**
+ * The suggestion list of a field on the page (F1987-6.92): while the field holds the focus and the choices of the options are not empty,
+ * a listbox after the field shows them above it at its start, the first highlighted. Down and Up move the highlight round at the ends,
+ * Enter (not while composing) and a press choose, and Escape hides the list until the caller gives new choices with el.suggest(next). The
+ * keys that the list takes go to no other listener of the field.
+ */
+function pageSuggest(component) {
+  const { options, element } = component.parts.suggest;
+  const cls = component.targets.page.class;
+  return [
+    `  // The choices of ${options} show above the field while it holds the focus; Escape hides them until el.suggest gives new ones.`,
+    "  let list = null;",
+    "  let at = 0;",
+    "  let hidden = null;",
+    "  const close = () => {",
+    "    list?.remove();",
+    "    list = null;",
+    "  };",
+    "  const highlight = (index) => {",
+    "    at = index;",
+    `    [...list.children].forEach((each, i) => each.classList.toggle(${JSON.stringify(`${cls}-opt--hi`)}, i === index));`,
+    '    list.children[index].scrollIntoView?.({ block: "nearest" });',
+    "  };",
+    "  const show = () => {",
+    "    close();",
+    `    if (${options}.length === 0 || hidden === ${options} || !el.matches(":focus")) return;`,
+    '    list = doc.createElement("div");',
+    `    list.className = ${JSON.stringify(`${cls}-sug`)};`,
+    '    list.setAttribute("role", "listbox");',
+    `    for (const { value, text } of ${options}) {`,
+    '      const item = doc.createElement("div");',
+    `      item.className = ${JSON.stringify(`${cls}-opt`)};`,
+    '      item.setAttribute("role", "option");',
+    `      item.dataset.expose = ${element};`,
+    "      item.textContent = text;",
+    "      // The press keeps the focus in the field.",
+    '      item.addEventListener("mousedown", (event) => event.preventDefault());',
+    '      item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));',
+    '      item.addEventListener("click", () => {',
+    `        hidden = ${options};`,
+    "        close();",
+    "        choose(value, el);",
+    "      });",
+    "      list.append(item);",
+    "    }",
+    "    el.after(list);",
+    "    highlight(0);",
+    "  };",
+    '  el.addEventListener("focus", show);',
+    '  el.addEventListener("blur", close);',
+    '  el.addEventListener("keydown", (event) => {',
+    "    if (list === null) return;",
+    '    if (event.key === "ArrowDown" || event.key === "ArrowUp") {',
+    "      event.preventDefault();",
+    "      event.stopImmediatePropagation();",
+    `      highlight((at + (event.key === "ArrowDown" ? 1 : -1) + ${options}.length) % ${options}.length);`,
+    '    } else if (event.key === "Enter" && !event.isComposing) {',
+    "      event.preventDefault();",
+    "      event.stopImmediatePropagation();",
+    "      list.children[at].click();",
+    '    } else if (event.key === "Escape") {',
+    "      event.preventDefault();",
+    "      event.stopImmediatePropagation();",
+    `      hidden = ${options};`,
+    "      close();",
+    "    }",
+    "  });",
+    `  /** Gives the field the choices next in place of ${options}. */`,
+    "  el.suggest = (next) => {",
+    `    ${options} = next;`,
+    "    show();",
+    "  };",
+  ];
 }
 
 /**
@@ -2174,6 +2295,19 @@ function pageFieldRules(component) {
   for (const each of overs) rules.push(`${selector}${each.page}{${[pageOver(component, each.look), ...fonts(each.look)].filter((part) => part !== "").join(";")}}`);
   // The row of a bare field draws its focus by focus-within, so the field draws none, not even the outline of the input.
   rules.push(bare ? `${selector}:focus{outline:none}` : pageFocus(`${selector}:focus`));
+  // The suggestion list lies above the field at its start, over what is above it, in the holder of the field (F1987-6.92).
+  const suggest = component.parts.suggest;
+  if (suggest !== undefined) {
+    const cls = component.targets.page.class;
+    const { list: { look: list }, item: { look: item, states } } = suggest;
+    const lit = states.find((state) => state.state === "highlighted").look;
+    rules.push(`:where(:has(> .${cls})){position:relative}`,
+      `.${cls}-sug{position:absolute;left:0;bottom:calc(100% + var(--${list.gap}));z-index:1;box-sizing:border-box;max-height:var(--${list.maxHeight});overflow-y:auto;${pageStructure({ padding: list.padding }).join(";")};`
+        + `background:${pageColor(component, list.background)};border:var(--bw) solid ${pageColor(component, list.border)};border-radius:var(--${list.radius})}`,
+      `.${cls}-opt{display:flex;align-items:center;box-sizing:border-box;height:var(--${item.height});${pageStructure({ padding: item.padding }).join(";")};`
+        + `${item.radius === undefined ? "" : `border-radius:var(--${item.radius});`}color:${pageColor(component, item.color)};white-space:nowrap;cursor:pointer}`,
+      `.${cls}-opt--hi{background:${pageColor(component, lit.background)}}`);
+  }
   return rules.join("\n");
 }
 
@@ -2550,7 +2684,10 @@ function goField(component) {
   const choices = paramsOf(component, "choice").map((param) => param.name);
   const hover = component.states.find((state) => state.state === "hover");
   const overs = overLooks(component);
-  const params = [`${element.name} string`, `${value} *string`, ...(strings.length > 0 ? [`${strings.join(", ")} string`] : []),
+  const suggest = component.parts.suggest;
+  const params = [`${element.name} string`, `${value} *string`,
+    ...(suggest === undefined ? [] : [`${suggest.options} []RadioChoice`, `${suggest.element} string`, "choose func(value string)"]),
+    ...(strings.length > 0 ? [`${strings.join(", ")} string`] : []),
     ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []), ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []),
     ...(choices.length > 0 ? [`${choices.join(", ")} string`] : [])];
   const lines = [
@@ -2622,8 +2759,78 @@ function goField(component) {
   for (const each of cursors.filter((item) => item.look.cursor !== undefined)) lines.push(`\tif ${each.go} {`, "\t\tfield.Cursor(ui.CursorNotAllowed)", "\t}");
   // The field draws the focus of a part while it holds the focus, by mouse or by key, as the page draws it at :focus.
   if (!bare) lines.push(`\ts.partFocus(field, field.Focused(), ${radius === undefined ? "0" : goLength(radius)})`);
+  if (suggest !== undefined) lines.push(...goSuggest(component));
   lines.push("\treturn field", "}");
   return lines.join("\n");
+}
+
+/**
+ * The suggestion list of a field in mygo (F1987-6.92): a PopoverBase attached by its bottom start to the top start of the field, open while
+ * the field holds the focus and the choices are not empty. Down and Up move the highlight round at the ends, Enter and a press choose, and
+ * Escape or a press outside hides the list until the choices change; a choice runs choose with its value.
+ */
+function goSuggest(component) {
+  const { options, element, list: { look: list }, item: { look: item, states } } = component.parts.suggest;
+  const lit = states.find((state) => state.state === "highlighted").look;
+  const sides = (padding) => paddingSides(padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
+  const [top, , bottom] = paddingSides(list.padding);
+  return [
+    ...commentLines("\t//", `The choices of ${options} show above the field while it holds the focus; Escape or a press outside hides them until they change, and a choice runs choose.`),
+    `\tat := ui.Local(field, "suggestAt", func() int { return 0 })`,
+    `\thidden := ui.Local(field, "suggestHidden", func() string { return "" })`,
+    '\tkey := ""',
+    `\tfor _, choice := range ${options} {`,
+    '\t\tkey += choice.Value + "\\x00"',
+    "\t}",
+    "\tif *hidden != key {",
+    '\t\t*hidden = ""',
+    "\t}",
+    `\tif *at >= len(${options}) {`,
+    "\t\t*at = 0",
+    "\t}",
+    `\tshown := field.Focused() && len(${options}) > 0 && *hidden == ""`,
+    "\topen := shown",
+    "\tchosen := -1",
+    "\tif shown {",
+    "\t\tif field.Shortcut(0, ui.KeyDown) {",
+    `\t\t\t*at = (*at + 1) % len(${options})`,
+    "\t\t} else if field.Shortcut(0, ui.KeyUp) {",
+    `\t\t\t*at = (*at + len(${options}) - 1) % len(${options})`,
+    "\t\t} else if field.Shortcut(0, ui.KeyEnter) {",
+    "\t\t\tchosen = *at",
+    "\t\t} else if field.Shortcut(0, ui.KeyEscape) {",
+    "\t\t\topen = false",
+    "\t\t}",
+    "\t}",
+    "\tui.PopoverBase(c, field, &open, func(panel ui.Element) {",
+    `\t\tpanel.AttachTo(field, ui.AnchorTopStart, ui.AnchorBottomStart).Margin(0, 0, ${goLength(list.gap)}, 0).Padding(${sides(list.padding)}).Background(${goColor(component, list.background)}).Border(s.palette.BorderWidth, ${goColor(component, list.border)}).Radius(${goLength(list.radius)})`,
+    "\t\t// The choices past the most height of the list scroll.",
+    `\t\tui.Scroll(c).FillWidth().MaxHeight(${goLength(list.maxHeight)} - ${top === "u-0" ? "0" : goLength(top)} - ${bottom === "u-0" ? "0" : goLength(bottom)} - 2*s.palette.BorderWidth).Children(func() {`,
+    `\t\t\tfor index, choice := range ${options} {`,
+    `\t\t\t\trow := s.binder.Bound(ui.Row(c), ${element}).Role(ui.RoleOption).Height(${goLength(item.height)}).Padding(${sides(item.padding)})${item.radius === undefined ? "" : `.Radius(${goLength(item.radius)})`}.AlignItems(ui.Center).Cursor(ui.CursorPointer)`,
+    "\t\t\t\tif row.Hovered() {",
+    "\t\t\t\t\t*at = index",
+    "\t\t\t\t}",
+    "\t\t\t\tif index == *at {",
+    `\t\t\t\t\trow.Background(${goColor(component, lit.background)})`,
+    "\t\t\t\t}",
+    "\t\t\t\tif row.Clicked() {",
+    "\t\t\t\t\tchosen = index",
+    "\t\t\t\t}",
+    "\t\t\t\trow.Children(func() {",
+    `\t\t\t\t\tui.Text(c, choice.Text)${goText(component, { ...component.look, wrap: "none" })}.TextColor(${goColor(component, item.color)})`,
+    "\t\t\t\t})",
+    "\t\t\t}",
+    "\t\t})",
+    "\t})",
+    "\t// A choice, Escape and a press outside hide the list until the choices change.",
+    "\tif chosen >= 0 || shown && !open {",
+    "\t\t*hidden = key",
+    "\t}",
+    "\tif chosen >= 0 {",
+    `\t\tchoose(${options}[chosen].Value)`,
+    "\t}",
+  ];
 }
 
 /**
@@ -3531,12 +3738,17 @@ function rustFieldComponent(component) {
   const paint = (value) => rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette");
   const mixed = [look.color, look.background, look.border, look.placeholder, ...component.states.flatMap((state) => Object.values(state.look)),
     ...(component.modifiers ?? []).flatMap((modifier) => Object.values(modifier.look))].some((value) => value !== null && typeof value === "object");
-  const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: ${input}`, ...colors.map((name) => `${name}: Rgba`),
-    ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: SharedString`), "look: FrameLook"];
-  const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &${input}`, ...colors.map((name) => `${name}: Rgba`),
+  const suggest = component.parts.suggest;
+  const suggestFields = suggest === undefined ? [] : [`${suggest.options}: Vec<crate::components_controls::SelectOption>`, `${suggest.element}: SharedString`,
+    "choose: Option<Rc<dyn Fn(SharedString, &mut Window, &mut App)>>"];
+  const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: ${input}`, ...suggestFields.slice(0, 2), ...colors.map((name) => `${name}: Rgba`),
+    ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: SharedString`), ...suggestFields.slice(2), "look: FrameLook"];
+  const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &${input}`,
+    ...(suggest === undefined ? [] : [`${suggest.options}: Vec<crate::components_controls::SelectOption>`, `${suggest.element}: impl Into<SharedString>`]), ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: impl Into<SharedString>`), "look: FrameLook"];
-  const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", ...colors, ...flags,
-    ...choices.map((name) => `${name}: ${name}.into()`), "look"];
+  const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()",
+    ...(suggest === undefined ? [] : [suggest.options, `${suggest.element}: ${suggest.element}.into()`]), ...colors, ...flags,
+    ...choices.map((name) => `${name}: ${name}.into()`), ...(suggest === undefined ? [] : ["choose: None"]), "look"];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a text input of the state that the caller keeps, which holds the typed text and the placeholder, in the color ${colorWords(look.color)}. It is the element of its ${element.name} with the role textbox.`),
     "#[derive(IntoElement)]",
@@ -3554,11 +3766,14 @@ function rustFieldComponent(component) {
       // The formatter breaks the parameters onto their own lines, as the signature is wider than 100 columns.
       "    pub fn state(", "        window: &mut Window,", "        cx: &mut App,", `    ) -> ${input} {`,
       `        cx.new(|cx| gpui_kit::base::input::TextareaState::new(window, cx).auto_grow(${component.parts.rows}, ${component.parts.maxRows}))`, "    }"] : []),
+    ...(suggest === undefined ? [] : ["", ...rustDoc("    ", "on_choose runs choose with the value of a choice of the suggestion list."),
+      "    pub fn on_choose(", "        mut self,", "        choose: impl Fn(SharedString, &mut Window, &mut App) + 'static,", "    ) -> Self {",
+      "        self.choose = Some(Rc::new(choose));", "        self", "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
     // A bare field of no hover reads nothing of the window.
-    `    fn render(self, ${bare && hover === undefined ? "_window" : "window"}: &mut Window, cx: &mut App) -> impl IntoElement {`,
+    `    fn render(self, ${bare && hover === undefined && suggest === undefined ? "_window" : "window"}: &mut Window, cx: &mut App) -> impl IntoElement {`,
     "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
     // A field of no border is bare in the row that holds it, which draws its focus (F1987-6.12); its hover still reads the focus.
     ...(bare && hover === undefined ? [] : ["        let focused = focus.is_focused(window);"]),
@@ -3638,9 +3853,137 @@ function rustFieldComponent(component) {
   }
   lines.push(...(bare ? [] : rustWhen("focused", "field", [".shadow(ring)"])), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     `            .child(gpui_kit::base::input::${area ? "Textarea" : "Input"}::new(&self.state));`,
-    `        Bound::new(self.binder, self.${element.name}, field)`, '            .role("textbox")', "            .focus(&focus)",
-    ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name})`]), "    }", "}");
+    `        ${suggest === undefined ? "" : "let field = "}Bound::new(self.binder${suggest === undefined ? "" : ".clone()"}, self.${element.name}${suggest === undefined ? "" : ".clone()"}, field)`, '            .role("textbox")', "            .focus(&focus)",
+    ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name})`]));
+  if (suggest !== undefined) {
+    lines[lines.length - 1] += ";";
+    lines.push(...rustSuggest(component));
+  }
+  lines.push("    }", "}");
   return lines.join("\n");
+}
+
+/**
+ * The suggestion list of a field in gpuikit (F1987-6.92): a relative wrap of the field and, while the field holds the focus and the choices
+ * are not empty, an absolute list over the top of the wrap at its start. The wrap takes Down, Up, Enter and Escape before the text area
+ * while the list shows: Down and Up move the highlight round, Enter and a press choose, and Escape hides the list until the choices change.
+ */
+function rustSuggest(component) {
+  const { options, element, list: { look: list }, item: { look: item, states } } = component.parts.suggest;
+  const lit = states.find((state) => state.state === "highlighted").look;
+  const step = (name) => `self.look.step(${JSON.stringify(name)})`;
+  const pads = (padding, indent) => {
+    const [top, right, bottom, left] = paddingSides(padding ?? ["u-0"]);
+    return [["pt", top], ["pr", right], ["pb", bottom], ["pl", left]].filter(([, side]) => side !== "u-0").map(([call, side]) => `${indent}.${call}(${step(side)})`);
+  };
+  const paint = (value) => rustColor(component, value);
+  const name = component.element;
+  return [
+    `        // The choices of ${options} show over the top of the field while it holds the focus; Escape hides them until they change.`,
+    "        let key: Vec<SharedString> = self", `            .${options}`, "            .iter()", "            .map(|option| option.value.clone())", "            .collect();",
+    `        let id = self.${name}.clone();`,
+    "        let suggest = window.use_keyed_state(",
+    '            gpui_kit::ElementId::Name(format!("{id}/suggest").into()),',
+    "            cx,",
+    "            |_, _| (0usize, None::<Vec<SharedString>>),",
+    "        );",
+    "        let (at, hidden) = suggest.read(cx).clone();",
+    "        let count = key.len();",
+    "        let at = if at < count { at } else { 0 };",
+    "        let shown = focus.is_focused(window) && count > 0 && hidden.as_ref() != Some(&key);",
+    "        let hide: Rc<dyn Fn(&mut App)> = Rc::new({",
+    "            let (suggest, key) = (suggest.clone(), key.clone());",
+    "            move |cx| {",
+    "                suggest.update(cx, |state, cx| {",
+    "                    state.1 = Some(key.clone());",
+    "                    cx.notify();",
+    "                })",
+    "            }",
+    "        });",
+    "        let highlight: Rc<dyn Fn(usize, &mut App)> = Rc::new({",
+    "            let suggest = suggest.clone();",
+    "            move |index, cx| {",
+    "                suggest.update(cx, |state, cx| {",
+    "                    if state.0 != index {",
+    "                        state.0 = index;",
+    "                        cx.notify();",
+    "                    }",
+    "                })",
+    "            }",
+    "        });",
+    "        let pick: Rc<dyn Fn(usize, &mut Window, &mut App)> = Rc::new({",
+    "            let (hide, choose, key) = (hide.clone(), self.choose.clone(), key.clone());",
+    "            move |index, window, cx| {",
+    "                hide(cx);",
+    "                if let Some(choose) = &choose {",
+    "                    choose(key[index].clone(), window, cx);",
+    "                }",
+    "            }",
+    "        });",
+    "        let list = shown.then(|| {",
+    `            let rows = self.${options}.iter().enumerate().map(|(index, option)| {`,
+    "                let row = div()",
+    "                    .id(gpui_kit::ElementId::Name(",
+    '                        format!("{id}/suggest/{index}").into(),',
+    "                    ))",
+    "                    .flex()",
+    "                    .items_center()",
+    `                    .h(${step(item.height)})`,
+    ...pads(item.padding, "                    "),
+    ...(item.radius === undefined ? [] : [`                    .rounded(${step(item.radius)})`]),
+    `                    .text_color(${paint(item.color)})`,
+    "                    .whitespace_nowrap()",
+    "                    .cursor_pointer()",
+    `                    .when(index == at, |row| row.bg(${paint(lit.background)}))`,
+    "                    .on_mouse_move({",
+    "                        let highlight = highlight.clone();",
+    "                        move |_, _, cx| highlight(index, cx)",
+    "                    })",
+    "                    .on_click({",
+    "                        let pick = pick.clone();",
+    "                        move |_, window, cx| pick(index, window, cx)",
+    "                    })",
+    "                    .child(option.text.clone());",
+    "                let pick = pick.clone();",
+    `                Bound::new(self.binder.clone(), self.${element}.clone(), row)`,
+    '                    .role("option")',
+    "                    .text(option.text.clone())",
+    "                    .on_press(Rc::new(move |window, cx| pick(index, window, cx)))",
+    "            });",
+    "            div()",
+    '                .id(gpui_kit::ElementId::Name(format!("{id}/list").into()))',
+    "                .absolute()",
+    "                .left_0()",
+    "                .bottom(gpui_kit::relative(1.))",
+    `                .mb(${step(list.gap)})`,
+    `                .max_h(${step(list.maxHeight)})`,
+    "                .overflow_y_scroll()",
+    ...pads(list.padding, "                "),
+    "                .border(self.look.palette.bw)",
+    `                .border_color(${paint(list.border)})`,
+    `                .rounded(${step(list.radius)})`,
+    `                .bg(${paint(list.background)})`,
+    "                .occlude()",
+    "                .children(rows)",
+    "        });",
+    "        div()",
+    "            .relative()",
+    "            .capture_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {",
+    "                if !shown {",
+    "                    return;",
+    "                }",
+    "                match event.keystroke.key.as_str() {",
+    '                    "down" => highlight((at + 1) % count, cx),',
+    '                    "up" => highlight((at + count - 1) % count, cx),',
+    '                    "enter" => pick(at, window, cx),',
+    '                    "escape" => hide(cx),',
+    "                    _ => return,",
+    "                }",
+    "                cx.stop_propagation();",
+    "            })",
+    "            .child(field)",
+    "            .children(list)",
+  ];
 }
 
 /**

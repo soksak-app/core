@@ -18,8 +18,8 @@ const write = (target, comment) => TARGETS.find((each) => each.target === target
 const one = (component) => readSpec({ components: [component] }, DECLARATION)[0];
 
 const SUGGEST = {
-  options: "people", item: "person",
-  list: { look: { padding: ["u-1"], border: "edge", radius: "r-2", background: "card", gap: "u-1", maxHeight: "u-10" } },
+  options: "people", element: "person",
+  list: { look: { padding: ["u-1"], border: "edge", radius: "r-2", background: "card", gap: "u-1", maxHeight: "u-32" } },
   item: { look: { height: "u-6", padding: ["u-0", "u-2"], radius: "r-1", color: "fg" }, states: [{ state: "highlighted", look: { background: "bg4" } }] },
 };
 /** A text area of the family room whose suggest is suggest. */
@@ -34,8 +34,8 @@ const field = (suggest = SUGGEST, params = []) => ({
 test("the reader takes a suggest of an options parameter, an element of its items, a list look and a highlighted item", () => {
   assert.doesNotThrow(() => one(field()));
   assert.throws(() => one(field({ ...SUGGEST, options: "value" })), /its suggest lists value, which is no options parameter/);
-  assert.throws(() => one(field({ ...SUGGEST, item: "value" })), /its suggest names its items by value, which is no element parameter/);
-  assert.throws(() => one(field({ ...SUGGEST, list: { look: { ...SUGGEST.list.look, shadow: "pop" } } })), /the suggest list look has the field shadow/);
+  assert.throws(() => one(field({ ...SUGGEST, element: "value" })), /its suggest names its items by value, which is no element parameter/);
+  assert.throws(() => one(field({ ...SUGGEST, list: { look: { ...SUGGEST.list.look, shadow: "pop" } } })), /the suggest list look has the unknown field shadow/);
   assert.throws(() => one(field({ ...SUGGEST, list: { look: { ...SUGGEST.list.look, gap: undefined } } })), /the suggest list look needs padding, border, radius, background, gap and maxHeight/);
   assert.throws(() => one(field({ ...SUGGEST, item: { ...SUGGEST.item, states: [] } })), /the suggest item needs the state highlighted/);
   assert.throws(() => one(field({ ...SUGGEST, item: { ...SUGGEST.item, states: [{ state: "checked", look: {} }] } })), /the suggest item has the state checked/);
@@ -53,19 +53,19 @@ test("the page lists the choices after the field, above it at its start, and mov
   assert.match(js, /el\.suggest = \(next\) => \{/);
   const css = write("page", "css")(one(field()));
   assert.match(css, /:where\(:has\(> \.sample-composer\)\)\{position:relative\}/);
-  assert.match(css, /\.sample-composer-sug\{position:absolute;left:0;bottom:calc\(100% \+ var\(--u-1\)\);[^}]*max-height:var\(--u-10\);overflow-y:auto;[^}]*background:var\(--card\);border:var\(--bw\) solid var\(--edge\);border-radius:var\(--r-2\)/);
+  assert.match(css, /\.sample-composer-sug\{position:absolute;left:0;bottom:calc\(100% \+ var\(--u-1\)\);[^}]*max-height:var\(--u-32\);overflow-y:auto;[^}]*background:var\(--card\);border:var\(--bw\) solid var\(--edge\);border-radius:var\(--r-2\)/);
   assert.match(css, /\.sample-composer-opt--hi\{background:var\(--bg4\)\}/);
 });
 
 test("mygo attaches a popover of the choices to the top start of the field", () => {
   const go = write("mygo", "go")(one(field()));
-  assert.match(go, /func \(s \*Shell\) SampleComposer\(c \*ui\.Context, name string, value \*string, people \[\]RadioChoice, person string, choose func\(value string\)/);
-  assert.match(go, /ui\.PopoverBase\(c, field, open, func\(panel ui\.Element\) \{/);
+  assert.match(go, /func \(s \*Shell\) sampleComposer\(c \*ui\.Context, name string, value \*string, people \[\]RadioChoice, person string, choose func\(value string\)/);
+  assert.match(go, /ui\.PopoverBase\(c, field, &open, func\(panel ui\.Element\) \{/);
   assert.match(go, /panel\.AttachTo\(field, ui\.AnchorTopStart, ui\.AnchorBottomStart\)/);
   assert.match(go, /field\.Shortcut\(0, ui\.KeyDown\)/);
   assert.match(go, /field\.Shortcut\(0, ui\.KeyEnter\)/);
   assert.match(go, /field\.Shortcut\(0, ui\.KeyEscape\)/);
-  assert.match(go, /s\.binder\.Bound\(row, person\)\.Role\(ui\.RoleOption\)/);
+  assert.match(go, /s\.binder\.Bound\(ui\.Row\(c\), person\)\.Role\(ui\.RoleOption\)/);
 });
 
 test("gpuikit draws the choices over the top of a relative wrap and takes the keys before the text area", () => {
