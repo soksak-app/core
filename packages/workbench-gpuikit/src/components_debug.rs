@@ -7,7 +7,7 @@ use std::{rc::Rc, sync::Arc};
 use gpui_kit::{
     App, ElementId, Hsla, Image, ImageFormat, ImageSource, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, Window, base::Dialog, div, img, prelude::FluentBuilder, px,
+    Styled, Window, base::Dialog, div, img, prelude::FluentBuilder, px, relative,
 };
 
 use crate::{

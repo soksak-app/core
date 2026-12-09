@@ -11,7 +11,9 @@ use gpui_kit::{
     IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
     Styled, Window,
     base::{Button, Tab},
-    div, point, px,
+    div, point,
+    prelude::FluentBuilder,
+    px,
 };
 
 use crate::{
