@@ -546,7 +546,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	model.scopeBox = b.element("core.settings-tab.segmented", "scope", "")
 	for _, scope := range scopes {
-		model.scopes = append(model.scopes, b.pressedButton("pick:scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
+		model.scopes = append(model.scopes, b.pressedButton("scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
 			map[string]any{"scope": scope[0]}, scope[0] == w.scope))
 	}
 	if w.scope == "project" {

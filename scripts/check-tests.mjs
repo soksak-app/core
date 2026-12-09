@@ -409,12 +409,12 @@ const FEATURE_LINKS = [
   {
     id: "F2009-5",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "button.Background(s.palette.AccSoft).DrawOver(" },
-      { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: "pub fn segment_fill(look: &Look) -> Rgba {" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "button.Background(s.palette.AccSoft).DrawOver(" },
+      { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: ".bg(p.acc_soft)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_segment_fill_test.go", id: "TestTheChosenSegmentFillsWithAccSoft" },
-      { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "the_chosen_segment_fills_with_acc_soft" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "the label of a radio is fg2 and fg while checked, and the checked radio fills with acc-soft in mygo and gpuikit" },
     ],
     expected: "The chosen segment of a mygo and a gpuikit Segmented fills with acc-soft.",
     levels: ["unit"],
@@ -433,10 +433,10 @@ const FEATURE_LINKS = [
   {
     id: "F2009-2",
     implementation: [
-      { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: "pub fn segment_ink(look: &Look, on: bool) -> Rgba {" },
+      { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: "let ink = if on { p.fg } else { p.fg2 };" },
     ],
     tests: [
-      { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "the_label_of_a_segment_is_fg2_and_fg_while_chosen" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "the label of a radio is fg2 and fg while checked, and the checked radio fills with acc-soft in mygo and gpuikit" },
     ],
     expected: "The label of a gpuikit segment that is not chosen is fg2 and the chosen one fg.",
     levels: ["unit"],
@@ -3141,7 +3141,7 @@ const FEATURE_LINKS = [
   {
     id: "F1328",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.exposedBox(c, \"core.settings-tab.segmented\", \"\", item)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.controlsSegmented(c, \"core.settings-tab.segmented\", control.Name, control.Label, control.item()" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/settings_segment_box_test.go", id: "TestTheSegmentedBoxIsListedAsAControlOfItsSetting" },
