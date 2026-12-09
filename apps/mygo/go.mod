@@ -59,3 +59,7 @@ replace github.com/soksak-app/core/packages/workbench-mygo => ../../packages/wor
 replace github.com/soksak-app/core/packages/sok/go => ../../packages/sok/go
 
 replace github.com/soksak-app/core/packages/watch/go => ../../packages/watch/go
+
+// mygo calls purego.RegisterFuncHandoff on Linux, which only the soksak fork of purego has; the
+// replace of the mygo module does not reach a module that requires it, so each module states it.
+replace github.com/ebitengine/purego => github.com/min-0-max/purego v0.11.1-soksak.2
