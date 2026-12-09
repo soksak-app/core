@@ -700,11 +700,13 @@ pub fn debug_file_text(
     .test_text(text)
 }
 
-/// debug_line draws one line of a state file or of a difference, the element of the name name, in the text color.
+/// debug_line draws one line of a state file or of a difference, the element of the name name keyed by item, the number of the line as
+/// mygo keys it and the page sets data-key, in the text color.
 pub fn debug_line(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     name: impl Into<SharedString>,
+    item: impl Into<SharedString>,
     text: impl Into<SharedString>,
 ) -> impl IntoElement {
     let text = text.into();
@@ -713,6 +715,7 @@ pub fn debug_line(
         name,
         line(style, text.clone(), style.fg, false),
     )
+    .item(item)
     .text(text.clone())
     .test_text(text)
 }
@@ -777,8 +780,9 @@ pub fn debug_save_row(
         )
 }
 
-/// DebugRow is a row of the timeline: its text, whether it is a context row around a chosen row, and whether it is selected.
+/// DebugRow is a row of the timeline: its item, the number of the row that the commands of the timeline name, its text, whether it is a context row around a chosen row, and whether it is selected.
 pub struct DebugRow {
+    pub item: SharedString,
     pub line: SharedString,
     pub context: bool,
     pub selected: bool,
@@ -810,6 +814,7 @@ pub fn debug_timeline_row(
                     line(style, row.line.clone(), color, row.selected).test_text(row.line.clone()),
                 ),
             )
+            .item(row.item)
             .text(row.line),
         )
 }

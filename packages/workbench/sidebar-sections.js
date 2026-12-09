@@ -247,13 +247,14 @@ export function drawSet(container, sidebar, set, context, footer = null) {
     container.dataset.orientation = context.orientation;
     container.dataset.layout = set.layout;
     container.dataset.expose = "core.sidebar";
+    container.dataset.key = sidebar;
     delete container.dataset.html;
     // There is no set title line, and the warning of a missing plugin is a notice of the notification path (reconcileMissing), so the
     // sections start at the top (docs/spec/plugins.md#missing-plugins).
     container.replaceChildren();
     let strip = null;
     if (set.layout === "tabs") {
-      strip = parts.setTabStrip();
+      strip = parts.setTabStrip(sidebar);
       container.append(strip);
     }
     for (const item of order) {
@@ -283,7 +284,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
         element.append(entry.body);
       } else if (section.caption) {
         // A list section has a caption row only when its manifest declares caption (docs/spec/plugins.md#sections).
-        entry.header = parts.setHeader(section.name);
+        entry.header = parts.setHeader(section.name, `${sidebar}/${section.id}`);
         element.dataset.caption = "";
         element.append(entry.header, entry.body);
       } else {

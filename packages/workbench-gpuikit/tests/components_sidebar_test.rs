@@ -121,6 +121,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
     let (binder, mut cx) = draw(move |binder| {
         sidebar_named_set(
             binder,
+            "left",
             180.,
             300.,
             SetInsets {
@@ -184,8 +185,9 @@ fn a_folded_set_records_its_elements_without_bounds() {
     let (binder, _cx) = draw(move |binder| {
         hidden_set(
             binder,
+            "left",
             [
-                hidden_section_header(binder).into_any_element(),
+                hidden_section_header(binder, "left/files").into_any_element(),
                 hidden_status(binder).into_any_element(),
             ],
         )
@@ -225,6 +227,7 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let (binder, mut cx) = draw(move |binder| {
         set_tab_strip(
             binder,
+            "left",
             "tabs",
             160.,
             &look,

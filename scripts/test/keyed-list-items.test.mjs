@@ -40,7 +40,7 @@ function bounds(text, name) {
   const found = [];
   for (const call of text.matchAll(/Bound::(new|absent)\(/g)) {
     const end = close(text, call.index + call[0].length - 1);
-    const args = text.slice(call.index, end);
+    const args = text.slice(call.index, end - 1);
     const first = args.indexOf(",");
     const second = args.indexOf(",", first + 1);
     const named = args.slice(first + 1, second === -1 ? undefined : second).trim();
@@ -111,7 +111,8 @@ test("the head, the status line and the notice line of a card and the error line
 test("the rows of the debug timeline and state and the parts of a sidebar are keyed on every host", () => {
   const debug = gpuikit("components_debug.rs");
   keyedIn(debug, '"core.debug.timeline.row"', "gpuikit debug_timeline_row");
-  keyedIn(debug, "name", "gpuikit debug_line");
+  const line = debug.slice(debug.indexOf("pub fn debug_line("), debug.indexOf("\n}\n", debug.indexOf("pub fn debug_line(")));
+  keyedIn(line, "name", "gpuikit debug_line");
   mygoKeyed(mygo("components_debug.go"), "core.debug.timeline.row", "mygo timeline row");
   mygoKeyed(mygo("debug_screen.go"), "core.debug.state.difference", "mygo state difference");
   mygoKeyed(mygo("debug_screen.go"), "core.debug.state.line", "mygo state line");

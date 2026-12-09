@@ -246,9 +246,11 @@ pub struct SetInsets {
     pub left: f32,
 }
 
-/// sidebar_named_set draws the set of a named sidebar in its size with its insets (element `core.sidebar`).
+/// sidebar_named_set draws the set of the named sidebar sidebar in its size with its insets (element `core.sidebar` keyed by sidebar, as
+/// mygo keys it and the page sets data-key).
 pub fn sidebar_named_set(
     binder: &Rc<Binder>,
+    sidebar: impl Into<SharedString>,
     width: f32,
     room: f32,
     inset: SetInsets,
@@ -268,6 +270,7 @@ pub fn sidebar_named_set(
             .ml(px(inset.left))
             .children(children),
     )
+    .item(sidebar)
 }
 
 /// sidebar_plain_set draws the set of a sidebar that has no name, in its size.
@@ -288,23 +291,26 @@ pub fn sidebar_plain_set(
 /// are the absent elements of its sections.
 pub fn hidden_set(
     binder: &Rc<Binder>,
+    sidebar: impl Into<SharedString>,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     div()
         .absolute()
         .size_0()
-        .child(Bound::absent(binder.clone(), "core.sidebar"))
+        .child(Bound::absent(binder.clone(), "core.sidebar").item(sidebar))
         .children(children)
 }
 
 /// hidden_tab_list is the tab strip of a folded sidebar without a place (element `core.sidebar.tabs`).
-pub fn hidden_tab_list(binder: &Rc<Binder>) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.tabs").role("tablist")
+pub fn hidden_tab_list(binder: &Rc<Binder>, sidebar: impl Into<SharedString>) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.tabs")
+        .item(sidebar)
+        .role("tablist")
 }
 
 /// hidden_section_name is the name of a section of a folded sidebar without a place (element `core.sidebar.section.name`).
-pub fn hidden_section_name(binder: &Rc<Binder>) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.section.name")
+pub fn hidden_section_name(binder: &Rc<Binder>, item: impl Into<SharedString>) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.section.name").item(item)
 }
 
 /// hidden_status is the status line of a folded card sidebar without a place (element `core.card.sidebar.status`).
@@ -318,8 +324,13 @@ pub fn absent_section(binder: &Rc<Binder>) -> impl IntoElement {
 }
 
 /// hidden_section_header is the header of a section of a folded sidebar without a place (element `core.sidebar.section.header`).
-pub fn hidden_section_header(binder: &Rc<Binder>) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.section.header").role("listitem")
+pub fn hidden_section_header(
+    binder: &Rc<Binder>,
+    item: impl Into<SharedString>,
+) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.section.header")
+        .item(item)
+        .role("listitem")
 }
 
 /// hidden_section_tab is the chip of the section name of a folded tabs set without a place (element `core.sidebar.section.tab`).
@@ -439,6 +450,7 @@ pub fn set_tabs(
 /// between its chips with the arrow keys, Home and End.
 pub fn set_tab_strip(
     binder: &Rc<Binder>,
+    sidebar: impl Into<SharedString>,
     id: impl Into<ElementId>,
     width: f32,
     look: &SidebarLook,
@@ -458,6 +470,7 @@ pub fn set_tab_strip(
             .children(children),
     )
     .role("tablist")
+    .item(sidebar)
 }
 
 /// section_tab draws the chip of a section of a tabs set (element `core.sidebar.section.tab`): the chip background, and for the
@@ -1422,9 +1435,16 @@ pub fn sidebar_set(
         }
     };
     Some(
-        sidebar_named_set(binder, width, room, SetInsets::default(), [content])
-            .measure(sidebar.sidebar.clone())
-            .into_any_element(),
+        sidebar_named_set(
+            binder,
+            sidebar.sidebar.clone(),
+            width,
+            room,
+            SetInsets::default(),
+            [content],
+        )
+        .measure(sidebar.sidebar.clone())
+        .into_any_element(),
     )
 }
 
@@ -1461,6 +1481,7 @@ fn tabs_set(
     });
     let strip = set_tab_strip(
         binder,
+        sidebar.sidebar.clone(),
         SharedString::from(format!("core.sidebar.tabs/{}", sidebar.sidebar)),
         width,
         look,
@@ -1492,7 +1513,7 @@ fn folded_set(
 ) -> impl IntoElement {
     let mut parts: Vec<AnyElement> = Vec::new();
     if sidebar.tabs() {
-        parts.push(hidden_tab_list(binder).into_any_element());
+        parts.push(hidden_tab_list(binder, sidebar.sidebar.clone()).into_any_element());
         parts.extend(sidebar.sections.iter().map(|section| {
             hidden_section_tab(
                 binder,
@@ -1505,9 +1526,11 @@ fn folded_set(
     for section in &sidebar.sections {
         parts.push(absent_section(binder).into_any_element());
         if !sidebar.tabs() && section.section.caption {
-            parts.push(hidden_section_header(binder).into_any_element());
-            parts.push(hidden_section_name(binder).into_any_element());
+            // The caption and its name are keyed by the sidebar and the section, as mygo keys them (sectionItem).
+            let item = format!("{}/{}", sidebar.sidebar, section.section.id);
+            parts.push(hidden_section_header(binder, item.clone()).into_any_element());
+            parts.push(hidden_section_name(binder, item).into_any_element());
         }
     }
-    hidden_set(binder, parts)
+    hidden_set(binder, sidebar.sidebar.clone(), parts)
 }
