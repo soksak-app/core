@@ -1761,6 +1761,43 @@ func specListRows(h SpecListHeights) SpecListPlaced {
 	return p
 }
 
+// SpecListAnchor is a drawn list after its rows measured: Old holds the heights that the placed rows used, Heights the measured heights
+// now, From and Count the drawn rows, Top the scroll offset, Viewport the visible height and Stick the stick of the list.
+type SpecListAnchor struct {
+	Old      []float32 `json:"old"`
+	Heights  []float32 `json:"heights"`
+	From     int       `json:"from"`
+	Count    int       `json:"count"`
+	Top      float32   `json:"top"`
+	Viewport float32   `json:"viewport"`
+	Stick    string    `json:"stick"`
+}
+
+// specListAnchor places the top of a drawn list after its rows measured: the rows above the first visible row move the top by the change of
+// their heights, an unmeasured row at its estimate, and the rows from it never do. A list of stick end whose view was at its end scrolls to
+// its new end. While no row was measured the top keeps.
+func specListAnchor(a SpecListAnchor) float32 {
+	before := specListRows(SpecListHeights{Heights: a.Old, From: a.From, Count: a.Count, Top: a.Top, Viewport: a.Viewport})
+	after := specListRows(SpecListHeights{Heights: a.Heights, From: a.From, Count: a.Count, Top: a.Top, Viewport: a.Viewport})
+	if a.Stick == "end" && before.AtEnd {
+		return after.EndTop
+	}
+	if before.Estimate == 0 {
+		return a.Top
+	}
+	height := func(heights []float32, index int, estimate float32) float32 {
+		if index < len(heights) && heights[index] > 0 {
+			return heights[index]
+		}
+		return estimate
+	}
+	var shift float32
+	for index := 0; index < before.First; index++ {
+		shift += height(a.Heights, index, after.Estimate) - height(a.Old, index, before.Estimate)
+	}
+	return a.Top + shift
+}
+
 // specStickEnd tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
 func specStickEnd(n SpecDrawn, atEnd bool) bool {
 	return n.List != nil && n.List.Stick == "end" && atEnd

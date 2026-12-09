@@ -2623,6 +2623,56 @@ pub fn spec_list_rows(h: &SpecListHeights) -> SpecListPlaced {
     p
 }
 
+/// SpecListAnchor is a drawn list after its rows measured: old holds the heights that the placed rows used, heights the measured heights
+/// now, from and count the drawn rows, top the scroll offset, viewport the visible height and stick the stick of the list.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecListAnchor {
+    pub old: Vec<f32>,
+    pub heights: Vec<f32>,
+    pub from: usize,
+    pub count: usize,
+    pub top: f32,
+    pub viewport: f32,
+    pub stick: String,
+}
+
+/// spec_list_anchor places the top of a drawn list after its rows measured: the rows above the first visible row move the top by the
+/// change of their heights, an unmeasured row at its estimate, and the rows from it never do. A list of stick end whose view was at its end
+/// scrolls to its new end. While no row was measured the top keeps.
+pub fn spec_list_anchor(a: &SpecListAnchor) -> f32 {
+    let before = spec_list_rows(&SpecListHeights {
+        heights: a.old.clone(),
+        from: a.from,
+        count: a.count,
+        top: a.top,
+        viewport: a.viewport,
+    });
+    let after = spec_list_rows(&SpecListHeights {
+        heights: a.heights.clone(),
+        from: a.from,
+        count: a.count,
+        top: a.top,
+        viewport: a.viewport,
+    });
+    if a.stick == "end" && before.at_end {
+        return after.end_top;
+    }
+    if before.estimate == 0.0 {
+        return a.top;
+    }
+    let height = |heights: &[f32], index: usize, estimate: f32| match heights.get(index) {
+        Some(height) if *height > 0.0 => *height,
+        _ => estimate,
+    };
+    let shift: f32 = (0..before.first)
+        .map(|index| {
+            height(a.heights.as_slice(), index, after.estimate)
+                - height(a.old.as_slice(), index, before.estimate)
+        })
+        .sum();
+    a.top + shift
+}
+
 /// spec_stick_end tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
 pub fn spec_stick_end(n: &SpecDrawn, at_end: bool) -> bool {
     n.list.as_ref().is_some_and(|list| list.stick == "end") && at_end
@@ -2644,6 +2694,8 @@ struct SpecListKept {
     /// ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)).
     heights: HashMap<String, f32>,
     keys: HashMap<usize, String>,
+    /// The heights that the last draw placed, the old layout of the next draw.
+    placed: Vec<f32>,
 }
 
 /// spec_list draws the rows of the drawn List n, the elements children, each in the row box of row, in the generated list box of
@@ -2677,6 +2729,7 @@ pub fn spec_list(
             reported: None,
             heights: HashMap::new(),
             keys: HashMap::new(),
+            placed: Vec::new(),
         }
     });
     // default: a list node always holds its from and its length, whole numbers that the surface wrote.
@@ -2756,6 +2809,17 @@ pub fn spec_list(
         kept.reported = Some(seen);
         list.reports.view(&list.id, seen.0, seen.1);
         (kept.from, kept.count, kept.length) = (from, count, length);
+        let now = heights(kept, length);
+        let anchor = spec_list_anchor(&SpecListAnchor {
+            old: kept.placed.clone(),
+            heights: now.clone(),
+            from,
+            count,
+            top: -f32::from(kept.scroll.offset().y),
+            viewport,
+            stick: list.stick.clone(),
+        });
+        kept.placed = now;
         let placed = spec_list_rows(&SpecListHeights {
             heights: heights(kept, length),
             from,
@@ -2771,6 +2835,8 @@ pub fn spec_list(
         } else if list.scroll == "end" || (list.scroll.is_empty() && spec_stick_end(n, kept.at_end))
         {
             kept.scroll.scroll_to_bottom();
+        } else if list.scroll.is_empty() {
+            kept.scroll.set_offset(point(px(0.0), px(-anchor)));
         }
         (kept.scroll.clone(), kept.before, kept.after, changed)
     });

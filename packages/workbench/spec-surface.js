@@ -1115,6 +1115,23 @@ export function specListRows({ heights, from, count, top, viewport }) {
   return { estimate, content, before, after, first, visible, atEnd: top + viewport >= content - 0.5, endTop: Math.max(content - viewport, 0) };
 }
 
+/**
+ * The scroll top of a drawn list after its rows measured (docs/spec/spec-renderer.md#windowed-lists): old holds the heights that the placed
+ * rows used and heights the measured heights now, top and viewport the view. The rows above the first visible row move the top by the
+ * change of their heights, an unmeasured row at its estimate, and the rows from it never do. A list of stick end whose view was at its
+ * end scrolls to its new end. While no row was measured, the top keeps.
+ */
+export function specListAnchor({ old, heights, from, count, top, viewport, stick }) {
+  const before = specListRows({ heights: old, from, count, top, viewport });
+  const after = specListRows({ heights, from, count, top, viewport });
+  if (stick === "end" && before.atEnd) return after.endTop;
+  if (before.estimate === 0) return top;
+  const height = (list, index, estimate) => (list[index] > 0 ? list[index] : estimate);
+  let shift = 0;
+  for (let index = 0; index < before.first; index++) shift += height(heights, index, after.estimate) - height(old, index, before.estimate);
+  return top + shift;
+}
+
 /** Whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end. */
 export const specStickEnd = (n, atEnd) => n.list?.stick === "end" && atEnd;
 
@@ -1155,6 +1172,7 @@ export function specList(ctx, n, box, children, row) {
   scroller.addEventListener("scroll", report, { passive: true });
   ctx.listDrawn(n, () => {
     // Each drawn row is measured once the host placed the tree, then the space before and after takes the measured heights.
+    const old = heights();
     boxes.forEach((each, i) => {
       const key = kept.keys.get(from + i);
       if (!children[i].empty && key !== undefined && each.offsetHeight > 0) kept.heights.set(key, each.offsetHeight);
@@ -1163,7 +1181,7 @@ export function specList(ctx, n, box, children, row) {
     const to = ctx.scrollRequest(n);
     if (to === "start") scroller.scrollTop = 0;
     else if (to === "end" || specStickEnd(n, kept.atEnd)) scroller.scrollTop = Math.max(scroller.scrollHeight - scroller.clientHeight, rows.endTop);
-    else scroller.scrollTop = kept.top;
+    else scroller.scrollTop = specListAnchor({ old, heights: heights(), from, count, top: kept.top, viewport: scroller.clientHeight, stick: n.list.stick });
     report();
   });
   return scroller;

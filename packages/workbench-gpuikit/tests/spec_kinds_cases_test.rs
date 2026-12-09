@@ -369,7 +369,7 @@ fn a_list_of_rows_of_their_own_heights_scrolls_the_sum_of_the_heights_and_keeps_
 
 #[test]
 fn a_list_keeps_its_first_visible_row_in_place_as_the_rows_above_it_measure_and_scrolls_to_its_end_when_stuck()
-{
+ {
     let each = cases()
         .into_iter()
         .find(|each| each["member"] == "List.anchor")
@@ -405,7 +405,10 @@ fn a_list_keeps_its_first_visible_row_in_place_as_the_rows_above_it_measure_and_
         let want = &step["want"];
         assert_eq!(
             (top, first),
-            (number(want, "top"), want["first"].as_u64().unwrap() as usize),
+            (
+                number(want, "top"),
+                want["first"].as_u64().unwrap() as usize
+            ),
             "{step}"
         );
     }

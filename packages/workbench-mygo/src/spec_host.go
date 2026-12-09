@@ -816,6 +816,7 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 		return out
 	}
 	viewport := kept.scroll.Bounds(c).H
+	old := heights()
 	placed := specListRows(SpecListHeights{Heights: heights(), From: kept.from, Count: kept.count, Top: kept.scroll.Y, Viewport: viewport})
 	kept.before, kept.after = placed.Before, placed.After
 	// The rows scroll in the generated scroll box of the list, which keeps its position in the scroll of the list.
@@ -849,6 +850,8 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 			kept.scroll.Y = 0
 		case to == "end" || specStickEnd(n, kept.atEnd):
 			kept.scroll.Y = math.MaxFloat32
+		default:
+			kept.scroll.Y = specListAnchor(SpecListAnchor{Old: old, Heights: heights(), From: kept.from, Count: kept.count, Top: kept.scroll.Y, Viewport: viewport, Stick: n.List.Stick})
 		}
 	}
 }
