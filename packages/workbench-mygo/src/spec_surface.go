@@ -3,12 +3,14 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // The shadow tree of a spec surface (docs/spec/spec-renderer.md). A spec surface is drawn by the workbench from the tree that its plugin
@@ -16,49 +18,11 @@ import (
 // applies the messages of the service once per frame with the reader of the protocol, windows every list, keeps the drafts of the text
 // widgets, and gives the dispatcher the resolved nodes that the generated components draw. No code of this file draws.
 
-// specCapNodes is the cap nodes and specCapWindowRows the cap windowRows of docs/spec/plugin-ui.json.
-const (
-	specCapNodes      = 5000
-	specCapWindowRows = 512
-)
-
-// SpecRow is a row of a list: its key and the value that the item:/ slots of the row read.
-type SpecRow struct {
-	Key   string `json:"key"`
-	Value any    `json:"value"`
-}
-
-// SpecWindow is the window of a list that core holds: the length of the whole list, the index of the first held row and the held rows.
-type SpecWindow struct {
-	Length int       `json:"length"`
-	From   int       `json:"from"`
-	Rows   []SpecRow `json:"rows"`
-}
-
-// SpecState is the surface state of the protocol.
-type SpecState struct {
-	Revision int64
-	State    map[string]any
-	Lists    map[string]SpecWindow
-	Inert    bool
-}
-
-// SpecReply is the reply of a message of the service.
+// SpecReply is the reply {outcome, current} of a message of the service.
 type SpecReply struct {
 	Outcome string `json:"outcome"`
 	Current int64  `json:"current"`
 }
-
-// SpecRefusal is a refusal of the reader: the reason under which core.ui.load counts it and its text.
-type SpecRefusal struct {
-	Reason, Text string
-}
-
-func (r *SpecRefusal) Error() string { return r.Text }
-
-// SpecApply is the reader of the protocol: it applies the message call with params to state and returns the next state and the reply,
-// or a refusal; it does not change state. The host gives the reader of the Go sok.
-type SpecApply func(state SpecState, call string, params json.RawMessage) (SpecState, SpecReply, error)
 
 // SpecCall is a command that an element of a spec surface runs, with its resolved params and the drawn revision.
 type SpecCall struct {
@@ -147,8 +111,8 @@ type specView struct{ first, visible int }
 type SpecSurface struct {
 	plugin, surface string
 	spec            specNode
-	apply           SpecApply
-	state           SpecState
+	caps            sok.UICaps
+	state           *sok.UISurface
 	pending         []specMessage
 	tree            []SpecDrawn
 	nodes           int
@@ -168,8 +132,10 @@ type SpecSurface struct {
 	reported map[string]bool
 }
 
-// NewSpecSurface returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies.
-func NewSpecSurface(plugin, surface string, spec json.RawMessage, apply SpecApply) (*SpecSurface, error) {
+// NewSpecSurface returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies. The
+// reader of the protocol (sok.ApplyUIMessage) applies its messages under caps, which the host takes from sok.DefaultUICaps, the caps of
+// docs/spec/plugin-ui.json.
+func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICaps) (*SpecSurface, error) {
 	var root specNode
 	if err := json.Unmarshal(spec, &root); err != nil {
 		return nil, fmt.Errorf("ui %s: spec: %w", surface, err)
@@ -180,8 +146,7 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, apply SpecAppl
 		return nil, err
 	}
 	return &SpecSurface{
-		plugin: plugin, surface: surface, spec: root, apply: apply,
-		state: SpecState{State: map[string]any{}, Lists: map[string]SpecWindow{}},
+		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(),
 		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
 		drafts: map[string]string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
@@ -203,7 +168,9 @@ func (s *SpecSurface) Offer(call string, params json.RawMessage, answer func(Spe
 func (s *SpecSurface) Frame() SpecFrame {
 	var frame SpecFrame
 	if len(s.pending) > 0 {
-		before, appliedNow, inFlight := s.state, 0, s.inFlight
+		// undos holds the undo of each applied message of the frame; a tree over the cap nodes runs them in reverse order.
+		var undos []func()
+		appliedNow, inFlight := 0, maps.Clone(s.inFlight)
 		type answered struct {
 			message specMessage
 			reply   SpecReply
@@ -216,10 +183,10 @@ func (s *SpecSurface) Frame() SpecFrame {
 				answers = append(answers, answered{message: message, reply: SpecReply{Outcome: "stale", Current: s.state.Revision}})
 				continue
 			}
-			next, reply, err := s.apply(s.state, message.call, message.params)
+			reply, undo, err := s.applyMessage(message)
 			if err != nil {
 				reason := "shape"
-				if refusal, ok := err.(*SpecRefusal); ok {
+				if refusal, ok := err.(*sok.UIRefusal); ok {
 					reason = refusal.Reason
 				}
 				s.refused[reason]++
@@ -231,7 +198,7 @@ func (s *SpecSurface) Frame() SpecFrame {
 			case "need-state":
 				frame.NeedState = true
 			case "applied":
-				s.state = next
+				undos = append(undos, undo)
 				appliedNow++
 				if message.call == "ui.state" {
 					s.inFlight = map[string]bool{}
@@ -241,18 +208,21 @@ func (s *SpecSurface) Frame() SpecFrame {
 					delete(s.inFlight, rows.List)
 				}
 			}
-			answers = append(answers, answered{message: message, reply: reply})
+			answers = append(answers, answered{message: message, reply: SpecReply{Outcome: reply.Outcome, Current: reply.Current}})
 		}
 		s.pending = nil
 		if appliedNow > 0 {
 			tree, nodes := s.build()
-			if nodes > specCapNodes {
-				s.state, s.inFlight = before, inFlight
-				text := fmt.Sprintf("ui %s: %d nodes exceed the cap %d", s.surface, nodes, specCapNodes)
+			if nodes > s.caps.Nodes {
+				for i := len(undos) - 1; i >= 0; i-- {
+					undos[i]()
+				}
+				s.inFlight = inFlight
+				text := fmt.Sprintf("ui %s: %d nodes exceed the cap %d", s.surface, nodes, s.caps.Nodes)
 				s.refused["nodes"]++
 				frame.Refused = append(frame.Refused, text)
 				for i := range answers {
-					answers[i].err = &SpecRefusal{Reason: "nodes", Text: text}
+					answers[i].err = &sok.UIRefusal{Reason: "nodes", Text: text}
 				}
 			} else {
 				s.tree, s.nodes, s.dirty = tree, nodes, false
@@ -270,6 +240,24 @@ func (s *SpecSurface) Frame() SpecFrame {
 	return frame
 }
 
+// applyMessage applies one message with the reader of the protocol and returns its reply and its undo. Params that are no JSON are
+// refused as the reader refuses a shape.
+func (s *SpecSurface) applyMessage(message specMessage) (sok.UIReply, func(), error) {
+	var params any
+	if err := json.Unmarshal(message.params, &params); err != nil {
+		return sok.UIReply{}, nil, &sok.UIRefusal{Reason: "shape", Text: fmt.Sprintf("ui %s: params of %s are no JSON: %v", s.surface, message.call, err)}
+	}
+	return sok.ApplyUIMessage(s.state, message.call, params, s.caps, 0)
+}
+
+// held returns the window of list that core holds, empty when the state has no such list.
+func (s *SpecSurface) held(list string) sok.UIWindow {
+	if window := s.state.Lists[list]; window != nil {
+		return *window
+	}
+	return sok.UIWindow{}
+}
+
 // requested reports whether a rows reply has the range of the latest request of its list, or the shorter tail of that range at the end of
 // the list.
 func (s *SpecSurface) requested(params json.RawMessage) bool {
@@ -285,7 +273,7 @@ func (s *SpecSurface) requested(params json.RawMessage) bool {
 	if !ok || reply.From != request.From {
 		return false
 	}
-	return len(reply.Rows) == request.Count || len(reply.Rows) < request.Count && reply.From+len(reply.Rows) == s.state.Lists[reply.List].Length
+	return len(reply.Rows) == request.Count || len(reply.Rows) < request.Count && reply.From+len(reply.Rows) == s.held(reply.List).Length
 }
 
 // View records the visible rows of list that the host draws: first is the index of the first visible row and visible their number.
@@ -299,14 +287,14 @@ func (s *SpecSurface) View(list string, first, visible int) {
 // window returns the range [from, end) of list that the renderer draws: the window around the visible rows when the host reported them,
 // else the held window.
 func (s *SpecSurface) window(list string) (int, int) {
-	held := s.state.Lists[list]
+	held := s.held(list)
 	view, ok := s.views[list]
 	if !ok {
-		return held.From, held.From + min(len(held.Rows), specCapWindowRows)
+		return held.From, held.From + min(len(held.Rows), s.caps.WindowRows)
 	}
 	first := min(max(view.first, 0), max(held.Length-view.visible, 0))
 	from := max(first-view.visible, 0)
-	end := min(first+2*view.visible, held.Length, from+specCapWindowRows)
+	end := min(first+2*view.visible, held.Length, from+s.caps.WindowRows)
 	return from, max(end, from)
 }
 
@@ -323,7 +311,7 @@ func (s *SpecSurface) ask() []SpecRowsRequest {
 			continue
 		}
 		from, end := s.window(list)
-		held := s.state.Lists[list]
+		held := s.held(list)
 		if end <= from || held.From <= from && end <= held.From+len(held.Rows) {
 			continue
 		}
@@ -394,7 +382,7 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 	}
 	if node.Kind == "List" && node.ID != "" && node.Item != nil {
 		from, end := s.window(node.ID)
-		held := s.state.Lists[node.ID]
+		held := s.held(node.ID)
 		drawn.Props["length"], drawn.Props["from"] = held.Length, from
 		for index := from; index < end; index++ {
 			rowPath := path + "/" + strconv.Itoa(index)
@@ -838,6 +826,7 @@ func SpecLoadOf(surfaces []*SpecSurface) []SpecPluginLoad {
 		load.Updates += surface.updates
 		load.Applied += surface.applied
 		load.Nodes += surface.nodes
+		load.StateBytes += sok.UISurfaceBytes(surface.state)
 		for reason, count := range surface.refused {
 			load.Refused[reason] += count
 		}

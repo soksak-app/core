@@ -13,34 +13,16 @@ use std::{
 use gpui_kit::{AnyElement, App, Window};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use soksak_sok::ui_protocol::{
+    UiCaps, UiRow, UiSurface, UiUndo, apply_ui_message, ui_surface_bytes,
+};
 
-/// CAP_NODES is the cap nodes and CAP_WINDOW_ROWS the cap windowRows of docs/spec/plugin-ui.json.
-pub const CAP_NODES: usize = 5000;
-pub const CAP_WINDOW_ROWS: usize = 512;
-
-/// SpecRow is a row of a list: its key and the value that the item:/ slots of the row read.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SpecRow {
-    pub key: String,
-    pub value: Value,
-}
-
-/// SpecWindow is the window of a list that core holds: the length of the whole list, the index of the first held row and the held
-/// rows.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SpecWindow {
-    pub length: usize,
-    pub from: usize,
-    pub rows: Vec<SpecRow>,
-}
-
-/// SpecState is the surface state of the protocol.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct SpecState {
-    pub revision: u64,
-    pub state: Map<String, Value>,
-    pub lists: BTreeMap<String, SpecWindow>,
-    pub inert: bool,
+/// Held is the window of a list that core holds, as the renderer reads it: the length of the list, the index of the first held row
+/// and the held rows.
+struct Held<'a> {
+    length: usize,
+    from: usize,
+    rows: &'a [UiRow],
 }
 
 /// SpecReply is the reply of a message of the service.
@@ -49,18 +31,6 @@ pub struct SpecReply {
     pub outcome: String,
     pub current: u64,
 }
-
-/// SpecRefusal is a refusal of the reader: the reason under which core.ui.load counts it and its text.
-#[derive(Clone, Debug, PartialEq)]
-pub struct SpecRefusal {
-    pub reason: String,
-    pub text: String,
-}
-
-/// SpecApply is the reader of the protocol: it applies the message call with params to state and returns the next state and the
-/// reply, or a refusal; it does not change state. The host gives the reader of the Rust sok.
-pub type SpecApply =
-    Rc<dyn Fn(&SpecState, &str, &Value) -> Result<(SpecState, SpecReply), SpecRefusal>>;
 
 /// SpecAnswer answers the view call of a message with its reply or the text of its refusal.
 pub type SpecAnswer = Box<dyn FnOnce(Result<SpecReply, String>)>;
@@ -177,8 +147,8 @@ pub struct SpecSurface {
     plugin: String,
     surface: String,
     spec: SpecNode,
-    apply: SpecApply,
-    state: SpecState,
+    caps: UiCaps,
+    state: UiSurface,
     pending: Vec<SpecMessage>,
     tree: Vec<SpecDrawn>,
     nodes: usize,
@@ -198,8 +168,10 @@ pub struct SpecSurface {
 }
 
 impl SpecSurface {
-    /// new returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies.
-    pub fn new(plugin: &str, surface: &str, spec: &str, apply: SpecApply) -> Result<Self, String> {
+    /// new returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies. The
+    /// reader of the protocol (soksak_sok apply_ui_message) applies its messages under caps, which the host takes from
+    /// DEFAULT_UI_CAPS, the caps of docs/spec/plugin-ui.json.
+    pub fn new(plugin: &str, surface: &str, spec: &str, caps: UiCaps) -> Result<Self, String> {
         let raw: Value =
             serde_json::from_str(spec).map_err(|error| format!("ui {surface}: spec: {error}"))?;
         check_node(surface, &raw, "")?;
@@ -209,8 +181,8 @@ impl SpecSurface {
             plugin: plugin.into(),
             surface: surface.into(),
             spec,
-            apply,
-            state: SpecState::default(),
+            caps,
+            state: UiSurface::new(),
             pending: Vec::new(),
             tree: Vec::new(),
             nodes: 0,
@@ -258,7 +230,9 @@ impl SpecSurface {
     pub fn frame(&mut self) -> SpecFrame {
         let mut frame = SpecFrame::default();
         if !self.pending.is_empty() {
-            let (before, in_flight) = (self.state.clone(), self.in_flight.clone());
+            // undos holds the undo of each applied message of the frame; a tree over the cap nodes runs them in reverse order.
+            let mut undos: Vec<UiUndo> = Vec::new();
+            let in_flight = self.in_flight.clone();
             let mut applied_now = 0;
             let mut answers: Vec<(SpecAnswer, Result<SpecReply, String>)> = Vec::new();
             for message in std::mem::take(&mut self.pending) {
@@ -271,17 +245,23 @@ impl SpecSurface {
                     answers.push((message.answer, Ok(stale)));
                     continue;
                 }
-                match (self.apply)(&self.state, &message.call, &message.params) {
+                match apply_ui_message(
+                    &mut self.state,
+                    &message.call,
+                    &message.params,
+                    &self.caps,
+                    None,
+                ) {
                     Err(refusal) => {
-                        *self.refused.entry(refusal.reason).or_default() += 1;
+                        *self.refused.entry(refusal.reason.into()).or_default() += 1;
                         frame.refused.push(refusal.text.clone());
                         answers.push((message.answer, Err(refusal.text)));
                     }
-                    Ok((next, reply)) => {
-                        match reply.outcome.as_str() {
+                    Ok((reply, undo)) => {
+                        match reply.outcome {
                             "need-state" => frame.need_state = true,
                             "applied" => {
-                                self.state = next;
+                                undos.push(undo);
                                 applied_now += 1;
                                 if message.call == "ui.state" {
                                     self.in_flight.clear();
@@ -293,18 +273,24 @@ impl SpecSurface {
                             }
                             _ => {}
                         }
+                        let reply = SpecReply {
+                            outcome: reply.outcome.into(),
+                            current: reply.current,
+                        };
                         answers.push((message.answer, Ok(reply)));
                     }
                 }
             }
             if applied_now > 0 {
                 let (tree, nodes) = self.build();
-                if nodes > CAP_NODES {
-                    self.state = before;
+                if nodes > self.caps.nodes {
+                    for undo in undos.into_iter().rev() {
+                        undo.undo(&mut self.state);
+                    }
                     self.in_flight = in_flight;
                     let text = format!(
-                        "ui {}: {nodes} nodes exceed the cap {CAP_NODES}",
-                        self.surface
+                        "ui {}: {nodes} nodes exceed the cap {}",
+                        self.surface, self.caps.nodes
                     );
                     *self.refused.entry("nodes".into()).or_default() += 1;
                     frame.refused.push(text.clone());
@@ -339,10 +325,26 @@ impl SpecSurface {
             return false;
         };
         let from = from as usize;
-        let length = self.state.lists.get(list).map_or(0, |window| window.length);
+        let length = self.held(list).length;
         from == request.from
             && (rows.len() == request.count
                 || rows.len() < request.count && from + rows.len() == length)
+    }
+
+    /// held returns the window of list that core holds, empty when the state has no such list.
+    fn held(&self, list: &str) -> Held<'_> {
+        match self.state.lists.get(list) {
+            Some(window) => Held {
+                length: usize::try_from(window.length).unwrap_or(usize::MAX),
+                from: usize::try_from(window.from).unwrap_or(usize::MAX),
+                rows: &window.rows,
+            },
+            None => Held {
+                length: 0,
+                from: 0,
+                rows: &[],
+            },
+        }
     }
 
     /// view records the visible rows of list that the host draws: first is the index of the first visible row and visible their
@@ -357,15 +359,16 @@ impl SpecSurface {
     /// window returns the range [from, end) of list that the renderer draws: the window around the visible rows when the host
     /// reported them, else the held window.
     fn window(&self, list: &str) -> (usize, usize) {
-        let held = self.state.lists.get(list).cloned().unwrap_or_default();
+        let held = self.held(list);
+        let window_rows = self.caps.window_rows;
         let Some(&(first, visible)) = self.views.get(list) else {
-            return (held.from, held.from + held.rows.len().min(CAP_WINDOW_ROWS));
+            return (held.from, held.from + held.rows.len().min(window_rows));
         };
         let first = first.min(held.length.saturating_sub(visible));
         let from = first.saturating_sub(visible);
         let end = (first + 2 * visible)
             .min(held.length)
-            .min(from + CAP_WINDOW_ROWS);
+            .min(from + window_rows);
         (from, end.max(from))
     }
 
@@ -381,7 +384,7 @@ impl SpecSurface {
                 continue;
             }
             let (from, end) = self.window(&list);
-            let held = self.state.lists.get(&list).cloned().unwrap_or_default();
+            let held = self.held(&list);
             if end <= from || held.from <= from && end <= held.from + held.rows.len() {
                 continue;
             }
@@ -499,7 +502,7 @@ impl SpecSurface {
         if let (true, false, Some(template)) = (node.kind == "List", node.id.is_empty(), &node.item)
         {
             let (from, end) = self.window(&node.id);
-            let held = self.state.lists.get(&node.id).cloned().unwrap_or_default();
+            let held = self.held(&node.id);
             drawn.props.insert("length".into(), held.length.into());
             drawn.props.insert("from".into(), from.into());
             let item_at = format!("{at}/item");
@@ -1021,6 +1024,7 @@ pub fn spec_load_of(surfaces: &[&SpecSurface]) -> Vec<SpecPluginLoad> {
         load.updates += surface.updates;
         load.applied += surface.applied;
         load.nodes += surface.nodes;
+        load.state_bytes += ui_surface_bytes(&surface.state);
         for (reason, count) in &surface.refused {
             *load.refused.entry(reason.clone()).or_default() += count;
         }
