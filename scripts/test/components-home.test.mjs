@@ -313,3 +313,44 @@ test("mygo and gpuikit draw the project list from the spec, and drawHomeList and
   assert.equal(read(GPUIKIT).includes("pub fn home_list("), false, "gpuikit keeps home_list");
   assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens('HomeList::new(binder, "core.home.list", "프로젝트", look.frame)')));
 });
+
+// The path row and the git row (F1987-6.64): the line that stands in for the rows of a typed path or git address is one row of the
+// family home, homeEntry, at the padding and the gap of the design .ln-empty, with no line of its own inside the list, which holds a hint
+// (homeEntryHint) and the path or the address in the mono font (homeEntryValue), which wraps anywhere, as the page drew it, so the whole
+// path stays readable; the button follows them. mygo and gpuikit drew a border and a small radius and cut the value with an ellipsis.
+test("the path row and the git row are the row homeEntry of a hint and a value of the family home", () => {
+  const spec = repositorySpec();
+  const entry = spec.find((component) => component.name === "homeEntry");
+  assert.deepEqual(entry?.look, { align: "center", gap: "home-empty-gap", padding: ["home-empty-pad-y", "home-empty-pad-x"] });
+  assert.deepEqual(spec.find((component) => component.name === "homeEntryHint")?.look, { size: "set-text", line: "line-height", wrap: "none", color: "fg2" });
+  assert.deepEqual(spec.find((component) => component.name === "homeEntryValue")?.look,
+    { font: "ui-mono-font", size: "set-text", line: "line-height", wrap: "anywhere", color: "fg2" });
+});
+
+test("the page draws the path row and the git row from the spec, and homePath and homeGitRow are gone", () => {
+  for (const name of ["homeEntry", "homeEntryHint", "homeEntryValue"]) assert.notEqual(blockOf(PAGE, name), "", `${PAGE} has no generated block ${name}`);
+  const rule = declarationsOf(read(CSS), ".home-entry");
+  for (const [property, value] of Object.entries({ display: "flex", "align-items": "center", gap: "var(--home-empty-gap)",
+    padding: "var(--home-empty-pad-y) var(--home-empty-pad-x)" })) assert.equal(rule.get(property), value, `.home-entry ${property}`);
+  assert.equal(rule.get("border"), undefined, "the row draws no line inside the list");
+  assert.equal(declarationsOf(read(CSS), ".home-entry__value").get("overflow-wrap"), "anywhere");
+  const parts = read(PAGE);
+  for (const hand of ["export function homePath(", "export function homeGitRow("]) assert.equal(parts.includes(hand), false, `the page keeps ${hand}`);
+  const home = read("packages/workbench/home.js");
+  assert.match(home, /parts\.homeEntryHintElement\(document, \{ text: '이 경로를 프로젝트로 연다:' \}\)/);
+  assert.match(home, /parts\.homeEntryValueElement\(document, \{ text: query \}\)/);
+});
+
+test("mygo and gpuikit draw the path row and the git row from the spec, and their hand-drawn rows are gone", () => {
+  assert.match(blockOf(MYGO, "homeEntry"), /ui\.Row\(c\)\.Padding\(s\.metrics\.homeEmptyPadY, s\.metrics\.homeEmptyPadX, s\.metrics\.homeEmptyPadY, s\.metrics\.homeEmptyPadX\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.homeEmptyGap\)\.Children\(items\)/);
+  const go = read(MYGO);
+  assert.equal(go.includes("func (s *Shell) drawHomeGitRow("), false, "mygo keeps drawHomeGitRow");
+  assert.equal(go.includes("Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge)"), false, "mygo draws the line of the path row by hand");
+  assert.match(go, /s\.homeEntryHint\(c, "이 경로를 프로젝트로 연다:"\)/);
+  assert.match(go, /s\.homeEntryValue\(c, query\)/);
+  const rust = read(GPUIKIT);
+  for (const hand of ["pub fn home_path(", "pub fn home_git_row(", "fn empty_row(", "fn home_hint(", "fn home_mono("]) assert.equal(rust.includes(hand), false, `gpuikit keeps ${hand}`);
+  const page = rustTokens(read("packages/workbench-gpuikit/src/home_page.rs"));
+  assert.ok(page.includes(rustTokens('HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame)')), "gpuikit draws the hint of the spec");
+  assert.ok(page.includes(rustTokens("HomeEntryValue::new(query.to_string(), look.frame)")), "gpuikit draws the value of the spec");
+});
