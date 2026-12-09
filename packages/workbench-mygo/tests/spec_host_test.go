@@ -252,3 +252,47 @@ func TestASpecSurfaceIsNeverGivenToSyncSurfaces(t *testing.T) {
 		}
 	}
 }
+
+// A spec surface is one group of the window snapshot whose elements the window registered from its drawn tree, and once its service
+// ends each item is inert (docs/spec/exposure.md#window-snapshot, docs/spec/plugin-ui.md#service-end).
+func TestASpecSurfaceIsOneSnapshotGroupInertAfterItsService(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	w.mustCall(boxService, "boxprobe", "ui.state", map[string]any{"surface": tab, "revision": 1, "state": map[string]any{"title": "hello"}})
+	if _, ok := drawnText(w, "boxprobe.go"); !ok {
+		t.Fatal("the window draws no element boxprobe.go of the spec surface")
+	}
+	inertOf := func(id uint64) []any {
+		w.ask(id, "exposure.snapshot", `{}`)
+		reply := w.answer(id)
+		result, _ := reply["result"].(map[string]any)
+		groups, _ := result["groups"].([]any)
+		for _, each := range groups {
+			group, _ := each.(map[string]any)
+			if group["surface"] != tab {
+				continue
+			}
+			entries, _ := group["element"].([]any)
+			for _, entry := range entries {
+				if row, _ := entry.(map[string]any); row["name"] == "boxprobe.go" {
+					var inert []any
+					for _, item := range row["items"].([]any) {
+						inert = append(inert, item.(map[string]any)["inert"])
+					}
+					return inert
+				}
+			}
+			t.Fatalf("the group of %s lists no element boxprobe.go: %v", tab, group)
+		}
+		t.Fatalf("the snapshot has no group of %s: %v", tab, reply)
+		return nil
+	}
+	if inert := inertOf(81); !reflect.DeepEqual(inert, []any{false}) {
+		t.Fatalf("a live spec element snapshots inert %v", inert)
+	}
+	w.emit("view-process-ended", map[string]any{"surface": boxService, "generation": 1})
+	if inert := inertOf(82); !reflect.DeepEqual(inert, []any{true}) {
+		t.Fatalf("an element of an inert spec surface snapshots inert %v", inert)
+	}
+}
