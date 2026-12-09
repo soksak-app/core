@@ -3,9 +3,9 @@
   "declared": 3,
   "schema": { "type": "string" },
   "reads": [
-    { "stored": { "format": 2, "value": "old" }, "entry": true, "answer": { "format": 2, "value": "old" } },
-    { "stored": { "format": 1, "value": { "first": [1, 2] } }, "entry": true, "answer": { "format": 1, "value": { "first": [1, 2] } } },
-    { "stored": { "format": 3, "value": "now" }, "entry": true, "answer": { "format": 3, "value": "now" } },
+    { "stored": { "format": 2, "value": "old" }, "entry": true, "answer": { "format": 2, "declared": 3, "value": "old" } },
+    { "stored": { "format": 1, "value": { "first": [1, 2] } }, "entry": true, "answer": { "format": 1, "declared": 3, "value": { "first": [1, 2] } } },
+    { "stored": { "format": 3, "value": "now" }, "entry": true, "answer": { "format": 3, "declared": 3, "value": "now" } },
     { "stored": { "format": 3, "value": "now" }, "entry": false, "answer": "now" },
     { "stored": null, "entry": true, "answer": null },
     { "stored": { "format": 2, "value": "old" }, "entry": false, "refused": 2 },
