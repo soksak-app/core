@@ -111,6 +111,7 @@ const DIAGNOSTICS: &[&str] = &[
     "diagnostics.modal.held",
     "diagnostics.presentation.failure",
     "diagnostics.window.draw-covered",
+    "diagnostics.sidecar.disconnect",
     "diagnostics.input.source",
     "diagnostics.input.reference",
     "diagnostics.input.person",
@@ -2847,6 +2848,12 @@ mod draw_covered_declaration_test {
     #[test]
     fn draw_covered_method_is_declared() {
         assert!(super::declared("diagnostics.window.draw-covered"));
+    }
+
+    // contract: diagnostics.sidecar.disconnect.is-declared
+    #[test]
+    fn sidecar_disconnect_method_is_declared() {
+        assert!(super::declared("diagnostics.sidecar.disconnect"));
     }
 }
 

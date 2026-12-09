@@ -4056,6 +4056,49 @@ impl<O: Owner> Sidecars<O> {
     /// Returns the owned sessions that the persistent service `sidecar` holds for this application
     /// (docs/spec/persistent-services.md#owned-sessions). The query starts the service when its endpoint exists; without an
     /// endpoint there is no session, so the query returns none without starting a process.
+    /// Closes the connection of the host to the persistent service of the sidecar as a lost connection ends it: the reader of the
+    /// connection ends it and revives it as after any lost connection (docs/spec/persistent-services.md#service-transport).
+    pub fn disconnect(&self, sidecar: &str) -> Result<(), String> {
+        let persistent = self
+            .core
+            .declarations
+            .read()
+            // default: a lock that a panicking thread poisoned still holds the sidecar declarations, which are only read; the panic
+            // hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .persistent
+            .get(sidecar)
+            .copied()
+            .ok_or_else(|| format!("sidecar {sidecar} is not declared"))?;
+        if !persistent {
+            return Err(format!("sidecar {sidecar} is not a persistent service"));
+        }
+        let socket = {
+            let state = self
+                .core
+                .state
+                .lock()
+                // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the panic
+                // hook records the panic.
+                .unwrap_or_else(PoisonError::into_inner);
+            state
+                .running
+                .get(sidecar)
+                .and_then(|process| process.persistent.as_ref())
+                .filter(|connection| connection.connected.load(Ordering::SeqCst))
+                .map(|connection| connection.socket.clone())
+                .ok_or_else(|| format!("sidecar {sidecar} has no connection"))?
+        };
+        let socket = socket
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the socket, which is only shut down; the panic hook
+            // records the panic.
+            .unwrap_or_else(PoisonError::into_inner);
+        socket
+            .shutdown()
+            .map_err(|error| format!("sidecar {sidecar}: disconnect: {error}"))
+    }
+
     pub fn service_sessions(&self, sidecar: &str) -> Result<Vec<OwnedSession>, String>
     where
         O: 'static,

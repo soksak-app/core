@@ -368,6 +368,20 @@ pub(crate) fn call(
             exposure::inject_presentation_failure(window)?;
             Ok(Value::Null)
         }
+        "diagnostics.sidecar.disconnect" => {
+            let Some(sidecar) = params
+                .get("sidecar")
+                .and_then(Value::as_str)
+                .filter(|name| !name.is_empty())
+            else {
+                return Err(Failure::params("sidecar is required"));
+            };
+            window
+                .state::<crate::sidecars::WindowSidecars>()
+                .disconnect(sidecar)
+                .map(|()| Value::Null)
+                .map_err(|error| Failure::new(crate::endpoint::HANDLER_FAILED, error))
+        }
         "diagnostics.window.draw-covered" => {
             let Some(draw) = params.get("draw").and_then(Value::as_bool) else {
                 return Err(Failure::params("draw must be a boolean"));
