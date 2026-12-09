@@ -160,7 +160,7 @@ func (s *Shell) registerOwnedSessions() {
 			return
 		}
 		if surface == "" {
-			answer(nil, fmt.Errorf("core.session.open needs the surface of its caller"))
+			answer(nil, fmt.Errorf("core.session.open requires the surface of its caller"))
 			return
 		}
 		s.owned.Open(surface, value.Plugin, value.Params, value.Size, value.Env, value.Deferred, value.Input, func(session string, err error) {
@@ -181,7 +181,7 @@ func (s *Shell) registerOwnedSessions() {
 			return
 		}
 		if surface == "" {
-			answer(nil, fmt.Errorf("core.session.start needs the surface of its caller"))
+			answer(nil, fmt.Errorf("core.session.start requires the surface of its caller"))
 			return
 		}
 		s.owned.Start(surface, value.Session, func(err error) {
