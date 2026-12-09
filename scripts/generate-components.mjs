@@ -18,6 +18,7 @@
 //
 //   node scripts/generate-components.mjs     writes every block
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
@@ -1129,6 +1130,26 @@ const elementType = (component) => `Sok${rustType(component.name)}`;
 const pressed = (component) => component.parts.kind === "button" && component.behaviors.includes("press");
 
 /**
+ * The members that every custom element of the binding has: the properties of HTMLElement and of the prototypes above it, read from the
+ * HTMLElement of jsdom (a dependency of @soksak/plugin-api), and the members of the base class that ui-elements.js gives each element.
+ * A parameter of such a name would change how the element acts, so the writers refuse it. Read once, when a writer first needs it.
+ */
+const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "draw"]);
+let elementMembers = null;
+function everyElementHas(name) {
+  if (elementMembers === null) {
+    const { JSDOM } = createRequire(join(ROOT, "packages/plugin-api/package.json"))("jsdom");
+    const { window } = new JSDOM("");
+    elementMembers = new Set(ELEMENT_RUNTIME);
+    for (let proto = window.HTMLElement.prototype; proto !== null && proto !== window.Object.prototype; proto = Object.getPrototypeOf(proto)) {
+      for (const member of Object.getOwnPropertyNames(proto)) elementMembers.add(member);
+    }
+    window.close();
+  }
+  return elementMembers.has(name);
+}
+
+/**
  * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts and the flags.
  * A size or a length is no attribute, since the element takes the size of its box. A color parameter is refused until the binding names
  * how its attribute names a theme token.
@@ -1136,6 +1157,10 @@ const pressed = (component) => component.parts.kind === "button" && component.be
 function pluginParams(component) {
   const color = component.params.find((param) => param.kind === "color");
   if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
+  const taken = component.params.find((param) => everyElementHas(param.name));
+  if (taken !== undefined) {
+    throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
+  }
   return component.params.filter((param) => ["element", "text", "flag"].includes(param.kind));
 }
 

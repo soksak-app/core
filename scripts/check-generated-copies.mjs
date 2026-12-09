@@ -5,7 +5,7 @@
 // docs/spec/components/<family>.json gives (scripts/generate-components.mjs). A copy that differs from its source is a defect of the tracked state,
 // so the check fails and names each file. The check writes the dist output into a temporary folder and removes it before it exits.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -45,15 +45,44 @@ export function copyFindings(root, pairs = SOK_COPIES) {
   return findings;
 }
 
+/** The tsc of the dependencies of packages/soksak, the TypeScript that the repository builds with. */
+function tscOf(root) {
+  const tscPackage = createRequire(join(root, 'packages/soksak/package.json')).resolve('typescript/package.json');
+  return join(tscPackage, '..', JSON.parse(readFileSync(tscPackage, 'utf8')).bin.tsc);
+}
+
+// The declarations of the custom elements of the plugin binding, which a view of TypeScript reads.
+const ELEMENT_DECLARATIONS = 'packages/plugin-api/ui-elements.d.ts';
+
+/**
+ * Type-checks files (name → text) together with the tsc of the repository in strict mode against the DOM of the browser, and returns
+ * one finding per error line of tsc. A view of TypeScript reads the declarations of the plugin binding so, and so the check finds a
+ * declaration that TypeScript refuses.
+ */
+export function declarationFindings(root, files) {
+  const folder = mkdtempSync(join(tmpdir(), 'soksak-declarations-'));
+  try {
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
+    execFileSync(process.execPath, [tscOf(root), '--noEmit', '--strict', '--target', 'ES2022', '--lib', 'ES2022,DOM', '--module', 'nodenext',
+      '--moduleResolution', 'nodenext', ...Object.keys(files)], { cwd: folder, stdio: 'pipe' });
+    return [];
+  } catch (error) {
+    if (error.status === undefined || error.stdout === undefined) throw error;
+    const lines = String(error.stdout).split('\n').filter((line) => line.trim() !== '');
+    if (lines.length === 0) throw error;
+    return lines;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
 /**
  * Compiles packages/soksak/src with the tsc of its own dependencies into a temporary folder and returns one finding per
  * file of packages/soksak/dist whose bytes differ from the compiled file, or that the compile does not produce.
  */
 export function distFindings(root) {
   const pkg = join(root, 'packages/soksak');
-  const require = createRequire(join(pkg, 'package.json'));
-  const tscPackage = require.resolve('typescript/package.json');
-  const tsc = join(tscPackage, '..', JSON.parse(readFileSync(tscPackage, 'utf8')).bin.tsc);
+  const tsc = tscOf(root);
   const out = mkdtempSync(join(tmpdir(), 'soksak-dist-check-'));
   try {
     execFileSync(process.execPath, [tsc, '-p', join(pkg, "tsconfig.json"), '--outDir', out], { stdio: 'pipe' });
@@ -79,9 +108,11 @@ export function distFindings(root) {
   }
 }
 
-/** Runs the four comparisons under root and returns the findings. */
+/** Runs the four comparisons and the type check of the element declarations under root and returns the findings. */
 export async function generatedCopyFindings(root = ROOT) {
-  return [...copyFindings(root), ...distFindings(root), ...await viewUiFindings(root), ...componentFindings(root)];
+  const declarations = { 'ui-elements.d.ts': readFileSync(join(root, ELEMENT_DECLARATIONS), 'utf8') };
+  return [...copyFindings(root), ...distFindings(root), ...await viewUiFindings(root), ...componentFindings(root),
+    ...declarationFindings(root, declarations).map((finding) => `${ELEMENT_DECLARATIONS}: ${finding}`)];
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
