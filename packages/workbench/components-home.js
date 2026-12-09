@@ -140,13 +140,13 @@ export function homeFootLabelElement(doc, { text } = {}) {
 }
 // generated:end homeFootLabel
 
-/** A region of the launcher that holds drawn children: the actions, the form and the list. */
-export function homeRegion(className, { role = null, hidden = false } = {}) {
-  const region = element("div", className);
-  if (role !== null) region.setAttribute("role", role);
-  if (hidden) region.hidden = true;
-  return region;
+// generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the row of the launcher buttons, which starts a new line when they do not fit and returns root. */
+export function homeActionsElement(root) {
+  root.className = "home__actions";
+  return root;
 }
+// generated:end homeActions
 
 /** A button of the launcher: the workbench button with an optional tone class, its expose name and its declared command. */
 export function homeButton(label, { tone = null, icon = null, expose, command = null, params = null }) {

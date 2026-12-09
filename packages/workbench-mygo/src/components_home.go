@@ -55,12 +55,22 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 
 // drawHomeButtons draws the primary button core.home.add, the button core.home.open-folder and the button core.home.import (docs/spec/projects.md#project-home).
 func (s *Shell) drawHomeButtons(c *ui.Context) {
-	ui.Row(c).Gap(s.metrics.homeActsGap).Children(func() {
+	s.homeActions(c, func() {
 		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.add", "", nil).Height(s.metrics.homeActsH), s.homeIcon("plus"), "새 프로젝트", true)
 		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.open-folder", "", nil).Height(s.metrics.homeActsH), s.homeIcon("folder"), "폴더 열기", false)
 		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.import", "", nil).Height(s.metrics.homeActsH), s.homeIcon("refresh"), "git 저장소 가져오기", false)
 	})
 }
+
+// generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeActions draws the row of the launcher buttons, which starts a new line when they do not fit: a row of no element name, and buttons
+// draws its items.
+func (s *Shell) homeActions(c *ui.Context, buttons func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Gap(s.metrics.homeActsGap).Children(buttons)
+}
+
+// generated:end homeActions
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 

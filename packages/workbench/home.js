@@ -87,7 +87,7 @@ function homeFoot() {
  */
 export function createHome(root) {
   const list = parts.homeListElement(document.createElement('div'), { name: 'core.home.list', label: '프로젝트' });
-  const actionsRow = parts.homeRegion("home__actions");
+  const actionsRow = parts.homeActionsElement(document.createElement('div'));
   root.replaceChildren(parts.homeScreen({
     brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: homeFoot(),
   }));

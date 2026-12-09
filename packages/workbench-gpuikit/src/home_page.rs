@@ -9,9 +9,9 @@ use crate::{
     components::Logo,
     components_controls::{Badge, ControlsButton, Tone, Variant},
     components_home::{
-        HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeFoot, HomeFootCap,
-        HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList, HomeLook, HomeNoResults,
-        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row,
+        HomeActions, HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeFoot,
+        HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList, HomeLook,
+        HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_confirm_row,
         home_frame, home_key_bindings, home_row, home_start, is_git_address,
     },
     declarations::declarations,
@@ -75,14 +75,11 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         )
         .on_press(draw.press(name, json!({})))
     };
-    let actions = home_actions(
-        &look,
-        [
-            button("core.home.add", "새 프로젝트", "plus", true),
-            button("core.home.open-folder", "폴더 열기", "folder", false),
-            button("core.home.import", "git 저장소 가져오기", "refresh", false),
-        ],
-    );
+    let actions = HomeActions::new(look.frame).children([
+        button("core.home.add", "새 프로젝트", "plus", true),
+        button("core.home.open-folder", "폴더 열기", "folder", false),
+        button("core.home.import", "git 저장소 가져오기", "refresh", false),
+    ]);
     let matching = draw.model.matching();
     let selected = draw.model.selected_row().map(|project| project.id.as_str());
     let mut rows = Vec::new();

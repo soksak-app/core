@@ -27,7 +27,9 @@ input.home__search-input{box-sizing:border-box;font:inherit;letter-spacing:inher
 input.home__search-input::placeholder{color:var(--muted)}
 input.home__search-input:focus{outline:none}
 /* generated:end homeSearchField */
+/* generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
+/* generated:end homeActions */
 .home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}
 .home__actions .ui-button svg{width:var(--act-icon);height:var(--act-icon);flex:0 0 auto}
 .home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}

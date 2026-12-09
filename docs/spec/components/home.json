@@ -2,6 +2,34 @@
   "family": "home",
   "components": [
     {
+      "name": "homeActions",
+      "family": "home",
+      "summary": "the row of the launcher buttons, which starts a new line when they do not fit",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "buttons",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "buttons"
+      },
+      "look": {
+        "gap": "home-acts-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__actions"
+        }
+      }
+    },
+    {
       "name": "homeList",
       "family": "home",
       "summary": "the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows",

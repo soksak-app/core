@@ -48,8 +48,7 @@ pub struct HomeLook {
     pub search_text: f32,
     pub search_icon: f32,
     pub kbd_text: f32,
-    /// acts_gap and acts_h are the gap and the height of the action buttons.
-    pub acts_gap: f32,
+    /// acts_h is the height of the action buttons.
     pub acts_h: f32,
     /// The small text sizes of the rows and of the key hints.
     pub text_xs: f32,
@@ -119,7 +118,6 @@ impl HomeLook {
             search_text: length("home-search-text"),
             search_icon: length("home-search-icon"),
             kbd_text: length("set-text-kbd"),
-            acts_gap: length("home-acts-gap"),
             acts_h: length("home-acts-h"),
             text_xs: length("set-text-xs"),
             text_help: length("set-text-help"),
@@ -362,18 +360,50 @@ impl RenderOnce for HomeSearch {
     }
 }
 
-/// home_actions draws the row of the action buttons of the home, `home-acts-gap` apart: the buttons `core.home.add`,
-/// `core.home.open-folder` and `core.home.import`, which are Button controls of the action height.
-pub fn home_actions(
-    look: &HomeLook,
-    buttons: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .gap(px(look.acts_gap))
-        .children(buttons)
+// generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeActions is the row of the launcher buttons, which starts a new line when they do not fit: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct HomeActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeActions {
+    /// new returns the row of the launcher buttons, which starts a new line when they do not fit.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(self.look.length("home-acts-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeActions
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 

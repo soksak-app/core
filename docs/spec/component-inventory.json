@@ -5404,8 +5404,8 @@
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_actions"
+          "file": "packages/workbench-gpuikit/src/home_page.rs",
+          "symbol": "home"
         }
       ]
     },
@@ -10150,7 +10150,7 @@
       "name": "homeActions",
       "family": "home",
       "summary": "the row of launcher buttons: primary New project, Open folder, Import git repository, each with an icon",
-      "spec": null,
+      "spec": "homeActions",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10169,36 +10169,20 @@
           "symbol": ".home__actions"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button.primary"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeButton"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRegion"
+          "symbol": "homeActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeButtons"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiIconButton"
+          "symbol": "homeActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_actions"
+          "symbol": "HomeActions"
         }
       ]
     },
