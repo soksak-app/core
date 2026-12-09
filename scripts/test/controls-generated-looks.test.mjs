@@ -39,3 +39,12 @@ test("the applied mark is drawn from the spec in every host", async () => {
     /button\.set-applied\{[^}]*background:color-mix\(in srgb, var\(--warn\) var\(--set-badge-mix\), transparent\)[^}]*color:var\(--warn\)/);
   assert.match(read("packages/workbench/settings-components.js"), /controlsAppliedMarkElement\(document, \{ name: "core\.settings-tab\.applied", item: key, label: text \}\)/);
 });
+
+// A button of the page takes the font of the system unless its rule resets it; the segments and the overlay toggle reset it in their
+// generated rules by the look reset font, so no hand rule of several selectors resets it (F1987-30.10).
+test("the segments and the overlay toggle reset the font in their generated rules", () => {
+  const css = read("packages/workbench/settings.css");
+  assert.doesNotMatch(css, /^\.set-overlay-toggle,\n\.set-segmented__b \{/m);
+  assert.match(block(css, "controlsSegmented"), /\.set-segmented__b\{font:inherit;letter-spacing:inherit;/);
+  assert.match(block(css, "controlsOverlayToggle"), /button\.set-overlay-toggle\{font:inherit;letter-spacing:inherit;/);
+});
