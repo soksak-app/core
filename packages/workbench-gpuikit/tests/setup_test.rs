@@ -5,6 +5,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -41,6 +43,8 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     }
     let mut host = host.lock().expect("the host");
     match name {
+        // The window reads the role status when it opens; this host holds no role.
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "viewReply" => {
             host.replies.push(argument);
             Ok(Value::Null)

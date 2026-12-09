@@ -2,6 +2,8 @@
 //! the line of its reason and the action button `core.card.placeholder-action`, which runs `core.plugins.install` for a missing
 //! plugin that the registry index lists and `core.plugins.enable` for a disabled plugin.
 
+#[path = "support/roles.rs"]
+mod roles;
 #[path = "support/window.rs"]
 mod window;
 
@@ -97,6 +99,8 @@ fn open_with(
             .expect("the record of the calls")
             .push((name.to_string(), argument.clone()));
         match name {
+            // The window reads the role status when it opens; this host holds no role.
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),

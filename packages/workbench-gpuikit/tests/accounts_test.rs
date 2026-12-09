@@ -112,6 +112,8 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "workspace" if argument["kind"] == "snapshot" => Ok(snapshot(&host)),
+        // The agents page reads the setup parts when it appears (8960b624db); this host holds none.
+        "setupState" => Ok(json!({"parts": []})),
         "workspace" if argument["kind"] == "pluginData" => {
             let stored = host.records.clone().unwrap_or(json!([]));
             if stored != argument["base"] {
