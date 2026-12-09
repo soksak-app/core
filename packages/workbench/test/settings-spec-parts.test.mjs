@@ -44,16 +44,16 @@ test("the meta line of a plugin row is the paragraph settingsPluginMeta on the p
 
 test("the list of plugin rows is the column settingsPluginList on the page", () => {
   generated("settingsPluginList", ".set-plugin-list");
-  assert.equal(parts.settingsPluginListElement(document.createElement("div")).outerHTML, '<div class="set-plugin-list"></div>');
+  assert.equal(parts.settingsPluginListElement(document).outerHTML, '<div class="set-plugin-list"></div>');
   assert.ok(!read("packages/workbench/settings-components.js").includes("export function pluginList("), "the page keeps pluginList");
-  assert.match(read("packages/workbench/settings-search.js"), /settingsPluginListElement\(document\.createElement\("div"\)\)/);
+  assert.match(read("packages/workbench/settings-search.js"), /settingsPluginListElement\(document\)/);
 });
 
 test("the list of account rows is the column settingsAccountList on the page", () => {
   generated("settingsAccountList", ".set-accounts-list");
-  assert.equal(parts.settingsAccountListElement(document.createElement("div")).outerHTML, '<div class="set-accounts-list"></div>');
+  assert.equal(parts.settingsAccountListElement(document).outerHTML, '<div class="set-accounts-list"></div>');
   assert.ok(!read("packages/workbench/settings-components.js").includes("export function accountsList("), "the page keeps accountsList");
-  assert.match(read("packages/workbench/settings-declared.js"), /set\.settingsAccountListElement\(document\.createElement\("div"\)\)/);
+  assert.match(read("packages/workbench/settings-declared.js"), /set\.settingsAccountListElement\(document\)/);
 });
 
 test("the actions of a plugin row are the line settingsPluginActions on the page, set-control-w wide", () => {
@@ -76,7 +76,7 @@ test("the row 필요 of a plugin page before installation is the line settingsPl
   generated("settingsPluginNeeds", ".set-needs");
   generated("settingsPluginNeed", ".set-need");
   generated("settingsPluginNeedName", ".set-need__name");
-  assert.match(blockOf(CSS, "settingsPluginNeeds"), /\.set-needs\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--u-4\)\}/);
+  assert.match(blockOf(CSS, "settingsPluginNeeds"), /\.set-needs\{display:flex;align-items:center;gap:var\(--u-4\);flex-wrap:wrap\}/);
   assert.match(blockOf(CSS, "settingsPluginNeed"), /\.set-need\{display:flex;align-items:center;gap:var\(--u-2\)\}/);
   assert.match(blockOf(CSS, "settingsPluginNeedName"), /font-size:var\(--set-text-sm\);margin:0;color:var\(--fg2\)/);
   const plugins = read("packages/workbench/components-plugins.js");
@@ -99,7 +99,7 @@ test("the group name above a row of a search result is the line settingsSearchCr
   const crumb = parts.settingsSearchCrumbElement(document, { text: "모양 · 글자" });
   assert.equal(crumb.outerHTML, '<p class="set-search__crumb">모양 · 글자</p>');
   assert.match(blockOf(CSS, "settingsSearchCrumb"), /font-size:var\(--set-text-help\)/);
-  assert.match(blockOf(CSS, "settingsSearchCrumb"), /color:var\(--fg3\)/);
+  assert.match(blockOf(CSS, "settingsSearchCrumb"), /color:var\(--muted\)/);
   const search = read("packages/workbench/settings-search.js");
   assert.equal(search.match(/settingsSearchCrumbElement\(document, \{ text: /g)?.length, 2);
   assert.ok(!search.includes("set-search__group"), "the page keeps the caption set-search__group");

@@ -157,8 +157,9 @@ export function pickerLayerElement(root, { name, label = "", grouped = false } =
 // generated:end pickerLayer
 
 // generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur and returns root. */
-export function dialogBackdropElement(root) {
+/** Creates the div of the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur in the document doc, sets its class and returns it. */
+export function dialogBackdropElement(doc) {
+  const root = doc.createElement("div");
   root.className = "dialog-backdrop";
   return root;
 }

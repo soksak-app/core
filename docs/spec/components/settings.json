@@ -781,7 +781,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-plugin-list"
+          "class": "set-plugin-list",
+          "tag": "div"
         }
       }
     },
@@ -809,7 +810,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-accounts-list"
+          "class": "set-accounts-list",
+          "tag": "div"
         }
       }
     },

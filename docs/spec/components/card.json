@@ -248,7 +248,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "chrome__pair"
+          "class": "chrome__pair",
+          "tag": "span"
         }
       }
     },

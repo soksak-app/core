@@ -1236,16 +1236,18 @@ export function settingsPluginActionsElement(root) {
 // generated:end settingsPluginActions
 
 // generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section and returns root. */
-export function settingsAccountListElement(root) {
+/** Creates the div of the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section in the document doc, sets its class and returns it. */
+export function settingsAccountListElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-accounts-list";
   return root;
 }
 // generated:end settingsAccountList
 
 // generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box and returns root. */
-export function settingsPluginListElement(root) {
+/** Creates the div of the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box in the document doc, sets its class and returns it. */
+export function settingsPluginListElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-plugin-list";
   return root;
 }

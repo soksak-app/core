@@ -72,7 +72,7 @@ function pluginActionsOf(actions) {
 
 /** The list of plugin rows rows, the column settingsPluginList of the spec (docs/spec/settings.md#installed). */
 function pluginListOf(rows) {
-  const list = settingsPluginListElement(document.createElement("div"));
+  const list = settingsPluginListElement(document);
   list.append(...rows);
   return list;
 }
@@ -681,7 +681,7 @@ function accountRows(plugin, listed, commands) {
 
 /** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
 export function accountPluginRow(plugin, listed, commands) {
-  const list = settingsAccountListElement(document.createElement("div"));
+  const list = settingsAccountListElement(document);
   list.append(...accountRows(plugin, listed, commands));
   // default: a plugin that is not loaded in this window is named by its id (docs/spec/settings.md#agents).
   const name = pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin;
