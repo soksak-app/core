@@ -1157,7 +1157,7 @@ function headerChoices(id) {
   if (box === null) return null;
   assert.ok(box.compareDocumentPosition(head.querySelector(":scope > .chrome__acts")) & 4, "the choices stand before the head buttons");
   const segments = [...box.querySelectorAll('[data-expose="core.group.choice"]')];
-  return { texts: segments.map((el) => el.textContent), pressed: segments.find((el) => el.getAttribute("aria-pressed") === "true")?.textContent ?? null };
+  return { texts: segments.map((el) => el.textContent), pressed: segments.find((el) => el.getAttribute("aria-checked") === "true")?.textContent ?? null };
 }
 
 // contract: layout.group-choice.owner
