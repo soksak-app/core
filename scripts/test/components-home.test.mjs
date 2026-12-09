@@ -367,3 +367,28 @@ test("the lines that stand in for the rows and the clone line state the width fi
   }
   for (const selector of [".home-entry", ".home-no-results", ".home-clone-progress"]) assert.equal(declarationsOf(read(CSS), selector).get("width"), "var(--fill)", selector);
 });
+
+// The key hints of the home footer (F1987-6.71): homeFoot, a row that wraps of the pairs homeFootKey, each the key cap homeFootCap (the mono
+// font in a box of the edge line, the design .ln-foot kbd) and the label homeFootLabel, written from the spec into every host. The page drew
+// homeHint, mygo drawHomeKeys and gpuikit home_keys by hand, and only the page wrapped.
+const FOOT = ["homeFoot", "homeFootKey", "homeFootCap", "homeFootLabel"];
+
+test("the key hints of the footer are homeFoot of the family home, a row that wraps of key caps in a box of the edge line", () => {
+  const spec = repositorySpec();
+  for (const name of FOOT) assert.ok(spec.some((component) => component.name === name), `the spec has ${name}`);
+  assert.equal(spec.find((component) => component.name === "homeFoot").look.wrap, true);
+  assert.deepEqual(spec.find((component) => component.name === "homeFootCap").look, { font: "ui-mono-font", size: "set-text-kbd", line: "line-height", wrap: "none",
+    color: "fg2", border: "edge", radius: "home-kbd-r", padding: ["u-0", "home-kbd-pad-x"] });
+});
+
+test("every host draws the key hints of the footer from the spec, and homeHint, drawHomeKeys and home_keys are gone", () => {
+  for (const name of FOOT) for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  assert.equal(read(PAGE).includes("export function homeHint("), false, "the page keeps homeHint");
+  assert.equal(read(CSS).includes(".home__hint kbd{"), false, "home.css keeps the hand rule of the key cap");
+  assert.match(read("packages/workbench/home.js"), /parts\.homeFootElement\(/);
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomeKeys("), false, "mygo keeps drawHomeKeys");
+  assert.match(read("packages/workbench-mygo/src/home_page.go"), /s\.homeFoot\(c, func\(\) \{/);
+  assert.equal(read(GPUIKIT).includes("pub fn home_keys("), false, "gpuikit keeps home_keys");
+  assert.equal(read(GPUIKIT).includes("pub foot_gap: f32,"), false, "HomeLook keeps foot_gap");
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeFoot::new(look.frame)")));
+});

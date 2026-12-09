@@ -700,6 +700,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.71",
+    implementation: [
+      { file: "packages/workbench/home.js", symbol: "parts.homeFootElement(" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.homeFoot(c, func() {" },
+      { file: "packages/workbench-gpuikit/src/home_page.rs", symbol: "HomeFoot::new(look.frame)" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the key hints of the footer are homeFoot of the family home, a row that wraps of key caps in a box of the edge line" },
+      { file: "scripts/test/components-home.test.mjs", id: "every host draws the key hints of the footer from the spec, and homeHint, drawHomeKeys and home_keys are gone" },
+    ],
+    expected: "The key hints of the home footer are homeFoot, homeFootKey, homeFootCap and homeFootLabel of docs/spec/components/home.json, written into the page, mygo and gpuikit: a row that wraps of key caps in the mono font in a box of the edge line, each followed by its label.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.62",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },
