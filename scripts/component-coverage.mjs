@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
-import { THEME_RADII, blocksOf } from "./generate-components.mjs";
+import { blocksOf } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const INVENTORY = "docs/spec/component-inventory.json";
@@ -147,9 +147,7 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
   // A named ratio of a step or a chrome metric is on the scale when the scale declares the ratio.
   const onScale = (field, value) => (value !== null && typeof value === "object"
     ? steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of)
-    : typeof value === "string" && (chrome.has(value) || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))
-      // The small radius of the theme, r times the chrome ratio r-xs-ratio, is a declared radius (F1987-6.9).
-      || (field === "radius" && THEME_RADII.includes(value))));
+    : typeof value === "string" && (chrome.has(value) || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))));
   const width = (value) => chrome.has(value) || (steps.has(value) && String(value).startsWith("w-"));
   const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
   const check = (component, place, look) => {

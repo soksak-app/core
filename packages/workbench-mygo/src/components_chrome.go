@@ -187,8 +187,8 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 // and label is its name and its tooltip. It presses the command command with params under the element name name.
 func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, params any) {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
-	s.partFocus(button, button.FocusVisible(), s.radiusSmall())
-	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())
+	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
+	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
 	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).
@@ -210,8 +210,8 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 // in the color fg2, and label is its name and its tooltip. It presses the command command with params under the element name name.
 func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, params any, pressed bool) {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)
-	s.partFocus(button, button.FocusVisible(), s.radiusSmall())
-	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())
+	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
+	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
 	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).

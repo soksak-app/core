@@ -117,9 +117,8 @@ const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
 // The icon of a button part: the size at which it draws the declared icon, a text step or a chrome metric, the named stroke of
 // iconStrokes of that place, and the box of the button, a width and a height of chrome metrics (F1987-6.9).
 const ICON_LOOK_KEYS = Object.freeze(["size", "stroke", "width", "height"]);
-// The named values of the theme that are no theme token and no step of the scale, which the head buttons of every host draw: the small
-// radius r-xs, the radius of the theme times r-xs-ratio, and the color inset, fg at inset-mix over the background (F1987-6.9).
-export const THEME_RADII = Object.freeze(["r-xs"]);
+// The named value of the theme that is no theme token and no step of the scale, which the head buttons of every host draw: the color
+// inset, fg at inset-mix over the background (F1987-6.9). The small radius is the step r-2 of the scale (docs/spec/host-parity.md).
 const THEME_COLORS = Object.freeze(["inset"]);
 /**
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
@@ -562,8 +561,8 @@ export function readSpec(spec, declaration) {
       if (!Object.hasOwn(declaration.iconStrokes ?? {}, icon.stroke ?? "")) refuse(name, `the look icon stroke ${icon.stroke} is no named stroke of iconStrokes`);
       if ((icon.width === undefined) !== (icon.height === undefined)) refuse(name, "the look icon needs both a width and a height or neither");
       for (const key of ["width", "height"]) if (icon[key] !== undefined) metric(name, key, icon[key], "the look icon");
-      if (radius !== undefined && !THEME_RADII.includes(radius) && !(steps.has(radius) && radius.startsWith("r-"))) {
-        refuse(name, `the look radius ${radius} is no step r- of the scale and no radius ${THEME_RADII.join(", ")} of the theme`);
+      if (radius !== undefined && !(steps.has(radius) && radius.startsWith("r-"))) {
+        refuse(name, `the look radius ${radius} is no step r- of the scale`);
       }
       if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
       // The hover draws the color of the icon and the background; a state of a flag is heard and draws no look of its own.
@@ -1564,7 +1563,8 @@ function goIconMethod(component) {
   const length = (value) => goLength(value, frame === true);
   const strings = [element.name, "command", ...component.params.filter((param) => param.kind === "text" || param.kind === "icon").map((param) => param.name)];
   const flags = paramsOf(component, "flag").map((param) => param.name);
-  const radiusValue = radius === undefined ? "0" : THEME_RADII.includes(radius) ? "s.radiusSmall()" : goLength(radius);
+  // The radius of a part of the frame follows the frame factor, as its box does.
+  const radiusValue = radius === undefined ? "0" : length(radius);
   const marked = flagStates(component).map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
   const hover = component.states.find((state) => state.state === "hover");
   const lines = [
@@ -1817,7 +1817,7 @@ function rustIconComponent(component) {
     "        let button = div()", "            .id(id)", "            .track_focus(&focus)", "            .flex()", "            .flex_none()",
     "            .items_center()", "            .justify_center()",
     ...(icon.width === undefined ? [] : [`            .w(${length(icon.width)})`, `            .h(${length(icon.height)})`]),
-    ...(radius === undefined ? [] : [`            .rounded(${THEME_RADII.includes(radius) ? "self.look.radius_small()" : `self.look.step(${JSON.stringify(radius)})`})`]),
+    ...(radius === undefined ? [] : [`            .rounded(self.look.step(${JSON.stringify(radius)}))`]),
     `            .tipped(self.${text.name}.clone(), self.look.look())`,
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),

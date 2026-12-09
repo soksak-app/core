@@ -33,7 +33,7 @@
           "width": "act-w",
           "height": "act-h"
         },
-        "radius": "r-xs",
+        "radius": "r-2",
         "color": "fg2",
         "frame": true
       },
@@ -92,7 +92,7 @@
           "width": "act-w",
           "height": "act-h"
         },
-        "radius": "r-xs",
+        "radius": "r-2",
         "color": "fg2",
         "frame": true
       },

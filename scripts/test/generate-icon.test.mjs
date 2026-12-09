@@ -57,7 +57,7 @@ test("the reader takes a button of an icon parameter in a box of chrome metrics 
   // A button of a text takes the same small radius r-2, and no r-xs either.
   const text = { ...iconButton(), params: params.slice(0, 2), parts: { kind: "button", text: "label" }, look: { color: "fg2", radius: "r-2" }, states: [] };
   assert.doesNotThrow(() => read(text));
-  assert.throws(() => read({ ...text, look: { color: "fg2", radius: "r-xs" } }), /look radius names r-xs, which is no chrome metric/);
+  assert.throws(() => read({ ...text, look: { color: "fg2", radius: "r-xs" } }), /the look radius r-xs is no step r- of the scale/);
 });
 
 // A switch of the title bar is pressed while it is on: aria-pressed on the page, Checked in mygo, as the design .tb-tg[aria-pressed].
