@@ -2,9 +2,10 @@
 // plugin draws no frame of its own: @soksak/plugin-api draws the head in the document of the view, on every host, while core.layers lists
 // the surface of the view, and removes it when the layer becomes a tab again, in the same document. The head holds the tab chip (grip,
 // the icon of the plugin and the title), the badge of the declared activity, the move area, the button that returns the layer to its
-// home card when it has one, the button that hides the layer and the button that ends it; eight edges resize the layer. Each control
-// runs its core command with the tab of the layer and is an element of the window. The module imports only modules of this package, so
-// the core root serves it to a view.
+// home card when it has one, a toggle for each overlay of the tab, the button that hides the layer and the button that ends it; eight
+// edges resize the layer. Each control runs its core command with the tab of the layer and is an element of the window. The shown
+// overlay of the tab of a layer holds the seat of the layer, so the view of that overlay draws the head too. The module imports only
+// modules of this package, so the core root serves it to a view.
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
 
@@ -52,6 +53,7 @@ const HEAD_STYLE = `
 .move { flex: 1 1 auto; align-self: stretch; cursor: move; touch-action: none; }
 .line { position: fixed; inset: 0; border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); pointer-events: none; }
 .edge { position: fixed; touch-action: none; }
+.toggle[aria-pressed="true"] { background: var(--chip-on, rgba(128, 128, 128, 0.2)); }
 .edge[data-edge="n"] { top: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
 .edge[data-edge="s"] { bottom: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
 .edge[data-edge="e"] { right: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
@@ -129,12 +131,19 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     throw new Error(`view ${start?.surface} is no tab`);
   }
   const doc = win.document;
-  const tab = start.surface;
+  // The view of a tab overlay has the surface overlay/<tab id>/<overlay> and the params {tab}; it draws the head of the layer of its tab
+  // while it is the shown overlay of that tab (docs/spec/plugins.md#tab-overlays).
+  const covered = typeof start.params?.tab === "string" ? `overlay/${start.params.tab}/` : null;
+  const overlay = covered !== null && start.surface.startsWith(covered) && !start.surface.slice(covered.length).includes("/")
+    ? start.surface.slice(covered.length) : null;
+  const tab = overlay === null ? start.surface : start.params.tab;
   // default: a core that gives no icon start value, an earlier one, draws the chip without the icon of the plugin.
   const icon = typeof start.icon === "string" ? start.icon : null;
 
   let entry = null;
   let cards = [];
+  // The entry of the tab of the layer in core.grid, among the tabs of the cards or of the layers without a home, or null.
+  let gridTab = null;
   let frame = null;
   let shadow = null;
   let style = null;
@@ -145,7 +154,7 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     // button, and no event marks that later task.
     new Promise((resolve) => win.setTimeout(resolve, 0)).then(repliesTaken).then(() => bridge.runtime.command(name, params)), {
     check(name) {
-      if (name !== "core.layout.move" && name !== "core.layer.hide" && name !== "core.layer.off") {
+      if (!["core.layout.move", "core.layer.hide", "core.layer.off", "core.tab.overlay"].includes(name)) {
         throw new Error(`command ${name} is not a command of the head of a layer`);
       }
     },
@@ -277,7 +286,10 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     const home = doc.createElement("span");
     home.className = "home-slot";
     home.style.display = "contents";
-    head.append(chip, badge, move, home,
+    const toggles = doc.createElement("span");
+    toggles.className = "toggles-slot";
+    toggles.style.display = "contents";
+    head.append(chip, badge, move, home, toggles,
       ui.Button({ label: "닫기", variant: "ghost", size: "sm", command: "core.layer.hide", params: { tab }, expose: "core.layer.hide" }),
       ui.Button({ label: "끄기", variant: "ghost", size: "sm", command: "core.layer.off", params: { tab }, expose: "core.layer.off" }));
     const line = doc.createElement("div");
@@ -292,15 +304,18 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
       edge.addEventListener("pointerdown", onEdgePress);
       shadow.append(edge);
     }
-    parts = { ui, title, badge, home, shown: { badge: undefined, home: undefined } };
+    parts = { ui, title, badge, home, toggles, shown: { badge: undefined, home: undefined, toggles: undefined } };
   };
   const render = () => {
-    if (entry === null) {
+    // default: a tab that core.grid does not list yet, because the two statuses change apart, has no overlays.
+    const overlays = Array.isArray(gridTab?.overlays) ? gridTab.overlays : [];
+    // The view of an overlay draws the head only while it holds the seat of the layer, as the shown overlay of its tab.
+    if (entry === null || (overlay !== null && !overlays.some((item) => item.overlay === overlay && item.shown === true))) {
       remove();
       return;
     }
     if (frame === null) mount();
-    const { ui, title, badge, home, shown } = parts;
+    const { ui, title, badge, home, toggles, shown } = parts;
     // default: a tab that reported no title is named by its plugin.
     const text = entry.title ?? entry.plugin;
     if (title.textContent !== text) title.textContent = text;
@@ -320,10 +335,24 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
         title: homeName, command: "core.layout.move", params: { tab, card: entry.home },
         expose: "core.layer.home" })]));
     }
+    // One toggle for each overlay of the tab, as the head of a card draws them (docs/spec/plugins.md#tab-overlays).
+    const togglesKey = JSON.stringify(overlays.map((item) => [item.overlay, item.label, item.shown]));
+    if (shown.toggles !== togglesKey) {
+      shown.toggles = togglesKey;
+      toggles.replaceChildren(...overlays.map((item) => {
+        const button = ui.Button({ label: item.label, variant: "ghost", size: "sm",
+          title: item.shown ? `${item.label} 닫고 탭 보기` : `${item.label} 보기`, command: "core.tab.overlay",
+          params: { tab, overlay: item.overlay, shown: !item.shown }, expose: "core.tab.overlay" });
+        button.classList.add("toggle");
+        button.setAttribute("aria-pressed", String(item.shown === true));
+        return button;
+      }));
+    }
   };
 
   // Each control of the head is an element of the window, as every operable element of core is; a view that is no layer has none.
-  for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off"]) {
+  for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide",
+    "core.layer.off"]) {
     // default: a view that shows no head has no element of the head.
     expose.element(name, () => (shadow === null ? [] : [...shadow.querySelectorAll(`[data-expose="${name}"]`)])).catch(report);
   }
@@ -338,6 +367,11 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
   stops.push(bridge.runtime.status.watch("core.grid", (value) => {
     // default: a window without a grid has no card to name.
     cards = Array.isArray(value?.cards) ? value.cards : [];
+    // default: a grid without the member layers lists no layer without a home, and a card without tabs holds none.
+    const listed = [...cards.flatMap((card) => (Array.isArray(card.tabs) ? card.tabs : [])),
+      ...(Array.isArray(value?.layers) ? value.layers : [])];
+    // default: a tab that core.grid does not list has no entry.
+    gridTab = listed.find((item) => item.tab === tab) ?? null;
     render();
   }));
   return () => {
