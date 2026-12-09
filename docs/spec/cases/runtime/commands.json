@@ -240,6 +240,19 @@
         {"run":"core.settings.close","params":{},"result":null},
         {"run":"core.plugins.apply","params":{},"result":{"reloaded":true}}
       ]
+    },
+    {
+      "name": "project.lifecycle.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.project.open","params":{"root":"/tmp/x","color":"#ffb36b"},"as":"project","result":{"id":"$any"}},
+        {"run":"core.project.rename","params":{"id":"$project.id","title":"시험"},"result":null},
+        {"run":"core.project.pin","params":{"id":"$project.id","pinned":true},"result":null},
+        {"run":"core.project.pin","params":{"id":"$project.id","pinned":false},"result":null},
+        {"run":"core.project.move","params":{"id":"$project.id","delta":0},"result":null},
+        {"run":"core.project.activate","params":{"id":"$project.id"},"result":null},
+        {"run":"core.project.close","params":{"id":"$project.id"},"result":{"closed":true}}
+      ]
     }
   ]
 }
