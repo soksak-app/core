@@ -7225,7 +7225,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-12",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "ui.Text(c, pair.label).LineHeight(m.lineHeight).FontSize(m.setTextXs)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeFootLabel(c *ui.Context, text string) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_foot_text_test.go", id: "TestTheHomeKeyLabelsHaveTheDesignSize" },
@@ -20007,7 +20007,7 @@ const FEATURE_LINKS = [
   {
     id: "F1777",
     implementation: [
-      { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.drawHomeKeys(c)" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.drawHomeFoot(c)" },
       { file: "packages/workbench/home.js", symbol: "iconName: 'row-close'" },
     ],
     tests: [
