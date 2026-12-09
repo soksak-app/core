@@ -77,7 +77,10 @@ const places = [
   { place: "the bell of the notices", markup: `<button class="notice-bell">${icon("bell")}</button>`, width: (1.3 * 16) / 24 },
   { place: "a row of the project home", markup: `<div class="home-row"><button class="home-row__pin">${homeIcon("pin")}</button></div>`, width: (1.6 * 16) / 16 },
   { place: "a design icon of the settings", markup: `<span>${designIcon("settings-look")}</span>`, width: (1.6 * 16) / 16 },
-  { place: "a standalone icon of the settings (.set-icon)", markup: (doc) => formIcon(doc, designIcon("settings-look")), width: (1.3 * 16) / 16 },
+  // A standalone icon of the view kit (.set-icon) gives a context icon, which carries no stroke of its own, the stroke icon, and keeps the
+  // declared stroke design of a design icon, as designIcon draws it in the settings of the page and as mygo and gpuikit draw it.
+  { place: "a standalone design icon (DesignIcon, .set-icon)", markup: (doc) => formIcon(doc, designIcon("settings-look")), width: (1.6 * 16) / 16 },
+  { place: "a standalone context icon (Icon, .set-icon)", markup: (doc) => formIcon(doc, icon("star")), width: (1.3 * 16) / 24 },
   { place: "an item of the picker, per point of its size", markup: () => `<button class="picker__item">${iconMarkup("card-split-x")}</button>`, size: 1, width: 1.3 / 16 },
 ];
 
