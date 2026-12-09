@@ -5225,7 +5225,7 @@
       "name": "controlsButton",
       "family": "controls",
       "summary": "Button of the component set: label with optional icon, variants secondary/primary/ghost/danger, sizes md 28 and sm 24, disabled",
-      "spec": null,
+      "spec": "controlsButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5263,24 +5263,7 @@
           "selector": ".c-btn.sm"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--sm"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formButton"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "button"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5314,7 +5297,7 @@
       "name": "controlsIconButton",
       "family": "controls",
       "summary": "Square icon-only Button (md 28 or sm 24) whose label is its accessible name and tooltip, e.g. the reset ↺ of a row",
-      "spec": null,
+      "spec": "controlsButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5332,20 +5315,7 @@
           "selector": ".c-btn.icon"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--icon"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formButton"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "iconButton"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -6990,10 +6960,6 @@
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-folder"
-        },
-        {
           "file": "packages/workbench/components-pages.js",
           "symbol": "folderBox"
         },
@@ -7513,7 +7479,7 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-folder"
+          "symbol": ".set-head__folder"
         },
         {
           "file": "packages/workbench/settings-components.js",

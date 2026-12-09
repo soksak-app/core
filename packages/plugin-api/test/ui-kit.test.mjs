@@ -66,10 +66,11 @@ test("Button and IconButton draw the variants, sizes, icons and the icon-only fo
   click(window, primary);
   assert.deepEqual(runs, [{ name: "probe.send", params: { id: 1 } }]);
   const small = ui.Button({ label: "새로", size: "sm", icon: "settings-plus", command: "probe.new", expose: "probe.new" });
-  assert.ok(small.classList.contains("set-btn--sm"));
+  assert.equal(small.dataset.size, "sm");
   assert.equal(small.querySelector("svg").outerHTML, new JSDOM(designIcon("settings-plus")).window.document.body.innerHTML);
   const iconOnly = ui.IconButton({ icon: "settings-close", label: "닫기", command: "probe.close", expose: "probe.close" });
-  assert.deepEqual([...iconOnly.classList], ["set-btn", "set-btn--sm", "set-btn--icon"]);
+  assert.deepEqual([...iconOnly.classList], ["set-btn", "set-btn--iconOnly"]);
+  assert.equal(iconOnly.dataset.size, "sm");
   assert.equal(iconOnly.dataset.variant, "ghost");
   assert.equal(iconOnly.getAttribute("aria-label"), "닫기");
   assert.equal(iconOnly.title, "닫기");
@@ -375,7 +376,8 @@ test("Choice draws the text, the description and the small Button of a choice, p
   const current = place(ui.Choice({ text: "claude-opus-5-5-with-a-very-long-name", current: true, description: "기본 모델", command: "probe.pick", params: { id: "opus" }, expose: "probe.pick" }));
   assert.equal(current.className, "set-choice");
   assert.equal(current.dataset.current, "true");
-  assert.deepEqual([...current.children].map((child) => child.className), ["set-choice__body", "set-btn set-btn--sm"]);
+  assert.deepEqual([...current.children].map((child) => child.className), ["set-choice__body", "set-btn"]);
+  assert.equal(current.querySelector(".set-btn").dataset.size, "sm");
   assert.equal(current.querySelector(".set-choice__text").textContent, "claude-opus-5-5-with-a-very-long-name");
   assert.equal(current.querySelector(".set-caption.set-caption--help").textContent, "기본 모델");
   const button = current.querySelector("button");

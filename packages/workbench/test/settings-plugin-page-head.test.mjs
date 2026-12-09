@@ -60,7 +60,7 @@ test("the info card of an installed plugin holds the rows 사용 and 제거 in o
   assert.ok(remove, "the row 제거 has no button");
   assert.equal(remove.textContent, "제거…");
   assert.equal(remove.dataset.variant, "danger");
-  assert.ok(remove.classList.contains("set-btn--sm"), "the button 제거… is not the small button of the design");
+  assert.equal(remove.dataset.size, "sm", "the button 제거… is not the small button of the design");
   assert.ok(remove.closest(".set-row__control"), "the button 제거… is not in the control column");
 });
 
