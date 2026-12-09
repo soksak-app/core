@@ -562,3 +562,60 @@ fn the_overlay_of_a_refused_tab_stays_out_of_the_placement_without_a_second_refu
         "the overlay adds no surface and no refusal"
     );
 }
+
+/// refused returns the error of a placement that build refuses.
+fn refused(model: &Model, lines: &Placement) -> String {
+    match build(model, lines, &Held::default()) {
+        Err(error) => error,
+        Ok(_) => panic!("a placement with a number JSON cannot carry is refused"),
+    }
+}
+
+#[test]
+fn a_placement_refuses_a_number_json_cannot_carry_with_its_path() {
+    let model = model();
+    let mut slot = lines(&[("a1", f32::NAN)]);
+    assert_eq!(
+        refused(&model, &slot),
+        "surfaces[0].x is NaN, which JSON cannot carry",
+        "a slot whose rectangle JSON cannot carry is refused, not sent as null"
+    );
+    slot = lines(&[("a1", 0.)]);
+    slot.viewport = size(px(f32::INFINITY), px(800.));
+    assert_eq!(
+        refused(&model, &slot),
+        "viewport.width is Infinity, which JSON cannot carry",
+        "a viewport JSON cannot carry is refused"
+    );
+    slot = lines(&[("a1", 0.)]);
+    slot.row = px(f32::NEG_INFINITY);
+    assert_eq!(
+        refused(&model, &slot),
+        "titlebar is -Infinity, which JSON cannot carry",
+        "a titlebar JSON cannot carry is refused"
+    );
+    slot = lines(&[("a1", 0.)]);
+    slot.shapes = vec![Shape {
+        id: "drop".into(),
+        bounds: gpui_kit::Bounds {
+            origin: point(px(10.), px(20.)),
+            size: size(px(300.), px(200.)),
+        },
+        scale: 2.,
+        radius: px(f32::NAN),
+        line_width: px(2.),
+        fill: [51., 102., 204., f64::NAN],
+        line: [51., 102., 204., 1.],
+    }];
+    assert_eq!(
+        refused(&model, &slot),
+        "shapes[0].radius is NaN, which JSON cannot carry",
+        "a shape radius JSON cannot carry is refused"
+    );
+    slot.shapes[0].radius = px(6.);
+    assert_eq!(
+        refused(&model, &slot),
+        "shapes[0].fill[3] is NaN, which JSON cannot carry",
+        "a shape color JSON cannot carry is refused"
+    );
+}
