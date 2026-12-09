@@ -244,14 +244,23 @@ test("a new import \"C\" in a Go file fails with the file and the binding, whate
 });
 
 test("a pending entry with an open item passes its use", { timeout: 1000 }, () => {
-  const uses = [{ file: "a/Cargo.toml", binding: "objc2", where: "[dependencies]" }, { file: "a/b.go", binding: CGO, where: "cgo preamble at line 3" }];
-  const pending = [{ file: "a/Cargo.toml", binding: "objc2", item: "F1" }, { file: "a/b.go", binding: CGO, item: "F1" }];
+  const uses = [{ file: "a/Cargo.toml", binding: "objc2", where: "[dependencies]" }, { file: "b/Cargo.toml", binding: "block2", where: "[dependencies]" }];
+  const pending = [{ file: "a/Cargo.toml", binding: "objc2", item: "F1" }, { file: "b/Cargo.toml", binding: "block2", item: "F1" }];
   assert.deepEqual(bindingFindings(uses, pending, OPEN), []);
 });
 
+test("a pending entry for import \"C\" is a finding and passes no use, so no entry allows cgo", { timeout: 1000 }, () => {
+  const uses = [{ file: "a/b.go", binding: CGO, where: "cgo preamble at line 3" }];
+  const findings = bindingFindings(uses, [{ file: "a/b.go", binding: CGO, item: "F1" }], OPEN);
+  assert.deepEqual(findings.map((finding) => finding.split(" binds ")[0]), [
+    'PENDING entry a/b.go: import "C" allows cgo, which no Go file under packages or apps uses; load the native library through purego (docs/spec/hosts.md#main-thread-of-the-wails-host)',
+    'a/b.go: import "C" (cgo preamble at line 3)',
+  ]);
+});
+
 test("an entry that matches no use fails, so a finished move removes its entry", { timeout: 1000 }, () => {
-  assert.deepEqual(bindingFindings([], [{ file: "a/b.go", binding: CGO, item: "F1" }, { file: "a/Cargo.toml", binding: "objc2", item: "F1" }], OPEN), [
-    'PENDING entry a/b.go: import "C" matches no use; remove the entry',
+  assert.deepEqual(bindingFindings([], [{ file: "b/Cargo.toml", binding: "block2", item: "F1" }, { file: "a/Cargo.toml", binding: "objc2", item: "F1" }], OPEN), [
+    "PENDING entry b/Cargo.toml: block2 matches no use; remove the entry",
     "PENDING entry a/Cargo.toml: objc2 matches no use; remove the entry",
   ]);
 });
