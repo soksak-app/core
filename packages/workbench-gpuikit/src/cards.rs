@@ -197,14 +197,31 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 .and_then(|space| space["layout"]["focusedId"].as_str());
             let corner = draw.model.applied("focusInd").0 == "corner";
             let mut marks = Vec::new();
-            if seam && fullscreen.is_none() {
-                for stretch in plane_rules(&tree) {
-                    let rect = at(stretch.x, stretch.y, stretch.w, stretch.h);
-                    parts.push(
-                        PlaneRule::new(rect, false, head_dot_look(draw.look)).into_any_element(),
-                    );
-                }
-            }
+            let rules = match seam && fullscreen.is_none() {
+                true => plane_rules(&tree),
+                false => Vec::new(),
+            };
+            let place = draw.model.applied("fullRule").0;
+            // default: a value that is not a choice of the setting draws no virtual stretch.
+            let place = place.as_str().unwrap_or("none");
+            // Each stretch is planeRule of the spec, in its layer by the setting fullRule.
+            let rule_layer = |over: bool| {
+                rules
+                    .iter()
+                    .filter(|stretch| rule_drawn(stretch.r#virtual, place, over))
+                    .map(|stretch| {
+                        let rect = at(
+                            stretch.rect.x,
+                            stretch.rect.y,
+                            stretch.rect.w,
+                            stretch.rect.h,
+                        );
+                        PlaneRule::new(rect, stretch.r#virtual, head_dot_look(draw.look))
+                            .into_any_element()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            parts.extend(rule_layer(false));
             for (id, rect) in shown_cards(&tree, fullscreen) {
                 let tools = head_tools(draw, &tree, &id, fullscreen);
                 let drawn = (rect.w, rect.h);
@@ -257,6 +274,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
                 parts.push(window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element());
             }
+            parts.extend(rule_layer(true));
             // The grip length of the drawn stretches is the length of the grip that the divider draws.
             let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
             if fullscreen.is_none() {
@@ -467,15 +485,21 @@ fn focus_mark_rect(rect: Bounds<Pixels>, border: Pixels) -> Bounds<Pixels> {
     }
 }
 
+/// RuleStretch is a stretch of a boundary line in plane points, and whether it is of the virtual rule of the line across the plane.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RuleStretch {
+    pub rect: Rect,
+    pub r#virtual: bool,
+}
+
 /// plane_rules returns the stretches of the boundary lines that the plane of tree draws at the seam, in plane points: each rule of a
-/// line that is not virtual, cut where it would cross the header of a group card ([drawing](../../../docs/spec/groups.md#drawing)).
-pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
+/// line, the solid ones where cards meet and the virtual one across the plane, cut where it would cross the header of a group card
+/// ([drawing](../../../docs/spec/groups.md#drawing)).
+pub fn plane_rules(tree: &GroupTree) -> Vec<RuleStretch> {
     let heads = tree.head_rects();
     let mut stretches = Vec::new();
     for line in tree.grid().rules() {
-        if line["virtual"] == true {
-            continue;
-        }
+        let r#virtual = line["virtual"] == true;
         // default: a member that the line does not report is 0.
         let number = |key: &str| line[key].as_f64().unwrap_or_default();
         let whole = Rect {
@@ -487,7 +511,7 @@ pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
         // A rule no wider than it is high is the rule of a line of the axis x.
         let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
         for (from, to) in clear_of_heads(axis, whole, &heads) {
-            stretches.push(match axis {
+            let rect = match axis {
                 Axis::X => Rect {
                     x: whole.x,
                     y: from,
@@ -500,10 +524,21 @@ pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
                     w: to - from,
                     h: whole.h,
                 },
-            });
+            };
+            stretches.push(RuleStretch { rect, r#virtual });
         }
     }
     stretches
+}
+
+/// rule_drawn tells whether a stretch, virtual or solid, draws in the layer under the cards or, when over, in the layer over them and
+/// their surfaces: a solid stretch lies under the cards, and the virtual one where the setting fullRule place puts it, under them,
+/// over them or nowhere for none ([drawing](../../../docs/spec/groups.md#drawing)).
+pub fn rule_drawn(r#virtual: bool, place: &str, over: bool) -> bool {
+    match r#virtual {
+        false => !over,
+        true => place != "none" && (place == "over") == over,
+    }
 }
 
 /// shown_cards returns the content cards and the group cards that the plane of tree draws, in workbench order, each at its drawn
