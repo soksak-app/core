@@ -3,6 +3,8 @@ package workbench
 import (
 	"slices"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // A refused plugin of a sidebar section is an error of the one error path: its text is written to the application log under the place
@@ -32,5 +34,15 @@ func TestTheMissingPluginOfACardSidebarShowsOnItsStatusLineAndAsAToast(t *testin
 	}
 	if toasts := m.store.ToastStatuses(); len(toasts) != 1 || toasts[0].Title != "gone" {
 		t.Fatalf("the toasts are %+v, want the warning of gone while card-b does not have the focus", toasts)
+	}
+}
+
+// The notice line of a sidebar takes the role of the page's noticeLine: alert for an error notice and status for every other kind, inside
+// the sidebar status row, which is a status (docs/spec/notifications.md#sidebar-notice, F1987-15.12).
+func TestTheSidebarNoticeLineIsAnAlertForAnErrorAndAStatusOtherwise(t *testing.T) {
+	for kind, want := range map[string]ui.Role{"error": ui.RoleAlert, "warning": ui.RoleStatus, "info": ui.RoleStatus, "success": ui.RoleStatus, "progress": ui.RoleStatus} {
+		if got := noticeLineRole(kind); got != want {
+			t.Errorf("the notice line of a %s notice has the role %v, want %v", kind, got, want)
+		}
 	}
 }

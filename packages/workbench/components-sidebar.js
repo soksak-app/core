@@ -120,10 +120,11 @@ export function setTabMissing(name) {
   return tab;
 }
 
-/** The tab strip of a tabbed set. */
-export function setTabStrip() {
+/** The tab strip of a tabbed set, keyed by its sidebar, as mygo keys it and gpuikit records the item (F2117). */
+export function setTabStrip(sidebar) {
   const strip = element("div", "set__tabs");
   strip.dataset.expose = "core.sidebar.tabs";
+  strip.dataset.key = sidebar;
   strip.setAttribute("role", "tablist");
   return strip;
 }
@@ -157,12 +158,15 @@ export function setTab(name) {
   return tab;
 }
 
-/** The caption of a section in a list set, the generated sidebarSectionHeader that holds the generated sidebarSectionName. A caption is
- * not a control. */
-export function setHeader(name) {
+/** The caption of a section in a list set, the generated sidebarSectionHeader that holds the generated sidebarSectionName, both keyed by
+ * item, the sidebar and the section, as mygo keys them and gpuikit records the item (F2117). A caption is not a control. */
+export function setHeader(name, item) {
   const header = sidebarSectionHeaderElement(document.createElement("div"));
   header.dataset.expose = "core.sidebar.section.header";
-  header.append(sidebarSectionNameElement(document, { name: "core.sidebar.section.name", text: name }));
+  header.dataset.key = item;
+  const sectionName = sidebarSectionNameElement(document, { name: "core.sidebar.section.name", text: name });
+  sectionName.dataset.key = item;
+  header.append(sectionName);
   return header;
 }
 

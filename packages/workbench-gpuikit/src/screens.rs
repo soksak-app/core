@@ -633,26 +633,32 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "차이",
                 style.look.unframed(),
             )
-            .children(state.differences.iter().map(|difference| {
-                debug_line(
-                    binder,
-                    &style,
-                    "core.debug.state.difference",
-                    difference.line(),
-                )
-            }));
+            .children(state.differences.iter().enumerate().map(
+                |(index, difference)| {
+                    debug_line(
+                        binder,
+                        &style,
+                        "core.debug.state.difference",
+                        index.to_string(),
+                        difference.line(),
+                    )
+                },
+            ));
             let tree = DebugRows::new(
                 binder,
                 "core.debug.state.tree",
                 "상태",
                 style.look.unframed(),
             )
-            .children(
-                state
-                    .lines
-                    .iter()
-                    .map(|line| debug_line(binder, &style, "core.debug.state.line", line.clone())),
-            );
+            .children(state.lines.iter().enumerate().map(|(index, line)| {
+                debug_line(
+                    binder,
+                    &style,
+                    "core.debug.state.line",
+                    index.to_string(),
+                    line.clone(),
+                )
+            }));
             let body = debug_rows([
                 compare.into_any_element(),
                 differences.into_any_element(),
@@ -999,6 +1005,7 @@ fn timeline_pane(
             )
             .on_press(draw.press("core.debug.timeline.context", json!({"row": index}))),
             DebugRow {
+                item: index.to_string().into(),
                 line: timeline.shown_line(row).into(),
                 context: timeline.is_context(row),
                 selected,

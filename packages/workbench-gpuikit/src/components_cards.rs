@@ -516,6 +516,7 @@ impl RenderOnce for CardHead {
                 .shown(tools_fit != ToolsFit::Bar),
             );
         Bound::new(binder, "core.card.header", row)
+            .item(key.clone())
             .role("group")
             .report(key, Value::Object(acts))
     }
@@ -743,10 +744,11 @@ impl RenderOnce for OverlayToggle {
 
 /// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
 /// the side padding `u-4` and the line of the theme border width in line above it, which holds the state and the text of its
-/// active tab.
+/// active tab. The row is keyed by card, the id of its card, as mygo keys it and the page sets data-key.
 pub fn card_status_row(
     binder: &Rc<Binder>,
     look: &Look,
+    card: impl Into<SharedString>,
     line: Rgba,
     height: Pixels,
     content: impl IntoElement,
@@ -767,6 +769,7 @@ pub fn card_status_row(
             .border_color(line)
             .child(content),
     )
+    .item(card)
     .role("status")
 }
 
@@ -1254,6 +1257,7 @@ impl RenderOnce for GroupHead {
             .children(tools)
             .child(more);
         Bound::new(self.binder, "core.group.header", row)
+            .item(self.key.clone())
             .role("group")
             .report(self.key, Value::Object(acts))
     }
@@ -1411,6 +1415,7 @@ pub fn card_place(
                     .on_click(move |_, window, cx| click(window, cx))
                     .child(card),
             )
+            .item(key.clone())
             .role("group")
             .on_press(press)
             .report(key, json!({ "ring": ring, "mark": mark })),
@@ -1946,6 +1951,7 @@ impl CardButton {
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
@@ -1998,6 +2004,7 @@ pub struct SideColumn {
     size: Amount,
     limits: (f64, f64),
     set: Option<AnyElement>,
+    notice: Option<(SharedString, AnyElement)>,
 }
 
 impl SideColumn {
@@ -2027,7 +2034,15 @@ impl SideColumn {
             size,
             limits,
             set: None,
+            notice: None,
         }
+    }
+
+    /// notice gives the notice line that the status line of the side shows in place of its status text, with the title of its notice,
+    /// which labels the status line as the page labels its footer ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    pub fn notice(mut self, notice: Option<(SharedString, AnyElement)>) -> Self {
+        self.notice = notice;
+        self
     }
 
     /// set gives the set of the sections that the side shows, which an open side draws in its set area and a folded side keeps
@@ -2058,22 +2073,27 @@ impl SideColumn {
     }
 
     /// status_line draws the status line that ends an open side, the generated sidebarStatus of the side `<card>:<side>` that holds the
-    /// text of its side and its set as the generated cardStatusText in the muted colour.
-    fn status_line(&self) -> impl IntoElement {
+    /// text of its side and its set as the generated cardStatusText in the muted colour, or in place of it the notice line of the side.
+    fn status_line(&mut self) -> impl IntoElement {
+        let notice = self.notice.take();
         let p = &self.look.palette;
+        let (label, part) = match notice {
+            Some((title, line)) => (title, line),
+            None => (
+                self.status.clone(),
+                CardStatusText::new(self.status.clone(), p.muted, self.look.unframed())
+                    .into_any_element(),
+            ),
+        };
         SidebarStatus::new(
             &self.binder,
             "core.card.sidebar.status",
-            self.status.clone(),
+            label,
             format!("{}:{}", self.card, self.side),
             p.bw,
             self.look.unframed(),
         )
-        .part(CardStatusText::new(
-            self.status.clone(),
-            p.muted,
-            self.look.unframed(),
-        ))
+        .part(part)
     }
 
     /// grip draws the grip of the side on its inner edge, `divider` thick: a press folds or opens the side, a drag sizes it, and a

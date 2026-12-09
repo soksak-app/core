@@ -121,6 +121,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
     let (binder, mut cx) = draw(move |binder| {
         sidebar_named_set(
             binder,
+            "left",
             180.,
             300.,
             SetInsets {
@@ -143,6 +144,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
                     binder,
                     "core.sidebar.section.name",
                     "파일",
+                    "left/files",
                     look.frame,
                 ))],
             )],
@@ -183,8 +185,9 @@ fn a_folded_set_records_its_elements_without_bounds() {
     let (binder, _cx) = draw(move |binder| {
         hidden_set(
             binder,
+            "left",
             [
-                hidden_section_header(binder).into_any_element(),
+                hidden_section_header(binder, "left/files").into_any_element(),
                 hidden_status(binder).into_any_element(),
             ],
         )
@@ -224,6 +227,7 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let (binder, mut cx) = draw(move |binder| {
         set_tab_strip(
             binder,
+            "left",
             "tabs",
             160.,
             &look,
@@ -279,6 +283,7 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
     let presses = Rc::new(Cell::new(0));
     let notice = SidebarNotice {
         id: "n1".into(),
+        kind: "error".into(),
         title: "플러그인 없음".into(),
         text: "files".into(),
         action: Some(("설치".into(), counted(&presses))),
@@ -307,7 +312,7 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
                     frame.palette.bw,
                     frame,
                 )
-                .part(sidebar_notice_line(binder, &notice, &look)),
+                .part(sidebar_notice_line(binder, &notice, "c1:right", &look)),
             )
             .into_any_element()
     });
@@ -321,6 +326,14 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
     assert_eq!(
         rect(&find(&binder, "core.card.sidebar.status", 1)).origin.y,
         px(22.)
+    );
+    // The notice line is the element core.card.notice keyed by its sidebar, an alert for an error notice as the page gives it, inside
+    // the status row, which stays a status (F1987-15.12).
+    let line = find(&binder, "core.card.notice", 0);
+    assert_eq!((line.item.as_ref(), line.role), ("c1:right", Some("alert")));
+    assert_eq!(
+        find(&binder, "core.card.sidebar.status", 1).role,
+        Some("status")
     );
     for (name, text) in [("core.notices.action", "설치"), ("core.notices.close", "×")] {
         let element = find(&binder, name, 0);
@@ -385,6 +398,7 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
                 binder,
                 "core.sidebar.section.name",
                 "Files",
+                "left/files",
                 frame_look(),
             ))
             .child(set_tab_label("Tree", color, 400., &look))

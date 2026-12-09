@@ -190,16 +190,19 @@ test("mygo lays the press over the row of a button of named children and binds e
   assert.ok(!method.includes("button.Children("), method);
 });
 
-test("gpuikit binds each named child inside the button and draws the svg child of its asset path", () => {
+test("gpuikit binds each named child inside the button by the item and draws the svg child of its asset path", () => {
   const component = writerOf("gpuikit")(readOk(item()));
   for (const line of [
     "    icon: Option<SharedString>,",
     "        icon: Option<SharedString>,",
-    "            .child(Bound::new(",
-    '                "core.sample.icon",',
-    "                    .when_some(self.icon.clone(), |slot, path| {",
-    "                                .path(path)",
+    "            .child(",
+    "                Bound::new(",
+    '                    "core.sample.icon",',
+    "                        .when_some(self.icon.clone(), |slot, path| {",
+    "                                    .path(path)",
+    "                .item(self.key.clone()),",
     '                    "core.sample.name",',
+    "                .item(self.key.clone())",
     "                .text(self.label.clone()),",
   ]) assert.ok(component.includes(line), `${JSON.stringify(line)}\n${component}`);
 });

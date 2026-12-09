@@ -1301,6 +1301,7 @@ impl RenderOnce for HomeRowPin {
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .checked(self.pressed)
@@ -1423,6 +1424,7 @@ impl RenderOnce for HomeRowRemove {
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)

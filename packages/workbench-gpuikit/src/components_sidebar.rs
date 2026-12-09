@@ -193,6 +193,7 @@ pub fn card_surface(
             .flex_col()
             .children(children),
     )
+    .item(id.to_string())
     .report(id.to_string(), serde_json::Value::Null)
 }
 
@@ -245,9 +246,11 @@ pub struct SetInsets {
     pub left: f32,
 }
 
-/// sidebar_named_set draws the set of a named sidebar in its size with its insets (element `core.sidebar`).
+/// sidebar_named_set draws the set of the named sidebar sidebar in its size with its insets (element `core.sidebar` keyed by sidebar, as
+/// mygo keys it and the page sets data-key).
 pub fn sidebar_named_set(
     binder: &Rc<Binder>,
+    sidebar: impl Into<SharedString>,
     width: f32,
     room: f32,
     inset: SetInsets,
@@ -267,6 +270,7 @@ pub fn sidebar_named_set(
             .ml(px(inset.left))
             .children(children),
     )
+    .item(sidebar)
 }
 
 /// sidebar_plain_set draws the set of a sidebar that has no name, in its size.
@@ -287,23 +291,26 @@ pub fn sidebar_plain_set(
 /// are the absent elements of its sections.
 pub fn hidden_set(
     binder: &Rc<Binder>,
+    sidebar: impl Into<SharedString>,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     div()
         .absolute()
         .size_0()
-        .child(Bound::absent(binder.clone(), "core.sidebar"))
+        .child(Bound::absent(binder.clone(), "core.sidebar").item(sidebar))
         .children(children)
 }
 
 /// hidden_tab_list is the tab strip of a folded sidebar without a place (element `core.sidebar.tabs`).
-pub fn hidden_tab_list(binder: &Rc<Binder>) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.tabs").role("tablist")
+pub fn hidden_tab_list(binder: &Rc<Binder>, sidebar: impl Into<SharedString>) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.tabs")
+        .item(sidebar)
+        .role("tablist")
 }
 
 /// hidden_section_name is the name of a section of a folded sidebar without a place (element `core.sidebar.section.name`).
-pub fn hidden_section_name(binder: &Rc<Binder>) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.section.name")
+pub fn hidden_section_name(binder: &Rc<Binder>, item: impl Into<SharedString>) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.section.name").item(item)
 }
 
 /// hidden_status is the status line of a folded card sidebar without a place (element `core.card.sidebar.status`).
@@ -317,8 +324,13 @@ pub fn absent_section(binder: &Rc<Binder>) -> impl IntoElement {
 }
 
 /// hidden_section_header is the header of a section of a folded sidebar without a place (element `core.sidebar.section.header`).
-pub fn hidden_section_header(binder: &Rc<Binder>) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.section.header").role("listitem")
+pub fn hidden_section_header(
+    binder: &Rc<Binder>,
+    item: impl Into<SharedString>,
+) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.section.header")
+        .item(item)
+        .role("listitem")
 }
 
 /// hidden_section_tab is the chip of the section name of a folded tabs set without a place (element `core.sidebar.section.tab`).
@@ -438,6 +450,7 @@ pub fn set_tabs(
 /// between its chips with the arrow keys, Home and End.
 pub fn set_tab_strip(
     binder: &Rc<Binder>,
+    sidebar: impl Into<SharedString>,
     id: impl Into<ElementId>,
     width: f32,
     look: &SidebarLook,
@@ -457,6 +470,7 @@ pub fn set_tab_strip(
             .children(children),
     )
     .role("tablist")
+    .item(sidebar)
 }
 
 /// section_tab draws the chip of a section of a tabs set (element `core.sidebar.section.tab`): the chip background, and for the
@@ -599,9 +613,10 @@ pub fn status_text(
 }
 
 /// SidebarNotice is the notice that the status line of a sidebar shows in place of its status: its title and text, its first action
-/// and the press of its close control ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+/// and the press of its close control, and its kind, which gives its line its role ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
 pub struct SidebarNotice {
     pub id: SharedString,
+    pub kind: SharedString,
     pub title: SharedString,
     pub text: SharedString,
     pub action: Option<(SharedString, Press)>,
@@ -609,10 +624,12 @@ pub struct SidebarNotice {
 }
 
 /// sidebar_notice_line draws a notice in the status line of a sidebar: the mark and the title with the text in the warning color, the
-/// first action (element `core.notices.action`) and the close control (element `core.notices.close`).
+/// first action (element `core.notices.action`) and the close control (element `core.notices.close`). The line is the element
+/// `core.card.notice` keyed by item, the sidebar that it stands in, as the page keys it (F1987-15.11).
 pub fn sidebar_notice_line(
     binder: &Rc<Binder>,
     notice: &SidebarNotice,
+    item: impl Into<SharedString>,
     look: &SidebarLook,
 ) -> impl IntoElement {
     let mut label = notice.title.to_string();
@@ -620,6 +637,7 @@ pub fn sidebar_notice_line(
         label.push_str(" · ");
         label.push_str(&notice.text);
     }
+    let text = label.clone();
     let size = px(look.status_text);
     let action = notice.action.as_ref().map(|(text, press)| {
         Bound::new(
@@ -642,7 +660,7 @@ pub fn sidebar_notice_line(
         .disabled(false)
         .on_press(press.clone())
     });
-    div()
+    let line = div()
         .flex()
         .flex_row()
         .items_center()
@@ -679,7 +697,16 @@ pub fn sidebar_notice_line(
             .text("×")
             .disabled(false)
             .on_press(notice.close.clone()),
-        )
+        );
+    // The line is an alert for an error notice and a status otherwise, as the page's noticeLine gives it (F1987-15.12).
+    Bound::new(binder.clone(), "core.card.notice", line)
+        .item(item)
+        .role(if notice.kind.as_ref() == "error" {
+            "alert"
+        } else {
+            "status"
+        })
+        .text(text)
 }
 
 /// set_header draws the head row of a window sidebar, the design `.sb-h`, head-h high with no line below it (element
@@ -977,6 +1004,7 @@ impl RenderOnce for SidebarSectionHeader {
             .h(sidebar_section_header_height(&self.look))
             .children(self.children);
         Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
             .role("listitem")
             .text(self.label)
     }
@@ -1060,6 +1088,7 @@ impl RenderOnce for SidebarStatus {
             .border_color(p.edge)
             .children(self.children);
         Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
             .role("status")
             .text(self.label)
     }
@@ -1076,6 +1105,7 @@ pub struct SidebarSectionName {
     binder: Rc<Binder>,
     name: SharedString,
     text: SharedString,
+    item: SharedString,
     look: FrameLook,
 }
 
@@ -1084,12 +1114,14 @@ impl SidebarSectionName {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             text: text.into(),
+            item: item.into(),
             look: look.unframed(),
         }
     }
@@ -1116,7 +1148,9 @@ impl SidebarSectionName {
             ))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
-        Bound::new(self.binder, self.name, text).text(self.text)
+        Bound::new(self.binder, self.name, text)
+            .item(self.item.clone())
+            .text(self.text)
     }
 }
 
@@ -1320,13 +1354,14 @@ fn section_caption(
             binder,
             "core.sidebar.section.header",
             name.clone(),
-            item,
+            item.clone(),
             look.frame,
         )
         .child(SidebarSectionName::new(
             binder,
             "core.sidebar.section.name",
             name,
+            item,
             look.frame,
         ))
         .into_any_element()
@@ -1428,9 +1463,16 @@ pub fn sidebar_set(
         }
     };
     Some(
-        sidebar_named_set(binder, width, room, SetInsets::default(), [content])
-            .measure(sidebar.sidebar.clone())
-            .into_any_element(),
+        sidebar_named_set(
+            binder,
+            sidebar.sidebar.clone(),
+            width,
+            room,
+            SetInsets::default(),
+            [content],
+        )
+        .measure(sidebar.sidebar.clone())
+        .into_any_element(),
     )
 }
 
@@ -1467,6 +1509,7 @@ fn tabs_set(
     });
     let strip = set_tab_strip(
         binder,
+        sidebar.sidebar.clone(),
         SharedString::from(format!("core.sidebar.tabs/{}", sidebar.sidebar)),
         width,
         look,
@@ -1498,7 +1541,7 @@ fn folded_set(
 ) -> impl IntoElement {
     let mut parts: Vec<AnyElement> = Vec::new();
     if sidebar.tabs() {
-        parts.push(hidden_tab_list(binder).into_any_element());
+        parts.push(hidden_tab_list(binder, sidebar.sidebar.clone()).into_any_element());
         parts.extend(sidebar.sections.iter().map(|section| {
             hidden_section_tab(
                 binder,
@@ -1511,9 +1554,11 @@ fn folded_set(
     for section in &sidebar.sections {
         parts.push(absent_section(binder).into_any_element());
         if !sidebar.tabs() && section.section.caption {
-            parts.push(hidden_section_header(binder).into_any_element());
-            parts.push(hidden_section_name(binder).into_any_element());
+            // The caption and its name are keyed by the sidebar and the section, as mygo keys them (sectionItem).
+            let item = format!("{}/{}", sidebar.sidebar, section.section.id);
+            parts.push(hidden_section_header(binder, item.clone()).into_any_element());
+            parts.push(hidden_section_name(binder, item).into_any_element());
         }
     }
-    hidden_set(binder, parts)
+    hidden_set(binder, sidebar.sidebar.clone(), parts)
 }

@@ -1751,6 +1751,7 @@ pub fn layer(
             .flat_map(|group| {
                 let heading = PickerRow::Group {
                     depth: group.depth,
+                    id: group.id.clone().into(),
                     map: group.map.clone().into(),
                     name: group.name.clone().into(),
                 };

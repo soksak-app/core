@@ -190,6 +190,14 @@ test("each row of a suggestion list is the element <expose>.suggest of the item 
   for (const [host, path] of Object.entries(surfaces)) assert.match(readFileSync(join(REPOSITORY, path), "utf8"), /\.suggest`|"\.suggest"|\{\}\.suggest|specSuggestName\(node\.Expose\)/, host);
 });
 
+test("each gpuikit suggestion row is bound and identified by its row key, not by its index (F2117)", () => {
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_generic.rs"), "utf8");
+  const suggest = rust.slice(rust.indexOf("// generated:begin genericSuggest"), rust.indexOf("// generated:end genericSuggest"));
+  assert.match(suggest, /Bound::new\(binder\.clone\(\), name\.clone\(\), row\)\n\s*\.item\(picked\.clone\(\)\)/);
+  assert.match(suggest, /format!\("\{id\}\/row\/\{key\}"\)/);
+  assert.doesNotMatch(suggest, /\/row\/\{index\}/);
+});
+
 test("the suggestion list stands at the caret of its field on the page and in gpuikit", () => {
   const js = readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8");
   const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");

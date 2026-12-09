@@ -1753,26 +1753,29 @@ impl PickerItem {
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
-            .child(Bound::new(
-                self.binder.clone(),
-                "core.picker.item-icon",
-                div()
-                    .w(slot)
-                    .h(self.look.step("size-lead"))
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .when_some(self.icon.clone(), |slot, path| {
-                        slot.child(
-                            svg()
-                                .path(path)
-                                .w(self.look.step("size-lead"))
-                                .h(self.look.step("size-lead"))
-                                .text_color(color),
-                        )
-                    }),
-            ))
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.item-icon",
+                    div()
+                        .w(slot)
+                        .h(self.look.step("size-lead"))
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when_some(self.icon.clone(), |slot, path| {
+                            slot.child(
+                                svg()
+                                    .path(path)
+                                    .w(self.look.step("size-lead"))
+                                    .h(self.look.step("size-lead"))
+                                    .text_color(color),
+                            )
+                        }),
+                )
+                .item(self.key.clone()),
+            )
             .child(
                 Bound::new(
                     self.binder.clone(),
@@ -1785,6 +1788,7 @@ impl PickerItem {
                         .text_size(self.look.text("text-control-at-base"))
                         .child(self.label.clone()),
                 )
+                .item(self.key.clone())
                 .text(self.label.clone()),
             )
             .child(
@@ -1798,6 +1802,7 @@ impl PickerItem {
                     .child(self.mark.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.key.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)

@@ -288,6 +288,7 @@ pub fn picker_list(items: impl IntoElement) -> impl IntoElement {
 pub enum PickerRow {
     Group {
         depth: usize,
+        id: SharedString,
         map: SharedString,
         name: SharedString,
     },
@@ -310,9 +311,12 @@ pub fn picker_menu(
     layer: Option<&Rc<SurfaceSlots>>,
 ) -> impl IntoElement {
     let rows = rows.into_iter().map(|row| match row {
-        PickerRow::Group { depth, map, name } => {
-            picker_group(binder, look, depth, map, name).into_any_element()
-        }
+        PickerRow::Group {
+            depth,
+            id,
+            map,
+            name,
+        } => picker_group(binder, look, depth, id, map, name).into_any_element(),
         PickerRow::Item(item, press) => picker_item(binder, look, item, press).into_any_element(),
     });
     let title: SharedString = title.into();
@@ -334,35 +338,41 @@ pub fn picker_menu(
 /// picker_group draws the heading of a group at depth, the row [PickerGroup] of the spec, which fills the layer and stands at the
 /// depth of the group: the map of the plane of the group at the asset path map, `groupedIcon` by `iconH`, named
 /// `core.picker.group-icon`, and its name, named `core.picker.group-name`, in the text of the heading, the step `size-small` in the
-/// muted color ([structure fields](../../../docs/spec/host-parity.md#structure-fields)). It takes no press.
+/// muted color ([structure fields](../../../docs/spec/host-parity.md#structure-fields)), both with the item id of the group, as mygo
+/// keys them and the page sets data-key. It takes no press.
 pub fn picker_group(
     binder: &Rc<Binder>,
     look: &FrameLook,
     depth: usize,
+    id: impl Into<SharedString>,
     map: impl Into<SharedString>,
     name: impl Into<SharedString>,
 ) -> impl IntoElement {
     let l = Lengths::of(look);
+    let id: SharedString = id.into();
     let (icon, icon_h) = (l.get("groupedIcon"), l.get("iconH"));
     PickerGroup::new(depth as u32, *look)
-        .part(Bound::new(
-            binder.clone(),
-            "core.picker.group-icon",
-            div()
-                .w(icon)
-                .h(icon_h)
-                .flex_shrink_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(
-                    svg()
-                        .path(map.into())
-                        .w(icon)
-                        .h(icon_h)
-                        .text_color(look.palette.muted),
-                ),
-        ))
+        .part(
+            Bound::new(
+                binder.clone(),
+                "core.picker.group-icon",
+                div()
+                    .w(icon)
+                    .h(icon_h)
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        svg()
+                            .path(map.into())
+                            .w(icon)
+                            .h(icon_h)
+                            .text_color(look.palette.muted),
+                    ),
+            )
+            .item(id.clone()),
+        )
         .part({
             let name: SharedString = name.into();
             Bound::new(
@@ -375,6 +385,7 @@ pub fn picker_group(
                     .text_color(look.palette.muted)
                     .child(name.clone()),
             )
+            .item(id)
             .text(name)
         })
 }

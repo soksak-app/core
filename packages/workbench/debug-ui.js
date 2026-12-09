@@ -223,7 +223,9 @@ function drawTimeline() {
     choose.setAttribute("aria-label", selected ? "행 선택 해제" : "행 선택");
     const around = debugButton(`context:${index}`, "core.debug.timeline.context", "주변", "core.debug.timeline.context", { row: index });
     around.setAttribute("aria-label", "행 주변 보기");
+    // A row is keyed by its number, as core.debug.timeline.select names it, mygo keys it and gpuikit records the item (F2117).
     const el = debugLine("core.debug.timeline.row");
+    el.dataset.key = String(index);
     // A row that is only context is indented by two spaces, as `sok debug query` prints it.
     const isContext = timeline.context.has(rowId(row));
     el.dataset.context = String(isContext);
@@ -243,15 +245,17 @@ function drawState() {
   const place = stateBox.querySelector(".dbg-card__choice");
   if (compare.parentElement !== place) place.replaceChildren(compare);
   stateDiffs.textContent = "";
-  for (const { path, a, b } of stateShown.differences) {
+  for (const [index, { path, a, b }] of stateShown.differences.entries()) {
     const el = debugLine("core.debug.state.difference");
+    el.dataset.key = String(index);
     // default: a path that exists in only one of the compared files has no value in the other, shown as the Korean text for "none" in parentheses.
     el.textContent = `${path}: ${a ?? "(없음)"} -> ${b ?? "(없음)"}`;
     stateDiffs.appendChild(el);
   }
   stateTree.textContent = "";
-  for (const { depth, key, value, size } of stateShown.lines) {
+  for (const [index, { depth, key, value, size }] of stateShown.lines.entries()) {
     const el = debugLine("core.debug.state.line");
+    el.dataset.key = String(index);
     el.textContent = `${"  ".repeat(depth)}${key}${value === null ? ` ${size}` : `: ${value}`}`;
     stateTree.appendChild(el);
   }

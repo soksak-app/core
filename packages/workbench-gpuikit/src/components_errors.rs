@@ -714,6 +714,7 @@ impl ToastAction {
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.text)
@@ -842,6 +843,7 @@ impl RenderOnce for ToastClose {
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.text)
@@ -963,6 +965,7 @@ impl RenderOnce for ToastLineClose {
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.text)

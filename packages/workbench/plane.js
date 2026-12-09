@@ -363,6 +363,9 @@ function updateCard(el, card, rect) {
   }
 
   const status = el.querySelector(".status");
+  // The head and the status line of a content card are keyed by the card, as mygo keys them and gpuikit records the item (F2117).
+  setData(chrome, "key", card.id);
+  setData(status, "key", card.id);
   let statusText = status.querySelector(".status__text");
   if (!statusText) {
     statusText = parts.cardStatusTextElement(document);
@@ -557,7 +560,10 @@ function paintFoot(statusText, card, text) {
   if (line?.dataset.notice === notice.id) return;
   line?.release();
   line?.remove();
-  foot.append(cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice)));
+  const noticeLine = cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice));
+  // The notice line is keyed by its card, as mygo keys it and gpuikit records the item (F2117).
+  noticeLine.dataset.key = card.id;
+  foot.append(noticeLine);
 }
 
 /** The label of the tab of a notice that is not the active tab of its card, or null for the active tab and for a notice of no tab. */

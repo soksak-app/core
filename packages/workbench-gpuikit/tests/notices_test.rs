@@ -27,7 +27,7 @@ use soksak_workbench_gpuikit::{
     cards,
     commands::ModelCommand,
     components_notice::effective_reduce_motion,
-    notices::{CardNotice, Clock},
+    notices::{CardNotice, Clock, NoticePlace, SideNotice},
     registry::{Changed, INVALID_PARAMS},
     shell::{Model, Project, Shell},
 };
@@ -1030,4 +1030,107 @@ fn the_motion_override_decides_the_ring_and_null_reads_the_platform_value() {
     assert!(!effective_reduce_motion(None, false));
     assert!(effective_reduce_motion(Some(true), false));
     assert!(!effective_reduce_motion(Some(false), true));
+}
+
+/// side_notice returns the warning with title of the sidebar sidebar of the card card from the plugin acme.
+fn side_notice(sidebar: &str, card: Option<&str>, kind: &str, title: &str) -> SideNotice {
+    SideNotice {
+        sidebar: sidebar.into(),
+        card: card.map(str::to_string),
+        plugin: "acme".into(),
+        kind: kind.into(),
+        title: title.into(),
+        text: String::new(),
+        actions: Vec::new(),
+    }
+}
+
+#[test]
+fn a_sidebar_notice_shows_on_the_status_line_of_its_sidebar_until_it_is_closed() {
+    // The model holds the shown notices of each sidebar, as it holds those of each card, and the status line of the sidebar
+    // `<card>:<side>` shows the newest of them (docs/spec/notifications.md#sidebar-notice, F1987-15.12).
+    let mut model = model();
+    let first = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "warning", "gone"))
+        .expect("the notice");
+    let newer = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "error", "broken"))
+        .expect("the newer notice");
+    model
+        .give_sidebar_notice(side_notice("a:right", Some("a"), "warning", "other"))
+        .expect("the notice of the other side");
+    let shown =
+        |model: &Model, sidebar: &str| model.sidebar_line(sidebar).map(|entry| entry.id.clone());
+    assert_eq!(shown(&model, "a:left"), Some(newer.clone()));
+    assert_eq!(
+        entry(&model, &first)["source"],
+        json!({"kind": "sidebar", "sidebar": "a:left", "card": "a", "plugin": "acme"})
+    );
+    assert_eq!(
+        model.card_line("a").map(|(_, entry)| entry.id.clone()),
+        None,
+        "a sidebar notice is not on the card line"
+    );
+    model.close_notice(&newer).expect("the close");
+    assert_eq!(shown(&model, "a:left"), Some(first.clone()));
+    model.close_notice(&first).expect("the close");
+    assert_eq!(shown(&model, "a:left"), None);
+    assert!(shown(&model, "a:right").is_some());
+    assert_eq!(entries(&model).len(), 3, "a closed notice keeps its entry");
+}
+
+/// later returns the time 7 seconds after [NOW], past the time that a `success` or `info` status line shows.
+fn later() -> ZonedDateTime {
+    now()
+        .checked_add(jiff::SignedDuration::from_millis(7000))
+        .expect("the later time")
+}
+
+#[test]
+fn a_card_sidebar_notice_is_a_toast_that_goes_to_its_card_and_a_window_sidebar_notice_is_none() {
+    // A warning of a card sidebar whose card lacks the focus is a toast with the action 카드로 가기, which runs core.card.focus of its
+    // card, as page and mygo give it; the notice of a window sidebar is never a toast
+    // (docs/spec/notifications.md#sidebar-notice, F1987-15.14).
+    let mut model = model();
+    let card = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "warning", "gone"))
+        .expect("the notice");
+    let window = model
+        .give_sidebar_notice(side_notice("left", None, "warning", "far"))
+        .expect("the notice of a window sidebar");
+    let toasts = model.toasts();
+    let toast = toasts
+        .iter()
+        .find(|toast| toast.id == card)
+        .expect("the toast of the card sidebar");
+    assert_eq!(toast.card.as_deref(), Some("a"));
+    assert!(!toasts.iter().any(|toast| toast.id == window));
+}
+
+#[test]
+fn an_info_sidebar_notice_leaves_its_line_after_its_time_unless_a_place_holds_it() {
+    // The status line of a sidebar runs the timer of a card status line: `success` and `info` leave after LINE_MS, and the pointer or
+    // the focus on the line holds it (docs/spec/notifications.md#places, F1987-15.14).
+    let mut model = model();
+    let info = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "info", "synced"))
+        .expect("the info");
+    let held = model
+        .give_sidebar_notice(side_notice("a:right", Some("a"), "info", "held"))
+        .expect("the held info");
+    let warning = model
+        .give_sidebar_notice(side_notice("b:left", Some("b"), "warning", "gone"))
+        .expect("the warning");
+    model.hold_notice(&held, NoticePlace::Line, true);
+    model.clock = Clock(later);
+    assert!(model.end_timers(), "the info line ended");
+    let shown =
+        |model: &Model, sidebar: &str| model.sidebar_line(sidebar).map(|entry| entry.id.clone());
+    assert_eq!(shown(&model, "a:left"), None, "{info} left its line");
+    assert_eq!(shown(&model, "a:right"), Some(held), "a held line stays");
+    assert_eq!(
+        shown(&model, "b:left"),
+        Some(warning),
+        "a warning waits for the person"
+    );
 }

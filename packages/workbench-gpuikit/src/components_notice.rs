@@ -1094,10 +1094,11 @@ pub fn notice_action(
 /// `notice-line-h` high with the gap and the side padding `notice-line-gap`, with the title of the notice in the caption size and fg,
 /// cut with an ellipsis, between the lead of the line, the icon of its kind, and its tail, its text, its action and its close control.
 /// A warning or an error line takes tone, the color of its kind, at the share `notice-tone-mix` over the card; the other lines have
-/// no fill.
+/// no fill. The line is keyed by card, the card that it stands in, as mygo keys it and the page sets data-key.
 pub fn notice_card_line(
     binder: &Rc<Binder>,
     look: &Look,
+    card: impl Into<SharedString>,
     tone: Option<Rgba>,
     title: impl Into<SharedString>,
     content: impl IntoElement,
@@ -1129,6 +1130,7 @@ pub fn notice_card_line(
         )
         .children(tail);
     Bound::new(binder.clone(), "core.card.notice", line)
+        .item(card)
         .role("status")
         .text(title)
 }
@@ -1302,6 +1304,7 @@ pub fn notice_ring(
         "core.notices.ring",
         div().flex_none().child(ring),
     )
+    .item(id.to_string())
     .role("img")
 }
 

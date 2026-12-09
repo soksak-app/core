@@ -29,7 +29,8 @@ pub type Text = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
 pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
 /// Element is one element of the element tree: its element name, its index among the elements of that name in the order of the
-/// prepaints, its bounds in window points, the role that its component reports, the declared command that it runs, the handlers
+/// prepaints, its item, the key of the row of a keyed list that it draws, as mygo keys an element Exposed{Name, Item} and the page sets
+/// data-key, or empty for an element of no row, so the same row has the same item on every host whatever its index, its bounds in window points, the role that its component reports, the declared command that it runs, the handlers
 /// that its component gave it, whether it holds the keyboard focus of the window, the focus handle by which it takes that focus,
 /// None for an element that takes no keyboard focus, and whether an open dialog of the frame makes it inert. An element that its
 /// component keeps out of the layout has no bounds.
@@ -37,6 +38,7 @@ pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 pub struct Element {
     pub name: SharedString,
     pub index: usize,
+    pub item: SharedString,
     pub bounds: Option<Bounds<Pixels>>,
     pub role: Option<&'static str>,
     pub command: Option<SharedString>,
@@ -266,12 +268,13 @@ impl Binder {
             .and_then(|report| report.bounds)
     }
 
-    /// record adds an element to the tree of the frame, with the next index of its name, whether it holds the keyboard focus of the
+    /// record adds an element to the tree of the frame, with the next index of its name, its item, whether it holds the keyboard focus of the
     /// window and the facts that its component states.
     #[allow(clippy::too_many_arguments)]
     pub fn record(
         &self,
         name: SharedString,
+        item: SharedString,
         bounds: Option<Bounds<Pixels>>,
         role: Option<&'static str>,
         command: Option<SharedString>,
@@ -290,6 +293,7 @@ impl Binder {
             element: Element {
                 name,
                 index,
+                item,
                 bounds,
                 role,
                 command,

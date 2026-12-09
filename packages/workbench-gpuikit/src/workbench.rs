@@ -91,6 +91,7 @@ pub mod settings_values;
 pub mod setup;
 pub mod shell;
 pub mod shortcuts;
+pub mod sidebar_missing;
 pub mod sidebar_sections;
 pub mod spec_host;
 pub mod spec_kinds;

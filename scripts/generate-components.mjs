@@ -5544,6 +5544,8 @@ function pageTextFactory(component, kit = false) {
           `  ${node(child)}.setAttribute("viewBox", ${child.box ?? '"0 0 16 16"'});`, `  ${node(child)}.setAttribute("aria-hidden", "true");`);
       } else lines.push(`  const ${node(child)} = doc.createElement("span");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
       if (child.name !== undefined) lines.push(`  ${node(child)}.dataset.expose = ${JSON.stringify(child.name)};`);
+      // A named part of an item is keyed by the item, as mygo keys it Exposed{Name, Item} and gpuikit records it in its Bound (F2117).
+      if (child.name !== undefined && !kit) for (const param of paramsOf(component, "item")) lines.push(`  ${node(child)}.dataset.key = ${param.name};`);
       lines.push(child.kind === "svg" ? `  ${node(child)}.innerHTML = ${child.svg};` : `  ${node(child)}.textContent = ${child.text};`);
       if (icons) lines.push(`  el.append(${node(child)});`);
     }
@@ -8545,13 +8547,17 @@ function rustRadios(component) {
     "                    radio.on_change(move |_, _, window, cx| press(window, cx))",
     "                });",
     "            group = group.child(",
+    // A radio is keyed by the item of its group and its value, as mygo keys it and the page sets data-key (F2117).
     `                Bound::new(self.binder.clone(), self.${item.element}.clone(), radio)`,
+    '                    .item(format!("{}:{}", self.item, option.value))',
     '                    .role("radio")',
     "                    .text(option.text)",
     "                    .map_press(press),",
     "            );",
     "        }",
-    `        Bound::new(self.binder, self.${component.element}, group).role("radiogroup")`,
+    `        Bound::new(self.binder, self.${component.element}, group)`,
+    "            .item(self.item.clone())",
+    '            .role("radiogroup")',
     "    }",
     "}",
   );
@@ -8759,7 +8765,7 @@ function rustSelect(component) {
       "                    .text_ellipsis()", "                    .whitespace_nowrap()", "                    .child(shown.clone()),"]
       : ["                Bound::new(", "                    self.binder.clone(),", `                    self.${current}.clone(),`, "                    div()",
         "                        .flex_1()", "                        .min_w_0()", "                        .overflow_hidden()", "                        .text_ellipsis()",
-        "                        .whitespace_nowrap()", "                        .child(shown.clone()),", "                )", "                .text(shown.clone()),"]),
+        "                        .whitespace_nowrap()", "                        .child(shown.clone()),", "                )", "                .item(self.item.clone())", "                .text(shown.clone()),"]),
     "            )",
     `            .child(${icon(chevron, color(chevron.color))});`,
     "        let press: Press = Rc::new({",
@@ -8836,6 +8842,8 @@ function rustSelect(component) {
     "        let face =",
     `            crate::components::accessible(face, "combobox", shown.clone()).aria_expanded(open);`,
     `        let face = Bound::new(self.binder.clone(), self.${component.element}.clone(), face)`,
+    // The box and its shown value are keyed by the item of the select, as mygo keys them and the page sets data-key (F2117).
+    "            .item(self.item.clone())",
     '            .role("combobox")',
     "            .focus(&focus)",
     "            .expanded(open)",
@@ -8919,7 +8927,9 @@ function rustSelect(component) {
   lines[lines.length - 1] += ";";
   lines.push(
     "                let choose = choose.clone();",
+    // An option is keyed by its value, as the page sets data-key (F2117).
     `                Bound::new(self.binder.clone(), self.${item.element}.clone(), row)`,
+    "                    .item(option.value.clone())",
     '                    .role("option")',
     "                    .checked(on)",
     "                    .text(option.text.clone())",
@@ -9066,51 +9076,49 @@ function rustSuggest(component) {
     "            self.hover.clone(),",
     "            self.named.clone(),",
     "        );",
-    "        let rows = self",
-    "            .rows",
-    "            .into_iter()",
-    "            .enumerate()",
-    "            .map(move |(index, (key, content))| {",
-    "                let marked = mark.as_ref() == Some(&key);",
-    "                let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());",
-    "                let (pressed, picked) = (pick.clone(), key.clone());",
-    "                let row = div()",
-    '                    .id(ElementId::Name(format!("{id}/row/{index}").into()))',
-    "                    .flex()",
-    "                    .items_center()",
-    ...(itemLook.gap === undefined ? [] : [`                    .gap(${length(itemLook.gap)})`]),
-    ...at("                    ", sideCalls(itemLook.padding)),
-    ...(itemLook.radius === undefined ? [] : [`                    .rounded(${length(itemLook.radius)})`]),
-    ...(itemLook.color === undefined ? [] : [`                    .text_color(${color(itemLook.color)})`]),
-    "                    .whitespace_nowrap()",
-    "                    .cursor_pointer()",
-    `                    .when(marked, |row| row.bg(${color(highlighted.background)}))`,
-    "                    .on_mouse_move(move |_, window, cx| {",
-    "                        if let Some(hover) = hover.as_ref().filter(|_| !marked) {",
-    "                            hover(&hovered, window, cx);",
-    "                        }",
-    "                    })",
-    "                    .on_click(move |_, window, cx| {",
-    "                        if let Some(pick) = pick.as_ref() {",
-    "                            pick(&key, window, cx);",
-    "                        }",
-    "                    })",
-    "                    .child(content);",
-    "                // Each row is the element name of the list, the item of its row key, which a press of the element picks (F2117).",
-    "                match &named {",
-    "                    Some((binder, name)) if !name.is_empty() => {",
-    "                        Bound::new(binder.clone(), name.clone(), row)",
-    '                            .role("option")',
-    "                            .on_press(Rc::new(move |window: &mut Window, cx: &mut App| {",
-    "                                if let Some(pick) = pressed.as_ref() {",
-    "                                    pick(&picked, window, cx);",
-    "                                }",
-    "                            }))",
-    "                            .into_any_element()",
+    "        let rows = self.rows.into_iter().map(move |(key, content)| {",
+    "            let marked = mark.as_ref() == Some(&key);",
+    "            let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());",
+    "            let (pressed, picked) = (pick.clone(), key.clone());",
+    "            let row = div()",
+    '                .id(ElementId::Name(format!("{id}/row/{key}").into()))',
+    "                .flex()",
+    "                .items_center()",
+    ...(itemLook.gap === undefined ? [] : [`                .gap(${length(itemLook.gap)})`]),
+    ...at("                ", sideCalls(itemLook.padding)),
+    ...(itemLook.radius === undefined ? [] : [`                .rounded(${length(itemLook.radius)})`]),
+    ...(itemLook.color === undefined ? [] : [`                .text_color(${color(itemLook.color)})`]),
+    "                .whitespace_nowrap()",
+    "                .cursor_pointer()",
+    `                .when(marked, |row| row.bg(${color(highlighted.background)}))`,
+    "                .on_mouse_move(move |_, window, cx| {",
+    "                    if let Some(hover) = hover.as_ref().filter(|_| !marked) {",
+    "                        hover(&hovered, window, cx);",
     "                    }",
-    "                    _ => row.into_any_element(),",
+    "                })",
+    "                .on_click(move |_, window, cx| {",
+    "                    if let Some(pick) = pick.as_ref() {",
+    "                        pick(&key, window, cx);",
+    "                    }",
+    "                })",
+    "                .child(content);",
+    "            // Each row is the element name of the list, the item of its row key, which a press of the element picks; the row key, not its",
+    "            // index, identifies the row, so a changed list keeps each row its own element (F2117).",
+    "            match &named {",
+    "                Some((binder, name)) if !name.is_empty() => {",
+    "                    Bound::new(binder.clone(), name.clone(), row)",
+    "                        .item(picked.clone())",
+    '                        .role("option")',
+    "                        .on_press(Rc::new(move |window: &mut Window, cx: &mut App| {",
+    "                            if let Some(pick) = pressed.as_ref() {",
+    "                                pick(&picked, window, cx);",
+    "                            }",
+    "                        }))",
+    "                        .into_any_element()",
     "                }",
-    "            });",
+    "                _ => row.into_any_element(),",
+    "            }",
+    "        });",
     "        let pop = div()",
     '            .id(ElementId::Name(format!("{}/list", self.id).into()))',
     "            .min_w(self.anchor.size.width)",
@@ -9431,6 +9439,8 @@ function rustIconComponent(component) {
         : [`                let offset = ${length(component.look.badge.offset)};`, `                button.child(div().absolute().top(offset).right(offset).child(${badge}))`]), "            });"]
       : [scaled ? "            .children(icon);" : "            .child(icon);"]),
     `        let bound = Bound::new(self.binder, self.${element.name}, button)`,
+    // The element records its item, so a row of a keyed list has the same item on every host (F2117).
+    ...(item === undefined ? [] : [`            .item(self.${rustSnake(item.name)}.clone())`]),
     "            .focus(&focus)",
     '            .role("button")',
     ...flagStates(component).filter((state) => state.state === "pressed").map((state) => `            .checked(self.${flagOf(component, state.state).name})`),
@@ -9455,7 +9465,9 @@ function rustSteps(items) {
  */
 function rustBoundRow(component, element, label) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
-  const calls = [`.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(self.${rustSnake(label)})`])];
+  // A row of an item records it, so a row of a keyed list has the same item on every host (F2117).
+  const item = paramsOf(component, "item")[0];
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(self.${rustSnake(label)})`])];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
   const fits = one.length <= 100 && (calls.length < 2 || `${head}${calls.join("")}`.length <= 60);
@@ -10098,8 +10110,12 @@ function rustTextComponent(component) {
   // A text of no role has no id, and the binder tells the elements of one name apart by their order, so it keeps no item, as a dot
   // keeps none (F1987-6.45).
   const keyed = press || component.role !== null;
-  const texts = component.params.filter((param) => ["text", "tone", "icon", ...(keyed ? ["item"] : [])].includes(param.kind) && !boxes.includes(param.name)).map((param) => param.name);
+  // Every element of an item records it in its Bound, and its named parts too, so a row of a keyed list has the same item on every host
+  // whatever its index (F2117); only a keyed text keys its id by it.
+  const texts = component.params.filter((param) => ["text", "tone", "icon", "item"].includes(param.kind) && !boxes.includes(param.name)).map((param) => param.name);
   const item = keyed ? paramsOf(component, "item")[0] : undefined;
+  const kept = paramsOf(component, "item")[0];
+  const itemCall = kept === undefined ? [] : [`.item(self.${rustSnake(kept.name)}.clone())`];
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
@@ -10488,8 +10504,11 @@ function rustTextComponent(component) {
           `${indent}    .when_some(self.${child.svg}.clone(), |slot, path| {`, ...draw(`${indent}        `), `${indent}    })${last}`];
         // A named box is the last argument of Bound::new, which rustfmt lays out after the open parenthesis of the child.
         if (child.name === undefined) lines.push("            .child(", ...body("                ", ","), `            )${end}`);
-        else lines.push("            .child(Bound::new(", "                self.binder.clone(),", `                ${JSON.stringify(child.name)},`,
+        else if (kept === undefined) lines.push("            .child(Bound::new(", "                self.binder.clone(),", `                ${JSON.stringify(child.name)},`,
           ...body("                ", ","), `            ))${end}`);
+        // A named box of an item records the item after Bound::new, which rustfmt lays out over the lines of the child.
+        else lines.push("            .child(", "                Bound::new(", "                    self.binder.clone(),", `                    ${JSON.stringify(child.name)},`,
+          ...body("                    ", ","), "                )", `                ${itemCall[0]},`, `            )${end}`);
         return;
       }
       // A slot child is a row at the end of the part that holds the parts the caller added.
@@ -10519,7 +10538,7 @@ function rustTextComponent(component) {
         // A named text child is bound by its name with its text.
         lines.push("            .child(", "                Bound::new(", "                    self.binder.clone(),", `                    ${JSON.stringify(child.name)},`,
           "                    div()", ...calls.map((call, index) => `                        ${call}${index === calls.length - 1 ? "," : ""}`), "                )",
-          `                .text(self.${child.text}.clone()),`, `            )${end}`);
+          ...itemCall.map((call) => `                ${call}`), `                .text(self.${child.text}.clone()),`, `            )${end}`);
         return;
       }
       const one = `            .child(div()${calls.join("")})${end}`;
@@ -10554,7 +10573,7 @@ function rustTextComponent(component) {
       `                .text(self.${text.name})`, "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else if (!bare) {
     const bound = `Bound::new(self.binder, self.${element.name}, ${local})`;
-    const calls = [...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
+    const calls = [...itemCall, ...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
       ...(component.role === "heading" ? [`.level(${component.level})`] : []), ...(component.role === "radio" ? [`.checked(self.${flagName("checked")})`] : []),
       ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(self.${text.name})`];
     // A text returns its Bound, whose chain the formatter keeps on one line while it fits in 60 columns; a press part keeps it to give it

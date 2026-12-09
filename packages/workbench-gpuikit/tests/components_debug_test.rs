@@ -566,6 +566,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                     )
                     .on_press(none.clone()),
                     DebugRow {
+                        item: format!("{selected}").into(),
                         line: format!("line {selected}").into(),
                         context: !selected,
                         selected,

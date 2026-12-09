@@ -638,6 +638,8 @@ pub struct Model {
     /// ([writers](../../../docs/spec/logging.md#writers)).
     pub events: Vec<crate::events::Event>,
     pub(crate) next_failure: u64,
+    /// missing_sidebars holds the missing-plugin warnings and errors that each sidebar shows ([crate::sidebar_missing]).
+    pub missing_sidebars: crate::sidebar_missing::Missing,
 }
 
 impl Model {
@@ -856,6 +858,7 @@ impl Model {
             random: Random(system_random),
             events: Vec::new(),
             next_failure: 0,
+            missing_sidebars: Default::default(),
         };
         model.show_missing();
         model.show_rule_errors();
@@ -4509,6 +4512,11 @@ impl Shell {
         if self.model.show_placeholder_errors() {
             cx.notify();
         }
+        // The missing plugins of the drawn sidebars give and withdraw their warnings, as the page and mygo reconcile them when they
+        // draw a sidebar ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+        if self.model.show_missing_sidebar_notices(self.plane) {
+            cx.notify();
+        }
         // The window sidebars take their room from the plane, whose size only a frame knows, so the window arranges them after each
         // frame; an arrangement that changes the plane draws the next frame and stores the layout.
         let before = self.model.layout_write();
@@ -6774,12 +6782,20 @@ impl Shell {
             focus.insert(id, handle);
         }
         self.toast_focus = focus;
+        // The sidebar status lines hold their notices as the card status lines do.
         let lines: Vec<String> = self
             .model
             .notices
             .lines
             .iter()
             .map(|line| line.id.clone())
+            .chain(
+                self.model
+                    .notices
+                    .sidebar_lines
+                    .iter()
+                    .map(|line| line.id.clone()),
+            )
             .collect();
         self.line_pointer.retain(|id| lines.contains(id));
         let mut focus = HashMap::with_capacity(lines.len());

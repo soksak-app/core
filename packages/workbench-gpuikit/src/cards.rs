@@ -25,7 +25,8 @@ use crate::{
     components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
-        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
+        SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
+        sidebar_notice_line, sidebar_set,
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -897,6 +898,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     let line = notice_card_line(
         draw.binder,
         &draw.look,
+        line.card.clone(),
         tone,
         title,
         notice_icon(
@@ -1698,6 +1700,49 @@ fn card(
                     section_set(draw, &sidebar_look, sidebar, area)
                         .map(IntoElement::into_any_element)
                 });
+            // The status line of the side shows the newest notice of its sidebar `<card>:<side>` in place of its status text, keyed by
+            // that sidebar, as the page paints sidebarLineOf into its footer (F1987-15.12).
+            let notice = draw.model.sidebar_line(&key).map(|entry| {
+                let notice = SidebarNotice {
+                    id: entry.id.clone().into(),
+                    kind: entry.kind.clone().into(),
+                    title: counted_title(&entry.title, entry.count).into(),
+                    text: entry.text.clone().into(),
+                    // The line shows the first action only.
+                    action: entry.actions.first().map(|action| {
+                        (
+                            // default: check_action_form requires a text label of each action.
+                            action["label"]
+                                .as_str()
+                                .unwrap_or_default()
+                                .to_string()
+                                .into(),
+                            draw.press(
+                                // default: check_action_form requires a text command of each action.
+                                action["command"].as_str().unwrap_or_default(),
+                                // default: an action without params runs its command with the empty params.
+                                action.get("params").cloned().unwrap_or_else(|| json!({})),
+                            ),
+                        )
+                    }),
+                    close: draw.press("core.notices.close", json!({"id": entry.id})),
+                };
+                // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
+                (
+                    SharedString::from(entry.title.clone()),
+                    draw.line_holder(&entry.id)
+                        .flex()
+                        .flex_grow_1()
+                        .min_w_0()
+                        .child(sidebar_notice_line(
+                            draw.binder,
+                            &notice,
+                            key.clone(),
+                            &sidebar_look,
+                        ))
+                        .into_any_element(),
+                )
+            });
             SideColumn::new(
                 draw.binder,
                 draw.look,
@@ -1712,6 +1757,7 @@ fn card(
                 sides.limits,
             )
             .set(set)
+            .notice(notice)
         })
         .collect();
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
@@ -1828,6 +1874,7 @@ fn card(
                         card_status_row(
                             draw.binder,
                             &draw.look,
+                            id.to_string(),
                             p.line,
                             d.length("foot-h"),
                             status,

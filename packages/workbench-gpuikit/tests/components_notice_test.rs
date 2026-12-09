@@ -99,6 +99,7 @@ impl Render for Notices {
             .child(notice_card_line(
                 binder,
                 &look,
+                "a",
                 Some(look.palette.warn),
                 "The disk is almost full.",
                 div(),

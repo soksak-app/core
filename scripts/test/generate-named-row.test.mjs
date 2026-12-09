@@ -56,9 +56,12 @@ test("the reader takes an item on a named text, which mygo binds the text with a
   const mygo = writerOf("mygo")(component);
   assert.match(mygo, /func \(s \*Shell\) sampleName\(c \*ui\.Context, name, text, item string\)/);
   assert.match(mygo, /ui\.Text\(s\.binder\.Name\(c, name, item\), text\)/);
-  // A text of no role has no id in gpuikit, whose binder tells the elements of one name apart by their order, so it keeps no item; a
-  // text of a role keys its id by the item.
-  assert.doesNotMatch(writerOf("gpuikit")(component), /item/);
+  // A text of no role has no id in gpuikit, but its Bound records the item, so the same row has the same item on every host (F2117); a
+  // text of a role keys its id by the item too.
+  const bare = writerOf("gpuikit")(component);
+  assert.match(bare, /item: SharedString,/);
+  assert.match(bare, /Bound::new\(self\.binder, self\.name, text\)\n {12}\.item\(self\.item\.clone\(\)\)\n {12}\.text\(self\.text\)/);
+  assert.doesNotMatch(bare, /ElementId::Name\(format!/);
   const [paragraph] = readOne(sampleName({ role: "paragraph" }));
   const gpuikit = writerOf("gpuikit")(paragraph);
   assert.match(gpuikit, /item: SharedString,/);
@@ -83,11 +86,11 @@ test("a named row takes an item, a label and the role listitem or status, which 
     assert.match(gpuikit, /label: SharedString,/);
     assert.match(gpuikit, /item: SharedString,/);
     assert.match(gpuikit, /ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\)/);
-    assert.match(gpuikit, new RegExp(`Bound::new\\(self\\.binder, self\\.name, row\\)\\s*\\.role\\("${role}"\\)\\s*\\.text\\(self\\.label\\)`));
+    assert.match(gpuikit, new RegExp(`Bound::new\\(self\\.binder, self\\.name, row\\)\\s*\\.item\\(self\\.item\\.clone\\(\\)\\)\\s*\\.role\\("${role}"\\)\\s*\\.text\\(self\\.label\\)`));
   }
-  // rustfmt breaks a chain of two calls or more that is wider than 60 columns, so the role and the label of a row stand a line each.
+  // rustfmt breaks a chain of two calls or more that is wider than 60 columns, so the item, the role and the label of a row stand a line each.
   assert.match(writerOf("gpuikit")(readOne(sampleRow("listitem"))[0]),
-    /\n {8}Bound::new\(self\.binder, self\.name, row\)\n {12}\.role\("listitem"\)\n {12}\.text\(self\.label\)\n/);
+    /\n {8}Bound::new\(self\.binder, self\.name, row\)\n {12}\.item\(self\.item\.clone\(\)\)\n {12}\.role\("listitem"\)\n {12}\.text\(self\.label\)\n/);
   // A row of the role group keeps its element name as its label and sets no role on the page.
   const [group] = readOne(sampleRow("group", { params: [{ name: "name", kind: "element" }, { name: "children", kind: "children" }],
     parts: { kind: "row", children: "children" } }));
