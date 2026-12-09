@@ -1,0 +1,96 @@
+{
+  "description": "The answers of the tab commands and of the address and modal commands that open a tab (docs/spec/exposure.md, docs/spec/cli.md#opening-an-address). A tab is opened with core.url.open of an address, which answers the tab id that the later steps name with as. Each case runs its steps in order on one window after a fresh project.",
+  "cases": [
+    {
+      "name": "url.open.opens-a-tab-of-the-web-plugin",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } }
+      ]
+    },
+    {
+      "name": "url.open.without-a-target-opens-a-modal",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366" }, "as": "m", "result": { "target": "modal", "plugin": "browser", "card": "$any", "tab": "$any" } }
+      ]
+    },
+    {
+      "name": "modal.close.answers-closed-also-for-a-modal-that-ended",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366" }, "as": "m", "result": { "target": "modal", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.modal.close", "params": { "tab": "$m.tab" }, "result": { "closed": true } },
+        { "run": "core.modal.close", "params": { "tab": "$m.tab" }, "result": { "closed": true } }
+      ]
+    },
+    {
+      "name": "modal.place.turns-the-modal-into-a-tab",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366" }, "as": "m", "result": { "target": "modal", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.modal.place", "params": { "tab": "$m.tab" }, "as": "p", "result": { "card": "$any", "tab": "$any" } }
+      ]
+    },
+    {
+      "name": "tab.select.activates-a-tab",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u1", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3367", "target": "tab" }, "as": "u2", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.tab.select", "params": { "tab": "$u1.tab" }, "result": null }
+      ]
+    },
+    {
+      "name": "tab.close.answers-closed",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u1", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.tab.close", "params": { "tab": "$u1.tab" }, "result": { "closed": true } }
+      ]
+    },
+    {
+      "name": "tab.reload.answers-the-tab",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u1", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.tab.reload", "params": { "tab": "$u1.tab" }, "result": { "tab": "$u1.tab" } }
+      ]
+    },
+    {
+      "name": "tab.keep.sets-and-clears-the-mark",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u1", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.tab.keep", "params": { "tab": "$u1.tab", "keep": true }, "result": null },
+        { "run": "core.tab.keep", "params": { "tab": "$u1.tab", "keep": false }, "result": null }
+      ]
+    },
+    {
+      "name": "tab.role.clears-a-tab-without-a-role",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u1", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.tab.role", "params": { "tab": "$u1.tab", "role": null }, "result": { "role": null, "state": null, "fingerprint": null } }
+      ]
+    },
+    {
+      "name": "tab.unload.unloads-a-hidden-tab",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u1", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3367", "target": "tab" }, "as": "u2", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.tab.unload", "params": { "tab": "$u1.tab" }, "result": null }
+      ]
+    },
+    {
+      "name": "tab.menu.opens-the-tab-menu-and-picker-close-ends-it",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.url.open", "params": { "url": "http://localhost:3366", "target": "tab" }, "as": "u1", "result": { "target": "tab", "plugin": "browser", "card": "$any", "tab": "$any" } },
+        { "run": "core.tab.menu", "params": { "tab": "$u1.tab", "x": 10, "y": 10 }, "result": null },
+        { "run": "core.picker.close", "params": {}, "result": null }
+      ]
+    }
+  ]
+}

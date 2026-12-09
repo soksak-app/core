@@ -2606,3 +2606,18 @@ Each row is a case that `scripts/check-parity-runtime.mjs` runs as its ordered s
 | `text.larger.enlarges-the-frame-to-the-next-step` | `docs/spec/cases/runtime/text.json` | the steps of this case run in order: text larger enlarges the frame to the next step ([runtime cases](#runtime-cases)). |
 | `text.smaller.reduces-the-frame-to-the-next-step` | `docs/spec/cases/runtime/text.json` | the steps of this case run in order: text smaller reduces the frame to the next step ([runtime cases](#runtime-cases)). |
 | `text.reset.restores-factor-1` | `docs/spec/cases/runtime/text.json` | the steps of this case run in order: text reset restores factor 1 ([runtime cases](#runtime-cases)). |
+| `url.open.opens-a-tab-of-the-web-plugin` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: url open opens a tab of the web plugin ([runtime cases](#runtime-cases)). |
+| `url.open.without-a-target-opens-a-modal` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: url open without a target opens a modal ([runtime cases](#runtime-cases)). |
+| `modal.close.answers-closed-also-for-a-modal-that-ended` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: modal close answers closed also for a modal that ended ([runtime cases](#runtime-cases)). |
+| `modal.place.turns-the-modal-into-a-tab` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: modal place turns the modal into a tab ([runtime cases](#runtime-cases)). |
+| `tab.select.activates-a-tab` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: tab select activates a tab ([runtime cases](#runtime-cases)). |
+| `tab.close.answers-closed` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: tab close answers closed ([runtime cases](#runtime-cases)). |
+| `tab.reload.answers-the-tab` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: tab reload answers the tab ([runtime cases](#runtime-cases)). |
+| `tab.keep.sets-and-clears-the-mark` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: tab keep sets and clears the mark ([runtime cases](#runtime-cases)). |
+| `tab.role.clears-a-tab-without-a-role` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: tab role clears a tab without a role ([runtime cases](#runtime-cases)). |
+| `tab.unload.unloads-a-hidden-tab` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: tab unload unloads a hidden tab ([runtime cases](#runtime-cases)). |
+| `tab.menu.opens-the-tab-menu-and-picker-close-ends-it` | `docs/spec/cases/runtime/tab.json` | the steps of this case run in order: tab menu opens the tab menu and picker close ends it ([runtime cases](#runtime-cases)). |
+| `projects.browse.shows-the-project-home` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: projects browse shows the project home ([runtime cases](#runtime-cases)). |
+| `projects.flush.answers-null` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: projects flush answers null ([runtime cases](#runtime-cases)). |
+| `sidebar.toggle.runs-for-each-side` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: sidebar toggle runs for each side ([runtime cases](#runtime-cases)). |
+| `focus.set.refuses-an-element-the-declaration-lacks` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: focus set refuses an element the declaration lacks ([runtime cases](#runtime-cases)). |
