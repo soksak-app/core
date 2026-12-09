@@ -17,13 +17,7 @@ func (s *Shell) drawProjectColumn(c *ui.Context, width, height float32, place st
 		for _, project := range s.projects {
 			s.drawColumnTab(c, s.projectTab(c, project), width-2*pad-s.palette.BorderWidth)
 		}
-		add := s.binder.Press(c, "core.project-tab.add", "core.projects.browse", "", nil)
-		add.FillWidth().Height(s.frameLength(m.projectTabAddH)).Radius(s.radiusSmall()).Center().Label("+").Children(func() {
-			ui.Text(c, "+").SingleLine().FontSize(s.frameFont(s.step("size-title"))).TextColor(s.palette.Muted)
-		})
-		if add.Hovered() {
-			add.Background(faded(s.palette.Fg, m.chipHoverMix))
-		}
+		s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", "column")
 	})
 }
 
@@ -36,7 +30,7 @@ func (s *Shell) drawProjectRow(c *ui.Context, width, height float32) {
 		for _, project := range s.projects {
 			s.drawBarTab(c, s.projectTab(c, project))
 		}
-		s.drawBarAdd(c, s.binder.Press(c, "core.project-tab.add", "core.projects.browse", "", nil), true)
+		s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", "project")
 	})
 }
 

@@ -16,7 +16,7 @@ func (s *Shell) drawSpaces(c *ui.Context, project *projectRecord, width float32)
 		for _, space := range project.Spaces {
 			s.drawSpaceTab(c, project, space)
 		}
-		s.drawBarAdd(c, s.binder.Press(c, "core.space-tab.add", "core.space.add", "", nil), false)
+		s.chromeBarAdd(c, "core.space-tab.add", "core.space.add", "+", "space")
 	})
 }
 

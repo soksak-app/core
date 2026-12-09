@@ -87,22 +87,6 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 	ui.Row(c).Shrink(0).AlignItems(ui.Center).Margin(0, 0, 0, gap).Children(chips)
 }
 
-// drawBarAdd draws the button that adds a tab of a bar, which has no chip until the pointer stands on it. It is a .bar-tab of the bar: the
-// chip height project-chip-h beside project tabs, and the space tab height space-tab-h beside space tabs (.tabs--space .bar-tab).
-func (s *Shell) drawBarAdd(c *ui.Context, button ui.Element, project bool) {
-	m := s.metrics
-	high := m.spaceTabH
-	if project {
-		high = m.projectChipH
-	}
-	button.Height(s.frameLength(high)).PaddingX(s.frameLength(s.step("u-4"))).Radius(s.radiusSmall()).AlignItems(ui.Center).Label("+").Children(func() {
-		ui.Text(c, "+").SingleLine().FontSize(s.frameFont(s.step("size-title"))).TextColor(s.palette.Muted)
-	})
-	if button.Hovered() {
-		button.Background(faded(s.palette.Fg, m.chipHoverMix))
-	}
-}
-
 // chromeTextAct draws a switch of the chrome bar that shows a text, the .act--text of packages/workbench/app.css.
 func (s *Shell) chromeTextAct(c *ui.Context, name, command, title string) {
 	m := s.metrics
@@ -179,7 +163,7 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 				for _, project := range s.projects {
 					s.drawBarTab(c, s.projectTab(c, project))
 				}
-				s.drawBarAdd(c, s.binder.Press(c, "core.project-tab.add", "core.projects.browse", "", nil), true)
+				s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", "project")
 			}
 		})
 		s.drawSettingsChip(c)
