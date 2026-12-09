@@ -9,11 +9,11 @@ const dom = new JSDOM("<body></body>", { url: "http://localhost/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 
-const { plugAfter } = await import("../components-plugins.js");
+const { settingsSectionNoteElement } = await import("../settings-components.js");
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8").split("\n");
 
-test("the line under the box of a plugin before installation is the paragraph of settingsSectionNote", () => {
-  const note = plugAfter("설치하면 들어온다.");
+test("the note line is the paragraph of settingsSectionNote", () => {
+  const note = settingsSectionNoteElement(document, { text: "설치하면 들어온다." });
   assert.equal(note.tagName, "P");
   assert.equal(note.className, "set-group__note");
   assert.equal(note.textContent, "설치하면 들어온다.");

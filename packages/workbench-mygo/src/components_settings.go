@@ -638,6 +638,16 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 
 // generated:end settingsPageDescription
 
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSectionNote draws the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
+// within the reading width, showing text in the color muted. It is no element.
+func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsSectionNote
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsMenuLabel draws the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
@@ -975,6 +985,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 					s.drawControl(c, control, pane)
 				}
 			})
+		}
+		// The note line under the box is the paragraph settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
+		if group.note != "" {
+			s.settingsSectionNote(c, group.note)
 		}
 	})
 }

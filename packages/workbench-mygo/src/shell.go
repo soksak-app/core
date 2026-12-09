@@ -191,6 +191,8 @@ type metrics struct {
 	// The section of the settings: the space under its title and under its description, and their start indent (set-grp-t-gap,
 	// set-grp-d-gap and set-grp-indent).
 	setGrpTGap, setGrpDGap, setGrpIndent float32
+	// setDescAfterGap is the space between the box of a section and the note line under it (set-desc-after-gap).
+	setDescAfterGap float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -466,6 +468,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-grp-t-gap", &m.setGrpTGap)
 	read("set-grp-d-gap", &m.setGrpDGap)
 	read("set-grp-indent", &m.setGrpIndent)
+	read("set-desc-after-gap", &m.setDescAfterGap)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

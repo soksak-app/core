@@ -7510,7 +7510,7 @@
       "name": "settingsSectionNote",
       "family": "settings",
       "summary": "the note line under the box of a section (the line under the box of a plugin page before installation), set-desc-after-gap below the box",
-      "spec": null,
+      "spec": "settingsSectionNote",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7520,21 +7520,22 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-group__desc--after"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAfter"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSectionNoteElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "buildPluginTab"
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSectionNote"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSectionNote"
+        }
+      ]
     },
     {
       "name": "settingsSectionError",

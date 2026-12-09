@@ -885,6 +885,48 @@ impl RenderOnce for SettingsPageDescription {
 
 // generated:end settingsPageDescription
 
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSectionNote is the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
+/// within the reading width, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsSectionNote {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsSectionNote {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsSectionNote {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .pt(declarations().length("set-desc-after-gap"))
+            .pb(declarations().length("set-grp-d-gap"))
+            .pl(declarations().length("set-grp-indent"))
+            .max_w(self.look.step("w-reading"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsSectionNote {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsSectionNote
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no

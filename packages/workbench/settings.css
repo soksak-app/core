@@ -693,10 +693,9 @@
   column-gap: var(--u-2);
 }
 
-/* The line under the box of a section (.c-grp-d with margin-top 10px). */
-.set-group__desc--after {
-  margin-top: var(--set-desc-after-gap);
-}
+/* generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-group__note{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:var(--set-desc-after-gap) 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
+/* generated:end settingsSectionNote */
 
 .set-removal {
   display: flex;

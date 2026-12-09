@@ -264,6 +264,8 @@ type settingsGroup struct {
 	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset
 	// (docs/spec/settings.md#plugin-page).
 	caption []*SettingsControl
+	// note is the note line under the box of a section, settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
+	note string
 	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, u-4 apart, as
 	// the design's .sets; the rows between them, the editor of the edited set, stand in a card (docs/spec/settings.md#sidebar-sets).
 	bare bool

@@ -864,6 +864,16 @@ export function settingsPageDescriptionElement(doc, { name = null, text } = {}) 
 }
 // generated:end settingsPageDescription
 
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps within the reading width in the document doc, showing text. */
+export function settingsSectionNoteElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-group__note";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSectionNote
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
 export function settingsMenuLabelElement(doc, { text } = {}) {
