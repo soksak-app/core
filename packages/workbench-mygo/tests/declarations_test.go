@@ -53,6 +53,43 @@ func heldBytes(build func() any) uint64 {
 
 // The declarations stay for the life of the window, so they keep the names and schemas that calls read and leave the
 // descriptions that a listing reads to the embedded file.
+// A declared icon holds its SVG elements, the box of their coordinates and its shape, which belong to the coordinates of the icon and
+// not to a place that draws it (F1987-6.9): the Lucide icons of the chrome are on the box 24, the design icons on 16, the arrows of a
+// select on 7.5 by 10 and the logo on its own box, and the tool menu of a card head fills its dots.
+func TestEachDeclaredIconNamesItsElementsItsBoxAndItsShape(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]struct{ box, shape string }{
+		"panel-left":            {"0 0 24 24", "stroke"},
+		"settings":              {"0 0 24 24", "stroke"},
+		"settings-look":         {"0 0 16 16", "stroke"},
+		"activity-running":      {"0 0 16 16", "stroke"},
+		"card-more":             {"0 0 16 16", "fill"},
+		"control-select-arrows": {"0 0 7.5 10", "stroke"},
+		"brand-logo":            {"0 0 323 80", "image"},
+	} {
+		icon := declared.Icons[name]
+		if icon.Box != want.box || icon.Shape != want.shape || !strings.HasPrefix(icon.SVG, "<") {
+			t.Errorf("the icon %s is box %q, shape %q, elements %.20q; want box %q, shape %q", name, icon.Box, icon.Shape, icon.SVG, want.box, want.shape)
+		}
+	}
+	box := regexp.MustCompile(`^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$`)
+	for name, icon := range declared.Icons {
+		if !box.MatchString(icon.Box) {
+			t.Errorf("the box of the icon %s is %q", name, icon.Box)
+		}
+		known := false
+		for _, shape := range workbench.IconShapes {
+			known = known || icon.Shape == shape
+		}
+		if !known {
+			t.Errorf("the shape of the icon %s is %q", name, icon.Shape)
+		}
+	}
+}
+
 func TestTheDeclarationsKeepWhatTheyRead(t *testing.T) {
 	n := heldBytes(func() any {
 		declared, err := workbench.ReadDeclarations()

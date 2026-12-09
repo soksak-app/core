@@ -675,6 +675,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.9",
+    implementation: [
+      { file: "packages/workbench/icons.js", symbol: "export function declaredIcon(name) {" },
+      { file: "packages/workbench-mygo/src/declarations.go", symbol: "type DeclaredIcon struct {" },
+      { file: "packages/workbench-gpuikit/src/declarations.rs", symbol: "pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/icons.test.mjs", id: "each declared icon names its SVG elements, the box of their coordinates and its shape" },
+      { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEachDeclaredIconNamesItsElementsItsBoxAndItsShape" },
+      { file: "packages/workbench-gpuikit/tests/declarations_test.rs", id: "each_declared_icon_names_its_elements_its_box_and_its_shape" },
+    ],
+    expected: "Each icon of workbench.json holds its SVG elements, the box of their coordinates and its shape, stroke, fill or image, and the page, mygo and gpuikit read them.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
