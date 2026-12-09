@@ -31,6 +31,9 @@ type Palette struct {
 	AccFg ui.Color
 	// AccSoft is the background of the order badge of a window sidebar head, the token acc-soft of the theme (docs/spec/settings.md#theme).
 	AccSoft ui.Color
+	// Fg2Inv is the inverted secondary foreground, the token fg2-inv of the theme: the secondary text on an inverted surface that fg fills,
+	// as the close control of the line form of a toast (docs/spec/settings.md#theme).
+	Fg2Inv ui.Color
 	// Gap is the gap setting: the full distance between two adjacent cards, 0 for the seam (docs/spec/settings.md#values).
 	Radius, Gap, BorderWidth float32
 }
@@ -82,7 +85,7 @@ func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap 
 		return Palette{}, err
 	}
 	palette := Palette{Bg0: color("bg0"), Bg1: color("bg1"), Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Bg2: color("bg2"), Line: color("line"), Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
-		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
+		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Fg2Inv: color("fg2-inv"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
 	if failed != nil {
 		return Palette{}, failed

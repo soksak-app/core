@@ -669,6 +669,102 @@ impl RenderOnce for ToastClose {
 
 // generated:end toastClose
 
+// generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastLineClose is the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close:
+/// the declared icon icon at the named stroke design in the color fg2-inv, which the hover draws in bg and the background in bg at
+/// inset-mix. It is the element of its name with the role button, and text is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct ToastLineClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ToastLineClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ToastLineClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.bg
+        } else {
+            self.look.palette.fg2_inv
+        };
+        let background = crate::components::mix(
+            self.look.palette.bg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("notice-icon-box"))
+            .h(self.look.length("notice-icon-box"))
+            .rounded(self.look.length("notice-radius-sm"))
+            .tipped(self.text.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end toastLineClose
+
 // generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
 /// ToastMore is the count of the toasts that the stack does not show, showing text in the color tone, in the tone of tone. It is the

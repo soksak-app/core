@@ -615,7 +615,8 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 						s.toastTitle(c, row.status.Title, s.palette.Bg)
 					})
 					s.drawToastActions(c, row)
-					closeControl()
+					// The close control of the line is toastLineClose of the spec, in the inverted foregrounds of the line.
+					s.toastLineClose(c, "core.notices.close", "core.notices.close", "닫기", "settings-close", row.status.ID, map[string]any{"id": row.status.ID})
 					s.toastBar(c, left, wait, toast.held, s.palette.Bg)
 				})
 			} else {

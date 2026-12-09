@@ -401,6 +401,68 @@
       }
     },
     {
+      "name": "toastLineClose",
+      "family": "toast",
+      "summary": "the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "settings-close"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "notice-glyph",
+          "stroke": "design",
+          "width": "notice-icon-box",
+          "height": "notice-icon-box"
+        },
+        "radius": "notice-radius-sm",
+        "color": "fg2-inv"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "bg",
+            "background": {
+              "alpha": "inset-mix",
+              "of": "bg"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "toast-line__close"
+        }
+      }
+    },
+    {
       "name": "toastMore",
       "family": "toast",
       "summary": "the count of the toasts that the stack does not show",

@@ -24,8 +24,8 @@ use crate::{
     },
     components_errors::{
         Align, ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
-        ToastLine, ToastMark, ToastMore, ToastText, ToastTitle, toast_close, toast_deck_behind,
-        toast_popup, toast_stack,
+        ToastLine, ToastLineClose, ToastMark, ToastMore, ToastText, ToastTitle, toast_close,
+        toast_deck_behind, toast_popup, toast_stack,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
@@ -60,6 +60,19 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
     // The close control is ToastClose of the spec, keyed by the notice of its toast (docs/spec/components/toast.json).
     let close = |toast: &Toast| {
         ToastClose::new(
+            draw.binder,
+            "core.notices.close",
+            "닫기",
+            "settings-close",
+            toast.id.clone(),
+            draw.look.unframed(),
+        )
+        .on_press(draw.press("core.notices.close", json!({"id": toast.id})))
+        .into_any_element()
+    };
+    // The close control of the line is ToastLineClose of the spec, the close control in the inverted foregrounds of the line.
+    let line_close = |toast: &Toast| {
+        ToastLineClose::new(
             draw.binder,
             "core.notices.close",
             "닫기",
@@ -200,7 +213,7 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         if rest > 0 {
             parts.push(more(rest.to_string(), "error"));
         }
-        parts.extend(toasts.first().map(close));
+        parts.extend(toasts.first().map(line_close));
         parts.extend(toasts.first().map(|toast| bar(toast, p.bg)));
         // The line form is ToastLine of the spec, one line of inverted colors at most toast-width wide.
         let line = parts

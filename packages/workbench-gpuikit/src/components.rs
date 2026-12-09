@@ -135,6 +135,9 @@ pub struct Palette {
     pub fg2: Rgba,
     pub fg3: Rgba,
     pub acc_soft: Rgba,
+    /// fg2_inv is the inverted secondary foreground, the secondary text on an inverted surface that fg fills
+    /// ([theme](../../../docs/spec/settings.md#theme)).
+    pub fg2_inv: Rgba,
     /// acc_fg is the text color on the accent rail ([controls](../../../docs/spec/settings.md#controls)).
     pub acc_fg: Rgba,
     pub bw: Pixels,
@@ -183,6 +186,7 @@ impl Palette {
             fg2: color("fg2")?,
             fg3: color("fg3")?,
             acc_soft: color("acc-soft")?,
+            fg2_inv: color("fg2-inv")?,
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),

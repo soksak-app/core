@@ -775,6 +775,13 @@ button.toast__close > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
 button.toast__close:hover{color:var(--fg);background:var(--inset)}
 button.toast__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end toastClose */
+/* The close control of the line form of a toast in the inverted foregrounds: toastLineClose of docs/spec/components/toast.json (docs/spec/host-parity.md#components-from-one-spec). */
+/* generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+button.toast-line__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--notice-icon-box);height:var(--notice-icon-box);padding:0;border:0;border-radius:var(--notice-radius-sm);background:none;color:var(--fg2-inv);cursor:pointer}
+button.toast-line__close > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
+button.toast-line__close:hover{color:var(--bg);background:color-mix(in srgb, var(--bg) var(--inset-mix), transparent)}
+button.toast-line__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end toastLineClose */
 /* The count of the toasts that the stack does not show: toastMore of docs/spec/components/toast.json (docs/spec/notifications.md#toasts). */
 /* generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 button.toast__more{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);border-radius:var(--toast-line-h);background:var(--card);border:0;color:var(--muted);cursor:pointer}

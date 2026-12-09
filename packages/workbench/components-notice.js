@@ -429,6 +429,20 @@ export function toastCloseElement(doc, { name, text, icon = "settings-close" } =
 }
 // generated:end toastClose
 
+// generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function toastLineCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast-line__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end toastLineClose
+
 // generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the count of the toasts that the stack does not show in the document doc, showing text, in the tone of tone, exposed as the element name. */
 export function toastMoreElement(doc, { name, text, tone = null } = {}) {

@@ -149,6 +149,30 @@ func (s *Shell) toastClose(c *ui.Context, name, command, text, icon, item string
 
 // generated:end toastClose
 
+// generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastLineClose draws the close control of a toast in the line form, in the inverted foregrounds of the line, which runs
+// core.notices.close: the declared icon icon at the named stroke design in the color fg2-inv, and text is its name and its tooltip. It
+// presses the command command with params under the element name name.
+func (s *Shell) toastLineClose(c *ui.Context, name, command, text, icon, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
+	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
+	color := s.palette.Fg2Inv
+	// The hover draws the icon in the token bg and the background in bg at inset-mix (docs/design/settings-projects-plugins.html:181
+	// .c-btn.ghost:hover).
+	if button.Hovered() {
+		color = s.palette.Bg
+		button.Background(faded(s.palette.Bg, s.chromePercent("inset-mix")))
+	}
+	button.Children(func() {
+		size := s.metrics.noticeGlyph
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end toastLineClose
+
 // generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
 // toastMore draws the count of the toasts that the stack does not show, showing text in the color tone, in the tone of tone. It presses the
