@@ -63,3 +63,14 @@ test("the Slider and its range are drawn from the spec in every host and run the
   assert.match(block(read("packages/workbench-mygo/src/components_controls.go"), "controlsSliderRange"), /change func\(value float64, done bool\)/);
   assert.match(block(read("packages/workbench/components-form.js"), "controlsSliderRange"), /el\.addEventListener\("change", \(\) => change\(Number\(el\.value\), true\)\);/);
 });
+
+// A help line shows only by its flag shown: its reveal names no hover group, so no host draws a hover of a group that no holder has
+// (F1987-30.14).
+test("the help line reveals by its flag alone in every host", () => {
+  const css = block(read("packages/workbench/settings.css"), "controlsHelpLine");
+  assert.doesNotMatch(css, /help-line/);
+  assert.match(css, /\.set-help\[data-shown="true"\]\{display:flex\}/);
+  const go = block(read("packages/workbench-mygo/src/components_controls.go"), "controlsHelpLine");
+  assert.doesNotMatch(go, /hovered/);
+  assert.doesNotMatch(block(read("packages/workbench-gpuikit/src/components_controls.rs"), "controlsHelpLine"), /group_hover/);
+});
