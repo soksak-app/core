@@ -1,5 +1,5 @@
 {
-  "description": "The length in characters of the texts of a tab report, of a notice, of a group, of a sidebar set and of a setting value counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices, docs/spec/groups.md#commands, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls). For each limit a host accepts a text of max characters and refuses one of max + 1, both of the letter a and of the character 😀, which is one scalar value and two UTF-16 units, and refuses a text of min - 1 characters when min is above 0. A limit with a prefix starts each text with it: a text of n characters is the prefix and n minus its length of the character, and the text of min - 1 characters is of the letter a alone. The value of a Text setting is checked against a declared maxLength of max. Each cut keeps whole scalar values: a refused operation of a tab is shown as prefix and the first keep characters of the cause, given as count times the character, followed by an ellipsis when keep is less than count; an error line, given as count times the character with no space and no colon, gives a title of the first title characters and a text of the rest.",
+  "description": "The length in characters of the texts of a tab report, of a notice, of a group, of a sidebar set, of a setting value and of a URL counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices, docs/spec/groups.md#commands, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls, docs/spec/cli.md#opening-an-address, docs/spec/plugins.md#opening-links, docs/spec/native-host.md). The address of core.url.open and sok open is url.open, the URL that the host opens for runtime.links.open is url.link, and the URL of a deep link is url.deep-link. For each limit a host accepts a text of max characters and refuses one of max + 1, both of the letter a and of the character 😀, which is one scalar value and two UTF-16 units, and refuses a text of min - 1 characters when min is above 0. A limit with a prefix starts each text with it: a text of n characters is the prefix and n minus its length of the character, and the text of min - 1 characters is of the letter a alone. The value of a Text setting is checked against a declared maxLength of max. Each cut keeps whole scalar values: a refused operation of a tab is shown as prefix and the first keep characters of the cause, given as count times the character, followed by an ellipsis when keep is less than count; an error line, given as count times the character with no space and no colon, gives a title of the first title characters and a text of the rest.",
   "character": "😀",
   "limits": [
     {"name": "tab.title", "min": 1, "max": 256},
@@ -13,7 +13,10 @@
     {"name": "settings.set.title", "min": 1, "max": 40},
     {"name": "settings.value.text", "min": 1, "max": 40},
     {"name": "settings.value.address", "min": 0, "max": 2048, "prefix": "https://"},
-    {"name": "settings.value.folder", "min": 1, "max": 2048, "prefix": "/"}
+    {"name": "settings.value.folder", "min": 1, "max": 2048, "prefix": "/"},
+    {"name": "url.open", "min": 0, "max": 8192, "prefix": "https://a.test/"},
+    {"name": "url.link", "min": 0, "max": 8192, "prefix": "https://a.test/"},
+    {"name": "url.deep-link", "min": 0, "max": 8192, "prefix": "soksak://core/x?a="}
   ],
   "refusals": [
     {"prefix": "저장하지 못했습니다 · save: ", "count": 1100, "keep": 1004},

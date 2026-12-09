@@ -61,6 +61,10 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
     }
 }
 
+/// The limits that the workbench does not check: the host library holds the URL that the host opens and the URL of a deep
+/// link, and the workbench serves no `core.url.open`, so it checks no address of it.
+const OTHER_LIMITS: [&str; 3] = ["url.open", "url.link", "url.deep-link"];
+
 /// value_accepted returns whether a plugin setting of form accepts text as its value.
 fn value_accepted(form: Form, text: &str) -> bool {
     let setting = PluginSetting {
@@ -79,6 +83,9 @@ fn each_limit_of_a_tab_report_and_of_a_notice_counts_unicode_scalar_values() {
     for limit in cases["limits"].as_array().expect("limits") {
         // default: each limit names itself and its bounds.
         let name = limit["name"].as_str().unwrap_or_default();
+        if OTHER_LIMITS.contains(&name) {
+            continue;
+        }
         let (min, max) = (
             limit["min"].as_u64().unwrap_or_default() as usize,
             limit["max"].as_u64().unwrap_or_default() as usize,

@@ -185,12 +185,12 @@ export function coverageProblems(root) {
   const manifestPath = join(root, MANIFEST_CASES);
   // default: a repository without the manifest case file has no manifest case.
   const manifestCases = new Map((existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")).cases : []).map((item) => [item.id, item]));
-  // replayOf returns the text of the replay of host, or a problem of the entry.
+  // replayOf returns the text of the replay of host, the text of each of its files when it has several, or a problem of the entry.
   const replayOf = (name, host) => {
-    const file = replays[host];
-    if (file === undefined) return { problem: `${name} names the host ${host}, which has no replay in docs/spec/text-limits.json` };
-    const path = join(root, file);
-    return { file, text: existsSync(path) ? readFileSync(path, "utf8") : "" };
+    if (replays[host] === undefined) return { problem: `${name} names the host ${host}, which has no replay in docs/spec/text-limits.json` };
+    const files = [replays[host]].flat();
+    const text = files.map((file) => join(root, file)).map((path) => (existsSync(path) ? readFileSync(path, "utf8") : "")).join("\n");
+    return { file: files.join(", "), text };
   };
   for (const entry of (list.limits ?? []).filter((item) => item.class === "text")) {
     const name = `${entry.spec}: ${entry.where}, ${entry.number}`;

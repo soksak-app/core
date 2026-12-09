@@ -1,0 +1,60 @@
+//! The length in characters of the address that `sok open` takes counts Unicode scalar values
+//! ([opening an address](../../../../docs/spec/cli.md#opening-an-address)): the limit `url.open` of
+//! `docs/spec/cases/text-lengths.json` on the check of `sok open`.
+
+use serde_json::Value;
+
+use super::check_url;
+
+/// The check of an address limit of `sok open`: whether it accepts the text.
+type Check = fn(&str) -> bool;
+
+/// Checks the address limit of `sok open` with the letter a and with a character outside the basic plane, after the prefix of the
+/// limit.
+#[test]
+fn the_address_limit_of_open_counts_unicode_scalar_values() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../docs/spec/cases/text-lengths.json"
+    );
+    let cases: Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("read text-lengths.json"))
+            .expect("text-lengths.json is JSON");
+    let checks: [(&str, Check); 1] = [("url.open", check_url)];
+    // default: the case names its character.
+    let wide = cases["character"].as_str().unwrap_or_default();
+    let mut held = 0;
+    for limit in cases["limits"].as_array().expect("limits") {
+        // default: each limit names itself, its maximum and its prefix, which is empty without one.
+        let name = limit["name"].as_str().unwrap_or_default();
+        let Some((_, accepts)) = checks.iter().find(|(held_name, _)| *held_name == name) else {
+            continue;
+        };
+        held += 1;
+        let max = limit["max"].as_u64().unwrap_or_default() as usize;
+        let prefix = limit["prefix"].as_str().unwrap_or_default();
+        // The text of count characters of the limit: its prefix, then the character.
+        let text_of = |character: &str, count: usize| {
+            format!(
+                "{prefix}{}",
+                character.repeat(count - prefix.chars().count())
+            )
+        };
+        for character in ["a", wide] {
+            assert!(
+                accepts(&text_of(character, max)),
+                "{name} refuses {max} of {character}"
+            );
+            assert!(
+                !accepts(&text_of(character, max + 1)),
+                "{name} accepts {} of {character}",
+                max + 1
+            );
+        }
+    }
+    assert_eq!(
+        held,
+        checks.len(),
+        "text-lengths.json holds {held} of the address limits of sok open"
+    );
+}

@@ -79,6 +79,20 @@ test("a cut whose list of cases each named host replays by its key passes the co
   assert.deepEqual(coverageProblems(root), []);
 });
 
+test("a host whose replay has several files runs a case in any of them", (t) => {
+  const replays = { page: ["packages/page/test/manifests.test.mjs", "packages/page/test/text-limits.test.mjs"] };
+  const root = repository(t, {
+    "docs/spec/a.md": SPEC, "docs/spec/text-limits.json": { limits: [NAME, PATH], replays },
+    "docs/spec/cases/text-lengths.json": CASES, "packages/page/test/manifests.test.mjs": "const table = {};",
+    "packages/page/test/text-limits.test.mjs": 'const targets = { "group.name": run };',
+  });
+  assert.deepEqual(coverageProblems(root), []);
+  writeFileSync(join(root, "packages/page/test/text-limits.test.mjs"), "const targets = {};");
+  assert.deepEqual(coverageProblems(root), [
+    "a.md: A name has, 40: the replay of page (packages/page/test/manifests.test.mjs, packages/page/test/text-limits.test.mjs) does not run the case group.name",
+  ]);
+});
+
 test("a text limit without a case or without the replay of a host fails the coverage", (t) => {
   const root = repository(t, {
     "docs/spec/a.md": SPEC,

@@ -188,3 +188,7 @@ fn open_address(
         Some(json!({ "window": home.window, "name": "core.url.open", "params": params })),
     )?)
 }
+
+#[cfg(test)]
+#[path = "text_lengths_test.rs"]
+mod lengths_test;

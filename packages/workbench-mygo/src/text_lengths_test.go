@@ -120,6 +120,12 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 		return []func(string) error{func(text string) error {
 			return validateDeclared(SettingDefinition{Key: "probe.folder", Type: "folder"}, text)
 		}}
+	case "url.open":
+		// The address of core.url.open (docs/spec/cli.md#opening-an-address).
+		return []func(string) error{CheckURL}
+	case "url.link", "url.deep-link":
+		// The host library holds the URL that the host opens and the URL of a deep link; the workbench checks neither.
+		return nil
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)
 	return nil

@@ -1,6 +1,7 @@
-// The length in characters of a tab report, of a notice, of a group, of a sidebar set and of a setting value counts
+// The length in characters of a tab report, of a notice, of a group, of a sidebar set, of a setting value and of an address counts
 // Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
-// docs/spec/groups.md#commands, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls): each
+// docs/spec/groups.md#commands, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls,
+// docs/spec/cli.md#opening-an-address): each
 // limit and each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of the plugin SDK.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import { groupName, isGroupRequest } from "../group-tree.js";
 import { createErrorDisplay } from "../shown-errors.js";
 import { updateSet } from "../sidebar-sets.js";
 import { refusalText, reportError, reportFooter, reportTitle } from "../tab-reports.js";
+import { urlRefusal } from "../url-open.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url), "utf8"));
@@ -59,11 +61,16 @@ const checks = {
   "settings.value.text": settingValue("text"),
   "settings.value.address": settingValue("address"),
   "settings.value.folder": settingValue("folder"),
+  // The address of core.url.open (docs/spec/cli.md#opening-an-address).
+  "url.open": [(text) => { if (urlRefusal(text) !== null) throw new Error(urlRefusal(text)); }],
 };
+// The limits that the host libraries hold and the page does not: the URL that the host opens and the URL of a deep link.
+const HOST_LIMITS = ["url.link", "url.deep-link"];
 
 test("each limit of a tab report and of a notice counts Unicode scalar values", () => {
-  assert.deepEqual(cases.limits.map((limit) => limit.name).sort(), Object.keys(checks).sort(), "a limit of the case has no check here");
-  for (const limit of cases.limits) {
+  const limits = cases.limits.filter((limit) => !HOST_LIMITS.includes(limit.name));
+  assert.deepEqual(limits.map((limit) => limit.name).sort(), Object.keys(checks).sort(), "a limit of the case has no check here");
+  for (const limit of limits) {
     const { name, min, max } = limit;
     for (const [index, check] of checks[name].entries()) {
       const where = `${name} check ${index}`;
