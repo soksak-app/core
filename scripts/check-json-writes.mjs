@@ -2,7 +2,8 @@
 // Finds the JSON writes of product code that bypass the refusing writer of their language (docs/spec/hosts.md#rules). A value that JSON
 // cannot carry, such as NaN, Infinity or -Infinity, is refused with its path and never ends the process: on darwin NSJSONSerialization
 // raises an exception for such a value, so every write of the native library goes through sp_json_data of json_write.h, and only
-// json_write.m calls NSJSONSerialization to write.
+// json_write.m calls NSJSONSerialization to write; serde_json writes such a number as `null`, so every write and conversion of the
+// Rust host goes through json_write.rs.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -21,6 +22,15 @@ export const RULES = [
     owners: /(^|\/)json_write\.m$/,
     call: /\bNSJSONSerialization\s+(?:dataWithJSONObject|writeJSONObject)\b/,
     writer: "sp_json_data of json_write.h",
+  },
+  {
+    // serde_json writes a non-finite float as `null`, and to_value makes it `Value::Null`, so the writes and the conversions of the
+    // Rust host go through json_write.rs, which refuses such a number with its path.
+    name: "Rust host",
+    files: /^packages\/host\/rust\/src\/.*\.rs$/,
+    owners: /(^|\/)json_write\.rs$/,
+    call: /\bserde_json::(?:to_string|to_string_pretty|to_vec|to_vec_pretty|to_writer|to_writer_pretty|to_value)\s*\(/,
+    writer: "write_json, write_json_string or json_value of json_write.rs",
   },
 ];
 

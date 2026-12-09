@@ -87,6 +87,7 @@ pub mod exposure;
 pub mod file_place;
 pub mod images;
 pub mod installed;
+pub mod json_write;
 pub mod link;
 pub mod log_policy;
 #[cfg(feature = "diagnostics")]
