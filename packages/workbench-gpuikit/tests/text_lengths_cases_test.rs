@@ -82,8 +82,8 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
 }
 
 /// The limits that the workbench does not check: the host library holds the URL that the host opens and the URL of a deep
-/// link.
-const OTHER_LIMITS: [&str; 2] = ["url.link", "url.deep-link"];
+/// link, and the manifest reader of the SDK checks the head title of a core page with its core option.
+const OTHER_LIMITS: [&str; 3] = ["url.link", "url.deep-link", "settings.page.title"];
 
 /// status_read returns whether the reader of a status run accepts the printed status, from a run that exited 0 with its whole
 /// output ([accounts](../../../docs/spec/plugins.md#accounts)).

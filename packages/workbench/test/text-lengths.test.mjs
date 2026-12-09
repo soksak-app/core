@@ -85,8 +85,9 @@ const checks = {
   // The address of core.url.open (docs/spec/cli.md#opening-an-address).
   "url.open": [(text) => { if (urlRefusal(text) !== null) throw new Error(urlRefusal(text)); }],
 };
-// The limits that the host libraries hold and the page does not: the URL that the host opens and the URL of a deep link.
-const HOST_LIMITS = ["url.link", "url.deep-link"];
+// The limits that the host libraries hold and the page does not: the URL that the host opens and the URL of a deep link; and the head
+// title of a core page, which the manifest reader of the SDK checks with its core option (packages/plugin-api/test/core-declarations.test.mjs).
+const HOST_LIMITS = ["url.link", "url.deep-link", "settings.page.title"];
 
 test("each limit of a tab report and of a notice counts Unicode scalar values", () => {
   const limits = cases.limits.filter((limit) => !HOST_LIMITS.includes(limit.name));

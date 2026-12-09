@@ -152,6 +152,9 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 	case "url.link", "url.deep-link":
 		// The host library holds the URL that the host opens and the URL of a deep link; the workbench checks neither.
 		return nil
+	case "settings.page.title":
+		// The manifest reader of the SDK checks the head title of a core page with its core option; the workbench reads the checked pages.
+		return nil
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)
 	return nil

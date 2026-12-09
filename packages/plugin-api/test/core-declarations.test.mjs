@@ -1,6 +1,7 @@
 // The core option of the manifest reader checks the theme tokens, icon names and shortcut commands of core's declarations.
 // Without the option, a plugin's theme default is refused and its icon and shortcut names are left to sok at install.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { validateManifest } from "../index.js";
 
@@ -95,6 +96,19 @@ const titledPage = (extra) => ({ ...manifest([]), settings: [{ id: "probe", labe
 test("a core page takes its head title, which is required with the core option", () => {
   assert.doesNotThrow(() => validateManifest(titledPage({ title: "Probe title" }), { core, corePages: true }));
   assert.throws(() => validateManifest(titledPage({}), { core, corePages: true }), /page probe: title must be 1 to 40 characters/);
+});
+
+// The head title of a core page counts Unicode scalar values: the limit "settings.page.title" of docs/spec/cases/text-lengths.json
+// with the letter a and with its character outside the basic plane (docs/spec/settings.md#declarations).
+test("the head title of a core page holds its limit in characters", () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url), "utf8"));
+  const { min, max } = cases.limits.find((limit) => limit.name === "settings.page.title");
+  const read = (title) => validateManifest(titledPage({ title }), { core, corePages: true });
+  for (const character of ["a", cases.character]) {
+    assert.doesNotThrow(() => read(character.repeat(max)), `a title of ${max} of ${character}`);
+    assert.throws(() => read(character.repeat(max + 1)), /title must be 1 to 40 characters/, `a title of ${max + 1} of ${character}`);
+  }
+  assert.throws(() => read("a".repeat(min - 1)), /title must be 1 to 40 characters/);
 });
 
 test("a plugin page takes no head title", () => {
