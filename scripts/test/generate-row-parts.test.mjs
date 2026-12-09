@@ -71,8 +71,8 @@ test("the page appends the nested parts to the row in the order of the spec, and
   assert.match(page, /headEl\.setAttribute\("role", "group"\);\n {2}headEl\.setAttribute\("aria-label", kind\);/);
   assert.match(page, /headEl\.append\(kindEl, \.\.\.head\);/);
   assert.match(page, /root\.append\(titleEl, headEl, \.\.\.children\);/);
-  const css = writerOf("css", 0)(component);
-  assert.match(css, /\.sample-rows__head\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--u-2\)\}/);
+  const css = writerOf("page", 1)(component);
+  assert.match(css, /\.sample-rows__head\{display:flex;align-items:center;gap:var\(--u-2\);flex-wrap:wrap\}/);
   // A text of a row without a color of its own draws fg, as mygo and gpuikit draw it.
   assert.match(css, /\.sample-rows__title\{font-family:var\(--ui-mono-font\);color:var\(--fg\)\}/);
   assert.match(css, /\.sample-rows__kind\{color:var\(--muted\)\}/);
@@ -83,7 +83,7 @@ test("mygo draws the nested parts in the row of the component, the slots of the 
   const mygo = writerOf("mygo")(component);
   assert.match(mygo, /func \(s \*Shell\) sampleRows\(c \*ui\.Context, name, title, kind string, head, children func\(\)\)/);
   assert.match(mygo, /\.Children\(func\(\) \{\n\t\tui\.Text\(c, title\)/);
-  assert.match(mygo, /ui\.Row\(s\.binder\.Name\(c, "core\.settings-tab\.account", ""\)\)\.AlignItems\(ui\.Center\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.Gap\([^)]+\)\.Role\(ui\.RoleGroup\)\.Label\(kind\)\.Children\(func\(\) \{/);
+  assert.match(mygo, /ui\.Row\(s\.binder\.Name\(c, "core\.settings-tab\.account", ""\)\)\.AlignItems\(ui\.Center\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.Gap\(s\.step\("u-2"\)\)\.Role\(ui\.RoleGroup\)\.Label\(kind\)\.Children\(func\(\) \{/);
   assert.match(mygo, /ui\.Text\(c, kind\)[^\n]*\.TextColor\(s\.palette\.Muted\)\n\t\t\thead\(\)\n\t\t\}\)\n\t\tchildren\(\)\n\t\}\)/);
 });
 
