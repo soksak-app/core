@@ -83,6 +83,110 @@ impl RenderOnce for StatusBar {
     }
 }
 
+/// WorkStatusBarValues are the values that the status bar of the work screen shows.
+#[derive(Clone, Debug, Default)]
+pub struct WorkStatusBarValues {
+    pub project: SharedString,
+    pub cards: usize,
+    pub theme: SharedString,
+    pub mode: SharedString,
+    pub settings_key: SharedString,
+}
+
+/// work_status_bar returns the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status
+/// bar of a window of the size size whose top line has the width top_line; press gives the handler that runs the command of a button.
+pub fn work_status_bar(
+    binder: &Rc<Binder>,
+    size: (Pixels, Pixels),
+    top_line: Pixels,
+    look: FrameLook,
+    values: WorkStatusBarValues,
+    press: impl Fn(&str) -> Press,
+) -> StatusBar {
+    let p = look.palette;
+    let mut bar = StatusBar::new(binder, "core.statusbar", size, top_line, look);
+    let label = "홈";
+    let part = StatusButton::new(binder, "core.statusbar.home", label, p.fg2, look);
+    let part = part.on_press(press("core.home.show"));
+    bar = bar.part(part);
+    if !values.project.is_empty() {
+        let text = values.project.clone();
+        let part = StatusText::new(text, p.fg3, look);
+        let part = part.named(binder, "core.statusbar.project");
+        bar = bar.part(part);
+    }
+    let text = format!("카드 {}", values.cards);
+    let part = StatusText::new(text, p.fg3, look);
+    let part = part.named(binder, "core.statusbar.cards");
+    bar = bar.part(part);
+    let text = format!("{} · {}", values.theme, values.mode);
+    let part = StatusText::new(text, p.fg3, look);
+    let part = part.named(binder, "core.statusbar.theme");
+    bar = bar.part(part);
+    bar = bar.part(StatusSpacer);
+    if !values.settings_key.is_empty() {
+        let text = format!("{} 설정", values.settings_key);
+        let part = StatusText::new(text, p.fg3, look);
+        bar = bar.part(part);
+    }
+    bar
+}
+
+/// HomeStatusBarValues are the values that the status line of the project home shows.
+#[derive(Clone, Debug, Default)]
+pub struct HomeStatusBarValues {
+    pub projects: usize,
+    pub open: usize,
+    pub enabled: usize,
+    pub installed: usize,
+    pub plugins_read: bool,
+    pub can_return: bool,
+}
+
+/// home_status_bar returns the status line of the project home as the element core.home.status, its slots in the order of the spec: the
+/// status bar of a window of the size size whose top line has the width top_line; press gives the handler that runs the command of a
+/// button.
+pub fn home_status_bar(
+    binder: &Rc<Binder>,
+    size: (Pixels, Pixels),
+    top_line: Pixels,
+    look: FrameLook,
+    values: HomeStatusBarValues,
+    press: impl Fn(&str) -> Press,
+) -> StatusBar {
+    let p = look.palette;
+    let mut bar = StatusBar::new(binder, "core.home.status", size, top_line, look);
+    let text = format!("프로젝트 {}", values.projects);
+    let part = StatusText::new(text, p.fg3, look);
+    let part = part.named(binder, "core.home.status.projects");
+    bar = bar.part(part);
+    let text = "·";
+    let part = StatusText::new(text, p.fg3, look);
+    bar = bar.part(part);
+    let text = format!("열림 {}", values.open);
+    let part = StatusText::new(text, p.fg3, look);
+    let part = part.named(binder, "core.home.status.open");
+    bar = bar.part(part);
+    if values.plugins_read {
+        let text = format!("플러그인 {}/{}", values.enabled, values.installed);
+        let part = StatusText::new(text, p.fg3, look);
+        let part = part.named(binder, "core.home.status.plugins");
+        bar = bar.part(part);
+    }
+    if values.can_return {
+        let label = "← 작업 화면으로";
+        let part = StatusButton::new(binder, "core.home.status.back", label, p.fg2, look);
+        let part = part.on_press(press("core.home.back"));
+        bar = bar.part(part);
+    }
+    bar = bar.part(StatusSpacer);
+    let label = "+ 새 창";
+    let part = StatusButton::new(binder, "core.home.status.new", label, p.fg2, look);
+    let part = part.on_press(press("core.window.new"));
+    bar = bar.part(part);
+    bar
+}
+
 // generated:end statusBar
 
 // generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block

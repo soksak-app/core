@@ -3,15 +3,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { createHomeStatusBar } from "../statusbar.js";
+import { createHomeStatusBar } from "../components-bars.js";
 
 function fixture(t, { count = 3, open = 1, plugins = { enabled: 2, installed: 3 }, canReturn = true } = {}) {
   const dom = new JSDOM("<body><div id=\"bar\" hidden></div></body>");
   t.after(() => dom.window.close());
   const root = dom.window.document.getElementById("bar");
-  const bar = createHomeStatusBar(root, { count: () => count, open: () => open, plugins: () => plugins, canReturn: () => canReturn });
+  const bound = [];
+  const bar = createHomeStatusBar(root, {
+    values: () => ({ projects: count, open, enabled: plugins.enabled, installed: plugins.installed, pluginsRead: plugins.read ?? true, canReturn }),
+    bind: (element, command, params) => bound.push([element.dataset.expose, command, params]),
+  });
   const text = (name) => root.querySelector(`[data-expose="${name}"]`);
-  return { root, bar, text };
+  return { root, bar, text, bound };
 }
 
 test("the home status line shows the projects, the open projects and the plugins as Projects n, Open n and Plugins a/b", (t) => {
@@ -45,4 +49,16 @@ test("the home status line is hidden when it is not drawn", (t) => {
   const { root, bar } = fixture(t);
   bar.draw(false);
   assert.equal(root.hidden, true);
+});
+
+test("the buttons of the home status line run core.home.back and core.window.new", (t) => {
+  const { bound } = fixture(t);
+  assert.deepEqual(bound, [["core.home.status.back", "core.home.back", {}], ["core.home.status.new", "core.window.new", {}]]);
+});
+
+// The counts of the plugins show once the window has read them (docs/spec/external-sidebars.md#status-bar).
+test("the plugin counts are hidden until the window has read them", (t) => {
+  const { bar, text } = fixture(t, { plugins: { enabled: 0, installed: 0, read: false } });
+  bar.draw(true);
+  assert.equal(text("core.home.status.plugins").hidden, true);
 });

@@ -33,11 +33,11 @@
           "symbol": "statusBarElement"
         },
         {
-          "file": "packages/workbench/statusbar.js",
-          "symbol": "createStatusBar"
+          "file": "packages/workbench/components-bars.js",
+          "symbol": "createWorkStatusBar"
         },
         {
-          "file": "packages/workbench/statusbar.js",
+          "file": "packages/workbench/components-bars.js",
           "symbol": "createHomeStatusBar"
         }
       ],
@@ -47,12 +47,12 @@
           "symbol": "statusBar"
         },
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawStatusBar"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "workStatusBar"
         },
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawHomeStatus"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "homeStatusBar"
         }
       ],
       "gpuikit": [
@@ -61,8 +61,12 @@
           "symbol": "StatusBar"
         },
         {
-          "file": "packages/workbench-gpuikit/src/chrome.rs",
-          "symbol": "status_bar"
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "work_status_bar"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "home_status_bar"
         }
       ]
     },

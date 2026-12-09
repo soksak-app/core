@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 
-import { createStatusBar } from "../statusbar.js";
+import { createWorkStatusBar } from "../components-bars.js";
+import { shortcutText } from "../settings-components.js";
 import { platformKey } from "./support/platform-keys.mjs";
 
 // The key hint of the settings, the key of core.settings.open in the key text of the platform (docs/spec/exposure.md#keyboard-shortcuts).
@@ -14,11 +15,10 @@ function build(values) {
   const { document } = new JSDOM('<div id="bar" hidden></div>').window;
   globalThis.document = document;
   const root = document.getElementById("bar");
-  const bar = createStatusBar(root, {
-    project: () => values.project,
-    cards: () => values.cards,
-    theme: () => values.theme,
-    mode: () => values.mode,
+  const bar = createWorkStatusBar(root, {
+    values: () => ({ project: values.project?.title ?? "", cards: values.cards, theme: values.theme, mode: values.mode,
+      settingsKey: shortcutText("core.settings.open") ?? "" }),
+    bind: () => {},
   });
   const texts = () => [...root.querySelectorAll(".statusbar__item")].filter((item) => !item.hidden).map((item) => item.textContent);
   return { root, bar, texts };

@@ -9,7 +9,7 @@ func TestStatusBarNamesAreDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{workStatusBar, homeStatusBar} {
+	for _, name := range []string{workStatusBarName, homeStatusBarName} {
 		if !declared.Elements[name] {
 			t.Errorf("the status bar group %s is not a declared element", name)
 		}

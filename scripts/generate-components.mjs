@@ -253,7 +253,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
   "combobox"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title"]);
+  "targets", "title", "bars"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -312,7 +312,7 @@ export function readSpec(spec, declaration) {
   };
   const seen = new Set();
   const kits = new Set();
-  return spec.components.map((component) => {
+  return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -1164,7 +1164,295 @@ export function readSpec(spec, declaration) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
     return component;
+  }), tokens);
+}
+
+// ---- bars ----------------------------------------------------------------------------------------------------------------------------
+
+/** The kinds of the values of a bar: a text, a whole number and a flag that only a when reads (F1987-7.05). */
+const BAR_VALUE_KINDS = Object.freeze(["text", "number", "flag"]);
+/** The part kinds that a slot of a bar draws: a text, a button of a label and a space. */
+const SLOT_KINDS = Object.freeze(["text", "button", "space"]);
+/** The parameter kinds of a part that a slot fills: its element name, its texts and its colors. */
+const SLOT_PARAM_KINDS = Object.freeze(["element", "text", "color"]);
+
+/**
+ * The pieces of a template of a slot: {value} names a value of the bar, the rest is literal text, in order; a brace that opens no value
+ * name is refused.
+ */
+export function templatePieces(template) {
+  const pieces = [];
+  let rest = template;
+  while (rest.length > 0) {
+    const at = rest.indexOf("{");
+    if (at < 0) {
+      pieces.push({ text: rest });
+      break;
+    }
+    if (at > 0) pieces.push({ text: rest.slice(0, at) });
+    const match = /^\{([a-z][A-Za-z0-9]*)\}/.exec(rest.slice(at));
+    if (match === null) return null;
+    pieces.push({ value: match[1] });
+    rest = rest.slice(at + match[0].length);
+  }
+  return pieces.some((piece) => piece.text?.includes("}")) ? null : pieces;
+}
+
+/**
+ * Reads the bars of the row components of components (F1987-7.05): a bar is a composition of the row, its slots in order, each a part of
+ * the family of the row that shows the values of the bar. Returns the components, a component of bars with each slot holding the
+ * component of its part in of.
+ */
+function readBars(components, tokens) {
+  const byName = new Map(components.map((component) => [component.name, component]));
+  const names = new Set();
+  return components.map((component) => {
+    if (component.bars === undefined) return component;
+    const { name } = component;
+    if (component.parts.kind !== "row" || component.element === null) refuse(name, "only a row of an element name has bars");
+    if (paramsOf(component, "flag").length > 0) refuse(name, "a row of flags has no bars");
+    if (!Array.isArray(component.bars) || component.bars.length === 0) refuse(name, "the bars are no list of bars");
+    const bars = component.bars.map((bar) => {
+      onlyKeys(name, "a bar", bar, ["name", "summary", "element", "values", "slots"]);
+      const where = `the bar ${bar.name}`;
+      if (typeof bar.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(bar.name)) refuse(name, `a bar has the name ${bar.name}`);
+      if (names.has(bar.name) || byName.has(bar.name)) refuse(name, `${where} is declared twice`);
+      names.add(bar.name);
+      if (typeof bar.summary !== "string" || typeof bar.element !== "string") refuse(name, `${where} needs a summary and an element name`);
+      const values = new Map();
+      for (const value of bar.values ?? []) {
+        onlyKeys(name, `${where} value`, value, ["name", "kind"]);
+        if (typeof value.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.name)) refuse(name, `${where} has the value ${value.name}`);
+        if (!BAR_VALUE_KINDS.includes(value.kind)) refuse(name, `${where} value ${value.name} has the kind ${value.kind}`);
+        if (values.has(value.name)) refuse(name, `${where} value ${value.name} is declared twice`);
+        values.set(value.name, value);
+      }
+      const read = new Set();
+      if (!Array.isArray(bar.slots) || bar.slots.length === 0) refuse(name, `${where} has no slots`);
+      const slots = bar.slots.map((slot, index) => {
+        const at = `${where} slot ${index + 1}`;
+        const of = byName.get(slot.part);
+        if (of === undefined) refuse(name, `${at} draws ${slot.part}, which is no component`);
+        if (of.family !== component.family) refuse(name, `${at} draws ${slot.part} of the family ${of.family}`);
+        if (!SLOT_KINDS.includes(of.parts.kind) || of.parts.icon !== undefined || childrenOf(of) !== undefined) {
+          refuse(name, `${at} draws ${slot.part}, which is no text, button of a label or space`);
+        }
+        const bad = of.params.find((param) => !SLOT_PARAM_KINDS.includes(param.kind));
+        if (bad !== undefined) refuse(name, `${at} draws ${slot.part}, whose parameter ${bad.name} no slot fills`);
+        const element = of.params.find((param) => param.kind === "element");
+        const texts = paramsOf(of, "text").map((param) => param.name);
+        const colors = paramsOf(of, "color");
+        const press = of.behaviors.includes("press");
+        onlyKeys(name, at, slot, ["part", "when", ...(element === undefined ? [] : ["name"]), ...texts, ...colors.map((param) => param.name),
+          ...(press ? ["command"] : [])]);
+        if (element !== undefined && element.optional !== true && typeof slot.name !== "string") refuse(name, `${at} needs the element name name`);
+        if (press && typeof slot.command !== "string") refuse(name, `${at} presses ${slot.part} and needs a command`);
+        for (const text of texts) {
+          if (typeof slot[text] !== "string") refuse(name, `${at} needs the text ${text}`);
+          const pieces = templatePieces(slot[text]);
+          if (pieces === null) refuse(name, `${at} text ${text} has a brace that names no value`);
+          for (const piece of pieces.filter((item) => item.value !== undefined)) {
+            const value = values.get(piece.value);
+            if (value === undefined) refuse(name, `${at} text ${text} names ${piece.value}, which is no value of the bar`);
+            if (value.kind === "flag") refuse(name, `${at} text ${text} shows the flag ${piece.value}`);
+            read.add(piece.value);
+          }
+        }
+        for (const param of colors) {
+          const color = slot[param.name] ?? param.default;
+          if (color === undefined) refuse(name, `${at} needs the color ${param.name}`);
+          if (!tokens.has(color)) refuse(name, `${at} color ${param.name} ${color} is no theme token`);
+        }
+        if (slot.when !== undefined) {
+          const value = values.get(slot.when);
+          if (value === undefined || value.kind === "number") refuse(name, `${at} shows when ${slot.when}, which is no text or flag of the bar`);
+          if (of.parts.kind === "space") refuse(name, `${at} is a space, which shows always`);
+          read.add(slot.when);
+        }
+        return { ...slot, of };
+      });
+      for (const value of values.keys()) if (!read.has(value)) refuse(name, `${where} value ${value} is read by no slot`);
+      return { ...bar, values: [...values.values()], slots };
+    });
+    return { ...component, bars };
   });
+}
+
+/** The color of a slot for each color parameter of its part: the token of the slot or the default of the parameter. */
+const slotColors = (slot) => paramsOf(slot.of, "color").map((param) => slot[param.name] ?? param.default);
+
+/** The pages of a slot: the template of each text parameter of its part. */
+const slotTexts = (slot) => paramsOf(slot.of, "text").map((param) => slot[param.name]);
+
+/** The kind of a value of a bar by its name. */
+const barValue = (bar, name) => bar.values.find((value) => value.name === name);
+
+/** The words of a bar in a comment: its summary, its element and what its slots show. */
+const barWords = (bar) => `${bar.summary} as the element ${bar.element}, its slots in the order of the spec`;
+
+/**
+ * The factory of each bar of a row on the page: create<Name>(root, {values, bind}) marks root as the row, appends the element of each
+ * slot, binds the command of each button with bind, and returns draw(visible), which hides root or writes the texts of the values that
+ * values() gives and hides each slot whose when is not set.
+ */
+function pageBars(component) {
+  return (component.bars ?? []).map((bar) => {
+    const type = rustType(bar.name);
+    const names = bar.values.map((value) => value.name);
+    const lines = [
+      "",
+      ...commentLines(" *", `Creates ${barWords(bar)}, in root. values() gives its values {${names.join(", ")}} when it draws, and bind(element, command, params) binds the command of a button. draw(visible) shows the bar and writes its texts, or hides it when visible is false.`).map((line, index) => (index === 0 ? `/**${line.slice(2)}` : line)),
+      " */",
+      `export function create${type}(root, { values, bind }) {`,
+      "  const doc = root.ownerDocument;",
+      `  ${component.name}Element(root);`,
+      "  const slots = [",
+    ];
+    const drawn = [];
+    const binds = [];
+    bar.slots.forEach((slot, index) => {
+      const of = slot.of;
+      const options = [];
+      if (slot.name !== undefined) options.push(`name: ${JSON.stringify(slot.name)}`);
+      for (const [param, template] of paramsOf(of, "text").map((item) => [item.name, slot[item.name]])) {
+        const pieces = templatePieces(template);
+        if (pieces.every((piece) => piece.value === undefined)) options.push(`${param}: ${JSON.stringify(template)}`);
+        else drawn.push(`      slots[${index}].textContent = \`${pieces.map((piece) => (piece.value === undefined ? piece.text.replace(/[`\\$]/g, "\\$&") : `\${${piece.value}}`)).join("")}\`;`);
+      }
+      if (slot.when !== undefined) drawn.push(`      slots[${index}].hidden = !${slot.when};`);
+      if (slot.command !== undefined) binds.push(`  bind(slots[${index}], ${JSON.stringify(slot.command)}, {});`);
+      lines.push(`    ${of.name}Element(doc${options.length === 0 ? "" : `, { ${options.join(", ")} }`}),`);
+    });
+    lines.push("  ];", ...binds, "  root.append(...slots);", "  return {", "    draw(visible) {", "      root.hidden = !visible;", "      if (!visible) return;");
+    if (names.length > 0) lines.push(`      const { ${names.join(", ")} } = values();`);
+    lines.push(...drawn, "    },", "  };", "}");
+    return `\n${lines.join("\n")}`;
+  }).join("");
+}
+
+/** The Go expression of a template of a slot: its literal texts and its values joined by +, a number through strconv.Itoa. */
+function goTemplate(bar, template) {
+  return templatePieces(template).map((piece) => {
+    if (piece.value === undefined) return JSON.stringify(piece.text);
+    return barValue(bar, piece.value).kind === "number" ? `strconv.Itoa(values.${piece.value})` : `values.${piece.value}`;
+    // gofmt writes + without spaces in a call of several arguments, which every slot call is.
+  }).join("+");
+}
+
+/** The Go condition of the when of a slot: a flag is set, a text is not empty. */
+const goBarWhen = (bar, when) => (barValue(bar, when).kind === "flag" ? `values.${when}` : `values.${when} != ""`);
+
+/**
+ * The struct of the values of each bar of a row in mygo and its draw method, which draws the row as the element of the bar with a call
+ * of the method of the part of each slot in order, a slot of a when only while its value is set.
+ */
+function goBars(component) {
+  const goType = { text: "string", number: "int", flag: "bool" };
+  const lengths = paramsOf(component, "length").map((param) => param.name);
+  return (component.bars ?? []).map((bar) => {
+    const values = `${bar.name}Values`;
+    const width = Math.max(0, ...bar.values.map((value) => value.name.length));
+    const lines = [
+      "",
+      ...commentLines("//", `${values} are the values that ${bar.summary} shows.`),
+      `type ${values} struct {`,
+      ...bar.values.map((value) => `\t${value.name.padEnd(width)} ${goType[value.kind]}`),
+      "}",
+      "",
+      ...commentLines("//", `${bar.name} draws ${barWords(bar)}: ${component.summary} of the size width by height whose top line has the width ${lengths.join(" and ")}.`),
+      `func (s *Shell) ${bar.name}(c *ui.Context, width, height, ${lengths.join(", ")} float32, values ${values}) {`,
+      `\ts.${component.name}(c, ${JSON.stringify(bar.element)}, width, height, ${lengths.join(", ")}, func() {`,
+    ];
+    for (const slot of bar.slots) {
+      const of = slot.of;
+      let call;
+      if (of.parts.kind === "space") call = `${of.name}(c)`;
+      else {
+        const element = of.params.find((param) => param.kind === "element");
+        const press = of.behaviors.includes("press");
+        const args = [...(element === undefined ? [] : [JSON.stringify(slot.name ?? "")]), ...(press ? [JSON.stringify(slot.command)] : []),
+          ...slotTexts(slot).map((template) => goTemplate(bar, template)), ...(press ? ["nil"] : []), ...slotColors(slot).map((color) => goColor(of, color))];
+        call = `s.${of.name}(c, ${args.join(", ")})`;
+      }
+      if (slot.when === undefined) lines.push(`\t\t${call}`);
+      else lines.push(`\t\tif ${goBarWhen(bar, slot.when)} {`, `\t\t\t${call}`, "\t\t}");
+    }
+    lines.push("\t})", "}");
+    return `\n${lines.join("\n")}`;
+  }).join("");
+}
+
+/** The width of a line as rustfmt counts it: a wide character of Hangul or CJK takes two columns. */
+const rustWidth = (line) => [...line].reduce((width, ch) => width + (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(ch) ? 2 : 1), 0);
+
+/** The lines of the signature of a free function, as rustfmt writes it: on one line within 100 columns, else one argument a line. */
+function rustFunctionLines(head, args, tail) {
+  const line = `${head}(${args.join(", ")})${tail}`;
+  return rustWidth(line) <= 100 ? [line] : [`${head}(`, ...args.map((arg) => `    ${arg},`), `)${tail}`];
+}
+
+/** The Rust expression of a template of a slot: a value alone is its clone, else format! of the literal texts and the values. */
+function rustTemplate(template) {
+  const pieces = templatePieces(template);
+  if (pieces.length === 1 && pieces[0].value !== undefined) return `values.${rustSnake(pieces[0].value)}.clone()`;
+  if (pieces.every((piece) => piece.value === undefined)) return JSON.stringify(template);
+  const format = pieces.map((piece) => (piece.value === undefined ? piece.text.replace(/[{}]/g, "$&$&") : "{}")).join("");
+  return `format!(${[JSON.stringify(format), ...pieces.filter((piece) => piece.value !== undefined).map((piece) => `values.${rustSnake(piece.value)}`)].join(", ")})`;
+}
+
+/** The Rust condition of the when of a slot: a flag is set, a text is not empty. */
+const rustBarWhen = (bar, when) => (barValue(bar, when).kind === "flag" ? `values.${rustSnake(when)}` : `!values.${rustSnake(when)}.is_empty()`);
+
+/**
+ * The struct of the values of each bar of a row in gpuikit and its function, which returns the row as the element of the bar with the
+ * part of each slot in order, a slot of a when only while its value is set; press gives the handler of the command of a button.
+ */
+function rustBars(component) {
+  const rustTypes = { text: "SharedString", number: "usize", flag: "bool" };
+  const row = rustType(component.name);
+  const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
+  return (component.bars ?? []).map((bar) => {
+    const values = `${rustType(bar.name)}Values`;
+    const pressed = bar.slots.some((slot) => slot.command !== undefined);
+    const lines = [
+      "",
+      ...rustDoc("", `${values} are the values that ${bar.summary} shows.`),
+      "#[derive(Clone, Debug, Default)]",
+      `pub struct ${values} {`,
+      ...bar.values.map((value) => `    pub ${rustSnake(value.name)}: ${rustTypes[value.kind]},`),
+      "}",
+      "",
+      ...rustDoc("", `${rustSnake(bar.name)} returns ${barWords(bar)}: ${component.summary} of the size size whose top line has the width ${lengths.join(" and ")}${pressed ? "; press gives the handler that runs the command of a button" : ""}.`),
+      ...rustFunctionLines(`pub fn ${rustSnake(bar.name)}`, ["binder: &Rc<Binder>", "size: (Pixels, Pixels)", ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook",
+        `values: ${values}`, ...(pressed ? ["press: impl Fn(&str) -> Press"] : [])], ` -> ${row} {`),
+      "    let p = look.palette;",
+      `    let mut bar = ${row}::new(binder, ${JSON.stringify(bar.element)}, size, ${lengths.join(", ")}, look);`,
+    ];
+    for (const slot of bar.slots) {
+      const of = slot.of;
+      // Each slot is a few short lines that the formatter keeps: its texts, its part, its element name and its press, then the part.
+      const body = [];
+      if (of.parts.kind === "space") body.push(`bar = bar.part(${rustType(of.name)});`);
+      else {
+        const element = of.params.find((param) => param.kind === "element");
+        const named = element?.optional === true;
+        const texts = paramsOf(of, "text").map((param) => rustSnake(param.name));
+        texts.forEach((text, index) => body.push(`let ${text} = ${rustTemplate(slotTexts(slot)[index])};`));
+        const args = [...(element === undefined || named ? [] : ["binder", JSON.stringify(slot.name)]), ...texts,
+          ...slotColors(slot).map((color) => rustColor(of, color, "p")), "look"];
+        body.push(`let part = ${rustType(of.name)}::new(${args.join(", ")});`);
+        if (named && slot.name !== undefined) body.push(`let part = part.named(binder, ${JSON.stringify(slot.name)});`);
+        if (slot.command !== undefined) body.push(`let part = part.on_press(press(${JSON.stringify(slot.command)}));`);
+        body.push("bar = bar.part(part);");
+      }
+      if (slot.when === undefined) lines.push(...body.map((line) => `    ${line}`));
+      else lines.push(`    if ${rustBarWhen(bar, slot.when)} {`, ...body.map((line) => `        ${line}`), "    }");
+    }
+    lines.push("    bar", "}");
+    const wide = lines.find((line) => !line.trimStart().startsWith("///") && rustWidth(line) > 100);
+    if (wide !== undefined) refuse(component.name, `the bar ${bar.name} writes a line wider than the 100 columns that rustfmt keeps: ${wide.trim()}`);
+    return `\n${lines.join("\n")}`;
+  }).join("");
 }
 
 /** The class of the page of a child of a button: the class of the button, two underscores and the kebab name of its text. */
@@ -1544,7 +1832,7 @@ function pageRowFactory(component) {
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
-  ].join("\n");
+  ].join("\n") + pageBars(component);
 }
 
 /** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
@@ -2832,7 +3120,7 @@ function goRow(component) {
     `func (s *Shell) ${component.name}(${goParams(params)}) {`,
     `	${chain}`,
     "}",
-  ].join("\n");
+  ].join("\n") + goBars(component);
 }
 
 /**
@@ -4482,7 +4770,7 @@ function rustRow(component) {
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",
-  ].join("\n");
+  ].join("\n") + rustBars(component);
 }
 
 /**

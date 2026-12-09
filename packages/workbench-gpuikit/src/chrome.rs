@@ -5,7 +5,7 @@ use gpui_kit::{IntoElement, Pixels, px};
 use serde_json::json;
 
 use crate::{
-    components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
+    components_bars::{HomeStatusBarValues, WorkStatusBarValues, home_status_bar, work_status_bar},
     components_chrome::{
         Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, ChromeToolSeparator,
         SettingsChip,
@@ -184,88 +184,38 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
     declarations().length("statusbar-h")
 }
 
-/// status_key_hint is the key hint at the end of the status bar of the work screen: the key of `core.settings.open` in the key text of
-/// the platform and ` 설정`, or none while that key is empty
-/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)).
-pub fn status_key_hint() -> Option<String> {
-    let key = shortcut_hint("core.settings.open");
-    (!key.is_empty()).then(|| format!("{key} 설정"))
-}
-
-/// status_bar draws the status bar of the window, width by height: on the project home the counts of the projects and the button
-/// for a new window, on the work screen the entry back to the project home, the project, the count of its cards and the theme.
+/// status_bar draws the status bar of the window, width by height, from the bars of statusBar in `docs/spec/components/status.json`
+/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)): on the project home the status line homeStatusBar with the counts
+/// of the projects and the plugins, the plugins once the window has read them; on the work screen the bar workStatusBar with the entry
+/// back to the project home, the project, the count of its cards, the theme and at the end the key hint of the settings, the key of
+/// `core.settings.open` in the key text of the platform, which is left out while that key is empty.
 pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let model = draw.model;
     let look = draw.frame;
-    let p = look.palette;
-    let line = p.bw;
+    let line = look.palette.bw;
+    let press = |command: &str| draw.press(command, json!({}));
     match model.opened().filter(|_| model.screen() != Screen::Home) {
         None => {
-            let open = model.open.len();
-            let mut bar =
-                StatusBar::new(draw.binder, "core.home.status", (width, height), line, look)
-                    .part(
-                        StatusText::new(format!("프로젝트 {}", model.projects.len()), p.fg3, look)
-                            .named(draw.binder, "core.home.status.projects"),
-                    )
-                    .part(StatusText::new("·", p.fg3, look))
-                    .part(
-                        StatusText::new(format!("열림 {open}"), p.fg3, look)
-                            .named(draw.binder, "core.home.status.open"),
-                    );
-            // The counts of the plugins show once the window has read them.
-            if let Some(Ok(counts)) = model.plugin_counts() {
-                bar = bar.part(
-                    StatusText::new(counts.line(), p.fg3, look)
-                        .named(draw.binder, "core.home.status.plugins"),
-                );
-            }
-            if model.opened().is_some() {
-                bar = bar.part(
-                    StatusButton::new(
-                        draw.binder,
-                        "core.home.status.back",
-                        "← 작업 화면으로",
-                        p.fg2,
-                        look,
-                    )
-                    .on_press(draw.press("core.home.back", json!({}))),
-                );
-            }
-            bar.part(StatusSpacer).part(
-                StatusButton::new(draw.binder, "core.home.status.new", "+ 새 창", p.fg2, look)
-                    .on_press(draw.press("core.window.new", json!({}))),
-            )
+            let counts = model.plugin_counts().and_then(Result::ok);
+            let values = HomeStatusBarValues {
+                projects: model.projects.len(),
+                open: model.open.len(),
+                enabled: counts.as_ref().map_or(0, |counts| counts.enabled),
+                installed: counts.as_ref().map_or(0, |counts| counts.installed),
+                plugins_read: counts.is_some(),
+                can_return: model.opened().is_some(),
+            };
+            home_status_bar(draw.binder, (width, height), line, look, values, press)
         }
         Some(project) => {
-            let cards = crate::cards::card_count(project);
-            let bar = StatusBar::new(draw.binder, "core.statusbar", (width, height), line, look)
-                .part(
-                    StatusButton::new(draw.binder, "core.statusbar.home", "홈", p.fg2, look)
-                        .on_press(draw.press("core.home.show", json!({}))),
-                )
-                .part(
-                    StatusText::new(project.title.clone(), p.fg3, look)
-                        .named(draw.binder, "core.statusbar.project"),
-                )
-                .part(
-                    StatusText::new(format!("카드 {cards}"), p.fg3, look)
-                        .named(draw.binder, "core.statusbar.cards"),
-                )
-                .part(
-                    StatusText::new(
-                        format!("{} · {}", draw.applied.theme, draw.applied.mode),
-                        p.fg3,
-                        look,
-                    )
-                    .named(draw.binder, "core.statusbar.theme"),
-                )
-                .part(StatusSpacer);
-            // The key hint of the settings ends the bar as a text item, which is no element.
-            match status_key_hint() {
-                Some(hint) => bar.part(StatusText::new(hint, p.fg3, look)),
-                None => bar,
-            }
+            let values = WorkStatusBarValues {
+                project: project.title.clone().into(),
+                cards: crate::cards::card_count(project),
+                theme: draw.applied.theme.clone().into(),
+                mode: draw.applied.mode.clone().into(),
+                settings_key: shortcut_hint("core.settings.open").into(),
+            };
+            work_status_bar(draw.binder, (width, height), line, look, values, press)
         }
     }
 }

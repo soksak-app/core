@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -886,6 +886,22 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-progress.test.mjs", id: "the bar of a progress entry is noticeProgressBar of the spec, which every host draws" },
     ],
     expected: "A progress bar of the spec is a bar of the role progressbar as wide as its holder whose fill covers the share of its fraction from its start, and the empty track while the fraction is null, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.05",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function readBars(components, tokens) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-bars.test.mjs", id: "the reader takes the bars of a row and refuses a slot that no part draws or that shows no value of the bar" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "the status bar and the status line of the project home are bars of statusBar in status.json" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "a bar of the page creates its slots once, binds the command of each button and writes the values on each draw" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "a bar of mygo draws the row of its element and the method of the part of each slot, a slot of a when inside its condition" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "a bar of gpuikit returns the row of its element with the part of each slot in lines that rustfmt keeps" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "every workbench draws the status bar only in the generated block of statusBar" },
+    ],
+    expected: "A row of the spec takes bars, its slots in order, and the status bar of the work screen and the status line of the project home are the bars of statusBar in status.json, which the page, mygo and gpuikit draw in the generated block of statusBar.",
     levels: ["unit"],
   },
   {
@@ -3998,7 +4014,7 @@ const FEATURE_LINKS = [
   {
     id: "F1798-280",
     implementation: [
-      { file: "packages/workbench-mygo/src/statusbar.go", symbol: "workStatusBar = \"core.statusbar\"" },
+      { file: "packages/workbench-mygo/src/statusbar.go", symbol: "workStatusBarName = \"core.statusbar\"" },
       { file: "packages/workbench/exposure.json", symbol: "\"name\": \"core.home.status\"," },
     ],
     tests: [
@@ -10883,7 +10899,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func SectionHeights(sections []SidebarSection, metrics SidebarMetrics, room float32) []float32 {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func SidebarSeats(frame SidebarFrame) []SidebarSeat {" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) buildPluginTab(b *settingsBuilder) error {" },
-      { file: "packages/workbench-mygo/src/debug_screen.go", symbol: "func DrawDebugView(c *ui.Context, binder *Binder, view DebugView, shown *ShownErrors) ui.Element {" },
+      { file: "packages/workbench-mygo/src/debug_screen.go", symbol: "func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors) ui.Element {" },
       { file: "packages/workbench-mygo/src/debug_state.go", symbol: "func ParseDebugState(file, text string, truncated bool) (DebugState, error) {" },
     ],
     tests: [

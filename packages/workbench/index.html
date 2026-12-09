@@ -120,9 +120,10 @@ import { mountPlacedSections, onChoicesChange, restoreSection, unloadedSections,
 import { createHome } from "./home.js";
 import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
-import { createHomeStatusBar, createStatusBar } from "./statusbar.js";
 import { gripMetrics, installChromeMetrics, installRowWidthRules } from "./chrome-metrics.js";
 import { chromeActElement, chromeSwitchElement, chromeToolSeparatorElement } from "./components-shell.js";
+import { createHomeStatusBar, createWorkStatusBar } from "./components-bars.js";
+import { shortcutText } from "./settings-components.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
    that stops the start read every length of the stylesheets (chrome-metrics.js). */
@@ -596,27 +597,34 @@ const bell = createBell(document, notificationStore());
 
 // The window sides are reserved card IDs, so the card count leaves them out (docs/spec/external-sidebars.md#status-bar).
 const SIDE_CARDS = ["left", "right", "top", "bottom"];
-const statusBar = createStatusBar(document.getElementById("statusBar"), {
-  project: () => projects.active(),
-  cards: () => (currentGrid()?.cards ?? []).filter((card) => !SIDE_CARDS.includes(card.id)).length,
-  theme: () => value("theme"),
-  mode: () => value("mode"),
+// The status bar and the status line of the project home are the bars of statusBar in docs/spec/components/status.json, which bind the
+// commands of their buttons (docs/spec/external-sidebars.md#status-bar). The key hint is the key of core.settings.open in the key text of
+// the platform, and no hint while that key is empty.
+const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
+  values: () => ({
+    project: projects.active()?.title ?? "",
+    cards: (currentGrid()?.cards ?? []).filter((card) => !SIDE_CARDS.includes(card.id)).length,
+    theme: value("theme"),
+    mode: value("mode"),
+    settingsKey: shortcutText("core.settings.open") ?? "",
+  }),
+  bind,
 });
-// The status line of the project home (docs/spec/external-sidebars.md#status-bar): its counts come from the projects and the plugin rows.
+// The status line of the project home: its counts come from the projects and the plugin rows, which the page holds once it draws.
 const homeStatus = createHomeStatusBar(document.getElementById("homeStatus"), {
-  count: () => projects.all().length,
-  open: () => projects.all().filter((project) => projects.isOpen(project.id)).length,
-  plugins: () => {
+  values: () => {
     const rows = pluginOperations.status().plugins;
-    return { enabled: rows.filter((row) => row.installed?.enabled === true).length, installed: rows.filter((row) => row.installed !== null).length };
+    return {
+      projects: projects.all().length,
+      open: projects.all().filter((project) => projects.isOpen(project.id)).length,
+      enabled: rows.filter((row) => row.installed?.enabled === true).length,
+      installed: rows.filter((row) => row.installed !== null).length,
+      pluginsRead: true,
+      canReturn: projects.returnable() !== null,
+    };
   },
-  canReturn: () => projects.returnable() !== null,
+  bind,
 });
-bind(document.querySelector('[data-expose="core.home.status.back"]'), "core.home.back", {});
-bind(document.querySelector('[data-expose="core.home.status.new"]'), "core.window.new", {});
-
-// The entry Home of the status bar runs core.home.show (docs/spec/external-sidebars.md#status-bar).
-bind(document.querySelector('[data-expose="core.statusbar.home"]'), "core.home.show", {});
 
 const home = createHome(document.getElementById("home"));
 
