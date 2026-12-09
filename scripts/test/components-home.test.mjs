@@ -527,3 +527,20 @@ test("the brand line of the launcher is the row homeBrand of the logo homeLogo a
   assert.equal(read(GPUIKIT).includes("pub fn home_start("), false, "gpuikit keeps home_start");
   assert.match(blockOf(MYGO, "homeLogo"), /s\.drawImageIcon\(c, icon, s\.modeValue\("brand-text"\)/);
 });
+
+// The screen of the launcher (F1987-34.08): homeScreen is a column of the family home on bg1 that scrolls, homePad the column that
+// centres the launcher inside the home padding, and homePanel the launcher column of the home width whose parts stand u-6 apart (design
+// .ln and .ln-in). Each host drew them by hand: homeScreen with the rules #home, .home and .home__panel, drawHomeFrame and home_frame.
+test("the screen of the launcher is the column homeScreen of the column homePad of the column homePanel", () => {
+  const spec = repositorySpec();
+  assert.deepEqual(spec.find((component) => component.name === "homeScreen")?.look, { direction: "column", background: "bg1", scroll: true, grow: true });
+  assert.deepEqual(spec.find((component) => component.name === "homePad")?.look,
+    { direction: "column", align: "center", padding: ["home-pad-top", "home-pad-x", "home-pad-bottom", "home-pad-x"] });
+  assert.deepEqual(spec.find((component) => component.name === "homePanel")?.look, { direction: "column", gap: "u-6", width: "fill", maxWidth: "home-w" });
+  for (const name of ["homeScreen", "homePad", "homePanel"]) {
+    for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  }
+  assert.equal(read(PAGE).includes("export function homeScreen("), false, "the page keeps homeScreen");
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomeFrame("), false, "mygo keeps drawHomeFrame");
+  assert.equal(read(GPUIKIT).includes(".max_w(px(look.width))"), false, "gpuikit draws the launcher column by hand");
+});
