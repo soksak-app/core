@@ -42,7 +42,7 @@ use crate::{
     settings_search::SearchResults,
     settings_tab_state::BROWSE_PAGE,
     shell::{Confirm, Draw, InstalledPlugin, Model},
-    shortcuts::{key_text, shortcut_row},
+    shortcuts::{key_text, shortcut_hint, shortcut_row},
 };
 
 /// settings_tab draws the settings tab with the page of the model in its pane.
