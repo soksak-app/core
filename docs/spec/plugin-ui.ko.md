@@ -1,0 +1,197 @@
+# 플러그인 UI 프로토콜
+
+[English](plugin-ui.md)
+
+*스펙 surface*는 플러그인이 선언한 트리를 호스트가 자기 렌더러로 그리는 플러그인 surface다. wailsv3와 tauriv2에서는 워크벤치 문서가, mygo에서는 `ui.*`가, gpuikit에서는 GPUI 요소가 그린다. 플러그인은 트리를 데이터(surface 스펙)로 갖고, 트리의 상태는 자기 [서비스](plugins.ko.md#services)에서 계산한다. 코어는 스펙 surface마다 현재 상태를 갖고 배치하고 그리며, 텍스트 입력, 스크롤, hover, 포커스를 로컬에서 처리한다. 코어에서는 플러그인 코드가 돌지 않고, 스펙 surface를 그리는 web view는 없다. 이 문서는 선언, 서비스와 코어 사이의 메시지, 그 리비전 규칙과 상한, 관측 가능한 부하를 정한다. 트리를 그리는 렌더러는 스펙 렌더러(`spec-renderer.ko.md`)가 정한다.
+
+프로토콜의 값 집합은 하나이며, 어휘 버전과 상한은 `docs/spec/plugin-ui.json`에 있다. `@soksak/plugin-api`(`ui-protocol.js`), Go `sok`(`ui_protocol.go`), Rust `sok`(`ui_protocol.rs`)의 리더는 같은 값을 갖고, 각 테스트가 그 파일과 비교한다. 메시지의 공유 케이스는 `docs/spec/cases/plugin-ui-protocol.json`이다. 각 리더는 모든 케이스를 재생해서 같은 응답, 같은 surface 상태, 같은 거부 문구를 낸다.
+
+모델의 이유: 플러그인은 그리기 코드를 호스트에 넣을 수 없다(코드 주입 없음, 다른 서명자의 네이티브 코드 없음). 그래서 호스트의 컴포넌트가 그리는 데이터를 보낸다. 무엇이 바뀌었는지는 플러그인이 알기 때문에, 코어가 트리를 비교하는 대신 플러그인이 변경을 보낸다. surface마다 web view를 두면 surface마다 프로세스가 하나씩 들지만, 스펙 surface는 그렇지 않다.
+
+## 선언
+
+`plugin.json`은 `ui`에 스펙 surface를 선언하고, 그중 하나를 `spec` 종류의 composition에서 이름으로 가리킨다.
+
+```json
+{
+  "ui": {
+    "vocabulary": "1.0",
+    "components": "ui/components.json",
+    "surfaces": {
+      "room": { "spec": "ui/room.json", "state": { "maxBytes": 1048576 } },
+      "list": { "spec": "ui/list.json" }
+    }
+  },
+  "service": { "page": "service.html" },
+  "surface": { "composition": { "kind": "spec", "ui": "room" } },
+  "sections": [ { "id": "probe.list", "name": "List", "height": "fill", "composition": { "kind": "spec", "ui": "list" } } ]
+}
+```
+
+- `ui`는 멤버 `vocabulary`, `surfaces`와 선택 멤버 `components`만 갖는 객체다: `plugin <id>: ui must be {vocabulary, surfaces, components?}`.
+- `vocabulary`는 스펙을 쓸 때 기준으로 삼은 어휘 버전이며, 앞자리 0이 없는 두 십진 정수로 된 `<major>.<minor>` 텍스트다: `plugin <id>: ui vocabulary must be <major>.<minor>`. major가 코어와 다르거나 minor가 코어보다 높은 버전은 `plugin <id>: ui vocabulary <v> is not supported by core <w>`로 거부한다. 같은 major의 낮은 minor는 받는다. minor 버전은 종류와 prop을 더하기만 하고, major 버전은 그것들을 바꾸기 때문이다. 코어의 버전은 `plugin-ui.json`의 `vocabulary`다.
+- `components`는 플러그인 릴리스 안의 `.json`으로 끝나는 경로이며, 플러그인 자체 합성 종류의 파일이다. 형식은 `docs/spec/components/<family>.json`과 같다: `plugin <id>: ui components must be a path inside the plugin release that ends in .json`.
+- `surfaces`는 비어 있지 않은 객체이고 이름은 `^[a-z][a-z0-9-]{0,63}$`에 맞는다: `plugin <id>: ui surfaces must be a non-empty object`, `plugin <id>: ui surface name <name> must match ^[a-z][a-z0-9-]{0,63}$`. 각 항목은 `{spec, state?}`다: `plugin <id>: ui surface <name> must be {spec, state?}`. `spec`은 플러그인 릴리스 안의 `.json`으로 끝나는 경로다: `plugin <id>: ui surface <name> spec must be a path inside the plugin release that ends in .json`. `state`는 `{maxBytes?}`다: `plugin <id>: ui surface <name> state must be {maxBytes?}`. `maxBytes`는 상한 `stateBytes`를 넘지 않는 양의 정수다: `plugin <id>: ui surface <name> state maxBytes must be a positive integer up to <cap>`.
+- `spec` 종류의 composition은 `{kind: "spec", ui}`이고 그 밖의 멤버는 없다: `plugin <id> <where> composition: spec composition must be {kind, ui}`. `<where>`는 `view` composition과 같은 composition의 자리다(`surface`, `section <id>`, `tab overlay <id>`). `ui`는 `ui.surfaces`의 항목을 가리킨다: `plugin <id> <where> composition: ui <name> is not a surface of ui.surfaces`. 다른 종류는 `plugin <id> <where> composition: composition kind must be view or spec`으로 거부한다. 1단계에서 스펙 composition은 `page`, `regions`, `overlays`를 갖지 않는다. 스펙 트리 안의 영역은 스펙 렌더러(`spec-renderer.ko.md`)의 `region` 노드다. 대화상자는 창의 top layer가 스펙 대화상자를 그릴 때까지 view로 남는다.
+- 스펙 composition을 가진 플러그인은 `service`를 선언한다. surface의 로직이 거기서 돌기 때문이다: `plugin <id>: a spec composition requires a service`. `ui`를 가진 플러그인은 각 surface를 composition 하나 이상에서 가리킨다: `plugin <id>: ui surface <name> is named by no composition`. 스펙 composition을 가진 플러그인은 `ui`를 선언한다: `plugin <id>: a spec composition requires ui`.
+- 설치기는 선언된 파일이 없는 릴리스를 페이지가 없을 때처럼 `plugin.json: ui spec <path> is not in the release`와 `plugin.json: ui components <path> is not in the release`로 거부한다.
+
+`@soksak/plugin-api`, Go `sok`, Rust `sok`의 리더는 위의 각 경우를 같은 문구로 거부한다. 그 행은 `docs/spec/cases/manifest-validation.json`에 있다. 리더가 검사하는 순서는 `ui` 멤버, `vocabulary`, `components`, 정렬 순서의 surface들, 기존 composition 검사 순서의 composition들(스펙 composition의 `ui`는 `ui`가 선언됐을 때만 `ui.surfaces`와 대조한다), 마지막으로 교차 검사 `requires ui`, `requires a service`, `named by no composition`(surface는 정렬 순서) 순서다.
+
+## surface 스펙
+
+surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다음 선택 멤버만 갖는 객체다. `props`(그 종류의 prop 객체), `children`(노드 배열), `id`(`List`의 목록 이름), `item`(`List`의 각 행에 그리는 노드), `on`, `cases`, `default`(`Switch`의 멤버), `when`, `expose`, `press`, `commit`, `select`, `region`, `virtual`, `stick`, `suggest`, `keys`, `autoFocus`. 렌더러는 다른 멤버를 `ui <surface>: node at <path> has no member <name>`으로 거부한다. `<path>`는 스펙 안 노드의 JSON 포인터다.
+
+*값*(prop, 이벤트 슬롯의 param, 검사의 피연산자, format의 값)은 다음 중 하나다.
+
+| 값 | 읽는 것 |
+| --- | --- |
+| `/`로 시작하는 텍스트 | 그 JSON 포인터의 surface 상태. 값이 없으면 `null`을 읽는다 |
+| `item:/`로 시작하는 텍스트 | 가장 가까운 `List`의 현재 행 값에서 그 포인터(`item:`에 빈 포인터가 이어지면 값 전체를 읽는다) |
+| `{"text": "<text>"}` | 슬롯으로 읽힐 텍스트를 위한 리터럴 텍스트 |
+| `{"format": "<template>", "values": {"<name>": <value>}}` | 템플릿의 각 `{name}`을 그 값의 텍스트로 바꾼 텍스트 |
+| 그 밖의 JSON 값 | 그 자체 |
+
+`format`: `{{`와 `}}`는 중괄호 하나를 쓴다. 이름이 `values`의 멤버가 아닌 `{name}`은 `ui <surface>: format at <path> names no value <name>`으로, 짝 없는 중괄호는 `ui <surface>: format at <path> has an unclosed brace`로 거부한다. 값의 텍스트는 텍스트 자체, 같은 수로 다시 읽히는 가장 짧은 형태의 수(JSON이 쓰는 형태), `true`나 `false`, `null`이면 빈 텍스트다. 배열이나 객체는 그릴 때 `ui <surface>: format at <path> value <name> is not a text, number, boolean or null`로 거부하고, 노드는 마지막 텍스트를 유지한다. `format`은 유일한 텍스트 연산이다.
+
+`when`은 검사다. 검사가 거짓인 노드는 그리지 않는다(호스트 노드도 요소 항목도 없다). 검사는 멤버가 정확히 하나인 객체다.
+
+| 검사 | 참인 경우 |
+| --- | --- |
+| `{"eq": [a, b]}` | 값 `a`와 `b`가 같은 JSON 값(수는 값으로, 객체는 멤버로 비교) |
+| `{"ne": [a, b]}` | 같지 않음 |
+| `{"in": [a, [b, c, ...]]}` | `a`가 배열의 한 원소와 같음. 배열은 리터럴 배열이거나 배열을 읽는 값 |
+| `{"empty": a}` | `a`가 `null`, `""`, `[]`, `{}` |
+| `{"not": test}` | 그 검사가 거짓 |
+
+다른 형태는 `ui <surface>: when at <path> must be one of eq, ne, in, empty, not`으로 거부한다. `Switch {on, cases, default?}`는 이름이 값 `on`의 텍스트(텍스트, JSON 형태의 수, `true`, `false`)와 같은 `cases`의 노드를 그리고, 없으면 `default`를, 그것도 없으면 아무것도 그리지 않는다. `when`과 `Switch`만이 제어 흐름이다. 그 밖의 것은 모두 플러그인이 상태에 계산해 넣는다.
+
+노드의 JSON Schema는 `docs/spec/plugin-ui-node.schema.json`이다.
+
+## surface 상태
+
+코어는 마운트된 스펙 surface마다 *surface 상태*를 하나 갖는다.
+
+| 멤버 | 뜻 |
+| --- | --- |
+| `revision` | 적용된 상태의 리비전이며 0부터 2^53 − 1까지의 정수다. surface는 리비전 0으로 마운트되고, 첫 `ui.state`가 적용될 때까지 빈 자리표시를 그린다 |
+| `state` | 스펙의 슬롯이 읽는 데이터인 JSON 객체(`/...` 포인터) |
+| `lists` | 각 목록 이름에서 그 *창* `{length, from, rows}`로 가는 객체 |
+| `inert` | 플러그인의 서비스가 돌지 않는 동안 `true`([서비스 종료](#서비스-종료) 참고) |
+
+*목록*은 `id`를 가진 스펙의 `List` 노드이며, 그 행은 `state`에 들어가지 않는다. 코어는 목록마다 창 하나만 갖는다. `length`는 목록 전체의 행 수, `from`은 가진 첫 행의 인덱스, `rows`는 가진 행들의 순서이며, 따라서 `from + rows.length <= length`다. 행은 `{key, value}`다. `key`는 그 목록이 가진 행 사이에서 유일한 텍스트이고, `value`는 그 행의 `item:/...` 슬롯이 읽는 JSON 값이다. 코어는 적용을 거쳐도 행의 호스트 노드를 key로 유지한다.
+
+이유: 코어가 모든 목록을 창으로 나눈다(목록 방식은 하나). 그래서 코어가 갖지 않은 행은 `state` 안에서 가리킬 수 없다. key가 행과 함께 오므로 코어는 key를 찾으려고 포인터를 평가하지 않고, 리더는 스펙 없이도 key의 유일성을 검사한다.
+
+## 메시지
+
+메시지는 서비스의 view 채널로 오간다([view call](native-surfaces.ko.md#view-표면)). 서비스는 `ui.on`, `ui.state`, `ui.patch`, `ui.rows.reply`를 view call로 보낸다. 코어는 `ui.mounted`, `ui.unmounted`, `ui.rows`를 `ui.on` 구독의 view 이벤트 `{sok: 1, event, data}`로 보낸다. 이 호출은 서비스에만 응한다. 다른 view의 호출은 `view call <command> is served only to a service`로 거부한다. 창에 마운트된, 서비스 플러그인의 스펙 surface가 아닌 surface를 가리키는 호출은 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다.
+
+| 메시지 | 방향 | 본문 | 응답 |
+| --- | --- | --- | --- |
+| `ui.on` | 서비스 → 코어 | `{}` | `null`. 이어서 코어가 창에 마운트된 그 플러그인의 모든 스펙 surface에 `ui.mounted`를 보낸다 |
+| `ui.mounted` | 코어 → 서비스 | `{surface, ui, start, revision}` | 없음. 서비스는 `ui.state`로 답한다 |
+| `ui.unmounted` | 코어 → 서비스 | `{surface}` | 없음 |
+| `ui.state` | 서비스 → 코어 | `{surface, revision, state, lists?}` | `{outcome, current}` |
+| `ui.patch` | 서비스 → 코어 | `{surface, base, revision, ops}` | `{outcome, current}` |
+| `ui.rows` | 코어 → 서비스 | `{surface, list, from, count, revision}` | 없음. 서비스는 `ui.rows.reply`로 답한다 |
+| `ui.rows.reply` | 서비스 → 코어 | `{surface, list, revision, from, rows}` | `{outcome, current}` |
+
+- `ui.mounted`는 스펙 surface `surface`, 그 composition이 가리키는 `ui.surfaces`의 key `ui`, surface의 시작 값 `start`(그 surface의 view가 받을 값: `params`, `origin`, `project`, `section`, `dialog`), 그리고 surface의 현재 리비전 `revision`을 담는다. 서비스는 그보다 높은 리비전으로 첫 `ui.state`를 보낸다. 코어는 서비스가 구독 중일 때 스펙 surface가 마운트되면, 서비스가 `ui.on`으로 구독하면, [메모리 절약](plugins.ko.md#메모리-절약)가 복원한 surface가 다시 마운트되면 `ui.mounted`를 보낸다.
+- `ui.unmounted`는 닫혔거나, 언로드됐거나, 창 밖으로 옮겨진 surface를 가리킨다. 서비스는 그 surface를 더 서비스하지 않는다. `ui.unmounted` 뒤에 그 surface에 관한 메시지는 마운트되지 않은 surface처럼 거부한다.
+- `outcome`은 `applied`(메시지가 surface 상태를 바꿈), `unchanged`(리비전이 현재보다 높지 않은 `ui.state`의 재전송. 아무것도 바뀌지 않음), `need-state`(패치나 행 응답이 현재 리비전을 잇지 않음. 아무것도 바뀌지 않고 코어가 전체 `ui.state`를 요청함), `stale`(더 오래된 리비전의 행 응답. 버림) 중 하나다. `current`는 메시지를 처리한 뒤 surface의 리비전이다.
+
+### 모양
+
+아래의 각 거부는 view call의 오류이며, 아무것도 적용하지 않는다. 리비전, base, 길이, 인덱스, 개수는 0부터 2^53 − 1까지의 정수다. 목록 이름은 `^[a-z0-9][a-z0-9-]{0,63}$`에 맞는다.
+
+- `ui.state`의 params는 멤버 `surface`(비어 있지 않은 텍스트), `revision`, `state`(객체), 선택 멤버 `lists`(창들의 객체)만 갖는 객체다: `view call ui.state params must be {surface, revision, state, lists?}`.
+- `ui.patch`의 params는 `ops`가 배열인 `{surface, base, revision, ops}`다: `view call ui.patch params must be {surface, base, revision, ops}`.
+- `ui.rows.reply`의 params는 `rows`가 행의 배열인 `{surface, list, revision, from, rows}`다: `view call ui.rows.reply params must be {surface, list, revision, from, rows}`.
+- 창은 `from <= length`인 `{length, from, rows}`다: `ui <surface>: list <list> window must be {length, from, rows}`. 행은 텍스트 `key`를 가진 `{key, value}`다: `ui <surface>: list <list> row <i> must be {key, value}`. 창이 같은 key를 두 번 가지면 `ui <surface>: list <list> holds the key <key> twice`, 행이 길이 뒤에서 끝나면 `ui <surface>: list <list> rows <from>..<end> exceed the length <length>`다. 다른 모양의 목록 이름은 `ui <surface>: list name <list> must match ^[a-z0-9][a-z0-9-]{0,63}$`다.
+- 패치 op는 아래 객체 중 하나이고 정확히 그 멤버만 갖는다. `<i>`는 `ops` 안의 인덱스다: `view call ui.patch op <i> must be one of add, remove, replace, move, rows.insert, rows.remove, rows.set with their members`.
+
+| `op` | 멤버 | 효과 |
+| --- | --- | --- |
+| `add` | `path`, `value` | `state`에 RFC 6902 add |
+| `remove` | `path` | `state`에서 RFC 6902 remove |
+| `replace` | `path`, `value` | `state`에서 RFC 6902 replace |
+| `move` | `from`, `path` | `state` 안에서 RFC 6902 move |
+| `rows.insert` | `list`, `at`, `rows` | 목록 전체의 인덱스 `at` 앞에 `rows`를 넣는다 |
+| `rows.remove` | `list`, `at`, `count` | 목록 전체의 인덱스 `at`부터 `count`개 행을 지운다. `count >= 1` |
+| `rows.set` | `list`, `key`, `value` | 가진 행 `key`의 값을 바꾼다. 코어가 갖지 않은 행이면 아무것도 바꾸지 않는다 |
+
+목록 op는 키 경로가 아니라 플러그인이 아는 목록 전체의 인덱스로 행을 가리킨다. 코어는 창 하나만 가지므로 갖지 않은 행의 자리를 정할 수 없기 때문이다. `rows.set`은 가진 행만 바꾸므로 key로 가리킨다.
+
+### 리비전 규칙
+
+모든 메시지는 멱등이다. 다시 보내도 아무것도 바뀌지 않는다.
+
+1. `revision <= current`인 `ui.state`는 `{outcome: "unchanged", current}`로 답한다. 그렇지 않으면 그 상태와 목록이 surface 상태를 대신하고(이름이 없는 목록의 창은 `{length: 0, from: 0, rows: []}`), `current`는 `revision`이 되며, `inert`는 false가 되고, `applied`로 답한다.
+2. `revision <= base`인 `ui.patch`는 `ui <surface>: patch revision <revision> must be above its base <base>`로 거부한다. `base`가 `current`와 다른 패치, 그리고 surface가 inert인 동안의 모든 패치는 `{outcome: "need-state", current}`로 답하고 아무것도 적용하지 않는다. 그 밖에는 op를 순서대로 사본에 적용한다. 모든 op가 적용되면 사본이 surface 상태가 되고, `current`는 `revision`이 되며, `applied`로 답한다. op 하나가 실패하면 그 문구로 호출을 거부하고 아무것도 적용하지 않는다. 서비스의 다음 패치는 현재가 아닌 base를 가리키게 되어 `need-state`로 답을 받는다.
+3. `revision < current`인 `ui.rows.reply`는 `{outcome: "stale", current}`로, `revision > current`이면 `need-state`로 답한다. 같으면 목록이 있어야 하고(`ui <surface>: no list <list>`) 응답의 창이 길이 안에 있어야 한다. 목록의 창은 길이는 그대로인 채 응답의 `{length, from, rows}`가 되고, `current`는 그대로이며, `applied`로 답한다.
+4. 코어는 `ui.rows {surface, list, from, count, revision}`로 행을 요청한다. `revision`은 현재 리비전이고 `[from, from + count)`는 길이 안에 있다. 서비스는 그 리비전의 그 범위 행으로 답한다. 코어는 목록마다 가장 최근의 요청 하나만 유지한다. `from`과 행 수가 그 목록의 최근 `ui.rows`와 다른 응답(목록 끝이 짧은 경우는 예외)은 창이 그 사이 움직였으므로 규칙 3 전에 `stale`로 답하고 버린다. 범위가 오가는 동안 코어는 가진 행을 그리고, 없는 행은 추정 높이의 빈 행으로 그린다. 타이머는 없다.
+
+`state`에 대한 op는 RFC 6902와 RFC 6901을 따르며 거부는 다음과 같다. `<i>`는 op의 인덱스다.
+
+- 비어 있거나 JSON 포인터가 아닌 `path`나 `from`(`/`로 시작하고, `~` 뒤에는 `0`이나 `1`이 온다): `ui <surface>: op <i>: <path> is not a JSON pointer`
+- 값이 없는 자리의 `remove`, `replace`, `move`의 `from`: `ui <surface>: op <i>: no value at <path>`
+- 부모가 객체나 배열이 아닌 `add`나 `move`의 대상: `ui <surface>: op <i>: no container for <path>`
+- `0`이나 앞자리 0이 없는 십진수가 아닌 배열 인덱스, 또는 범위를 벗어난 인덱스(`add`에서는 `-`와 길이가 범위 안): `ui <surface>: op <i>: index out of range at <path>`
+- `path`가 `from` 안에 있는 `move`: `ui <surface>: op <i>: cannot move <from> into itself`
+
+목록 op의 효과와 거부는 다음과 같다. `[from, end)`는 op 앞에 가진 범위다.
+
+- surface가 갖지 않은 목록에 대한 op: `ui <surface>: op <i>: no list <list>`
+- `at > length`인 `rows.insert`, `at + count > length`인 `rows.remove`: `ui <surface>: op <i>: index <at> out of range of list <list>`. 그 결과 창이 같은 key를 두 번 갖게 되면 `ui <surface>: op <i>: list <list> holds the key <key> twice`다.
+- `n`개 행의 `rows.insert`는 `length`에 `n`을 더한다. `at < from`이면 `from`이 `n`만큼 커진다. `from <= at <= end`이면 행을 그 자리에 갖는다. 그러면서 창이 상한 `windowRows`보다 많은 행을 갖게 되면, `at - from >= end - at`일 때는 상한을 넘는 행을 창의 앞에서 버리고(`from`은 그 수만큼 커진다), 아니면 창의 끝에서 버린다. `at > end`이면 가진 행은 바뀌지 않는다.
+- `rows.remove`는 `length`에서 `count`를 빼고, 인덱스가 `[at, at + count)`에 드는 가진 행을 버리며, `from`을 지운 인덱스 가운데 `from`보다 작은 것의 수만큼 낮춘다.
+- `rows.set`은 key가 `key`인 가진 행의 `value`를 바꾼다.
+
+### 상한
+
+상한을 넘는 메시지는 그 문구로 거부한다. surface는 마지막으로 적용된 상태와 트리를 유지하고, 거부는 `core.ui.load`에 집계된다. 값은 `plugin-ui.json`의 `caps`다.
+
+| 상한 | 이름 | 거부 |
+| --- | --- | --- |
+| 창으로 나눈 뒤 surface당 그리는 노드 | `nodes` | `ui <surface>: <n> nodes exceed the cap <cap>`(렌더러가 트리를 만들 때 검사) |
+| surface 상태의 바이트 | `stateBytes` | `ui <surface>: state of <n> bytes exceeds <cap>` |
+| 패치당 op | `patchOps` | `ui <surface>: patch of <n> ops exceeds <cap>` |
+| `ui.state`와 행 응답의 창 하나의 행 | `windowRows` | `ui <surface>: list <list> window of <n> rows exceeds <cap>`, `ui <surface>: rows reply of <n> exceeds <cap>` |
+| surface당 적용 | — | 없음. 호스트의 다음 프레임 전에 도착한 메시지는 순서대로 함께, 프레임당 한 번 적용한다 |
+
+surface의 바이트 상한은 선언에 `maxBytes`가 있으면 그것이고, 없으면 `stateBytes`다. 검사 순서는 모양, 리비전, op 수, op, 창의 행, 바이트다.
+
+surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 리더가 디코딩된 값에서 같은 수를 센다. `null`과 `true`의 크기는 4, `false`는 5, 수는 8, 텍스트는 2에 그 문자의 UTF-8 바이트 수를 더한 값, 배열은 2에 원소 크기와 구분자마다 1을 더한 값, 객체는 2에 멤버마다 key의 텍스트 크기, 1, 값의 크기를 더하고 구분자마다 1을 더한 값이다. surface 상태의 바이트는 `state`의 크기에, 모든 목록의 가진 행마다 key의 텍스트 크기와 값의 크기를 더한 값이다.
+
+### 서비스 종료
+
+서비스 프로세스가 끝나거나 그 서비스가 다시 로드되면, 그것이 서비스하던 스펙 surface만 정확히 마지막 트리를 그린 채 inert가 된다. 누르기, 키, 커밋은 명령을 실행하지 않고 `workbench.ui.inert {surface, plugin}`으로 기록된다. surface의 요소 항목은 [창 snapshot](exposure.ko.md#창-snapshot)에서 `inert: true`를 보고한다. 그 요소에 대한 `element.act`는 `element <name> of <surface> is inert: the service of <plugin> is not running`으로 거부한다. 오류 표시는 자리 `ui <plugin>`에 `the service of <plugin> ended; its screens wait for it to start again`을 보여 준다. 서비스는 [서비스](plugins.ko.md#services)의 규칙대로 다시 시작한다. 다시 시작한 서비스는 `ui.on`으로 구독하고, 각 surface의 현재 리비전이 담긴 `ui.mounted`를 받으며, 다음에 적용되는 `ui.state`가 surface를 다시 살린다. 재시작 한도에 이르면 오류 표시는 서비스의 실패 문구를 보여 주고, surface는 `core.service.reload`가 돌 때까지 inert로 남는다.
+
+이유: 사람은 화면이 보여 주던 것을 계속 읽을 수 있어야 하고, 화면의 어떤 것도 아무 프로세스도 갖지 않은 상태에 작용해서는 안 된다. 서비스 프로세스가 어느 surface를 서비스하는지는 설정 `viewProcess`를 따른다([view 프로세스](plugin-processes.ko.md#view-프로세스)). `plugin`이면 창에 있는 그 플러그인의 모든 스펙 surface, `view`이면 surface 하나다. 이것은 새 동작이다. 오늘의 view surface는 다시 만들어지고, 복원할 때까지 예전 내용을 전혀 그리지 않는다.
+
+### 트리의 이벤트
+
+이벤트 슬롯(`press`, `commit`, `select`)을 가진 노드는 그 슬롯이 가리키는 명령을 실행한다. 그 명령은 `exposes.commands`에 선언되고 서비스가 등록한 플러그인의 명령이며, 플러그인의 서비스에서 명령 레지스트리를 거쳐, 슬롯을 읽은 뒤의 params로 돈다. `caller`는 스펙 surface를 담은 `{kind: "surface", surface}`이고, 요청은 그려진 리비전 `ui: {surface, revision}`을 실어 보내며, 처리기는 그것을 컨텍스트의 `ui`로 받는다. 기록은 `workbench.command`다. 서비스가 등록하지 않은 명령은 다른 명령처럼 거부하고, 누르기는 그 거부와 함께 기록된다.
+
+### 스펙 surface의 요소와 상태
+
+코어가 스펙 surface의 요소를 직접 등록한다. 그려진 트리의 `expose` 이름으로, surface id와 그 플러그인의 소유자 아래에 등록한다. 에이전트는 스펙 surface마다 요소 그룹 하나를 본다. 서비스는 여전히 요소를 등록하지 않는다([표시 없음](plugins.ko.md#services)).
+
+플러그인이 스펙 surface마다 두는 상태는 서비스가 `{kind: "status", name, surface}` 등록으로 등록한다. `surface`는 그 플러그인의 마운트된 스펙 surface다. 그 surface를 가리키는 요청은 그 등록에서 상태를 읽는다. 다른 surface는 `view call registered status <name> surface <surface> is not a spec surface of <plugin>`으로 거부한다.
+
+서비스는 `tab.state.read {surface}`, `tab.state.write {surface, state}`, `tab.params {surface, params}`로 스펙 surface의 탭 상태와 탭 파라미터를 읽고 쓴다. 이것들은 원래 서비스에 거부하는 표시 호출이지만, 자기 플러그인의 스펙 surface에 대해서는 응한다. 스펙 surface에는 그것을 호출할 자기 view가 없기 때문이다. 자기 플러그인의 마운트된 스펙 surface가 아닌 `surface`는 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다.
+
+## 부하
+
+`core.ui.load`는 코어의 상태이며 `{plugins: [{plugin, processes: [{surfaces: [<surface>], updatesPerSecond, appliedPerSecond}], surfaces, updatesPerSecond, appliedPerSecond, refused: {<reason>: <count>}, nodes, stateBytes, applyMs: {p50, p95, max}, layoutMs: {p50, p95}}]}`이고 플러그인 순서로 정렬한다. 그래서 과부하는 `sok status core.ui.load --watch`로 보인다. `processes`는 플러그인의 서비스 프로세스마다 로직 부하와 그것이 서비스하는 surface를 보고한다. 상한은 surface마다 적용한다. `surfaces`는 그 플러그인의 마운트된 스펙 surface 수, `updatesPerSecond`는 지난 1초에 받은 메시지 수, `appliedPerSecond`는 지난 1초에 적용한 메시지 수, `refused`는 시작 이후의 거부를 상한 이름이나 `shape`, `revision`, `op`별로 센 값, `nodes`와 `stateBytes`는 그 플러그인 surface들의 합이다. 시간은 최근 256번의 적용과 배치로 잰다. 상태는 호스트 프레임당 많아야 한 번 바뀐다.
+
+코어는 메시지를 적용하면 `ui.applied {surface, revision}`을, 그것을 그린 프레임이 표시되면 `ui.presented {surface, revision}`을 기록한다.
+
+## 메모리 절약
+
+스펙 탭에는 언로드할 프로세스가 없다. `surface.unload`를 선언한 플러그인의 스펙 탭은 [메모리 절약](plugins.ko.md#메모리-절약)가 view 탭처럼 언로드한다. 코어는 트리와 surface 상태를 풀고 `ui.unmounted`를 보낸다. 복원은 다시 마운트하고 리비전 0의 `ui.mounted`를 보내며, 서비스는 `tab.state.write {surface, state}`로 써 둔 탭 상태로 만든 `ui.state`를 보낸다.
+
+## 작성
+
+플러그인은 surface 스펙을 JSON으로 직접 쓰거나 `@soksak/plugin-api/ui-builder`의 빌더로 쓴다. 빌더는 `Column(...children)`, `List({id, item})`, `Text({text: "/title"})`처럼 노드를 돌려주는 평범한 함수이며, 상태도 생명주기도 DOM도 없다. 플러그인 빌드가 그 결과를 `ui/<surface>.json`에 쓰고, 릴리스는 JSON만 담는다. `<List ...>`를 같은 호출로 바꾸는 JSX나 TSX 팩토리는 빌드 때만 쓸 수 있다. 트리를 위해 코어나 서비스에서 도는 런타임과 reconciler는 없다. 패치는 서비스가 직접 계산한다.

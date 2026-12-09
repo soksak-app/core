@@ -1,0 +1,3937 @@
+{
+  "description": "Shared cases of the plugin UI protocol (docs/spec/plugin-ui.md). Each reader (@soksak/plugin-api ui-protocol.js, Go sok ui_protocol.go, Rust sok ui_protocol.rs) applies `params` of `command` to the surface state `before` with the caps `caps` and the declared `maxBytes` when the case has one, and gets `reply` and the surface state `after`, or the refusal `refusal` {reason, text} with the surface state unchanged. The caps here are small test values, not the caps of plugin-ui.json.",
+  "caps": {
+    "nodes": 5000,
+    "stateBytes": 200,
+    "patchOps": 3,
+    "windowRows": 3
+  },
+  "cases": [
+    {
+      "name": "state.first",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {
+          "title": "a"
+        }
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 1
+      },
+      "after": {
+        "revision": 1,
+        "state": {
+          "title": "a"
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "state.with-lists",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 2
+      },
+      "after": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "state.resent",
+      "before": {
+        "revision": 3,
+        "state": {
+          "a": 1
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 3,
+        "state": {
+          "a": 2
+        }
+      },
+      "reply": {
+        "outcome": "unchanged",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {
+          "a": 1
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "state.older",
+      "before": {
+        "revision": 3,
+        "state": {
+          "a": 1
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 2,
+        "state": {
+          "a": 2
+        }
+      },
+      "reply": {
+        "outcome": "unchanged",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {
+          "a": 1
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "state.replaces-lists",
+      "before": {
+        "revision": 1,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 2,
+        "state": {
+          "b": true
+        }
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 2
+      },
+      "after": {
+        "revision": 2,
+        "state": {
+          "b": true
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "state.wakes-inert",
+      "before": {
+        "revision": 4,
+        "state": {
+          "a": 1
+        },
+        "lists": {},
+        "inert": true
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 5,
+        "state": {
+          "a": 2
+        }
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 5
+      },
+      "after": {
+        "revision": 5,
+        "state": {
+          "a": 2
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "state.extra-member",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {},
+        "x": 1
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.state params must be {surface, revision, state, lists?}"
+      }
+    },
+    {
+      "name": "state.empty-surface",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "",
+        "revision": 1,
+        "state": {}
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.state params must be {surface, revision, state, lists?}"
+      }
+    },
+    {
+      "name": "state.negative-revision",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": -1,
+        "state": {}
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.state params must be {surface, revision, state, lists?}"
+      }
+    },
+    {
+      "name": "state.fraction-revision",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1.5,
+        "state": {}
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.state params must be {surface, revision, state, lists?}"
+      }
+    },
+    {
+      "name": "state.array-state",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": []
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.state params must be {surface, revision, state, lists?}"
+      }
+    },
+    {
+      "name": "state.list-name",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {},
+        "lists": {
+          "Lines": {
+            "length": 0,
+            "from": 0,
+            "rows": []
+          }
+        }
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list name Lines must match ^[a-z0-9][a-z0-9-]{0,63}$"
+      }
+    },
+    {
+      "name": "state.window-from-after-length",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 2,
+            "from": 3,
+            "rows": []
+          }
+        }
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list lines window must be {length, from, rows}"
+      }
+    },
+    {
+      "name": "state.row-shape",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 2,
+            "from": 0,
+            "rows": [
+              {
+                "key": "a",
+                "value": 1
+              },
+              {
+                "key": 2,
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list lines row 1 must be {key, value}"
+      }
+    },
+    {
+      "name": "state.rows-past-length",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 3,
+            "from": 2,
+            "rows": [
+              {
+                "key": "a",
+                "value": {
+                  "t": "a"
+                }
+              },
+              {
+                "key": "b",
+                "value": {
+                  "t": "b"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list lines rows 2..4 exceed the length 3"
+      }
+    },
+    {
+      "name": "state.key-twice",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 3,
+            "from": 0,
+            "rows": [
+              {
+                "key": "a",
+                "value": {
+                  "t": "a"
+                }
+              },
+              {
+                "key": "b",
+                "value": {
+                  "t": "b"
+                }
+              },
+              {
+                "key": "a",
+                "value": {
+                  "t": "a"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list lines holds the key a twice"
+      }
+    },
+    {
+      "name": "state.window-cap",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 4,
+            "from": 0,
+            "rows": [
+              {
+                "key": "a",
+                "value": {
+                  "t": "a"
+                }
+              },
+              {
+                "key": "b",
+                "value": {
+                  "t": "b"
+                }
+              },
+              {
+                "key": "c",
+                "value": {
+                  "t": "c"
+                }
+              },
+              {
+                "key": "d",
+                "value": {
+                  "t": "d"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "refusal": {
+        "reason": "windowRows",
+        "text": "ui t1: list lines window of 4 rows exceeds 3"
+      }
+    },
+    {
+      "name": "state.window-cap-after-revision",
+      "before": {
+        "revision": 5,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 5,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 4,
+            "from": 0,
+            "rows": [
+              {
+                "key": "a",
+                "value": {
+                  "t": "a"
+                }
+              },
+              {
+                "key": "b",
+                "value": {
+                  "t": "b"
+                }
+              },
+              {
+                "key": "c",
+                "value": {
+                  "t": "c"
+                }
+              },
+              {
+                "key": "d",
+                "value": {
+                  "t": "d"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "reply": {
+        "outcome": "unchanged",
+        "current": 5
+      },
+      "after": {
+        "revision": 5,
+        "state": {},
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "state.bytes-cap-declared",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {
+          "s": "€"
+        }
+      },
+      "maxBytes": 10,
+      "refusal": {
+        "reason": "stateBytes",
+        "text": "ui t1: state of 11 bytes exceeds 10"
+      }
+    },
+    {
+      "name": "state.bytes-at-cap",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {
+          "s": "€"
+        }
+      },
+      "maxBytes": 11,
+      "reply": {
+        "outcome": "applied",
+        "current": 1
+      },
+      "after": {
+        "revision": 1,
+        "state": {
+          "s": "€"
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "state.bytes-counts-rows",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {
+          "a": [
+            null,
+            true,
+            false,
+            1
+          ]
+        },
+        "lists": {
+          "lines": {
+            "length": 1,
+            "from": 0,
+            "rows": [
+              {
+                "key": "k",
+                "value": {
+                  "t": "k"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "maxBytes": 43,
+      "refusal": {
+        "reason": "stateBytes",
+        "text": "ui t1: state of 44 bytes exceeds 43"
+      }
+    },
+    {
+      "name": "state.bytes-default-cap",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.state",
+      "params": {
+        "surface": "t1",
+        "revision": 1,
+        "state": {
+          "s": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "refusal": {
+        "reason": "stateBytes",
+        "text": "ui t1: state of 208 bytes exceeds 200"
+      }
+    },
+    {
+      "name": "patch.replace",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "replace",
+            "path": "/title",
+            "value": "b"
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 4
+      },
+      "after": {
+        "revision": 4,
+        "state": {
+          "title": "b",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.add-member",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "add",
+            "path": "/o/y",
+            "value": 2
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 4
+      },
+      "after": {
+        "revision": 4,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1,
+            "y": 2
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.add-array-index",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "add",
+            "path": "/items/1",
+            "value": 9
+          },
+          {
+            "op": "add",
+            "path": "/items/-",
+            "value": 8
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 4
+      },
+      "after": {
+        "revision": 4,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            9,
+            2,
+            3,
+            8
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.remove",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/items/0"
+          },
+          {
+            "op": "remove",
+            "path": "/o"
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 4
+      },
+      "after": {
+        "revision": 4,
+        "state": {
+          "title": "a",
+          "items": [
+            2,
+            3
+          ]
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.move",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "move",
+            "from": "/o/x",
+            "path": "/x"
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 4
+      },
+      "after": {
+        "revision": 4,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {},
+          "x": 1
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.move-same",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "move",
+            "from": "/title",
+            "path": "/title"
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 4
+      },
+      "after": {
+        "revision": 4,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.escaped-pointer",
+      "before": {
+        "revision": 1,
+        "state": {
+          "a/b": {
+            "c~d": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 1,
+        "revision": 2,
+        "ops": [
+          {
+            "op": "replace",
+            "path": "/a~1b/c~0d",
+            "value": 2
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 2
+      },
+      "after": {
+        "revision": 2,
+        "state": {
+          "a/b": {
+            "c~d": 2
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.empty-ops",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": []
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 4
+      },
+      "after": {
+        "revision": 4,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.base-behind",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 4,
+        "ops": []
+      },
+      "reply": {
+        "outcome": "need-state",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.base-ahead",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 5,
+        "revision": 6,
+        "ops": []
+      },
+      "reply": {
+        "outcome": "need-state",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.inert",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": true
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": []
+      },
+      "reply": {
+        "outcome": "need-state",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": true
+      }
+    },
+    {
+      "name": "patch.revision-not-above-base",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 3,
+        "ops": []
+      },
+      "refusal": {
+        "reason": "revision",
+        "text": "ui t1: patch revision 3 must be above its base 3"
+      }
+    },
+    {
+      "name": "patch.params",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.patch params must be {surface, base, revision, ops}"
+      }
+    },
+    {
+      "name": "patch.op-unknown",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/title"
+          },
+          {
+            "op": "copy",
+            "from": "/a",
+            "path": "/b"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.patch op 1 must be one of add, remove, replace, move, rows.insert, rows.remove, rows.set with their members"
+      }
+    },
+    {
+      "name": "patch.op-extra-member",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/title",
+            "value": 1
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.patch op 0 must be one of add, remove, replace, move, rows.insert, rows.remove, rows.set with their members"
+      }
+    },
+    {
+      "name": "patch.op-add-without-value",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "add",
+            "path": "/z"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.patch op 0 must be one of add, remove, replace, move, rows.insert, rows.remove, rows.set with their members"
+      }
+    },
+    {
+      "name": "patch.op-remove-count-zero",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "rows.remove",
+            "list": "lines",
+            "at": 0,
+            "count": 0
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.patch op 0 must be one of add, remove, replace, move, rows.insert, rows.remove, rows.set with their members"
+      }
+    },
+    {
+      "name": "patch.op-shape-before-base",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 1,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "nope"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.patch op 0 must be one of add, remove, replace, move, rows.insert, rows.remove, rows.set with their members"
+      }
+    },
+    {
+      "name": "patch.ops-cap",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/title"
+          },
+          {
+            "op": "remove",
+            "path": "/title"
+          },
+          {
+            "op": "remove",
+            "path": "/title"
+          },
+          {
+            "op": "remove",
+            "path": "/title"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "patchOps",
+        "text": "ui t1: patch of 4 ops exceeds 3"
+      }
+    },
+    {
+      "name": "patch.ops-cap-after-base",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/title"
+          },
+          {
+            "op": "remove",
+            "path": "/title"
+          },
+          {
+            "op": "remove",
+            "path": "/title"
+          },
+          {
+            "op": "remove",
+            "path": "/title"
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "need-state",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      }
+    },
+    {
+      "name": "patch.not-pointer",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "title"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: title is not a JSON pointer"
+      }
+    },
+    {
+      "name": "patch.root-pointer",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "replace",
+            "path": "",
+            "value": {}
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0:  is not a JSON pointer"
+      }
+    },
+    {
+      "name": "patch.bad-escape",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/a~2"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: /a~2 is not a JSON pointer"
+      }
+    },
+    {
+      "name": "patch.no-value",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "replace",
+            "path": "/missing",
+            "value": 1
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: no value at /missing"
+      }
+    },
+    {
+      "name": "patch.no-value-deep",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/title/x"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: no value at /title/x"
+      }
+    },
+    {
+      "name": "patch.no-container",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "add",
+            "path": "/missing/x",
+            "value": 1
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: no container for /missing/x"
+      }
+    },
+    {
+      "name": "patch.no-container-scalar",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "add",
+            "path": "/title/x",
+            "value": 1
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: no container for /title/x"
+      }
+    },
+    {
+      "name": "patch.index-out-of-range",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "add",
+            "path": "/items/4",
+            "value": 1
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: index out of range at /items/4"
+      }
+    },
+    {
+      "name": "patch.index-leading-zero",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "replace",
+            "path": "/items/01",
+            "value": 1
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: index out of range at /items/01"
+      }
+    },
+    {
+      "name": "patch.index-dash-remove",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "remove",
+            "path": "/items/-"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: index out of range at /items/-"
+      }
+    },
+    {
+      "name": "patch.move-into-itself",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "move",
+            "from": "/o",
+            "path": "/o/inner"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: cannot move /o into itself"
+      }
+    },
+    {
+      "name": "patch.move-missing",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "move",
+            "from": "/nope",
+            "path": "/x"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: no value at /nope"
+      }
+    },
+    {
+      "name": "patch.atomic-undo",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "replace",
+            "path": "/title",
+            "value": "z"
+          },
+          {
+            "op": "remove",
+            "path": "/items/0"
+          },
+          {
+            "op": "remove",
+            "path": "/nope"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 2: no value at /nope"
+      }
+    },
+    {
+      "name": "patch.atomic-undo-move",
+      "before": {
+        "revision": 3,
+        "state": {
+          "title": "a",
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "o": {
+            "x": 1
+          }
+        },
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 3,
+        "revision": 4,
+        "ops": [
+          {
+            "op": "move",
+            "from": "/items",
+            "path": "/o/x/deep"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: no container for /o/x/deep"
+      }
+    },
+    {
+      "name": "patch.bytes-cap",
+      "before": {
+        "revision": 1,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 1,
+        "revision": 2,
+        "ops": [
+          {
+            "op": "add",
+            "path": "/s",
+            "value": "€"
+          }
+        ]
+      },
+      "maxBytes": 10,
+      "refusal": {
+        "reason": "stateBytes",
+        "text": "ui t1: state of 11 bytes exceeds 10"
+      }
+    },
+    {
+      "name": "rows.insert-before-window",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 1,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              },
+              {
+                "key": "y",
+                "value": {
+                  "t": "y"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 12,
+            "from": 6,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.insert-inside",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 5,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 11,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.insert-at-end-of-window",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 6,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 11,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              },
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.insert-after-window",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 8,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 11,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.insert-overflow-drops-start",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 6,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 6,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              },
+              {
+                "key": "y",
+                "value": {
+                  "t": "y"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 8,
+            "from": 5,
+            "rows": [
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              },
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              },
+              {
+                "key": "y",
+                "value": {
+                  "t": "y"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.insert-overflow-drops-end",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 4,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              },
+              {
+                "key": "y",
+                "value": {
+                  "t": "y"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 12,
+            "from": 4,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              },
+              {
+                "key": "y",
+                "value": {
+                  "t": "y"
+                }
+              },
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.insert-empty-list",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 0,
+            "from": 0,
+            "rows": []
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 0,
+            "rows": [
+              {
+                "key": "a",
+                "value": {
+                  "t": "a"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 1,
+            "from": 0,
+            "rows": [
+              {
+                "key": "a",
+                "value": {
+                  "t": "a"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.insert-key-twice",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 5,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: list lines holds the key e twice"
+      }
+    },
+    {
+      "name": "rows.insert-out-of-range",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 11,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: index 11 out of range of list lines"
+      }
+    },
+    {
+      "name": "rows.no-list",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.insert",
+            "list": "other",
+            "at": 0,
+            "rows": []
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: no list other"
+      }
+    },
+    {
+      "name": "rows.remove-before-window",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.remove",
+            "list": "lines",
+            "at": 0,
+            "count": 2
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 8,
+            "from": 2,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.remove-overlapping-start",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.remove",
+            "list": "lines",
+            "at": 3,
+            "count": 2
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 8,
+            "from": 3,
+            "rows": [
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.remove-inside",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.remove",
+            "list": "lines",
+            "at": 5,
+            "count": 1
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 9,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.remove-after-window",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.remove",
+            "list": "lines",
+            "at": 7,
+            "count": 3
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 7,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.remove-out-of-range",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.remove",
+            "list": "lines",
+            "at": 8,
+            "count": 3
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 0: index 8 out of range of list lines"
+      }
+    },
+    {
+      "name": "rows.set-held",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.set",
+            "list": "lines",
+            "key": "f",
+            "value": {
+              "t": "F"
+            }
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "F"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.set-not-held",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.set",
+            "list": "lines",
+            "key": "q",
+            "value": 1
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 3
+      },
+      "after": {
+        "revision": 3,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "rows.atomic-undo",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.patch",
+      "params": {
+        "surface": "t1",
+        "base": 2,
+        "revision": 3,
+        "ops": [
+          {
+            "op": "rows.remove",
+            "list": "lines",
+            "at": 4,
+            "count": 1
+          },
+          {
+            "op": "rows.insert",
+            "list": "lines",
+            "at": 0,
+            "rows": [
+              {
+                "key": "x",
+                "value": {
+                  "t": "x"
+                }
+              }
+            ]
+          },
+          {
+            "op": "remove",
+            "path": "/nope"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "op",
+        "text": "ui t1: op 2: no value at /nope"
+      }
+    },
+    {
+      "name": "reply.applies",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 2,
+        "from": 7,
+        "rows": [
+          {
+            "key": "h",
+            "value": {
+              "t": "h"
+            }
+          },
+          {
+            "key": "i",
+            "value": {
+              "t": "i"
+            }
+          },
+          {
+            "key": "j",
+            "value": {
+              "t": "j"
+            }
+          }
+        ]
+      },
+      "reply": {
+        "outcome": "applied",
+        "current": 2
+      },
+      "after": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 7,
+            "rows": [
+              {
+                "key": "h",
+                "value": {
+                  "t": "h"
+                }
+              },
+              {
+                "key": "i",
+                "value": {
+                  "t": "i"
+                }
+              },
+              {
+                "key": "j",
+                "value": {
+                  "t": "j"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "reply.stale",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 1,
+        "from": 0,
+        "rows": []
+      },
+      "reply": {
+        "outcome": "stale",
+        "current": 2
+      },
+      "after": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "reply.ahead",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 3,
+        "from": 0,
+        "rows": []
+      },
+      "reply": {
+        "outcome": "need-state",
+        "current": 2
+      },
+      "after": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      }
+    },
+    {
+      "name": "reply.params",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 2,
+        "rows": []
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.rows.reply params must be {surface, list, revision, from, rows}"
+      }
+    },
+    {
+      "name": "reply.row-shape",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 2,
+        "from": 0,
+        "rows": [
+          {
+            "key": "a"
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list lines row 0 must be {key, value}"
+      }
+    },
+    {
+      "name": "reply.no-list",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "other",
+        "revision": 2,
+        "from": 0,
+        "rows": []
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: no list other"
+      }
+    },
+    {
+      "name": "reply.past-length",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 2,
+        "from": 9,
+        "rows": [
+          {
+            "key": "a",
+            "value": {
+              "t": "a"
+            }
+          },
+          {
+            "key": "b",
+            "value": {
+              "t": "b"
+            }
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list lines rows 9..11 exceed the length 10"
+      }
+    },
+    {
+      "name": "reply.key-twice",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 2,
+        "from": 0,
+        "rows": [
+          {
+            "key": "a",
+            "value": {
+              "t": "a"
+            }
+          },
+          {
+            "key": "a",
+            "value": {
+              "t": "a"
+            }
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "shape",
+        "text": "ui t1: list lines holds the key a twice"
+      }
+    },
+    {
+      "name": "reply.cap",
+      "before": {
+        "revision": 2,
+        "state": {},
+        "lists": {
+          "lines": {
+            "length": 10,
+            "from": 4,
+            "rows": [
+              {
+                "key": "e",
+                "value": {
+                  "t": "e"
+                }
+              },
+              {
+                "key": "f",
+                "value": {
+                  "t": "f"
+                }
+              }
+            ]
+          }
+        },
+        "inert": false
+      },
+      "command": "ui.rows.reply",
+      "params": {
+        "surface": "t1",
+        "list": "lines",
+        "revision": 2,
+        "from": 0,
+        "rows": [
+          {
+            "key": "a",
+            "value": {
+              "t": "a"
+            }
+          },
+          {
+            "key": "b",
+            "value": {
+              "t": "b"
+            }
+          },
+          {
+            "key": "c",
+            "value": {
+              "t": "c"
+            }
+          },
+          {
+            "key": "d",
+            "value": {
+              "t": "d"
+            }
+          }
+        ]
+      },
+      "refusal": {
+        "reason": "windowRows",
+        "text": "ui t1: rows reply of 4 exceeds 3"
+      }
+    },
+    {
+      "name": "message.unknown",
+      "before": {
+        "revision": 0,
+        "state": {},
+        "lists": {},
+        "inert": false
+      },
+      "command": "ui.render",
+      "params": {},
+      "refusal": {
+        "reason": "shape",
+        "text": "view call ui.render is not a message of the plugin UI protocol"
+      }
+    }
+  ]
+}

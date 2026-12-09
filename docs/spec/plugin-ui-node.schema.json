@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plugin-ui-node.schema.json",
+  "description": "A node of a surface spec (docs/spec/plugin-ui.md#surface-spec).",
+  "$ref": "#/$defs/node",
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "props": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+        "item": { "$ref": "#/$defs/node" },
+        "on": { "$ref": "#/$defs/value" },
+        "cases": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },
+        "default": { "$ref": "#/$defs/node" },
+        "when": { "$ref": "#/$defs/test" },
+        "expose": { "type": "string" },
+        "press": { "$ref": "#/$defs/event" },
+        "commit": { "$ref": "#/$defs/event" },
+        "select": { "$ref": "#/$defs/event" },
+        "region": { "type": "object", "required": ["name"], "additionalProperties": false, "properties": { "name": { "type": "string" } } },
+        "virtual": { "type": "object" },
+        "stick": { "enum": ["end"] },
+        "suggest": { "type": "object" },
+        "keys": { "type": "array" },
+        "autoFocus": { "type": "boolean" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["command"],
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "params": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } }
+      }
+    },
+    "value": {
+      "anyOf": [
+        { "type": ["string", "number", "boolean", "null", "array"] },
+        { "type": "object", "required": ["text"], "additionalProperties": false, "properties": { "text": { "type": "string" } } },
+        { "type": "object", "required": ["format", "values"], "additionalProperties": false,
+          "properties": { "format": { "type": "string" }, "values": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } } } },
+        { "type": "object" }
+      ]
+    },
+    "test": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "eq": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/value" } },
+        "ne": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/value" } },
+        "in": { "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{ "$ref": "#/$defs/value" }, { "$ref": "#/$defs/value" }] },
+        "empty": { "$ref": "#/$defs/value" },
+        "not": { "$ref": "#/$defs/test" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

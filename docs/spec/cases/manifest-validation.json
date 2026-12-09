@@ -3850,7 +3850,7 @@
         "icon": "<svg></svg>"
       },
       "accepted": false,
-      "error": "plugin probe surface composition: composition kind must be view",
+      "error": "plugin probe surface composition: composition kind must be view or spec",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -19774,6 +19774,1281 @@
       "error": "plugin probe tab overlay gui composition: page must be a path inside the plugin release that ends in .html",
       "packageFiles": [
         "plugin.json"
+      ]
+    },
+    {
+      "id": "ui.accepted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.accepted-full",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "list": {
+              "spec": "ui/list.json",
+              "state": {
+                "maxBytes": 1048576
+              }
+            }
+          },
+          "components": "ui/components.json"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        },
+        "sections": [
+          {
+            "id": "probe.list",
+            "name": "List",
+            "height": "fill",
+            "composition": {
+              "kind": "spec",
+              "ui": "list"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": "ui/room.json",
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui must be {vocabulary, surfaces, components?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.extra-member",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          },
+          "x": 1
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui must be {vocabulary, surfaces, components?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.without-surfaces",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui must be {vocabulary, surfaces, components?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-form",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary must be <major>.<minor>",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-leading-zero",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.01",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary must be <major>.<minor>",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-number",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": 1.0,
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary must be <major>.<minor>",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-newer-minor",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.1",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary 1.1 is not supported by core 1.0",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-other-major",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "2.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary 2.0 is not supported by core 1.0",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-lower-major",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "0.9",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary 0.9 is not supported by core 1.0",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.components-path",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          },
+          "components": "../x.json"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui components must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.components-extension",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          },
+          "components": "ui/components.js"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui components must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surfaces-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {}
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surfaces must be a non-empty object",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surfaces-array",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": []
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surfaces must be a non-empty object",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-name",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "Room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface name Room must match ^[a-z][a-z0-9-]{0,63}$",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-sorted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "zed": {
+              "spec": 1
+            },
+            "alpha": {
+              "spec": 2
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface alpha spec must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-shape",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "x": 1
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room must be {spec, state?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-without-spec",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {}
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room must be {spec, state?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-spec-path",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "/ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room spec must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-state-shape",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room state must be {maxBytes?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-state-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {}
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-max-bytes-zero",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "maxBytes": 0
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room state maxBytes must be a positive integer up to 4194304",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-max-bytes-over",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "maxBytes": 4194305
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room state maxBytes must be a positive integer up to 4194304",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-max-bytes-cap",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "maxBytes": 4194304
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.composition-shape",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room",
+            "page": "ui/page.html"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe surface composition: spec composition must be {kind, ui}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.composition-without-ui",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe surface composition: spec composition must be {kind, ui}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.composition-unknown-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "hall"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe surface composition: ui hall is not a surface of ui.surfaces",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.section-unknown-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        },
+        "sections": [
+          {
+            "id": "probe.list",
+            "name": "List",
+            "height": "fill",
+            "composition": {
+              "kind": "spec",
+              "ui": "list"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe section probe.list composition: ui list is not a surface of ui.surfaces",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.requires-ui",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: a spec composition requires ui",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.requires-service",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: a spec composition requires a service",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-named-by-none",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "list": {
+              "spec": "ui/list.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface list is named by no composition",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.ui-without-composition",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room is named by no composition",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
       ]
     }
   ]
