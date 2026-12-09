@@ -11,7 +11,7 @@ import (
 )
 
 // applyAs runs the command name with params as a view call of the tab surface, whose caller is that surface
-// (docs/spec/exposure.md#the-caller-of-a-command), and returns its answer as JSON or its error.
+// (docs/spec/exposure.md#the-caller-of-a-command), and returns its answer as JSON, nil for an answer null, or its error.
 func (f *tabShell) applyAs(surface, name, params string) (map[string]any, error) {
 	f.t.Helper()
 	var value any
@@ -25,7 +25,16 @@ func (f *tabShell) applyAs(surface, name, params string) (map[string]any, error)
 	if failure != nil {
 		return nil, failure
 	}
-	return jsonOf(f.t, value).(map[string]any), nil
+	// A command that answers null, such as core.card.badge, answers no object.
+	answer := jsonOf(f.t, value)
+	if answer == nil {
+		return nil, nil
+	}
+	held, ok := answer.(map[string]any)
+	if !ok {
+		f.t.Fatalf("%s %s answered %v, not an object", name, params, answer)
+	}
+	return held, nil
 }
 
 // boxData is the data of the box of the group card id in the stored layout of core.layout, or nil when no box has that identifier.
