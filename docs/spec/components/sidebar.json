@@ -227,7 +227,7 @@
       },
       "look": {
         "scale": "sidebar-section-at-base",
-        "line": "line-caption",
+        "line": "sidebar-section-line",
         "mono": true,
         "weight": "sidebar-section-weight",
         "wrap": "ellipsis",

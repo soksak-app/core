@@ -120,6 +120,7 @@ type metrics struct {
 	sidebarEdgeW, sidebarEdgeInset, sidebarEdgeOffset float32
 	barTabAtBase                                      float32
 	sidebarSectionAtBase                              float32
+	sidebarSectionLine                                float32
 	barTabFont                                        string
 	barTabRadius                                      float32
 
@@ -292,6 +293,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("project-chip-pad", &m.projectChipPad)
 	read("bar-tab-at-base", &m.barTabAtBase)
 	read("sidebar-section-at-base", &m.sidebarSectionAtBase)
+	read("sidebar-section-line", &m.sidebarSectionLine)
 	read("bar-tab-radius", &m.barTabRadius)
 	m.barTabFont = declared.ChromeValue("bar-tab-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {

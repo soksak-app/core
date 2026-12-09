@@ -4424,8 +4424,8 @@ function rustLook(component, look, indent) {
   if (look.scale !== undefined) calls.push(`.text_size(${size})`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
-    if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
-    calls.push(`.line_height(self.look.line(${size}))`);
+    // A chrome number of the line is that number times the size (line_of); the line-height of the page is line(), as before.
+    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : `.line_height(self.look.line_of(${size}, ${JSON.stringify(look.line)}))`);
   }
   if (look.weight !== undefined) {
     calls.push(`.font_weight(${rustWeight(look.weight)})`);

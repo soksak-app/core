@@ -1049,7 +1049,7 @@ impl SidebarSectionName {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("sidebar-section-at-base"))
-            .line_height(self.look.step("line-caption"))
+            .line_height(self.look.line_of(self.look.text("sidebar-section-at-base"), "sidebar-section-line"))
             .font_weight(FontWeight(declarations().number("sidebar-section-weight")))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
