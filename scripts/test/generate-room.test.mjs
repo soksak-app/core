@@ -145,37 +145,35 @@ test("the state dot of a member is a dot u-3: work rail, wait warn, idle edge, n
   assert.equal(dot.targets.page.class, "room-dot");
 });
 
-test("the bubble is a column at most the bubble ratio wide at the start, the owner bubble at the end (F1987-6.94)", () => {
-  for (const [name, side] of [["roomBubble", "start"], ["roomOwnerBubble", "end"]]) {
-    const bubble = byName(name);
-    assert.equal(bubble.parts.kind, "row");
-    assert.deepEqual(bubble.look.maxWidth, { ratio: "ratio-bubble" });
-    assert.equal(bubble.look.direction, "column");
-    assert.equal(bubble.look.alignSelf, side);
+// No writer draws a modifier of a row, so the reader refuses one (F1987-6.94).
+test("the reader refuses a modifier of a row", () => {
+  const row = { name: "sampleRow", family: "room", summary: "a sample row", element: null, role: null,
+    params: [{ name: "owner", kind: "flag" }, { name: "items", kind: "children" }], parts: { kind: "row", children: "items" },
+    look: { direction: "column" }, states: [], behaviors: [], targets: { page: { class: "sample-row" } } };
+  assert.throws(() => one({ ...row, modifiers: [{ modifier: "owner", look: { alignSelf: "end" } }] }), /a row has no modifier/);
+});
+
+// Core owns generic kinds only: the bubble, the mention, the head, the unseen pill and the composer are compositions of generic kinds in
+// the spec of the clubhouse plugin (its ui/room.json), not components of core (F1987-6.94).
+const ROOM_COMPOSED = ["roomBubble", "roomOwnerBubble", "roomMention", "roomHead", "roomUnseenPill", "roomComposer"];
+
+test("the core room spec holds no part that only the room draws (F1987-6.94)", () => {
+  const names = roomComponents().map((component) => component.name);
+  assert.deepEqual(names.filter((name) => ROOM_COMPOSED.includes(name)), []);
+  for (const path of ["packages/workbench/components-room.js", "packages/workbench/room.css", FAMILIES.room.mygo, FAMILIES.room.gpuikit,
+    "packages/plugin-api/ui-elements.js"]) {
+    const blocks = blocksOf(read(path), path);
+    assert.deepEqual(ROOM_COMPOSED.filter((name) => blocks.has(name)), [], `${path} holds no block of a room composition`);
   }
-  // No writer draws a modifier of a row, so the reader refuses one.
-  assert.throws(() => one({ ...byName("roomBubble"), params: [{ name: "owner", kind: "flag" }, { name: "items", kind: "children" }],
-    modifiers: [{ modifier: "owner", look: { alignSelf: "end" } }] }), /a row has no modifier/);
-});
-
-test("the mention is rail and strong, and takes the text color of an owner bubble by the context flag owner (F1987-6.94)", () => {
-  const mention = byName("roomMention");
-  assert.deepEqual(mention.params.find((param) => param.name === "owner"), { name: "owner", kind: "flag", context: true });
-  assert.equal(mention.look.color, "rail");
-  assert.deepEqual(mention.modifiers, [{ modifier: "owner", look: { color: "acc-fg" } }]);
-});
-
-test("the head stacks its items below the room head breakpoint, and the pill lies over the bottom of the lines (F1987-6.94)", () => {
-  assert.deepEqual(byName("roomHead").look.breakpoints, [{ below: "bp-room-head", look: { direction: "column", gap: "u-3" } }]);
+  // The breakpoint of the head stays in the scale, for the composition of the plugin.
   assert.equal(DECLARATION.scale.breakpoint["room-head"], 360);
-  assert.deepEqual(byName("roomUnseenPill").look.overlay, { anchor: "bottom", over: "inside", inset: "u-4" });
 });
 
-test("the composer is a text area of one to six lines that suggests the people to mention (F1987-6.94)", () => {
-  const composer = byName("roomComposer");
-  assert.equal(composer.parts.kind, "field");
-  assert.equal(composer.parts.rows, 1);
-  assert.equal(composer.parts.maxRows, 6);
-  assert.equal(composer.parts.suggest.options, "people");
-  assert.equal(composer.parts.suggest.element, "person");
+test("every room part of the inventory names its composition in the clubhouse spec and no place of core (F1987-6.94)", () => {
+  const parts = JSON.parse(read("docs/spec/component-inventory.json")).parts.filter((part) => part.family === "room");
+  for (const part of parts.filter((each) => each.spec !== "roomStateDot")) {
+    assert.equal(part.spec, null, `${part.name} names no core component`);
+    assert.ok(typeof part.composition === "string" && part.composition.length > 0, `${part.name} names its composition`);
+    for (const host of ["page", "mygo", "gpuikit"]) assert.deepEqual(part[host], [], `${part.name} has no place of ${host}`);
+  }
 });
