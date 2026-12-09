@@ -302,3 +302,13 @@ test("the spec of the menu declares the item of the picker, whose active fill st
   assert.ok(rules.includes(".picker__item__label{font-size:calc(var(--text-control) * var(--frame-text));"), rules);
   assert.ok(writerOf("mygo")(entry).includes(".FontSize(s.frameLength(s.textControl()))"), writerOf("mygo")(entry));
 });
+
+test("gpuikit issues each color of a state under the hover once: the state takes the place of the hover of the same key", () => {
+  const spec = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8"));
+  const entry = readSpec({ components: spec.components.filter((each) => each.name === "pickerItem") }, DECLARATION)[0];
+  const drawn = writerOf("gpuikit")(entry);
+  for (const line of drawn.split("\n").filter((each) => each.includes(".hover(move |style|"))) {
+    assert.equal(line.split(".bg(").length - 1, 1, line);
+  }
+  assert.ok(drawn.includes("style.bg(highlighted_hover_background)") && drawn.includes("style.bg(active_hover_background)"), drawn);
+});
