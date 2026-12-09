@@ -261,6 +261,20 @@ impl Model {
         });
     }
 
+    /// tab_read runs `core.tab.read {tab}`, which reads the visible rows of the screen of the background session of the tab: a tab
+    /// that no layout of the window holds is refused with `core.tab.read: tab <tab> is not open`, and a tab without a background
+    /// session with `core.tab.read: tab <tab> has no background session`
+    /// ([background sessions](../../../docs/spec/plugins.md#background-sessions)). The gpuikit window opens no background session,
+    /// so it mounts the surface of every tab and each tab of the window has none.
+    pub fn tab_read(&self, tab: &str) -> Result<Value, String> {
+        if !self.held_tabs().iter().any(|held| held["id"] == tab) {
+            return Err(format!("core.tab.read: tab {tab} is not open"));
+        }
+        Err(format!(
+            "core.tab.read: tab {tab} has no background session"
+        ))
+    }
+
     /// held_tabs returns the stored tabs of every space of the projects of the window.
     pub(crate) fn held_tabs(&self) -> Vec<Value> {
         self.open

@@ -132,6 +132,7 @@ named! {
         TabMenu = "core.tab.menu",
         TabRole = "core.tab.role",
         TabRoleConfirm = "core.tab.role.confirm",
+        TabRead = "core.tab.read",
     }
 }
 
@@ -246,10 +247,9 @@ pub const HOST_RUN: [&str; 1] = ["core.window.new"];
 
 /// NOT_RUN are the declared core commands that the page runs and the gpuikit window does not run yet, so that a request for one
 /// answers as not registered. Each is a gap of the window, which the features list tracks.
-pub const NOT_RUN: [&str; 6] = [
+pub const NOT_RUN: [&str; 5] = [
     "core.grid.size",
     "core.settings.link",
-    "core.tab.read",
     "core.settings-tab.search",
     "core.settings-tab.browse",
     "core.settings-tab.undo",

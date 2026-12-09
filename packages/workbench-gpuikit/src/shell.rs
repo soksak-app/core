@@ -6890,6 +6890,11 @@ impl Shell {
                 self.write_role(command, tab, request, Some(role), None, cx);
                 Ok(())
             }
+            // default: the declared schema requires a text tab.
+            ShellCommand::TabRead => self
+                .model
+                .tab_read(params["tab"].as_str().unwrap_or_default())
+                .map(drop),
             // The confirmation names no tab: it runs on the surface of its caller, and its error is the answer of its request
             // ([confirmation](../../../docs/spec/agent-roles.md#confirmation)).
             ShellCommand::TabRoleConfirm => {
