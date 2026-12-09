@@ -2633,7 +2633,10 @@ fn element_rect_in_window(mut rect: Value, facts: &Value) -> Result<Value, Strin
         .and_then(|document| Some((document.get("x")?.as_f64()?, document.get("y")?.as_f64()?)))
         .ok_or("page element.rect has no document origin")?;
     let (x, y) = main_webview_origin(facts)?;
-    rect["document"] = json!({"x": document.0 + x, "y": document.1 + y});
+    rect["document"] = json!({
+        "x": crate::json_write::json_number("document.x", document.0 + x)?,
+        "y": crate::json_write::json_number("document.y", document.1 + y)?,
+    });
     Ok(rect)
 }
 
@@ -2650,7 +2653,7 @@ fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, Strin
             ));
         }
     };
-    for group in groups {
+    for (g, group) in groups.iter_mut().enumerate() {
         // default: a group without the owner core is no group of the main document, and its statuses stay as the page answered.
         if group.get("owner").and_then(Value::as_str) == Some("core") {
             let statuses = match group.get_mut("status") {
@@ -2681,7 +2684,7 @@ fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, Strin
                 ));
             }
         };
-        for entry in entries {
+        for (e, entry) in entries.iter_mut().enumerate() {
             let Some(name) = entry.get("name").and_then(Value::as_str).map(String::from) else {
                 return Err(format!(
                     "page exposure.snapshot element entry has no name: {}",
@@ -2694,7 +2697,7 @@ fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, Strin
                     "page exposure.snapshot element {name} has no items"
                 ));
             };
-            for item in items {
+            for (i, item) in items.iter_mut().enumerate() {
                 let Some(rect) = item.get_mut("rect").and_then(Value::as_object_mut) else {
                     return Err(format!(
                         "page exposure.snapshot element {name} has an item without a rect origin"
@@ -2708,8 +2711,20 @@ fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, Strin
                         "page exposure.snapshot element {name} has an item without a rect origin"
                     ));
                 };
-                rect.insert("x".into(), json!(left + x));
-                rect.insert("y".into(), json!(top + y));
+                rect.insert(
+                    "x".into(),
+                    crate::json_write::json_number(
+                        &format!("groups[{g}].element[{e}].items[{i}].rect.x"),
+                        left + x,
+                    )?,
+                );
+                rect.insert(
+                    "y".into(),
+                    crate::json_write::json_number(
+                        &format!("groups[{g}].element[{e}].items[{i}].rect.y"),
+                        top + y,
+                    )?,
+                );
             }
         }
     }
@@ -2736,7 +2751,7 @@ fn layout_in_window(layout: &mut Value, origin: (f64, f64)) -> Result<(), String
     };
     // default: a space without a content card has the root null.
     if !root.is_null() {
-        layout_node_in_window(root, origin)?;
+        layout_node_in_window(root, origin, "layout.root")?;
     }
     let groups = match layout.get_mut("groups") {
         Some(Value::Array(groups)) => groups,
@@ -2747,8 +2762,8 @@ fn layout_in_window(layout: &mut Value, origin: (f64, f64)) -> Result<(), String
             ));
         }
     };
-    for group in groups {
-        if !frame_in_window(group, origin) {
+    for (index, group) in groups.iter_mut().enumerate() {
+        if !frame_in_window(group, origin, &format!("layout.groups[{index}]"))? {
             return Err(
                 "page exposure.snapshot layout has a group card without a frame origin".to_string(),
             );
@@ -2758,22 +2773,24 @@ fn layout_in_window(layout: &mut Value, origin: (f64, f64)) -> Result<(), String
 }
 
 /// Adds origin to the frame of the layout node node and of each node inside it: the children of a split and the root of the
-/// members of a group card.
-fn layout_node_in_window(node: &mut Value, origin: (f64, f64)) -> Result<(), String> {
-    if !frame_in_window(node, origin) {
+/// members of a group card. path is the path of node in the reply, which a refused frame names.
+fn layout_node_in_window(node: &mut Value, origin: (f64, f64), path: &str) -> Result<(), String> {
+    if !frame_in_window(node, origin, path)? {
         return Err("page exposure.snapshot layout has a node without a frame origin".to_string());
     }
     if node.get("direction").is_some() {
         let Some(Value::Array(children)) = node.get_mut("children") else {
             return Err("page exposure.snapshot layout has a split without children".to_string());
         };
-        for child in children {
-            layout_node_in_window(child, origin)?;
+        for (index, child) in children.iter_mut().enumerate() {
+            layout_node_in_window(child, origin, &format!("{path}.children[{index}]"))?;
         }
     }
     if let Some(group) = node.get_mut("group") {
         match group.get_mut("root") {
-            Some(root) if !root.is_null() => return layout_node_in_window(root, origin),
+            Some(root) if !root.is_null() => {
+                return layout_node_in_window(root, origin, &format!("{path}.group.root"));
+            }
             _ => {
                 return Err(
                     "page exposure.snapshot layout has a group card without a root".to_string(),
@@ -2792,7 +2809,7 @@ fn layout_plan_in_window(name: &str, mut plan: Value, facts: &Value) -> Result<V
     if !plan.is_object() {
         return Err(format!("page {name} is {plan}, not an object"));
     }
-    card_frames_in_window(&format!("page {name}"), &mut plan, origin)?;
+    card_frames_in_window(&format!("page {name}"), "", &mut plan, origin)?;
     // default: a plan that is feasible and the result of an apply have no proposal.
     if let Some(proposal) = plan
         .get_mut("proposal")
@@ -2801,38 +2818,52 @@ fn layout_plan_in_window(name: &str, mut plan: Value, facts: &Value) -> Result<V
         if !proposal.is_object() {
             return Err(format!("page {name} proposal is {proposal}, not an object"));
         }
-        card_frames_in_window(&format!("page {name} proposal"), proposal, origin)?;
+        card_frames_in_window(
+            &format!("page {name} proposal"),
+            "proposal.",
+            proposal,
+            origin,
+        )?;
     }
     Ok(plan)
 }
 
-/// Adds origin to the frame of each card of the cards of plan, which owner names in its errors.
-fn card_frames_in_window(owner: &str, plan: &mut Value, origin: (f64, f64)) -> Result<(), String> {
+/// Adds origin to the frame of each card of the cards of plan, which owner names in its errors; prefix is the path of plan in the
+/// reply, empty or ending in a dot, which a refused frame names.
+fn card_frames_in_window(
+    owner: &str,
+    prefix: &str,
+    plan: &mut Value,
+    origin: (f64, f64),
+) -> Result<(), String> {
     let Some(Value::Array(cards)) = plan.get_mut("cards") else {
         return Err(format!("{owner} has no cards"));
     };
-    for card in cards {
-        if !frame_in_window(card, origin) {
+    for (index, card) in cards.iter_mut().enumerate() {
+        if !frame_in_window(card, origin, &format!("{prefix}cards[{index}]"))? {
             return Err(format!("{owner} has a card without a frame origin"));
         }
     }
     Ok(())
 }
 
-/// Adds origin to the x and y of the frame of value and reports whether value is an object whose frame has a numeric x and y.
-fn frame_in_window(value: &mut Value, (x, y): (f64, f64)) -> bool {
+/// Adds origin to the x and y of the frame of value and reports whether value is an object whose frame has a numeric x and y. A sum
+/// that JSON cannot carry is refused with the path of its member, path being the path of value in the reply.
+fn frame_in_window(value: &mut Value, (x, y): (f64, f64), path: &str) -> Result<bool, String> {
     let Some(frame) = value.get_mut("frame").and_then(Value::as_object_mut) else {
-        return false;
+        return Ok(false);
     };
     let (Some(left), Some(top)) = (
         frame.get("x").and_then(Value::as_f64),
         frame.get("y").and_then(Value::as_f64),
     ) else {
-        return false;
+        return Ok(false);
     };
-    frame.insert("x".into(), json!(left + x));
-    frame.insert("y".into(), json!(top + y));
-    true
+    let left = crate::json_write::json_number(&format!("{path}.frame.x"), left + x)?;
+    let top = crate::json_write::json_number(&format!("{path}.frame.y"), top + y)?;
+    frame.insert("x".into(), left);
+    frame.insert("y".into(), top);
+    Ok(true)
 }
 
 /// Adds the place of the main web view in the window facts to the declared and applied frames of the value of the status
@@ -2851,7 +2882,7 @@ fn surface_frames_in_window(value: &mut Value, (x, y): (f64, f64)) -> Result<(),
             "page status core.surfaces is {value}, not an array"
         ));
     };
-    for entry in entries {
+    for (index, entry) in entries.iter_mut().enumerate() {
         let Value::Object(object) = entry else {
             return Err(format!(
                 "page status core.surfaces has the entry {entry}, not an object"
@@ -2877,8 +2908,10 @@ fn surface_frames_in_window(value: &mut Value, (x, y): (f64, f64)) -> Result<(),
                     "page status core.surfaces entry {surface} has no {member} origin"
                 ));
             };
-            frame.insert("x".into(), json!(left + x));
-            frame.insert("y".into(), json!(top + y));
+            let left = crate::json_write::json_number(&format!("[{index}].{member}.x"), left + x)?;
+            let top = crate::json_write::json_number(&format!("[{index}].{member}.y"), top + y)?;
+            frame.insert("x".into(), left);
+            frame.insert("y".into(), top);
         }
     }
     Ok(())

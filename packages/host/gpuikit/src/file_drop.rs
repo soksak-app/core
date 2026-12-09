@@ -32,8 +32,13 @@ pub fn file_drop_text(paths: &[PathBuf], x: f64, y: f64) -> Result<String, Strin
         })?;
         urls.push(url.to_string());
     }
+    let refused = |error: String| format!("the drop was refused: {error}");
+    let (x, y) = (
+        soksak_host::json_write::json_number("x", x).map_err(refused)?,
+        soksak_host::json_write::json_number("y", y).map_err(refused)?,
+    );
     soksak_host::json_write::write_json_string(&serde_json::json!({ "urls": urls, "x": x, "y": y }))
-        .map_err(|error| format!("the drop was refused: {error}"))
+        .map_err(refused)
 }
 
 /// Makes element take each drop of files that no element inside it takes, and gives dropped the text of the drop

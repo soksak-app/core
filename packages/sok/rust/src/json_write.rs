@@ -1,10 +1,10 @@
-//! The JSON writer of the Rust libraries for values that JSON may not carry (docs/spec/hosts.md#rules). serde_json writes NaN,
-//! Infinity and -Infinity as `null`, and `to_value` turns them into `Value::Null`, so a page or a process would read a value that it
-//! never held. Each write and conversion of the command line, the host library and the gpuikit workbench therefore goes through this
-//! writer: it first walks the value with a serializer that writes
-//! nothing and stops at the first such number, and it refuses the value with the path of that number from the root of the value, as
-//! `a.b[2]` with the serialized names of the fields, or `the value` for the root itself. A refusal is the error of the write and
-//! never ends the process; the caller returns it as the error of its operation, or writes it as an error record in place of a record.
+//! The JSON writer of the Rust product code for values that JSON may not carry (docs/spec/hosts.md#rules). serde_json writes NaN,
+//! Infinity and -Infinity as `null`, and `to_value` turns them into `Value::Null`, so a page or a process would read a value that
+//! it never held. Each write and conversion of the command line, the host library, the gpuikit workbench and the framework
+//! adapters therefore goes through this writer: it first walks the value with a serializer that writes nothing and stops at the
+//! first such number, and it refuses the value with the path of that number from the root of the value, as `a.b[2]` with the
+//! serialized names of the fields, or `the value` for the root itself. A refusal is the error of the write and never ends the
+//! process; the caller returns it as the error of its operation, or writes it as an error record in place of a record.
 
 #[cfg(test)]
 #[path = "json_write_test.rs"]
@@ -74,6 +74,32 @@ pub fn write_json_to<W: Write, T: Serialize + ?Sized>(
 pub fn json_value<T: Serialize>(value: T) -> Result<Value, String> {
     refuse(&value)?;
     serde_json::to_value(value).map_err(|error| error.to_string())
+}
+
+/// The JSON number of a float that a `json!` member holds, or the refusal of a number that JSON cannot carry with path, the path of
+/// the member in the built value. `json!` turns such a number into `null` while it builds the value, before any writer walks it,
+/// so a member that holds a float from the platform or from arithmetic takes it through this function:
+/// `json!({"x": json_number("x", x)?})`.
+pub fn json_number(path: &str, value: impl Into<f64>) -> Result<Value, String> {
+    let value = value.into();
+    match refusal_of(path, value) {
+        Some(reason) => Err(reason),
+        None => Ok(Value::from(value)),
+    }
+}
+
+/// The refusal of value at path when JSON cannot carry it, or None for a finite number.
+fn refusal_of(path: &str, value: f64) -> Option<String> {
+    let number = if value.is_nan() {
+        "NaN"
+    } else if value == f64::INFINITY {
+        "Infinity"
+    } else if value == f64::NEG_INFINITY {
+        "-Infinity"
+    } else {
+        return None;
+    };
+    Some(format!("{path} is {number}, which JSON cannot carry"))
 }
 
 fn refuse<T: Serialize + ?Sized>(value: &T) -> Result<(), String> {
@@ -205,19 +231,10 @@ impl Serializer for Check {
         self.serialize_f64(f64::from(value))
     }
     fn serialize_f64(self, value: f64) -> Result<(), Stop> {
-        let number = if value.is_nan() {
-            "NaN"
-        } else if value == f64::INFINITY {
-            "Infinity"
-        } else if value == f64::NEG_INFINITY {
-            "-Infinity"
-        } else {
-            return Ok(());
-        };
-        Err(Stop::Refused(format!(
-            "{} is {number}, which JSON cannot carry",
-            named(&self.path)
-        )))
+        match refusal_of(&named(&self.path), value) {
+            Some(reason) => Err(Stop::Refused(reason)),
+            None => Ok(()),
+        }
     }
     fn serialize_char(self, _: char) -> Result<(), Stop> {
         Ok(())
