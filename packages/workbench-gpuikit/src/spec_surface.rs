@@ -10,8 +10,11 @@ use std::{
     rc::Rc,
 };
 
-use gpui_kit::{AnyElement, App, Window};
+use gpui_kit::{AnyElement, App, Pixels, Rgba, SharedString, Window, px};
 
+use crate::binder::Press;
+use crate::components::FrameLook;
+use crate::components_controls::Choice;
 use crate::events::Event;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -1188,4 +1191,134 @@ impl SpecDispatcher {
             })
             .collect()
     }
+}
+
+// The readings of a resolved node for the generated drawers (spec_kinds.rs): each reads one prop or one event of the node. A prop
+// that is missing or of another shape reads as the zero of its type, as a param that the caller leaves out.
+
+/// SpecPress runs the event of a drawn node by its element name, its row item and the event name, with the chosen value of a select.
+pub type SpecPress = Rc<dyn Fn(&str, &str, &str, Option<SharedString>, &mut Window, &mut App)>;
+
+/// spec_text is the text of the prop of n: a string, or the JSON text of a number or a boolean.
+pub fn spec_text(n: &SpecDrawn, prop: &str) -> String {
+    n.props.get(prop).and_then(word).unwrap_or_default()
+}
+
+/// spec_name is the element name of the part prop of n: the name of n, a dot and prop; none when n has no name.
+pub fn spec_name(n: &SpecDrawn, prop: &str) -> String {
+    if n.expose.is_empty() {
+        return String::new();
+    }
+    format!("{}.{prop}", n.expose)
+}
+
+/// spec_flag is the boolean prop of n.
+pub fn spec_flag(n: &SpecDrawn, prop: &str) -> bool {
+    n.props.get(prop).and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// spec_choices is the options prop of n: each option an object {value, text, icon}, or a word that is its value and its text.
+pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
+    let Some(options) = n.props.get(prop).and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    options
+        .iter()
+        .map(|option| match option.as_object() {
+            Some(object) => Choice {
+                value: object
+                    .get("value")
+                    .and_then(word)
+                    .unwrap_or_default()
+                    .into(),
+                text: object.get("text").and_then(word).unwrap_or_default().into(),
+                icon: object.get("icon").and_then(word).map(SharedString::from),
+            },
+            None => {
+                let text: SharedString = word(option).unwrap_or_default().into();
+                Choice {
+                    value: text.clone(),
+                    text,
+                    icon: None,
+                }
+            }
+        })
+        .collect()
+}
+
+/// spec_now is the value prop of n, none when the prop is missing or null.
+pub fn spec_now(n: &SpecDrawn, prop: &str) -> Option<String> {
+    n.props
+        .get(prop)
+        .filter(|value| !value.is_null())
+        .and_then(word)
+}
+
+/// spec_fraction is the fraction prop of n, none when it is no number.
+pub fn spec_fraction(n: &SpecDrawn, prop: &str) -> Option<f32> {
+    n.props
+        .get(prop)
+        .and_then(Value::as_f64)
+        .map(|fraction| fraction as f32)
+}
+
+/// spec_length is the length prop of n in pixels.
+pub fn spec_length(n: &SpecDrawn, prop: &str) -> Pixels {
+    px(n.props.get(prop).and_then(Value::as_f64).unwrap_or(0.) as f32)
+}
+
+/// spec_size is the size prop of n, an array [width, height].
+pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
+    let axis = |at: usize| {
+        let size = n.props.get(prop).and_then(Value::as_array);
+        px(size
+            .and_then(|size| size.get(at))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.) as f32)
+    };
+    (axis(0), axis(1))
+}
+
+/// spec_color is the color of the theme token that the prop of n names; another name reads as the text color fg.
+pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str) -> Rgba {
+    let p = &look.palette;
+    match spec_text(n, prop).as_str() {
+        "bg" => p.bg,
+        "bg0" => p.bg0,
+        "bg1" => p.bg1,
+        "bg2" => p.bg2,
+        "bg4" => p.bg4,
+        "card" => p.card,
+        "fg2" => p.fg2,
+        "fg3" => p.fg3,
+        "muted" => p.muted,
+        "edge" => p.edge,
+        "rule" => p.rule,
+        "line" => p.line,
+        "line2" => p.line2,
+        "rail" => p.rail,
+        "acc-soft" => p.acc_soft,
+        "acc-fg" => p.acc_fg,
+        "focus" => p.focus,
+        "no" => p.no,
+        "fail" => p.fail,
+        "ok" => p.ok,
+        "warn" => p.warn,
+        _ => p.fg,
+    }
+}
+
+/// spec_press is the press of the event of n, which runs it through press.
+pub fn spec_press(press: &SpecPress, n: &SpecDrawn, event: &'static str) -> Press {
+    let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
+    Rc::new(move |window, cx| press(&expose, &item, event, None, window, cx))
+}
+
+/// spec_choose is the handler of a chosen value of n, which runs its select event through press with the value.
+pub fn spec_choose(
+    press: &SpecPress,
+    n: &SpecDrawn,
+) -> Rc<dyn Fn(SharedString, &mut Window, &mut App)> {
+    let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
+    Rc::new(move |value, window, cx| press(&expose, &item, "select", Some(value), window, cx))
 }

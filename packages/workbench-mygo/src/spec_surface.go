@@ -987,3 +987,130 @@ func (d *SpecDispatcher) Draw(s *Shell, c *ui.Context, surface string, nodes []S
 		draw(s, c, node, func() { d.Draw(s, c, surface, children) })
 	}
 }
+
+// The readings of a resolved node for the generated drawers (spec_kinds.go): each reads one prop or one event of the node. A prop that
+// is missing or of another shape reads as the zero of its type, as a param that the caller leaves out.
+
+// specText is the text of the prop of n: a string, or the JSON text of a number or a boolean.
+func specText(n SpecDrawn, prop string) string {
+	text, _ := specWord(n.Props[prop])
+	return text
+}
+
+// specName is the element name of the part prop of n: the name of n, a dot and prop; none when n has no name.
+func specName(n SpecDrawn, prop string) string {
+	if n.Expose == "" {
+		return ""
+	}
+	return n.Expose + "." + prop
+}
+
+// specFlag is the boolean prop of n.
+func specFlag(n SpecDrawn, prop string) bool {
+	flag, _ := n.Props[prop].(bool)
+	return flag
+}
+
+// specNumber is the number prop of n.
+func specNumber(value any) (float64, bool) {
+	switch value := value.(type) {
+	case float64:
+		return value, true
+	case int:
+		return float64(value), true
+	case int64:
+		return float64(value), true
+	}
+	return 0, false
+}
+
+// specChoices is the options prop of n: each option an object {value, text, icon, hint}, or a word that is its value and its text.
+func specChoices(n SpecDrawn, prop string) []RadioChoice {
+	options, _ := n.Props[prop].([]any)
+	choices := make([]RadioChoice, 0, len(options))
+	for _, option := range options {
+		if object, ok := option.(map[string]any); ok {
+			value, _ := specWord(object["value"])
+			text, _ := specWord(object["text"])
+			icon, _ := specWord(object["icon"])
+			hint, _ := specWord(object["hint"])
+			choices = append(choices, RadioChoice{Value: value, Text: text, Icon: icon, Hint: hint})
+			continue
+		}
+		word, _ := specWord(option)
+		choices = append(choices, RadioChoice{Value: word, Text: word})
+	}
+	return choices
+}
+
+// specNow is the value prop of n, none when the prop is missing or null.
+func specNow(n SpecDrawn, prop string) *string {
+	value, ok := n.Props[prop]
+	if !ok || value == nil {
+		return nil
+	}
+	text, _ := specWord(value)
+	return &text
+}
+
+// specFraction is the fraction prop of n, none when it is no number.
+func specFraction(n SpecDrawn, prop string) *float64 {
+	fraction, ok := specNumber(n.Props[prop])
+	if !ok {
+		return nil
+	}
+	return &fraction
+}
+
+// specLength is the length prop of n in pixels.
+func specLength(n SpecDrawn, prop string) float32 {
+	length, _ := specNumber(n.Props[prop])
+	return float32(length)
+}
+
+// specAxis is the axis 0 (width) or 1 (height) of the size prop of n, an array [width, height].
+func specAxis(n SpecDrawn, prop string, axis int) float32 {
+	size, _ := n.Props[prop].([]any)
+	if axis >= len(size) {
+		return 0
+	}
+	length, _ := specNumber(size[axis])
+	return float32(length)
+}
+
+// specColor is the color of the theme token that the prop of n names; another name reads as the text color fg.
+func specColor(s *Shell, n SpecDrawn, prop string) ui.Color {
+	p := s.palette
+	colors := map[string]ui.Color{"bg": p.Bg, "bg0": p.Bg0, "bg1": p.Bg1, "bg2": p.Bg2, "bg4": p.Bg4, "card": p.Card, "fg": p.Fg, "fg2": p.Fg2,
+		"fg3": p.Fg3, "muted": p.Muted, "edge": p.Edge, "rule": p.Rule, "line": p.Line, "line2": p.Line2, "rail": p.Rail, "acc-soft": p.AccSoft,
+		"acc-fg": p.AccFg, "focus": p.Focus, "no": p.No, "fail": p.Fail, "ok": p.Ok, "warn": p.Warn}
+	if color, ok := colors[specText(n, prop)]; ok {
+		return color
+	}
+	return p.Fg
+}
+
+// specCommand is the command of the event of n; none while n is inert, so an inert element runs nothing.
+func specCommand(n SpecDrawn, event string) string {
+	if n.Inert {
+		return ""
+	}
+	return n.Events[event].Command
+}
+
+// specParams is the params of the event of n.
+func specParams(n SpecDrawn, event string) any {
+	return n.Events[event].Params
+}
+
+// specSelect gives the params of the select event of n with the chosen value under value, as a commit gives its draft.
+func specSelect(n SpecDrawn) func(value string) map[string]any {
+	return func(value string) map[string]any {
+		params := maps.Clone(n.Events["select"].Params)
+		if params == nil {
+			params = map[string]any{}
+		}
+		params["value"] = value
+		return params
+	}
+}
