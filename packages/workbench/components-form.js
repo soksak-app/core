@@ -410,7 +410,7 @@ export function controlsNumberElement(root, { name, label = "", disabled = false
   root.className = "set-stepper";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
   return root;
 }
@@ -478,7 +478,7 @@ export function controlsSliderValueBoxElement(root, { name, label = "", disabled
   root.className = "set-num-w";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
   return root;
 }
@@ -516,7 +516,7 @@ export function controlsSearchBoxElement(root, { name, label = "" } = {}) {
   root.className = "set-search-c";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end controlsSearchBox
