@@ -65,3 +65,7 @@ test("a line of the timeline, of a state tree or of a difference is written from
 test("the progress of a save of the logs folder, its row, its bar and its text, is written from the spec", () => {
   fromSpec("debugProgress");
 });
+
+test("the scrolling pane of the debug card is written from the spec", () => {
+  fromSpec("debugPane");
+});
