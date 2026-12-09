@@ -490,10 +490,10 @@ const CHIP_LOOK = { mono: true, size: "notice-src-size", weight: 650, wrap: "non
 test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, and refuses their wrong values", () => {
   const read = (look, page) => readSpec({ components: [noticeLike(look, page)] }, DECLARATION);
   assert.equal(read(CHIP_LOOK, { class: "sample-chip", tag: "time" }).length, 1);
-  assert.equal(read({ scale: "small", weight: 600, wrap: "wrap", color: "fg" }, { class: "sample-chip", tag: "div" }).length, 1);
+  assert.equal(read({ scale: "text-small-at-base", weight: "weight-strong", wrap: "wrap", color: "fg" }, { class: "sample-chip", tag: "div" }).length, 1);
   for (const [look, page, refusal] of [
-    [{ ...CHIP_LOOK, scale: "title", size: undefined }, undefined, /the look scale title is not caption or small/],
-    [{ ...CHIP_LOOK, scale: "caption" }, undefined, /the look has both size and scale/],
+    [{ ...CHIP_LOOK, scale: "title", size: undefined }, undefined, /the look scale title is not text-caption-at-base or text-small-at-base/],
+    [{ ...CHIP_LOOK, scale: "text-caption-at-base" }, undefined, /the look has both size and scale/],
     [{ ...CHIP_LOOK, font: "ui-mono-font" }, undefined, /the look has both font and mono/],
     [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
     [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
@@ -501,7 +501,7 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, padding and radius/],
     [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
-    [{ ...CHIP_LOOK, size: undefined, scale: "caption", line: "line-height" }, undefined, /the look line needs a size/],
+    [{ ...CHIP_LOOK, size: undefined, scale: "text-caption-at-base", line: "line-height" }, undefined, /the look line needs a size/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
   ]) {
     assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal);
@@ -942,7 +942,7 @@ test("the gpuikit writer reads the chrome metrics of a row of the look frame fro
 });
 
 /** A text of no element name, as the head of a menu: it shows its text and records no element. */
-const bareText = (look = { scale: "caption", color: "muted" }) => ({ ...noticeLike(look, { class: "sample-note" }), name: "sampleNote",
+const bareText = (look = { scale: "text-caption-at-base", color: "muted" }) => ({ ...noticeLike(look, { class: "sample-note" }), name: "sampleNote",
   element: null, params: [{ name: "text", kind: "text" }] });
 
 test("a text may have no element name, and the page factory then creates the text without data-expose", async () => {

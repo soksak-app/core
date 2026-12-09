@@ -164,3 +164,29 @@ test("the reader takes the wrap elide-start of a text and refuses it on a box", 
   assert.throws(() => read(elided({ wrap: "elide-start", fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
   assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or anywhere or ellipsis or elide-start/);
 });
+
+// F1987-1-2: a weight of a look is a step weight- of the scale or a chrome metric of a font weight, as notice-title-weight keeps the
+// weight 650 that the hand-written heading of the notice center drew; a state draws a chrome weight as the look does.
+test("a weight of a chrome metric draws the declared weight in the three hosts", () => {
+  const look = { size: "size-caption", line: "line-caption", weight: "notice-title-weight", wrap: "none", color: "fg3" };
+  const [button] = readSpec({ components: [textButton({ look })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(button).split("\n")[0],
+    "button.sample-button{font-size:var(--size-caption);line-height:var(--line-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}");
+  assert.ok(writerOf("mygo")(button).includes('.FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))'), writerOf("mygo")(button));
+  assert.ok(writerOf("gpuikit")(button).includes('.font_weight(FontWeight(declarations().number("notice-title-weight")))'), writerOf("gpuikit")(button));
+  const [checked] = readSpec({ components: [radio({ states: [{ state: "checked", look: { color: "fg", weight: "notice-title-weight" } }] })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(checked).split("\n")[1], 'button.sample-radio[aria-checked="true"]{color:var(--fg);font-weight:var(--notice-title-weight)}');
+  assert.ok(writerOf("mygo")(checked).includes('int(s.options.Declared.ChromeNumber("notice-title-weight", ""))'), writerOf("mygo")(checked));
+  assert.ok(writerOf("gpuikit")(checked).includes('FontWeight(declarations().number("notice-title-weight"))'), writerOf("gpuikit")(checked));
+});
+
+// F1987-1-2: scale names the chrome metric of a text size at the base size, text-caption-at-base or text-small-at-base, which follows
+// the size setting as the hand-written notice drew it; a keyword or another metric is refused.
+test("the reader takes a scale of a text chrome metric and refuses another", () => {
+  const read = (scale) => readSpec({ components: [textButton({ look: { scale, wrap: "none", color: "fg3" } })] }, DECLARATION);
+  assert.equal(read("text-caption-at-base").length, 1);
+  assert.equal(read("text-small-at-base").length, 1);
+  for (const scale of ["caption", "set-text"]) {
+    assert.throws(() => read(scale), new RegExp(`the look scale ${scale} is not text-caption-at-base or text-small-at-base`));
+  }
+});
