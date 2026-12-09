@@ -26,7 +26,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		return
 	}
 	if row.side {
-		s.drawSideRow(c, row, pane, pane.sideRowMinH)
+		s.drawSideRow(c, row, pane)
 		return
 	}
 	if row.card {
@@ -930,7 +930,7 @@ func (s *Shell) settingsThemeSwatch(c *ui.Context, name, command, label, item st
 		background = s.palette.Bg4
 	}
 	if checked {
-		color, weight, background, edge = s.palette.Fg, 600, s.palette.AccSoft, s.palette.Rail
+		color, weight, background, edge = s.palette.Fg, s.weight("weight-strong"), s.palette.AccSoft, s.palette.Rail
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
@@ -1082,7 +1082,7 @@ func (s *Shell) settingsSetHead(c *ui.Context, children func()) {
 // settingsSetTitle draws the name of a set on its card in fg at weight 600, broken anywhere, showing text in the color fg. It is no
 // element.
 func (s *Shell) settingsSetTitle(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setText).FontWeight(600).TextColor(s.palette.Fg)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
 }
 
 // generated:end settingsSetTitle
@@ -1200,9 +1200,9 @@ func (s *Shell) settingsAccountName(c *ui.Context, text string) {
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsAccountKind draws the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
-// shows the label of the kind as its tooltip, showing text in the color fg3. It is no element.
+// shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
 func (s *Shell) settingsAccountKind(c *ui.Context, text string) {
-	ui.Text(c, text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg3)
+	ui.Text(c, text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsAccountKind
@@ -1803,48 +1803,89 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsSideList draws the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no
-// border: a row of no element name, and items draws its items.
+// border, the rule line between two rows: a row of no element name, and items draws its items.
 func (s *Shell) settingsSideList(c *ui.Context, label string, items func()) {
-	ui.Column(c).FillWidth().Role(ui.RoleList).Label(label).Children(items)
+	ui.Column(c).FillWidth().Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Role(ui.RoleList).Label(label).Children(items)
 }
 
 // generated:end settingsSideList
-// drawSideList draws the rows of a side list as the design's .sl (sideList) in the list settingsSideList, named by label: the rows stand
-// directly in the card of the section, each at least set-side-row-min-h high, and the separator of each row after the first is 1 point of
-// rule at its top, inside its height, as border-box sizing draws it (docs/spec/settings.md#order-rows).
+// generated:begin settingsSideRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideRow draws one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at
+// weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least
+// set-side-row-min-h high as the element name labelled by label of the item item: a row, and each nested part draws its items.
+func (s *Shell) settingsSideRow(c *ui.Context, name, item, number, label string, marks, controls, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).MinHeight(float32(s.options.Declared.ChromeNumber("set-side-row-min-h", "px"))).Padding(float32(s.options.Declared.ChromeNumber("set-side-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-end", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-start", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleListItem).Label(label).Children(func() {
+		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-side-n", "px"))).Shrink(0).Children(func() {
+			ui.Text(c, number).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Muted)
+		})
+		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-side-name-w", "px"))).Shrink(0).Children(func() {
+			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+		})
+		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+			marks()
+		})
+		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+			controls()
+		})
+		children()
+	})
+}
+
+// generated:end settingsSideRow
+// generated:begin settingsSideSelect by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideSelect draws the column of the set select of a side row, set-order-select-w wide: a row of no element name, and field draws
+// its items.
+func (s *Shell) settingsSideSelect(c *ui.Context, field func()) {
+	ui.Column(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-order-select-w", "px"))).Children(field)
+}
+
+// generated:end settingsSideSelect
+// generated:begin settingsSideNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideNote draws the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption
+// size in muted, showing text in the color muted. It is no element.
+func (s *Shell) settingsSideNote(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.step("size-caption")).TextColor(s.palette.Muted)
+}
+
+// generated:end settingsSideNote
+// generated:begin settingsSideMoves by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideMoves draws the buttons up and down of a side row, next to each other with no gap (.sl-mv): a row of no element name, and
+// moves draws its items.
+func (s *Shell) settingsSideMoves(c *ui.Context, moves func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(moves)
+}
+
+// generated:end settingsSideMoves
+// drawSideList draws the rows of a side list as the design's .sl (sideList) in the list settingsSideList of the spec, named by label,
+// which draws the rule line between two rows (docs/spec/settings.md#order-rows).
 func (s *Shell) drawSideList(c *ui.Context, label string, rows []settingsRow, pane settingsPane) {
 	s.settingsSideList(c, label, func() {
-		for index, row := range rows {
-			top := float32(0)
-			if index > 0 {
-				top = s.palette.BorderWidth
-			}
-			ui.Column(c).FillWidth().BorderWidth(top, 0, 0, 0).BorderColor(s.palette.Rule).Children(func() {
-				s.drawSideRow(c, row, pane, pane.sideRowMinH-top)
-			})
+		for _, row := range rows {
+			s.drawSideRow(c, row, pane)
 		}
 	})
 }
 
-// drawSideRow draws a row of a side list as the grid of the design's .sl-r: the number in set-side-n, the side name in
-// set-side-name-w, the badges and the note in the remaining width, then the set select of set-order-select-w, each further control and
-// the order buttons, u-4 apart, with the padding set-side-pad-y, set-side-pad-end and set-side-pad-start.
-func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
-	ui.Row(c).FillWidth().MinHeight(height).Padding(pane.sidePadY, pane.sidePadEnd, pane.sidePadY, pane.sidePadStart).Gap(pane.rowGap).AlignItems(ui.Center).
-		Role(ui.RoleListItem).Children(func() {
-		ui.Text(c, row.number).Width(pane.sideN).Shrink(0).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).FontWeight(600).TextColor(s.palette.Muted)
-		ui.Text(c, row.name).Width(pane.sideNameW).Shrink(0).FontSize(s.settingsText("set-text")).FontWeight(600).TextColor(s.palette.Fg)
-		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-			for _, control := range row.controls {
-				if control.kind == controlBadge || control.kind == controlMark {
-					s.drawControl(c, control, pane)
-				}
+// drawSideRow draws a row of a side list as settingsSideRow of the spec, the design's .sl-r: the badges and the note
+// (settingsSideNote) as its marks, the set select in settingsSideSelect and each further control as its controls, and the buttons up
+// and down in settingsSideMoves.
+func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	var moves []*SettingsControl
+	marks := func() {
+		for _, control := range row.controls {
+			if control.kind == controlBadge || control.kind == controlMark {
+				s.drawControl(c, control, pane)
 			}
-			if row.note != "" {
-				ui.Text(c, row.note).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
-			}
-		})
-		var moves []*SettingsControl
+		}
+		if row.note != "" {
+			s.settingsSideNote(c, row.note)
+		}
+	}
+	controls := func() {
 		for _, control := range row.controls {
 			if control.kind == controlBadge || control.kind == controlMark {
 				continue
@@ -1853,15 +1894,16 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, h
 				moves = append(moves, control)
 				continue
 			}
-			wrap := ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0)
-			wrap.Children(func() {
+			ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0).Children(func() {
 				if control.kind == controlSelect {
-					s.settingsSelect(c, control, pane.orderSelectW)
+					s.settingsSideSelect(c, func() { s.settingsSelect(c, control, pane.orderSelectW) })
 					return
 				}
 				s.drawControl(c, control, pane)
 			})
 		}
+	}
+	s.settingsSideRow(c, "core.settings-tab.side-row", row.sideItem, row.number, row.name, marks, controls, func() {
 		s.drawOrderButtons(c, moves, pane)
 	})
 }
@@ -1915,12 +1957,12 @@ func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane) 
 	})
 }
 
-// drawOrderButtons draws the buttons ↑ and ↓ of a row next to each other with no gap, as the design's .sl-mv and .c-order-btns.
+// drawOrderButtons draws the buttons ↑ and ↓ of a side row in settingsSideMoves, next to each other with no gap, as the design's .sl-mv.
 func (s *Shell) drawOrderButtons(c *ui.Context, moves []*SettingsControl, pane settingsPane) {
 	if len(moves) == 0 {
 		return
 	}
-	ui.Row(c).Shrink(0).Children(func() {
+	s.settingsSideMoves(c, func() {
 		for _, control := range moves {
 			s.drawControl(c, control, pane)
 		}

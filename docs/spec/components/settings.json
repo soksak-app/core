@@ -1148,7 +1148,7 @@
       },
       "look": {
         "size": "set-text",
-        "weight": 600,
+        "weight": "weight-strong",
         "color": "fg",
         "wrap": "anywhere"
       },
@@ -1523,7 +1523,7 @@
       "look": {
         "font": "ui-mono-font",
         "size": "set-text-help",
-        "color": "fg3",
+        "color": "muted",
         "width": "set-account-kind-w"
       },
       "states": [],
@@ -1878,7 +1878,7 @@
             "border": "rail",
             "background": "acc-soft",
             "color": "fg",
-            "weight": 600
+            "weight": "weight-strong"
           },
           "design": "docs/design/settings-projects-plugins.html .c-theme.on"
         },
@@ -2392,7 +2392,7 @@
     {
       "name": "settingsSideList",
       "family": "settings",
-      "summary": "the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border",
+      "summary": "the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, the rule line between two rows",
       "element": null,
       "role": "list",
       "params": [
@@ -2412,7 +2412,8 @@
       },
       "look": {
         "direction": "column",
-        "width": "fill"
+        "width": "fill",
+        "between": "rule"
       },
       "states": [],
       "behaviors": [],
@@ -2420,6 +2421,235 @@
         "page": {
           "class": "set-side-list",
           "tag": "ol"
+        }
+      }
+    },
+    {
+      "name": "settingsSideRow",
+      "family": "settings",
+      "summary": "one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least set-side-row-min-h high",
+      "element": "name",
+      "role": "listitem",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "number",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "marks",
+          "kind": "children"
+        },
+        {
+          "name": "controls",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "n",
+            "look": {
+              "width": "set-side-n",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "number",
+                "look": {
+                  "font": "ui-mono-font",
+                  "size": "set-text-xs",
+                  "weight": "weight-strong",
+                  "color": "muted",
+                  "wrap": "none"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "name",
+            "look": {
+              "width": "set-side-name-w",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "label",
+                "look": {
+                  "font": "ui-font",
+                  "size": "set-text",
+                  "weight": "weight-strong",
+                  "color": "fg",
+                  "wrap": "ellipsis"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "spare",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "u-4"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "marks"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "controls",
+            "look": {
+              "fixed": true,
+              "align": "center",
+              "gap": "u-4"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "controls"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "minHeight": "set-side-row-min-h",
+        "padding": [
+          "set-side-pad-y",
+          "set-side-pad-end",
+          "set-side-pad-y",
+          "set-side-pad-start"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side-row",
+          "tag": "li"
+        }
+      }
+    },
+    {
+      "name": "settingsSideSelect",
+      "family": "settings",
+      "summary": "the column of the set select of a side row, set-order-select-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "field",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "field"
+      },
+      "look": {
+        "direction": "column",
+        "width": "set-order-select-w",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side__select",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsSideNote",
+      "family": "settings",
+      "summary": "the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption size in muted",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-caption",
+        "color": "muted",
+        "wrap": "none"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side__note",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsSideMoves",
+      "family": "settings",
+      "summary": "the buttons up and down of a side row, next to each other with no gap (.sl-mv)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "moves",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "moves"
+      },
+      "look": {
+        "align": "center",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side__buttons",
+          "tag": "span"
         }
       }
     },

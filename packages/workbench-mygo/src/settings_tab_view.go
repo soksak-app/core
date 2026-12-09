@@ -259,9 +259,10 @@ type settingsRow struct {
 	wide  bool
 	sides []settingsRow
 	// side says that the row is a row of the sidebar list: number is its number in the order, and name its side name
-	// (docs/spec/settings.md#pages).
-	side   bool
-	number string
+	// (docs/spec/settings.md#pages). sideItem keys the row core.settings-tab.side-row as <order key>:<side>.
+	side     bool
+	number   string
+	sideItem string
 	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with the lines of its body in its first
 	// column and its controls, the actions, in a second column (docs/spec/settings.md#sidebar-sets). current says that the card is the
 	// edited set, whose edge takes the rail color.

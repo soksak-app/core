@@ -590,7 +590,7 @@ export function order({ key, now, labels, disabled = false, command = "core.sett
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the ol of the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, a list named label, in the document doc and returns it. */
+/** Creates the ol of the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, the rule line between two rows, a list named label, in the document doc and returns it. */
 export function settingsSideListElement(doc, { label = "" } = {}) {
   return settingsSideListApply(doc.createElement("ol"), { label });
 }
@@ -605,6 +605,74 @@ export function settingsSideListApply(root, { label = "" } = {}) {
   return root;
 }
 // generated:end settingsSideList
+// generated:begin settingsSideRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the li of one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least set-side-row-min-h high, a group labelled by label in the document doc and returns it. */
+export function settingsSideRowElement(doc, { number, marks = [], controls = [], children = [], name, label = "" } = {}) {
+  return settingsSideRowApply(doc.createElement("li"), { number, marks, controls, children, name, label });
+}
+
+/** Sets the class and the attributes of settingsSideRow on root, an element that the caller holds, and returns root. */
+export function settingsSideRowApply(root, { number, marks = [], controls = [], children = [], name, label = "" } = {}) {
+  root.className = "set-side-row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (label !== "") root.setAttribute("aria-label", label);
+  const doc = root.ownerDocument;
+  const nEl = doc.createElement("div");
+  nEl.className = "set-side-row__n";
+  const numberEl = doc.createElement("span");
+  numberEl.className = "set-side-row__number";
+  numberEl.textContent = number;
+  nEl.append(numberEl);
+  const nameEl = doc.createElement("div");
+  nameEl.className = "set-side-row__name";
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-side-row__label";
+  labelEl.textContent = label;
+  nameEl.append(labelEl);
+  const spareEl = doc.createElement("div");
+  spareEl.className = "set-side-row__spare";
+  spareEl.append(...marks);
+  const controlsEl = doc.createElement("div");
+  controlsEl.className = "set-side-row__controls";
+  controlsEl.append(...controls);
+  root.append(nEl, nameEl, spareEl, controlsEl, ...children);
+  return root;
+}
+// generated:end settingsSideRow
+// generated:begin settingsSideSelect by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the span of the column of the set select of a side row, set-order-select-w wide in the document doc and returns it. */
+export function settingsSideSelectElement(doc) {
+  return settingsSideSelectApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of settingsSideSelect on root, an element that the caller holds, and returns root. */
+export function settingsSideSelectApply(root) {
+  root.className = "set-side__select";
+  return root;
+}
+// generated:end settingsSideSelect
+// generated:begin settingsSideNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption size in muted in the document doc, showing text. */
+export function settingsSideNoteElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-side__note";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSideNote
+// generated:begin settingsSideMoves by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the span of the buttons up and down of a side row, next to each other with no gap (.sl-mv) in the document doc and returns it. */
+export function settingsSideMovesElement(doc) {
+  return settingsSideMovesApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of settingsSideMoves on root, an element that the caller holds, and returns root. */
+export function settingsSideMovesApply(root) {
+  root.className = "set-side__buttons";
+  return root;
+}
+// generated:end settingsSideMoves
 /**
  * SideList: an Order with row controls, the design's side list (.sl) of a sidebar group, whose rows stand directly in the card of the section
  * (docs/spec/settings.md#order-rows). The list is named by label, the label of its section. Each row shows its number, its side name, the marks and the note, the row controls and the buttons ↑
@@ -617,15 +685,16 @@ export function sideList({ key, label, now, labels, disabled = false, command = 
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);
-    const row = element("li", "set-side-row");
-    row.dataset.key = `${key}:${item}`;
-    const spare = element("span", "set-side__spare");
-    spare.append(...rowMarks(item));
+    // The row and its parts are the generated parts of the spec (docs/spec/settings.md#order-rows).
     const note = rowNote(item);
-    if (note !== null) spare.append(element("span", "set-side__note", note));
-    const buttons = element("span", "set-side__buttons");
-    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
-    row.append(element("span", "set-side__n", String(index + 1)), element("span", "set-side__name", label), spare, ...rowControls(item), buttons);
+    const marks = [...rowMarks(item), ...(note === null ? [] : [settingsSideNoteElement(document, { text: note })])];
+    const controls = rowControls(item).map((control) => (control.classList.contains("set-select-w")
+      ? settingsSideSelectElement(document).appendChild(control).parentElement : control));
+    const moves = settingsSideMovesElement(document);
+    moves.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
+    const row = settingsSideRowElement(document, { name: "core.settings-tab.side-row", number: String(index + 1), label, marks, controls,
+      children: [moves] });
+    row.dataset.key = `${key}:${item}`;
     list.append(row);
   });
   return list;

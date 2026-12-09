@@ -2186,7 +2186,7 @@ impl SettingsThemeSwatch {
                     .text_color(self.look.palette.fg)
                     .bg(self.look.palette.acc_soft)
                     .border_color(self.look.palette.rail)
-                    .font_weight(FontWeight(600.))
+                    .font_weight(self.look.weight("weight-strong"))
             })
             .when(self.disabled, |button| {
                 button
@@ -2921,7 +2921,7 @@ impl SettingsSetTitle {
         div()
             .min_w_0()
             .text_size(declarations().length("set-text"))
-            .font_weight(FontWeight(600.))
+            .font_weight(self.look.weight("weight-strong"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -3458,7 +3458,7 @@ impl RenderOnce for SettingsAccountName {
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
-/// shows the label of the kind as its tooltip, showing text in the color fg3. It is no element.
+/// shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsAccountKind {
     text: SharedString,
@@ -3479,7 +3479,7 @@ impl SettingsAccountKind {
         div()
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-help"))
-            .text_color(self.look.palette.fg3)
+            .text_color(self.look.palette.muted)
             .w(declarations().length("set-account-kind-w"))
             .child(self.text)
     }
@@ -4348,6 +4348,7 @@ fn move_buttons(
 /// side list row and the handlers of its moves, absent at the bound that the row cannot pass or while the Order is disabled.
 pub struct OrderItem {
     label: SharedString,
+    item: Option<SharedString>,
     note: Option<SharedString>,
     marks: Vec<AnyElement>,
     select: Option<AnyElement>,
@@ -4361,6 +4362,7 @@ impl OrderItem {
     pub fn new(label: impl Into<SharedString>, up: Option<Press>, down: Option<Press>) -> Self {
         Self {
             label: label.into(),
+            item: None,
             note: None,
             marks: Vec::new(),
             select: None,
@@ -4368,6 +4370,12 @@ impl OrderItem {
             up,
             down,
         }
+    }
+
+    /// item names the item of the row, such as its side, which keys a side list row <key>:<item> as the page keys it.
+    pub fn item(mut self, item: impl Into<SharedString>) -> Self {
+        self.item = Some(item.into());
+        self
     }
 
     /// note shows the note text after the label, such as the note that a side shows only while its plugin has the focus.
@@ -4445,20 +4453,22 @@ pub fn order(
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsSideList is the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border:
-/// a row of no element name. Its children are its items.
+/// SettingsSideList is the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border,
+/// the rule line between two rows: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsSideList {
     label: SharedString,
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     key: Option<SharedString>,
 }
 
 impl SettingsSideList {
-    /// new returns the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border.
-    pub fn new(label: impl Into<SharedString>, _look: FrameLook) -> Self {
+    /// new returns the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, the rule line between two rows.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             label: label.into(),
+            look: look.unframed(),
             children: Vec::new(),
             key: None,
         }
@@ -4486,24 +4496,297 @@ impl ParentElement for SettingsSideList {
 
 impl RenderOnce for SettingsSideList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
         // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()
             .flex_col()
             .w_full()
-            .children(self.children)
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
     }
 }
 
 // generated:end settingsSideList
-/// side_list draws an Order with row controls, the design's side list (.sl) of a sidebar group: its rows stand directly in the card of
-/// the section. Each row is the element core.settings-tab.side with the role listitem, at least set-side-row-min-h high, padded by
-/// set-side-pad-y above and below, set-side-pad-end at its end and set-side-pad-start at its start, with the separator of the line
-/// width in the line color at the top of each row after the first. Its columns, u-4 apart, are the number in set-side-n in the UI
-/// mono font at set-text-xs in weight 600 in fg3, the side name in set-side-name-w at set-text in weight 600, the badges and the note
-/// in the width that is left, the set select in set-order-select-w, each further control and the buttons ↑ and ↓
-/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+// generated:begin settingsSideRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSideRow is one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at
+/// weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least
+/// set-side-row-min-h high: a row, recorded as the element of its name keyed by its item with the role listitem and the label label. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSideRow {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    number: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    marks: Vec<gpui_kit::AnyElement>,
+    controls: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSideRow {
+    /// new returns one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least set-side-row-min-h high of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        number: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            number: number.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            marks: Vec::new(),
+            controls: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// marks adds part as the next part of the marks of the row.
+    pub fn marks(mut self, part: impl IntoElement) -> Self {
+        self.marks.push(part.into_any_element());
+        self
+    }
+
+    /// controls adds part as the next part of the controls of the row.
+    pub fn controls(mut self, part: impl IntoElement) -> Self {
+        self.controls.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSideRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSideRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "listitem", self.label.clone())
+            .flex()
+            .items_center()
+            .min_h(self.look.length("set-side-row-min-h"))
+            .gap(self.look.step("u-4"))
+            .pt(self.look.length("set-side-pad-y"))
+            .pr(self.look.length("set-side-pad-end"))
+            .pb(self.look.length("set-side-pad-y"))
+            .pl(self.look.length("set-side-pad-start"))
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .w(self.look.length("set-side-n"))
+                    .flex_none()
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .text_size(declarations().length("set-text-xs"))
+                            .font_weight(self.look.weight("weight-strong"))
+                            .text_color(self.look.palette.muted)
+                            .child(self.number.clone()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .w(self.look.length("set-side-name-w"))
+                    .flex_none()
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(declarations().length("set-text"))
+                            .font_weight(self.look.weight("weight-strong"))
+                            .text_color(self.look.palette.fg)
+                            .child(self.label.clone()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .items_center()
+                    .gap(self.look.step("u-4"))
+                    .children(self.marks),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(self.look.step("u-4"))
+                    .children(self.controls),
+            )
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("listitem")
+            .text(self.label)
+    }
+}
+
+// generated:end settingsSideRow
+// generated:begin settingsSideSelect by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSideSelect is the column of the set select of a side row, set-order-select-w wide: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct SettingsSideSelect {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSideSelect {
+    /// new returns the column of the set select of a side row, set-order-select-w wide.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSideSelect {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSideSelect {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(self.look.length("set-order-select-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSideSelect
+// generated:begin settingsSideNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSideNote is the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption size
+/// in muted, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsSideNote {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsSideNote {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsSideNote {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-caption"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsSideNote {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsSideNote
+// generated:begin settingsSideMoves by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSideMoves is the buttons up and down of a side row, next to each other with no gap (.sl-mv): a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSideMoves {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSideMoves {
+    /// new returns the buttons up and down of a side row, next to each other with no gap (.sl-mv).
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSideMoves {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSideMoves {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSideMoves
+/// side_list draws an Order with row controls, the design's side list (.sl) of a sidebar group, as settingsSideList of the spec, which
+/// draws the rule line between two rows. Each row is settingsSideRow, the element core.settings-tab.side-row keyed <key>:<index>: its
+/// badges and its note (settingsSideNote) as its marks, the set select in settingsSideSelect and each further control as its controls,
+/// and the buttons up and down in settingsSideMoves ([order rows](../../../docs/spec/settings.md#order-rows)).
 pub fn side_list(
     binder: &Rc<Binder>,
     look: &Look,
@@ -4511,79 +4794,35 @@ pub fn side_list(
     label: impl Into<SharedString>,
     rows: Vec<OrderItem>,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
-    let key: SharedString = key.into();
+    let order: SharedString = key.into();
     let rows = rows.into_iter().enumerate().map(|(index, row)| {
-        let key = SharedString::from(format!("{key}:{index}"));
-        let line = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .min_h(d.length("set-side-row-min-h"))
-            .gap(d.length("u-4"))
-            .py(d.length("set-side-pad-y"))
-            .pr(d.length("set-side-pad-end"))
-            .pl(d.length("set-side-pad-start"))
-            .when(index > 0, |line| line.border_t(p.bw).border_color(p.line))
-            .child(special_text(
-                div()
-                    .w(d.length("set-side-n"))
-                    .flex_shrink_0()
-                    .stack_font(&mono_font())
-                    .font_weight(FontWeight::SEMIBOLD),
-                SharedString::from((index + 1).to_string()),
-                d.length("set-text-xs"),
-                p.fg3,
-            ))
-            .child(special_text(
-                div()
-                    .w(d.length("set-side-name-w"))
-                    .flex_shrink_0()
-                    .font_weight(FontWeight::SEMIBOLD),
-                row.label.clone(),
-                d.length("set-text"),
-                p.fg,
-            ))
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .flex_grow(1.)
-                    .flex_basis(px(0.))
-                    .min_w(px(0.))
-                    .gap(d.length("u-4"))
-                    .children(row.marks)
-                    .when_some(row.note, |spare, note| {
-                        spare.child(special_text(
-                            div(),
-                            note,
-                            look.text("text-caption-at-base"),
-                            p.muted,
-                        ))
-                    }),
-            )
-            .when_some(row.select, |line, select| {
-                line.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w(d.length("set-order-select-w"))
-                        .flex_shrink_0()
-                        .child(select),
-                )
-            })
-            .children(
-                row.controls
-                    .into_iter()
-                    .map(|control| div().flex_shrink_0().child(control)),
-            )
-            .child(move_buttons(
-                binder, look, &key, &row.label, row.up, row.down,
-            ));
-        Bound::new(binder.clone(), "core.settings-tab.side", line).role("listitem")
+        let key = SharedString::from(format!("{order}:{index}"));
+        let mut line = SettingsSideRow::new(
+            binder,
+            "core.settings-tab.side-row",
+            // default: a row without its item is keyed by its index, as its buttons are.
+            row.item
+                .as_ref()
+                .map_or_else(|| key.clone(), |item| format!("{order}:{item}").into()),
+            SharedString::from((index + 1).to_string()),
+            row.label.clone(),
+            look.unframed(),
+        );
+        for mark in row.marks {
+            line = line.marks(mark);
+        }
+        if let Some(note) = row.note {
+            line = line.marks(SettingsSideNote::new(note, look.unframed()));
+        }
+        if let Some(select) = row.select {
+            line = line.controls(SettingsSideSelect::new(look.unframed()).part(select));
+        }
+        for control in row.controls {
+            line = line.controls(div().flex_shrink_0().child(control));
+        }
+        line.part(SettingsSideMoves::new(look.unframed()).part(move_buttons(
+            binder, look, &key, &row.label, row.up, row.down,
+        )))
     });
     SettingsSideList::new(label, look.unframed()).children(rows)
 }

@@ -142,7 +142,7 @@ const RULES = [
   { css: ".set-set__title", why: "the name of a set in fg, the text color of the design body that .set-n inherits" },
   { css: ".set-edit", design: ".set-edit" },
   { css: ".set-account__name", why: "the identifier of an account in fg, the text color of the .acct-row of the design" },
-  { css: ".set-account__kind", why: "the kind value of an account in fg3, the .c-desc color that the design gives the CLI of an account" },
+  { css: ".set-account__kind", why: "the kind value of an account in muted (the design fg3), the .c-desc color that the design gives the CLI of an account" },
   { css: ".lab", why: "the name of a line of the set editor in fg, the text color of the design body that .lab inherits" },
   { css: ".set-button--name", design: ".bl-n", inherit: true },
   { css: ".set-browse-card__box", design: ".pl-browse" },
@@ -276,9 +276,9 @@ const RULES = [
   { css: ".set-order>*+*", design: ".c-order-row", only: ["border-top"] },
   { css: ".set-order-row__number", design: ".c-order-n" },
   { css: ".set-order-row__label", design: ".c-order-l", inherit: true },
-  { css: ".set-side-row", design: ".sl-r" },
-  { css: ".set-side-row:first-child", design: ".sl-r:first-child" },
-  { css: ".set-side__n", design: ".sl-n" },
+  { css: ".set-side-list>*+*", design: ".sl-r", only: ["border-top"] },
+  { css: ".set-side-row__number", design: ".sl-n" },
+  { css: ".set-side-row__label", why: "the design .sl-name sets no color and takes fg, the text color of the window; settingsSideRow of the spec states fg" },
   { css: ".set-side__note", design: ".c-desc" },
   // The swatch is the generated settingsThemeSwatch: the chosen swatch also holds the color of its name, and its preview, cards and dot
   // take the colors of their theme from their color parameters (F1987-40.03).

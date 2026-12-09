@@ -672,6 +672,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsSideList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSideList(c, specText(n, "label"), children)
 	}
+	kinds["settingsSideRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSideRow(c, n.Expose, n.Item, specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
+	}
+	kinds["settingsSideSelect"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSideSelect(c, children)
+	}
+	kinds["settingsSideNote"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSideNote(c, specText(n, "text"))
+	}
+	kinds["settingsSideMoves"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSideMoves(c, children)
+	}
 	kinds["settingsBrowseCategory"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsBrowseCategory(c, n.Expose, specName(n, "choice"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specCommand(n, "select"), specSelect(n))
 	}
@@ -958,6 +970,8 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSideList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsSideRow"] = []SpecProp{{Name: "number", Kind: "text", Required: true}, {Name: "label", Kind: "text", Required: true}}
+	props["settingsSideNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsBrowseCategory"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["settingsHeadFolder"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsBrowseTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

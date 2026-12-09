@@ -9922,7 +9922,7 @@
       "name": "settingsSideRow",
       "family": "settings",
       "summary": "one side row of a side list: number, side name, marks and note, set select, extra controls and the ↑ ↓ buttons (split from settingsSideList, F1987-17.06)",
-      "spec": null,
+      "spec": "settingsSideRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9962,71 +9962,136 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-side__n"
+          "symbol": ".set-side-row__n"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-side__name"
+          "symbol": ".set-side-row__label"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-side__spare"
+          "symbol": ".set-side-row__spare"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSideRowElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSideRow"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSideRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsSideSelect",
+      "family": "settings",
+      "summary": "column of the set select of a side row",
+      "spec": "settingsSideSelect",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 113,
+          "selector": ".sl-r"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-side__select"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSideSelectElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSideSelect"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSideSelect"
+        }
+      ]
+    },
+    {
+      "name": "settingsSideNote",
+      "family": "settings",
+      "summary": "note of a side row",
+      "spec": "settingsSideNote",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 120,
+          "selector": ".sl-sp"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-side__note"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSideNoteElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSideNote"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSideNote"
+        }
+      ]
+    },
+    {
+      "name": "settingsSideMoves",
+      "family": "settings",
+      "summary": "buttons up and down of a side row",
+      "spec": "settingsSideMoves",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 121,
+          "selector": ".sl-mv"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-side__buttons"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "sideList"
-        },
-        {
-          "file": "packages/workbench/settings-sides.js",
-          "symbol": "workspaceSideSection"
-        },
-        {
-          "file": "packages/workbench/settings-sides.js",
-          "symbol": "pluginSideSection"
-        },
-        {
-          "file": "packages/workbench/settings-sides.js",
-          "symbol": "linkSelect"
+          "symbol": "settingsSideMovesElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSideList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSideRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawOrderButtons"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_sides.go",
-          "symbol": "sideRows"
+          "symbol": "settingsSideMoves"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "OrderItem"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "side_list"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "move_buttons"
+          "symbol": "SettingsSideMoves"
         }
       ]
     },

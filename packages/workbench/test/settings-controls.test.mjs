@@ -86,7 +86,7 @@ test("the sidebar order is one row per side with ↑ and ↓ that write the whol
   assert.deepEqual(JSON.parse(up.dataset.params), { key: "sidebarOrder", value: ["right", "left", "top", "bottom"], scope: "common" });
   assert.equal(rows[0].querySelector('[aria-label="왼쪽 위로"]').disabled, true, "the first row has no ↑");
   assert.equal(rows[3].querySelector('[aria-label="아래 아래로"]').disabled, true, "the last row has no ↓");
-  assert.deepEqual([...document.querySelectorAll(".set-side__name")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual([...document.querySelectorAll(".set-side-row__label")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
 });
 
 test("the sidebar group shows the shortcuts under its box in a fixed order, each key in a key box", async () => {
