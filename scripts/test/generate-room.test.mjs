@@ -75,7 +75,7 @@ test("the writer of mygo draws a ring tone as a border of the line width with no
     "\t\tfill, ring = ui.Transparent, s.palette.Muted",
     "\t}",
     '\tdiameter := s.step("u-3")',
-    "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Border(s.palette.BorderWidth, ring)",
+    "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter/2).Shrink(0).Background(fill).Border(s.palette.BorderWidth, ring)",
     "}",
   ].join("\n"));
 });

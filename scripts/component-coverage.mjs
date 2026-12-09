@@ -25,7 +25,7 @@ const ELEMENTS = "packages/plugin-api/ui-elements.js";
 const PLUGIN_FAMILIES = Object.freeze(["controls", "room"]);
 // The plugin that draws a family in a repository of its own, by the family: the views of the clubhouse plugin draw the room. The inventory
 // names under the name of the plugin the places where it draws a part by hand, which this script cannot read, so each such place is a
-// place drawn by hand until the plugin draws the part with the kit (docs/spec/host-parity.md#targets-of-the-generator).
+// place drawn by hand until the plugin no longer draws the part itself (docs/spec/host-parity.md#targets-of-the-generator).
 const OUTSIDE = Object.freeze({ room: "clubhouse" });
 const OUTSIDE_NAMES = Object.freeze([...new Set(Object.values(OUTSIDE))]);
 
@@ -77,7 +77,7 @@ export function coverage(inventory, read) {
   return inventory.parts.map((part) => {
     const hosts = {};
     const hand = [];
-    // A workbench that has no file of the family draws none of its parts, as mygo and gpuikit draw no part of the room.
+    // A workbench that has no file of the family draws none of its parts.
     const drawn = (host) => FAMILIES[part.family]?.[host] !== null;
     for (const host of PLACED) {
       const places = part[host] ?? [];

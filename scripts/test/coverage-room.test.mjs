@@ -32,7 +32,7 @@ const RS_BLOCK = [
 ].join("\n");
 const read = (path) => (path === ROOM_GO ? GO_BLOCK : path === ROOM_RS ? RS_BLOCK : path === ROOM_JS ? BLOCK : path === "packages/plugin-api/ui-elements.js" ? "" : path === "packages/plugin-api/ui-style.js" ? "" : undefined);
 const dot = (clubhouse) => ({ name: "roomStateDot", family: "room", spec: "roomStateDot", page: [{ file: ROOM_JS, symbol: "roomStateDotElement" }],
-  mygo: [{ file: ROOM_GO, symbol: "func (s *Shell) roomStateDot(" }], gpuikit: [{ file: ROOM_RS, symbol: "pub struct RoomStateDot" }], clubhouse });
+  mygo: [{ file: ROOM_GO, symbol: "roomStateDot" }], gpuikit: [{ file: ROOM_RS, symbol: "RoomStateDot" }], clubhouse });
 
 test("a part of room is from the spec when every workbench draws it in its block and the clubhouse draws it nowhere by hand", () => {
   const [state] = coverage({ parts: [dot([])] }, read);
@@ -43,7 +43,7 @@ test("a part of room is from the spec when every workbench draws it in its block
 
 test("a place of the clubhouse is a place drawn by hand, which its family counts", () => {
   const places = [{ file: "src/room/components.ts", symbol: ".ch-dot" }, { file: "src/room/components.ts", symbol: "MemberRow" }];
-  const states = coverage({ parts: [dot(places), { ...dot([places[1]]), name: "roomMemberRow", spec: null, page: [] }] }, read);
+  const states = coverage({ parts: [dot(places), { ...dot([places[1]]), name: "roomMemberRow", spec: null, page: [], mygo: [], gpuikit: [] }] }, read);
   assert.equal(states[0].fromSpec, false);
   assert.deepEqual(states[0].outside, places);
   assert.equal(states[1].fromSpec, false);

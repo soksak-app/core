@@ -73,8 +73,9 @@ export const FAMILIES = Object.freeze({
   settings: workbench("settings-components.js", "settings.css", "components_settings.go", "components_settings.rs"),
   home: workbench("components-home.js", "home.css", "components_home.go", "components_home.rs"),
   debug: workbench("components-debug.js", "app.css", "components_debug.go", "components_debug.rs"),
-  // The clubhouse plugin draws the room in its views, so the room has no file of mygo or gpuikit; the kit copies its page files.
-  room: workbench("components-room.js", "room.css", null, null),
+  // The clubhouse is a bundled plugin, so every workbench draws its room parts from generated native code, and the kit copies the page
+  // files of the room (docs/spec/host-parity.md#targets-of-the-generator).
+  room: workbench("components-room.js", "room.css", "components_room.go", "components_room.rs"),
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
@@ -1539,13 +1540,8 @@ function pageRowFactory(component) {
 /** Whether a value of a tone is a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81). */
 const isRing = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-/** Refuses a dot whose tone holds a ring in a writer that does not draw a ring yet (F1987-6.81). */
-function ringUnwritten(component, host) {
-  const tone = toneOf(component);
-  if (tone !== undefined && [...Object.values(tone.tones), tone.default].some(isRing)) {
-    throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a ring tone is not written yet (F1987-6.81)`);
-  }
-}
+/** Whether a value of the tone of a dot, or its default, draws a ring (F1987-6.81). */
+const ringed = (tone) => tone !== undefined && [...Object.values(tone.tones), tone.default].some(isRing);
 
 /** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
 const toneOf = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.fill);
@@ -2818,8 +2814,11 @@ function goRow(component) {
  * color parameter; it returns the box, so a caller places it (F1987-6.8).
  */
 function goDot(component) {
-  ringUnwritten(component, "mygo");
   const tone = toneOf(component);
+  // A ring is a border of the line width of the theme in its token over a transparent fill; the size of a mygo box counts its border, so
+  // the ring takes no room, as the inset shadow of the page (F1987-6.82).
+  const ring = ringed(tone);
+  const paint = (token) => (isRing(token) ? `ui.Transparent, ${goColor(component, token.ring)}` : `${goColor(component, token)}, ui.Transparent`);
   // The parameters in the order of the spec: an element name, a label, an item and a tone are strings.
   const params = goParams([["c", "*ui.Context"], ...component.params.map((param) => [param.name, param.kind === "color" ? "ui.Color" : "string"])]);
   const { label, item } = component.parts;
@@ -2829,7 +2828,11 @@ function goDot(component) {
     `func (s *Shell) ${component.name}(${params}) ui.Element {`,
   ];
   if (tone === undefined) lines.push(`\tfill := ${goColor(component, component.look.fill)}`);
-  else {
+  else if (ring) {
+    lines.push(`\tfill, ring := ${paint(tone.default)}`, `\tswitch ${tone.name} {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill, ring = ${paint(token)}`);
+    lines.push("\t}");
+  } else {
     lines.push(`\tfill := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
     lines.push("\t}");
@@ -2838,7 +2841,9 @@ function goDot(component) {
   const at = component.element === null ? "c" : `s.binder.Name(c, ${component.element}, ${item ?? '""'})`;
   // The label of a dot of an element is also its tooltip, as the title of the page.
   const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label}).Tooltip(${label})`;
-  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
+  // gofmt writes the half of the diameter without spaces in the chain of a ring, which holds a later call of two arguments.
+  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`,
+    `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(${ring ? "diameter/2" : "diameter / 2"}).Shrink(0).Background(fill)${ring ? ".Border(s.palette.BorderWidth, ring)" : ""}${role}`, "}");
   return lines.join("\n");
 }
 
@@ -4452,9 +4457,14 @@ function rustRow(component) {
  * rounded in full, that a match on the tone fills, or its token or color parameter (F1987-6.8).
  */
 function rustDot(component) {
-  ringUnwritten(component, "gpuikit");
   const type = rustType(component.name);
   const tone = toneOf(component);
+  // A ring is a border of bw in its token over a transparent fill; a gpuikit box counts its border in its size, so the ring takes no room,
+  // as the inset shadow of the page (F1987-6.82).
+  const ring = ringed(tone);
+  const none = "crate::components::transparent()";
+  const paint = (token) => (isRing(token) ? `(${none}, ${rustColor(component, token.ring)})` : `(${rustColor(component, token)}, ${none})`);
+  const edge = ring ? ["            .border(self.look.palette.bw)", "            .border_color(ring)"] : [];
   const { label, item } = component.parts;
   // A dot of an element keeps the binder, its element name and its label, in the order of the spec; Bound tells the elements of one name
   // apart by their order and takes no item, so the struct keeps none.
@@ -4484,18 +4494,26 @@ function rustDot(component) {
     "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
   ];
   if (tone === undefined) lines.push(`        let fill = ${rustColor(component, component.look.fill)};`);
-  else {
+  else if (ring) {
+    lines.push(`        let (fill, ring) = match self.${tone.name}.as_ref() {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${paint(token)},`);
+    lines.push(`            _ => ${paint(tone.default)},`, "        };");
+  } else {
     lines.push(`        let fill = match self.${tone.name}.as_ref() {`);
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
     lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
   }
   lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`);
-  if (component.element === null) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
+  // rustfmt keeps the chain of a dot without a ring on one line and breaks the longer chain of a ring into a call a line.
+  if (component.element === null && !ring) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
+  else if (component.element === null) {
+    lines.push("        div()", "            .flex_none()", "            .size(diameter)", "            .rounded_full()", "            .bg(fill)", ...edge);
+  }
   else {
     // The label is also the tooltip of the dot, as the title of the page; a tooltip needs an element id.
     lines.push(`        let id = ElementId::Name(self.${component.element}.clone());`,
       ...rustAccessibleLines(component, "dot", `self.${label}.clone()`, ["            .flex_none()", "            .size(diameter)", "            .rounded_full()",
-        "            .bg(fill)", `            .tipped(self.${label}.clone(), self.look.look());`]),
+        "            .bg(fill)", ...edge, `            .tipped(self.${label}.clone(), self.look.look());`]),
       `        Bound::new(self.binder, self.${component.element}, dot)`, '            .role("img")', `            .text(self.${label})`);
   }
   lines.push("    }", "}");

@@ -12346,8 +12346,18 @@
           "symbol": "roomStateDotElement"
         }
       ],
-      "mygo": [],
-      "gpuikit": [],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_room.go",
+          "symbol": "roomStateDot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_room.rs",
+          "symbol": "RoomStateDot"
+        }
+      ],
       "clubhouse": [
         {
           "file": "src/room/components.ts",
