@@ -73,6 +73,7 @@ use crate::{
     shortcuts::window_rows,
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
+    tab_sessions::{self, TabSessions},
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
     view_commands, view_exposure,
@@ -2378,6 +2379,11 @@ pub struct Shell {
     /// view_regions holds the composition revision of the window, the region record of the document regions of the views and the
     /// region events that the views subscribed to ([view regions](crate::view_regions)).
     view_regions: ViewRegions,
+    /// tab_sessions holds the stored session history of the document regions of the tabs, the history of the last document state of
+    /// each region and the tabs whose session waits for its write ([tab sessions](crate::tab_sessions)).
+    tab_sessions: TabSessions,
+    /// session_delay holds the delay before the next write of the tab sessions while a navigation commit waits for it.
+    session_delay: Option<Task<()>>,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2473,6 +2479,8 @@ impl Shell {
             view_scales: text_size::ViewScales::default(),
             view_sidecars: ViewSidecars::default(),
             view_regions: ViewRegions::default(),
+            tab_sessions: TabSessions::default(),
+            session_delay: None,
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -3363,6 +3371,10 @@ impl Shell {
             cx.notify();
             return;
         };
+        // A navigation commit of a region writes the session of its tab ([tab sessions](crate::tab_sessions)).
+        if name == "document-state" && self.tab_sessions.navigated(data) {
+            self.store_sessions_later(cx);
+        }
         let Some(generation) = self.view_regions.subscriber(surface, name) else {
             return;
         };
@@ -4864,6 +4876,39 @@ impl Shell {
                 .map_err(view_calls::failed),
             // The host runs the operations of the regions in the order of the calls of the views.
             Route::Region => match view_regions::request(&call) {
+                // The first attach of a region of a tab passes the session that the file of the tab stores, once, and a region that
+                // refuses it attaches again without it ([tab sessions](crate::tab_sessions)).
+                Ok(view_regions::Request { region, .. }) if call.command == "document.attach" => {
+                    let stored = self.tab_sessions.stored.clone();
+                    let surface = call.surface.clone();
+                    let document = region.clone();
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| tab_sessions::attach(&stored, calls, &surface, &document),
+                        move |shell, attached, cx| {
+                            if let Some(unread) = &attached.unread {
+                                shell.model.fail(
+                                    "memory saver",
+                                    format!("tab {}: session read failed: {unread}", call.surface),
+                                );
+                            }
+                            if let Some(refused) = &attached.refused {
+                                shell.model.restore_refused(&call.surface, refused);
+                            }
+                            let history = attached.history;
+                            let answer = attached
+                                .reply
+                                .and_then(|reply| {
+                                    shell.view_regions.answered(&call, &region, reply)
+                                })
+                                .map(|_| json!({"history": history}));
+                            shell.send_view_reply(&call, &answer.map_err(view_calls::failed), cx);
+                            cx.notify();
+                        },
+                        cx,
+                    );
+                    return;
+                }
                 // The host closed the regions of a surface that a placement it took left out, so a detach or an unsubscribe of its
                 // view closes nothing and answers null ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
                 Ok(view_regions::Request { host, .. })
@@ -5604,6 +5649,7 @@ impl Shell {
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.status_watches.keep(|surface| placed.contains(surface));
         self.view_regions.keep(|surface| placed.contains(surface));
+        self.tab_sessions.forget(|surface| placed.contains(surface));
         self.view_scales
             .views
             .retain(|surface, _| placed.contains(surface.as_str()));
@@ -6031,14 +6077,94 @@ impl Shell {
                 let replies: Vec<Result<Value, String>> =
                     replies.into_iter().map(|(_, reply)| reply).collect();
                 let reasons = crate::memory_saver::region_reasons(&replies);
-                if shell.model.decide_unload(&tab, trigger, reasons) {
-                    shell.unload_begun(cx);
+                if shell.model.unload_admitted(&tab, trigger, reasons.clone()) {
+                    // The session of the tab is written before the placement that closes its regions; the decision runs again
+                    // after the write.
+                    shell.capture_session(
+                        tab.clone(),
+                        move |shell, captured, cx| match captured {
+                            Ok(()) => {
+                                if shell.model.decide_unload(&tab, trigger, reasons) {
+                                    shell.unload_begun(cx);
+                                }
+                            }
+                            Err(error) => shell.model.unload_unread(&tab, trigger, &error),
+                        },
+                        cx,
+                    );
                 }
                 cx.notify();
             },
             cx,
         );
         Ok(())
+    }
+
+    /// store_sessions_later writes the sessions of the tabs whose navigation waits for it after [tab_sessions::DELAY], unless a
+    /// delay already runs, so the session of a tab is written at most once per second and each navigation within one second.
+    fn store_sessions_later(&mut self, cx: &mut Context<Self>) {
+        if self.session_delay.is_some() {
+            return;
+        }
+        self.session_delay = Some(cx.spawn(async move |shell, cx| {
+            cx.background_executor().timer(tab_sessions::DELAY).await;
+            shell
+                .update(cx, |shell, cx| shell.store_sessions(cx))
+                // default: an update fails only for a shell that ended, whose window closed before the delay ended.
+                .unwrap_or_default();
+        }));
+    }
+
+    /// store_sessions writes the session of each tab whose navigation waits for it and ends the delay; a write that fails shows its
+    /// error at the place `tab session <tab>`.
+    fn store_sessions(&mut self, cx: &mut Context<Self>) {
+        self.session_delay = None;
+        for tab in self.tab_sessions.take_pending() {
+            self.capture_session(
+                tab.clone(),
+                move |shell, captured, _| {
+                    if let Err(error) = captured {
+                        shell.model.fail(
+                            &format!("tab session {tab}"),
+                            format!("tab session of {tab}: {error}"),
+                        );
+                    }
+                },
+                cx,
+            );
+        }
+    }
+
+    /// capture_session reads the `interactionState` of each document region of the tab tab that the region record holds and writes
+    /// the session of the tab, in the order of the calls of the views, and gives done its outcome
+    /// ([tab sessions](crate::tab_sessions)).
+    fn capture_session(
+        &mut self,
+        tab: String,
+        done: impl FnOnce(&mut Shell, Result<(), String>, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let documents = self.view_regions.documents(&tab);
+        if documents.is_empty() {
+            done(self, Ok(()), cx);
+            return;
+        }
+        let surface = tab.clone();
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| tab_sessions::capture(calls, &surface, &documents),
+            move |shell, captured, cx| {
+                let captured = captured.map(|captured| {
+                    shell.model.session_captured(&tab, &captured);
+                    if captured.stored.is_some() {
+                        shell.tab_sessions.written(&tab);
+                    }
+                });
+                done(shell, captured, cx);
+                cx.notify();
+            },
+            cx,
+        );
     }
 
     /// unload_begun places the window without the surface of a tab whose unload began, or ends the unload at once when the last
@@ -7665,6 +7791,24 @@ impl Shell {
         self.close_step(Some("save"), cx);
         self.store_geometry("window close", cx);
         self.flush_tab_states(cx);
+        // The save of the close writes the session of each tab with document regions before the host closes them
+        // ([tab sessions](crate::tab_sessions)).
+        self.session_delay = None;
+        self.tab_sessions.take_pending();
+        for tab in self.view_regions.surfaces() {
+            self.capture_session(
+                tab.clone(),
+                move |shell, captured, _| {
+                    if let Err(error) = captured {
+                        shell.model.fail(
+                            &format!("tab session {tab}"),
+                            format!("tab session of {tab}: {error}"),
+                        );
+                    }
+                },
+                cx,
+            );
+        }
         let ended = self.orders_ended(cx);
         cx.spawn(async move |shell, cx| {
             for order in ended {

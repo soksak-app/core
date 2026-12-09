@@ -215,6 +215,61 @@ impl Model {
             .collect())
     }
 
+    /// unload_admitted takes reasons, the region reasons that the decision on the tab tab found, and returns whether an unload with
+    /// trigger may go on to read the sessions of its regions: a reason that the trigger waits for ends the attempt with
+    /// `workbench.tab.unload.skipped` and its reasons, and a tab that is no longer loaded or held ends it with the error of the memory
+    /// saver ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub(crate) fn unload_admitted(
+        &mut self,
+        tab: &str,
+        trigger: &'static str,
+        reasons: Vec<&'static str>,
+    ) -> bool {
+        self.memory.regions.insert(tab.to_string(), reasons);
+        match self.unload_standing(tab, trigger, true) {
+            Ok(standing) if standing.is_empty() => true,
+            Ok(standing) => {
+                self.events.push(Event::now(
+                    "info",
+                    "workbench.tab.unload.skipped",
+                    json!({"trigger": trigger, "seq": self.memory.seq, "reasons": standing}),
+                ));
+                false
+            }
+            Err(error) => {
+                self.fail("memory saver", error);
+                false
+            }
+        }
+    }
+
+    /// unload_unread ends the unload of the tab tab with trigger whose read of the sessions of its regions failed with error: the tab
+    /// stays loaded, with `workbench.tab.unload.failed` through the error display.
+    pub(crate) fn unload_unread(&mut self, tab: &str, trigger: &'static str, error: &str) {
+        let plugin = self.tab_plugin(tab);
+        self.events.push(Event::now(
+            "error",
+            "workbench.tab.unload.failed",
+            json!({"tab": tab, "plugin": plugin, "trigger": trigger, "reason": error}),
+        ));
+        self.fail("memory saver", format!("tab {tab}: unload failed: {error}"));
+    }
+
+    /// restore_refused takes the refusal reason of the stored session of a document region of the tab tab: the restore fails with
+    /// `workbench.tab.restore.failed` through the error display, and the region attaches again without the session.
+    pub(crate) fn restore_refused(&mut self, tab: &str, reason: &str) {
+        let plugin = self.tab_plugin(tab);
+        self.events.push(Event::now(
+            "error",
+            "workbench.tab.restore.failed",
+            json!({"tab": tab, "plugin": plugin, "reason": reason}),
+        ));
+        self.fail(
+            "memory saver",
+            format!("tab {tab}: restore failed: {reason}"),
+        );
+    }
+
     /// decide_unload takes reasons, the region reasons that the decision on the tab tab found, and begins its unload with trigger
     /// when no reason that the trigger waits for stands; otherwise the attempt ends with `workbench.tab.unload.skipped` and its
     /// reasons, and a tab that is no longer loaded or held ends it with the error of the memory saver. It returns whether the unload

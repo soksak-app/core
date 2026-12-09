@@ -3,9 +3,8 @@
 //! snapshot through `compositionPlace` with the next composition revision of the window, `composition.report` records a failure of the
 //! composition, the `document.*` calls run the document operations of the surface, `document.attach` through the region record, the
 //! `image.*` calls run the image operations of the surface, and the window passes each region event of the host to the view of its surface
-//! that subscribed to it through `runtime.native.on`, as the specification states them. The window stores no session history of a
-//! tab, so a document region attaches without an interactionState and its attach answers `{history: false}`
-//! ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+//! that subscribed to it through `runtime.native.on`, as the specification states them. The first attach of a document region after a
+//! restore passes the session that the file of its tab stores ([tab sessions](crate::tab_sessions)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -182,7 +181,7 @@ impl ViewRegions {
     }
 
     /// answered returns the answer of the region call call of the region region from reply, the reply of its host call: an attach
-    /// enters the region record and answers `{history: false}`, a detach leaves it, a subscription answers the handle of the reply,
+    /// enters the region record and answers `{history: false}`, which the window replaces with whether a session restored, a detach leaves it, a subscription answers the handle of the reply,
     /// and every other call answers the reply.
     pub fn answered(&mut self, call: &Call, region: &str, reply: Value) -> Result<Value, String> {
         match call.command.as_str() {
@@ -224,6 +223,15 @@ impl ViewRegions {
             .get(surface)
             .map(|documents| documents.keys().cloned().collect())
             .unwrap_or_default()
+    }
+
+    /// surfaces returns the surfaces for which the region record holds a document region, in order.
+    pub fn surfaces(&self) -> Vec<String> {
+        self.documents
+            .iter()
+            .filter(|(_, documents)| !documents.is_empty())
+            .map(|(surface, _)| surface.clone())
+            .collect()
     }
 
     /// subscribe subscribes the view document of call to the region event event.
