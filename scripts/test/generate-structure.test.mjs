@@ -323,7 +323,7 @@ test("gpuikit draws each state while its flag is set, and a disabled button take
   }
   const disabled = squeeze(rust(read(flagged("disabled"))));
   assert.ok(disabled.includes(".when(self.disabled,|button|{button.text_color(self.look.palette.fg)})"), disabled);
-  assert.ok(disabled.includes(".when_some(self.press.clone().filter(|_|!self.disabled),|button,press|button.on_click("), disabled);
+  assert.ok(disabled.includes(".when_some(self.press.clone().filter(|_|!self.disabled),|button,press|{button.on_click("), disabled);
   assert.ok(disabled.includes(".disabled(self.disabled||self.press.is_none());"), disabled);
   assert.ok(disabled.includes("matchself.press{Some(press)if!self.disabled=>bound.on_press(press),_=>bound,}"), disabled);
 });
