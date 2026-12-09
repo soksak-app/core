@@ -17,7 +17,7 @@ import (
 
 // specHostSpec is the surface spec main of boxprobe: a status text of the title of the state and a status button that opens it.
 const specHostSpec = `{"kind": "statusBar", "expose": "boxprobe.bar", "props": {"size": [400, 24]}, "children": [
-  {"kind": "statusText", "expose": "boxprobe.title", "props": {"text": "/title"}},
+  {"kind": "statusText", "expose": "boxprobe.title", "props": {"color": "fg", "text": "/title"}},
   {"kind": "statusButton", "expose": "boxprobe.go", "props": {"label": "go"}, "press": {"command": "boxprobe.open", "params": {"title": "/title"}}}
 ]}`
 
@@ -115,4 +115,96 @@ func nodeText(node ui.ElementNode) string {
 		text += nodeText(child)
 	}
 	return text
+}
+
+// specPresentedDocument is specHostDocument whose boxprobe declares the presentations of its surface.
+func specPresentedDocument(t *testing.T, dir string, presentations string) string {
+	t.Helper()
+	document := specHostDocument(t, dir)
+	from := `"surface": {"unload": {"format": 1, "maxBytes": 1024}, "composition": {"kind": "spec", "ui": "main"}}`
+	changed := strings.Replace(document, from, `"surface": {"presentations": `+presentations+`, "unload": {"format": 1, "maxBytes": 1024}, "composition": {"kind": "spec", "ui": "main"}}`, 1)
+	if changed == document {
+		t.Fatalf("the spec host document holds no %s", from)
+	}
+	return changed
+}
+
+// cardOfTab is the card of the grid that holds tab.
+func cardOfTab(t *testing.T, w *serviceWindow, tab string) string {
+	t.Helper()
+	for _, card := range status[gridRead](t, w.f, "core.grid").Cards {
+		for _, each := range card.Tabs {
+			if each.Tab == tab {
+				return card.ID
+			}
+		}
+	}
+	t.Fatalf("no card holds the tab %s", tab)
+	return ""
+}
+
+// drawnText is the text of the drawn element name, and false when the window draws none.
+func drawnText(w *serviceWindow, name string) (string, bool) {
+	node, ok := findNode(w.f.elementTree(), func(node ui.ElementNode) bool {
+		exposed, _ := node.Key.(workbench.Exposed)
+		return exposed.Name == name
+	})
+	return nodeText(node), ok
+}
+
+// A spec tab has no view: it is ready once its spec surface mounts, so neither core.surfaces nor its card status shows it loading.
+func TestASpecTabIsReadyOnceItsSurfaceMounts(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	for _, row := range status[[]map[string]any](t, w.f, "core.surfaces") {
+		if row["surface"] == tab && !reflect.DeepEqual(row["status"], map[string]any{"phase": "ready", "error": nil}) {
+			t.Fatalf("core.surfaces shows the spec tab %v", row)
+		}
+	}
+	if texts := strings.Join(w.f.tester.Texts(), "\n"); strings.Contains(texts, "불러오는 중") {
+		t.Fatalf("the card status of the spec tab shows loading: %q", texts)
+	}
+}
+
+// A modal is a dialog surface, and a dialog stays a view until the top layer draws spec dialogs (docs/spec/plugin-ui.md#declaration), so
+// the open of a modal of a plugin whose surface is a spec is refused.
+func TestAModalOfASpecSurfaceIsRefused(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specPresentedDocument(t, t.TempDir(), `["tab", "modal"]`))
+	tab := pluginTab(t, w.f, "boxprobe")
+	err := w.f.runQuiet("core.layout.open", map[string]any{"card": cardOfTab(t, w, tab), "plugin": "boxprobe", "presentation": "modal"})
+	if err == nil || err.Error() != "plugin boxprobe draws its surface from a spec, and a modal is a view" {
+		t.Fatalf("the modal open of a spec surface ended with %v", err)
+	}
+}
+
+// A layer seats the tab of its plugin as a card does, so the window draws the spec tree of a spec tab placed as a layer.
+func TestASpecTabPlacedAsALayerDrawsItsTree(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specPresentedDocument(t, t.TempDir(), `["tab", "layer"]`))
+	tab := pluginTab(t, w.f, "boxprobe")
+	if err := w.f.runQuiet("core.layer.place", map[string]any{"tab": tab}); err != nil {
+		t.Fatal(err)
+	}
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	w.mustCall(boxService, "boxprobe", "ui.state", map[string]any{"surface": tab, "revision": 1, "state": map[string]any{"title": "layered"}})
+	if text, ok := drawnText(w, "boxprobe.title"); !ok || !strings.Contains(text, "layered") {
+		t.Fatalf("the layer of the spec tab draws boxprobe.title %q (%v)", text, ok)
+	}
+}
+
+// A hidden tab keeps its surface, so a hidden spec tab stays mounted and the service is told of it.
+func TestAHiddenSpecTabStaysMounted(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	first := pluginTab(t, w.f, "boxprobe")
+	if err := w.f.runQuiet("core.layout.open", map[string]any{"card": cardOfTab(t, w, first), "plugin": "boxprobe"}); err != nil {
+		t.Fatal(err)
+	}
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	surfaces := map[any]bool{}
+	for _, mounted := range w.pushedOf(boxService, "ui.mounted") {
+		data, _ := mounted["data"].(map[string]any)
+		surfaces[data["surface"]] = true
+	}
+	if len(surfaces) != 2 || !surfaces[first] {
+		t.Fatalf("ui.mounted names %v, want the hidden tab %s and the new one", surfaces, first)
+	}
 }

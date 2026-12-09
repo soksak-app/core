@@ -1292,3 +1292,11 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
   }
   await wire.finish();
 });
+
+test("runUI runs a command of a spec surface only on the service of its plugin, and refuses it when that service has not registered it", async () => {
+  const made = coreRegistry(null);
+  made.configure({ surfacePlugin: (surface) => (surface === "service/main/probe" || surface === "tab-a" ? "probe" : null), leftOut: () => false });
+  made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
+  await assert.rejects(made.runUI("probe.send", {}, "probe", "tab-a", { surface: "tab-a", revision: 1 }),
+    { code: EXPOSURE_ERRORS.unregistered, message: "the service of probe has not registered command probe.send" });
+});

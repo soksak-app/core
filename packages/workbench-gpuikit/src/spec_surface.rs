@@ -8,6 +8,7 @@ use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet, HashMap},
     rc::Rc,
+    sync::LazyLock,
 };
 
 use gpui_kit::{AnyElement, App, Pixels, Rgba, SharedString, Window, px};
@@ -16,6 +17,7 @@ use crate::binder::Press;
 use crate::components::FrameLook;
 use crate::components_controls::{Choice, SelectOption};
 use crate::events::Event;
+use crate::spec_kinds::{SPEC_TOKENS, generated_spec_props, spec_token};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::{
@@ -184,7 +186,23 @@ pub struct SpecSurface {
     texts: RefCell<HashMap<String, String>>,
     /// problems are the errors of drawing, each reported once.
     problems: RefCell<Vec<String>>,
+    /// unfit is the first prop of the last build whose resolved value its component cannot draw, such as a color that names no theme
+    /// token.
+    unfit: RefCell<Option<String>>,
 }
+
+/// SpecProp is a prop of a generated component that a spec node of its kind must hold (required) or whose value names a theme token
+/// (kind "color"); generated_spec_props holds them by kind.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpecProp {
+    pub name: &'static str,
+    pub kind: &'static str,
+    pub required: bool,
+}
+
+/// SPEC_PROPS is the props of each generated kind.
+static SPEC_PROPS: LazyLock<BTreeMap<&'static str, Vec<SpecProp>>> =
+    LazyLock::new(generated_spec_props);
 
 impl SpecSurface {
     /// new returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies. The
@@ -219,6 +237,7 @@ impl SpecSurface {
             refused: BTreeMap::new(),
             texts: RefCell::default(),
             problems: RefCell::default(),
+            unfit: RefCell::default(),
         })
     }
 
@@ -313,10 +332,11 @@ impl SpecSurface {
                                 applied_now += 1;
                                 if message.call == "ui.state" {
                                     self.in_flight.clear();
-                                } else if message.call == "ui.rows.reply" {
-                                    self.in_flight.remove(
-                                        message.params["list"].as_str().unwrap_or_default(),
-                                    );
+                                } else if message.call == "ui.rows.reply"
+                                    && let Some(list) = message.params["list"].as_str()
+                                {
+                                    // A list that does not read holds no request in flight.
+                                    self.in_flight.remove(list);
                                 }
                             }
                             _ => {}
@@ -331,16 +351,24 @@ impl SpecSurface {
             }
             if applied_now > 0 {
                 let (tree, nodes) = self.build();
-                if nodes > self.caps.nodes {
+                let unfit = self.unfit.take();
+                if nodes > self.caps.nodes || unfit.is_some() {
                     for undo in undos.into_iter().rev() {
                         undo.undo(&mut self.state);
                     }
                     self.in_flight = in_flight;
-                    let text = format!(
-                        "ui {}: {nodes} nodes exceed the cap {}",
-                        self.surface, self.caps.nodes
-                    );
-                    *self.refused.entry("nodes".into()).or_default() += 1;
+                    // A tree over the cap is refused by the cap nodes; a prop that its component cannot draw is refused as a shape.
+                    let (text, reason) = match unfit {
+                        Some(text) if nodes <= self.caps.nodes => (text, "shape"),
+                        _ => (
+                            format!(
+                                "ui {}: {nodes} nodes exceed the cap {}",
+                                self.surface, self.caps.nodes
+                            ),
+                            "nodes",
+                        ),
+                    };
+                    *self.refused.entry(reason.into()).or_default() += 1;
                     frame.refused.push(text.clone());
                     for answer in &mut answers {
                         answer.1 = Err(text.clone());
@@ -474,6 +502,7 @@ impl SpecSurface {
     /// build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
     fn build(&mut self) -> (Vec<SpecDrawn>, usize) {
         self.builds += 1;
+        self.unfit.replace(None);
         let mut nodes = 0;
         let spec = self.spec.clone();
         let tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
@@ -517,6 +546,33 @@ impl SpecSurface {
                 None => Vec::new(),
             };
         }
+        if node.kind == "Each" {
+            // Each draws its item once per element of its array, with the element as the row item:
+            // (docs/spec/spec-renderer.md#generic-kinds).
+            let items_at = format!("{at}/props/items");
+            let items = node
+                .props
+                .get("items")
+                .map_or(Value::Null, |items| self.value(items, row, &items_at, path));
+            let (Value::Array(elements), Some(template)) = (items, &node.item) else {
+                return Vec::new();
+            };
+            let item_at = format!("{at}/item");
+            return elements
+                .iter()
+                .enumerate()
+                .flat_map(|(i, element)| {
+                    self.resolve(
+                        template,
+                        element,
+                        item,
+                        &format!("{path}/{i}"),
+                        &item_at,
+                        nodes,
+                    )
+                })
+                .collect();
+        }
         *nodes += 1;
         let mut drawn = SpecDrawn {
             kind: node.kind.clone(),
@@ -531,6 +587,26 @@ impl SpecSurface {
             drawn
                 .props
                 .insert(name.clone(), self.value(value, row, &value_at, path));
+        }
+        for prop in SPEC_PROPS.get(node.kind.as_str()).into_iter().flatten() {
+            let Some(value) = drawn.props.get(prop.name) else {
+                continue;
+            };
+            if prop.kind == "color"
+                && !value
+                    .as_str()
+                    .is_some_and(|name| SPEC_TOKENS.contains(&name))
+                && self.unfit.borrow().is_none()
+            {
+                let shown = value
+                    .as_str()
+                    .map_or_else(|| value.to_string(), str::to_string);
+                self.unfit.replace(Some(format!(
+                    "ui {}: color {shown} at {at}/props/{} is no theme token",
+                    self.surface,
+                    token(prop.name)
+                )));
+            }
         }
         for (name, event) in [("press", &node.press), ("select", &node.select)] {
             if let Some(event) = event {
@@ -946,6 +1022,40 @@ const MEMBERS: [&str; 19] = [
 
 /// check_node refuses a node at the pointer at with a member that a node does not have, a when that is not one test, or a format
 /// that names no value or has a lone brace, and checks the nodes inside it.
+/// check_props refuses a node at the pointer at of a generated kind that misses a required prop, or whose color prop is a literal that
+/// names no theme token. A color read from the state or a row is checked when the tree builds.
+fn check_props(surface: &str, object: &Map<String, Value>, at: &str) -> Result<(), String> {
+    let kind = object
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let props = object.get("props").and_then(Value::as_object);
+    for prop in SPEC_PROPS.get(kind).into_iter().flatten() {
+        let Some(value) = props.and_then(|props| props.get(prop.name)) else {
+            if prop.required {
+                return Err(format!(
+                    "ui {surface}: node {kind} at {at} misses the prop {}",
+                    prop.name
+                ));
+            }
+            continue;
+        };
+        if let Some(text) = value.as_str()
+            && prop.kind == "color"
+            && text != "item:"
+            && !text.starts_with("item:/")
+            && !text.starts_with('/')
+            && !SPEC_TOKENS.contains(&text)
+        {
+            return Err(format!(
+                "ui {surface}: color {text} at {at}/props/{} is no theme token",
+                token(prop.name)
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     let empty = Map::new();
     let object = node.as_object().unwrap_or(&empty);
@@ -978,6 +1088,7 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     for (pointer, value) in values {
         check_value(surface, value, &pointer)?;
     }
+    check_props(surface, object, at)?;
     let mut nested = BTreeMap::new();
     for (i, child) in object
         .get("children")
@@ -1262,9 +1373,17 @@ pub fn spec_fraction(n: &SpecDrawn, prop: &str) -> Option<f32> {
         .map(|fraction| fraction as f32)
 }
 
-/// spec_length is the length prop of n in pixels.
-/// A missing length reads fallback, the default of the spec param (bw for the top line of a status bar), never 0 in its place.
-pub fn spec_length(n: &SpecDrawn, prop: &str, fallback: Pixels) -> Pixels {
+/// spec_length is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.
+pub fn spec_length(n: &SpecDrawn, prop: &str) -> Pixels {
+    px(n.props
+        .get(prop)
+        .and_then(Value::as_f64)
+        .unwrap_or_default() as f32)
+}
+
+/// spec_length_or is the length prop of n in pixels. A missing length reads fallback, the default of the spec param (bw for the top
+/// line of a status bar).
+pub fn spec_length_or(n: &SpecDrawn, prop: &str, fallback: Pixels) -> Pixels {
     match n.props.get(prop).and_then(Value::as_f64) {
         Some(length) => px(length as f32),
         None => fallback,
@@ -1330,34 +1449,16 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
     (axis(0), axis(1))
 }
 
-/// spec_color is the color of the theme token that the prop of n names; another name reads as the text color fg.
-/// A missing color prop names fallback, the default token of its spec param.
-pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str, fallback: &str) -> Rgba {
-    let p = &look.palette;
-    match spec_text_or(n, prop, fallback).as_str() {
-        "bg" => p.bg,
-        "bg0" => p.bg0,
-        "bg1" => p.bg1,
-        "bg2" => p.bg2,
-        "bg4" => p.bg4,
-        "card" => p.card,
-        "fg2" => p.fg2,
-        "fg3" => p.fg3,
-        "muted" => p.muted,
-        "edge" => p.edge,
-        "rule" => p.rule,
-        "line" => p.line,
-        "line2" => p.line2,
-        "rail" => p.rail,
-        "acc-soft" => p.acc_soft,
-        "acc-fg" => p.acc_fg,
-        "focus" => p.focus,
-        "no" => p.no,
-        "fail" => p.fail,
-        "ok" => p.ok,
-        "warn" => p.warn,
-        _ => p.fg,
-    }
+/// spec_color is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token
+/// and the apply a token of the state that names none, so the reader never stands a color in.
+pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str) -> Rgba {
+    spec_token(look, &spec_text_or(n, prop, "")).unwrap_or_default()
+}
+
+/// spec_color_or is the color of the theme token that the color prop of n names; a missing color prop names fallback, the default
+/// token of its spec param.
+pub fn spec_color_or(look: &FrameLook, n: &SpecDrawn, prop: &str, fallback: &str) -> Rgba {
+    spec_token(look, &spec_text_or(n, prop, fallback)).unwrap_or_default()
 }
 
 /// spec_press is the press of the event of n, which runs it through press.

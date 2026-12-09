@@ -546,7 +546,8 @@ func (s *Shell) surfaceProgress(id string) (phase, reason string) {
 	if report := s.surfaces.reports[id]; report != nil && report.Error != "" {
 		return "error", report.Error
 	}
-	if s.surfaces.views[id] != nil {
+	// A spec surface has no view: it is ready once its spec mounted (docs/spec/spec-renderer.md).
+	if s.surfaces.views[id] != nil || s.specMountedSurface(id) {
 		return "ready", ""
 	}
 	return "loading", ""
