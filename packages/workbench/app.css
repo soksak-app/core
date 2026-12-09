@@ -141,7 +141,6 @@ button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-off
   padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
   align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
-.tabs--space .bar-tab--add{padding:0 var(--u-4)}
 .tabs--space .bar-tab[data-on=true]{background:var(--acc-soft)}
 
 .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;
@@ -153,8 +152,6 @@ button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .bar-tab__name{overflow:hidden;text-overflow:ellipsis}
 .bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
 .bar-tab__x:hover{opacity:var(--opaque)}
-.bar-tab--add{background:transparent;color:var(--muted);font-size:var(--size-title);line-height:var(--line-height-tight);padding:0 var(--u-4)}
-.bar-tab--add:hover{background:var(--chip-hover)}
 .bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-2);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
@@ -187,7 +184,6 @@ button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .project-column .bar-tab__x{position:absolute;top:var(--project-tab-x-inset);right:var(--project-tab-x-inset);opacity:0}
 .project-column .bar-tab:hover .bar-tab__x,
 .project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
-.project-column .bar-tab--add{width:var(--fill);height:var(--project-tab-add-h);justify-content:center}
 /* The right column stands after the work area, so its border is on its left line (settings projectTabs = right). */
 .project-column--right{border-right:0;border-left:var(--bw) solid var(--edge)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
