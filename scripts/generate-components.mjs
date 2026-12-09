@@ -450,7 +450,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 /** The roles of a row of an element name. */
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
-const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
+const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors", "files",
   "targets", "title", "bars", "kind", "provides", "holders"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
@@ -1547,7 +1547,7 @@ export function readSpec(spec, declaration) {
       } else if (value.shadow !== undefined && (typeof value.shadow !== "string" || SHADOW_METRICS.some((suffix) => !Object.hasOwn(chrome, `${value.shadow}-${suffix}`)))) {
         refuse(name, `the look shadow ${value.shadow} names no declared shadow of the chrome metrics ${SHADOW_METRICS.map((suffix) => `${value.shadow}-${suffix}`).join(", ").replace(/, ([^,]+)$/, " and $1")}`);
       }
-      if (value.justify !== undefined && value.justify !== "between") refuse(name, `the look justify ${value.justify} is not between`);
+      if (value.justify !== undefined && value.justify !== "between" && value.justify !== "center") refuse(name, `the look justify ${value.justify} is not between or center`);
       if (value.wrap === true && (value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only: a column does not wrap");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
@@ -6042,6 +6042,7 @@ function pageRulesOf(component) {
     if (look.align === "end") out.push("align-items:flex-end");
     if (look.align === "stretch") out.push("align-items:stretch");
     if (look.justify === "between") out.push("justify-content:space-between");
+    if (look.justify === "center") out.push("justify-content:center");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
@@ -7053,6 +7054,7 @@ function goRow(component) {
   // A ui.Row centers its items unless it is told otherwise; a div of gpuikit stretches them as the page does.
   if (look.align === "stretch") chain += ".AlignItems(ui.Stretch)";
   if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
+  if (look.justify === "center") chain += ".Justify(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   // A layer dims what lies under it in black at its chrome alpha.
@@ -9550,6 +9552,7 @@ function rustRow(component) {
   if (look.align === "start") calls.push(".items_start()");
   if (look.align === "end") calls.push(".items_end()");
   if (look.justify === "between") calls.push(".justify_between()");
+  if (look.justify === "center") calls.push(".justify_center()");
   // The box of a row: a row of grow takes the room of its container from no least size or from its basis. A column of a scroll parameter
   // draws its box around the div that scrolls, so the bar of gpui_base stands over its items.
   const grown = look.basis === undefined ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"]

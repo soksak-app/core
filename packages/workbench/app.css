@@ -1144,3 +1144,6 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__acts{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;margin-inline-start:auto;padding:var(--card-acts-pad);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 /* generated:end cardToolRow */
+/* generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.work-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--placeholder-gap);color:var(--muted)}
+/* generated:end workPlaceholder */
