@@ -5,10 +5,12 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"errors"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 // sectionsSaved is sidebarsInstalled with fieldprobe declaring the save command fieldprobe.save.
@@ -158,5 +160,41 @@ func TestACardCloseAsksAboutTheSectionsOfItsFoldedSidebar(t *testing.T) {
 	}
 	if slices.Contains(f.tabbedCards(), "boxprobe") {
 		t.Fatal("the card stays after both sections were discarded")
+	}
+}
+
+// A save of a section that the surface refuses with a cause longer than the tab error limit shows the operation and a cut cause in the
+// error notice of the sidebar, and its error line holds the full cause after the shown text, as for a tab (docs/spec/plugins.md#tab-reports).
+func TestASectionSaveRefusedWithALongCauseWritesTheFullCause(t *testing.T) {
+	f, stored := surfaceShellOf(t, sectionsSaved)
+	tree := f.sectionOf("left", "fieldprobe.tree").SurfaceID
+	f.surfaceCalled(tree, "fieldprobe", "runtime.command.register", map[string]any{"name": "fieldprobe.save"})
+	f.surfaceCalled(tree, "fieldprobe", "tab.modified", true)
+	project := status[map[string]any](t, f, "core.project")["id"].(string)
+	f.runAnswered("core.project.close", map[string]string{"id": project})
+	stored.failForwards = errors.New("write refused " + strings.Repeat("x", 1100))
+	item, ok := exposedNode(f.tester.ElementTree(), "core.picker.item", "save")
+	if !ok {
+		t.Fatalf("no save item in the question %+v", f.menu())
+	}
+	f.tester.ClickAt(item.Bounds.X+4, item.Bounds.Y+4)
+	f.pending.drain(t)
+	f.tester.Frame()
+	shown := f.shownRecords()
+	var text string
+	for _, record := range shown {
+		if record.where == "sidebar left" {
+			text = record.text
+		}
+	}
+	if !strings.HasPrefix(text, "저장하지 못했습니다 · fieldprobe.save: write refused ") {
+		t.Fatalf("the shell recorded %q", shown)
+	}
+	shownText, full, cut := strings.Cut(text, "; full cause: ")
+	if !cut || !strings.HasSuffix(full, strings.Repeat("x", 1100)) {
+		t.Fatalf("the error line of the sidebar notice does not hold the full cause: %q", text)
+	}
+	if n := len(utf16.Encode([]rune(shownText))); n > 1024 {
+		t.Fatalf("the shown error has %d characters, which is over the limit of 1024", n)
 	}
 }
