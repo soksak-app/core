@@ -632,6 +632,116 @@
       }
     },
     {
+      "name": "pickerLayer",
+      "family": "menu",
+      "summary": "the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        },
+        {
+          "name": "grouped",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "frame": true,
+        "minWidth": "w-picker-min",
+        "maxWidth": "w-picker",
+        "maxHeight": "picker-max-h",
+        "padding": [
+          "u-2"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": {
+          "ratio": "r-sm-ratio"
+        },
+        "shadow": {
+          "y": "u-6",
+          "blur": "u-16",
+          "opacity": "picker-shadow-alpha"
+        },
+        "line": "line-height"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "grouped",
+          "look": {
+            "maxWidth": "w-picker-grouped",
+            "maxHeight": {
+              "length": "picker-grouped-max-h",
+              "margin": "u-12"
+            }
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker",
+          "frame": "carried",
+          "scroll": true
+        }
+      }
+    },
+    {
+      "name": "dialogBackdrop",
+      "family": "menu",
+      "summary": "the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "layer": "dialog-cover-z",
+        "cover": true,
+        "blur": "scrim-blur"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dialog-backdrop"
+        }
+      }
+    },
+    {
       "name": "pickerHead",
       "family": "menu",
       "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",

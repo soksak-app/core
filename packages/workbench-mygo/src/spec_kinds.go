@@ -166,6 +166,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugTimelineRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugTimelineRow(c, children)
 	}
+	kinds["debugScrim"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugScrim(c, n.Expose, specText(n, "label"), children)
+	}
+	kinds["debugCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugCard(c, n.Expose, specText(n, "label"), children)
+	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
 	}
@@ -300,6 +306,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["chromeBarAdd"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBarAdd(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"), specTextOr(n, "place", "project"))
+	}
+	kinds["pickerLayer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.pickerLayer(c, n.Expose, specText(n, "label"), children, specFlag(n, "grouped"))
+	}
+	kinds["dialogBackdrop"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.dialogBackdrop(c, children)
 	}
 	kinds["pickerHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerHead(c, specText(n, "text"))
@@ -606,6 +618,8 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["debugRows"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugFileRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugFileText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugScrim"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["debugCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["ChoiceGroup"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
@@ -632,6 +646,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["chromeSettingsChipOpen"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSettingsChipClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["pickerLayer"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
 	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}

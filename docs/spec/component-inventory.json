@@ -4984,7 +4984,7 @@
       "name": "pickerLayer",
       "family": "menu",
       "summary": "The popover menu of the workbench (card menus, add menu, tab list, space apps, tab context menu), anchored below its trigger or at the pointer.",
-      "spec": null,
+      "spec": "pickerLayer",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -5002,44 +5002,20 @@
           "symbol": ".picker--grouped"
         },
         {
-          "file": "packages/workbench/picker-layer.js",
-          "symbol": "fillPicker"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "plane"
+          "symbol": "pickerLayerElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerLayer"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/picker.go",
-          "symbol": "readPickerMetrics"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerLayer"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_layer"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_menu"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_size"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_list"
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "PickerLayer"
         }
       ]
     },
@@ -5216,30 +5192,31 @@
     {
       "name": "dialogBackdrop",
       "family": "menu",
-      "summary": "The blur of the workbench behind an open dialog (dialog surface or debug view).",
-      "spec": null,
+      "summary": "The backdrop of an open dialog (dialog surface or modal) over the whole window, the title bar included, under the error toasts: it takes the pointer, and the window under it is blurred.",
+      "spec": "dialogBackdrop",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/chrome-metrics.js",
-          "symbol": "backgroundBlurRule"
+          "file": "packages/workbench/app.css",
+          "symbol": ".dialog-backdrop"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "dialogBackdropElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/picker.go",
-          "symbol": "dialogBlur"
-        },
-        {
-          "file": "packages/workbench-mygo/src/shell.go",
-          "symbol": "View"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "dialogScrim"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "dialogBackdrop"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "DialogBackdrop"
+        }
+      ]
     },
     {
       "name": "closedHint",
@@ -11291,29 +11268,29 @@
     {
       "name": "debugScrim",
       "family": "debug",
-      "summary": "full-window scrim of the debug view that holds the card and owns the modal focus scope (core.debug.scrim)",
-      "spec": null,
+      "summary": "full-window layer of the debug view that dims what lies under it, holds the card and owns the modal focus scope (core.debug.scrim)",
+      "spec": "debugScrim",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".set-scrim"
+          "symbol": ".dbg-scrim"
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugScrim"
+          "symbol": "debugScrimElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugScrim"
+          "symbol": "debugScrim"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_view"
+          "symbol": "DebugScrim"
         }
       ]
     },
@@ -11321,36 +11298,28 @@
       "name": "debugCard",
       "family": "debug",
       "summary": "the dialog card of the debug view (core.debug.card): head over the scrolling pane",
-      "spec": null,
+      "spec": "debugCard",
       "design": [],
       "page": [
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-card"
-        },
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card"
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugCard"
+          "symbol": "debugCardElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugCard"
+          "symbol": "debugCard"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_view"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "DebugStyle"
+          "symbol": "DebugCard"
         }
       ]
     },
@@ -11731,24 +11700,28 @@
       "name": "debugImage",
       "family": "debug",
       "summary": "a shown PNG file (core.debug.image)",
-      "spec": null,
+      "spec": "debugImage",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__image"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugImageElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugImage"
+          "symbol": "debugImage"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_image"
+          "symbol": "DebugImage"
         }
       ]
     },

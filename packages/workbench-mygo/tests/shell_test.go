@@ -116,6 +116,8 @@ type storedHost struct {
 	opened        []json.RawMessage
 	// backgrounds are the values of setDialogBackground in their order.
 	backgrounds []bool
+	// radii are the radii of setDialogBackground in their order.
+	radii []float64
 	// forwards are the requests that the shell forwarded to surfaces, and each gets an empty result.
 	forwards []map[string]any
 	// holdForwards, when set, keeps the answer of a forwarded request until it opens.
@@ -458,6 +460,7 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 				return nil, err
 			}
 			h.backgrounds = append(h.backgrounds, request.Enabled)
+			h.radii = append(h.radii, request.Radius)
 			return nil, nil
 		}),
 		"setMenuLanguage": answer("setMenuLanguage", func(argument json.RawMessage) (any, error) { h.language = argument; return nil, nil }),

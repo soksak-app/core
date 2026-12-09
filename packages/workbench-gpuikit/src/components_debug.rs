@@ -5,11 +5,11 @@
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
-    App, BoxShadow, Div, ElementId, FontWeight, Hsla, Image, ImageFormat, ImageSource,
-    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
+    App, Div, ElementId, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
+    IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{Dialog, Progress, Scrollbar, TestTextExt},
-    div, img, point,
+    div, img,
     prelude::FluentBuilder,
     px, relative,
 };
@@ -33,28 +33,13 @@ use crate::{
 pub struct DebugStyle {
     /// The look of the theme in the color scheme at the size setting, which the buttons take.
     pub look: Look,
-    /// The scrim over the window, black at scrim-alpha.
-    pub scrim: Hsla,
-    /// The colors of the theme: the card, the edge, the text and the muted text.
-    pub card: Hsla,
-    pub edge: Hsla,
+    /// The colors of the theme: the text and the muted text.
     pub fg: Hsla,
     pub muted: Hsla,
     /// The line width of the theme shape.
     pub border: Pixels,
-    /// The corner of the card, the theme radius at r-sm-ratio rounded to whole points, and of a button and an image, the radius step
-    /// r-2 of the theme radius.
-    pub radius: Pixels,
+    /// The corner of a button and an image, the radius step r-2 of the theme radius.
     pub button_radius: Pixels,
-    /// The space above the card (set-card-top), its width (dbg-card-w) and its greatest height as a share of the window height
-    /// (set-card-max-h).
-    pub top: Pixels,
-    pub card_w: Pixels,
-    pub card_max_h: f32,
-    /// The shadow of the card (set-card-shadow-y, set-card-shadow-blur, set-card-shadow-alpha).
-    pub shadow_y: Pixels,
-    pub shadow_blur: Pixels,
-    pub shadow_alpha: f32,
     /// The padding of the pane (dbg-pane-pad-x, dbg-pane-pad-top, dbg-pane-pad-bottom).
     pub pane_pad_x: Pixels,
     pub pane_top: Pixels,
@@ -83,29 +68,12 @@ impl DebugStyle {
         let palette = Palette::declared(theme, mode)?;
         let base = declared.number("text-base");
         let text = |name: &str| px(size * declared.number(name) / base);
-        let radius = f32::from(palette.r);
-        let corner = |name: &str| px((radius * declared.number(name)).round());
         Ok(Self {
             look: Look { palette, size },
-            scrim: Hsla {
-                h: 0.,
-                s: 0.,
-                l: 0.,
-                a: declared.number("scrim-alpha"),
-            },
-            card: palette.card.into(),
-            edge: palette.edge.into(),
             fg: palette.fg.into(),
             muted: palette.muted.into(),
             border: px(f32::from(palette.bw)),
-            radius: corner("r-sm-ratio"),
             button_radius: Look { palette, size }.radius_small(),
-            top: declared.length("set-card-top"),
-            card_w: declared.length("dbg-card-w"),
-            card_max_h: declared.unit("set-card-max-h", "vh") / 100.,
-            shadow_y: declared.length("set-card-shadow-y"),
-            shadow_blur: declared.length("set-card-shadow-blur"),
-            shadow_alpha: declared.number("set-card-shadow-alpha"),
             pane_pad_x: declared.length("dbg-pane-pad-x"),
             pane_top: declared.length("dbg-pane-pad-top"),
             pane_bottom: declared.length("dbg-pane-pad-bottom"),
@@ -122,10 +90,11 @@ impl DebugStyle {
     }
 }
 
-/// debug_view draws the view over the window: the scrim core.debug.scrim with the role group, which a press does not close, and the
-/// card core.debug.card with the role dialog, set-card-top below the top of the window in its middle, dbg-card-w wide and at most
-/// set-card-max-h of the window high, on the card color with the edge line, the corner of the card and its shadow. The card holds the
-/// head and the pane. gpui_base::Dialog keeps the focus inside the view, and Escape runs close as the close control does
+/// debug_view draws the view over the window: the generated layer DebugScrim, core.debug.scrim with the role group, which a press does
+/// not close, dimmed in black at scrim-alpha, that holds the generated card DebugCard, core.debug.card with the role dialog,
+/// set-card-top below the top of the window in its middle, w-debug-card wide and at most set-card-max-h of the window high, on the card
+/// color with the edge line, the corner of the card and its shadow. The card holds the head and the pane. gpui_base::Dialog holds the
+/// layer as its backdrop over the window, keeps the focus inside the view, and Escape runs close as the close control does
 /// ([debug view](../../../docs/spec/debug.md)). The view has no confirm action, so Enter, which the primitive binds to its confirm
 /// and which closes it by default, closes nothing; the view keeps the key as the modal layer, so no row of the window under it runs.
 /// The scrim, of no radius, and the card, of the corner of the card, are the objects `debug.scrim` and `debug.card` of the top layer
@@ -149,52 +118,20 @@ pub fn debug_view(
     if !focus.contains_focused(window, cx) {
         window.focus(&focus, cx);
     }
-    let card = Bound::new(
-        binder.clone(),
-        "core.debug.card",
-        div()
-            .flex()
-            .flex_col()
-            .w(style.card_w)
-            .max_h(window.viewport_size().height * style.card_max_h)
-            .bg(style.card)
-            .border(style.border)
-            .border_color(style.edge)
-            .rounded(style.radius)
-            .overflow_hidden()
-            .line_height(relative(style.line_height))
-            .shadow(vec![BoxShadow {
-                color: Hsla {
-                    a: style.shadow_alpha,
-                    ..Hsla::default()
-                },
-                offset: point(px(0.), style.shadow_y),
-                blur_radius: style.shadow_blur,
-                spread_radius: px(0.),
-                inset: false,
-            }])
-            .child(head)
-            .child(pane),
-    )
-    .role("dialog");
-    let scrim = Bound::new(
-        binder.clone(),
-        "core.debug.scrim",
-        div().size_full().bg(style.scrim),
-    )
-    .role("group");
+    let label: SharedString = label.into();
+    let look = style.look.unframed();
+    let card = DebugCard::new(binder, "core.debug.card", label.clone(), look)
+        .part(head)
+        .part(pane);
+    let card = TopShape::new(layer, "debug.card", style.radius, card);
+    let scrim = DebugScrim::new(binder, "core.debug.scrim", label.clone()).part(card);
     Dialog::new(cx)
         .focus_handle(focus)
         .accessibility_label(label)
         .close_on_backdrop_press(false)
         .on_ok(|_, _, _| false)
         .on_close(move |_, window, cx| close(window, cx))
-        .flex_col()
-        .justify_start()
-        .items_center()
-        .pt(style.top)
         .backdrop(TopShape::new(layer, "debug.scrim", Pixels::ZERO, scrim))
-        .popup(TopShape::new(layer, "debug.card", style.radius, card))
 }
 
 /// debug_head draws the head of the card, the generated DebugHead: the title at the control text size in the text color, and the
@@ -720,6 +657,148 @@ impl RenderOnce for DebugFileRow {
 }
 
 // generated:end debugFileRow
+// generated:begin debugScrim by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugScrim is the layer of the debug view over the window, which dims what lies under it, keeps the modal focus and holds the card
+/// set-card-top below its top in its middle: a row, recorded as the element of its name with the role group and the label label. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct DebugScrim {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugScrim {
+    /// new returns the layer of the debug view over the window, which dims what lies under it, keeps the modal focus and holds the card set-card-top below its top in its middle of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugScrim {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugScrim {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .size_full()
+            .flex_col()
+            .items_center()
+            .pt(declarations().length("set-card-top"))
+            .bg(gpui_kit::black().opacity(d.number("scrim-alpha")))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end debugScrim
+
+// generated:begin debugCard by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugCard is the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high: a row in
+/// card, recorded as the element of its name with the role dialog and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugCard {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugCard {
+    /// new returns the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugCard {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "dialog", self.label.clone())
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .max_h(window.viewport_size().height * (d.unit("set-card-max-h", "vh") / 100.))
+            .w(self.look.step("w-debug-card"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.radius_ratio("r-sm-ratio"))
+            .line_height(gpui_kit::relative(d.number("line-height")))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("set-card-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), d.length("set-card-shadow-y")),
+                blur_radius: d.length("set-card-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("dialog")
+            .text(self.label)
+    }
+}
+
+// generated:end debugCard
+
 // generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 /// DebugHead is the head row of the debug card: its title and its close control over the edge line: a row of no element name. Its children
@@ -854,15 +933,20 @@ pub fn debug_file_row(
         )
 }
 
-/// DebugImage is a PNG file that the view shows. It keeps the image that GPUI draws, whose identity is the hash of its bytes, so each
+/// ShownImage is a PNG file that the view shows. It keeps the image that GPUI draws, whose identity is the hash of its bytes, so each
 /// frame draws the decoded image of the first frame.
 #[derive(Clone, Debug, PartialEq)]
-pub struct DebugImage(Arc<Image>);
+pub struct ShownImage(Arc<Image>);
 
-impl DebugImage {
+impl ShownImage {
     /// png returns the image of the bytes of a PNG file.
     pub fn png(bytes: Vec<u8>) -> Self {
         Self(Arc::new(Image::from_bytes(ImageFormat::Png, bytes)))
+    }
+
+    /// image returns the image that DebugImage draws.
+    pub fn image(&self) -> Arc<Image> {
+        self.0.clone()
     }
 }
 
@@ -871,24 +955,56 @@ pub fn debug_rows(rows: impl IntoIterator<Item = impl IntoElement>) -> impl Into
     div().flex().flex_col().w_full().children(rows)
 }
 
-/// debug_image draws an image file of the view, the element core.debug.image with the role img: the image at most the width of the
-/// pane, with the edge line and the corner of a button.
-pub fn debug_image(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    image: &DebugImage,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.debug.image",
-        img(ImageSource::Image(image.0.clone()))
-            .max_w_full()
-            .border(style.border)
-            .border_color(style.edge)
-            .rounded(style.button_radius),
-    )
-    .role("img")
+// generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugImage is an image file that the view shows, at most as wide as the view, with the edge line and the corner r-2. It is the element
+/// of its name with the role img, and label is its name.
+#[derive(IntoElement)]
+pub struct DebugImage {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    source: Arc<Image>,
+    look: FrameLook,
 }
+
+impl DebugImage {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        source: Arc<Image>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            source,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for DebugImage {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let image = crate::components::accessible(div().id(id), "img", self.label.clone())
+            .max_w_full()
+            .child(
+                img(ImageSource::Image(self.source))
+                    .max_w_full()
+                    .border(self.look.palette.bw)
+                    .border_color(self.look.palette.edge)
+                    .rounded(self.look.step("r-2")),
+            );
+        Bound::new(self.binder, self.name, image)
+            .role("img")
+            .text(self.label)
+    }
+}
+
+// generated:end debugImage
 
 /// line draws a text of a file, a state or a row: at the small text size with the line height of the text, wrapping at any place, in
 /// the color color, bold when bold holds.

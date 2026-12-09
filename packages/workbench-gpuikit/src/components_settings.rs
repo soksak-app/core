@@ -3793,7 +3793,7 @@ pub fn set_list(
     SettingsSetList::new(look.unframed())
         .children(cards.into_iter().map(|card| set_card(binder, look, card)))
         .child(
-            SettingsSetNew::new(look.unframed()).child(
+            SettingsSetNew::new().child(
                 controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
                     .icon("settings-plus")
                     .on_press(create),
@@ -4525,7 +4525,7 @@ pub fn plugin_list(
         .enumerate()
         .flat_map(|(index, row)| plugin_row_lines(binder, look, row, index > 0))
         .collect();
-    SettingsPluginList::new(look.unframed())
+    SettingsPluginList::new()
         .children(lines)
         .when(empty, |list| {
             list.child(controls::Caption::new("맞는 플러그인이 없다.", *look))
@@ -4837,10 +4837,10 @@ pub fn browse_head(
     };
     SettingsBrowseHead::new(look.unframed())
         .child(
-            SettingsBrowseTop::new(look.unframed())
-                .child(SettingsBrowseSearch::new(look.unframed()).child(search))
+            SettingsBrowseTop::new()
+                .child(SettingsBrowseSearch::new().child(search))
                 .child(
-                    SettingsBrowseSort::new(look.unframed()).child(
+                    SettingsBrowseSort::new().child(
                         controls::ControlsSelect::new(
                             binder,
                             "core.settings-tab.browse-sort",
@@ -4868,7 +4868,7 @@ pub fn browse_head(
             head.on_category,
         ))
         .child(
-            SettingsBrowseSub::new(look.unframed())
+            SettingsBrowseSub::new()
                 .child(
                     controls::ControlsSegmented::new(
                         binder,
@@ -4897,10 +4897,7 @@ pub fn browse_head(
                     .key("hideInstalled")
                     .on_change(head.on_hide),
                 )
-                .child(
-                    SettingsBrowseCount::new(look.unframed())
-                        .child(controls::Caption::new(count, *look)),
-                ),
+                .child(SettingsBrowseCount::new().child(controls::Caption::new(count, *look))),
         )
 }
 
@@ -5129,7 +5126,7 @@ pub fn account_list(
     accounts: Vec<Account>,
     new: impl IntoElement,
 ) -> impl IntoElement {
-    SettingsAccountList::new(look.unframed())
+    SettingsAccountList::new()
         .children(
             accounts
                 .into_iter()
@@ -5233,7 +5230,7 @@ pub fn theme_swatches(
         .axis(Axis::Horizontal)
         .aria_label("테마")
         .w_full()
-        .child(SettingsThemeGrid::new(look.unframed()).children(swatches))
+        .child(SettingsThemeGrid::new().children(swatches))
 }
 
 /// SwatchColors is the color of each part of a theme swatch ([theme](../../../docs/spec/settings.md#theme),

@@ -731,6 +731,10 @@ func TestTheDebugViewSetsTheBackgroundOfTheWorkbench(t *testing.T) {
 	if background() != false || !slices.Equal(f.host.backgrounds, []bool{true, false}) {
 		t.Fatalf("the background is %v and the host received %v after the debug view", background(), f.host.backgrounds)
 	}
+	// The radius is scrim-blur of the design, 3px (docs/spec/hosts.md#native-views).
+	if !slices.Equal(f.host.radii, []float64{3, 3}) {
+		t.Fatalf("the host received the radii %v", f.host.radii)
+	}
 }
 
 // The scope segment and the group names of the settings tab are those of the page: the chosen scope is a segment of the Segmented with

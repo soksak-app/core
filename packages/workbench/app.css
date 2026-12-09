@@ -582,13 +582,17 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 
 /* The picker layer is a DOM element. Its z is lower than the surface and only the overlapping surface is hidden.
    A higher z would be hidden by the surface in the application. */
-.picker{position:absolute;z-index:41;min-width:calc(var(--w-picker-min) * var(--frame-text));max-width:calc(var(--w-picker) * var(--frame-text));max-height:calc(var(--picker-max-h) * var(--frame-text));
-  overflow-y:auto;scrollbar-width:thin;padding:calc(var(--u-2) * var(--frame-text));
-  background:var(--card);border-radius:var(--r-sm);
-  border:var(--bw) solid var(--edge);box-shadow:0 calc(var(--u-6) * var(--frame-text)) calc(var(--u-16) * var(--frame-text)) rgb(0 0 0 / var(--picker-shadow-alpha))}
+/* The plane places the picker card at its anchor over the cards; the card itself is pickerLayer of docs/spec/components/menu.json. */
+.plane > .picker{position:absolute;z-index:41}
+/* generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.picker{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;max-height:calc(var(--picker-max-h) * var(--frame-text));padding:calc(var(--u-2) * var(--frame-text));min-width:calc(var(--w-picker-min) * var(--frame-text));max-width:calc(var(--w-picker) * var(--frame-text));border:var(--bw) solid var(--edge);border-radius:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));background:var(--card);box-shadow:0 calc(var(--u-6) * var(--frame-text)) calc(var(--u-16) * var(--frame-text)) rgb(0 0 0 / var(--picker-shadow-alpha));line-height:var(--line-height)}
+.picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
+/* generated:end pickerLayer */
+/* generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.dialog-backdrop{display:flex;position:fixed;inset:0;z-index:var(--dialog-cover-z)}
+/* generated:end dialogBackdrop */
 .picker[hidden]{display:none}
 /* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
-.picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
 .picker--grouped .picker__group svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -616,17 +620,8 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:end closedHint */
 
 /* Settings
-   An overlay that covers the whole plane and the card inside it. While a modal is open, the overlay blocks the divider
-   drag behind it. It does not paint a color. Native surfaces are composited above this document, so only part of the
-   screen would be darkened.
-
    Controls do not use the default browser appearance. The default select and checkbox do not follow the theme colors,
    so only they would stay unchanged when the theme changes.                                */
-.set-scrim{position:fixed;inset:0;z-index:200}
-.set-card{position:absolute;left:var(--center);top:var(--set-card-top);transform:translateX(calc(0% - var(--center)));
-  width:var(--set-card-w);max-height:var(--set-card-max-h);display:flex;flex-direction:column;
-  border:var(--bw) solid var(--edge);border-radius:var(--r-sm);background:var(--card);
-  box-shadow:0 var(--set-card-shadow-y) var(--set-card-shadow-blur) rgb(0 0 0 / var(--set-card-shadow-alpha))}
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
@@ -640,9 +635,15 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .set-setup > .set-caption{margin:0;overflow-wrap:anywhere}
 .set-setup__state{font-size:var(--text-control)}
 
-/* The debug view lists the files of the logs folder: the path takes the free width and the size, time and save button
-   follow it on the same line. */
-.dbg-card{width:var(--dbg-card-w)}
+/* The layer of the debug view covers the whole plane and holds the card. While the view is open, the layer blocks the divider drag
+   behind it. It paints no dim: native surfaces are composited above this document, so only part of the screen would be darkened, and
+   the dialog document of the native modal dims the window (docs/spec/native-modals.md). */
+/* generated:begin debugScrim by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-scrim{display:flex;position:fixed;inset:0;z-index:var(--dialog-layer-z);flex-direction:column;align-items:center;padding:var(--set-card-top) 0 0 0}
+/* generated:end debugScrim */
+/* generated:begin debugCard by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card{display:flex;flex-direction:column;position:relative;overflow:hidden;max-height:var(--set-card-max-h);width:var(--w-debug-card);border:var(--bw) solid var(--edge);border-radius:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));background:var(--card);box-shadow:0 var(--set-card-shadow-y) var(--set-card-shadow-blur) rgb(0 0 0 / var(--set-card-shadow-opacity));line-height:var(--line-height)}
+/* generated:end debugCard */
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
 /* generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
@@ -655,7 +656,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__bar{display:flex;align-items:center;gap:var(--dbg-bar-gap);position:sticky;top:0;z-index:1;min-height:var(--dbg-row-h);padding:var(--u-2) 0 var(--u-8) 0;width:var(--fill);background:var(--card)}
 /* generated:end debugBar */
+/* generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
+/* generated:end debugImage */
 /* generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__text{font-family:var(--font-mono);font-size:var(--text-small);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin:0;color:var(--fg)}
 .dbg-card__text::selection{background:color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))}

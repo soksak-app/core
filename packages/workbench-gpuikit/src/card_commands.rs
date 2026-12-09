@@ -21,9 +21,7 @@ use crate::{
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::CARD_TOOLS,
     components_controls::controls_overlay_toggle_title,
-    components_picker::{
-        PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
-    },
+    components_picker::{PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu},
     declarations::declarations,
     layout::{card_data, groups::GroupTree, spaces::space_tab_ids, state::Axis, tree::is_place},
     memory_saver::{KEEP_ITEM, NEVER},
@@ -1742,14 +1740,13 @@ impl Model {
     }
 }
 
-/// layer draws the open selection layer of the window of height under its anchor in the last frame, or at the bounds where its
+/// layer draws the open selection layer of the window under its anchor in the last frame, or at the bounds where its
 /// anchor stood when it opened, or None while no layer is open. Each item runs `core.picker.pick` with its index, and a press
 /// outside the layer runs `core.picker.close`. Its panel is an object of the top layer of the window while top holds the slots of
 /// the window; under the cover of a dialog surface it stays in the base layer and takes none ([top layer](crate::top_layer)).
 pub fn layer(
     draw: &Draw,
     anchor: Option<Bounds<Pixels>>,
-    height: Pixels,
     top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
 ) -> Option<impl IntoElement> {
     let picker = draw.model.picker.as_ref()?;
@@ -1801,13 +1798,12 @@ pub fn layer(
     Some(picker_menu(
         draw.binder,
         &draw.frame,
-        draw.palette().r,
         PickerPlace::Below {
             // default: a menu whose anchor is not drawn stays at the place where it opened.
             anchor: anchor.unwrap_or(picker.opened_at),
             start: picker.start,
         },
-        picker_size(&draw.frame, grouped, height),
+        grouped,
         draw.press("core.picker.close", json!({})),
         layer_keys(draw),
         picker.title.clone(),

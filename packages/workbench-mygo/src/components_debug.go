@@ -9,17 +9,26 @@ import (
 // The components of the debug view (F1290-15): each one draws one object of the view, and the page functions of debug_screen.go
 // compose them. A page draws no element of its own, so every visible object of the view is an instance of a component.
 
-// drawDebugScrim draws the full-window scrim of the view, which owns the modal focus scope, and returns it.
-func (s *Shell) drawDebugScrim(c *ui.Context, st DebugStyle, children func()) ui.Element {
-	return s.binder.Watched(ui.Box(s.binder.Name(c, "core.debug.scrim", ""))).Absolute().Left(0).Top(0).Right(0).Bottom(0).Column().AlignItems(ui.Center).Padding(st.Top, 0, 0, 0).Background(st.Scrim).KeepAll().Modal().Role(ui.RoleGroup).Label(debugName).Children(children)
+// generated:begin debugScrim by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugScrim draws the layer of the debug view over the window, which dims what lies under it, keeps the modal focus and holds the card
+// set-card-top below its top in its middle as the element name labelled by label: a row, and card draws its items. It returns the row,
+// which its caller places.
+func (s *Shell) debugScrim(c *ui.Context, name, label string, card func()) ui.Element {
+	return s.binder.Watched(ui.Column(s.binder.Name(c, name, ""))).Absolute().Left(0).Top(0).Right(0).Bottom(0).Padding(s.metrics.setCardTop, 0, 0, 0).AlignItems(ui.Center).Background(ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "")))).KeepAll().Modal().Role(ui.RoleGroup).Label(label).Children(card)
 }
 
-// drawDebugCard draws the card of the view. The card takes the focus of the dialog, so a key presses no control before Tab or a press
-// reaches one.
-func (s *Shell) drawDebugCard(c *ui.Context, st DebugStyle, view DebugView, children func()) {
-	ui.Column(s.binder.Name(c, "core.debug.card", "")).Focusable().FocusRing(false).Width(view.CardWidth).MaxHeight(view.CardMaxHeight).Background(st.Card).Border(st.Border, st.Edge).Radius(st.Radius).Clip().LineHeight(st.LineHeight).
-		Shadow(0, st.ShadowY, st.ShadowBlur, 0, ui.RGBA(0, 0, 0, st.ShadowAlpha)).Role(ui.RoleDialog).Label(debugName).Children(children)
+// generated:end debugScrim
+
+// generated:begin debugCard by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugCard draws the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high as the
+// element name labelled by label: a row, and parts draws its items.
+func (s *Shell) debugCard(c *ui.Context, name, label string, parts func()) {
+	ui.Column(s.binder.Name(c, name, "")).MaxHeight(s.windowShare(c, "set-card-max-h")).Width(s.step("w-debug-card")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.radiusRatio("r-sm-ratio")).Shadow(0, s.metrics.setCardShadowY, s.metrics.setCardShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-card-shadow-opacity", "")))).Clip().LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).Focusable().FocusRing(false).Role(ui.RoleDialog).Label(label).Children(parts)
 }
+
+// generated:end debugCard
 
 // drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
 func (s *Shell) drawDebugScroll(c *ui.Context, view DebugView, children func()) {
@@ -177,10 +186,15 @@ func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, 
 	})
 }
 
-// drawDebugImage draws an image file of the view.
-func (s *Shell) drawDebugImage(c *ui.Context, st DebugStyle, file DebugShown) {
-	ui.Image(s.binder.Name(c, "core.debug.image", ""), file.Image).Border(st.Border, st.Edge).Radius(st.ButtonRadius).Role(ui.RoleImage).Label(file.Path)
+// generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugImage draws an image file that the view shows, at most as wide as the view, with the edge line and the corner r-2. It is the element
+// name with the role image, named label.
+func (s *Shell) debugImage(c *ui.Context, name, label string, source ui.ImageSource) {
+	ui.Image(s.binder.Name(c, name, ""), source).MaxWidthPercent(100).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.step("r-2")).Role(ui.RoleImage).Label(label)
 }
+
+// generated:end debugImage
 
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -283,16 +297,16 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 	return text.Wrap().Selectable().Font(debugMonoFont).FontSize(st.TextSmall).LineHeight(st.LineHeight)
 }
 
-// DebugStyle is the look of the card: the colors of the theme, the chrome metrics of workbench.json that .set-card and .dbg-card of
-// packages/workbench/app.css name and the drawing of the close switch.
+// DebugStyle is the look of the pane of the card: the colors of the theme, the chrome metrics of workbench.json that the rules of the
+// debug view of packages/workbench/app.css name and the drawing of the close switch. The layer and the card are the generated
+// debugScrim and debugCard.
 type DebugStyle struct {
-	Card, Background, Edge, Rail, Fg, Muted, Scrim ui.Color
-	Border, Radius, ButtonRadius, Top              float32
-	ShadowY, ShadowBlur, ShadowAlpha               float32
-	PanePadX, PaneTop, PaneBottom                  float32
-	RowGap, RowH, BarGap, CaptionGap               float32
-	FieldPadY, Space1, Space2, Space3              float32
-	LineHeight, TextControl, TextSmall             float32
-	Plain                                          PlainControls
-	Close                                          func(c *ui.Context, button ui.Element, title string)
+	Background, Rail, Fg, Muted        ui.Color
+	ButtonRadius                       float32
+	PanePadX, PaneTop, PaneBottom      float32
+	RowGap, RowH, BarGap, CaptionGap   float32
+	FieldPadY, Space1, Space2, Space3  float32
+	LineHeight, TextControl, TextSmall float32
+	Plain                              PlainControls
+	Close                              func(c *ui.Context, button ui.Element, title string)
 }

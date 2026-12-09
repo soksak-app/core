@@ -52,7 +52,6 @@ func debugShell(t *testing.T, calls *[]call) *shellFixture {
 
 // drawDebug draws the view of the shell of f, whose pointer sequence reads the element tree of this tester.
 func drawDebug(view *workbench.DebugView, errors *workbench.ShownErrors, f *shellFixture) *ui.Tester {
-	view.CardWidth, view.CardMaxHeight = 640, 880
 	f.tester = ui.NewTester(func(c *ui.Context) {
 		f.shell.DrawDebugView(c, *view, errors)
 	}, 1000, 900)

@@ -555,6 +555,26 @@ func (s *Shell) radiusMiddle() float32 {
 	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusMiddleRatio)))
 }
 
+// radiusRatio is the theme radius at the chrome ratio name, rounded to the whole point, as the page rounds calc(var(--r) * ratio) to the
+// pixel: the radius of a row of the look radius {ratio}, as r-sm-ratio gives the card of a dialog its radius (F1987-8.64).
+func (s *Shell) radiusRatio(name string) float32 {
+	return float32(math.Round(float64(s.palette.Radius * float32(s.options.Declared.ChromeNumber(name, "")))))
+}
+
+// windowShare is the chrome share name, a length in vh, of the height of the window of c, as the page reads a vh length in its viewport:
+// the most height of a row of the look maxHeight, as set-card-max-h bounds the card of a dialog (F1987-8.64).
+func (s *Shell) windowShare(c *ui.Context, name string) float32 {
+	_, height := c.Size()
+	return height * float32(s.options.Declared.ChromeNumber(name, "vh")) / 100
+}
+
+// windowLess is the height of the window of c less length: the most height of a row of a flag modifier whose maxHeight keeps a margin
+// to the window, as the grouped picker layer keeps u-12 (F1987-8.67).
+func (s *Shell) windowLess(c *ui.Context, length float32) float32 {
+	_, height := c.Size()
+	return height - length
+}
+
 // radiusSmall is the radius of a tab, of the group of tools and of a control inside it, the radius step r-2 of the scale, as --r-2
 // of packages/workbench/app.css.
 func (s *Shell) radiusSmall() float32 {

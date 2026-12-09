@@ -11,7 +11,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{components_debug::DebugImage, debug_timeline::Timeline, shell::Model};
+use crate::{components_debug::ShownImage, debug_timeline::Timeline, shell::Model};
 
 /// CLOSED is the error of a command of the view while the view is closed.
 pub const CLOSED: &str = "the debug view is not open";
@@ -41,7 +41,7 @@ pub struct Listed {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Content {
     Text(String),
-    Image(DebugImage),
+    Image(ShownImage),
 }
 
 /// Viewing is the file that the view shows: its path, its size, whether its start was left out, and its content.
@@ -552,7 +552,7 @@ pub fn read_viewing(answer: &Value) -> Result<Viewing, String> {
             let bytes = base64::engine::general_purpose::STANDARD
                 .decode(encoded)
                 .map_err(|error| format!("{path}: {error}"))?;
-            Content::Image(DebugImage::png(bytes))
+            Content::Image(ShownImage::png(bytes))
         }
         _ => return Err(refused()),
     };

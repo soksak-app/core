@@ -474,7 +474,7 @@ impl RenderOnce for CardHead {
             .map(|row| match overlays {
                 OverlaysFit::Bar if !toggles.is_empty() => {
                     // The row of the toggles is cardOverlayRow of the spec.
-                    row.child(CardOverlayRow::new(head_dot_look(look)).children(toggles))
+                    row.child(CardOverlayRow::new().children(toggles))
                 }
                 _ => row.children(toggles),
             })

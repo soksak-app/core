@@ -679,11 +679,6 @@ type screenStatus struct {
 	Modal  *string `json:"modal"`
 }
 
-// The background of a dialog (docs/spec/native-modals.md): black at 50% opacity over the workbench, which is blurred by 3 points.
-func (s *Shell) dialogBlur() float32 {
-	return float32(s.options.Declared.ChromeNumber("scrim-blur", "px"))
-}
-
 // dialogOpen tells whether a dialog stands over the workbench, which blurs its drawing: the debug view or a dialog surface. A
 // menu has no background, and the settings tab is a tab of the window, not a dialog (docs/spec/settings.md).
 func (s *Shell) dialogOpen() bool {
@@ -705,7 +700,7 @@ func (s *Shell) tellBackground() {
 		return
 	}
 	s.backgroundTold = open
-	s.calls.CallInOrder("appearance", "setDialogBackground", host.DialogBackground{Enabled: open}, func(_ any, err error) {
+	s.calls.CallInOrder("appearance", "setDialogBackground", host.DialogBackground{Enabled: open, Radius: float64(s.dialogBackdropBlur())}, func(_ any, err error) {
 		if err != nil {
 			s.fail(err)
 		}

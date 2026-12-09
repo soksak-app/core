@@ -43,7 +43,7 @@ test("the row of the overlay toggles of a card head is the generated cardOverlay
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.match(read("packages/workbench/components-card.js"), /cardOverlayRowElement\(document\.createElement\("div"\)\)/);
   assert.match(read("packages/workbench-mygo/src/tab_overlays.go"), /s\.cardOverlayRow\(c, func\(\) \{/);
-  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardOverlayRow::new\(head_dot_look\(look\)\)\.children\(toggles\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardOverlayRow::new\(\)\.children\(toggles\)/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) overlayToggleRow/);
 });
 

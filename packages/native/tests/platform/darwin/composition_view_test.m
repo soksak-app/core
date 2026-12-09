@@ -344,13 +344,13 @@ static void checkDialogBackground(void) {
         closeWindow(window);
         return;
     }
-    check(sp_window_dialog_background(window, true), @"dialog background: the window blurs the drawing of GPUI");
+    check(sp_window_dialog_background(window, true, 5), @"dialog background: the window blurs the drawing of GPUI");
     NSView *blur = composition.subviews.firstObject;
     NSArray *filters = blur.layer.backgroundFilters;
     id filter = filters.count == 1 ? filters[0] : nil;
     check(blur != container && filter && [[filter valueForKey:@"name"] isEqual:@"CIGaussianBlur"]
-            && [[filter valueForKey:@"inputRadius"] doubleValue] == 3,
-        [NSString stringWithFormat:@"dialog background: the bottom view of the composition blurs what lies behind it by 3 points (%@ %@)",
+            && [[filter valueForKey:@"inputRadius"] doubleValue] == 5,
+        [NSString stringWithFormat:@"dialog background: the bottom view of the composition blurs what lies behind it by the radius 5 that the host gives (%@ %@)",
             blur, filters]);
     check(NSEqualRects(blur.frame, composition.bounds) && [blur hitTest:NSMakePoint(100, 100)] == nil,
         [NSString stringWithFormat:@"dialog background: the blur view has the bounds of the composition and takes no pointer (%@)",
@@ -361,9 +361,9 @@ static void checkDialogBackground(void) {
     check(gpui.layer.filters.count == 0 && gpui.contentFilters.count == 0 && composition.layer.filters.count == 0
             && composition.contentFilters.count == 0 && container.layer.filters.count == 0 && container.contentFilters.count == 0,
         @"dialog background: neither the view of GPUI nor the composition nor the container has a filter");
-    check(sp_window_dialog_background(window, true) && blurViews(composition).count == 1,
+    check(sp_window_dialog_background(window, true, 5) && blurViews(composition).count == 1,
         @"dialog background: a second enable keeps one blur view");
-    check(sp_window_dialog_background(window, false) && blurViews(composition).count == 0,
+    check(sp_window_dialog_background(window, false, 0) && blurViews(composition).count == 0,
         @"dialog background: the end of the dialog state removes the blur view");
     closeWindow(window);
 
@@ -373,7 +373,7 @@ static void checkDialogBackground(void) {
     WKWebView *main = [[[WKWebView alloc] initWithFrame:pagedContent.bounds] autorelease];
     [pagedContent addSubview:main];
     NSView *pageComposition = (NSView *)sp_window_set_main_webview(paged, main);
-    check(pageComposition != nil && !sp_window_dialog_background(paged, true) && blurViews(pageComposition).count == 0,
+    check(pageComposition != nil && !sp_window_dialog_background(paged, true, 5) && blurViews(pageComposition).count == 0,
         @"dialog background: a window with a main web view gets no blur view");
     closeWindow(paged);
 }

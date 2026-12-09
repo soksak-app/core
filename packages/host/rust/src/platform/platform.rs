@@ -941,7 +941,12 @@ pub trait Platform: CoreRootHost + TopLayerPlatform + Send + Sync {
     /// removes the blur when it ends, for a window without a main page whose composition lies above the view of the framework
     /// (docs/spec/hosts.md#gpuikit-decisions). A window with a main page blurs its page itself and is left unchanged. Call it on
     /// the main thread.
-    fn set_window_dialog_background(&self, window: Handle, enabled: bool) -> Result<(), String>;
+    fn set_window_dialog_background(
+        &self,
+        window: Handle,
+        enabled: bool,
+        radius: f64,
+    ) -> Result<(), String>;
     /// Receives the files dropped on the window of the main webview. receive receives {"urls":[...],"x":..,"y":..}
     /// (page coordinates).
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String>;

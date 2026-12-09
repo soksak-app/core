@@ -2579,7 +2579,7 @@ fn top_parts(
         );
     }
     if Part::Picker.lies_in_the_layer(covered)
-        && let Some(layer) = picker_part(draw, anchor, height, Some(surfaces))
+        && let Some(layer) = picker_part(draw, anchor, Some(surfaces))
     {
         parts.push(layer);
     }
@@ -2601,18 +2601,17 @@ fn top_parts(
     parts
 }
 
-/// picker_part returns the open selection layer of the work screen of draw under anchor in a window of height, or None; its panel
+/// picker_part returns the open selection layer of the work screen of draw under anchor, or None; its panel
 /// is an object of the top layer of the slots top, or of none in the base layer.
 fn picker_part(
     draw: &Draw,
     anchor: Option<Bounds<Pixels>>,
-    height: Pixels,
     top: Option<&Rc<SurfaceSlots>>,
 ) -> Option<gpui_kit::AnyElement> {
     let model = draw.model;
     match (model.screen(), model.opened()) {
         (Screen::Work, Some(_)) => {
-            card_commands::layer(draw, anchor, height, top).map(IntoElement::into_any_element)
+            card_commands::layer(draw, anchor, top).map(IntoElement::into_any_element)
         }
         _ => None,
     }
@@ -4655,9 +4654,10 @@ impl Shell {
         }
     }
 
-    /// tell_background tells the host with `setDialogBackground {enabled}` when the debug view, the dialog that the workbench draws
-    /// itself, opened or closed, so the host blurs the documents, the image regions and the view of the workbench under it; the host
-    /// derives a dialog surface from the placement, so an open dialog or a shown modal is not told
+    /// tell_background tells the host with `setDialogBackground {enabled, radius}`, radius the chrome metric scrim-blur, when the
+    /// debug view, the dialog that the workbench draws itself, opened or closed, so the host blurs the documents, the image regions
+    /// and the view of the workbench under it; the host derives a dialog surface from the placement, so an open dialog or a shown
+    /// modal is not told
     /// ([native modals](../../../docs/spec/native-modals.md), [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
     fn tell_background(&mut self, cx: &mut Context<Self>) {
         let open = self.model.debug.open;
@@ -4668,7 +4668,12 @@ impl Shell {
         self.call_in_order(
             "appearance",
             "setDialogBackground",
-            move |calls| calls("setDialogBackground", json!({ "enabled": open })),
+            move |calls| {
+                calls(
+                    "setDialogBackground",
+                    json!({ "enabled": open, "radius": declarations().number("scrim-blur") }),
+                )
+            },
             |_, told| told.map(drop),
             cx,
         );
@@ -11695,7 +11700,7 @@ impl Render for Shell {
         let root = root.part(chrome::status_bar(&draw, width, bar));
         // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
         // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
-        // ([exposure](../../../docs/spec/exposure.md)).
+        // ([exposure](../../../docs/spec/exposure.md)). The generated backdrop covers the window and occludes it; the host blurs it.
         let covered = model.keyboard_modal().is_some();
         self.binder.cover(covered);
         if let Some(layer) = &self.layer {
@@ -11707,14 +11712,14 @@ impl Render for Shell {
             true => root,
             false => {
                 let anchor = model.picker_anchor(&self.binder, self.plane);
-                match picker_part(&draw, anchor, height, None) {
+                match picker_part(&draw, anchor, None) {
                     Some(picker) => root.part(picker),
                     None => root,
                 }
             }
         };
         let root = match covered {
-            true => root.part(div().absolute().top_0().left_0().size_full().occlude()),
+            true => root.part(crate::components_chrome::DialogBackdrop::new()),
             false => root,
         };
         // The parts of the top layer lie above the cover in the stacking order of the window; once the host opened the top layer of

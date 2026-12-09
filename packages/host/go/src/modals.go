@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
 )
 
@@ -628,9 +629,19 @@ func (s *Surfaces) dialogLocked() bool {
 	return s.workbenchDialog || s.modal != nil && s.modal.content.Mode == "dialog" || s.dialogSurface != ""
 }
 
-// DialogBackground is the argument of SetDialogBackground.
+// DialogBackground is the argument of SetDialogBackground: whether the dialog is open and the radius of the blur in px, the chrome
+// metric scrim-blur of the design, which an open dialog needs (docs/spec/hosts.md#native-views).
 type DialogBackground struct {
-	Enabled bool `json:"enabled"`
+	Enabled bool    `json:"enabled"`
+	Radius  float64 `json:"radius"`
+}
+
+// validate refuses an open dialog without a positive finite radius.
+func (r DialogBackground) validate() error {
+	if r.Enabled && !(r.Radius > 0 && !math.IsInf(r.Radius, 0)) {
+		return fmt.Errorf("setDialogBackground: an open dialog needs a positive radius in px, not %v", r.Radius)
+	}
+	return nil
 }
 
 // SetDialogBackground tells whether a dialog that the workbench draws itself is open, which blurs the documents as a modal web view
@@ -640,12 +651,32 @@ func (h *Host) SetDialogBackground(ctx context.Context, requestJSON json.RawMess
 	if err != nil {
 		return err
 	}
+	if err := request.validate(); err != nil {
+		return err
+	}
 	s, err := h.surface(ctx)
 	if err != nil {
 		return err
 	}
+	if request.Enabled {
+		s.setWorkbenchDialogRadius(request.Radius)
+	}
 	s.setWorkbenchDialog(request.Enabled)
 	return nil
+}
+
+// setWorkbenchDialogRadius records the radius of the blur that the workbench reported with its dialog.
+func (s *Surfaces) setWorkbenchDialogRadius(radius float64) {
+	s.mu.Lock()
+	s.workbenchDialogRadius = radius
+	s.mu.Unlock()
+}
+
+// dialogRadius is the radius of the blur that the workbench reported last, or 0 before any report.
+func (s *Surfaces) dialogRadius() float64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.workbenchDialogRadius
 }
 
 // setWorkbenchDialog records whether a dialog that the workbench draws itself is open and blurs the documents to match.

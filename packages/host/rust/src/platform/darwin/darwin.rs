@@ -476,8 +476,13 @@ impl Platform for Darwin {
         webview::set_window_overlays(window, overlays);
         Ok(())
     }
-    fn set_window_dialog_background(&self, window: Handle, enabled: bool) -> Result<(), String> {
-        webview::set_window_dialog_background(window, enabled);
+    fn set_window_dialog_background(
+        &self,
+        window: Handle,
+        enabled: bool,
+        radius: f64,
+    ) -> Result<(), String> {
+        webview::set_window_dialog_background(window, enabled, radius);
         Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {

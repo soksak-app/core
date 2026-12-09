@@ -419,7 +419,7 @@ export const debugScroll = () => (native ? paneScroll : card ? card.querySelecto
 export async function openDebug() {
   if (!debug) throw new Error("the debug view needs the application host");
   if (card) return;
-  scrim = debugScrim();
+  scrim = debugScrim(NAME);
   selects = new Map();
   card = makeCard();
   scrim.appendChild(card);
@@ -513,6 +513,7 @@ export async function viewDebugFile(path) {
     text.textContent = read.kind === "text" ? read.text : "";
     text.hidden = read.kind !== "text";
     image.hidden = read.kind !== "image";
+    image.alt = read.kind === "image" ? read.path : "";
     if (read.kind === "image") image.src = read.image;
     else image.removeAttribute("src");
     // A text is shown when it is assigned; an image is shown when its load event comes.

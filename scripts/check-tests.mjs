@@ -74,7 +74,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/coverage-room.test.mjs", "scripts/test/room-coverage.test.mjs", "scripts/test/generate-rich-text.test.mjs", "scripts/test/member-palette.test.mjs", "scripts/test/generate-room.test.mjs", "scripts/test/generate-align-self.test.mjs", "scripts/test/generate-ratio-width.test.mjs", "scripts/test/generate-context.test.mjs", "scripts/test/generate-breakpoints.test.mjs", "scripts/test/generate-overlay.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs", "scripts/test/generate-row-width.test.mjs", "scripts/test/generate-row-justify.test.mjs", "scripts/test/generate-row-item.test.mjs", "scripts/test/generate-row-border.test.mjs", "scripts/test/settings-spec-parts.test.mjs", "scripts/test/generate-top-item.test.mjs", "scripts/test/generate-breaks-path.test.mjs", "scripts/test/generate-group-row.test.mjs", "scripts/test/components-card-b.test.mjs", "scripts/test/generate-gestures.test.mjs", "scripts/test/closed-hint-spec.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/generate-row-roles.test.mjs", "scripts/test/generate-text-tracking.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/debug-filter-field.test.mjs", "scripts/test/bell-offset.test.mjs", "scripts/test/debug-filter-wrap.test.mjs", "scripts/test/debug-bar.test.mjs", "scripts/test/chrome-brand-spec.test.mjs", "scripts/test/debug-file-text.test.mjs", "scripts/test/debug-timeline-row.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/coverage-room.test.mjs", "scripts/test/room-coverage.test.mjs", "scripts/test/generate-rich-text.test.mjs", "scripts/test/member-palette.test.mjs", "scripts/test/generate-room.test.mjs", "scripts/test/generate-align-self.test.mjs", "scripts/test/generate-ratio-width.test.mjs", "scripts/test/generate-context.test.mjs", "scripts/test/generate-breakpoints.test.mjs", "scripts/test/generate-overlay.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs", "scripts/test/generate-row-width.test.mjs", "scripts/test/generate-row-justify.test.mjs", "scripts/test/generate-row-item.test.mjs", "scripts/test/generate-row-border.test.mjs", "scripts/test/settings-spec-parts.test.mjs", "scripts/test/generate-top-item.test.mjs", "scripts/test/generate-breaks-path.test.mjs", "scripts/test/generate-group-row.test.mjs", "scripts/test/components-card-b.test.mjs", "scripts/test/generate-gestures.test.mjs", "scripts/test/closed-hint-spec.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/generate-row-roles.test.mjs", "scripts/test/generate-text-tracking.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/debug-filter-field.test.mjs", "scripts/test/bell-offset.test.mjs", "scripts/test/debug-filter-wrap.test.mjs", "scripts/test/debug-bar.test.mjs", "scripts/test/chrome-brand-spec.test.mjs", "scripts/test/debug-file-text.test.mjs", "scripts/test/debug-timeline-row.test.mjs", "scripts/test/debug-image.test.mjs", "scripts/test/generate-dialog-layer.test.mjs", "scripts/test/generate-picker-layer.test.mjs", "scripts/test/generate-cover-layer.test.mjs"], { sharedTests: true }),
   lane("plugin UI kind fixture check", "js-ts", ["scripts/check-ui-kinds.mjs"], ["scripts/test/check-ui-kinds.test.mjs"]),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
@@ -1385,6 +1385,126 @@ const FEATURE_LINKS = [
       { file: "scripts/test/debug-file-text.test.mjs", id: "gpuikit draws DebugFileText with no hand text" },
     ],
     expected: "The text of a shown file is debugFileText, a selectable text of the wrap pre, in the page, mygo and gpuikit; mygo reveals the end of the returned text; no hand file text remains.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.65",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const STEP_SHADOW_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a shadow of steps and refuses one that is no step or no alpha" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "every host draws a shadow of steps at the frame factor of the row" },
+    ],
+    expected: "A row casts a shadow of two steps u- of the scale and a chrome alpha, at the frame factor of a row of the frame, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.66",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const windowShare" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a maxHeight of a chrome length besides a share of the window, and refuses another name" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "every host draws a maxHeight of a chrome length at the frame factor of the row" },
+    ],
+    expected: "A row is at most a chrome length high, at the frame factor of a row of the frame, in the page, mygo and gpuikit, besides a share of the window.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.67",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const ROW_MODIFIER_KEYS" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) windowLess(c *ui.Context, length float32) float32 {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a modifier of a row that draws its maxWidth and maxHeight, and refuses another field" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the page marks a grouped row by its class and bounds it by the window less the margin at the frame factor" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "mygo and gpuikit draw the grouped bounds while the flag is set" },
+    ],
+    expected: "A flag modifier of a row draws its maxWidth and its maxHeight, at most the window less a step, at the frame factor, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.68",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_picker.go", symbol: "func (s *Shell) drawPickerLayer(" },
+      { file: "packages/workbench-gpuikit/src/components_picker.rs", symbol: "pub fn picker_layer(" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the page scrolls a row of the page target scroll, which the other hosts scroll in an inner list, and keeps a ratio radius unscaled" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the picker layer is the generated pickerLayer card inside the placement of each host" },
+    ],
+    expected: "The popover card of the picker layer is pickerLayer, a generated row, inside the placement of the page plane, the mygo PopoverBase and the gpuikit Positioner; no hand card remains.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.69",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "the reader takes a cover of a layer, of an element name or none, and refuses another cover" },
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "gpuikit places a cover over the window by itself, which takes the pointer, and a layer of no cover fills its Dialog holder" },
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "mygo and the page draw a cover as any layer: the same input and the same rules" },
+    ],
+    expected: "A layer of cover covers the window by itself and takes the pointer in gpuikit without a Dialog holder; the page and mygo draw it as any layer.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.70",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "the reader takes a blur of a cover, a chrome length, and refuses another blur" },
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "mygo returns the blur of the window root, and the page and gpuikit write no blur of the cover" },
+    ],
+    expected: "A cover takes a chrome length blur that each host draws on the window root: the page by the host rule, mygo by the generated Blur method, gpuikit by its native host filter.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.71",
+    implementation: [
+      { file: "packages/workbench/dialog-seat.js", symbol: "drawDialogSeat" },
+      { file: "docs/spec/components/menu.json", symbol: "dialogBackdrop" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "the backdrop of a dialog is the generated cover over the whole window, and the seat stays below the title bar in every host" },
+    ],
+    expected: "dialogBackdrop is the generated cover over the whole window below the error toasts, blurred by scrim-blur, in every host; the seat of a dialog stays below the title bar.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.64",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "the reader takes a layer and refuses a layer that is no overlay of its own" },
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "the reader takes a dialog card and refuses a height that is no share of the window and a ratio that is no chrome number" },
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "the page covers the window at the chrome z-index, dims unless the dialog document dims, and draws the card" },
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "mygo returns the watched modal layer over the window and draws the focusable card" },
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "gpuikit fills the holder that the Dialog of gpui_base places, dims it and draws the card at a share of the window" },
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "the debug view takes the layer and the dialog card from the spec in every host" },
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "a gpuikit row keeps its look only when it reads it, as clippy denies a dead field" },
+    ],
+    expected: "The scrim and the card of the debug view are debugScrim, a layer row, and debugCard, a dialog card row, in the page, mygo and gpuikit; no hand scrim or card remains.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.62",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustImage(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/debug-image.test.mjs", id: "the spec names the shown image an image part" },
+      { file: "scripts/test/debug-image.test.mjs", id: "the generator refuses an image without the role image and an image parameter outside an image part" },
+      { file: "scripts/test/debug-image.test.mjs", id: "the page draws the image from the spec and names it by the path" },
+      { file: "scripts/test/debug-image.test.mjs", id: "mygo draws debugImage with no hand image" },
+      { file: "scripts/test/debug-image.test.mjs", id: "gpuikit draws DebugImage with no hand image" },
+    ],
+    expected: "The image of a shown file is debugImage, an image part of the generator, in the page, mygo and gpuikit, named by its path; no hand image remains.",
     levels: ["unit"],
   },
   {
@@ -12980,7 +13100,7 @@ const FEATURE_LINKS = [
   {
     id: "F626",
     implementation: [
-      { file: "packages/workbench-mygo/src/shell.go", symbol: "\t\troot.Blur(s.dialogBlur()).Cache()" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "\t\troot.Blur(s.dialogBackdropBlur()).Cache()" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestScrollingTheSettingsTabRedrawsOnlyTheTabContent" },

@@ -140,6 +140,9 @@ type metrics struct {
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
 	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
+	// The space above the debug card in its layer and the declared shadow of the card, which the generated debugScrim and debugCard read
+	// (set-card-top, set-card-shadow-y and set-card-shadow-blur; set-card-shadow-opacity is a chrome number).
+	setCardTop, setCardShadowY, setCardShadowBlur float32
 	// The height, the gap and the side padding of the head of the debug card (.set-card__head).
 	setCardHeadH, setCardHeadGap, setCardHeadPadEnd, setCardHeadPadStart float32
 	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight  float32
@@ -381,6 +384,9 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-card-head-gap", &m.setCardHeadGap)
 	read("set-card-head-pad-end", &m.setCardHeadPadEnd)
 	read("set-card-head-pad-start", &m.setCardHeadPadStart)
+	read("set-card-top", &m.setCardTop)
+	read("set-card-shadow-y", &m.setCardShadowY)
+	read("set-card-shadow-blur", &m.setCardShadowBlur)
 	read("home-group-pad-top", &m.homeGroupPadTop)
 	read("home-group-pad-x", &m.homeGroupPadX)
 	read("home-group-pad-bottom", &m.homeGroupPadBottom)
@@ -1538,7 +1544,7 @@ func (s *Shell) View(c *ui.Context) {
 	if dialogOpen {
 		// Kept: the workbench behind the dialog changes nothing while the dialog scrolls or types, so its blurred layer is drawn
 		// again only when it changes, and a frame of the dialog redraws the dialog alone.
-		root.Blur(s.dialogBlur()).Cache()
+		root.Blur(s.dialogBackdropBlur()).Cache()
 	}
 	root.Children(func() {
 		s.drawChrome(c, width)

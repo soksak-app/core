@@ -28,24 +28,18 @@ export function debugLine(expose) {
   return el;
 }
 
-/** The scrim that holds the card of the view. */
-export function debugScrim() {
-  const el = document.createElement("div");
-  el.className = "set-scrim";
-  el.dataset.expose = "core.debug.scrim";
-  return el;
+/** The layer of the view over the window, which holds the card; name is the name of the view. The dialog document of the native modal
+ * dims the window, so the layer draws no dim on the page (docs/spec/native-modals.md). */
+export function debugScrim(name) {
+  return debugScrimElement(document.createElement("div"), { name: "core.debug.scrim", label: name });
 }
 
-/** The card of the view with its markup; name is its visible title and the name of its window. */
+/** The card of the view with its markup; name is its visible title and the name of its window. The native modal shows it as a dialog by
+ * its id. */
 export function debugCard(name) {
-  const el = document.createElement("div");
-  el.className = "set-card dbg-card";
+  const el = debugCardElement(document.createElement("div"), { name: "core.debug.card", label: name });
   el.id = "debug";
   el.dataset.nativeModal = "dialog";
-  el.dataset.expose = "core.debug.card";
-  el.setAttribute("role", "dialog");
-  el.setAttribute("aria-modal", "true");
-  el.setAttribute("aria-label", name);
   el.innerHTML =
     '<header class="set-card__head">' +
       `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
@@ -56,7 +50,6 @@ export function debugCard(name) {
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
         '<div class="dbg-card__bar"></div>' +
-        '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
       '</div>' +
       '<div class="dbg-card__state" hidden>' +
         '<div class="dbg-card__bar"></div>' +
@@ -90,6 +83,10 @@ export function debugCard(name) {
   el.querySelector(".dbg-card__view .dbg-card__bar").append(cut);
   // The text of a shown file follows the bar, before the image.
   el.querySelector(".dbg-card__view .dbg-card__bar").after(debugFileTextElement(document, { name: "core.debug.text", text: "" }));
+  // The image of a shown file closes the view; the view names it by the path of the file when it shows it.
+  const image = debugImageElement(document, { name: "core.debug.image", label: "" });
+  image.hidden = true;
+  el.querySelector(".dbg-card__view").append(image);
   const omitted = debugNoteElement(document, { name: "core.debug.timeline.omitted", text: "" });
   omitted.hidden = true;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
@@ -147,6 +144,16 @@ export function debugChoiceRowElement(root) {
 }
 // generated:end debugChoiceRow
 
+// generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates an image file that the view shows, at most as wide as the view, with the edge line and the corner r-2 in the document doc. */
+export function debugImageElement(doc, { name, label } = {}) {
+  const el = doc.createElement("img");
+  el.className = "dbg-card__image";
+  el.dataset.expose = name;
+  el.alt = label ?? "";
+  return el;
+}
+// generated:end debugImage
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable in the document doc, showing text, exposed as the element name. */
 export function debugFileTextElement(doc, { name, text } = {}) {
@@ -232,6 +239,27 @@ export function debugFileRowElement(root, { name, label = "" } = {}) {
   return root;
 }
 // generated:end debugFileRow
+// generated:begin debugScrim by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the layer of the debug view over the window, which dims what lies under it, keeps the modal focus and holds the card set-card-top below its top in its middle, a group labelled by label and returns root. */
+export function debugScrimElement(root, { name, label = "" } = {}) {
+  root.className = "dbg-scrim";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end debugScrim
+// generated:begin debugCard by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high, a group labelled by label and returns root. */
+export function debugCardElement(root, { name, label = "" } = {}) {
+  root.className = "dbg-card";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-label", label);
+  root.setAttribute("aria-modal", "true");
+  return root;
+}
+// generated:end debugCard
 // generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to the head row of the debug card: its title and its close control over the edge line and returns root. */
 export function debugHeadElement(root) {

@@ -215,3 +215,28 @@ func TestTheHostKeysADialogSurfaceByItsStartValue(t *testing.T) {
 		t.Fatalf("a placement without the dialog surface leaves the state %v and the key wait %v", s.dialog(), s.dialogKeys)
 	}
 }
+
+// setDialogBackground carries the radius of the blur, scrim-blur of the design in px: an open dialog needs a positive radius, and the
+// host keeps the last radius for its native blur (docs/spec/hosts.md#native-views).
+func TestADialogBackgroundCarriesTheRadius(t *testing.T) {
+	var request DialogBackground
+	if err := json.Unmarshal([]byte(`{"enabled": true, "radius": 3}`), &request); err != nil || !request.Enabled || request.Radius != 3 {
+		t.Fatalf("the request reads as %+v (%v)", request, err)
+	}
+	if err := request.validate(); err != nil {
+		t.Fatalf("a dialog of radius 3 is refused: %v", err)
+	}
+	for _, refused := range []DialogBackground{{Enabled: true}, {Enabled: true, Radius: -1}} {
+		if refused.validate() == nil {
+			t.Fatalf("an open dialog of radius %v is taken", refused.Radius)
+		}
+	}
+	if err := (DialogBackground{}).validate(); err != nil {
+		t.Fatalf("the end of a dialog needs no radius: %v", err)
+	}
+	s := &Surfaces{invoke: func(work func()) {}, documents: NewDocuments(), images: NewImages()}
+	s.setWorkbenchDialogRadius(5)
+	if got := s.dialogRadius(); got != 5 {
+		t.Fatalf("the host keeps the radius %v, not 5", got)
+	}
+}

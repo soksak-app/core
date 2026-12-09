@@ -7278,6 +7278,10 @@
         "many": true
       },
       {
+        "name": "core.picker.layer",
+        "description": "The card of the open add or tab menu, labelled by its question."
+      },
+      {
         "name": "core.picker.item",
         "description": "The items of the open add or tab menu in order.",
         "many": true

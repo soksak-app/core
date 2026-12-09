@@ -720,7 +720,7 @@ bool sp_window_native_view_forward_drops(void *view, void *target) {
     return true;
 }
 
-bool sp_window_dialog_background(void *window, bool enabled) {
+bool sp_window_dialog_background(void *window, bool enabled, double radius) {
     NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
     SPWindowComposition *composition = window ? objc_getAssociatedObject((NSWindow *)window, &nativeViewKey) : nil;
     if (![composition isKindOfClass:SPWindowComposition.class] || !composition.aboveFramework || composition.mainWebview) return false;
@@ -729,14 +729,17 @@ bool sp_window_dialog_background(void *window, bool enabled) {
         composition.dialogBlur = nil;
         return true;
     }
-    if (composition.dialogBlur) return true;
+    // The radius in points that the host gives, scrim-blur of the design that the workbench reported (setDialogBackground).
+    CIFilter *filter = [CIFilter filterWithName:@"CIGaussianBlur"];
+    [filter setValue:@(radius) forKey:kCIInputRadiusKey];
+    if (composition.dialogBlur) {
+        composition.dialogBlur.layer.backgroundFilters = @[ filter ];
+        return true;
+    }
     SPBackdropBlurView *blur = [[[SPBackdropBlurView alloc] initWithFrame:composition.bounds] autorelease];
     blur.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     blur.wantsLayer = YES;
     blur.layerUsesCoreImageFilters = YES;
-    // The radius of the blur of the documents (sp_document_background), scrim-blur of the design.
-    CIFilter *filter = [CIFilter filterWithName:@"CIGaussianBlur"];
-    [filter setValue:@3 forKey:kCIInputRadiusKey];
     blur.layer.backgroundFilters = @[ filter ];
     // Below the container of the surface hosts, so only the drawing of the framework behind the composition is blurred.
     [composition addSubview:blur positioned:NSWindowBelow relativeTo:nil];
