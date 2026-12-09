@@ -1,8 +1,9 @@
 // The host of the spec surfaces of the page (docs/spec/plugin-ui.md#messages, docs/spec/spec-renderer.md), the structure of spec_host.go
 // of mygo: the table of the mounted spec surfaces, the view calls ui.* of the services, one frame of each surface before the page draws
-// and the record of its presentation at the frame after, the dispatcher of the generated kinds, and the presses and commits of their
-// elements, which run on the service of the plugin.
-import { SpecDispatcher, SpecSurface, specLoadOf } from "./spec-surface.js";
+// and the record of its presentation at the frame after, the dispatcher of the generated kinds, the presses and commits of their
+// elements, which run on the service of the plugin, and the one timer of the host that draws the elapsed texts again at the next change
+// of a label.
+import { SpecDispatcher, SpecSurface, specElapsedLabel, specLoadOf } from "./spec-surface.js";
 import { generatedSpecKinds } from "./spec-kinds.js";
 
 /** The view calls of the protocol that a service makes. */
@@ -11,9 +12,11 @@ export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.rep
 /**
  * Creates the host of the spec surfaces of a window. requestFrame(run) runs run before the next frame of the page; emit(level, event,
  * fields) records an event; report(text) shows an error of drawing; showError(place, text) shows the error display; runUI(command,
- * params, owner, caller, marks) runs a command of the plugin owner on its service with the caller surface and the marks ui.
+ * params, owner, caller, marks) runs a command of the plugin owner on its service with the caller surface and the marks ui. now() is the
+ * clock of the frame in milliseconds, and after(ms, run) runs run once after ms and returns what cancels it: the one timer of the host,
+ * which an ElapsedText needs (docs/spec/spec-renderer.md#generic-kinds).
  */
-export function createSpecHost({ requestFrame, emit, report, showError, runUI }) {
+export function createSpecHost({ requestFrame, emit, report, showError, runUI, now = () => Date.now(), after = defaultAfter }) {
   const surfaces = new Map();
   // The push of the ui.on subscription of the service of each plugin.
   const subscribed = new Map();
@@ -21,6 +24,10 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
   const drawn = new Set();
   let asked = false;
   const dispatcher = new SpecDispatcher("page", report, generatedSpecKinds());
+  // The clock of the frame, read once per frame, and the one timer of the host {at, cancel}: armed at the earliest next change of the label
+  // of an elapsed text that a surface drew, none while no surface drew an elapsed text of a start.
+  let frameNow = now();
+  let ticking = null;
 
   const schedule = () => {
     if (asked) return;
@@ -42,7 +49,37 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
     commit: (node, trigger, composing) => committing(entry, node, entry.surface.commit(node.expose, node.item, trigger, composing)),
     // An Enter of no modifier commits the draft, unless a composition or the open suggestion list takes it.
     key: (node, key, composing) => committing(entry, node, entry.surface.commitKey(node.expose, node.item, key, composing, false)),
+    // The label of an elapsed text at the clock of the frame; the entry keeps the earliest next change of its labels.
+    clock: (node) => {
+      const { text, next } = specElapsedLabel(node, frameNow);
+      if (next !== null && (entry.next === null || next < entry.next)) entry.next = next;
+      return text;
+    },
   });
+
+  /**
+   * Arms the one timer of the host at the earliest next change of a label that a surface drew, keeps it when it is armed at that time,
+   * and cancels it when no surface drew an elapsed text of a start. Its run marks each surface of a label that changed and asks for a frame.
+   */
+  function tick() {
+    const nexts = [...surfaces.values()].map((entry) => entry.next).filter((next) => next !== null);
+    const at = nexts.length === 0 ? null : Math.min(...nexts);
+    if ((ticking?.at ?? null) === at) return;
+    ticking?.cancel();
+    ticking = null;
+    if (at === null) return;
+    const armed = { at, cancel: null };
+    armed.cancel = after(Math.max(0, at - now()), () => {
+      if (ticking !== armed) return;
+      ticking = null;
+      const time = now();
+      for (const entry of surfaces.values()) {
+        if (entry.next !== null && entry.next <= time) entry.redraw = true;
+      }
+      schedule();
+    });
+    ticking = armed;
+  }
 
   /** Runs the commit call of the text widget of node, and clears its draft when the command succeeded; tells whether a call ran. */
   function committing(entry, node, call) {
@@ -71,6 +108,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
     const doc = entry.root.ownerDocument;
     const focused = doc.activeElement;
     const kept = entry.root.contains(focused) ? { expose: focused.dataset.expose, key: focused.dataset.key } : null;
+    entry.next = null;
     entry.root.replaceChildren(...dispatcher.draw(doc, entry.id, entry.surface.tree(), contextOf(entry)));
     if (kept?.expose !== undefined) {
       const again = [...entry.root.querySelectorAll("[data-expose]")].find((el) => el.dataset.expose === kept.expose && el.dataset.key === kept.key);
@@ -83,6 +121,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
   /** Records the presented frame of each surface that the last frame drew, then applies the messages of each surface and draws it. */
   function frame() {
     asked = false;
+    frameNow = now();
     for (const id of drawn) surfaces.get(id)?.surface.presented();
     drawn.clear();
     for (const entry of surfaces.values()) {
@@ -96,6 +135,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
         draw(entry);
       }
     }
+    tick();
     // The frame after a draw records its presentation.
     if (drawn.size > 0) schedule();
   }
@@ -115,7 +155,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
       root.className = "spec-surface";
       root.dataset.surface = surfaceId;
       slot.append(root);
-      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false };
+      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, next: null };
       surfaces.set(surfaceId, entry);
       subscribed.get(pluginId)?.("ui.mounted", mountedData(entry));
       return root;
@@ -128,6 +168,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
       surfaces.delete(id);
       drawn.delete(id);
       entry.root.remove();
+      tick();
       subscribed.get(entry.plugin)?.("ui.unmounted", { surface: id });
     },
 
@@ -260,4 +301,11 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
     /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */
     load: () => specLoadOf([...surfaces.values()].map((entry) => entry.surface)),
   };
+}
+
+/** Runs run once after ms and returns what cancels it. */
+function defaultAfter(ms, run) {
+  // timer clock elapsed text label: the label of an ElapsedText changes with time alone, so the next change of a drawn label is the event.
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
 }

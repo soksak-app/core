@@ -2,4 +2,4 @@
 // (docs/spec/plugins.md#view-component-kit).
 
 /** The stylesheet of the room components, which a view of the clubhouse plugin adopts beside the stylesheet of the kit. */
-export const ROOM_STYLE = "";
+export const ROOM_STYLE = ":where(.room-dot) {\n  --circle: 50%;\n  --u-3: 6px;\n}\n\n.room-dot {\n  flex: none;\n  width: var(--u-3);\n  height: var(--u-3);\n  border-radius: var(--circle);\n  background: var(--edge);\n}\n\n.room-dot[data-state=\"work\"] {\n  background: var(--rail);\n}\n\n.room-dot[data-state=\"wait\"] {\n  background: var(--warn);\n}\n\n.room-dot[data-state=\"idle\"] {\n  background: var(--edge);\n}\n\n.room-dot[data-state=\"none\"] {\n  background: none;\n  box-shadow: inset 0 0 0 var(--bw) var(--muted);\n}\n";

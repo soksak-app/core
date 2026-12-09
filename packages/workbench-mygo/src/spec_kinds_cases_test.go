@@ -10,7 +10,8 @@ import (
 )
 
 // The mygo replay of the shared cases of the generic kinds (docs/spec/cases/spec-kinds.json): the surface resolves each spec to the drawn
-// tree of its case, and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and gpuikit
+// tree of its case, an elapsed text gives the label of its case at each frame clock, the elapsed texts of a window tick through one
+// timer, and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and gpuikit
 // replay the same file.
 
 type specKindCase struct {
@@ -31,6 +32,10 @@ type specKindCase struct {
 		} `json:"call"`
 		After *string `json:"after"`
 	} `json:"input"`
+	Clock []struct {
+		Now   int64  `json:"now"`
+		Label string `json:"label"`
+	} `json:"clock"`
 }
 
 type specKindDrawn struct {
@@ -171,5 +176,73 @@ func TestSpecKindTextAreaCommit(t *testing.T) {
 		if got := *surface.DraftOf(spec.Expose, ""); got != "hello" {
 			t.Fatalf("the bound draft %q, want hello", got)
 		}
+	}
+}
+
+func TestSpecKindElapsedTextLabelAtEachClock(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		if each.Clock == nil {
+			continue
+		}
+		surface := specKindSurface(t, each)
+		nodes := 0
+		drawn := surface.resolve(surface.spec, each.Row, "", "0", "", &nodes)
+		for _, tick := range each.Clock {
+			if text, _ := specElapsedLabel(drawn[0], tick.Now); text != tick.Label {
+				t.Fatalf("%s at %d: %q, want %q", each.Name, tick.Now, text, tick.Label)
+			}
+		}
+	}
+}
+
+// The elapsed texts of a window tick through one timer of its spec host: it is armed at the earliest next change of a drawn label, a later
+// one keeps it, and a frame that drew no elapsed text of a start stops it.
+func TestSpecTickerArmsOneTimerAndStopsWithoutElapsedTexts(t *testing.T) {
+	type armed struct {
+		ms   int64
+		run  func()
+		live bool
+	}
+	var timers []*armed
+	fired := 0
+	ticker := &specTicker{
+		after: func(ms int64, run func()) func() {
+			timer := &armed{ms: ms, run: run, live: true}
+			timers = append(timers, timer)
+			return func() { timer.live = false }
+		},
+		fire: func() { fired++ },
+	}
+	live := func() []*armed {
+		var out []*armed
+		for _, timer := range timers {
+			if timer.live {
+				out = append(out, timer)
+			}
+		}
+		return out
+	}
+	ticker.frame()
+	ticker.want(7000, 6200)
+	ticker.want(6500, 6200)
+	ticker.want(7000, 6200)
+	if got := live(); len(got) != 1 || got[0].ms != 300 {
+		t.Fatalf("live timers %d, want one of 300 ms", len(got))
+	}
+	got := live()[0]
+	got.live = false
+	got.run()
+	if fired != 1 {
+		t.Fatalf("fired %d, want 1", fired)
+	}
+	ticker.frame()
+	ticker.want(7000, 6500)
+	if got := live(); len(got) != 1 || got[0].ms != 500 {
+		t.Fatalf("live timers after the fire %d, want one of 500 ms", len(live()))
+	}
+	ticker.frame()
+	ticker.frame()
+	if len(live()) != 0 {
+		t.Fatal("a frame of no elapsed text keeps the timer")
 	}
 }

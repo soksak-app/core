@@ -47,6 +47,9 @@ type ShellOptions struct {
 	Backdrop func(color string) error
 	// Post runs a task as a later step of the main thread.
 	Post func(task func())
+	// After runs run once in a step of the main thread after milliseconds and returns what cancels it, the timer of the spec host that
+	// draws the elapsed texts again; without it they draw at the frames that other events ask for.
+	After func(milliseconds int64, run func()) (cancel func())
 	// Report writes a failure of the event writer to the application log.
 	Report func(line string)
 	// Reload starts the workbench of the window again.
