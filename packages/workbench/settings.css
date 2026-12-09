@@ -358,12 +358,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
   cursor: pointer;
 }
 
-.set-step {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--u-4);
-}
-
 /* generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-accounts-list{display:flex;flex-direction:column;width:var(--fill)}
 /* generated:end settingsAccountList */
@@ -645,7 +639,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 .set-toggle,
 .set-segmented__b,
 .set-chip__x,
-.set-input,
 .set-select {
   font: inherit;
   letter-spacing: inherit;
@@ -907,74 +900,93 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 }
 
 /* .c-input, .c-help, .c-select and .c-pop of the settings design. */
-.set-input {
-  box-sizing: border-box;
-  width: var(--fill);
-  min-width: 0;
-  height: var(--field-h);
-  padding-top: 0;
-  padding-right: var(--set-input-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-input-pad);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--ui-font);
-  font-size: var(--set-text);
-}
+/* generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-input{box-sizing:border-box;font:inherit;letter-spacing:inherit;height:var(--field-h);font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);width:var(--fill);min-width:0;color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
+.set-input::placeholder{color:var(--muted)}
+textarea.set-input{display:block;height:auto;padding-top:var(--u-2);padding-bottom:var(--u-2);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
+.set-input:hover:not(:focus):not(.set-input--invalid):not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}
+.set-input:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+.set-input.set-input--mono{font-family:var(--ui-mono-font);font-size:var(--set-text-sm)}
+.set-input.set-input--invalid{border-color:var(--no)}
+.set-input.set-input--invalid:focus{box-shadow:0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent)}
+.set-input:disabled{opacity:var(--alpha-5);cursor:not-allowed}
+/* generated:end controlsTextInput */
 
-.set-input::placeholder {
-  color: var(--muted);
-}
+/* generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-stepper{display:flex;align-items:stretch;flex:0 0 auto;position:relative;overflow:hidden;height:var(--field-h);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.set-stepper:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+.set-stepper[aria-disabled="true"]{opacity:var(--alpha-5)}
+/* generated:end controlsNumber */
 
-.set-input:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));
-}
+/* generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-step{font-family:var(--ui-font);font-size:var(--set-step-text);flex:none;white-space:nowrap;text-align:center;width:var(--w-step);border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
+button.set-step:hover:not(:disabled){color:var(--fg);background:var(--bg4)}
+button.set-step:disabled{opacity:var(--alpha-7);cursor:not-allowed}
+button.set-step:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsStepButton */
 
-.set-input:focus,
-.set-stepper:focus-within {
-  outline: none;
-  border-color: var(--rail);
-  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);
-}
+/* generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-step-rule{display:flex;align-items:stretch;border-left:var(--bw) solid var(--rule)}
+/* generated:end controlsStepRule */
 
-.set-input--invalid,
-.set-input--invalid:focus {
-  border-color: var(--no);
-}
+/* generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+input.set-num{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1);width:var(--w-step-number);text-align:right;border:0;background:none;color:var(--fg)}
+input.set-num:focus{outline:none}
+input.set-num:disabled{cursor:not-allowed}
+/* generated:end controlsStepValue */
 
-.set-input--invalid:focus {
-  box-shadow: 0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent);
-}
+/* generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-unit-in{display:flex;align-items:center;border-right:var(--bw) solid var(--rule)}
+/* generated:end controlsStepUnit */
 
-.set-input--mono {
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-}
+/* generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-unit-in-text{font-family:var(--ui-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;padding:0 var(--u-4) 0 var(--set-unit-in-pad-start);color:var(--muted)}
+/* generated:end controlsStepUnitText */
 
-/* A Text of several lines: the rows of the field, which wrap their content and grow downward by the handle. The field is at least as high
-   as its content (fitLines of components-form.js), so it never scrolls: a field that scrolls draws a second resize handle in the corner
-   of its scroll bar. */
-.set-input--multi {
-  display: block;
-  height: auto;
-  padding-top: var(--u-2);
-  padding-bottom: var(--u-2);
-  line-height: var(--line-height);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  overflow: hidden;
-  resize: vertical;
-}
+/* generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-num-w{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto;height:var(--field-h);padding:0 var(--u-4) 0 0;width:var(--w-number-box);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.set-num-w:hover:not([aria-disabled="true"]){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}
+.set-num-w:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+.set-num-w[aria-disabled="true"]{opacity:var(--alpha-5)}
+/* generated:end controlsSliderValueBox */
 
-.set-input:disabled {
-  opacity: var(--set-input-disabled-opacity);
-  cursor: not-allowed;
-}
+/* generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+input.set-num-box{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1) 0 var(--u-3);width:var(--fill);text-align:right;min-width:0;border:0;background:none;color:var(--fg)}
+input.set-num-box:focus{outline:none}
+input.set-num-box:disabled{cursor:not-allowed}
+/* generated:end controlsSliderValue */
 
-.set-input[type="number"]::-webkit-inner-spin-button,
-.set-input[type="number"]::-webkit-outer-spin-button,
+/* generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-unit{font-family:var(--ui-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end controlsSliderUnit */
+
+/* generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-search-c{display:flex;align-items:center;gap:var(--u-3);height:var(--field-h);padding:0 var(--u-3) 0 var(--u-4);width:var(--fill);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.set-search-c:hover{border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}
+.set-search-c:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+/* generated:end controlsSearchBox */
+
+/* generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-search-icon{display:flex;flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--muted)}
+.set-search-icon > svg{width:var(--fill);height:var(--fill)}
+/* generated:end controlsSearchIcon */
+
+/* generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+input.set-search-input{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);width:var(--fill);min-width:0;border:0;background:none;color:var(--fg)}
+input.set-search-input::placeholder{color:var(--muted)}
+input.set-search-input:focus{outline:none}
+/* generated:end controlsSearchField */
+
+/* generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-kbd{display:flex;align-items:center;flex:0 0 auto;height:var(--set-kbd-h);padding:0 var(--u-2);border:var(--bw) solid var(--edge);border-radius:var(--set-r-in)}
+/* generated:end controlsSearchKey */
+
+/* generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-kbd__text{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end controlsSearchKeyText */
+
+.set-num-box::-webkit-inner-spin-button,
+.set-num-box::-webkit-outer-spin-button,
 .set-num::-webkit-inner-spin-button,
 .set-num::-webkit-outer-spin-button {
   margin: 0;
@@ -1070,110 +1082,8 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   cursor: not-allowed;
 }
 
-.set-num-w {
-  position: relative;
-  flex: none;
-  width: var(--set-num-w);
-}
 
-.set-num-box {
-  padding-right: var(--set-num-box-pad-end);
-  padding-left: var(--set-num-box-pad-start);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-  text-align: right;
-}
 
-.set-unit {
-  position: absolute;
-  top: 0;
-  right: var(--set-unit-x);
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  color: var(--muted);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-xs);
-  pointer-events: none;
-}
-
-/* .c-stepper, .c-step, .c-num and .c-unit-in of the settings design. */
-.set-stepper {
-  display: inline-flex;
-  flex: none;
-  align-items: stretch;
-  box-sizing: border-box;
-  height: var(--field-h);
-  overflow: hidden;
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg);
-}
-
-.set-stepper--disabled {
-  opacity: var(--set-input-disabled-opacity);
-}
-
-.set-step {
-  width: var(--set-step-w);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg2);
-  font-family: var(--ui-font);
-  font-size: var(--set-step-text);
-  cursor: pointer;
-}
-
-.set-step:hover:not(:disabled) {
-  background: var(--bg4);
-  color: var(--fg);
-}
-
-.set-step:disabled {
-  opacity: var(--set-step-disabled-opacity);
-  cursor: not-allowed;
-}
-
-/* A bound step inside a disabled Stepper takes no opacity of its own: the box's dimming is the only one (docs/spec/settings.md#controls). */
-.set-stepper--disabled .set-step:disabled {
-  opacity: var(--set-step-in-disabled-opacity);
-}
-
-.set-num {
-  box-sizing: border-box;
-  width: var(--set-num);
-  height: var(--fill);
-  padding-top: 0;
-  padding-right: var(--set-num-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-num-pad);
-  border: 0;
-  border-left: var(--bw) solid var(--rule);
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-  text-align: right;
-}
-
-.set-num:focus {
-  outline: none;
-}
-
-.set-unit-in {
-  display: flex;
-  align-items: center;
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--set-unit-in-pad-start);
-  border-right: var(--bw) solid var(--rule);
-  color: var(--muted);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-xs);
-}
 
 /* The toolbar of the page installed (settings-36): the Search set-tool-search-w wide, the filter and the free room before the button
    core.settings-tab.plugins.update-all, in one line that wraps. */
@@ -1185,46 +1095,6 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:begin settingsToolFill by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-tool__fill{flex:1 1 auto}
 /* generated:end settingsToolFill */
-
-/* .c-search and .c-kbd of the settings design. */
-.set-search-c {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: var(--fill);
-}
-
-.set-search-c > svg {
-  position: absolute;
-  left: var(--set-search-icon-x);
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-  color: var(--muted);
-  pointer-events: none;
-}
-
-.set-search-c > .set-input {
-  padding-right: var(--set-search-pad-end);
-  padding-left: var(--set-search-pad-start);
-}
-
-.set-kbd {
-  position: absolute;
-  right: var(--set-kbd-x);
-  box-sizing: border-box;
-  height: var(--set-kbd-h);
-  padding-top: 0;
-  padding-right: var(--u-2);
-  padding-bottom: 0;
-  padding-left: var(--u-2);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r-in);
-  color: var(--muted);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-kbd);
-  line-height: var(--set-kbd-line);
-  pointer-events: none;
-}
 
 /* .c-order of the settings design. */
 /* The card of an order, which holds its rows (docs/spec/settings.md#order-rows). */

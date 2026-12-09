@@ -72,4 +72,27 @@ test("the page rules of the spec draw .set-input as the settings drew it, and th
 test("the plugin binding has the element of the field of the spec", () => {
   assert.ok(fieldOf() !== undefined, "no component of the spec has the kit factory formField");
   assert.ok(ELEMENTS.has("sok-controls-text-input"), "ui-elements.js defines no sok-controls-text-input");
+  // The element draws the kit factory, which draws no element name, and sets the name of its attribute.
+  const draw = writer("plugin", "js")(fieldOf());
+  assert.ok(draw.includes("const el = shapes.formField(doc, { now: this.now,") && draw.includes("if (this.name !== null) el.dataset.expose = this.name;"), draw);
+});
+
+// The Text of the settings draws the generated field in mygo and in gpuikit: the hand look of settingsInput, PlainControls.field and
+// field_frame leaves the Text, and the inventory names the generated blocks alone as the drawing of the field (F1987-7.77).
+test("the native Text draws the generated field of the spec", async () => {
+  const { readFileSync } = await import("node:fs");
+  const root = new URL("../../../", import.meta.url);
+  const read = (path) => readFileSync(new URL(path, root), "utf8");
+  const body = (source, start) => source.slice(source.indexOf(start), source.indexOf("\n}\n", source.indexOf(start)));
+  const mygo = body(read("packages/workbench-mygo/src/components_settings.go"), "func (s *Shell) drawTextControl(");
+  // The field reads its invalid look from the value after the edit of the frame through the check of the spec (F1987-7.79).
+  assert.ok(mygo.includes("s.controlsTextInput(c, control.Name, &value, control.Label, key, control.masked, control.mono, refused, false, 0, 0)"), mygo);
+  assert.ok(!mygo.includes("invalid := "), mygo);
+  assert.equal(fieldOf().parts.check, "invalid");
+  assert.ok(!mygo.includes("settingsInput") && !mygo.includes(".field(c"), mygo);
+  const gpuikit = body(read("packages/workbench-gpuikit/src/components_controls.rs"), "impl RenderOnce for Text {");
+  assert.ok(gpuikit.includes("ControlsTextInput::new(") && gpuikit.includes(".key(self.key.clone())") && gpuikit.includes(".on_value(set_text("), gpuikit);
+  assert.ok(!gpuikit.includes("field_frame"), gpuikit);
+  const part = JSON.parse(read("docs/spec/component-inventory.json")).parts.find((entry) => entry.name === "controlsTextInput");
+  assert.deepEqual([...part.mygo, ...part.gpuikit].map((place) => place.symbol), ["controlsTextInput", "ControlsTextInput"]);
 });

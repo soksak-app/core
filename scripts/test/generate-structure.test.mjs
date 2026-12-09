@@ -959,7 +959,7 @@ test("the page draws a field as an input of its type with its placeholder, its m
 
 test("the page draws the look of a field, its placeholder, its hover under its modifiers and its states, and the focus of a part", () => {
   assert.deepEqual(css(read(field())).split("\n"), [
-    "input.sample-field{box-sizing:border-box;height:calc(var(--line-base) + var(--u-2) + var(--u-2));font-size:var(--size-control);padding:0 var(--u-4);"
+    "input.sample-field{box-sizing:border-box;font:inherit;letter-spacing:inherit;height:calc(var(--line-base) + var(--u-2) + var(--u-2));font-size:var(--size-control);padding:0 var(--u-4);"
       + "color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}",
     "input.sample-field::placeholder{color:var(--muted)}",
     "input.sample-field:hover:not(:focus):not(.sample-field--invalid):not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--mix-3), var(--edge))}",
@@ -1106,31 +1106,25 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
   for (const part of ["\tcolor, edge, opacity := s.palette.Fg, s.palette.Edge, float32(1)", '\t\tcolor, opacity = s.palette.Muted, s.step("alpha-5")', ".Opacity(opacity)"]) {
     assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
   }
-  const rendered = rust(faded).split("\n");
-  // The input of gpuikit draws a disabled text at half its alpha (gpui-base 0.12.0 src/input/base/element.rs:3792), so the frame draws its
-  // background and its border at that half and its opacity over the half, and the text shows at alpha-5 as on the page (F1987-6.14).
-  assert.ok(rendered.join("\n").includes([
-    "        let background = self.look.palette.bg;",
-    "        let mut border = self.look.palette.edge;",
-    "        if self.invalid {",
-    "            border = self.look.palette.no;",
-    "        }",
-  ].join("\n")), rendered.join("\n"));
-  assert.ok(rendered.join("\n").includes([
+  const rendered = rust(faded);
+  // The input of gpuikit draws a disabled text at half its alpha unless its caller switches the dim off (gpui-base of the fork,
+  // InputBaseState::set_disabled_dim): the frame dims the field once at the opacity of its state, so the generated part switches the dim
+  // of its input off and draws its opacity, its background and its border as they are (F1987-7.86).
+  assert.ok(rendered.includes("            state.set_disabled(disabled, cx);\n            state.set_disabled_dim(false, cx);\n"), rendered);
+  assert.ok(rendered.includes([
     "            .when(self.disabled, |field| {",
     "                field",
-    '                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)',
-    "                    .bg(crate::components::input_dim(background))",
-    "                    .border_color(crate::components::input_dim(border))",
+    '                    .opacity(self.look.opacity("alpha-5"))',
     "            })",
-  ].join("\n")), rendered.join("\n"));
+  ].join("\n")), rendered);
+  assert.ok(!rendered.includes("INPUT_DIM") && !rendered.includes("input_dim"), rendered);
   const kit = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
-  assert.ok(kit.includes("pub const INPUT_DIM: f32 = 0.5;") && kit.includes("pub fn input_dim(color: Rgba) -> Rgba {"), "components.rs has no INPUT_DIM and input_dim");
+  assert.ok(!kit.includes("INPUT_DIM") && !kit.includes("fn input_dim("), "components.rs keeps INPUT_DIM or input_dim");
   refused(field({ states: [{ state: "disabled", look: { opacity: "mix-2" } }] }), /the state disabled opacity mix-2 is no step alpha- of the scale/);
-  // The input of gpuikit draws a disabled text at half its alpha by itself (gpui-base 0.12.0 src/input/base/element.rs:3792), so a disabled
-  // field draws an opacity of at most .5 (F1987-6.14).
-  refused(field({ states: [{ state: "disabled", look: { color: "muted" } }] }), /the state disabled of a field draws an opacity of at most 0.5/);
-  refused(field({ states: [{ state: "disabled", look: { opacity: "alpha-6" } }] }), /the state disabled of a field draws an opacity of at most 0.5/);
+  // A field that draws a border or a background dims its frame and its text once at the opacity of its disabled state, so it draws one;
+  // any alpha step dims it once (F1987-7.86).
+  refused(field({ states: [{ state: "disabled", look: { color: "muted" } }] }), /the state disabled of a field that draws a border or a background draws an opacity/);
+  assert.equal(read(field({ states: [{ state: "disabled", look: { opacity: "alpha-6" } }] })).states[0].look.opacity, "alpha-6");
   assert.equal(read(field({ states: [{ state: "disabled", look: { opacity: "alpha-3" } }] })).states[0].look.opacity, "alpha-3");
   refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { opacity: "alpha-5" } }] }),
     /the state disabled draws an opacity only on a field, a range or a button part/);

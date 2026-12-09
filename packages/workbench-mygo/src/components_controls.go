@@ -30,19 +30,6 @@ func (s *Shell) partError(text string) {
 	s.fail(fmt.Errorf("%s", text))
 }
 
-// field gives a text field the look of an input: it starts as wide as twenty figures, the size that an input takes by default,
-// and the browser rings it while it has the focus.
-func (p PlainControls) field(c *ui.Context, field ui.Element) ui.Element {
-	focused, ring := field.Focused(), p.ringColor(c)
-	return field.Basis(p.Figures*p.textWidth(c, "0")+2*(p.PadX+p.EdgeW)).Height(p.Height).Padding(p.PadY, p.PadX, p.PadY, p.PadX).
-		Border(p.EdgeW, p.Edge).Radius(p.Radius).Background(p.Background).TextColor(p.Fg).PlaceholderColor(p.Placeholder).FontSize(p.Size).
-		DrawOver(func(painter *ui.Painter, box ui.Rect) {
-			if focused {
-				p.ring(painter, box, p.Radius, ring)
-			}
-		})
-}
-
 // ring draws the ring of the browser around box, whose corners have radius.
 func (p PlainControls) ring(painter *ui.Painter, box ui.Rect, radius float32, color ui.Color) {
 	painter.Stroke(ui.Rect{X: box.X - p.RingW, Y: box.Y - p.RingW, W: box.W + 2*p.RingW, H: box.H + 2*p.RingW}, color, radius+p.RingW, p.RingW)
@@ -418,3 +405,271 @@ func (s *Shell) controlsPath(c *ui.Context, text string, elide bool) {
 }
 
 // generated:end controlsPath
+
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsTextInput draws the field of a text in one line or several lines, a text input of now in the color fg. It is the element name;
+// the caller keeps now and reads the field that it returns.
+func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, placeholder, label string, secret, mono bool, invalidOf func(string) bool, disabled bool, rows, maxLength int) ui.Element {
+	base := ui.TextInputBase
+	if rows >= 1 {
+		base = ui.TextAreaBase
+	}
+	field := s.binder.Bound(base(c, now), name)
+	if rows >= 1 {
+		field.Lines(rows, max(rows, rows))
+	}
+	if secret {
+		field.Password()
+	}
+	if maxLength > 0 {
+		field.MaxLength(maxLength)
+	}
+	if label != "" {
+		field.Label(label)
+	}
+	invalid := invalidOf != nil && invalidOf(*now)
+	edge, opacity := s.palette.Edge, float32(1)
+	ring := s.palette.AccSoft
+	font, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText
+	// The hover draws the border in fg mixed with edge at set-hover-edge-mix (docs/design/settings-projects-plugins.html:194 .c-input:hover)
+	// while no focus, no modifier and no state of a flag holds.
+	if field.Hovered() && !field.Focused() && !invalid && !disabled {
+		edge = mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))
+	}
+	if field.Focused() {
+		edge = s.palette.Rail
+	}
+	if mono {
+		font, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm
+	}
+	if invalid {
+		edge, ring = s.palette.No, faded(s.palette.No, s.chromePercent("set-err-ring-mix"))
+	}
+	if disabled {
+		opacity = s.step("alpha-5")
+	}
+	field.Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).FillWidth().Font(font).FontSize(size).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(placeholder).Disabled(disabled).DimDisabled(false)
+	if disabled {
+		field.Cursor(ui.CursorNotAllowed)
+	}
+	s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)
+	return field
+}
+
+// generated:end controlsTextInput
+
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name labelled by label of the
+// item item: a row, and children draws its items.
+func (s *Shell) controlsNumber(c *ui.Context, name, item string, children func(), label string, disabled bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Clip().Role(ui.RoleGroup).Label(label)
+	if row.FocusWithin() {
+		row.BorderColor(s.palette.Rail)
+	}
+	s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)
+	if disabled {
+		row.Opacity(s.step("alpha-5"))
+	}
+	row.Children(children)
+}
+
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepButton draws the − or + button of a number stepper, disabled at its bound, showing label in the color fg2. It presses the
+// command command with params under the element name name.
+func (s *Shell) controlsStepButton(c *ui.Context, name, command, label, item string, params any, disabled bool) ui.Element {
+	color, background := s.palette.Fg2, ui.Color{}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Width(s.step("w-step")).AlignItems(ui.Center).Justify(ui.Center).FontSize(s.metrics.setStepText).Disabled(disabled).DimDisabled(false)
+	s.partFocus(button, button.FocusVisible(), 0)
+	if disabled {
+		button.Opacity(s.step("alpha-7")).Cursor(ui.CursorNotAllowed)
+	}
+	// The hover draws the label in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html:228
+	// .c-step:hover:not(:disabled)).
+	hovered := button.Hovered()
+	if hovered {
+		color, background = s.palette.Fg, s.palette.Bg4
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setStepText).TextColor(color)
+	})
+	return button
+}
+
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepRule draws the rule line before the number of a stepper: a row of no element name, and children draws its items.
+func (s *Shell) controlsStepRule(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, s.palette.BorderWidth).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepValue draws the number of a stepper, bare in its box, at the end of its line, a text input of value in the color fg. It is
+// the element name; the caller keeps value and reads the field that it returns. It is a spin button, and the step that it returns is 1 for
+// the key Up, -1 for Down and 0 for none, which the caller runs.
+func (s *Shell) controlsStepValue(c *ui.Context, name string, value *string, label string, disabled bool) (ui.Element, int) {
+	field := s.binder.Bound(ui.TextInputBase(c, value), name)
+	field.Role(ui.RoleStepper)
+	if label != "" {
+		field.Label(label)
+	}
+	field.Padding(0, s.step("u-1"), 0, s.step("u-1")).Width(s.step("w-step-number")).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
+	if disabled {
+		field.Cursor(ui.CursorNotAllowed)
+	}
+	step := 0
+	if field.Shortcut(0, ui.KeyUp) {
+		step = 1
+	}
+	if field.Shortcut(0, ui.KeyDown) {
+		step = -1
+	}
+	return field, step
+}
+
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepUnit draws the unit of a stepper with the rule line after it: a row of no element name, and children draws its items.
+func (s *Shell) controlsStepUnit(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepUnitText draws the text of the unit of a stepper, showing text in the color muted. It is no element.
+func (s *Shell) controlsStepUnitText(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(0, s.step("u-4"), 0, s.metrics.setUnitInPadStart).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsStepUnitText
+
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderValueBox draws the box of the value of a slider: the number and its unit in one field-high frame of the design width as the
+// element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) controlsSliderValueBox(c *ui.Context, name, item string, children func(), label string, disabled bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).Padding(0, s.step("u-4"), 0, 0).Width(s.step("w-number-box")).AlignItems(ui.Center).Gap(s.step("u-1")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
+	if row.Hovered() && !disabled {
+		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
+	}
+	if row.FocusWithin() {
+		row.BorderColor(s.palette.Rail)
+	}
+	s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)
+	if disabled {
+		row.Opacity(s.step("alpha-5"))
+	}
+	row.Children(children)
+}
+
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderValue draws the number of a slider, bare in its box, at the end of its line, a text input of value in the color fg. It is
+// the element name; the caller keeps value and reads the field that it returns. It is a spin button, and the step that it returns is 1 for
+// the key Up, -1 for Down and 0 for none, which the caller runs.
+func (s *Shell) controlsSliderValue(c *ui.Context, name string, value *string, label string, disabled bool) (ui.Element, int) {
+	field := s.binder.Bound(ui.TextInputBase(c, value), name)
+	field.Role(ui.RoleStepper)
+	if label != "" {
+		field.Label(label)
+	}
+	field.Padding(0, s.step("u-1"), 0, s.step("u-3")).FillWidth().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
+	if disabled {
+		field.Cursor(ui.CursorNotAllowed)
+	}
+	step := 0
+	if field.Shortcut(0, ui.KeyUp) {
+		step = 1
+	}
+	if field.Shortcut(0, ui.KeyDown) {
+		step = -1
+	}
+	return field, step
+}
+
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderUnit draws the unit of a slider after its number, showing text in the color muted. It is no element.
+func (s *Shell) controlsSliderUnit(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsSliderUnit
+
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchBox draws the box of a search field: the search icon, the field and the key hint in one field-high frame as the element
+// name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) controlsSearchBox(c *ui.Context, name, item string, children func(), label string) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Padding(0, s.step("u-3"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
+	if row.Hovered() {
+		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
+	}
+	if row.FocusWithin() {
+		row.BorderColor(s.palette.Rail)
+	}
+	s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft).Children(children)
+}
+
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchIcon draws the search icon at the start of a search box, and returns it.
+func (s *Shell) controlsSearchIcon(c *ui.Context) ui.Element {
+	return ui.Icon(c, s.declaredIcon("search", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchField draws the text of a search, bare in its box between the icon and the key hint, a text input of now in the color fg.
+// It is the element name; the caller keeps now and reads the field that it returns.
+func (s *Shell) controlsSearchField(c *ui.Context, name string, now *string, placeholder, label string) ui.Element {
+	field := s.binder.Bound(ui.TextInputBase(c, now), name)
+	if label != "" {
+		field.Label(label)
+	}
+	field.FillWidth().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Placeholder(placeholder).FocusRing(false)
+	return field
+}
+
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchKey draws the key hint at the end of a search box: the key text in an edged box: a row of no element name, and children
+// draws its items.
+func (s *Shell) controlsSearchKey(c *ui.Context, children func()) {
+	ui.Row(c).Height(s.metrics.setKbdH).Shrink(0).Padding(0, s.step("u-2"), 0, s.step("u-2")).AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setRIn).Children(children)
+}
+
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchKeyText draws the key text of the hint of a search box, showing text in the color muted. It is no element.
+func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsSearchKeyText

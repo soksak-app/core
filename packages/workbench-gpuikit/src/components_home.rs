@@ -8,13 +8,10 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    Action, App, ElementId, Entity, Focusable, FontWeight, Hsla, InteractiveElement, IntoElement,
-    KeyBinding, KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
+    Action, App, ElementId, Entity, FontWeight, Hsla, InteractiveElement, IntoElement, KeyBinding,
+    KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window,
-    base::{
-        Button,
-        input::{Input, InputState},
-    },
+    base::{Button, input::InputState},
     div,
     prelude::FluentBuilder,
     px, rgb,
@@ -22,9 +19,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped},
+    components::{FontStack, FrameLook, Look, StackFont, Tipped},
     components_binder::Bound,
-    components_controls::{editor_style, field_events, field_frame, set_text},
+    components_controls::{ControlsSearchKey, ControlsSearchKeyText, field_events, set_text},
     components_sidebar::faded,
     declarations::declarations,
 };
@@ -44,18 +41,12 @@ pub struct HomeLook {
     pub brand_below: f32,
     pub text: f32,
     pub line_height: f32,
-    /// The search field: its height, radius, paddings and text size and the place of its icon and of its key caption
-    /// (`home-search-*`), the icon size and the key text size.
+    /// The search field: its height, radius, text size and icon size (`home-search-*`), which the generated parts of the search
+    /// draw, and the key text size of the hint line.
     pub search_h: f32,
     pub search_r: f32,
-    pub search_pad_start: f32,
-    pub search_pad_end: f32,
     pub search_text: f32,
-    pub search_icon_x: f32,
-    pub search_icon_y: f32,
     pub search_icon: f32,
-    pub search_key_top: f32,
-    pub search_key_end: f32,
     pub kbd_text: f32,
     /// acts_gap and acts_h are the gap and the height of the action buttons.
     pub acts_gap: f32,
@@ -125,14 +116,8 @@ impl HomeLook {
             line_height: declared.number("line-height"),
             search_h: length("home-search-h"),
             search_r: length("home-search-r"),
-            search_pad_start: length("home-search-pad-start"),
-            search_pad_end: length("home-search-pad-end"),
             search_text: length("home-search-text"),
-            search_icon_x: length("home-search-icon-x"),
-            search_icon_y: length("home-search-icon-y"),
-            search_icon: length("u-8"),
-            search_key_top: length("home-search-key-top"),
-            search_key_end: length("home-search-key-end"),
+            search_icon: length("home-search-icon"),
             kbd_text: length("set-text-kbd"),
             acts_gap: length("home-acts-gap"),
             acts_h: length("home-acts-h"),
@@ -309,12 +294,11 @@ pub fn home_start(look: &HomeLook, logo: impl IntoElement) -> impl IntoElement {
         )
 }
 
-/// HomeSearch is the search field of the project home, the design `.ln-search`: the one-line field of the settings design
-/// (`.set-input`) at the measures of the home, home-search-h high with the radius home-search-r and its text at home-search-text
-/// between the paddings home-search-pad-start and home-search-pad-end, the search icon at home-search-icon-x and home-search-icon-y,
-/// and the key caption of `core.home.search.focus` at its end, with no caption while that key is empty. Its behavior is the input
-/// of `gpui_base`, and it records the element `core.home.search` with the role textbox, whose value sets its text. Each change of its
-/// text runs its query handler with the text, and Escape empties a field with a text, which runs the handler with the empty text.
+/// HomeSearch is the search field of the project home, the design `.ln-search`: the box homeSearchBox, the element
+/// `core.home.search-box`, holds the search icon homeSearchIcon, the bare field homeSearchField and the key hint of
+/// `core.home.search.focus` (controlsSearchKey with its text), with no hint while that key is empty. Its behavior is the input of
+/// `gpui_base`, and the field records the element `core.home.search` with the role textbox, whose value sets its text. Each change of
+/// its text runs its query handler with the text, and Escape empties a field with a text, which runs the handler with the empty text.
 #[derive(IntoElement)]
 pub struct HomeSearch {
     binder: Rc<Binder>,
@@ -351,11 +335,6 @@ impl HomeSearch {
 
 impl RenderOnce for HomeSearch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let home = HomeLook::declared(&look);
-        // The design places the icon and the caption from the outer edge of the field, and an absolute child stands inside its
-        // border.
-        let border = look.palette.bw;
         let events = field_events(
             ElementId::Name("core.home.search".into()),
             &self.state,
@@ -363,53 +342,23 @@ impl RenderOnce for HomeSearch {
             cx,
         );
         *events.read(cx).change.borrow_mut() = self.query.clone();
-        self.state.update(cx, |state, _| {
-            state.set_editor_style(editor_style(&look));
-            state.set_clean_on_escape(true);
-        });
-        let focused = self.state.focus_handle(cx).is_focused(window);
-        let caption = (!self.key.is_empty()).then(|| {
-            div()
-                .absolute()
-                .right(px(home.search_key_end) - border)
-                .top(px(home.search_key_top) - border)
-                .whitespace_nowrap()
-                .text_size(px(home.kbd_text))
-                .line_height(px(home.kbd_text * home.line_height))
-                .text_color(home.muted)
-                .child(self.key.clone())
-                .test_text(self.key.clone())
-        });
-        let field = field_frame(&look, focused, false, false)
-            .relative()
-            .h(px(home.search_h))
-            .rounded(px(home.search_r))
-            .pl(px(home.search_pad_start))
-            .pr(px(home.search_pad_end))
-            .text_size(px(home.search_text))
-            .line_height(px(home.search_text * home.line_height))
-            .child(
-                div()
-                    .absolute()
-                    .left(px(home.search_icon_x) - border)
-                    .top(px(home.search_icon_y) - border)
-                    .child(Icon::new(
-                        "search",
-                        px(home.search_icon),
-                        look.palette.muted,
-                    )),
-            )
-            .child(Input::new(&self.state))
-            .children(caption);
-        Bound::new(self.binder, "core.home.search", field)
-            .role("textbox")
-            .focus(&self.state.focus_handle(cx))
-            .disabled(false)
-            .on_value(set_text(
-                &self.state,
-                &events.read(cx).sent.clone(),
-                self.query,
-            ))
+        self.state
+            .update(cx, |state, _| state.set_clean_on_escape(true));
+        // The parts are the components homeSearchBox, homeSearchIcon and homeSearchField of docs/spec/components/home.json and the key
+        // hint controlsSearchKey with its text of docs/spec/components/controls.json; HomeSearch only composes them and runs the query
+        // (F1987-7.88).
+        let look = self.look.unframed();
+        let field =
+            HomeSearchField::new(&self.binder, "core.home.search", &self.state, look).on_value(
+                set_text(&self.state, &events.read(cx).sent.clone(), self.query),
+            );
+        HomeSearchBox::new(&self.binder, "core.home.search-box", "프로젝트 찾기", look)
+            .part(HomeSearchIcon::new(look))
+            .part(div().flex_1().min_w_0().child(field))
+            .children((!self.key.is_empty()).then(|| {
+                ControlsSearchKey::new(look)
+                    .part(ControlsSearchKeyText::new(self.key.clone(), look))
+            }))
     }
 }
 
@@ -1675,3 +1624,189 @@ impl RenderOnce for HomeFootLabel {
 }
 
 // generated:end homeFootLabel
+
+// generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeSearchBox is the box of the project home search: the search icon, the field and the key hint in one frame of the launcher: a row in
+/// bg, recorded as the element of its name with the role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeSearchBox {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeSearchBox {
+    /// new returns the box of the project home search: the search icon, the field and the key hint in one frame of the launcher of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeSearchBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeSearchBox {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);
+        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
+        let d = declarations();
+        let p = self.look.palette;
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .track_focus(&focus)
+            .flex()
+            .items_center()
+            .h(d.length("home-search-h"))
+            .gap(self.look.step("u-6"))
+            .pr(self.look.step("u-6"))
+            .pl(self.look.step("u-6"))
+            .w_full()
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("home-search-r"))
+            .when(within, |row| {
+                row.border_color(p.rail)
+                    .shadow(crate::components::edge_ring(
+                        p.acc_soft,
+                        d.length("set-focus-ring"),
+                    ))
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end homeSearchBox
+
+// generated:begin homeSearchIcon by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeSearchIcon is the search icon at the start of the project home search.
+#[derive(IntoElement)]
+pub struct HomeSearchIcon {
+    look: FrameLook,
+}
+
+impl HomeSearchIcon {
+    pub fn new(look: FrameLook) -> Self {
+        Self { look }
+    }
+}
+
+impl RenderOnce for HomeSearchIcon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = declarations().length("home-search-icon");
+        let color = self.look.palette.muted;
+        let icon = crate::components::Icon::new("search", size, color);
+        div().flex_none().size(size).child(icon.drawn("home"))
+    }
+}
+
+// generated:end homeSearchIcon
+
+// generated:begin homeSearchField by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeSearchField is the text of the project home search, bare in its box between the icon and the key hint, a text input of the state
+/// that the caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role
+/// textbox.
+#[derive(IntoElement)]
+pub struct HomeSearchField {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    look: FrameLook,
+    key: SharedString,
+    value: Option<crate::binder::Value>,
+}
+
+impl HomeSearchField {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            look,
+            key: SharedString::default(),
+            value: None,
+        }
+    }
+
+    /// key sets the key of the item, which names the field among the fields of its element name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
+    pub fn on_value(mut self, value: crate::binder::Value) -> Self {
+        self.value = Some(value);
+        self
+    }
+}
+
+impl RenderOnce for HomeSearchField {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);
+        let color = self.look.palette.fg;
+        let editor = gpui_kit::base::input::InputEditorStyle {
+            foreground: color.into(),
+            muted_foreground: self.look.palette.muted.into(),
+            caret: color.into(),
+            ..Default::default()
+        };
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(editor);
+        });
+        let field = div()
+            .flex()
+            .items_center()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .text_size(declarations().length("home-search-text"))
+            .w_full()
+            .min_w_0()
+            .child(gpui_kit::base::input::Input::new(&self.state));
+        let bound = Bound::new(self.binder, self.name, field)
+            .role("textbox")
+            .focus(&focus);
+        match self.value {
+            Some(value) => bound.on_value(value),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end homeSearchField

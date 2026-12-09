@@ -10,7 +10,8 @@ import (
 
 // A slider of the settings tab is the Slider of the component set (.set-slider of packages/workbench/settings.css): the range
 // core.settings-tab.set, set-range-h tall, with the track in edge, its filled part and the thumb in rail, and after it by set-slider-gap
-// the value box core.settings-tab.number-value of set-num-w by field-h, which shows the value (docs/spec/settings.md#controls).
+// the value box core.settings-tab.number-box of w-number-box by field-h, whose field core.settings-tab.number-value shows the value
+// (docs/spec/settings.md#controls).
 func TestASliderIsTheSliderOfTheComponentSet(t *testing.T) {
 	f := opened(t)
 	f.tester.SetSize(1200, 2400)
@@ -30,24 +31,31 @@ func TestASliderIsTheSliderOfTheComponentSet(t *testing.T) {
 	if !ok {
 		t.Fatal("the page has no range core.settings-tab.set gap")
 	}
-	box, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.number-value", "gap")
+	box, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.number-box", "gap")
 	if !ok {
-		t.Fatal("the page has no value box core.settings-tab.number-value gap")
+		t.Fatal("the page has no value box core.settings-tab.number-box gap")
 	}
+	field, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.number-value", "gap")
+	if !ok {
+		t.Fatal("the page has no value field core.settings-tab.number-value gap")
+	}
+	scale := declared.Scale.Steps(13, 10)
+	step := func(name string) float32 { return float32(scale[name]) }
 	r, b := rangeNode.Bounds, box.Bounds
 	if r.H != metric("set-range-h") {
 		t.Errorf("the range is %v tall, want set-range-h %v", r.H, metric("set-range-h"))
 	}
-	if b.W != metric("set-num-w") || b.H != metric("field-h") {
-		t.Errorf("the value box is %v by %v, want set-num-w %v by field-h %v", b.W, b.H, metric("set-num-w"), metric("field-h"))
+	if b.W != step("w-number-box") || b.H != metric("field-h") {
+		t.Errorf("the value box is %v by %v, want w-number-box %v by field-h %v", b.W, b.H, step("w-number-box"), metric("field-h"))
 	}
 	if gap := b.X - (r.X + r.W); gap != metric("set-slider-gap") {
 		t.Errorf("the value box stands %v after the range, want set-slider-gap %v", gap, metric("set-slider-gap"))
 	}
-	// The value stands at the end of the box, before its end padding, which holds the unit (text-align right of .set-num-box), and before the
-	// border of .c-input that the box holds inside its width.
-	valueEnd := b.X + b.W - f.palette().BorderWidth - metric("set-num-box-pad-end")
-	if got := f.inkEnd(b, valueEnd+1); got < valueEnd-1.5 || got > valueEnd+.5 {
+	// The value stands at the end of its field, before the end padding u-3 of the field, and the unit after it (text-align right of
+	// .set-num-box, controlsSliderValue).
+	v := field.Bounds
+	valueEnd := v.X + v.W - step("u-3")
+	if got := f.inkEnd(v, valueEnd+1); got < valueEnd-1.5 || got > valueEnd+.5 {
 		t.Errorf("the value in the box ends at %v, want the end padding at %v", got, valueEnd)
 	}
 	palette := f.palette()

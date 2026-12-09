@@ -1313,8 +1313,8 @@ component는 element tree에서 표의 role을 보고한다(element rectangle의
 | Toggle | `switch` | `gpui_base::Switch` | checked 상태 |
 | Segmented | `radio`를 담은 `radiogroup` | `gpui_base::RadioGroup`과 `Radio` | ARIA radio group대로 tab stop 하나, arrow key가 옮기고 check한다. `ToggleGroup`은 role `toolbar`를 준다 |
 | Select | `combobox` | `Positioner`와 함께 `gpui_base::Select` | ↑, ↓, Enter, Escape, trigger와 list 사이의 focus, 아래에 자리가 없을 때 위로 열리는 list |
-| Number | `spinbutton` | `gpui_base::NumberInput` | step `Increment`와 `Decrement`를 가진 value box |
-| Text, Search, Slider의 value box, rename field | `textbox` | `gpui_base::Input` | 편집, input method(`EntityInputHandler`), selection, clipboard, undo |
+| Number, Slider의 값 | `spinbutton` | `gpui_base::NumberInput` | step `Increment`와 `Decrement`를 가진 value box. Slider의 값은 `group`인 상자 `core.settings-tab.number-box` 안에 있다 |
+| Text, Search, rename field | `textbox` | `gpui_base::Input` | 편집, input method(`EntityInputHandler`), selection, clipboard, undo |
 | Slider | `slider` | `gpui_base::Slider` | thumb의 drag와 key |
 | sidebar의 tab strip | `tab`을 담은 `tablist` | `gpui_base::Tabs`와 `Tab` | arrow key, Home, End로 움직이는 focus |
 | card의 menu, picker | `menu`, `dialog` | `gpui_base::Popover`, `Positioner` | trigger에 대한 anchoring과 dismissal |

@@ -34,8 +34,8 @@ test("the menu has the width and the padding of the design and starts at the top
   assert.equal(style.flexDirection, "column");
   const chrome = declaration.chrome;
   assert.deepEqual(
-    ["set-menu-w", "set-menu-pad-y", "set-menu-pad-x", "set-menu-gap", "set-menu-item-h", "set-menu-item-pad-start", "set-menu-icon", "set-search-icon-x", "set-search-pad-start", "set-search-pad-end"].map((name) => chrome[name]),
-    ["204px", "10px", "8px", "1px", "30px", "10px", "16px", "9px", "30px", "44px"],
+    ["set-menu-w", "set-menu-pad-y", "set-menu-pad-x", "set-menu-gap", "set-menu-item-h", "set-menu-item-pad-start", "set-menu-icon"].map((name) => chrome[name]),
+    ["204px", "10px", "8px", "1px", "30px", "10px", "16px"],
     "the menu tokens are not the lengths of the design",
   );
 });
@@ -43,14 +43,14 @@ test("the menu has the width and the padding of the design and starts at the top
 test("the search field stands on top with the search icon inside its start", () => {
   const first = menu().firstElementChild;
   assert.equal(first.className, "set-search-c", "the search field of the menu is not the Search of the design");
-  const glyph = first.querySelector(":scope > svg");
-  assert.ok(glyph, "the search field has no icon");
-  assert.equal(getComputedStyle(glyph).position, "absolute");
-  assert.equal(getComputedStyle(glyph).left, "var(--set-search-icon-x)");
+  // The box core.settings-tab.search-box holds the icon at its start and the field after it (F1987-7.87); settings-search-design.test.mjs holds its padding and its gap.
+  assert.equal(first.dataset.expose, "core.settings-tab.search-box");
+  assert.equal(getComputedStyle(first).height, "var(--field-h)");
+  const glyph = first.firstElementChild;
+  assert.ok(glyph.classList.contains("set-search-icon") && glyph.querySelector("svg"), "the search field has no icon at its start");
   const field = first.querySelector('input[data-expose="core.settings-tab.find"]');
+  assert.equal(field.previousElementSibling, glyph);
   assert.equal(field.placeholder, "설정 찾기");
-  assert.equal(getComputedStyle(field).height, "var(--field-h)");
-  assert.equal(getComputedStyle(field).paddingLeft, "var(--set-search-pad-start)");
   // The Search of the design is an input of type text, without the clear control of a search input (docs/spec/settings.md#controls).
   assert.equal(field.type, "text");
 });

@@ -817,6 +817,817 @@
           "kit": "formPath"
         }
       }
+    },
+    {
+      "name": "controlsTextInput",
+      "family": "controls",
+      "summary": "the field of a text in one line or several lines",
+      "element": "name",
+      "role": "textbox",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "now",
+          "kind": "text"
+        },
+        {
+          "name": "secret",
+          "kind": "flag"
+        },
+        {
+          "name": "rows",
+          "kind": "number",
+          "optional": true
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "maxLength",
+          "kind": "number",
+          "optional": true
+        },
+        {
+          "name": "mono",
+          "kind": "flag"
+        },
+        {
+          "name": "invalid",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "now",
+        "type": "text",
+        "placeholder": "placeholder",
+        "secret": "secret",
+        "lines": {
+          "rows": "rows",
+          "padding": "u-2"
+        },
+        "maxLength": "maxLength",
+        "label": "label",
+        "check": "invalid"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "color": "fg",
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "set-input-pad"
+        ],
+        "border": "edge",
+        "background": "bg",
+        "radius": "set-r",
+        "placeholder": "muted",
+        "width": "fill"
+      },
+      "modifiers": [
+        {
+          "modifier": "mono",
+          "look": {
+            "font": "ui-mono-font",
+            "size": "set-text-sm"
+          }
+        },
+        {
+          "modifier": "invalid",
+          "look": {
+            "border": "no",
+            "ring": {
+              "alpha": "set-err-ring-mix",
+              "of": "no"
+            }
+          }
+        }
+      ],
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:194 .c-input:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-input",
+          "kit": "formField"
+        }
+      }
+    },
+    {
+      "name": "controlsNumber",
+      "family": "controls",
+      "summary": "the box of a number stepper: − [number unit] + in one field-high frame",
+      "element": "name",
+      "role": "group",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "stretch",
+        "height": "field-h",
+        "fixed": true,
+        "clip": true,
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "focusWithin": "field"
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5"
+          },
+          "design": "docs/design/settings-projects-plugins.html:231 .c-stepper.is-disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-stepper"
+        }
+      }
+    },
+    {
+      "name": "controlsStepButton",
+      "family": "controls",
+      "summary": "the − or + button of a number stepper, disabled at its bound",
+      "element": "name",
+      "role": "button",
+      "behaviors": [
+        "press"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-font",
+        "size": "set-step-text",
+        "color": "fg2",
+        "width": "w-step",
+        "align": "center"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:228 .c-step:hover:not(:disabled)"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-7",
+            "cursor": "not-allowed"
+          },
+          "design": "docs/design/settings-projects-plugins.html:228 .c-step:disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-step"
+        }
+      }
+    },
+    {
+      "name": "controlsStepRule",
+      "family": "controls",
+      "summary": "the rule line before the number of a stepper",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "stretch",
+        "border": {
+          "sides": [
+            "left"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-step-rule"
+        }
+      }
+    },
+    {
+      "name": "controlsStepValue",
+      "family": "controls",
+      "summary": "the number of a stepper, bare in its box, at the end of its line",
+      "element": "name",
+      "role": "spinbutton",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "value",
+        "type": "number",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-sm",
+        "color": "fg",
+        "width": "w-step-number",
+        "padding": [
+          "u-0",
+          "u-1"
+        ],
+        "align": "end"
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "cursor": "not-allowed"
+          },
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled, dimmed once by its box"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-num"
+        }
+      }
+    },
+    {
+      "name": "controlsStepUnit",
+      "family": "controls",
+      "summary": "the unit of a stepper with the rule line after it",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-unit-in"
+        }
+      }
+    },
+    {
+      "name": "controlsStepUnitText",
+      "family": "controls",
+      "summary": "the text of the unit of a stepper",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-font",
+        "size": "set-text-xs",
+        "color": "muted",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-unit-in-pad-start"
+        ]
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-unit-in-text"
+        }
+      }
+    },
+    {
+      "name": "controlsSliderValueBox",
+      "family": "controls",
+      "summary": "the box of the value of a slider: the number and its unit in one field-high frame of the design width",
+      "element": "name",
+      "role": "group",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "height": "field-h",
+        "fixed": true,
+        "width": "w-number-box",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "u-0"
+        ],
+        "gap": "u-1",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "focusWithin": "field"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:194 .c-input:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5"
+          },
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-num-w"
+        }
+      }
+    },
+    {
+      "name": "controlsSliderValue",
+      "family": "controls",
+      "summary": "the number of a slider, bare in its box, at the end of its line",
+      "element": "name",
+      "role": "spinbutton",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "value",
+        "type": "number",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-sm",
+        "color": "fg",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-1",
+          "u-0",
+          "u-3"
+        ],
+        "align": "end"
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "cursor": "not-allowed"
+          },
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled, dimmed once by its box"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-num-box"
+        }
+      }
+    },
+    {
+      "name": "controlsSliderUnit",
+      "family": "controls",
+      "summary": "the unit of a slider after its number",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-font",
+        "size": "set-text-xs",
+        "color": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-unit"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchBox",
+      "family": "controls",
+      "summary": "the box of a search field: the search icon, the field and the key hint in one field-high frame",
+      "element": "name",
+      "role": "group",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "height": "field-h",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-3",
+          "u-0",
+          "u-4"
+        ],
+        "gap": "u-3",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "focusWithin": "field"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:194 .c-input:hover"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-search-c"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchIcon",
+      "family": "controls",
+      "summary": "the search icon at the start of a search box",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [],
+      "parts": {
+        "kind": "icon"
+      },
+      "look": {
+        "icon": "search",
+        "stroke": "design",
+        "size": "set-menu-icon",
+        "color": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-search-icon"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchField",
+      "family": "controls",
+      "summary": "the text of a search, bare in its box between the icon and the key hint",
+      "element": "name",
+      "role": "textbox",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "now",
+          "kind": "text"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "now",
+        "type": "text",
+        "placeholder": "placeholder",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "color": "fg",
+        "width": "fill",
+        "placeholder": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-search-input"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchKey",
+      "family": "controls",
+      "summary": "the key hint at the end of a search box: the key text in an edged box",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "height": "set-kbd-h",
+        "fixed": true,
+        "padding": [
+          "u-0",
+          "u-2"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r-in"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-kbd"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchKeyText",
+      "family": "controls",
+      "summary": "the key text of the hint of a search box",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-mono-font",
+        "size": "set-text-kbd",
+        "color": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-kbd__text"
+        }
+      }
     }
   ]
 }

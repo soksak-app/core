@@ -6,7 +6,10 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
+  formSelect, formText, formToast, formToggle, formValue, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+  controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
+  from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -444,29 +447,31 @@ export function secretField({ key, plugin, state, label = null, disabled = false
 /** Number: the stepper − value unit + of an integer range (docs/spec/settings.md#controls). A step and an entry run command with the value. */
 export function number({ key, now, min, max, step = 1, unit = "", label = "", disabled = false, command = "core.settings.change", scope = "common" }) {
   if (!Number.isInteger(now) || now < min || now > max) throw new Error(`the number ${key} shows ${String(now)}, which is not an integer from ${min} to ${max}`);
-  const wrap = element("span", `set-stepper${disabled ? " set-stepper--disabled" : ""}`);
+  // The parts are the components controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and
+  // controlsStepUnitText of docs/spec/components/controls.json; this function only composes them and marks their commands.
+  const wrap = controlsNumberElement(document.createElement("span"), { disabled, label });
   wrap.dataset.expose = "core.settings-tab.stepper";
   wrap.dataset.key = key;
   const stepButton = (sign, title) => {
-    const el = element("button", "set-step", sign < 0 ? "−" : "+");
-    el.type = "button";
-    el.dataset.expose = "core.settings-tab.step";
+    const el = controlsStepButtonElement(document, { name: "core.settings-tab.step", label: sign < 0 ? "−" : "+", disabled: disabled || (sign < 0 ? now <= min : now >= max) });
     el.dataset.key = key;
     el.setAttribute("aria-label", `${label} ${title}`.trim());
     el.title = title;
-    el.disabled = disabled || (sign < 0 ? now <= min : now >= max);
     mark(el, command, { key, value: now + sign * step, scope });
     return el;
   };
-  const input = element("input", "set-num");
-  input.type = "number";
-  Object.assign(input, { min: String(min), max: String(max), step: String(step), value: String(now), disabled });
-  input.setAttribute("aria-label", label);
-  input.dataset.expose = "core.settings-tab.number-value";
+  const input = controlsStepValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label, disabled });
+  Object.assign(input, { min: String(min), max: String(max), step: String(step) });
   input.dataset.set = key;
   mark(input, command, { key, scope });
-  wrap.append(stepButton(-1, "줄이기"), input);
-  if (unit !== "") wrap.append(element("span", "set-unit-in", unit));
+  const rule = controlsStepRuleElement(document.createElement("span"));
+  rule.append(input);
+  wrap.append(stepButton(-1, "줄이기"), rule);
+  if (unit !== "") {
+    const unitBox = controlsStepUnitElement(document.createElement("span"));
+    unitBox.append(controlsStepUnitTextElement(document, { text: unit }));
+    wrap.append(unitBox);
+  }
   wrap.append(stepButton(1, "늘리기"));
   return wrap;
 }
@@ -485,19 +490,20 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   range.dataset.expose = "core.settings-tab.set";
   range.dataset.set = key;
   mark(range, command, { key, scope });
-  const box = element("input", "set-input set-num-box");
-  box.type = "number";
-  Object.assign(box, { min: String(min), max: String(max), step: String(step), value: String(now), disabled });
-  box.setAttribute("aria-label", `${label} 값`.trim());
-  box.dataset.expose = "core.settings-tab.number-value";
+  // The value box is the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
+  // docs/spec/components/controls.json; this function only composes them and marks their commands.
+  const box = controlsSliderValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label: `${label} 값`.trim(), disabled });
+  Object.assign(box, { min: String(min), max: String(max), step: String(step) });
   box.dataset.set = key;
   mark(box, command, { key, scope });
   const fill = () => range.style.setProperty("--fill-to", `${((Number(range.value) - min) / (max - min)) * 100}%`);
   fill();
   range.addEventListener("input", () => { box.value = range.value; fill(); });
   box.addEventListener("change", () => { if (inRange(box.value, min, max)) { range.value = box.value; fill(); } });
-  const boxWrap = element("div", "set-num-w");
-  boxWrap.append(box, element("span", "set-unit", unit));
+  const boxWrap = controlsSliderValueBoxElement(document.createElement("div"), { disabled, label });
+  boxWrap.dataset.expose = "core.settings-tab.number-box";
+  boxWrap.dataset.key = key;
+  boxWrap.append(box, controlsSliderUnitElement(document, { text: unit }));
   wrap.append(range, boxWrap);
   return wrap;
 }
@@ -574,18 +580,18 @@ export function keyLine(pairs, controls = []) {
   return formKeyLine(document, pairs, controls);
 }
 
-/** Search: the search icon, one line and the shortcut hint. Each typed text runs command with the text as valueName. */
+/**
+ * Search: the search icon, one line and the shortcut hint, the box controlsSearchBox core.settings-tab.search-box that holds the icon
+ * controlsSearchIcon, the bare field controlsSearchField and the key hint controlsSearchKey (F1987-7.87). Each typed text runs command
+ * with the text as valueName. The box is keyed by the element name of the field, or by the key of the search field of a plugin page,
+ * its item command.
+ */
 export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find", key = null }) {
-  const wrap = element("div", "set-search-c");
-  wrap.innerHTML = designIcon("search");
-  const input = element("input", "set-input");
+  const wrap = controlsSearchBoxElement(document.createElement("div"), { label: placeholder });
+  wrap.dataset.expose = "core.settings-tab.search-box";
+  wrap.dataset.key = key ?? expose;
   // The design draws the field as an input of type text, with no clear control: the end of the field holds the hint.
-  input.type = "text";
-  input.value = now;
-  input.placeholder = placeholder;
-  input.spellcheck = false;
-  input.setAttribute("aria-label", placeholder);
-  input.dataset.expose = expose;
+  const input = controlsSearchFieldElement(document, { name: expose, now, placeholder, label: placeholder });
   // default: a search field without a key is the one field of its element name.
   if (key !== null) input.dataset.key = key;
   input.dataset.live = "";
@@ -598,8 +604,12 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
     // The event of the window of the field, so the binder of that document takes it.
     input.dispatchEvent(new input.ownerDocument.defaultView.Event("input", { bubbles: true }));
   });
-  wrap.append(input);
-  if (kbd !== null) wrap.append(element("span", "set-kbd", kbd));
+  wrap.append(controlsSearchIconElement(document, { icon: designIcon("search", "design") }), input);
+  if (kbd !== null) {
+    const hint = controlsSearchKeyElement(document.createElement("span"));
+    hint.append(controlsSearchKeyTextElement(document, { text: kbd }));
+    wrap.append(hint);
+  }
   return wrap;
 }
 

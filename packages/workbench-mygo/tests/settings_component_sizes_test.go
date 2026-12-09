@@ -36,7 +36,7 @@ func TestTheSearchFieldOfTheSettingsIsAFieldHeight(t *testing.T) {
 		t.Fatal(err)
 	}
 	want, _ := declared.Metric("field-h")
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.find", "find")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.find")
 	if !ok {
 		t.Fatalf("no search field in %q", f.tester.Texts())
 	}
@@ -65,16 +65,16 @@ func TestTheSelectOfTheLookPageIsAFieldHeightInTheControlColumn(t *testing.T) {
 	}
 }
 
-// The stepper of the text size is the design's stepper: each − and + button is the step width of the declaration, and the number box is
-// the number width of the declaration, so the unit stands inside the box (docs/spec/settings.md#controls).
+// The stepper of the text size is the design's stepper: each − and + button is the width step w-step of the scale, and the number box
+// is the width step w-step-number, so the unit stands inside the box (docs/spec/settings.md#controls).
 func TestTheSizeStepperButtonsAndNumberBoxAreTheDeclaredWidths(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	step, _ := declared.Metric("set-step-w")
-	number, _ := declared.Metric("set-num")
+	steps := declared.Scale.Steps(13, 10)
+	step, number := steps["w-step"], steps["w-step-number"]
 	for _, item := range []string{"size:down", "size:up"} {
 		node := exposedNodeOf(f, "core.settings-tab.step", item)
 		if got := node.Bounds.W; got != float32(step) {

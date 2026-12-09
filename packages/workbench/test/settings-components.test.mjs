@@ -199,10 +199,13 @@ test("Text of an address shows its error line under the field and runs no comman
 test("Number is the stepper of the design with its unit, and an entry moves into the range", () => {
   const num = place(sc.number({ key: "size", now: 13, min: 10, max: 20, unit: "px", label: "글자 크기" }));
   assert.equal(num.dataset.expose, "core.settings-tab.stepper");
-  const [down, input, unit, up] = num.children;
+  const [down, rule, unit, up] = num.children;
+  const input = rule.firstChild;
   assert.deepEqual([down.dataset.expose, input.dataset.expose, unit.textContent, up.dataset.expose], ["core.settings-tab.step", "core.settings-tab.number-value", "px", "core.settings-tab.step"]);
   assert.deepEqual(JSON.parse(up.dataset.params), { key: "size", value: 14, scope: "common" });
-  assert.deepEqual([style(num).height, style(down).width, style(input).width], ["var(--field-h)", "var(--set-step-w)", "var(--set-num)"]);
+  assert.deepEqual([style(num).height, style(down).width, style(input).width], ["var(--field-h)", "var(--w-step)", "var(--w-step-number)"]);
+  // The box is a group labelled by the label of its setting, and the number a spin button, the input of the type number.
+  assert.deepEqual([num.getAttribute("role"), num.getAttribute("aria-label"), input.type], ["group", "글자 크기", "number"]);
   input.value = "99";
   input.dispatchEvent(new window.Event("change"));
   assert.equal(input.value, "99", "an entry above the range is kept as typed, for the store to refuse");
@@ -215,9 +218,11 @@ test("Slider has its value box of the design beside the range, and the box follo
   const sl = place(sc.slider({ key: "gap", now: 12, min: 0, max: 32, step: 1, unit: "px", label: "통로" }));
   const [range, boxWrap] = sl.children;
   assert.equal(style(sl).gap, "var(--set-slider-gap)");
-  assert.equal(style(boxWrap).width, "var(--set-num-w)");
+  // The box is controlsSliderValueBox, a group of the design width w-number-box, and its value the spin button controlsSliderValue.
+  assert.equal(style(boxWrap).width, "var(--w-number-box)");
+  assert.deepEqual([boxWrap.getAttribute("role"), boxWrap.dataset.expose], ["group", "core.settings-tab.number-box"]);
   const box = boxWrap.querySelector("input");
-  assert.equal(box.dataset.expose, "core.settings-tab.number-value");
+  assert.deepEqual([box.dataset.expose, box.type, box.disabled], ["core.settings-tab.number-value", "number", false]);
   assert.equal(boxWrap.querySelector(".set-unit").textContent, "px");
   assert.equal(range.style.getPropertyValue("--fill-to"), "37.5%");
   range.value = "16";
@@ -231,9 +236,11 @@ test("Search has the icon, the field and the shortcut hint of the design", () =>
   const input = find.querySelector("input");
   assert.equal(input.dataset.command, "core.settings-tab.find");
   assert.equal(input.dataset.value, "query");
-  assert.deepEqual([style(input).paddingLeft, style(input).paddingRight], ["var(--set-search-pad-start)", "var(--set-search-pad-end)"]);
+  // The box holds the icon, the field and the hint in a row (F1987-7.87); settings-search-design.test.mjs holds its padding and its gap.
+  assert.deepEqual([find.dataset.expose, find.dataset.key], ["core.settings-tab.search-box", "core.settings-tab.find"]);
+  assert.deepEqual([...find.children].map((child) => child.className), ["set-search-icon", "set-search-input", "set-kbd"]);
   const kbd = find.querySelector(".set-kbd");
-  assert.deepEqual([kbd.textContent, style(kbd).height, style(kbd).right], ["⌘F", "var(--set-kbd-h)", "var(--set-kbd-x)"]);
+  assert.deepEqual([kbd.textContent, style(kbd).height], ["⌘F", "var(--set-kbd-h)"]);
 });
 
 // The Search of the design is an input of type text (.c-search): the design draws no clear control, so the end of the field holds

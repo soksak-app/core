@@ -740,8 +740,9 @@ pub fn debug_choice_row(style: &DebugStyle, choice: impl IntoElement) -> impl In
         .child(choice)
 }
 
-/// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, at the
-/// width dbg-act-w of two actions; Enter and the loss of the focus run submit with its text.
+/// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, which
+/// starts at the width dbg-act-w of two actions and grows into the free room of its line; Enter and the loss of the focus run
+/// submit with its text.
 pub fn debug_filter_field(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -750,8 +751,9 @@ pub fn debug_filter_field(
     submit: Text,
 ) -> impl IntoElement {
     div()
-        .w(style.act_w * 2.)
-        .flex_shrink_0()
+        .flex_basis(style.act_w * 2.)
+        .flex_grow(1.)
+        .min_w_0()
         .child(Field::new(binder, name, field.state(), style.look).on_submit(submit))
 }
 

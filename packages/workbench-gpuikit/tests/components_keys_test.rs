@@ -59,8 +59,11 @@ fn draw(
         }
         Control::Number => Number::new(
             binder,
-            "core.settings-tab.stepper",
-            "core.settings-tab.step",
+            (
+                "core.settings-tab.stepper",
+                "core.settings-tab.step",
+                "core.settings-tab.number-value",
+            ),
             input,
             (5, 0, 9),
             look(),

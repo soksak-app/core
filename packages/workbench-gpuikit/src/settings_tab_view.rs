@@ -82,6 +82,10 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         draw.fields.settings_find.state(),
         draw.look,
     )
+    // The menu search shows its placeholder and the key of core.settings-tab.find.focus as its hint, as the other hosts do
+    // ([menu](../../../docs/spec/settings.md#menu)).
+    .placeholder("설정 찾기")
+    .hint(shortcut_hint("core.settings-tab.find.focus"))
     .on_query(draw.input("core.settings-tab.find", "query"));
     // A search shows its result in place of the page, and clearing the query shows the page again
     // ([search](../../../docs/spec/settings.md#search)).
@@ -1489,14 +1493,17 @@ fn item_row(
             if text(&item["component"]) == "Number" {
                 let number = Number::new(
                     draw.binder,
-                    "core.settings-tab.stepper",
-                    "core.settings-tab.step",
+                    (
+                        "core.settings-tab.stepper",
+                        "core.settings-tab.step",
+                        "core.settings-tab.number-value",
+                    ),
                     field,
                     (shown, min, max),
                     draw.look,
                 )
-                .value_name("core.settings-tab.number-value")
                 .key(key.clone())
+                .label(name.to_string())
                 // default: a Number item without a step steps by 1.
                 .step(item["step"].as_i64().unwrap_or(1))
                 .disabled(disabled)
@@ -1510,13 +1517,17 @@ fn item_row(
                 Slider::new(
                     draw.binder,
                     "core.settings-tab.set",
-                    "core.settings-tab.number-value",
+                    (
+                        "core.settings-tab.number-box",
+                        "core.settings-tab.number-value",
+                    ),
                     field,
                     (shown, min, max, item["step"].as_i64()?),
                     unit,
                     draw.look,
                 )
                 .key(key.clone())
+                .label(name.to_string())
                 .disabled(disabled)
                 .on_change(entered)
                 .into_any_element()

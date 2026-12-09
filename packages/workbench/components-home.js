@@ -2,6 +2,7 @@
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
 import { cardButtonElement } from "./components-card.js";
+import { controlsSearchKeyElement, controlsSearchKeyTextElement } from "./components-form.js";
 import { drawBrandLogo } from "./components-shell.js";
 import { designIcon, homeIcon } from "./icons.js";
 import { badge, shortcutText } from "./settings-components.js";
@@ -20,6 +21,43 @@ function bindCommand(el, command, params) {
   if (params === null) mark(el, command);
   else mark(el, command, params);
 }
+
+// generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the box of the project home search: the search icon, the field and the key hint in one frame of the launcher, a group labelled by label and returns root. */
+export function homeSearchBoxElement(root, { label = "" } = {}) {
+  root.className = "home__search";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end homeSearchBox
+
+// generated:begin homeSearchIcon by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the search icon at the start of the project home search in the document doc: icon is the markup of the declared icon search at the stroke home. */
+export function homeSearchIconElement(doc, { icon }) {
+  const el = doc.createElement("span");
+  el.className = "home__search-icon";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = icon;
+  return el;
+}
+// generated:end homeSearchIcon
+
+// generated:begin homeSearchField by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the text of the project home search, bare in its box between the icon and the key hint in the document doc, showing now, exposed as the element name. */
+export function homeSearchFieldElement(doc, { name, now = "", placeholder = null, label = null } = {}) {
+  const el = doc.createElement("input");
+  el.className = "home__search-input";
+  el.type = "text";
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (label !== null) el.setAttribute("aria-label", label);
+  if (placeholder !== null) el.placeholder = placeholder;
+  el.value = now;
+  return el;
+}
+// generated:end homeSearchField
 
 /** The project home screen: the panel of the launcher with its parts in the order of the design. */
 export function homeScreen({ brand, search, actions, list, hint }) {
@@ -41,30 +79,28 @@ export function homeBrand() {
   return brand;
 }
 
-/** The search field of the launcher: a live text field that filters the rows by its command. */
+/**
+ * The search field of the launcher: a live text field that filters the rows by its command. The parts are the components homeSearchBox,
+ * homeSearchIcon and homeSearchField of docs/spec/components/home.json and the key hint controlsSearchKey with its text of
+ * docs/spec/components/controls.json; homeSearch only composes them (F1987-7.88).
+ */
 export function homeSearch() {
-  const label = element("label", "home__search");
-  label.append(element("span", "sr-only", "프로젝트 찾기"));
-  const glass = element("span", "home__search-icon");
-  glass.setAttribute("aria-hidden", "true");
-  glass.innerHTML = homeIcon("search");
-  label.append(glass);
-  const input = element("input", "text-field");
-  input.type = "text";
-  input.setAttribute("aria-label", "프로젝트 찾기");
-  input.spellcheck = false;
-  input.dataset.expose = "core.home.search";
+  const box = homeSearchBoxElement(document.createElement("div"), { label: "프로젝트 찾기" });
+  box.dataset.expose = "core.home.search-box";
+  const input = homeSearchFieldElement(document, { name: "core.home.search", placeholder: "프로젝트 찾기 또는 폴더 경로 붙여넣기", label: "프로젝트 찾기" });
   input.dataset.command = "core.home.search";
   input.dataset.value = "query";
   input.dataset.live = "";
-  input.placeholder = "프로젝트 찾기 또는 폴더 경로 붙여넣기";
-  input.autocomplete = "off";
-  label.append(input);
-  // The caption is the key of core.home.search.focus in the key text of the platform, and no caption while that key is empty
+  box.append(homeSearchIconElement(document, { icon: homeIcon("search") }), input);
+  // The hint is the key of core.home.search.focus in the key text of the platform, and no hint while that key is empty
   // (docs/spec/projects.md#project-home).
   const key = shortcutText("core.home.search.focus");
-  if (key !== null) label.append(element("span", "home__search-key", key));
-  return label;
+  if (key !== null) {
+    const hint = controlsSearchKeyElement(document.createElement("span"));
+    hint.append(controlsSearchKeyTextElement(document, { text: key }));
+    box.append(hint);
+  }
+  return box;
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block

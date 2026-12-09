@@ -56,7 +56,7 @@ test("the kinds hold the pieces of a stepper and of the box of a slider", () => 
 test("the page draws the number of a box at the end of its line, bare in its row, which draws the focus", () => {
   const pieces = read();
   const rules = css(pieces.sampleNumber);
-  assert.ok(rules[0].startsWith("input.sample-number{box-sizing:border-box;font-family:var(--font-mono);font-size:var(--size-control);padding:0 var(--u-1);")
+  assert.ok(rules[0].startsWith("input.sample-number{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--font-mono);font-size:var(--size-control);padding:0 var(--u-1);")
     && rules[0].includes(";text-align:right;border:0;background:none;color:var(--fg)}"), rules.join("\n"));
   assert.ok(rules.includes("input.sample-number:focus{outline:none}") && !rules.some((rule) => rule.includes("box-shadow")), rules.join("\n"));
   assert.ok(css(pieces.sampleBox).some((rule) => rule.startsWith(".sample-box:focus-within{")), css(pieces.sampleBox).join("\n"));
@@ -132,7 +132,7 @@ test("a field of the kit takes a secret, lines, a maximum length and a label in 
   for (const line of ['export function sampleKit(doc, { now = "", secret = false, rows = null, placeholder = null, maxLength = null, label = null } = {}) {',
     '  const el = doc.createElement(rows === null ? "input" : "textarea");', "    el.rows = rows;", "    fitLines(doc, el);",
     '  } else el.type = secret ? "password" : "text";', "  el.spellcheck = false;", '  el.autocomplete = "off";',
-    "  if (maxLength !== null) el.maxLength = maxLength;", '  if (label !== null) el.setAttribute("aria-label", label);']) {
+    "  if (maxLength !== null) cutAtLength(el, maxLength);", '  if (label !== null) el.setAttribute("aria-label", label);']) {
     assert.ok(page.split("\n").includes(line), `${line}\n${page}`);
   }
   assert.ok(!page.includes("dataset.expose"), page);
@@ -168,4 +168,166 @@ test("a field fills its container, and a modifier of the font alone keeps its ho
   const native = rust(field);
   assert.ok(native.includes("let hover = hovered && !focused && !self.invalid && !self.disabled;"), native);
   assert.ok(native.includes(".w_full()"), native);
+});
+
+// The formatter of Rust breaks a call wider than its line at the arguments of the call that it holds, one a line, so the block of a field of
+// a mixed ring and a mixed hover border passes rustfmt --check as written (F1987-7.74).
+test("gpuikit writes the mixed ring and the mixed hover border of a field as the formatter breaks them", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const native = rust(field);
+  assert.ok(native.includes(["            ring = crate::components::mix(", "                p.no,", '                declarations().share("set-err-ring-mix"),',
+    "                crate::components::transparent(),", "            );"].join("\n")), native);
+  assert.ok(native.includes(["                field.border_color(crate::components::mix(", "                    p.fg,",
+    '                    declarations().share("set-hover-edge-mix"),', "                    p.edge,", "                ))"].join("\n")), native);
+});
+
+// An input of the page does not take the font of its place unless a rule says so, so the rule of a field starts with font:inherit and
+// letter-spacing:inherit before its own font, as the hand group of the controls of settings.css did (F1987-7.75).
+test("the page rule of a field takes the font of its place before its own font", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const own = css(field).find((line) => line.startsWith("input.sample-filled{")) ?? "";
+  assert.ok(own.startsWith("input.sample-filled{box-sizing:border-box;font:inherit;letter-spacing:inherit;"), own);
+  assert.ok(own.indexOf("font:inherit") < own.indexOf("font-family:"), own);
+});
+
+// A field of gpuikit takes the key of its item, so two fields of one element name in a list keep their own hover, mask and events, and
+// a value hook, which the binder runs when a command sets the value of the element, as the Text of the settings takes it (F1987-7.76).
+test("a gpuikit field takes the key of its item and a value hook", () => {
+  const [field] = readSpec({ components: [kitField] }, DECLARATION);
+  const native = rust(field);
+  for (const line of ["    key: SharedString,", "    value: Option<crate::binder::Value>,", "    pub fn key(mut self, key: impl Into<SharedString>) -> Self {",
+    "    pub fn on_value(mut self, value: crate::binder::Value) -> Self {",
+    '                gpui_kit::ElementId::Name(format!("{}/{}/masked", self.name, self.key).into()),']) {
+    assert.ok(native.split("\n").includes(line), `${line}\n${native}`);
+  }
+  const [filledField] = readSpec({ components: [filled] }, DECLARATION);
+  const hovered = rust(filledField);
+  assert.ok(hovered.includes('gpui_kit::ElementId::Name(format!("{}/{}/hover", self.name, self.key).into())'), hovered);
+  assert.ok(hovered.includes("        match self.value {\n            Some(value) if !disabled => bound.on_value(value),\n            _ => bound,\n        }"), hovered);
+});
+
+// A field of gpuikit that fills its container keeps a minimum width of 0, as the page rule of the field does, so a long text does not
+// widen its row (F1987-7.78).
+test("a gpuikit field that fills its container has a minimum width of 0", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const native = rust(field).split("\n").map((line) => line.trim());
+  const at = native.indexOf(".w_full()");
+  assert.ok(at >= 0 && native.includes(".min_w_0()"), native.join("\n"));
+});
+
+// A flag of a field that checks the value (parts check) is read in mygo from the value after the edit of the frame, so the field draws the
+// look of a refused value in the frame of the key that typed it, never a frame late (F1987-7.79).
+const checked = { ...filled, name: "sampleChecked", targets: { page: { class: "sample-checked" } }, parts: { ...filled.parts, check: "invalid" } };
+
+test("a mygo field reads its checked flag from the value after the edit", () => {
+  const [field] = readSpec({ components: [checked] }, DECLARATION);
+  const drawn = go(field);
+  assert.ok(drawn.includes("placeholder string, invalidOf func(string) bool, mono, disabled bool"), drawn);
+  const base = drawn.indexOf("\tfield := s.binder.Bound(");
+  const read = drawn.indexOf("\tinvalid := invalidOf != nil && invalidOf(*now)");
+  assert.ok(base >= 0 && read > base && read < drawn.indexOf("\tif field.Hovered()"), drawn);
+  assert.throws(() => readSpec({ components: [{ ...checked, parts: { ...checked.parts, check: "value" } }] }, DECLARATION), /check/);
+});
+
+// A framed row of the focus of a field (focusWithin "field") draws the focus of a field while an item holds it: its border in the edge of
+// the focus and the ring outside it, as .c-stepper:focus-within of the design (docs/design/settings-projects-plugins.html:226) (F1987-7.80).
+test("a framed row draws the focus of a field while an item holds the focus", () => {
+  const [row] = readSpec({ components: [box("sampleFramed", { focusWithin: "field", radius: "set-r" })] }, DECLARATION);
+  assert.ok(css(row).includes(".sample-framed:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}"),
+    css(row).join("\n"));
+  const drawn = go(row);
+  assert.ok(drawn.includes("\tif row.FocusWithin() {\n\t\trow.BorderColor(s.palette.Rail)\n\t}") && drawn.includes("s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)")
+    && !drawn.includes("partFocus"), drawn);
+  const native = rust(row);
+  assert.ok(native.includes("row.border_color(p.rail)") && native.includes('.shadow(crate::components::edge_ring(\n                        p.acc_soft,\n                        d.length("set-focus-ring"),\n                    ))')
+    && !native.includes("part_focus(&self.look)"), native);
+  assert.throws(() => readSpec({ components: [box("sampleBad", { focusWithin: "ring" })] }, DECLARATION), /focusWithin/);
+});
+
+// The box of a stepper (.c-stepper of docs/design/settings-projects-plugins.html:225 and :231): a framed row of the field height that
+// keeps its size, clips its items to its radius and dims at an alpha step while its flag disabled is set (F1987-7.81).
+const stepperBox = () => part("sampleStepperBox", "row", { element: "name", role: "group",
+  params: [ELEMENT, { name: "children", kind: "children" }, { name: "disabled", kind: "flag" }], parts: { kind: "row", children: "children" },
+  look: { height: "field-h", fixed: true, clip: true, border: { sides: ALL, color: "edge" }, radius: "set-r", background: "bg", focusWithin: "field" },
+  states: [{ state: "disabled", look: { opacity: "alpha-5" } }] });
+
+test("a row of a stepper box draws its height, its clip and its disabled opacity in each host", () => {
+  const [row] = readSpec({ components: [stepperBox()] }, DECLARATION);
+  const rules = css(row);
+  assert.ok(rules[0].includes("height:var(--field-h)") && rules[0].includes("overflow:hidden"), rules.join("\n"));
+  assert.ok(rules.includes('.sample-stepper-box[aria-disabled="true"]{opacity:var(--alpha-5)}'), rules.join("\n"));
+  const factory = write("page", "js")(row);
+  assert.ok(factory.includes('root.setAttribute("aria-disabled", String(disabled));'), factory);
+  const drawn = go(row);
+  assert.ok(drawn.includes(".Height(s.metrics.fieldH)") && drawn.includes(".Clip()") && drawn.includes('\tif disabled {\n\t\trow.Opacity(s.step("alpha-5"))\n\t}'), drawn);
+  const native = rust(row);
+  assert.ok(native.includes('.h(d.length("field-h"))') && native.includes(".overflow_hidden()")
+    && native.includes('.when(self.disabled, |row| {\n                row.opacity(self.look.opacity("alpha-5"))\n            })'), native);
+  assert.throws(() => readSpec({ components: [{ ...stepperBox(), states: [{ state: "disabled", look: { color: "fg" } }] }] }, DECLARATION), /disabled/);
+});
+
+test("the plugin binding of a row takes its children as the children of its element, not as an attribute", () => {
+  const [row] = readSpec({ components: [{ ...stepperBox(), family: "controls" }] }, DECLARATION);
+  const element = TARGETS.find((each) => each.target === "plugin" && each.file("controls").endsWith("ui-elements.js")).write(row);
+  assert.ok(element.includes('static observedAttributes = ["name", "disabled"];'), element);
+});
+
+// A step of the Stepper (.c-step of docs/design/settings-projects-plugins.html:227) centers its glyph in its width and in the height of
+// its box: a button part of no box takes align center (F1987-7.81).
+test("a button part of no box centers its label in each host", () => {
+  const [button] = readSpec({ components: [{ ...step, look: { ...step.look, padding: undefined, width: "w-step", align: "center" } }] }, DECLARATION);
+  assert.ok(css(button)[0].includes("text-align:center") && css(button)[0].includes("width:var(--w-step)"), css(button).join("\n"));
+  assert.ok(go(button).includes(`.Cursor(ui.CursorPointer).Width(s.step("w-step")).AlignItems(ui.Center).Justify(ui.Center)`) && !go(button).includes("ui.Text(c, label).Width"), go(button));
+  const native = rust(button);
+  assert.ok(native.includes(".items_center()\n") && native.includes(".justify_center()\n"), native);
+  assert.throws(() => readSpec({ components: [{ ...unit, look: { ...unit.look, align: "center" } }] }, DECLARATION), /needs a box/);
+});
+
+// The number of a Stepper is a spin button (docs/spec/hosts.md, Number): its role is spinbutton and the keys Up and Down step it in each
+// host, as the arrows step an input of the type number on the page (F1987-7.83).
+test("a field of the role spinbutton steps on Up and Down in each host", () => {
+  const spin = { ...number, name: "sampleSpin", role: "spinbutton" };
+  const [field] = readSpec({ components: [spin] }, DECLARATION);
+  const drawn = go(field);
+  assert.ok(drawn.includes("bool) (ui.Element, int) {") && drawn.includes("\tfield.Role(ui.RoleStepper)")
+    && drawn.includes("\tif field.Shortcut(0, ui.KeyUp) {\n\t\tstep = 1\n\t}") && drawn.includes("\tif field.Shortcut(0, ui.KeyDown) {\n\t\tstep = -1\n\t}")
+    && drawn.includes("\treturn field, step"), drawn);
+  const native = rust(field);
+  assert.ok(native.includes('.role("spinbutton")') && !native.includes('.role("textbox")') && native.includes("gpui_kit::base::NumberInput::new(&self.state)")
+    && native.includes(".stepper(false)") && native.includes("    pub fn on_step(mut self, step: crate::components::Step) -> Self {"), native);
+  assert.ok(!go(readSpec({ components: [number] }, DECLARATION)[0]).includes("RoleStepper"));
+  assert.throws(() => readSpec({ components: [{ ...spin, parts: { ...spin.parts, type: "text" } }] }, DECLARATION), /spinbutton/);
+});
+
+// The box of a Stepper is a group labelled by the label of its setting, not by its element name (F1987-7.83).
+test("a row of a label is labelled by it in each host", () => {
+  const labelled = { ...stepperBox(), params: [...stepperBox().params, { name: "label", kind: "text" }], parts: { kind: "row", children: "children", label: "label" } };
+  const [row] = readSpec({ components: [labelled] }, DECLARATION);
+  assert.ok(go(row).includes(".Role(ui.RoleGroup).Label(label)") && go(row).includes("label string"), go(row));
+  const native = rust(row);
+  assert.ok(native.includes('.role("group")\n            .text(self.label)') || native.includes('.role("group").text(self.label)'), native);
+  const factory = write("page", "js")(row);
+  assert.ok(factory.includes('root.setAttribute("role", "group");') && factory.includes('root.setAttribute("aria-label", label);'), factory);
+  assert.ok(go(readSpec({ components: [stepperBox()] }, DECLARATION)[0]).includes(".Role(ui.RoleGroup).Label(name)"));
+  assert.throws(() => readSpec({ components: [{ ...labelled, params: stepperBox().params }] }, DECLARATION), /label/);
+});
+
+// The value box of a Slider (.c-num-w of docs/design/settings-projects-plugins.html:222 around a .c-input) draws the hover of a field on
+// its frame: its border in fg mixed with the edge while the pointer is over it, not while it is disabled, and under the focus of a field,
+// which draws over it (F1987-7.84).
+test("a framed row draws the hover of a field under its focus in each host", () => {
+  const hover = { state: "hover", look: { border: { mix: "set-hover-edge-mix", of: "fg", with: "edge" } } };
+  const hovered = { ...stepperBox(), params: [...stepperBox().params, { name: "item", kind: "item" }], states: [hover, ...stepperBox().states] };
+  const [row] = readSpec({ components: [hovered] }, DECLARATION);
+  const rules = css(row);
+  const at = rules.indexOf('.sample-stepper-box:hover:not([aria-disabled="true"]){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}');
+  assert.ok(at > 0 && at < rules.findIndex((rule) => rule.startsWith(".sample-stepper-box:focus-within")), rules.join("\n"));
+  const drawn = go(row);
+  const over = drawn.indexOf('\tif row.Hovered() && !disabled {\n\t\trow.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))\n\t}');
+  assert.ok(over > 0 && over < drawn.indexOf("\tif row.FocusWithin() {"), drawn);
+  const native = rust(row);
+  assert.ok(native.includes('ElementId::Name(format!("{}/{}/hover", self.name, self.item).into())') && native.includes("let hover = hovered && !self.disabled;")
+    && native.includes(".on_hover(on_hover)") && native.indexOf(".when(hover, |row|") > 0 && native.indexOf(".when(hover, |row|") < native.indexOf(".when(within, |row|"), native);
+  assert.throws(() => readSpec({ components: [{ ...hovered, states: [{ state: "hover", look: { color: "fg" } }] }] }, DECLARATION), /hover/);
+  assert.throws(() => readSpec({ components: [{ ...hovered, look: { ...hovered.look, border: undefined, focusWithin: undefined } }] }, DECLARATION), /hover/);
 });

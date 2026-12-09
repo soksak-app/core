@@ -58,6 +58,57 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsPath"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsPath(c, specText(n, "text"), specFlag(n, "elide"))
 	}
+	kinds["controlsTextInput"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specField(c, n, s.controlsTextInput(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label"), specFlag(n, "secret"), specFlag(n, "mono"), func(string) bool { return specFlag(n, "invalid") }, specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxLength")), nil)
+	}
+	kinds["controlsNumber"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsNumber(c, n.Expose, n.Item, children, specText(n, "label"), specFlag(n, "disabled"))
+	}
+	kinds["controlsStepButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsStepButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"), specFlag(n, "disabled"))
+	}
+	kinds["controlsStepRule"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsStepRule(c, children)
+	}
+	kinds["controlsStepValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specField(c, n, func() ui.Element {
+			field, _ := s.controlsStepValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
+			return field
+		}(), nil)
+	}
+	kinds["controlsStepUnit"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsStepUnit(c, children)
+	}
+	kinds["controlsStepUnitText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsStepUnitText(c, specText(n, "text"))
+	}
+	kinds["controlsSliderValueBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSliderValueBox(c, n.Expose, n.Item, children, specText(n, "label"), specFlag(n, "disabled"))
+	}
+	kinds["controlsSliderValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specField(c, n, func() ui.Element {
+			field, _ := s.controlsSliderValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
+			return field
+		}(), nil)
+	}
+	kinds["controlsSliderUnit"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSliderUnit(c, specText(n, "text"))
+	}
+	kinds["controlsSearchBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSearchBox(c, n.Expose, n.Item, children, specText(n, "label"))
+	}
+	kinds["controlsSearchIcon"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSearchIcon(c)
+	}
+	kinds["controlsSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specField(c, n, s.controlsSearchField(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
+	}
+	kinds["controlsSearchKey"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSearchKey(c, children)
+	}
+	kinds["controlsSearchKeyText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSearchKeyText(c, specText(n, "text"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -162,6 +213,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["homeFootLabel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeFootLabel(c, specText(n, "text"))
+	}
+	kinds["homeSearchBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeSearchBox(c, n.Expose, children, specText(n, "label"))
+	}
+	kinds["homeSearchIcon"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeSearchIcon(c)
+	}
+	kinds["homeSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specField(c, n, s.homeSearchField(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
 	}
 	kinds["chromeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBrand(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
@@ -483,6 +543,13 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["toastUndoText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsNumber"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsStepButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsStepUnitText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsSliderValueBox"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsSliderUnit"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsSearchBox"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsSearchKeyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -504,6 +571,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["homeRowRemove"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["homeFootCap"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeFootLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeSearchBox"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["chromeBrand"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeAct"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSwitch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}

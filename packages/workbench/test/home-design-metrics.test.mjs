@@ -12,8 +12,9 @@ const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
 const DESIGN = {
   "home-pad-top": "48px", "home-pad-x": "24px", "home-pad-bottom": "28px",
   "home-brand-gap": "10px", "home-brand-below": "6px", "home-brand-mark": "22px",
-  "home-search-h": "46px", "home-search-pad-start": "40px", "home-search-pad-end": "70px", "home-search-r": "10px", "home-search-text": "15px",
-  "home-search-icon-x": "14px", "home-search-icon-y": "14px", "home-search-key-top": "14px", "home-search-key-end": "12px",
+  // The search box pads by u-6 at both ends, so its text starts 40 inside the edge as the design's input does, after the icon of 16
+  // (F1987-7.88).
+  "home-search-h": "46px", "home-search-r": "10px", "home-search-text": "15px", "home-search-icon": "16px",
   "home-acts-gap": "6px", "home-acts-h": "32px", "home-list-r": "10px",
   "home-group-pad-top": "8px", "home-group-pad-x": "12px", "home-group-pad-bottom": "4px", "home-group-weight": "650",
   "home-row-pad-y": "7px", "home-name-text": "13px", "home-name-gap": "6px",

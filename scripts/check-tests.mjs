@@ -1097,12 +1097,11 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
-      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn input_dim(color: Rgba) -> Rgba {" },
     ],
     tests: [
       { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity of a state of a field at an alpha step" },
     ],
-    expected: "A disabled field shows its text, its background and its border at the opacity of its state in each host; gpuikit draws its frame colors at the half of its input and the frame at the opacity over the half, and the reader refuses a disabled field of no opacity or one above .5.",
+    expected: "A disabled field shows its text, its background and its border at the opacity of its state in each host; gpuikit switches the dim of its input off and draws its frame at that opacity, and the reader refuses a disabled field with a border or a background and no opacity.",
     levels: ["unit"],
   },
   {
@@ -4155,12 +4154,12 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-15",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (p PlainControls) field(" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (s *Shell) controlsTextInput(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
     ],
-    expected: "The plain controls set no look outside their component file: the text field is drawn by PlainControls.field in components_controls.go, which also holds the look of the plain controls.",
+    expected: "The plain controls set no look outside their component file: the text field is drawn by the generated controlsTextInput in components_controls.go, which also holds the look of the plain controls.",
     levels: ["unit"],
   },
   {
@@ -4188,12 +4187,12 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-12",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsInput(" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (s *Shell) controlsTextInput(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
     ],
-    expected: "The page file of the settings tab sets no look: its input is drawn by the component settingsInput, and the check of page files passes for settings_draw.go.",
+    expected: "The page file of the settings tab sets no look: its input is drawn by the generated component controlsTextInput, and the check of page files passes for settings_draw.go.",
     levels: ["unit"],
   },
   {
@@ -4224,13 +4223,13 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-9",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) drawnTextField(" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeSearchField(" },
       { file: "packages/workbench-mygo/src/home_page.go", symbol: "func (s *Shell) drawHome(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
     ],
-    expected: "The page file of the home sets no look: its text field is drawn by the component drawnTextField, and the check of page files passes for home_page.go.",
+    expected: "The page file of the home sets no look: its text field is drawn by the generated component homeSearchField, and the check of page files passes for home_page.go.",
     levels: ["unit"],
   },
   {
@@ -7531,7 +7530,7 @@ const FEATURE_LINKS = [
   {
     id: "F1259-5-2",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "unitInPadL" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (s *Shell) controlsNumber(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_component_sheet_measures_test.go", id: "TestEveryMeasureOfTheDesignSheetThatTheElementTreeHoldsIsTheValueThatMygoDraws" },
@@ -7917,12 +7916,12 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-11",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "Padding(0, m.homeSearchPadEnd, 0, m.homeSearchPadStart).Radius(m.homeSearchR).FontSize(m.homeSearchText)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.homeSearchBox(c, \"core.home.search-box\", func() {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_search_box_test.go", id: "TestTheHomeSearchFieldHasTheDesignBox" },
     ],
-    expected: "The search field of the mygo project home is 46 points high with the search icon and the shortcut inside it, as the design .ln-search.",
+    expected: "The search box of the mygo project home is 46 points high with the search icon and the shortcut inside it, as the design .ln-search.",
     levels: ["unit"],
   },
   {
@@ -21728,7 +21727,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/host.js", symbol: "if (deferredViews.length) surfaceModules.holdCompositionDeclarations(deferredViews, scheduled);" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
       { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step(\"u-4\"))).Margin(0, 0, 0, ui.Auto)" },
-      { file: "packages/workbench/components-form.js", symbol: "const input = part(doc, multiline ? \"textarea\" : \"input\", `set-input${multiline ? \" set-input--multi\" : \"\"}${mono ? \" set-input--mono\" : \"\"}`);" },
+      { file: "packages/workbench/components-form.js", symbol: "const el = doc.createElement(rows === null ? \"input\" : \"textarea\");" },
       { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
       { file: "packages/workbench/verify.js", symbol: "const hasPlace = (s) => s.visible !== false || (s.declared.w > 0 && s.declared.h > 0);" },

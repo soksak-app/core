@@ -198,7 +198,7 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(field.querySelector(".set-help").textContent, "");
   const many = ui.Text({ now: "첫 줄\n둘째 줄", multiline: true, rows: 4, mono: true, label: "메모", command: "probe.note", expose: "probe.note" });
   const area = many.querySelector("textarea");
-  assert.equal(area.className, "set-input set-input--multi set-input--mono");
+  assert.equal(area.className, "set-input set-input--mono");
   assert.equal(area.rows, 4);
   assert.equal(area.value, "첫 줄\n둘째 줄");
   area.dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -402,7 +402,7 @@ test("a Text of several lines never scrolls: it hides its overflow and its heigh
   const { window, ui, place } = kit();
   const text = place(ui.Text({ now: "한 줄", multiline: true, rows: 3, label: "메모", command: "probe.note", expose: "probe.note" }));
   const field = text.querySelector("textarea");
-  const at = UI_STYLE.indexOf("\n.set-input--multi {\n");
+  const at = UI_STYLE.indexOf("\ntextarea.set-input {\n");
   assert.match(UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at)), /overflow: hidden;\n {2}resize: vertical;/);
   field.value = "한 줄\n둘\n셋\n넷";
   field.dispatchEvent(new window.Event("input"));
@@ -459,10 +459,10 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
     assert.match(rule(selector), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
   }
   assert.match(rule(".set-path--elide"), /direction: rtl;/);
-  for (const selector of [".set-caption", ".set-group__desc", ".set-input--multi"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
+  for (const selector of [".set-caption", ".set-group__desc", "textarea.set-input"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
   // The mono font is the font of code only: a path, a key box, the hint of an option, and a field and a value marked mono.
   const mono = [...UI_STYLE.matchAll(/\n([^\n{}]+) \{\n(?:[^}]*\n)?\s*font-family: var\(--ui-mono-font\);/g)].map((match) => match[1]);
-  assert.deepEqual(mono.sort(), [".set-input--mono", ".set-keys kbd", ".set-opt__hint", ".set-path", ".set-value--mono"]);
+  assert.deepEqual(mono.sort(), [".set-input.set-input--mono", ".set-keys kbd", ".set-opt__hint", ".set-path", ".set-value--mono"]);
 });
 
 test("a press of a kit component runs a command of the view through the view bridge", { timeout: 5000 }, async () => {

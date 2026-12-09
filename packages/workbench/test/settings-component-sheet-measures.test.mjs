@@ -112,26 +112,26 @@ const MAP = {
   },
   Text: {
     height: { sel: ".set-input", prop: "height" },
-    "padding-x": { sel: ".set-input", prop: "padding-left" },
+    "padding-x": { sel: ".set-input", prop: "padding", part: 1 },
     radius: { sel: ".set-input", prop: "border-radius" },
     "border-width": { sel: ".set-input", prop: "border" },
     "font-size": { sel: ".set-input", prop: "font-size" },
-    "font-size.mono": { sel: ".set-input--mono", prop: "font-size" },
+    "font-size.mono": { sel: ".set-input.set-input--mono", prop: "font-size" },
     "disabled-opacity": { sel: ".set-input:disabled", prop: "opacity" },
   },
   Number: {
     height: { sel: ".set-stepper", prop: "height" },
     "border-width": { sel: ".set-stepper", prop: "border" },
     radius: { sel: ".set-stepper", prop: "border-radius" },
-    "step-width": { sel: ".set-step", prop: "width" },
-    "step-font-size": { sel: ".set-step", prop: "font-size" },
-    "num-width": { sel: ".set-num", prop: "width" },
-    "num-font-size": { sel: ".set-num", prop: "font-size" },
-    "unit-padding-left": { sel: ".set-unit-in", prop: "padding-left" },
-    "unit-padding-right": { sel: ".set-unit-in", prop: "padding-right" },
-    "unit-font-size": { sel: ".set-unit-in", prop: "font-size" },
-    "step-disabled-opacity": { sel: ".set-step:disabled", prop: "opacity" },
-    "disabled-opacity": { sel: ".set-stepper--disabled", prop: "opacity" },
+    "step-width": { sel: "button.set-step", prop: "width" },
+    "step-font-size": { sel: "button.set-step", prop: "font-size" },
+    "num-width": { sel: "input.set-num", prop: "width" },
+    "num-font-size": { sel: "input.set-num", prop: "font-size" },
+    "unit-padding-left": { sel: ".set-unit-in-text", prop: "padding", part: 3 },
+    "unit-padding-right": { sel: ".set-unit-in-text", prop: "padding", part: 1 },
+    "unit-font-size": { sel: ".set-unit-in-text", prop: "font-size" },
+    "step-disabled-opacity": { sel: "button.set-step:disabled", prop: "opacity" },
+    "disabled-opacity": { sel: '.set-stepper[aria-disabled="true"]', prop: "opacity" },
   },
   Slider: {
     gap: { sel: ".set-slider", prop: "gap" },
@@ -141,19 +141,20 @@ const MAP = {
     "thumb-size": { sel: ".set-range::-webkit-slider-thumb", prop: "width" },
     "thumb-border": { sel: ".set-range::-webkit-slider-thumb", prop: "border" },
     "value-box-width": { sel: ".set-num-w", prop: "width" },
-    "value-box-height": { sel: ".set-input", prop: "height" },
-    "value-box-padding-left": { sel: ".set-num-box", prop: "padding-left" },
-    "value-box-padding-right": { sel: ".set-num-box", prop: "padding-right" },
-    "value-box-font-size": { sel: ".set-num-box", prop: "font-size" },
-    "unit-inset-right": { sel: ".set-unit", prop: "right" },
+    "value-box-height": { sel: ".set-num-w", prop: "height" },
+    "value-box-padding-left": { sel: "input.set-num-box", prop: "padding", part: 3 },
+    "value-box-font-size": { sel: "input.set-num-box", prop: "font-size" },
+    "unit-inset-right": { sel: ".set-num-w", prop: "padding", part: 1 },
     "unit-font-size": { sel: ".set-unit", prop: "font-size" },
     "disabled-opacity": { sel: ".set-range:disabled", prop: "opacity" },
   },
+  // The box of a search draws the border of the field and lays the icon, the field and the hint in a row (F1987-7.87): the icon stands
+  // its border and its start padding from its edge, and the text, which the design pads inside the border of its input, after the
+  // start padding, the icon and the gap.
   Search: {
-    "icon-left": { sel: ".set-search-c>svg", prop: "left" },
-    "padding-left": { sel: ".set-search-c>.set-input", prop: "padding-left" },
-    "padding-right": { sel: ".set-search-c>.set-input", prop: "padding-right" },
-    height: { sel: ".set-input", prop: "height" },
+    "icon-left": { derive: (at) => at(".set-search-c", "border") + at(".set-search-c", "padding", 3) },
+    "padding-left": { derive: (at) => at(".set-search-c", "padding", 3) + at(".set-search-icon", "width") + at(".set-search-c", "gap") },
+    height: { sel: ".set-search-c", prop: "height" },
   },
   Badge: {
     height: { sel: ".set-badge", prop: "height" },
@@ -206,20 +207,25 @@ const MAP = {
 };
 
 // Measures that are no part of a component: the widths that the design sheet gives the wrapper of a demonstration row, which the
-// settings tab sets by its control column (docs/spec/settings.md#rows), and the thumb of the Gecko range, which no host draws: the
-// Wails and Tauri hosts draw the page in WebKit.
+// settings tab sets by its control column (docs/spec/settings.md#rows), the thumb of the Gecko range, which no host draws: the
+// Wails and Tauri hosts draw the page in WebKit, and the end padding of the value of a Slider, the room that the design keeps for the
+// unit laid over the input, as the box draws the unit after its field (controlsSliderValueBox), and the end padding of a search, the room
+// that the design keeps for the hint laid over the input, as the box draws the hint after its field (controlsSearchBox).
 const NOT_COMPONENT = new Set([
   "Select design-width", "Select design-width.disabled", "Text design-width", "Text design-width.disabled", "Slider design-width",
-  "Search design-width", "Order design-width", "Slider thumb-size.moz",
+  "Search design-width", "Order design-width", "Slider thumb-size.moz", "Slider value-box-padding-right", "Search padding-right",
 ]);
 
-function declared(sel, prop) {
+function declared(sel, prop, part = 0) {
   const block = RULES.get(sel);
   if (!block) throw new Error(`the stylesheet declares no rule ${sel}`);
   if (!(prop in block)) throw new Error(`${sel} declares no ${prop}`);
   // A border shorthand holds its width first; its style and its theme color are no measure of the sheet.
   const value = prop === "border" ? block[prop].split(/\s+/)[0] : block[prop];
-  return number(resolve(value));
+  const resolved = resolve(value);
+  // An opacity of an alpha step of the scale is a percentage (scaleProperties of scale.js); the design writes it as a ratio.
+  if (prop === "opacity" && resolved.endsWith("%")) return number(resolved) / 100;
+  return number(resolved, part);
 }
 
 test("every measure of the design sheet is the value that the web stylesheet declares for its part", () => {
@@ -234,7 +240,7 @@ test("every measure of the design sheet is the value that the web stylesheet dec
         continue;
       }
       try {
-        let got = entry.derive ? entry.derive(declared) : declared(entry.sel, entry.prop);
+        let got = entry.derive ? entry.derive(declared) : declared(entry.sel, entry.prop, entry.part);
         if (entry.clampBy) got = clamped(got, declared(entry.clampBy, "height"));
         if (Math.abs(got - measure.value) > 0.5) findings.push(`${name}: ${got}, the design ${measure.value} (${measure.source})`);
       } catch (error) {

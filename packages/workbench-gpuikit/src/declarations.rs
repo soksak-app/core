@@ -787,6 +787,25 @@ impl Declarations {
                 steps.insert(format!("{prefix}-{role}"), value as f32);
             }
         }
+        // A design width is a width that the design draws exactly where a width of the role step would change the drawn control, as the
+        // step of a Stepper (26); it is a w-<role> outside the role step, of a name that no width of the role step takes.
+        let widths = named(scale.get("width"), "width");
+        let designed = match scale.get("designWidth") {
+            None => Vec::new(),
+            some => named(some, "designWidth"),
+        };
+        for (role, value) in designed {
+            if widths.iter().any(|(name, _)| *name == role) {
+                refused.push(format!(
+                    "workbench.json: scale design width {role} is a width of the role step too"
+                ));
+            } else if value <= 0. {
+                refused.push(format!(
+                    "workbench.json: scale design width {role} {value} is no length"
+                ));
+            }
+            steps.insert(format!("w-{role}"), value as f32);
+        }
         refused.sort();
         match refused.into_iter().next() {
             Some(refusal) => Err(refusal),

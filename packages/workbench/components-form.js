@@ -301,10 +301,11 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
 }
 
 // generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the undo toast of the foot of a settings tab: its text and its undo button and returns root. */
-export function toastUndoElement(root) {
+/** Sets the class of root to the undo toast of the foot of a settings tab: its text and its undo button, a group labelled by text and returns root. */
+export function toastUndoElement(root, { text = "" } = {}) {
   root.className = "set-toast";
   root.setAttribute("role", "status");
+  root.setAttribute("aria-label", text);
   return root;
 }
 // generated:end toastUndo
@@ -381,26 +382,187 @@ export function formPath(doc, { text, elide = false }) {
 }
 // generated:end controlsPath
 
-/**
- * The field of Text: one line (an input) or several lines (a textarea of rows lines), with no command. A secret is one masked line.
- */
-export function formField(doc, { now = "", secret = false, multiline = false, rows = null, placeholder = null, maxLength = null, mono = false, label = null, disabled = false }) {
-  if (multiline && secret) throw new Error("a secret Text is one line");
-  const input = part(doc, multiline ? "textarea" : "input", `set-input${multiline ? " set-input--multi" : ""}${mono ? " set-input--mono" : ""}`);
-  if (multiline) {
-    if (!Number.isInteger(rows) || rows < 1) throw new Error(`a Text of lines shows at least 1 row, not ${String(rows)}`);
-    input.rows = rows;
-    fitLines(doc, input);
-  } else input.type = secret ? "password" : "text";
-  input.value = now;
-  input.spellcheck = false;
-  input.autocomplete = "off";
-  if (placeholder !== null) input.placeholder = placeholder;
-  if (maxLength !== null) cutAtLength(input, maxLength);
-  if (label !== null) input.setAttribute("aria-label", label);
-  input.disabled = disabled;
-  return input;
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the field of a text in one line or several lines in the document doc, showing now, for the view component kit, which binds it. */
+export function formField(doc, { now = "", secret = false, rows = null, placeholder = null, maxLength = null, mono = false, invalid = false, label = null, disabled = false } = {}) {
+  const el = doc.createElement(rows === null ? "input" : "textarea");
+  el.className = "set-input";
+  if (rows !== null) {
+    if (secret) throw new Error("controlsTextInput: a secret field is one line");
+    if (!Number.isInteger(rows) || rows < 1) throw new Error(`controlsTextInput: a field of lines shows at least 1 row, not ${String(rows)}`);
+    el.rows = rows;
+    fitLines(doc, el);
+  } else el.type = secret ? "password" : "text";
+  el.disabled = disabled;
+  el.classList.toggle("set-input--mono", mono);
+  el.classList.toggle("set-input--invalid", invalid);
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (maxLength !== null) cutAtLength(el, maxLength);
+  if (label !== null) el.setAttribute("aria-label", label);
+  if (placeholder !== null) el.placeholder = placeholder;
+  el.value = now;
+  return el;
 }
+// generated:end controlsTextInput
+
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label and returns root. */
+export function controlsNumberElement(root, { label = "", disabled = false } = {}) {
+  root.className = "set-stepper";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  root.setAttribute("aria-disabled", String(disabled));
+  return root;
+}
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the − or + button of a number stepper, disabled at its bound in the document doc, showing label, exposed as the element name. */
+export function controlsStepButtonElement(doc, { name, label, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-step";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.textContent = label;
+  return el;
+}
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the rule line before the number of a stepper and returns root. */
+export function controlsStepRuleElement(root) {
+  root.className = "set-step-rule";
+  return root;
+}
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the number of a stepper, bare in its box, at the end of its line in the document doc, showing value, exposed as the element name. */
+export function controlsStepValueElement(doc, { name, value = "", label = null, disabled = false } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-num";
+  el.type = "number";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (label !== null) el.setAttribute("aria-label", label);
+  el.value = value;
+  return el;
+}
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the unit of a stepper with the rule line after it and returns root. */
+export function controlsStepUnitElement(root) {
+  root.className = "set-unit-in";
+  return root;
+}
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of the unit of a stepper in the document doc, showing text. */
+export function controlsStepUnitTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-unit-in-text";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsStepUnitText
+
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of the value of a slider: the number and its unit in one field-high frame of the design width, a group labelled by label and returns root. */
+export function controlsSliderValueBoxElement(root, { label = "", disabled = false } = {}) {
+  root.className = "set-num-w";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  root.setAttribute("aria-disabled", String(disabled));
+  return root;
+}
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the number of a slider, bare in its box, at the end of its line in the document doc, showing value, exposed as the element name. */
+export function controlsSliderValueElement(doc, { name, value = "", label = null, disabled = false } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-num-box";
+  el.type = "number";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (label !== null) el.setAttribute("aria-label", label);
+  el.value = value;
+  return el;
+}
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the unit of a slider after its number in the document doc, showing text. */
+export function controlsSliderUnitElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-unit";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSliderUnit
+
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of a search field: the search icon, the field and the key hint in one field-high frame, a group labelled by label and returns root. */
+export function controlsSearchBoxElement(root, { label = "" } = {}) {
+  root.className = "set-search-c";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the search icon at the start of a search box in the document doc: icon is the markup of the declared icon search at the stroke design. */
+export function controlsSearchIconElement(doc, { icon }) {
+  const el = doc.createElement("span");
+  el.className = "set-search-icon";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = icon;
+  return el;
+}
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of a search, bare in its box between the icon and the key hint in the document doc, showing now, exposed as the element name. */
+export function controlsSearchFieldElement(doc, { name, now = "", placeholder = null, label = null } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-search-input";
+  el.type = "text";
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (label !== null) el.setAttribute("aria-label", label);
+  if (placeholder !== null) el.placeholder = placeholder;
+  el.value = now;
+  return el;
+}
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the key hint at the end of a search box: the key text in an edged box and returns root. */
+export function controlsSearchKeyElement(root) {
+  root.className = "set-kbd";
+  return root;
+}
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the key text of the hint of a search box in the document doc, showing text. */
+export function controlsSearchKeyTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-kbd__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSearchKeyText
 
 /**
  * Holds the text of a field to maxLength characters, Unicode scalar values (docs/spec/text-limits.md#unit), where the maxlength

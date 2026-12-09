@@ -134,8 +134,7 @@ type metrics struct {
 	// The radius of the project list of the home (docs/design/settings-projects-plugins.html, .ln-list).
 	homeListR                                                                                                          float32
 	homeRowPadY, homeRowMinH                                                                                           float32
-	homeSearchH, homeSearchPadStart, homeSearchPadEnd, homeSearchR, homeSearchText, homeSearchIconX, homeSearchIconY   float32
-	homeSearchKeyTop, homeSearchKeyEnd                                                                                 float32
+	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon                                                           float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
 	setTextKbd                                                                                                         float32
 	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                float32
@@ -163,6 +162,12 @@ type metrics struct {
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
 	setInputPad, setPopR, setPopMaxH, setPopGap, setPopEdge, setPopShadowY, setPopShadowBlur, setBtnGap, setRChip, setOptPadStart, setOptHintGap, setFocusRing float32
+	// The padding before the unit of a Stepper and the text size of its steps, which the generated controlsStepUnitText and
+	// controlsStepButton read (docs/spec/components/controls.json).
+	setUnitInPadStart, setStepText float32
+	// The height of the key hint of a search box and the size of its key text, which the generated controlsSearchKey and
+	// controlsSearchKeyText read (docs/spec/components/controls.json).
+	setKbdH, setTextKbd float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
@@ -343,14 +348,9 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-row-pad-y", &m.homeRowPadY)
 	read("home-row-min-h", &m.homeRowMinH)
 	read("home-search-h", &m.homeSearchH)
-	read("home-search-pad-start", &m.homeSearchPadStart)
-	read("home-search-pad-end", &m.homeSearchPadEnd)
 	read("home-search-r", &m.homeSearchR)
 	read("home-search-text", &m.homeSearchText)
-	read("home-search-icon-x", &m.homeSearchIconX)
-	read("home-search-icon-y", &m.homeSearchIconY)
-	read("home-search-key-top", &m.homeSearchKeyTop)
-	read("home-search-key-end", &m.homeSearchKeyEnd)
+	read("home-search-icon", &m.homeSearchIcon)
 	read("home-brand-gap", &m.homeBrandGap)
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)
@@ -403,6 +403,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-r-chip", &m.setRChip)
 	read("set-opt-pad-start", &m.setOptPadStart)
 	read("set-opt-hint-gap", &m.setOptHintGap)
+	read("set-unit-in-pad-start", &m.setUnitInPadStart)
+	read("set-step-text", &m.setStepText)
+	read("set-kbd-h", &m.setKbdH)
+	read("set-text-kbd", &m.setTextKbd)
 	read("set-focus-ring", &m.setFocusRing)
 	m.markFg = declared.ChromeValue("mark-fg")
 	read("mark-r", &m.markRadius)

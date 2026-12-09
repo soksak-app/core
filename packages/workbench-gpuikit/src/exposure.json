@@ -7566,6 +7566,10 @@
         "description": "The project home search field."
       },
       {
+        "name": "core.home.search-box",
+        "description": "The box of the project home search field, holding the search icon, the field and the key hint."
+      },
+      {
         "name": "core.home.import",
         "description": "The button of the project home that opens the form of a Git repository import (docs/spec/projects.md#project-home)."
       },
@@ -7856,6 +7860,11 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.search-box",
+        "description": "The boxes of the search fields, each holding the search icon, the field and the key hint; the key is the element name of its field, or the item command of the search field core.settings-tab.item-search of a plugin page.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.filter",
         "description": "The filter segments of the Segmented 거르기 of the page 설치됨, in order.",
         "many": true
@@ -8029,6 +8038,11 @@
       {
         "name": "core.settings-tab.select-value",
         "description": "The value text in the box of a Select component.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.number-box",
+        "description": "The value boxes of the Slider components, each holding the value field and the unit.",
         "many": true
       },
       {

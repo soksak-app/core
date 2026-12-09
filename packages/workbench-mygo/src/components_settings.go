@@ -1738,24 +1738,31 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: pane.thumb}, pane.thumb/2, ring)
 			}
 		})
-		s.drawSliderBox(c, control, shown, pane)
+		s.drawSliderBox(c, control, shown)
 	})
 }
 
-// drawSliderBox draws the value box of a Slider, the .set-num-w of packages/workbench/settings.css: an input of set-num-w with the value
-// at its end in the mono font and the unit inside it at set-unit-x from the end. The box shows shown while the person types nothing.
-func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown string, pane settingsPane) {
+// drawSliderBox draws the value box of a Slider: the box controlsSliderValueBox core.settings-tab.number-box, which holds the spin button
+// controlsSliderValue core.settings-tab.number-value and the unit controlsSliderUnit. The box shows shown while the person types nothing;
+// the keys Up and Down run the value one step away, and none past its bound.
+func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown string) {
 	w := &s.settingsTab
 	key := control.item()
 	value, drafted := w.drafts[key]
 	if !drafted {
 		value = shown
 	}
-	ui.Box(c).Shrink(0).Width(pane.numBoxW).Height(pane.fieldH).Children(func() {
+	s.controlsSliderValueBox(c, "core.settings-tab.number-box", key, func() {
 		s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, key)
-		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")), pane).Label(control.Label).
-			Basis(pane.numBoxW).Width(pane.numBoxW).Height(pane.fieldH).Padding(0, pane.numBoxPadEnd, 0, pane.numBoxPadStart).
-			Font(s.settingsMono()).FontSize(pane.textSm).TextAlign(ui.End)
+		field, step := s.controlsSliderValue(c, "core.settings-tab.number-value", &value, control.Label, control.Disabled)
+		if now, err := strconv.ParseFloat(shown, 64); err == nil && step != 0 && !control.Disabled {
+			next := math.Min(math.Max(snapStep(now+float64(step)*control.step, control.step), control.lo), control.hi)
+			if next != now {
+				delete(w.drafts, key)
+				s.runControl(control, next)
+				return
+			}
+		}
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true
@@ -1768,10 +1775,8 @@ func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown str
 				s.runControl(control, value)
 			}
 		}
-		ui.Row(c).Absolute().Top(0).Bottom(0).Right(pane.unitX).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, control.unit).NoWrap().FontSize(pane.textXs).TextColor(s.palette.Muted)
-		})
-	})
+		s.controlsSliderUnit(c, control.unit)
+	}, control.Label, control.Disabled)
 }
 
 // drawSegment draws a segment of two or three listed values as the Segmented of the component set (controlsSegmented): one radio per
@@ -1954,7 +1959,9 @@ func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
 
 // drawStepper draws a stepper, the segment − [number unit] +: each button runs the setting command with the value one step lower or
 // higher, and is disabled at the bound it would pass. The number box takes a typed value as typed and runs the command when it submits
-// or loses the focus; the store refuses a value it does not accept (docs/spec/settings.md#controls).
+// or loses the focus; the store refuses a value it does not accept (docs/spec/settings.md#controls). Its parts are the components
+// controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and controlsStepUnitText of
+// docs/spec/components/controls.json; this method only composes them and runs their commands.
 func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	value, err := strconv.ParseFloat(*control.Value, 64)
 	if err != nil {
@@ -1962,72 +1969,60 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		return
 	}
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper, and its buttons and its number fill it
-	// inside its border with no gap and no padding, as .set-stepper does (docs/spec/settings.md#controls).
-	box := s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg)
-	// A disabled stepper dims its box at the disabled opacity of an input, .set-stepper.is-disabled (docs/spec/settings.md#controls).
-	if control.Disabled {
-		box.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
-	}
-	focused := false
-	box.Children(func() {
-		down, up := stepperTargets(value, control.step, control.lo, control.hi)
-		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
-		s.drawStepNumber(c, control, pane, &focused)
-		// The unit in the small muted text (.set-unit-in).
-		// .set-unit-in: set-unit-in-pad-start before the unit and u-4 after it, then the rule line before the up step.
+	down, up := stepperTargets(value, control.step, control.lo, control.hi)
+	s.controlsNumber(c, "core.settings-tab.stepper", control.item(), func() {
+		s.drawStepButton(c, control, "−", "down", value <= control.lo, down)
+		s.controlsStepRule(c, func() {
+			s.drawStepNumber(c, control, value, down, up)
+		})
 		if control.unit != "" {
-			ui.Row(c).Shrink(0).AlignItems(ui.Center).Padding(0, pane.unitInPadR, 0, pane.unitInPadL).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
-				ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+			s.controlsStepUnit(c, func() {
+				s.controlsStepUnitText(c, control.unit)
 			})
 		}
-		s.drawStepButton(c, control, "+", "up", value >= control.hi, up, pane)
-	})
-	// .set-stepper:focus-within: the rail border and the focus ring of chip-on around the box while its number has the focus.
-	if focused {
-		ring, w := faded(s.palette.Rail, s.metrics.chipOnMix), pane.focusRing
-		box.Border(s.palette.BorderWidth, s.palette.Rail).DrawOver(func(painter *ui.Painter, rect ui.Rect) {
-			painter.Stroke(ui.Rect{X: rect.X - w, Y: rect.Y - w, W: rect.W + 2*w, H: rect.H + 2*w}, ring, pane.inputR+w, w)
-		})
-	}
+		s.drawStepButton(c, control, "+", "up", value >= control.hi, up)
+	}, control.Label, control.Disabled)
 }
 
-// drawStepNumber draws the number box of a stepper: an input of the number width with the unit inside it. A value that the person types
-// is sent as typed, so the store judges it.
-func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane settingsPane, focused *bool) {
+// drawStepNumber draws the number of a stepper, controlsStepValue. A value that the person types is sent as typed, so the store judges it.
+// The keys Up and Down of the number run the step of the − or + button, and none past its bound.
+func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, value, down, up float64) {
 	w := &s.settingsTab
 	key := control.item()
-	value, drafted := w.drafts[key]
+	text, drafted := w.drafts[key]
 	if !drafted {
-		value = *control.Value
+		text = *control.Value
 	}
-	// The number box is one input of the number width, exposed as core.settings-tab.number-value with the setting key, as the web page does.
+	// The number is exposed as core.settings-tab.number-value with the setting key, as the web page does.
 	s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, control.item())
-	// It is .set-num: it fills the box inside its border, has only the rule line at its start, set-num-pad at each side and its text
-	// at the end; the box, not the number, shows the focus (.set-stepper:focus-within).
-	field := s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value").Label(control.Label).Basis(pane.numW).Width(pane.numW).Shrink(0).
-		Padding(0, pane.numPad, 0, pane.numPad).BorderWidth(0, 0, 0, s.palette.BorderWidth).BorderColor(s.palette.Rule).FocusRing(false).
-		TextColor(s.palette.Fg).Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
-	if field.Focused() {
-		*focused = true
+	field, step := s.controlsStepValue(c, "core.settings-tab.number-value", &text, control.Label, control.Disabled)
+	switch {
+	case step < 0 && value > control.lo:
+		delete(w.drafts, key)
+		s.runControl(control, down)
+		return
+	case step > 0 && value < control.hi:
+		delete(w.drafts, key)
+		s.runControl(control, up)
+		return
 	}
 	if field.Changed() {
-		w.drafts[key] = value
+		w.drafts[key] = text
 		drafted = true
 	}
 	if drafted && (field.Submitted() || !field.Focused()) {
 		delete(w.drafts, key)
-		if number, err := strconv.ParseFloat(value, 64); err == nil {
+		if number, err := strconv.ParseFloat(text, 64); err == nil {
 			s.runControl(control, number)
 		} else {
-			s.runControl(control, value)
+			s.runControl(control, text)
 		}
 	}
 }
 
-// drawStepButton draws one button of a stepper of the step width; its item is the setting key and the direction, and it runs the setting
-// command with next. A button at its bound is disabled and takes no press.
-func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, direction string, atBound bool, next float64, pane settingsPane) {
+// drawStepButton draws one step of a stepper, controlsStepButton; its item is the setting key and the direction, and it runs the
+// setting command with next. A step at its bound, or in a disabled stepper, is disabled and takes no press.
+func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, direction string, atBound bool, next float64) {
 	params := make(map[string]any, len(control.Command.Params)+1)
 	for key, param := range control.Command.Params {
 		params[key] = param
@@ -2035,28 +2030,7 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 	if control.param != "" {
 		params[control.param] = next
 	}
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+direction, params)
-	color := s.palette.Fg2
-	if button.Hovered() {
-		color = s.palette.Fg
-	}
-	button.Disabled(atBound)
-	// A button at its bound takes no dimming of its own from its disabled state: inside a disabled stepper only the box's dimming
-	// applies, and an enabled stepper dims the glyph at set-step-disabled-opacity (docs/spec/settings.md#controls).
-	if atBound {
-		button.DimDisabled(false)
-	}
-	// The button holds the size of its glyph (.set-step font-size set-step-text), because the element tree folds the glyph into it.
-	step := s.settingsText("set-step-text")
-	button.Width(pane.stepW).AlignItems(ui.Center).Justify(ui.Center).Label(mark).FontSize(step).Children(func() {
-		glyph := ui.Text(c, mark).NoWrap().FontSize(step).TextColor(color)
-		if atBound {
-			glyph.DimDisabled(false)
-			if !control.Disabled {
-				glyph.Opacity(float32(s.options.Declared.ChromeNumber("set-step-disabled-opacity", "")))
-			}
-		}
-	})
+	s.controlsStepButton(c, control.Name, control.Command.Name, mark, control.item()+":"+direction, params, atBound || control.Disabled)
 }
 
 // fieldErrorColor is the error token: the help error of a field and the border of an invalid field, which the design draws with --err.
@@ -2082,19 +2056,13 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		s.binder.Control(c, control.Name, control.Command.Name, key)
 		// The field fills the width of its column at the input height. The basis of a plain field is its width in a row, so in this
 		// column the field takes the input height as its basis, and a long maximum length does not make it tall.
+		// The field of the spec (controlsTextInput): the set-input look at the input height, the mono font of an address field, the mask
+		// of a secret and the error edge of a value that the validate line refuses (docs/spec/settings.md#controls). A masked field hides
+		// what it holds: its text stays in the draft until Enter or its set button runs the command, never on blur.
 		pane := s.readSettingsPane()
-		height := pane.fieldH
-		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)), pane).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
-		// The padding and the text size of .set-input: set-input-pad at each side and set-text (docs/spec/settings.md#controls).
-		field.Padding(0, pane.inputPadX, 0, pane.inputPadX).FontSize(s.settingsText("set-text"))
-		if control.mono {
-			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
-			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
-		}
-		// A masked field hides what it holds: its text stays in the draft until Enter or its set button runs the command, never on blur.
-		if control.masked {
-			field = field.Password()
-		}
+		// The field checks the value after the key of the frame, so the error edge shows in the frame of the key (F1987-7.79).
+		refused := func(text string) bool { return control.validate != nil && control.validate(text) != "" }
+		field := s.controlsTextInput(c, control.Name, &value, control.Label, key, control.masked, control.mono, refused, false, 0, 0).Basis(pane.fieldH)
 		if field.Changed() {
 			// A field of a maxLength holds that many characters, Unicode scalar values: its value holds no text that an input method
 			// composes, which the composition commits when it ends, so the cut never splits a composed syllable
@@ -2109,7 +2077,6 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		// .set-help--err of the design do (docs/spec/settings.md#controls).
 		if control.validate != nil {
 			if message := control.validate(value); message != "" {
-				field.Border(s.settingsPlain().EdgeW, s.fieldErrorColor())
 				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
 			}
 		}
@@ -2124,12 +2091,13 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 	})
 }
 
-// drawSearchControl draws the Search of the settings design, the .set-search-c of packages/workbench/settings.css: the field of
-// .set-input, set-r round with the edge border on the background, the search icon at set-search-icon-x, the text between
-// set-search-pad-start and set-search-pad-end, and the shortcut hint at the end. The design draws no clear control, so the field has
-// none and the end of the field stays free for the hint. Escape empties the field, as it empties a search field of the browser.
+// drawSearchControl draws the Search of the settings design (.c-search and .c-kbd) from the spec: the box controlsSearchBox
+// core.settings-tab.search-box, which draws the border, the hover and the focus of its field, holds the search icon controlsSearchIcon,
+// the bare field controlsSearchField and the key hint controlsSearchKey at the end (F1987-7.87). The box is keyed by the element name of
+// its field, or by the key of the search field of a plugin. The design draws no clear control, so the field has none and the end of the
+// box stays free for the hint. Escape empties the field, as it empties a search field of the browser.
 func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
-	pane, value := s.readSettingsPane(), *control.Value
+	value := *control.Value
 	tab := &s.settingsTab
 	if draft, drafted := tab.drafts[control.draft]; control.draft != "" && drafted {
 		value = draft
@@ -2142,40 +2110,24 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 		}
 		s.runControl(control, text)
 	}
-	ui.Box(c).FillWidth().Height(pane.fieldH).Shrink(0).Children(func() {
+	item := control.Name
+	if control.Name == "core.settings-tab.item-search" {
+		item = control.item()
+	}
+	s.controlsSearchBox(c, "core.settings-tab.search-box", item, func() {
+		s.controlsSearchIcon(c)
 		s.binder.Control(c, control.Name, control.Command.Name, control.item())
-		field := s.binder.Bound(ui.TextInputBase(c, &value), control.Name).Label(control.item()).Placeholder(control.Label)
-		// .set-input:hover mixes the text color into the edge, and .set-input:focus has the rail border and the ring of chip-on.
-		edge, focused := s.palette.Edge, field.Focused()
-		if focused {
-			edge = s.palette.Rail
-		} else if field.Hovered() {
-			edge = mixed(s.palette.Fg, s.palette.Edge, pane.hoverEdgeMix)
-		}
-		radius, ring := pane.inputR, faded(s.palette.Rail, s.metrics.chipOnMix)
-		field.FocusRing(false).FillWidth().Height(pane.fieldH).Padding(0, pane.searchPadEnd, 0, pane.searchPadStart).Radius(radius).
-			Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).
-			Font(s.settingsFont()).FontSize(s.settingsText("set-text")).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-			if focused {
-				w := pane.focusRing
-				painter.Stroke(ui.Rect{X: box.X - w, Y: box.Y - w, W: box.W + 2*w, H: box.H + 2*w}, ring, radius+w, w)
-			}
-		})
+		field := s.controlsSearchField(c, control.Name, &value, control.Label, control.Label)
 		if field.Changed() {
 			set(value)
 		}
 		if value != "" && field.Shortcut(0, ui.KeyEscape) {
 			set("")
 		}
-		top := (pane.fieldH - pane.menuIcon) / 2
-		ui.Icon(c, s.designIcon("search")).Absolute().Left(pane.searchIconX).Top(top).Size(pane.menuIcon, pane.menuIcon).TextColor(s.palette.Muted)
 		if control.kbd != "" {
-			// .set-kbd: the key text in the mono font at set-text-kbd, in an edged box set-kbd-h high and set-kbd-x from the end.
-			ui.Text(c, control.kbd).Absolute().Right(pane.kbdX).Top((pane.fieldH-pane.kbdH)/2).Height(pane.kbdH).Padding(0, pane.kbdPadX).
-				Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.kbdR).TextColor(s.palette.Muted).Font(s.settingsMono()).
-				FontSize(s.settingsText("set-text-kbd")).FixedLineHeight(pane.kbdLine).NoWrap()
+			s.controlsSearchKey(c, func() { s.controlsSearchKeyText(c, control.kbd) })
 		}
-	})
+	}, control.Label)
 }
 
 // drawSetupRow draws the name, state, file and optional action of a setup part. The error of a part shows in the error toast.
@@ -2334,13 +2286,6 @@ func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon strin
 			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
 		})
 	})
-}
-
-// settingsInput gives a settings input the look of .set-input: the page background and the edge of the theme, and the set-r corner. The
-// padding and the text size are the caller's, from its own metrics (docs/spec/settings.md#controls).
-func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
-	return field.Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg).TextColor(s.palette.Fg).
-		PlaceholderColor(s.palette.Muted)
 }
 
 // designIcon is the declared icon name in its box and shape at the named stroke design of the settings design, the designIcon of

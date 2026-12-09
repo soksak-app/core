@@ -676,7 +676,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 .dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
-.dbg-card__filters .set-text{flex:1 1 auto;min-width:0}
+.dbg-card__filters .set-input{flex:1 1 calc(var(--dbg-act-w) + var(--dbg-act-w));min-width:0}
 .dbg-card__rows{font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}
@@ -1046,7 +1046,7 @@ button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end genericSelect */
 
 /* generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
-.spec-textarea{box-sizing:border-box;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
+.spec-textarea{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
 .spec-textarea::placeholder{color:var(--muted)}
 textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-bottom:var(--u-3);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
 textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--u-3) * 2 + var(--bw) * 2)}

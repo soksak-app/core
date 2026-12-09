@@ -258,8 +258,8 @@ func TestTheRemovalButtonsOfAPluginPageAreDangerAndGhost(t *testing.T) {
 	}
 }
 
-// The value of a Slider is an editable number box of the input height and set-num-w wide, with the unit inside it; a number typed in
-// the box runs the command of the slider (docs/spec/settings.md#controls).
+// The value of a Slider is an editable number in a box of the input height and w-number-box wide, with the unit inside it; a number
+// typed in the box runs the command of the slider (docs/spec/settings.md#controls).
 func TestTheValueOfASliderIsAnEditableNumberBox(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Slider","label":"Gap","key":"gap","default":4,"min":0,"max":10,"step":1,"unit":"px"}`)
 	declared, err := workbench.Declared()
@@ -267,8 +267,8 @@ func TestTheValueOfASliderIsAnEditableNumberBox(t *testing.T) {
 		t.Fatal(err)
 	}
 	fieldH, _ := declared.Metric("field-h")
-	width, _ := declared.Metric("set-num-w")
-	box := f.box("core.settings-tab.number-value", "acme.gap")
+	width := float64(declared.Scale.Steps(13, 10)["w-number-box"])
+	box := f.box("core.settings-tab.number-box", "acme.gap")
 	if math.Abs(float64(box.H)-fieldH) > 0.5 || math.Abs(float64(box.W)-width) > 0.5 {
 		t.Fatalf("the number box of acme.gap is %vx%v; want %vx%v", box.W, box.H, width, fieldH)
 	}

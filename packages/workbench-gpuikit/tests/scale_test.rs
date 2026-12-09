@@ -58,6 +58,7 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("alpha-4", 0.45),
         ("alpha-5", 0.5),
         ("alpha-6", 0.7),
+        ("alpha-7", 0.35),
         ("weight-regular", 400.),
         ("weight-strong", 600.),
         ("ratio-sidebar-edge", 0.3),
@@ -82,6 +83,9 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("w-swatch-min", 80.),
         ("w-label", 72.),
         ("w-side-name", 56.),
+        ("w-step-number", 40.),
+        ("w-number-box", 76.),
+        ("w-step", 26.),
         ("bp-row-narrow", 480.),
         ("bp-row-stack", 320.),
         ("bp-room-head", 360.),
@@ -196,4 +200,31 @@ fn the_frame_look_reads_a_ratio_of_the_scale_without_the_frame_factor() {
     assert_eq!(look.ratio("ratio-activity-icon"), 1.2);
     let icon = f32::from(look.step("size-base") * look.ratio("ratio-activity-icon"));
     assert!((icon - 31.2).abs() < 1e-4, "{icon}");
+}
+
+/// A design width is a width that the design draws exactly, outside the role step, as the step of a Stepper is 26
+/// (docs/design/settings-projects-plugins.html:227 .c-step); a name of both kinds and a width of no length are refused.
+#[test]
+fn a_design_width_of_the_scale_is_outside_the_role_step() {
+    let scale = |width: &str, design: &str| {
+        let text = format!(
+            r#"{{"unit":2,"space":[1],"inset":[0],"text":{{"ratio":1.08,"round":0.5,"steps":{{"base":0}}}},"line":1.45,"mix":[8],"alpha":[0.25],"weight":{{"regular":400}},"ratio":{{}},"roleStep":4,"width":{width},"designWidth":{design},"breakpoint":{{}}}}"#
+        );
+        serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&text).unwrap()
+    };
+    let steps = Declarations::steps_of_scale(&scale("{}", r#"{"step":26}"#), 16., 4.).unwrap();
+    assert_eq!(steps.get("w-step"), Some(&26.));
+    assert_eq!(
+        Declarations::steps_of_scale(&scale(r#"{"step":24}"#, r#"{"step":26}"#), 13., 10.)
+            .unwrap_err(),
+        "workbench.json: scale design width step is a width of the role step too"
+    );
+    assert_eq!(
+        Declarations::steps_of_scale(&scale("{}", r#"{"step":0}"#), 13., 10.).unwrap_err(),
+        "workbench.json: scale design width step 0 is no length"
+    );
+    assert_eq!(
+        declarations().scale_steps(13., 10.).get("w-step"),
+        Some(&26.)
+    );
 }

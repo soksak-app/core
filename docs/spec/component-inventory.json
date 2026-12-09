@@ -5861,8 +5861,8 @@
     {
       "name": "controlsTextInput",
       "family": "controls",
-      "summary": "Text field (one line, address/mono, secret, multi-line) in its wrapper with the error line under it; invalid shows the no edge",
-      "spec": null,
+      "summary": "Text field (one line, address/mono, secret, multi-line) of the set-input look that fills its row; invalid shows the no edge",
+      "spec": "controlsTextInput",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5885,14 +5885,44 @@
           "selector": ".set-input--multi"
         },
         {
-          "file": "canvas/Components.dc.html",
-          "line": 788,
-          "selector": ".set-text-w"
-        },
-        {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 192,
           "selector": ".c-input"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-input"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formField"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextInput"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsTextInput"
+        }
+      ]
+    },
+    {
+      "name": "controlsTextBox",
+      "family": "controls",
+      "summary": "Text: the field and its error line under it in the box of the field, which shows the message of a refused value",
+      "spec": null,
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 788,
+          "selector": ".set-text-w"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -5903,35 +5933,11 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-input"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--invalid"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--mono"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--multi"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-text-w"
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formField"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
           "symbol": "formText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "textInput"
         },
         {
           "file": "packages/workbench/settings-components.js",
@@ -5942,24 +5948,12 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawTextControl"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "Text"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "field_frame"
         }
       ]
     },
@@ -6260,8 +6254,8 @@
     {
       "name": "controlsSliderValueBox",
       "family": "controls",
-      "summary": "The number box of a Slider: mono value right-aligned in a 76-wide input with the unit inside at its end",
-      "spec": null,
+      "summary": "The box of the value of a Slider: a 76-wide frame of the field height that holds the mono value and the unit after it",
+      "spec": "controlsSliderValueBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6270,9 +6264,74 @@
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
+          "line": 194,
+          "selector": ".c-input:hover"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-num-w"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderValueBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSliderValueBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSliderValueBox"
+        }
+      ]
+    },
+    {
+      "name": "controlsSliderValue",
+      "family": "controls",
+      "summary": "The value of a Slider: a spin button of the mono text at the end of its line, bare in its box",
+      "spec": "controlsSliderValue",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
           "line": 223,
           "selector": ".c-num-box"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-num-box"
         },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderValueElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSliderValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSliderValue"
+        }
+      ]
+    },
+    {
+      "name": "controlsSliderUnit",
+      "family": "controls",
+      "summary": "The unit of a Slider after its value, in the extra small muted text",
+      "spec": "controlsSliderUnit",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 224,
@@ -6282,31 +6341,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-num-w"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-num-box"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-unit"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "slider"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderUnitElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSliderBox"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSliderUnit"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Slider"
+          "symbol": "ControlsSliderUnit"
         }
       ]
     },
@@ -6314,7 +6365,7 @@
       "name": "controlsNumber",
       "family": "controls",
       "summary": "Number stepper: − [value unit] + in one field-high box, value in mono, rule lines between the parts",
-      "spec": null,
+      "spec": "controlsNumber",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6343,36 +6394,20 @@
           "symbol": ".set-stepper"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-stepper--disabled"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-num"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-unit-in"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "number"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsNumberElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStepper"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStepNumber"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsNumber"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Number"
+          "symbol": "ControlsNumber"
         }
       ]
     },
@@ -6380,7 +6415,7 @@
       "name": "controlsStepButton",
       "family": "controls",
       "summary": "The − and + buttons of a Number stepper; disabled at the bound",
-      "spec": null,
+      "spec": "controlsStepButton",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6396,23 +6431,163 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-step"
+          "symbol": "button.set-step"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "number"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepButtonElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStepButton"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Number"
+          "symbol": "ControlsStepButton"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepRule",
+      "family": "controls",
+      "summary": "The rule line before the number of a stepper",
+      "spec": "controlsStepRule",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 229,
+          "selector": ".c-stepper .c-num"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-step-rule"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepRuleElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepRule"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepRule"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepValue",
+      "family": "controls",
+      "summary": "The number of a stepper, bare in its box, at the end of its line",
+      "spec": "controlsStepValue",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 229,
+          "selector": ".c-stepper .c-num"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-num"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepValueElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepValue"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepUnit",
+      "family": "controls",
+      "summary": "The unit of a stepper with the rule line after it",
+      "spec": "controlsStepUnit",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 230,
+          "selector": ".c-stepper .c-unit-in"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-unit-in"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepUnitElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepUnit"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepUnit"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepUnitText",
+      "family": "controls",
+      "summary": "The text of the unit of a stepper",
+      "spec": "controlsStepUnitText",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 230,
+          "selector": ".c-stepper .c-unit-in"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-unit-in-text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepUnitTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepUnitText"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepUnitText"
         }
       ]
     },
@@ -6725,10 +6900,10 @@
       "gpuikit": []
     },
     {
-      "name": "controlsSearch",
+      "name": "controlsSearchBox",
       "family": "controls",
-      "summary": "Search field: a text input with the search icon at its start and an optional shortcut key hint at its end",
-      "spec": null,
+      "summary": "The box of a Search: one field-high frame of the edge border that holds the search icon, the field and the key hint, with the hover and the focus of the field",
+      "spec": "controlsSearchBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6737,9 +6912,109 @@
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
+          "line": 194,
+          "selector": ".c-input:hover"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-search-c"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSearchBox"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchIcon",
+      "family": "controls",
+      "summary": "The search icon at the start of a Search, set-menu-icon square in the muted color",
+      "spec": "controlsSearchIcon",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
           "line": 264,
           "selector": ".c-search>.ico"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-search-icon"
         },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchIconElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchIcon"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSearchIcon"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchField",
+      "family": "controls",
+      "summary": "The text of a Search: a text input bare in its box, with no clear control",
+      "spec": "controlsSearchField",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 265,
+          "selector": ".c-search .c-input"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-search-input"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchFieldElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchField"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSearchField"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchKey",
+      "family": "controls",
+      "summary": "The key hint at the end of a Search: an edged box set-kbd-h high",
+      "spec": "controlsSearchKey",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 266,
@@ -6749,35 +7024,58 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-search-c"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-search-c > svg"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-search-c > .set-input"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-kbd"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "search"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchKeyElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSearchControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchKey"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Search"
+          "symbol": "ControlsSearchKey"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchKeyText",
+      "family": "controls",
+      "summary": "The key text of the hint of a Search, in the mono font at set-text-kbd",
+      "spec": "controlsSearchKeyText",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 266,
+          "selector": ".c-kbd"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-kbd__text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchKeyTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchKeyText"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSearchKeyText"
         }
       ]
     },
@@ -6817,30 +7115,27 @@
     {
       "name": "controlsPlainField",
       "family": "controls",
-      "summary": "Plain text input without a class of its own, drawn as WebKit draws an input in the page color scheme (debug view filter)",
-      "spec": null,
+      "summary": "the text field of a filter of the debug view: the text field of the component set (controlsTextInput), which grows from twice dbg-act-w",
+      "spec": "controlsTextInput",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formField"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "plainControls"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "ring"
+          "symbol": "controlsTextInput"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsTextInput"
+        }
+      ]
     },
     {
       "name": "settingsTab",
@@ -9852,20 +10147,15 @@
       ]
     },
     {
-      "name": "homeSearch",
+      "name": "homeSearchBox",
       "family": "home",
-      "summary": "the launcher search field with the search icon at its start and the focus-key caption at its end",
-      "spec": null,
+      "summary": "The box of the launcher search: one home-search-h frame of the edge border and the radius home-search-r that holds the search icon, the field and the key hint, with the focus of the field",
+      "spec": "homeSearchBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 429,
           "selector": ".ln-search"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 430,
-          "selector": ".ln-search>.ico"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9881,11 +10171,6 @@
           "file": "docs/design/settings-projects-plugins.html",
           "line": 433,
           "selector": ".ln-search .c-kbd"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 266,
-          "selector": ".c-kbd"
         }
       ],
       "page": [
@@ -9894,40 +10179,90 @@
           "symbol": ".home__search"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__search-icon"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__search input"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__search-key"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".text-field"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeSearch"
+          "symbol": "homeSearchBoxElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeSearch"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawnTextField"
+          "symbol": "homeSearchBox"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "HomeSearch"
+          "symbol": "HomeSearchBox"
+        }
+      ]
+    },
+    {
+      "name": "homeSearchIcon",
+      "family": "home",
+      "summary": "The search icon at the start of the launcher search, home-search-icon square in the muted color",
+      "spec": "homeSearchIcon",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 430,
+          "selector": ".ln-search>.ico"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".home__search-icon"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeSearchIconElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeSearchIcon"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeSearchIcon"
+        }
+      ]
+    },
+    {
+      "name": "homeSearchField",
+      "family": "home",
+      "summary": "The text of the launcher search, bare in its box at home-search-text, with the muted placeholder",
+      "spec": "homeSearchField",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 431,
+          "selector": ".ln-search input"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": "input.home__search-input"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeSearchFieldElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeSearchField"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeSearchField"
         }
       ]
     },
@@ -11664,7 +11999,7 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters .set-text"
+          "symbol": ".dbg-card__filters .set-input"
         },
         {
           "file": "packages/workbench/components-debug.js",

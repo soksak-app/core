@@ -1108,6 +1108,8 @@ pub struct GenericTextArea {
     state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
     disabled: bool,
     look: FrameLook,
+    key: SharedString,
+    value: Option<crate::binder::Value>,
 }
 
 impl GenericTextArea {
@@ -1124,7 +1126,21 @@ impl GenericTextArea {
             state: state.clone(),
             disabled,
             look,
+            key: SharedString::default(),
+            value: None,
         }
+    }
+
+    /// key sets the key of the item, which names the field among the fields of its element name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
+    pub fn on_value(mut self, value: crate::binder::Value) -> Self {
+        self.value = Some(value);
+        self
     }
 }
 
@@ -1145,9 +1161,8 @@ impl RenderOnce for GenericTextArea {
         self.state.update(cx, |state, cx| {
             state.set_editor_style(editor);
             state.set_disabled(disabled, cx);
+            state.set_disabled_dim(false, cx);
         });
-        let background = self.look.palette.bg;
-        let border = self.look.palette.edge;
         let field = div()
             .flex()
             .items_center()
@@ -1161,17 +1176,18 @@ impl RenderOnce for GenericTextArea {
             .rounded(declarations().length("set-r"))
             .when(focused, |field| field.border_color(self.look.palette.rail))
             .when(self.disabled, |field| {
-                field
-                    .opacity(self.look.opacity("alpha-4") / crate::components::INPUT_DIM)
-                    .bg(crate::components::input_dim(background))
-                    .border_color(crate::components::input_dim(border))
+                field.opacity(self.look.opacity("alpha-4"))
             })
             .when(focused, |field| field.shadow(ring))
             .child(gpui_kit::base::input::Input::new(&self.state));
-        Bound::new(self.binder, self.name, field)
+        let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
-            .disabled(self.disabled)
+            .disabled(self.disabled);
+        match self.value {
+            Some(value) if !disabled => bound.on_value(value),
+            _ => bound,
+        }
     }
 }
 

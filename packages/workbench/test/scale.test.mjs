@@ -17,11 +17,11 @@ test("the scale gives the steps of space, radius, text, line, mix and alpha at t
     "line-loose-caption": 16, "line-loose-small": 17, "line-loose-control": 18, "line-loose-base": 20, "line-loose-lead": 21,
     "line-loose-title": 23, "line-loose-heading": 26,
     "mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
-    "alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7,
+    "alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7, "alpha-7": 0.35,
     "weight-regular": 400, "weight-strong": 600,
     "ratio-sidebar-edge": 0.3, "ratio-activity-icon": 1.2, "ratio-activity-gap": 0.5,
     "w-action": 56, "w-control": 264, "w-debug-card": 640, "w-launcher": 664, "w-project-column": 64,
-    "w-menu": 208, "w-picker-min": 168, "w-picker": 264, "w-picker-grouped": 304, "w-search": 208, "w-reading": 600, "w-search-min": 200, "w-sort": 152, "w-order-select": 200, "w-account-kind": 112, "w-status-badge": 80, "w-swatch-min": 80, "w-label": 72, "w-side-name": 56,
+    "w-menu": 208, "w-picker-min": 168, "w-picker": 264, "w-picker-grouped": 304, "w-search": 208, "w-reading": 600, "w-search-min": 200, "w-sort": 152, "w-order-select": 200, "w-account-kind": 112, "w-status-badge": 80, "w-swatch-min": 80, "w-label": 72, "w-side-name": 56, "w-step-number": 40, "w-number-box": 76, "w-step": 26,
     "bp-row-narrow": 480, "bp-row-stack": 320, "bp-room-head": 360, "ratio-row-label": 0.45, "ratio-bubble": 0.88,
   });
 });
@@ -54,7 +54,7 @@ test("a height is the line of a text step and twice a space step", async () => {
 
 test("workbench.json declares the scale once, and its line ratio is the line height of the chrome metrics", () => {
   const { scale, chrome } = declared();
-  assert.deepEqual(Object.keys(scale), ["unit", "space", "inset", "text", "line", "loose", "mix", "alpha", "weight", "ratio", "roleStep", "width", "breakpoint"]);
+  assert.deepEqual(Object.keys(scale), ["unit", "space", "inset", "text", "line", "loose", "mix", "alpha", "weight", "ratio", "roleStep", "width", "designWidth", "breakpoint"]);
   assert.equal(Number(chrome["line-height"]), scale.line);
 });
 
@@ -141,4 +141,17 @@ test("a width and a breakpoint are lengths named by their role, each a multiple 
   assert.deepEqual([properties["w-menu"], properties["bp-narrow"]], ["208px", "320px"]);
   assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, width: { menu: 204 } }), /width menu 204 is no multiple of 8/);
   assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, breakpoint: { wide: 482 } }), /breakpoint wide 482 is no multiple of 8/);
+});
+
+// A design width is a width that the design draws exactly, where a width of the role step would change the drawn control: the step of a
+// Stepper is 26 (docs/design/settings-projects-plugins.html:227 .c-step), which the grid of 8 would draw at 24 (F1987-7.83).
+test("a design width is a width step outside the role step, and a name of both is refused", async () => {
+  const { SCALE, scaleOf, scaleProperties } = await scaleModule();
+  assert.equal(SCALE.designWidth.step, 26);
+  assert.equal(SCALE.designWidth["number-box"], 76);
+  const scale = { ...SCALE, width: { menu: 208 }, designWidth: { step: 26 } };
+  assert.equal(scaleOf({ size: 13, radius: 10 }, scale)["w-step"], 26);
+  assert.equal(scaleProperties(scale)["w-step"], "26px");
+  assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, width: { step: 24 } }), /design width step is a width of the role step too/);
+  assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, designWidth: { step: 0 } }), /design width step 0 is no length/);
 });

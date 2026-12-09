@@ -697,6 +697,135 @@
           "tag": "span"
         }
       }
+    },
+    {
+      "name": "homeSearchBox",
+      "family": "home",
+      "summary": "the box of the project home search: the search icon, the field and the key hint in one frame of the launcher",
+      "element": "name",
+      "role": "group",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "height": "home-search-h",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-6",
+          "u-0",
+          "u-6"
+        ],
+        "gap": "u-6",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "home-search-r",
+        "background": "bg",
+        "focusWithin": "field"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "home__search"
+        }
+      }
+    },
+    {
+      "name": "homeSearchIcon",
+      "family": "home",
+      "summary": "the search icon at the start of the project home search",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [],
+      "parts": {
+        "kind": "icon"
+      },
+      "look": {
+        "icon": "search",
+        "stroke": "home",
+        "size": "home-search-icon",
+        "color": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "home__search-icon"
+        }
+      }
+    },
+    {
+      "name": "homeSearchField",
+      "family": "home",
+      "summary": "the text of the project home search, bare in its box between the icon and the key hint",
+      "element": "name",
+      "role": "textbox",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "now",
+          "kind": "text"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "now",
+        "type": "text",
+        "placeholder": "placeholder",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "home-search-text",
+        "color": "fg",
+        "width": "fill",
+        "placeholder": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "home__search-input"
+        }
+      }
     }
   ]
 }

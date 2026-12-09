@@ -1,6 +1,7 @@
 // The components of the debug view (F1290-15): each one builds one object of the view. debug-ui.js composes them and sets the
 // state of each one, so the view draws no element of its own.
 import { mark } from "./commands.js";
+import { formField } from "./components-form.js";
 import { icon } from "./icons.js";
 import { cardButtonElement } from "./components-card.js";
 
@@ -48,12 +49,9 @@ export function debugLine(expose) {
   return el;
 }
 
-/** A text field of the view. */
-export function debugFilterInput() {
-  const el = document.createElement("input");
-  el.type = "text";
-  el.className = "set-text";
-  return el;
+/** A text field of the view: the field of the component set (controlsTextInput), labelled and hinted by placeholder. */
+export function debugFilterInput(placeholder) {
+  return formField(document, { placeholder, label: placeholder });
 }
 
 /** The scrim that holds the card of the view. */

@@ -268,7 +268,7 @@ test("the search field shows the shortcut of its focus command after the field i
   const { root } = mount([project("a", "alpha")]);
   await settled();
   const key = platformKey("⌘O", "Ctrl+O");
-  assert.equal(root.querySelector(".home__search .home__search-key")?.textContent, key, `the search field shows no caption ${key}`);
+  assert.equal(root.querySelector(".home__search .set-kbd__text")?.textContent, key, `the search field shows no caption ${key}`);
 });
 
 test("the project home has the import button, which focuses the search field where the address is typed", async () => {

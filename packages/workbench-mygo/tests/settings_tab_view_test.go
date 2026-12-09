@@ -995,13 +995,14 @@ func plainLength(t *testing.T, name string) float32 {
 	return float32(value)
 }
 
-// The search of the settings is the Search of the design (.set-search-c of packages/workbench/settings.css): the .set-input field,
-// field-h high with the edge border on the background, the search icon at set-search-icon-x and the text from set-search-pad-start.
+// The search of the settings is the Search of the design (.c-search of the settings design): the box controlsSearchBox, field-h high with
+// the edge border on the background, the search icon at its border and u-4 (9, the design's .c-search>.ico) and the text from the icon
+// and u-3 after it (31), F1987-7.87.
 func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
@@ -1030,7 +1031,9 @@ func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 		}
 		return float32(value)
 	}
-	x, size, text := length("set-search-icon-x"), length("set-menu-icon"), length("set-search-pad-start")
+	size := length("set-menu-icon")
+	x := bw + length("u-4")
+	text := x + size + length("u-3")
 	painted := func(from, to float32) bool {
 		for at := box.X + from; at < box.X+to; at += .5 {
 			for y := box.Y + box.H/2 - 2; y <= box.Y+box.H/2+2; y++ {
@@ -1042,13 +1045,13 @@ func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 		return false
 	}
 	if !painted(x, x+size) {
-		t.Fatal("the search has no search icon at set-search-icon-x")
+		t.Fatal("the search has no search icon at its border and u-4")
 	}
 	if painted(x+size+.5, text) {
-		t.Fatal("the text of the search begins before set-search-pad-start")
+		t.Fatal("the text of the search begins before u-3 after the icon")
 	}
 	if !painted(text, text+size) {
-		t.Fatal("the search has no placeholder at set-search-pad-start")
+		t.Fatal("the search has no placeholder u-3 after the icon")
 	}
 }
 
@@ -1058,7 +1061,7 @@ func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
@@ -1118,7 +1121,7 @@ func TestTheSearchOfInstalledIsTheWidthOfTheToolbarSearch(t *testing.T) {
 	}
 	check := func(border float32) {
 		t.Helper()
-		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 		if !ok {
 			t.Fatalf("no search in %q", f.tester.Texts())
 		}

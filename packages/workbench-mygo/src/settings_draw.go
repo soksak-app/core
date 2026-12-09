@@ -13,10 +13,10 @@ import (
 type settingsPane struct {
 	// The menu takes the lengths of the menu of the settings design (docs/spec/settings.md#menu).
 	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart float32
-	menuIcon, searchIconX, searchPadStart, searchPadEnd             float32
+	menuIcon                                                        float32
 	// backPadY, backGap and backSpace are the padding, the gap and the space below of the back link (.vs-link.bl-back).
-	backPadY, backGap, backSpace       float32
-	kbdH, kbdLine, kbdX, kbdR, kbdPadX float32
+	backPadY, backGap, backSpace float32
+	kbdR, kbdPadX                float32
 	// keysGapY and keysGapX are the gaps of the shortcut line of the workspace sidebar group, and keysTop its space under the box.
 	keysGapY, keysGapX, keysTop float32
 	// inputR, focusRing and hoverEdgeMix are the corner, the focus ring and the hover edge share of .set-input.
@@ -49,23 +49,17 @@ type settingsPane struct {
 	// btnSmPad is the padding of a small button at each side of its label (.set-btn--sm).
 	btnSmPad float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
-	fieldH, buttonSmH float32
-	// stepW is the width of a stepper button and numW the width of the number box of a stepper (docs/spec/settings.md#controls).
-	stepW, numW float32
-	// numPad is the padding at each side of the number of a stepper (.set-num).
-	numPad float32
-	// unitInPadL and unitInPadR are the padding before and after the unit inside a stepper (.set-unit-in).
-	unitInPadL, unitInPadR                    float32
+	fieldH, buttonSmH                         float32
 	swatchGap, swatchPad, boxH, boxBorder     float32
 	railW, pairLeft, pairInset, dotInset, dot float32
 	// focusOutline is the width of the focus outline of a control, which the page draws inside the control (button:focus-visible of app.css).
 	focusOutline float32
 	// toggleW and toggleH are the size of a Toggle, and knob and knobInset its knob and the inset of the knob (.set-toggle).
 	toggleW, toggleH, knob, knobInset float32
-	// The Slider (.set-slider): the gap before the value box, the range, its thumb with the ring of the thumb, and the value box with its
-	// paddings, the inset of its unit and the text sizes of the value and the unit.
-	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing       float32
-	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
+	// The Slider (.set-slider): the gap before the value box, the range and its thumb with the ring of the thumb; textSm and textXs are
+	// the small and the extra small text sizes.
+	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing float32
+	textSm, textXs                                         float32
 	// The Status (.set-status): the badge column, and the vertical and the side padding of a row.
 	statusBadgeW, statusPadY, statusPadX float32
 	// orderSelectW is the width of the set select of a side list row (the fourth column of .set-side-row).
@@ -126,25 +120,24 @@ func (s *Shell) readSettingsPane() settingsPane {
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"), backPadY: metric("set-back-pad-y"), backGap: metric("set-back-gap"), backSpace: metric("set-back-space"),
 		inputR: metric("set-r"), inputPadX: metric("set-input-pad"), themePairGap: metric("theme-pair-gap"), themeSwatchR: metric("theme-swatch-r"), themeBoxR: metric("theme-box-r"), themeCardR: metric("theme-card-r"), chipH: metric("set-chip-h"), chipGap: metric("set-chip-gap"), chipR: metric("set-r-chip"), chipX: metric("set-chip-x"), chipRmPad: metric("set-chip-rm-pad"), rIn: metric("set-r-in"), badgeH: metric("set-badge-h"), badgePadX: metric("set-badge-pad"), badgeGap: metric("u-2"), badgeR: metric("set-r-pill"), badgeMix: share("set-badge-mix"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
-		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("u-2"),
+		kbdR: metric("set-r-in"), kbdPadX: metric("u-2"),
 		keysGapY: metric("set-keys-gap-y"), keysGapX: metric("set-keys-gap-x"), keysTop: metric("u-4"),
 		btnGap: metric("set-btn-gap"), optHintGap: metric("set-opt-hint-gap"),
-		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
 		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),
 		setCardNameGap: metric("set-card-name-gap"), setCardLineGap: metric("set-card-line-gap"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
 		scopePadY: metric("u-4"), scopePadX: metric("u-2"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("u-8"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), navR: metric("set-r"), headSideGap: metric("u-8"), rowGap: metric("u-4"),
-		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), stepW: metric("set-step-w"), unitInPadL: metric("set-unit-in-pad-start"), unitInPadR: metric("u-4"), numW: metric("set-num"), numPad: metric("set-num-pad"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
+		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
 		swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
 		statusBadgeW: metric("set-status-badge-w"), statusPadY: metric("set-status-pad-y"), statusPadX: metric("set-input-pad"),
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
-		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
-		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
+		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"),
+		textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),

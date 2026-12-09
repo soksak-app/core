@@ -17,7 +17,7 @@ func TestTheSettingsMenuFollowsTheDesign(t *testing.T) {
 	if !ok {
 		t.Fatal("the settings tab is not drawn")
 	}
-	find, ok := exposedNode(tree, "core.settings-tab.find", "")
+	find, ok := exposedNode(tree, "core.settings-tab.search-box", "core.settings-tab.find")
 	if !ok {
 		t.Fatal("the menu has no search field")
 	}

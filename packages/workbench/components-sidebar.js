@@ -53,10 +53,11 @@ export function sidebarNoSetElement(doc, { text = "" } = {}) {
 // generated:end sidebarNoSet
 
 // generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Sets the class of root to the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule and returns root. */
-export function sidebarSectionHeaderElement(root) {
+/** Sets the class of root to the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule, a group labelled by label and returns root. */
+export function sidebarSectionHeaderElement(root, { label = "" } = {}) {
   root.className = "set__head";
   root.setAttribute("role", "listitem");
+  root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end sidebarSectionHeader
@@ -73,10 +74,11 @@ export function sidebarSectionNameElement(doc, { name, text = "" } = {}) {
 // generated:end sidebarSectionName
 
 // generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Sets the class of root to the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice and returns root. */
-export function sidebarStatusElement(root) {
+/** Sets the class of root to the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice, a group labelled by label and returns root. */
+export function sidebarStatusElement(root, { label = "" } = {}) {
   root.className = "card-sidebar__status";
   root.setAttribute("role", "status");
+  root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end sidebarStatus

@@ -14,11 +14,19 @@ body[data-screen=home] #projectBar{display:none}
 .home__logo{display:block;height:var(--home-brand-mark);width:auto;color:var(--brand-text-dark)}
 :root[data-mode=light] .home__logo{color:var(--brand-text-light)}
 .home__question{color:var(--muted);font-size:var(--set-text)}
-.home__search{position:relative;display:block}
-.home__search-icon{position:absolute;left:var(--home-search-icon-x);top:var(--home-search-icon-y);color:var(--muted)}
-.home__search-icon svg{width:var(--u-8);height:var(--u-8)}
-.home__search input{width:var(--fill);max-width:var(--fill);height:var(--home-search-h);padding:0 var(--home-search-pad-end) 0 var(--home-search-pad-start);border-radius:var(--home-search-r);font-size:var(--home-search-text)}
-.home__search-key{position:absolute;top:var(--home-search-key-top);right:var(--home-search-key-end);color:var(--muted);font-size:var(--set-text-kbd)}
+/* generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__search{display:flex;align-items:center;gap:var(--u-6);height:var(--home-search-h);padding:0 var(--u-6) 0 var(--u-6);width:var(--fill);border:var(--bw) solid var(--edge);border-radius:var(--home-search-r);background:var(--bg)}
+.home__search:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+/* generated:end homeSearchBox */
+/* generated:begin homeSearchIcon by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__search-icon{display:flex;flex:none;width:var(--home-search-icon);height:var(--home-search-icon);color:var(--muted)}
+.home__search-icon > svg{width:var(--fill);height:var(--fill)}
+/* generated:end homeSearchIcon */
+/* generated:begin homeSearchField by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+input.home__search-input{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--home-search-text);width:var(--fill);min-width:0;border:0;background:none;color:var(--fg)}
+input.home__search-input::placeholder{color:var(--muted)}
+input.home__search-input:focus{outline:none}
+/* generated:end homeSearchField */
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
 .home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}
 .home__actions .ui-button svg{width:var(--act-icon);height:var(--act-icon);flex:0 0 auto}

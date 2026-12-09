@@ -234,3 +234,210 @@ declare global {
   }
 }
 // generated:end controlsPath
+
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-text-input>: the field of a text in one line or several lines. */
+export interface SokControlsTextInputElement extends HTMLElement {
+  name: string | null;
+  now: string;
+  secret: boolean;
+  rows: number | null;
+  placeholder: string | null;
+  maxLength: number | null;
+  mono: boolean;
+  invalid: boolean;
+  label: string | null;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-text-input": SokControlsTextInputElement;
+  }
+}
+// generated:end controlsTextInput
+
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
+export interface SokControlsNumberElement extends HTMLElement {
+  name: string | null;
+  disabled: boolean;
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-number": SokControlsNumberElement;
+  }
+}
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-button>: the − or + button of a number stepper, disabled at its bound. */
+export interface SokControlsStepButtonElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  disabled: boolean;
+  addEventListener<K extends keyof SokControlsStepButtonEventMap>(type: K, listener: (this: SokControlsStepButtonElement, event: SokControlsStepButtonEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-step-button>: press, when the person presses it. */
+export interface SokControlsStepButtonEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-button": SokControlsStepButtonElement;
+  }
+}
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-rule>: the rule line before the number of a stepper. */
+export interface SokControlsStepRuleElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-rule": SokControlsStepRuleElement;
+  }
+}
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-value>: the number of a stepper, bare in its box, at the end of its line. */
+export interface SokControlsStepValueElement extends HTMLElement {
+  name: string | null;
+  value: string;
+  label: string | null;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-value": SokControlsStepValueElement;
+  }
+}
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-unit>: the unit of a stepper with the rule line after it. */
+export interface SokControlsStepUnitElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-unit": SokControlsStepUnitElement;
+  }
+}
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-unit-text>: the text of the unit of a stepper. */
+export interface SokControlsStepUnitTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-unit-text": SokControlsStepUnitTextElement;
+  }
+}
+// generated:end controlsStepUnitText
+
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-value-box>: the box of the value of a slider: the number and its unit in one field-high frame of the design width. */
+export interface SokControlsSliderValueBoxElement extends HTMLElement {
+  name: string | null;
+  disabled: boolean;
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-value-box": SokControlsSliderValueBoxElement;
+  }
+}
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-value>: the number of a slider, bare in its box, at the end of its line. */
+export interface SokControlsSliderValueElement extends HTMLElement {
+  name: string | null;
+  value: string;
+  label: string | null;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-value": SokControlsSliderValueElement;
+  }
+}
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-unit>: the unit of a slider after its number. */
+export interface SokControlsSliderUnitElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-unit": SokControlsSliderUnitElement;
+  }
+}
+// generated:end controlsSliderUnit
+
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-box>: the box of a search field: the search icon, the field and the key hint in one field-high frame. */
+export interface SokControlsSearchBoxElement extends HTMLElement {
+  name: string | null;
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-box": SokControlsSearchBoxElement;
+  }
+}
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-icon>: the search icon at the start of a search box. */
+export interface SokControlsSearchIconElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-icon": SokControlsSearchIconElement;
+  }
+}
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-field>: the text of a search, bare in its box between the icon and the key hint. */
+export interface SokControlsSearchFieldElement extends HTMLElement {
+  name: string | null;
+  now: string;
+  placeholder: string | null;
+  label: string | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-field": SokControlsSearchFieldElement;
+  }
+}
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-key>: the key hint at the end of a search box: the key text in an edged box. */
+export interface SokControlsSearchKeyElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-key": SokControlsSearchKeyElement;
+  }
+}
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-key-text>: the key text of the hint of a search box. */
+export interface SokControlsSearchKeyTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-key-text": SokControlsSearchKeyTextElement;
+  }
+}
+// generated:end controlsSearchKeyText
