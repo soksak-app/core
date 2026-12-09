@@ -1330,3 +1330,30 @@ test("a row of layer stands in its named level over its siblings and the window,
   assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "fill" }, layer: "top" })] }, DECLARATION), /the look layer top is not one of base/);
   assert.throws(() => readSpec({ components: [bareRow({ layer: "rail" })] }, DECLARATION), /the look layer needs place or stage/);
 });
+
+// A grid track may be a chrome metric, a track of a least width that repeats as often as the room holds it, and a row track of a grid of
+// one column (F1987-14.04).
+test("a grid takes tracks of chrome metrics, a repeated track of a least width and row tracks, on every host", () => {
+  const [label] = readSpec({ components: [bareRow({ columns: ["set-label-w", "fr"] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(label), /^\.sample-tools\{display:grid;grid-template-columns:var\(--set-label-w\) minmax\(0,1fr\)\}$/m);
+  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\), ui\.Fr\(1\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(label)), /0=>div\(\)\.flex_none\(\)\.w\(d\.length\("set-label-w"\)\),_=>div\(\)\.flex_1\(\)\.min_w_0\(\),/);
+  const [swatches] = readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }], gap: "u-2" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(swatches), /display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
+  assert.match(writerOf("mygo")(swatches), /\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);
+  // gpuikit wraps cells that grow from the least width.
+  assert.match(rustTokens(writerOf("gpuikit")(swatches)),
+    /\.flex_wrap\(\)\.gap\(self\.look\.step\("u-2"\)\)\.children\(self\.children\.into_iter\(\)\.map\(\|child\|\{div\(\)\.flex_grow\(1\.\)\.flex_basis\(d\.length\("theme-swatch-min-w"\)\)\.min_w\(d\.length\("theme-swatch-min-w"\)\)\.child\(child\)\}\)\)/);
+  const [frame] = readSpec({ components: [bareRow({ columns: ["fr"], rows: ["head-h", "fr", "foot-h"] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(frame), /display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:var\(--head-h\) minmax\(0,1fr\) var\(--foot-h\)/);
+  assert.match(writerOf("mygo")(frame), /\.ColumnTracks\(ui\.Fr\(1\)\)\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\)/);
+  // gpuikit lays a grid of one column as a column of one cell for each row track.
+  const rust = rustTokens(writerOf("gpuikit")(frame));
+  assert.match(rust, /div\(\)\.flex\(\)\.flex_col\(\)\.children/);
+  assert.match(rust, /0=>div\(\)\.flex_none\(\)\.h\(d\.length\("head-h"\)\),1=>div\(\)\.flex_1\(\)\.min_h_0\(\),_=>div\(\)\.flex_none\(\)\.h\(d\.length\("foot-h"\)\),/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }, "fr"] })] }, DECLARATION), /the look columns fill is the one track/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ fill: "nowhere-w" }] })] }, DECLARATION), /nowhere-w/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: ["nowhere-w"] })] }, DECLARATION), /the look columns track nowhere-w/);
+  assert.throws(() => readSpec({ components: [bareRow({ rows: ["fr"] })] }, DECLARATION), /the look rows needs columns of one track/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr", "auto"], rows: ["fr"] })] }, DECLARATION), /the look rows needs columns of one track/);
+});
