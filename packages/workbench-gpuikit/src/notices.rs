@@ -260,25 +260,28 @@ pub enum Store {
     Refused,
 }
 
-/// Line is a notice that the window shows on the status line of its card: the id of its entry, its card and its tab, and the number
-/// of the errors that the window had shown when it arrived, which places it among the toasts.
+/// Line is a notice that the window shows on the status line of its card: the id of its entry, its card and its tab, the number of
+/// the errors that the window had shown when it arrived, which places it among the toasts, and the place of its arrival among the
+/// card and sidebar notices, which orders it among the notices that arrived after the same error.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
     pub id: String,
     pub card: String,
     pub tab: String,
     pub after: u64,
+    pub arrival: u64,
 }
 
 /// SidebarLine is a notice that the window shows on the status line of a card sidebar: the id of its entry, its sidebar
-/// `<card>:<side>`, its card, and the number of the errors that the window had shown when it arrived, which places it among the
-/// toasts ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+/// `<card>:<side>`, its card, and the number of the errors that the window had shown when it arrived and the place of its arrival,
+/// which place it among the toasts as they place a [Line] ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SidebarLine {
     pub id: String,
     pub sidebar: String,
     pub card: String,
     pub after: u64,
+    pub arrival: u64,
 }
 
 /// SideNotice is a notice that a sidebar gives: its sidebar, its card, null for a window sidebar, the plugin that it comes from,
@@ -326,6 +329,8 @@ pub struct Notices {
     /// no id of a notice that the file keeps from an earlier window.
     prefix: String,
     count: u64,
+    /// arrivals counts the occurrences of the card and sidebar notices, which order their lines.
+    arrivals: u64,
 }
 
 impl Notices {
@@ -342,7 +347,14 @@ impl Notices {
             unwritten: false,
             prefix,
             count: 0,
+            arrivals: 0,
         }
+    }
+
+    /// next_arrival returns the place of the arrival of a card or sidebar notice after every earlier one.
+    fn next_arrival(&mut self) -> u64 {
+        self.arrivals += 1;
+        self.arrivals
     }
 
     /// next_id returns an id that no notice of the window took.
@@ -374,6 +386,8 @@ impl Notices {
         self.entries.retain(|entry| !gone(entry));
         let entries = &self.entries;
         self.lines
+            .retain(|line| entries.iter().any(|entry| entry.id == line.id));
+        self.sidebar_lines
             .retain(|line| entries.iter().any(|entry| entry.id == line.id));
         if self
             .shown
@@ -882,6 +896,7 @@ impl Model {
         let source = self.tab_source(&notice.card, &notice.tab)?;
         let at = self.stamp();
         let after = self.next_failure;
+        let arrival = self.notices.next_arrival();
         let center = &self.notices;
         let merged = center.lines.iter().position(|line| {
             line.card == notice.card
@@ -894,6 +909,7 @@ impl Model {
                 let mut line = self.notices.lines.remove(place);
                 line.tab = notice.tab.clone();
                 line.after = after;
+                line.arrival = arrival;
                 let id = line.id.clone();
                 self.notices.lines.push(line);
                 self.update_entry(&id, |entry| {
@@ -925,6 +941,7 @@ impl Model {
                     card: notice.card.clone(),
                     tab: notice.tab.clone(),
                     after,
+                    arrival,
                 });
                 id
             }
@@ -941,24 +958,109 @@ impl Model {
     /// it as a card notice does. Each occurrence writes its log line at the place `sidebar <sidebar>`. A field that `tab.notify`
     /// refuses is refused ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
     pub fn give_sidebar_notice(&mut self, notice: SideNotice) -> Result<String, String> {
-        let _ = notice;
-        Ok(String::new())
+        check_kind(&notice.kind)?;
+        check_text("title", &notice.title, 1, TITLE_MAX)?;
+        check_text("text", &notice.text, 0, TEXT_MAX)?;
+        if notice.actions.len() > ACTIONS_MAX {
+            return Err(format!(
+                "a notice has at most {ACTIONS_MAX} actions, not {}",
+                notice.actions.len()
+            ));
+        }
+        for action in &notice.actions {
+            check_action_form(action)?;
+        }
+        let source = json!({
+            "kind": "sidebar", "sidebar": notice.sidebar, "card": notice.card, "plugin": notice.plugin,
+        });
+        check_source(&source)?;
+        let at = self.stamp();
+        let after = self.next_failure;
+        let arrival = self.notices.next_arrival();
+        let center = &self.notices;
+        // A window sidebar shows no notice, so its notice merges with none.
+        let merged = center.sidebar_lines.iter().position(|line| {
+            line.sidebar == notice.sidebar
+                && center
+                    .entry(&line.id)
+                    .is_some_and(|entry| entry.kind == notice.kind && entry.title == notice.title)
+        });
+        let id = match merged {
+            Some(place) => {
+                let mut line = self.notices.sidebar_lines.remove(place);
+                line.after = after;
+                line.arrival = arrival;
+                let id = line.id.clone();
+                self.notices.sidebar_lines.push(line);
+                self.update_entry(&id, |entry| {
+                    entry.count += 1;
+                    entry.at = at;
+                    entry.text = notice.text.clone();
+                    entry.source = source;
+                    entry.actions = notice.actions.clone();
+                    entry.read = false;
+                });
+                id
+            }
+            None => {
+                let id = self.notices.next_id();
+                self.notices.add(Notice {
+                    id: id.clone(),
+                    kind: notice.kind.clone(),
+                    title: notice.title.clone(),
+                    text: notice.text.clone(),
+                    source,
+                    actions: notice.actions.clone(),
+                    progress: None,
+                    at,
+                    count: 1,
+                    read: false,
+                });
+                if let Some(card) = &notice.card {
+                    self.notices.sidebar_lines.push(SidebarLine {
+                        id: id.clone(),
+                        sidebar: notice.sidebar.clone(),
+                        card: card.clone(),
+                        after,
+                        arrival,
+                    });
+                }
+                id
+            }
+        };
+        let place = format!("sidebar {}", notice.sidebar);
+        if let Some(entry) = self.notices.entry(&id).cloned() {
+            match (&notice.cause, entry.kind.as_str()) {
+                // The error line of an occurrence whose text cut its cause holds the full cause.
+                (Some(cause), "error") => self.record_error(
+                    &place,
+                    &format!("{}: {}; full cause: {cause}", entry.title, entry.text),
+                ),
+                _ => self.record_occurrence(&place, &entry),
+            }
+        }
+        Ok(id)
     }
 
     /// sidebar_line returns the notice that the status line of the card sidebar sidebar shows, its newest notice that is not closed,
     /// with its entry.
     pub fn sidebar_line(&self, sidebar: &str) -> Option<(&SidebarLine, &Notice)> {
-        let _ = sidebar;
-        None
+        self.notices
+            .sidebar_lines
+            .iter()
+            .rev()
+            .filter(|line| line.sidebar == sidebar)
+            .find_map(|line| Some((line, self.notices.entry(&line.id)?)))
     }
 
-    /// withdraw_card_notice removes the card notice id from its status line and the toasts and marks its entry read, as a recovered
-    /// state withdraws the notice that it owns; it returns whether a status line showed the notice
-    /// ([places](../../../docs/spec/notifications.md#places)).
+    /// withdraw_card_notice removes the card or sidebar notice id from its status line and the toasts and marks its entry read, as a
+    /// recovered state withdraws the notice that it owns; it returns whether a status line showed the notice
+    /// ([places](../../../docs/spec/notifications.md#places), [sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
     pub fn withdraw_card_notice(&mut self, id: &str) -> bool {
-        let before = self.notices.lines.len();
+        let before = self.notices.lines.len() + self.notices.sidebar_lines.len();
         self.notices.lines.retain(|line| line.id != id);
-        if self.notices.lines.len() == before {
+        self.notices.sidebar_lines.retain(|line| line.id != id);
+        if self.notices.lines.len() + self.notices.sidebar_lines.len() == before {
             return false;
         }
         self.notices.mark_read(|entry| entry.id == id);
@@ -982,10 +1084,14 @@ impl Model {
     /// close_notice runs `core.notices.close {id}`: it removes the notice from the toasts and the status lines and keeps its entry. An
     /// id that neither shows fails with `notice <id> is not shown`.
     pub(crate) fn close_notice(&mut self, id: &str) -> Result<(), String> {
-        let (failures, lines) = (self.failures.len(), self.notices.lines.len());
+        let shown = |model: &Self| {
+            model.failures.len() + model.notices.lines.len() + model.notices.sidebar_lines.len()
+        };
+        let before = shown(&*self);
         self.failures.retain(|failure| failure.notice != id);
         self.notices.lines.retain(|line| line.id != id);
-        if self.failures.len() == failures && self.notices.lines.len() == lines {
+        self.notices.sidebar_lines.retain(|line| line.id != id);
+        if shown(&*self) == before {
             return Err(format!("notice {id} is not shown"));
         }
         Ok(())
@@ -1007,6 +1113,7 @@ impl Model {
     pub fn notice_shown(&self, id: &str) -> bool {
         self.failures.iter().any(|failure| failure.notice == id)
             || self.notices.lines.iter().any(|line| line.id == id)
+            || self.notices.sidebar_lines.iter().any(|line| line.id == id)
     }
 
     /// notice_card returns the card of the card entry entry while that card exists: a press on the entry focuses it and the entry
@@ -1019,14 +1126,16 @@ impl Model {
     }
 
     /// notice_chip returns the text of the source chip of the entry entry: the tab label that a card entry keeps, the name of the
-    /// plugin of a plugin entry, its id while the plugin is not loaded, the word Settings for the settings and `soksak` for the core.
+    /// plugin of a plugin or a sidebar entry, its id while the plugin is not loaded, the word Settings for the settings and `soksak`
+    /// for the core.
     pub fn notice_chip(&self, entry: &Notice) -> String {
         let source = &entry.source;
         match source["kind"].as_str() {
             // default: the check of a source (source_shape) admits a card source only with a text label, so the default is not reached.
             Some("card") => source["label"].as_str().unwrap_or_default().to_string(),
-            Some("plugin") => {
-                // default: the check of a source admits a plugin source only with a text plugin, so the default is not reached.
+            Some("plugin") | Some("sidebar") => {
+                // default: the check of a source admits a plugin or a sidebar source only with a text plugin, so the default is not
+                // reached.
                 let id = source["plugin"].as_str().unwrap_or_default();
                 self.plugins
                     .iter()

@@ -403,6 +403,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2069",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/notices.rs", symbol: "    pub fn give_sidebar_notice(&mut self, notice: SideNotice) -> Result<String, String> {" },
+      { file: "packages/workbench-gpuikit/src/cards.rs", symbol: "fn side_notice(draw: &Draw, look: &SidebarLook, sidebar: &str) -> Option<(AnyElement, String)> {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/sidebar_notices_test.rs", id: "a_refused_section_save_shows_its_error_on_the_status_line_of_its_card_sidebar" },
+      { file: "packages/workbench-gpuikit/tests/sidebar_notices_test.rs", id: "a_window_sidebar_notice_stays_in_the_center_and_a_card_sidebar_notice_merges_within_its_sidebar" },
+    ],
+    expected: "gpuikit shows the refused save of a section as an error notice of its sidebar: on the status line of a card sidebar with its close control and as a toast with its card while the card lacks the focus, in the notice center only for a window sidebar, merged only within its sidebar.",
+    levels: ["unit"],
+  },
+  {
     id: "F2053-3",
     implementation: [
       { file: "packages/workbench/sidebar-sections.js", symbol: "function paintSectionNames() {" },

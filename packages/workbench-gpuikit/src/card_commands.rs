@@ -24,6 +24,7 @@ use crate::{
     declarations::declarations,
     layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
     modified_settle::unsaved_text,
+    notices::SideNotice,
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
@@ -890,15 +891,36 @@ impl Model {
             self.saving = None;
         }
         let tab = self.window_tab(&save.tab).is_some();
-        // A section surface stays while the shown space draws its section.
-        let section = !tab
-            && self.space_sidebars(plane)?.iter().any(|sidebar| {
-                sidebar
+        // A section surface stays while the shown space draws its section; its failure is an error notice of its sidebar, titled
+        // with the name of the section, whose card is that of a card sidebar and null for a window sidebar
+        // ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+        let seat = match tab {
+            true => None,
+            false => self.space_sidebars(plane)?.into_iter().find_map(|sidebar| {
+                let section = sidebar
                     .sections
                     .iter()
-                    .any(|section| section.surface_id == save.tab)
-            });
-        let present = tab || section;
+                    .find(|section| section.surface_id == save.tab)?;
+                let card = match sidebar.window {
+                    true => None,
+                    false => sidebar
+                        .sidebar
+                        .rsplit_once(':')
+                        .map(|(card, _)| card.to_string()),
+                };
+                Some(SideNotice {
+                    sidebar: sidebar.sidebar.clone(),
+                    card,
+                    plugin: section.plugin.clone(),
+                    kind: "error".to_string(),
+                    title: section.section.name.clone(),
+                    text: String::new(),
+                    actions: Vec::new(),
+                    cause: None,
+                })
+            }),
+        };
+        let present = tab || seat.is_some();
         let failure = match ran {
             Err(cause) => Some(save_failed(&save.command, &cause)),
             Ok(_) if present && self.modified.contains(&save.tab) => Some(TabError {
@@ -912,9 +934,19 @@ impl Model {
                 self.set_tab_error(&save.tab, Some(error));
                 return Ok(Value::Null);
             }
-            // A section has no card, and a tab that left the window while it saved has none any more, so the error display of the
-            // window shows the failure.
-            (Some(error), _) => {
+            (Some(error), true) => {
+                if let Some(notice) = seat {
+                    self.give_sidebar_notice(SideNotice {
+                        text: error.text,
+                        cause: error.cause,
+                        ..notice
+                    })?;
+                }
+                return Ok(Value::Null);
+            }
+            // A tab that left the window while it saved has no card any more, and a section that left its sidebar no sidebar, so the
+            // error display of the window shows the failure.
+            (Some(error), false) => {
                 return Err(match error.cause {
                     Some(cause) => format!("{}; full cause: {cause}", error.text),
                     None => error.text,

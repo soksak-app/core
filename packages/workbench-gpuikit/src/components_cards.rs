@@ -1756,6 +1756,7 @@ pub struct SideColumn {
     size: Amount,
     limits: (f64, f64),
     set: Option<AnyElement>,
+    notice: Option<(AnyElement, String)>,
 }
 
 impl SideColumn {
@@ -1785,6 +1786,7 @@ impl SideColumn {
             size,
             limits,
             set: None,
+            notice: None,
         }
     }
 
@@ -1797,8 +1799,8 @@ impl SideColumn {
 
     /// notice gives the notice that the status line of an open side shows in place of its text, with the text of the notice for the
     /// element of the status line ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
-    pub fn notice(self, notice: Option<(AnyElement, String)>) -> Self {
-        let _ = notice;
+    pub fn notice(mut self, notice: Option<(AnyElement, String)>) -> Self {
+        self.notice = notice;
         self
     }
 
@@ -1822,11 +1824,18 @@ impl SideColumn {
         }
     }
 
-    /// status_line draws the status line that ends an open side: the text of its side and its set in the caption size, muted, one line
-    /// of `foot-h` with a rule above it.
-    fn status_line(&self) -> impl IntoElement {
+    /// status_line draws the status line that ends an open side: the text of its side and its set in the caption size, muted, or
+    /// notice, the notice of its sidebar with its text, one line of `foot-h` with a rule above it.
+    fn status_line(&self, notice: Option<(AnyElement, String)>) -> impl IntoElement {
         let d = declarations();
         let p = &self.look.palette;
+        let (shown, text) = match notice {
+            Some(notice) => notice,
+            None => (
+                status_note(&self.look, self.status.clone(), p.muted).into_any_element(),
+                self.status.to_string(),
+            ),
+        };
         Bound::new(
             self.binder.clone(),
             "core.card.sidebar.status",
@@ -1842,10 +1851,10 @@ impl SideColumn {
                 .overflow_hidden()
                 .border_t(p.bw)
                 .border_color(p.edge)
-                .child(status_note(&self.look, self.status.clone(), p.muted)),
+                .child(shown),
         )
         .role("status")
-        .text(self.status.to_string())
+        .text(text)
     }
 
     /// grip draws the grip of the side on its inner edge, `divider` thick: a press folds or opens the side, a drag sizes it, and a
@@ -1950,7 +1959,8 @@ impl RenderOnce for SideColumn {
                 .children(content)
                 .into_any_element()
         });
-        let status = (!self.folded).then(|| self.status_line().into_any_element());
+        let notice = self.notice.take();
+        let status = (!self.folded).then(|| self.status_line(notice).into_any_element());
         let grip = self.grip().into_any_element();
         let column: Div = div()
             .relative()

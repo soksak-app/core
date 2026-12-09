@@ -23,8 +23,8 @@ use crate::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
     components_sidebar::{
-        SetCalls, SidebarLook, card_surface, head_badge, head_fold_absent, head_number,
-        head_spacer, head_title, set_header, sidebar_set,
+        SetCalls, SidebarLook, SidebarNotice, card_surface, head_badge, head_fold_absent,
+        head_number, head_spacer, head_title, set_header, sidebar_notice_line, sidebar_set,
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -781,6 +781,44 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     )
 }
 
+/// side_notice draws the newest notice of the card sidebar sidebar that is not closed for its status line, with its text: its title
+/// with the count of its occurrences, its text, its first action and its close control
+/// ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+fn side_notice(draw: &Draw, look: &SidebarLook, sidebar: &str) -> Option<(AnyElement, String)> {
+    let (_, entry) = draw.model.sidebar_line(sidebar)?;
+    let title = match entry.count {
+        1 => entry.title.clone(),
+        count => format!("{} ×{count}", entry.title),
+    };
+    let text = match entry.text.is_empty() {
+        true => title.clone(),
+        false => format!("{title} · {}", entry.text),
+    };
+    let action = entry.actions.first().map(|action| {
+        (
+            // default: check_action_form requires a text label of each action.
+            SharedString::from(action["label"].as_str().unwrap_or_default().to_string()),
+            draw.press(
+                // default: check_action_form requires a text command of each action.
+                action["command"].as_str().unwrap_or_default(),
+                // default: an action without params runs its command with the empty params.
+                action.get("params").cloned().unwrap_or_else(|| json!({})),
+            ),
+        )
+    });
+    let notice = SidebarNotice {
+        id: entry.id.clone().into(),
+        title: title.into(),
+        text: entry.text.clone().into(),
+        action,
+        close: draw.press("core.notices.close", json!({"id": entry.id})),
+    };
+    Some((
+        sidebar_notice_line(draw.binder, &notice, look).into_any_element(),
+        text,
+    ))
+}
+
 /// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.
 fn status_text(data: &Value) -> String {
     card_data::active_tab(data)
@@ -1495,6 +1533,7 @@ fn card(
                 .iter()
                 .find(|sidebar| !sidebar.window && sidebar.sidebar == key)
                 .and_then(|sidebar| section_set(draw, &sidebar_look, sidebar, area));
+            let notice = side_notice(draw, &sidebar_look, &key);
             SideColumn::new(
                 draw.binder,
                 draw.look,
@@ -1509,6 +1548,7 @@ fn card(
                 sides.limits,
             )
             .set(set)
+            .notice(notice)
         })
         .collect();
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.

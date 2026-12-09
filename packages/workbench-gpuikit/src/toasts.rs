@@ -38,7 +38,7 @@ impl Model {
     }
 
     /// toasts returns the notices that the window shows as toasts, the newest first: the errors of the window, and the `warning` and
-    /// `error` notices of the status lines of the cards that do not have the focus
+    /// `error` notices of the status lines of the cards and of the card sidebars whose cards do not have the focus
     /// ([places](../../../docs/spec/notifications.md#places)).
     pub fn toasts(&self) -> Vec<Toast> {
         // While the notice center is open, no toast appears ([toasts](../../../docs/spec/notifications.md#toasts)).
@@ -47,7 +47,7 @@ impl Model {
         }
         // Each toast sorts by the number of errors shown before it: an error by its own number, and a card notice right after the
         // error that the window showed last before it arrived.
-        let mut toasts: Vec<(u64, u8, Toast)> = self
+        let mut toasts: Vec<(u64, u8, u64, Toast)> = self
             .failures
             .iter()
             .map(|failure| {
@@ -60,7 +60,7 @@ impl Model {
                     count: 1,
                     card: None,
                 };
-                (failure.id, 0, toast)
+                (failure.id, 0, 0, toast)
             })
             .collect();
         let focused = self.focused_card();
@@ -77,15 +77,33 @@ impl Model {
                     count: entry.count,
                     card: Some(line.card.clone()),
                 };
-                (line.after, 1, toast)
+                (line.after, 1, line.arrival, toast)
             })
         }));
-        // The sort is stable, so the card notices after one error keep the order of their arrival.
-        toasts.sort_by_key(|(after, card, _)| (*after, *card));
+        // A card sidebar notice is a toast with its card only while that card does not have the focus; a window sidebar shows no
+        // notice, so it gives no toast ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+        toasts.extend(self.notices.sidebar_lines.iter().filter_map(|line| {
+            let entry = self.notices.entry(&line.id)?;
+            let toasted = matches!(entry.kind.as_str(), "warning" | "error")
+                && focused != Some(line.card.as_str());
+            toasted.then(|| {
+                let toast = Toast {
+                    id: entry.id.clone(),
+                    kind: entry.kind.clone(),
+                    title: entry.title.clone(),
+                    text: entry.text.clone(),
+                    count: entry.count,
+                    card: Some(line.card.clone()),
+                };
+                (line.after, 1, line.arrival, toast)
+            })
+        }));
+        // The card and sidebar notices after one error keep the order of their arrival.
+        toasts.sort_by_key(|(after, card, arrival, _)| (*after, *card, *arrival));
         toasts
             .into_iter()
             .rev()
-            .map(|(_, _, toast)| toast)
+            .map(|(_, _, _, toast)| toast)
             .collect()
     }
 
