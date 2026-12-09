@@ -800,6 +800,32 @@ const specCaretUnits = (text, caret) => [...text].slice(0, caret).join("").lengt
  * arrows, Escape, Enter and Tab are its keys and type nothing; a chosen row runs the command of the suggest through ctx, whose answer
  * {text, caret} sets the draft and the caret. A node of no suggest draws no list.
  */
+/**
+ * The rectangle {left, top, bottom} of the caret, in code points, of the text field el in the viewport: a mirror of the field, a box of its
+ * width, font, padding, border and wrap at its place, holds the text before the caret and a marker after it, whose place is the caret,
+ * less the scroll of the field. A field the layout does not draw gives its own rectangle.
+ */
+export function specCaretRect(el, caret) {
+  const doc = el.ownerDocument;
+  const field = el.getBoundingClientRect();
+  const style = doc.defaultView.getComputedStyle(el);
+  const mirror = doc.createElement("div");
+  for (const name of ["boxSizing", "width", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight", "textTransform",
+    "wordSpacing", "tabSize", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth",
+    "borderBottomWidth", "borderLeftWidth", "borderStyle"]) mirror.style[name] = style[name];
+  Object.assign(mirror.style, { position: "fixed", left: `${field.left}px`, top: `${field.top}px`, visibility: "hidden", whiteSpace: "pre-wrap",
+    overflowWrap: "break-word", overflow: "hidden", height: "auto" });
+  mirror.textContent = el.value.slice(0, specCaretUnits(el.value, caret));
+  const marker = doc.createElement("span");
+  marker.textContent = "\u200b";
+  mirror.append(marker);
+  doc.body.append(mirror);
+  const at = marker.getBoundingClientRect();
+  mirror.remove();
+  if (at.height === 0 && at.top === 0) return { left: field.left, top: field.top, bottom: field.bottom };
+  return { left: at.left - el.scrollLeft, top: at.top - el.scrollTop, bottom: at.bottom - el.scrollTop };
+}
+
 /** The element name of the rows of the suggestion list of the text widget n, <expose>.suggest; none for a node of no name. */
 export const specSuggestName = (n) => (n.expose === "" || n.expose == null ? "" : `${n.expose}.suggest`);
 
@@ -833,13 +859,15 @@ export function specSuggest(ctx, n, el, list) {
       });
     el.after(shown);
     open = true;
+    // The list stands at the caret: its start at the caret, above the line of the caret where it fits, else below it.
     const field = el.getBoundingClientRect();
+    const caret = specCaretRect(el, specCaret(el));
     const gap = parseFloat(doc.defaultView.getComputedStyle(shown).getPropertyValue("--set-pop-gap")) || 0;
     const height = shown.getBoundingClientRect().height + gap;
-    const side = specSuggestSide({ top: field.top, bottom: field.bottom }, height, doc.defaultView.innerHeight);
-    shown.style.left = `${field.left}px`;
-    shown.style.minWidth = `${field.width}px`;
-    shown.style.top = `${side === "above" ? Math.max(0, field.top - height) : field.bottom + gap}px`;
+    const side = specSuggestSide({ top: caret.top, bottom: caret.bottom }, height, doc.defaultView.innerHeight);
+    shown.style.left = `${caret.left}px`;
+    shown.style.minWidth = `${Math.max(0, field.right - caret.left)}px`;
+    shown.style.top = `${side === "above" ? Math.max(0, caret.top - height) : caret.bottom + gap}px`;
   };
   el.addEventListener("input", () => {
     ctx.draft(n, el.value);

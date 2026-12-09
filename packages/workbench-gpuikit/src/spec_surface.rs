@@ -2139,10 +2139,22 @@ pub fn spec_suggest_field(
     ) -> crate::components_generic::GenericSuggest,
 ) -> AnyElement {
     let id = format!("spec-suggest/{}", n.path);
+    // The bounds of the field and of the caret of its input at the last prepaint, in window points: the list stands at the caret, as wide
+    // as the field from it, or at the field while the input has drawn no caret. The input is the one that the field of n keeps.
     let bounds = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, _| {
-        None::<Bounds<Pixels>>
+        None::<(Bounds<Pixels>, Option<Bounds<Pixels>>)>
     });
-    let anchor = *bounds.read(cx);
+    let input = spec_input(press, n, "hint", window, cx);
+    let anchor = bounds.read(cx).map(|(field, caret)| match caret {
+        Some(caret) => Bounds {
+            origin: caret.origin,
+            size: gpui_kit::size(
+                (field.right() - caret.origin.x).max(px(0.)),
+                caret.size.height,
+            ),
+        },
+        None => field,
+    });
     let open = n.suggestion.as_ref().filter(|shown| !shown.rows.is_empty());
     let shown = open.zip(anchor).map(|(shown, anchor)| {
         // The drawn nodes of the rows follow one another in children.
@@ -2176,9 +2188,13 @@ pub fn spec_suggest_field(
         .child(field)
         .children(shown)
         .on_prepaint(move |placed, _, cx| {
-            if *bounds.read(cx) != Some(placed) {
+            let caret = input
+                .read(cx)
+                .prepaint_caret_geometry()
+                .map(|geometry| geometry.cursor_bounds());
+            if *bounds.read(cx) != Some((placed, caret)) {
                 bounds.update(cx, |bounds, cx| {
-                    *bounds = Some(placed);
+                    *bounds = Some((placed, caret));
                     cx.notify();
                 });
             }
