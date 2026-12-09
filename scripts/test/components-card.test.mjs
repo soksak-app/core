@@ -152,3 +152,19 @@ test("the caption of a section reads no chrome metric of its own, so workbench.j
     assert.equal(chrome["sidebar-section-font"], "mono-system", path);
   }
 });
+
+test("the status line of a card sidebar is the generated sidebarStatus in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("sidebar", "sidebarStatus");
+  // The line is a status named by its sidebar <card>:<side> and labelled by what it shows: foot-h high, the width of its sidebar, under a
+  // top line of bw in edge, padded u-4 at its sides with the gap u-3 (6, the old sidebar-status-gap), and muted. It holds the generated
+  // cardStatusText or, in place of it, the sidebar notice (docs/spec/notifications.md#sidebar-notice).
+  assert.deepEqual(component.look, { height: "foot-h", padX: "u-4", gap: "u-3", align: "center", fixed: true, width: "fill",
+    borderTop: { width: "topLine", color: "edge" }, text: { color: "muted" } });
+  assert.equal(component.role, "status");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const read = (path) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
+  assert.match(read("packages/workbench/components-card.js"), /sidebarStatusElement\(document\.createElement\("footer"\)\)/);
+  assert.match(read("packages/workbench/sidebar-sections.js"), /cardParts\.cardStatusTextElement\(document, \{ text \}\)/);
+  assert.match(read("packages/workbench-mygo/src/sidebar_screen.go"), /s\.sidebarStatus\(c, cardStatusName, label, frame\.Sidebar, metrics\.BorderWidth/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /SidebarStatus::new\(/);
+});
