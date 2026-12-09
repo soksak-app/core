@@ -7,13 +7,13 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const page = read("../components-notice.js");
-const view = read("../notice-view.js");
-const css = read("../app.css");
-const go = read("../../workbench-mygo/src/components_errors.go");
-const goScreen = read("../../workbench-mygo/src/errors_screen.go");
-const rust = read("../../workbench-gpuikit/src/components_errors.rs");
-const rustScreen = read("../../workbench-gpuikit/src/screens.rs");
+const page = read("../../packages/workbench/components-notice.js");
+const view = read("../../packages/workbench/notice-view.js");
+const css = read("../../packages/workbench/app.css");
+const go = read("../../packages/workbench-mygo/src/components_errors.go");
+const goScreen = read("../../packages/workbench-mygo/src/errors_screen.go");
+const rust = read("../../packages/workbench-gpuikit/src/components_errors.rs");
+const rustScreen = read("../../packages/workbench-gpuikit/src/screens.rs");
 
 /** The generated block of name in source. */
 function block(source, name) {
@@ -33,7 +33,7 @@ function body(source, head) {
 }
 
 test("the spec draws the mark of a toast in the rail and turns the ring of progress", () => {
-  const spec = JSON.parse(read("../../../docs/spec/components/toast.json"));
+  const spec = JSON.parse(read("../../docs/spec/components/toast.json"));
   const mark = spec.components.find((component) => component.name === "toastMark");
   assert.ok(mark, "no toastMark in toast.json");
   assert.equal(mark.parts.kind, "mark");
