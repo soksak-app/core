@@ -5,7 +5,7 @@
 //! code of this module draws. It holds the same rules as spec_surface.go of the mygo workbench.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap},
     rc::Rc,
     sync::LazyLock,
@@ -13,8 +13,8 @@ use std::{
 
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, ElementId, Entity, InteractiveElement, IntoElement,
-    KeyDownEvent, ParentElement, Pixels, Rgba, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, Window,
+    ParentElement, Pixels, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
+    Subscription, Window,
     base::{
         ElementExt,
         input::{InputEvent, InputState},
@@ -1958,7 +1958,10 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
 pub struct SpecInput {
     state: Entity<InputState>,
     seen: Rc<RefCell<String>>,
+    /// open tells whether the suggestion list of the widget shows, so its keys go to the list.
+    open: Rc<Cell<bool>>,
     _subscription: Subscription,
+    _keys: Subscription,
 }
 
 /// spec_input is the input state of the text widget of n, which the window keeps under the drawn path of n: it shows the text prop
@@ -1991,6 +1994,36 @@ pub fn spec_input(
                 state
             });
             let seen = Rc::new(RefCell::new(draft));
+            // The keys of the open suggestion list go to the list before the bindings of the input see them: GPUI dispatches the
+            // actions of the bindings (Enter, MoveUp, MoveDown, Escape, IndentInline) before any key listener of an element, so only an
+            // interceptor that stops the keystroke keeps them from the input (docs/spec/spec-renderer.md#generic-kinds).
+            let open = Rc::new(Cell::new(false));
+            let keys = {
+                let (press, expose, item, open) =
+                    (press.clone(), expose.clone(), item.clone(), open.clone());
+                let (focus, input) = (state.read(cx).focus_handle().clone(), state.downgrade());
+                cx.intercept_keystrokes(move |event, window, cx| {
+                    let Some(name) = SPEC_SUGGEST_KEYS
+                        .iter()
+                        .find(|(key, _)| *key == event.keystroke.key)
+                        .map(|(_, name)| *name)
+                    else {
+                        return;
+                    };
+                    let composing = input
+                        .upgrade()
+                        .is_some_and(|input| input.read(cx).is_composing());
+                    if !open.get()
+                        || event.keystroke.modifiers.modified()
+                        || composing
+                        || !focus.is_focused(window)
+                    {
+                        return;
+                    }
+                    press(&expose, &item, name, None, window, cx);
+                    cx.stop_propagation();
+                })
+            };
             let subscription = cx.subscribe_in(&state, window, {
                 let seen = seen.clone();
                 move |_, state, event: &InputEvent, window, cx| {
@@ -2025,12 +2058,19 @@ pub fn spec_input(
             SpecInput {
                 state,
                 seen,
+                open,
                 _subscription: subscription,
+                _keys: keys,
             }
         },
     );
     let (state, seen) = {
         let input = input.read(cx);
+        input.open.set(
+            n.suggestion
+                .as_ref()
+                .is_some_and(|shown| !shown.rows.is_empty()),
+        );
         (input.state.clone(), input.seen.clone())
     };
     if *seen.borrow() != n.draft {
@@ -2112,22 +2152,10 @@ pub fn spec_suggest_field(
             })
             .on_hover(move |key, window, cx| mark(&to, &at, "mark", Some(key.clone()), window, cx))
     });
-    let suggesting = shown.is_some();
-    let (keys, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
+    // The keys of the open list reach it through the interceptor of spec_input.
     div()
         .relative()
         .w_full()
-        .capture_key_down(move |event: &KeyDownEvent, window, cx| {
-            let modified = event.keystroke.modifiers.modified();
-            let named = SPEC_SUGGEST_KEYS
-                .iter()
-                .find(|(key, _)| *key == event.keystroke.key)
-                .map(|(_, name)| *name);
-            if let Some(name) = named.filter(|_| suggesting && !modified) {
-                keys(&expose, &item, name, None, window, cx);
-                cx.stop_propagation();
-            }
-        })
         .child(field)
         .children(shown)
         .on_prepaint(move |placed, _, cx| {
