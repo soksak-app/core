@@ -35,6 +35,14 @@ test("the reader takes breakpoints of a bp- step, narrower each, of direction co
   assert.throws(() => one(row({ columns: ["fr", "auto"], breakpoints: [{ below: "bp-row-stack", look: { gap: "u-2" } }] })), /a row of columns has no breakpoints/);
 });
 
+// A row that shrinks to fit has the width of its items, which a breakpoint changes, so it would ask its own width (F1987-6.89).
+test("the reader refuses a row of breakpoints that shrinks to fit", () => {
+  const stack = STACK.breakpoints;
+  assert.throws(() => one(row({ fixed: true, breakpoints: stack })), /a row of breakpoints fills its holder and is not fixed/);
+  assert.throws(() => one(row({ alignSelf: "center", breakpoints: stack })), /a row of breakpoints fills its holder and takes no alignSelf center/);
+  assert.doesNotThrow(() => one(row({ alignSelf: "stretch", breakpoints: stack })));
+});
+
 test("the page makes the holder a container and draws each breakpoint in a container query of its width", () => {
   const css = write("page", "css")(one(row(STACK)));
   assert.match(css, /:has\(> \.sample-head\)\{container-type:inline-size\}/);
@@ -51,15 +59,29 @@ test("mygo reads the box of the row in the previous frame and changes the row be
   assert.ok(go.indexOf("row.Children(children)") > go.indexOf("bp-row-stack"));
 });
 
-test("gpuikit measures the row with a canvas into a state keyed by its element name and draws each breakpoint while it holds", () => {
+// The build reads the box of the previous frame, so a crossing must ask for the next frame on the event (F1987-6.89).
+test("mygo asks the context for a frame when the drawn width crosses a breakpoint, and for none on the same side", () => {
+  const go = write("mygo", "go")(one(row(STACK)));
+  assert.match(go, /row\.Draw\(func\(_ \*ui\.Painter, box ui\.Rect\) \{\n\t\tfor _, step := range \[\]float32\{s\.step\("bp-row-narrow"\), s\.step\("bp-row-stack"\)\} \{/);
+  assert.match(go, /\t\t\tif \(width > 0 && width < step\) != \(box\.W > 0 && box\.W < step\) \{\n\t\t\t\tc\.Invalidate\(\)\n\t\t\t\treturn\n\t\t\t\}/);
+  assert.ok(go.indexOf("row.Draw(") < go.indexOf("row.Children(children)"));
+});
+
+// gpuikit keeps how many breakpoints the width is below and notifies only when that count changes, so no width renders the view in a
+// loop (F1987-6.89).
+test("gpuikit counts the breakpoints below the measured width and renders again only on a crossing", () => {
   const rust = write("gpuikit", "rust")(one(row(STACK)));
   assert.match(rust, /fn render\(self, window: &mut Window, cx: &mut App\)/);
-  assert.match(rust, /let measured = window\.use_keyed_state\(\n\s+ElementId::Name\(format!\("\{\}\.width", self\.name\)\.into\(\)\),\n\s+cx,\n\s+\|_, _\| gpui_kit::px\(0\.\),\n\s+\);/);
-  assert.match(rust, /let width = \*measured\.read\(cx\);/);
-  assert.match(rust, /\.when\(\n\s+width > gpui_kit::px\(0\.\) && width < self\.look\.step\("bp-row-narrow"\),\n\s+\|row\| row\.gap\(self\.look\.step\("u-2"\)\),\n\s+\)/);
-  assert.match(rust, /\.when\(\n\s+width > gpui_kit::px\(0\.\) && width < self\.look\.step\("bp-row-stack"\),\n\s+\|row\| row\.flex_col\(\),\n\s+\)/);
+  assert.match(rust, /let steps = \[\n\s+self\.look\.step\("bp-row-narrow"\),\n\s+self\.look\.step\("bp-row-stack"\),\n\s+\];/);
+  assert.match(rust, /let measured = window\.use_keyed_state\(\n\s+ElementId::Name\(format!\("\{\}\.below", self\.name\)\.into\(\)\),\n\s+cx,\n\s+\|_, _\| 0,\n\s+\);/);
+  assert.match(rust, /let below = \*measured\.read\(cx\);/);
+  assert.match(rust, /\.when\(below > 0, \|row\| row\.gap\(self\.look\.step\("u-2"\)\)\)/);
+  assert.match(rust, /\.when\(below > 1, \|row\| row\.flex_col\(\)\)/);
   assert.match(rust, /\.relative\(\)\n\s+\.child\(\n\s+gpui_kit::canvas\(\n/);
-  assert.match(rust, /measured\.update\(cx, \|width, cx\| \{\n\s+if \*width != bounds\.size\.width \{\n\s+\*width = bounds\.size\.width;\n\s+cx\.notify\(\);/);
+  assert.match(rust, /let next = steps\n\s+\.iter\(\)\n\s+\.filter\(\|step\| width > gpui_kit::px\(0\.\) && width < \*\*step\)\n\s+\.count\(\);/);
+  assert.match(rust, /measured\.update\(cx, \|below, cx\| \{\n\s+if \*below != next \{\n\s+\*below = next;\n\s+cx\.notify\(\);/);
   assert.match(rust, /\.absolute\(\)\n\s+\.size_full\(\),\n\s+\)\n\s+\.children\(self\.children\);/);
   assert.doesNotMatch(rust, /let d = declarations\(\);/, "no call reads the declarations");
+  const one_ = write("gpuikit", "rust")(one(row({ breakpoints: [STACK.breakpoints[1]] })));
+  assert.match(one_, /let steps = \[self\.look\.step\("bp-row-stack"\)\];/);
 });
