@@ -679,6 +679,37 @@ impl RenderOnce for NoticeQuietLabel {
 
 // generated:end noticeQuietLabel
 
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeUnreadDot is the unread dot at the left of an unread entry, in the tone of kind.
+#[derive(IntoElement)]
+pub struct NoticeUnreadDot {
+    kind: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeUnreadDot {
+    pub fn new(kind: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            kind: kind.into(),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for NoticeUnreadDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.kind.as_ref() {
+            "error" => self.look.palette.no,
+            _ => self.look.palette.rail,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end noticeUnreadDot
+
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
 #[derive(Clone)]

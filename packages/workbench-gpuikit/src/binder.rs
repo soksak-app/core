@@ -49,7 +49,8 @@ pub struct Element {
 /// font and the corner radii from the style that GPUI draws the element with; the text, the disabled state and the params are
 /// facts that the binder cannot read from that element, so the component states them. A fact that is not known is None, and an
 /// item leaves it out. level is the rank of a heading, one to six, which mygo records with the role heading and the page draws as
-/// the tag h<level>; an item does not carry it.
+/// the tag h<level>, checked is the state of a radio, which mygo marks Checked and the page sets as aria-checked, and expanded is
+/// the state of a button that opens a list, which mygo marks Expanded and the page sets as aria-expanded; an item carries each.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     pub text: Option<String>,
@@ -58,6 +59,8 @@ pub struct Facts {
     pub radius: Option<[f32; 4]>,
     pub params: Option<serde_json::Value>,
     pub level: Option<u8>,
+    pub checked: Option<bool>,
+    pub expanded: Option<bool>,
 }
 
 /// TEXT_LENGTH is the number of Unicode scalar values to which the text of an item is cut.

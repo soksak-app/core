@@ -220,6 +220,21 @@ func (s *Shell) noticeQuietLabel(c *ui.Context, name, text string) {
 
 // generated:end noticeQuietLabel
 
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeUnreadDot draws the unread dot at the left of an unread entry, in the tone of kind, and returns it.
+func (s *Shell) noticeUnreadDot(c *ui.Context, kind string) ui.Element {
+	fill := s.palette.Rail
+	switch kind {
+	case "error":
+		fill = s.palette.No
+	}
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end noticeUnreadDot
+
 // fontStack is the stack of the font id of the font catalog, which the build holds: the font mono-system of a spec look is the
 // --font-mono of the page, whatever font the settings choose.
 func (s *Shell) fontStack(id string) string {

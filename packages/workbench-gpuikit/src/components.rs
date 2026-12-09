@@ -10,8 +10,8 @@ use std::{
 };
 
 use gpui_kit::{
-    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FontFallbacks, FontWeight, Hsla,
-    IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString,
+    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FocusHandle, FontFallbacks,
+    FontWeight, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{TestTextExt, Tooltip as TooltipBase, TypographyTokens},
     img, point, px, svg,
@@ -211,6 +211,39 @@ impl Look {
         let declared = declarations();
         px(self.size * declared.number(at_base) / declared.number("text-base"))
     }
+}
+
+/// part_focus returns the one focus of a generated part in look (`docs/spec/cases/part-focus.json`), the values of the focus of a
+/// settings field: the ring acc-soft set-focus-ring wide outside the edge, and the edge rail as wide as the line of the theme around the
+/// box, drawn over the ring as the page draws its outline over its shadow.
+pub fn part_focus(look: &FrameLook) -> Vec<BoxShadow> {
+    let p = &look.palette;
+    let ring = declarations().length("set-focus-ring");
+    [(p.acc_soft, p.bw + ring), (p.rail, p.bw)]
+        .into_iter()
+        .map(|(color, spread)| BoxShadow {
+            color: color.into(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: spread,
+            inset: false,
+        })
+        .collect()
+}
+
+/// part_focus_handle returns the focus handle of the generated part of the id id, which the window keeps while it draws the part in
+/// consecutive frames, so the part holds the keyboard focus from frame to frame; the keys stop at the part while stop holds.
+pub fn part_focus_handle(
+    id: ElementId,
+    stop: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> FocusHandle {
+    window
+        .use_keyed_state(id, cx, |_, cx| cx.focus_handle())
+        .read(cx)
+        .clone()
+        .tab_stop(stop)
 }
 
 /// FrameLook is what the components of the frame chrome draw with: the colors of the applied theme, the text size setting and the

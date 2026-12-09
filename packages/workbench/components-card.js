@@ -292,3 +292,12 @@ export function placeholderAction(label) {
   button.dataset.expose = "core.card.placeholder-action";
   return button;
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the accent dot at the start of a card head in the document doc. */
+export function cardHeadDotElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "chrome__dot";
+  return el;
+}
+// generated:end cardHeadDot

@@ -2508,7 +2508,25 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
       radius: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].map((corner) => parseFloat(style[corner])),
       ...(withInert ? { inert: inert(element) } : {}),
       command: element.getAttribute("data-command"), params,
+      ...statesOf(element, role),
     };
+  };
+
+  /**
+   * The states of an element that its item carries: level, the rank of a heading from the tag h1 to h6 or aria-level, checked from
+   * aria-checked and expanded from aria-expanded. A state that the element does not state is left out (docs/spec/exposure.md#window-snapshot).
+   */
+  const statesOf = (element, role) => {
+    const states = {};
+    if (role === "heading") {
+      const level = Number(element.getAttribute("aria-level") ?? /^h([1-6])$/i.exec(element.tagName)?.[1]);
+      if (Number.isInteger(level) && level > 0) states.level = level;
+    }
+    for (const [key, attribute] of [["checked", "aria-checked"], ["expanded", "aria-expanded"]]) {
+      const value = element.getAttribute(attribute);
+      if (value === "true" || value === "false") states[key] = value === "true";
+    }
+    return states;
   };
 
   // default: an unregistered element name has no element, and the caller reports that case as an unregistered error.

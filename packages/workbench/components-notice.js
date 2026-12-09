@@ -345,6 +345,16 @@ export function noticeTimeElement(doc, text, name = null) {
 }
 // generated:end noticeTime
 
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the unread dot at the left of an unread entry in the document doc, in the tone of kind. */
+export function noticeUnreadDotElement(doc, kind) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__dot";
+  el.dataset.kind = kind;
+  return el;
+}
+// generated:end noticeUnreadDot
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");

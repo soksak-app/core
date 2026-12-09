@@ -42,6 +42,17 @@ On Windows the debug targets write the application folder `target/debug/<host>/s
 
 Rust builds grow `target/` quickly. Run Cargo with `CARGO_INCREMENTAL=0`. Each verification checkout keeps its own `target/`, native build output and application bundles. Every Makefile target that copies or runs an executable that Cargo built takes it from the target folder that `cargo metadata` reports, which follows `CARGO_TARGET_DIR` and the `build.target-dir` of the Cargo configuration. A target folder that several checkouts share lets a build of another checkout replace an executable between the build of a recipe and its copy, so each checkout that builds at the same time as another uses a target folder of its own; do not clean another checkout's host crate. Confirm enough disk space for the planned build before starting it. Remove only verification output that the current task owns and no running process uses. `target/test-runs/` keeps the runs of the test runner (see Test runner) until `node scripts/test-runs.mjs prune` removes the runs without a failure.
 
+## A local mygo fork
+
+The go.mod files of `apps/mygo`, `packages/host/mygo` and `packages/workbench-mygo` replace `github.com/egoist/mygo` with a tagged version of the fork `github.com/min-0-max/mygo`. To build and test a change of the fork before it has a tag, name its checkout:
+
+```sh
+make test-mygo MYGO_PATH=~/path/to/mygo
+make create-mygo-path MYGO_PATH=~/path/to/mygo
+```
+
+`scripts/mygo-path.mjs` writes `target/mygo-path/go.work`: the modules of `go.work` by their absolute folders and a replace of mygo with the checkout. The Makefile gives it to go as `GOWORK`, so no go.mod, go.sum or `go.work.sum` file of the repository changes. A folder whose `go.mod` is not the module of mygo is refused. `make create-mygo-path` writes and shows `GOWORK` and `MYGO_PATH`. Every release target (`build-<host>-release`, `check-release` and `check-release-<host>`) refuses `MYGO_PATH` through `check-no-mygo-path`, because a release builds the tagged fork that the go.mod files name.
+
 ## Linux system packages
 
 The Linux test targets (`make -C packages/native test`, `repeat`, `repeat-suite`, `make test-rust-linux`, `make test-go-linux` and `make test-gpuikit-linux`) run their tests through the display run, `scripts/platform/linux/display-run.mjs`, which starts the display session of the run ([X11 display](../spec/hosts.md#x11-display)). The tests and the session start system commands and activate session bus services that no package manager of the repository installs, and `scripts/platform/linux/system-packages.json` declares each of them once with its Debian and Ubuntu package:
