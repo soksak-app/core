@@ -18,3 +18,13 @@ test("the generated Folder does not shrink in a narrow column in mygo and gpuiki
   assert.match(block(read("packages/workbench-mygo/src/components_controls.go"), "controlsFolder"), /\.Shrink\(0\)/);
   assert.match(block(read("packages/workbench-gpuikit/src/components_controls.rs"), "controlsFolder"), /\.(?:flex_none|flex_shrink_0)\(\)/);
 });
+
+// The Badge is a text of children: its optional icon and its text in the color of its tone, on the tone at its mix (F1987-30.06). Each
+// host draws it only in the generated block of controlsBadge, so no hand badge is left.
+test("the Badge is drawn from the spec in every host", async () => {
+  const { repositoryCoverage } = await import("../component-coverage.mjs");
+  const badge = repositoryCoverage().find((state) => state.name === "controlsBadge");
+  assert.ok(badge.fromSpec, `controlsBadge is drawn by hand: ${JSON.stringify(badge.hosts)}`);
+  assert.match(block(read("packages/workbench-mygo/src/components_controls.go"), "controlsBadge"), /\.Row\(\)\.AlignItems\(ui\.Center\)/);
+  assert.match(block(read("packages/workbench/settings.css"), "controlsBadge"), /\.set-badge > svg\{[^}]*flex:none\}/);
+});
