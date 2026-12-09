@@ -2258,6 +2258,8 @@ pub struct Shell {
     /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
     /// `runtime.native.on {name: "exposure-request"}`.
     request_watches: HashSet<(String, u64)>,
+    /// follows holds what the views follow beyond the statuses and the project data ([follows](view_services::Follows)).
+    follows: view_services::Follows,
     /// status_watches holds the status watches of the views, the statuses of surfaces that the window follows for them and those that
     /// a client of the exposure watches through the window ([status watches](crate::status_watches)).
     status_watches: StatusWatches,
@@ -2350,6 +2352,7 @@ impl Shell {
             restart_due: false,
             data_watches: HashSet::new(),
             request_watches: HashSet::new(),
+            follows: view_services::Follows::default(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
             view_requests: HashMap::new(),
@@ -4383,9 +4386,138 @@ impl Shell {
                 }
                 Err(error) => Err(view_calls::failed(error)),
             },
+            Route::RuntimeClipboardRead => {
+                match view_services::clipboard_read(&call.surface, &call.params) {
+                    Ok((name, argument)) => {
+                        // default: clipboard_read took the params as a text.
+                        let kind = call.params.as_str().unwrap_or_default().to_string();
+                        self.answer_by_host(
+                            call,
+                            Some(view_calls::ORDER),
+                            name,
+                            argument,
+                            move |reply| view_services::clipboard_read_answer(&kind, reply),
+                            cx,
+                        );
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            Route::RuntimeClipboardWriteText => match view_services::clipboard_text(&call.params) {
+                Ok(text) => {
+                    self.answer_by_host(
+                        call,
+                        Some(view_calls::ORDER),
+                        "clipboardWriteText",
+                        text,
+                        |_| Ok(Value::Null),
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            Route::RuntimeClipboardPersistPNG => {
+                match view_services::clipboard_persist(&call.surface, &call.params) {
+                    Ok(argument) => {
+                        self.answer_by_host(
+                            call,
+                            Some(view_calls::ORDER),
+                            "clipboardPersistViewPNG",
+                            argument,
+                            view_services::clipboard_persisted,
+                            cx,
+                        );
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            // A send waits for the sidecar only to take the body, so the sends of the window keep their order.
+            Route::RuntimeSidecarSend => {
+                let sidecars = self.model.plugin_sidecars(&call.plugin);
+                match view_services::sidecar_send(&call, &sidecars) {
+                    Ok(request) => {
+                        self.answer_by_host(
+                            call,
+                            Some(view_services::SIDECAR_ORDER),
+                            "viewSidecarSend",
+                            request,
+                            Ok,
+                            cx,
+                        );
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            Route::RuntimeSidecarOn => {
+                let sidecars = self.model.plugin_sidecars(&call.plugin);
+                match view_services::sidecar_route(&call, &sidecars) {
+                    Ok(request) => {
+                        self.answer_by_host(
+                            call,
+                            Some(view_calls::ORDER),
+                            "viewSidecarRoute",
+                            request,
+                            |_| Ok(Value::Null),
+                            cx,
+                        );
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            Route::RuntimeSidecarOnFailure => view_services::failure_id(&call.params)
+                .map(|id| {
+                    self.follows
+                        .failures
+                        .insert((call.surface.clone(), call.generation, id));
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// sidecar_failed takes payload, the value of the event `sidecar-failure` `{sidecar, surface, reason}`, a failure of the sidecar
+    /// session of a surface: the view of the surface that follows its failures with `runtime.sidecar.onFailure` receives it as the
+    /// view event `sidecar.failure` `{id, reason}`, and a failure that no view follows shows as an error of the window.
+    pub fn sidecar_failed(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let (Some(sidecar), Some(surface), Some(reason)) = (
+            payload["sidecar"].as_str(),
+            payload["surface"].as_str(),
+            payload["reason"].as_str(),
+        ) else {
+            self.model.fail(
+                "sidecar failure",
+                format!("the event sidecar-failure {payload} names no sidecar, surface and reason"),
+            );
+            cx.notify();
+            return;
+        };
+        match self.follows.failure_follower(surface, surface) {
+            Some(generation) => {
+                let event = json!({"surface": surface, "generation": generation, "event": "sidecar.failure",
+                    "data": {"id": surface, "reason": reason}});
+                self.call_in_order(
+                    view_calls::ORDER,
+                    "view event",
+                    move |calls| calls("viewEvent", event),
+                    |_, sent| sent.map(drop),
+                    cx,
+                );
+            }
+            None => {
+                self.model.fail(
+                    "sidecar failure",
+                    format!("sidecar {sidecar} failed for surface {surface}: {reason}"),
+                );
+                cx.notify();
+            }
+        }
     }
 
     /// answer_by_host answers call with the answer of the host call name with argument, which answer turns into the answer of the
@@ -4873,6 +5005,7 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        self.follows.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, cx);
         cx.notify();

@@ -113,6 +113,12 @@ pub enum Route {
     PageDone,
     RuntimeError,
     RuntimeLinksOpen,
+    RuntimeClipboardRead,
+    RuntimeClipboardWriteText,
+    RuntimeClipboardPersistPNG,
+    RuntimeSidecarSend,
+    RuntimeSidecarOn,
+    RuntimeSidecarOnFailure,
     Refused(String),
 }
 
@@ -130,7 +136,13 @@ pub fn route(command: &str) -> Route {
         "overlay.state.read" => Route::OverlayStateRead,
         "overlay.state.write" => Route::OverlayStateWrite,
         "runtime.native.call" => Route::RuntimeNativeCall,
+        "runtime.sidecar.send" => Route::RuntimeSidecarSend,
+        "runtime.clipboard.read" => Route::RuntimeClipboardRead,
+        "runtime.clipboard.persistPNG" => Route::RuntimeClipboardPersistPNG,
+        "runtime.clipboard.writeText" => Route::RuntimeClipboardWriteText,
         "runtime.native.on" => Route::RuntimeNativeOn,
+        "runtime.sidecar.on" => Route::RuntimeSidecarOn,
+        "runtime.sidecar.onFailure" => Route::RuntimeSidecarOnFailure,
         "runtime.command.register" => Route::RuntimeCommandRegister,
         "runtime.status.watch" => Route::RuntimeStatusWatch,
         "runtime.status.unwatch" => Route::RuntimeStatusUnwatch,
@@ -155,13 +167,7 @@ pub fn route(command: &str) -> Route {
         "page.done" => Route::PageDone,
         "tab.keep" => Route::TabKeep,
         "runtime.error" => Route::RuntimeError,
-        "runtime.sidecar.send"
-        | "runtime.clipboard.read"
-        | "runtime.clipboard.persistPNG"
-        | "runtime.clipboard.writeText"
-        | "runtime.sidecar.on"
-        | "runtime.sidecar.onFailure"
-        | "runtime.session.watch"
+        "runtime.session.watch"
         | "runtime.session.unwatch"
         | "runtime.files.watch"
         | "runtime.files.unwatch"
