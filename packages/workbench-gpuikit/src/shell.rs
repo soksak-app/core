@@ -86,7 +86,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
-    spec_host::{SPEC_CALLS, SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
+    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
     spec_kinds::generated_spec_kinds,
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
@@ -6097,7 +6097,7 @@ impl Shell {
         } else {
             call
         };
-        if SPEC_CALLS.contains(&call.command.as_str()) {
+        if view_calls::route(&call.command) == Route::Spec {
             self.spec_call(call, cx);
             cx.notify();
             return;
@@ -6554,6 +6554,8 @@ impl Shell {
                 Err(error) => Err(view_calls::failed(error)),
             },
             Route::Refused(error) => Err(view_calls::failed(error)),
+            // The spec calls were served above, before the refusals of a surface kind.
+            Route::Spec => unreachable!("the spec host serves {} above", call.command),
         };
         self.send_view_reply(&call, &answer, cx);
     }
