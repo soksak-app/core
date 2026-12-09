@@ -1,6 +1,6 @@
-//! The length in characters of a tab report, of a notice and of a group counts Unicode scalar values
-//! ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices),
-//! [groups](../../../docs/spec/groups.md#commands)): each limit and
+//! The length in characters of a tab report, of a notice, of a group, of a sidebar set and of a setting value counts Unicode
+//! scalar values ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices),
+//! [groups](../../../docs/spec/groups.md#commands), [controls](../../../docs/spec/settings.md#controls)): each limit and
 //! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. The workbench serves no `tab.title` and no
 //! `tab.footer` yet, so those limits are checked as refused calls.
 
@@ -9,6 +9,7 @@ use soksak_workbench_gpuikit::{
     card_commands::group_request,
     layout::groups::group_name,
     notices::Notice,
+    settings_plugins::{Form, PluginSetting},
     settings_sets::validate_sidebars,
     tab_errors,
     toasts::notice_line,
@@ -52,8 +53,22 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
             let sets = json!([{"id": "set-1", "title": text, "sections": [], "layout": "list"}]);
             Some(validate_sidebars(&sets, &json!([]), "lengths", None).is_ok())
         }
+        // The value of a Text setting of a declared maxLength of 40, of an address and of a Folder setting.
+        "settings.value.text" => Some(value_accepted(Form::Text(40), text)),
+        "settings.value.address" => Some(value_accepted(Form::Address, text)),
+        "settings.value.folder" => Some(value_accepted(Form::Folder, text)),
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
+}
+
+/// value_accepted returns whether a plugin setting of form accepts text as its value.
+fn value_accepted(form: Form, text: &str) -> bool {
+    let setting = PluginSetting {
+        key: "probe.value".to_string(),
+        form,
+        default: json!(""),
+    };
+    setting.check(&json!(text)).is_ok()
 }
 
 #[test]
@@ -68,6 +83,15 @@ fn each_limit_of_a_tab_report_and_of_a_notice_counts_unicode_scalar_values() {
             limit["min"].as_u64().unwrap_or_default() as usize,
             limit["max"].as_u64().unwrap_or_default() as usize,
         );
+        // default: a limit without a prefix starts its texts with the character.
+        let prefix = limit["prefix"].as_str().unwrap_or_default();
+        // The text of count characters of the limit: its prefix, then the character.
+        let text_of = |character: &str, count: usize| {
+            format!(
+                "{prefix}{}",
+                character.repeat(count - prefix.chars().count())
+            )
+        };
         if accepted(name, "a").is_none() {
             assert!(
                 matches!(route(name), Route::Refused(_)),
@@ -77,12 +101,12 @@ fn each_limit_of_a_tab_report_and_of_a_notice_counts_unicode_scalar_values() {
         }
         for character in ["a", wide] {
             assert_eq!(
-                accepted(name, &character.repeat(max)),
+                accepted(name, &text_of(character, max)),
                 Some(true),
                 "{name} refuses {max} of {character}"
             );
             assert_eq!(
-                accepted(name, &character.repeat(max + 1)),
+                accepted(name, &text_of(character, max + 1)),
                 Some(false),
                 "{name} accepts {} of {character}",
                 max + 1

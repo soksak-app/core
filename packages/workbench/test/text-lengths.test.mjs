@@ -1,15 +1,15 @@
-// The length in characters of a tab report, of a notice, of a group and of a sidebar set counts Unicode scalar values
-// (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices, docs/spec/groups.md#commands,
-// docs/spec/settings.md#stored-sets-and-links): each limit and each cut of docs/spec/cases/text-lengths.json, on
-// the checks of the page and of the plugin SDK.
+// The length in characters of a tab report, of a notice, of a group, of a sidebar set and of a setting value counts
+// Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
+// docs/spec/groups.md#commands, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls): each
+// limit and each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of the plugin SDK.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { checkNotice, validateSidebars } from "@soksak/plugin-api";
+import { checkNotice, checkReferences, validateSidebars } from "@soksak/plugin-api";
 import { installExposure } from "../exposure.js";
 import { createNotices } from "../notices.js";
-import { beginSettings } from "../settings.js";
+import { beginSettings, setPluginSettings } from "../settings.js";
 import { groupName, isGroupRequest } from "../group-tree.js";
 import { createErrorDisplay } from "../shown-errors.js";
 import { updateSet } from "../sidebar-sets.js";
@@ -18,6 +18,26 @@ import { refusalText, reportError, reportFooter, reportTitle } from "../tab-repo
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url), "utf8"));
 const wide = cases.character;
+
+// A plugin with a Text, an address and a Folder setting, whose values the settings of the page and the environment check of the SDK
+// read (docs/spec/settings.md#controls). The page takes the declarations of plugins before its settings begin.
+const probe = {
+  maker: "soksak", id: "probe", name: "Probe", description: "Sample.", surface: { composition: { kind: "view", page: "ui/page.html" } },
+  mark: "P", icon: "<svg></svg>",
+  settings: [{ id: "probe", label: "Probe", description: "Probe settings.", sections: [{ id: "main", label: "Main", items: [
+    { component: "Text", label: "Text", key: "text", kind: "text", maxLength: 40, default: "a" },
+    { component: "Text", label: "Address", key: "address", kind: "address", default: "" },
+    { component: "Folder", label: "Folder", key: "folder", default: "~/x", command: "probe.choose" },
+  ] }] }],
+};
+setPluginSettings([probe]);
+// The checks of the value of the setting key: the stored settings that the page begins with, and the environment of the SDK.
+const settingValue = (key) => [
+  (text) => beginSettings({ common: { [`probe.${key}`]: text }, projects: [] }, null),
+  (text) => checkReferences({ settings: { probe: { [key]: text } }, workspace: { grid: { root: { card: "main", tabs: [] } } } }, [probe]),
+];
+// The text of count characters of a limit: its prefix, then the character.
+const textOf = (limit, character, count) => `${limit.prefix ?? ""}${character.repeat(count - [...(limit.prefix ?? "")].length)}`;
 
 // The check of each limit: it returns normally for an accepted text and throws for a refused one.
 const store = createNotices({ settings: () => false, view: globalThis, log: () => {} });
@@ -36,16 +56,20 @@ const checks = {
     (text) => updateSet([{ id: "set-1", title: "t", sections: [], layout: "list" }], "set-1", { title: text }),
     (text) => validateSidebars({ sets: [{ id: "set-1", title: text, sections: [], layout: "list" }], links: [] }, "lengths"),
   ],
+  "settings.value.text": settingValue("text"),
+  "settings.value.address": settingValue("address"),
+  "settings.value.folder": settingValue("folder"),
 };
 
 test("each limit of a tab report and of a notice counts Unicode scalar values", () => {
   assert.deepEqual(cases.limits.map((limit) => limit.name).sort(), Object.keys(checks).sort(), "a limit of the case has no check here");
-  for (const { name, min, max } of cases.limits) {
+  for (const limit of cases.limits) {
+    const { name, min, max } = limit;
     for (const [index, check] of checks[name].entries()) {
       const where = `${name} check ${index}`;
       for (const character of ["a", wide]) {
-        assert.doesNotThrow(() => check(character.repeat(max)), `${where} refuses ${max} of ${character}`);
-        assert.throws(() => check(character.repeat(max + 1)), `${where} accepts ${max + 1} of ${character}`);
+        assert.doesNotThrow(() => check(textOf(limit, character, max)), `${where} refuses ${max} of ${character}`);
+        assert.throws(() => check(textOf(limit, character, max + 1)), `${where} accepts ${max + 1} of ${character}`);
       }
       if (min > 0) assert.throws(() => check("a".repeat(min - 1)), `${where} accepts ${min - 1} characters`);
     }

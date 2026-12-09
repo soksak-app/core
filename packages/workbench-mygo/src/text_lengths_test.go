@@ -2,10 +2,12 @@ package workbench
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -14,9 +16,10 @@ import (
 type textLengthCases struct {
 	Character string `json:"character"`
 	Limits    []struct {
-		Name string `json:"name"`
-		Min  int    `json:"min"`
-		Max  int    `json:"max"`
+		Name   string `json:"name"`
+		Min    int    `json:"min"`
+		Max    int    `json:"max"`
+		Prefix string `json:"prefix"`
 	} `json:"limits"`
 	Refusals []struct {
 		Prefix string `json:"prefix"`
@@ -95,6 +98,28 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 				return validateSidebars([]any{set}, []any{}, "lengths", nil)
 			},
 		}
+	case "settings.value.text":
+		// The value of a Text setting of a declared maxLength of 40 (docs/spec/settings.md#controls).
+		return []func(string) error{func(text string) error {
+			return validateDeclared(SettingDefinition{Key: "probe.text", Type: "string", MaxLength: 40}, text)
+		}}
+	case "settings.value.address":
+		// The value of an address setting, and the line under its field.
+		return []func(string) error{
+			func(text string) error {
+				return validateDeclared(SettingDefinition{Key: "probe.address", Type: "address"}, text)
+			},
+			func(text string) error {
+				if line := addressLine(text); line != "" {
+					return errors.New(line)
+				}
+				return nil
+			},
+		}
+	case "settings.value.folder":
+		return []func(string) error{func(text string) error {
+			return validateDeclared(SettingDefinition{Key: "probe.folder", Type: "folder"}, text)
+		}}
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)
 	return nil
@@ -106,11 +131,15 @@ func TestEachLimitOfATabReportAndOfANoticeCountsUnicodeScalarValues(t *testing.T
 	cases := readTextLengthCases(t)
 	for _, limit := range cases.Limits {
 		for index, check := range textLengthChecks(t, limit.Name) {
+			// The text of count characters of the limit: its prefix, then the character.
+			textOf := func(character string, count int) string {
+				return limit.Prefix + strings.Repeat(character, count-utf8.RuneCountInString(limit.Prefix))
+			}
 			for _, character := range []string{"a", cases.Character} {
-				if err := check(strings.Repeat(character, limit.Max)); err != nil {
+				if err := check(textOf(character, limit.Max)); err != nil {
 					t.Errorf("%s check %d refuses %d of %s: %v", limit.Name, index, limit.Max, character, err)
 				}
-				if check(strings.Repeat(character, limit.Max+1)) == nil {
+				if check(textOf(character, limit.Max+1)) == nil {
 					t.Errorf("%s check %d accepts %d of %s", limit.Name, index, limit.Max+1, character)
 				}
 			}
