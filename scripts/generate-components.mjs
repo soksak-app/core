@@ -244,7 +244,9 @@ const boxed = (component) => modifies(component, "height") || modifies(component
 
 /** The modifiers of a part that draw over its hover, with the condition of each. */
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
-const BEHAVIORS = Object.freeze(["press"]);
+// focus is a button whose keyboard focus its caller moves among the instances, as the keys move it through the items of the picker
+// (F1987-6.35).
+const BEHAVIORS = Object.freeze(["press", "focus"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
@@ -960,8 +962,11 @@ export function readSpec(spec, declaration) {
         if (child.place !== undefined && child.place !== "end") refuse(name, `${where} place ${child.place} is not end`);
       }
       if (!childrenOf(component).some((child) => child.text === component.parts.text)) refuse(name, `its text ${component.parts.text} is shown by no child`);
-      // mygo lays the press of a button of named children over its row, which takes no modifier of the pressed element (F1987-6.35).
-      if (namedChildren(component) && (component.modifiers ?? []).length > 0) refuse(name, "a button of named children has no modifier");
+      // mygo lays the press of a button of named children over its row, which takes no modifier of the pressed element, so a modifier of
+      // such a button draws only the slot of its svg child, which mygo draws in the row (F1987-6.35).
+      if (namedChildren(component) && (component.modifiers ?? []).some((modifier) => Object.keys(modifier.look).some((key) => key !== "slot") || modifier.hover !== undefined)) {
+        refuse(name, "a modifier of a button of named children draws only slot");
+      }
       // gpuikit gives an icon its color when it renders the part, before the hover of the style, so a hover color would miss the icon.
       if (childrenOf(component).some((child) => child.kind === "icon" || child.kind === "svg")
         && [component.states.find((state) => state.state === "hover")?.look, ...(component.modifiers ?? []).map((modifier) => modifier.hover)].some((over) => over?.color !== undefined)) {
@@ -1052,6 +1057,12 @@ export function readSpec(spec, declaration) {
       }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
+    // The behavior focus moves the focus of the keys among the instances of an item, which the state highlighted draws (F1987-6.35).
+    const focus = component.behaviors.includes("focus");
+    if (focus && !component.behaviors.includes("press")) refuse(name, "the behavior focus needs press");
+    if (focus && paramsOf(component, "item").length === 0) refuse(name, "the behavior focus needs an item parameter");
+    if (focus && !component.states.some((state) => state.state === "highlighted")) refuse(name, "the behavior focus needs the flag highlighted");
+    if (!focus && kind === "button" && component.states.some((state) => state.state === "highlighted")) refuse(name, "the state highlighted of a button needs the behavior focus");
     const pressed = ["button", "radio", "radiogroup", "link", "combobox"].includes(component.role);
     if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button or link, and a button or a link needs press");
     // A radio draws the state checked while its flag checked is set, and a flag is read by its state.
@@ -1081,13 +1092,20 @@ export function readSpec(spec, declaration) {
       if (param.kind === "flag" && modifier.value !== undefined) refuse(name, `${where} of a flag takes no value`);
       if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
       if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
+      // A flag modifier of a button with an svg child may widen the slot of the child by a space step (F1987-6.35).
+      if (modifier.look.slot !== undefined) {
+        if (!(steps.has(modifier.look.slot) && modifier.look.slot.startsWith("u-"))) refuse(name, `${where} slot ${modifier.look.slot} is no step u- of the scale`);
+        if (!(childrenOf(component) ?? []).some((child) => child.kind === "svg")) refuse(name, `${where} slot needs an svg child`);
+        if (param.kind !== "flag") refuse(name, `${where} slot needs a flag`);
+      }
       for (const key of Object.keys(modifier.look)) {
+        if (key === "slot") continue;
         if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key)) {
           refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
       }
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, ...rest } = modifier.look;
+      const { background, border, size, height, square, slot, ...rest } = modifier.look;
       if (rest.width === "fill") delete rest.width;
       look(where, rest);
       if (background !== undefined) color(`${where} background`, background);
@@ -2316,22 +2334,28 @@ function pageTextRules(component) {
   // whose selector is its class alone, by its place after it; a button names its tag, and a choice is a data attribute of the class.
   const marked = (each) => (component.parts.kind !== "button" && each.page.startsWith(".") ? each.page : `${selector}${each.page}`);
   for (const each of overLooks(component).filter((each) => each.state === undefined)) {
-    rules.push(`${marked(each)}{${[over(each.look), ...sizes(each.look)].filter((part) => part !== "").join(";")}}`);
+    const declarations = [over(each.look), ...sizes(each.look)].filter((part) => part !== "");
+    if (declarations.length > 0) rules.push(`${marked(each)}{${declarations.join(";")}}`);
+    // The slot of a modifier widens the svg child, which holds its elements at its size at the center (F1987-6.35).
+    if (each.look.slot !== undefined) rules.push(`button${each.page} > svg{width:var(--${each.look.slot})}`);
   }
-  // The hover draws over every state of a flag, as the hover of gpuikit refines the style of the element over its other calls, and mygo
-  // sets the variables of the hover after the states.
-  const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
+  // The states draw in the order of the spec, a later state over an earlier one, as the design orders its rules of one weight
+  // (.br-row:hover before .br-row.sel, F1987-6.35).
   // A disabled part draws no hover, as the design draws its hover by :hover:not(:disabled) (F1987-6.15).
   const enabled = flagStates(component).some((state) => state.state === "disabled") ? ":not(:disabled)" : "";
-  for (const state of ordered) {
-    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}`
+  // The highlighted state of a button of the behavior focus is the focus of the keys, which it draws without an outline in place of the
+  // focus of a part.
+  const focus = component.behaviors.includes("focus");
+  for (const state of component.states) {
+    const keys = focus && state.state === "highlighted";
+    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}${keys ? `,${selector}:focus-visible` : ""}`
       : `${selector}:${state.state}${state.state === "hover" ? enabled : ""}`;
-    rules.push(`${stateSelector}{${over(state.look)}}`);
+    rules.push(`${stateSelector}{${keys ? "outline:0;" : ""}${over(state.look)}}`);
   }
   // A modifier draws over the hover after the hover of the part.
   for (const each of modifierHovers(component)) rules.push(`${marked(each)}:hover${enabled}{${over(each.hover)}}`);
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
-  if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
+  if (component.behaviors.includes("press") && !focus) rules.push(pageFocus(`${selector}:focus-visible`));
   // A part of the frame zooms by the frame text factor while the root holds it, as a row of the frame does, unless its container zooms.
   if (zooms(component)) rules.push(`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`);
   return rules.join("\n");
@@ -2954,7 +2978,10 @@ function goTextMethod(component) {
   // An item binds the pressed element apart from the other elements of its name.
   const item = paramsOf(component, "item")[0];
   const colors = paramsOf(component, "color").map((param) => param.name);
-  const flags = paramsOf(component, "flag").map((param) => param.name);
+  // A button of the behavior focus hands its pressed element to focus of the caller, which gives it the focus and returns whether the keys
+  // hold it, the flag highlighted of mygo (F1987-6.35).
+  const focus = component.behaviors.includes("focus");
+  const flags = paramsOf(component, "flag").map((param) => param.name).filter((name) => !(focus && name === flagOf(component, "highlighted")?.name));
   const choices = paramsOf(component, "choice").map((param) => param.name);
   const depths = paramsOf(component, "depth").map((param) => param.name);
   const look = lookOf(component, "mygo");
@@ -2965,6 +2992,11 @@ function goTextMethod(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const flagged = flagStates(component);
   const overs = overLooks(component);
+  // The states draw in the order of the spec: those before the hover, or before the highlighted state of the focus, set the variables
+  // before the pressed element, and the hover and those after it once the pressed element is drawn (F1987-6.35).
+  const lateAt = component.states.findIndex((state) => state.state === "hover" || (focus && state.state === "highlighted"));
+  const late = lateAt < 0 ? [] : component.states.slice(lateAt);
+  const early = overs.filter((each) => each.state === undefined || !late.includes(each.state));
   const exposed = element === undefined ? "It is no element."
     : element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
       : href !== undefined ? `It opens ${href.name} with core.url.open under the element name ${element.name}.`
@@ -2974,7 +3006,7 @@ function goTextMethod(component) {
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(press && href === undefined ? ["params any"] : []),
       ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
       ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []), ...(choices.length > 0 ? [`${choices.join(", ")} string`] : []),
-      ...depths.map((name) => `${name} int`)].join(", ")}) {`,
+      ...depths.map((name) => `${name} int`), ...(focus ? ["focus func(ui.Element) bool"] : [])].join(", ")})${focus ? " ui.Element" : ""} {`,
   ];
   // A state of a flag draws its color and its weight while its flag is set: the label reads them from the variables color and weight,
   // which hold the look and take the look of each state whose flag is set, in the order of the spec.
@@ -3010,8 +3042,8 @@ function goTextMethod(component) {
   if (sized) declared.push("size"), bases.push(length(look.size));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
-  // Each modifier, then each state of a flag, sets the variables while the caller chooses it.
-  for (const each of overs) {
+  // Each modifier, then each state of a flag before the hover, sets the variables while the caller chooses it.
+  const assigned = (each) => {
     const names = [];
     const values = [];
     if (each.look.color !== undefined) names.push(colorVariable), values.push(goColor(component, each.look.color));
@@ -3022,7 +3054,28 @@ function goTextMethod(component) {
     if (each.look.mono === true) names.push("font"), values.push('s.fontStack("mono-system")');
     if (each.look.size !== undefined) names.push("size"), values.push(length(each.look.size));
     if (each.look.padding !== undefined) names.push("pad"), values.push(pads(each.look.padding));
-    if (names.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+    return names.length === 0 ? [] : [`${names.join(", ")} = ${values.join(", ")}`];
+  };
+  for (const each of early) {
+    const assignment = assigned(each);
+    if (assignment.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${assignment[0]}`, "\t}");
+  }
+  // The states from the hover on, in the order of the spec, at indent once the pressed element local is drawn: the hover by the pressed
+  // element, the highlighted state of the focus while focus returns true or the element shows the focus of the keys, and a state of a
+  // flag while its flag is set.
+  const lateLines = (local, indent, hoverLines) => late.flatMap((state) => {
+    if (state.state === "hover") return hoverLines;
+    const each = overs.find((over) => over.state === state);
+    const assignment = assigned(each);
+    const condition = focus && state.state === "highlighted" ? `highlighted || ${local}.FocusVisible()` : each.go;
+    return assignment.length === 0 ? [] : [`${indent}if ${condition} {`, `${indent}\t${assignment[0]}`, `${indent}}`];
+  });
+  // The slot of the svg child, which a flag modifier widens (F1987-6.35).
+  const slotted = (component.modifiers ?? []).filter((modifier) => modifier.look.slot !== undefined);
+  const svgChild = (childrenOf(component) ?? []).find((child) => child.kind === "svg");
+  if (slotted.length > 0) {
+    lines.push(`\tslot := ${length(svgChild.look.size)}`);
+    for (const modifier of slotted) lines.push(`\tif ${modifier.modifier} {`, `\t\tslot = ${length(modifier.look.slot)}`, "\t}");
   }
   const labelLook = { ...look, ...(padded ? { padding: undefined } : {}) };
   const padding = padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : "";
@@ -3036,7 +3089,7 @@ function goTextMethod(component) {
   // box is a group labelled by the text of the button, as the element tree records a box of a role.
   const svgLines = (child, indent) => {
     const size = length(child.look.size);
-    return [`${indent}ui.Box(${childAt(child)}).Size(${size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${text.name})`}.Center().Children(func() {`,
+    return [`${indent}ui.Box(${childAt(child)}).Size(${slotted.length > 0 ? "slot" : size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${text.name})`}.Center().Children(func() {`,
       `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
       `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
   };
@@ -3072,30 +3125,36 @@ function goTextMethod(component) {
       // element that covers it and comes after it; the hover reads the pressed element and the row draws the fill and the border
       // (docs/spec/host-parity.md#structure-fields).
       const fill = look.width === "fill" ? ".FillWidth()" : "";
+      if (focus) lines.push(`\tvar ${local} ui.Element`);
       lines.push(`\tui.Box(c)${fill}.Children(func() {`,
         `\t\trow := ui.Row(c)${fill}.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure({ ...look, width: undefined }, framed, depths[0])}${rounded}`);
       const height = look.height;
       if (typeof height === "string") lines.push(`\t\trow.Height(${length(height)})`);
       else if (height !== undefined) lines.push(`\t\trow.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
-      lines.push(`\t\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}`,
-        `\t\t${local}.Absolute().Left(0).Top(0).Right(0).Bottom(0)`, `\t\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
+      // A button of the behavior focus draws the highlighted state in place of the focus of a part and hands its pressed element to focus.
+      lines.push(`\t\t${local} ${focus ? "=" : ":="} s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}`,
+        `\t\t${local}.Absolute().Left(0).Top(0).Right(0).Bottom(0)${focus ? ".FocusRing(false)" : ""}`,
+        focus ? `\t\thighlighted := focus(${local})` : `\t\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
+      const hoverLines = [];
       if (hover !== undefined) {
-        lines.push(...commentLines("\t\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
+        hoverLines.push(...commentLines("\t\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
         const names = [];
         const values = [];
         if (hover.look.color !== undefined) names.push(colorVariable), values.push(goColor(component, hover.look.color));
         if (hover.look.background !== undefined) names.push("background"), values.push(goColor(component, hover.look.background));
         if (hover.look.border !== undefined) names.push("edge"), values.push(goColor(component, hover.look.border));
-        if (names.length > 0) lines.push(`\t\tif ${local}.Hovered() {`, `\t\t\t${names.join(", ")} = ${values.join(", ")}`, "\t\t}");
+        if (names.length > 0) hoverLines.push(`\t\tif ${local}.Hovered() {`, `\t\t\t${names.join(", ")} = ${values.join(", ")}`, "\t\t}");
       }
+      lines.push(...lateLines(local, "\t\t", hoverLines));
       const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
       if (box.length > 0) lines.push(`\t\trow${box.join("")}`);
-      lines.push("\t\trow.Children(func() {", ...bodyLines("\t\t\t"), "\t\t})", "\t})", "}");
+      lines.push("\t\trow.Children(func() {", ...bodyLines("\t\t\t"), "\t\t})", "\t})", ...(focus ? [`\treturn ${local}`] : []), "}");
       return lines.join("\n");
     }
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
-    lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
+    // A button of the behavior focus draws the highlighted state in place of it and hands its pressed element to focus.
+    lines.push(...(focus ? [`\t${local}.FocusRing(false)`, `\thighlighted := focus(${local})`] : [`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`]));
     // The height of a button of children, the line of a text step and twice a space step or a chrome metric, on the pressed element.
     const height = children === undefined ? undefined : look.height;
     if (typeof height === "string") lines.push(`\t${local}.Height(${length(height)})`);
@@ -3121,10 +3180,11 @@ function goTextMethod(component) {
     const boxLine = box.length > 0 ? [`\t${local}${box.join("")}`] : [];
     const hovers = modifierHovers(component);
     if (hover === undefined && hovers.length === 0) {
-      lines.push(...boxLine, `\t${local}.Children(func() {`, ...bodyLines(), "\t})");
+      lines.push(...lateLines(local, "\t", []), ...boxLine, `\t${local}.Children(func() {`, ...bodyLines(), "\t})");
     } else {
-      if (hover !== undefined) lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
-      lines.push(`\thovered := ${local}.Hovered()`);
+      const hoverBlock = [];
+      if (hover !== undefined) hoverBlock.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
+      hoverBlock.push(`\thovered := ${local}.Hovered()`);
       // The hover of the part sets the variables, and then the hover of each chosen modifier.
       const assign = (over, indent) => {
         const names = [];
@@ -3136,12 +3196,15 @@ function goTextMethod(component) {
       };
       const inside = [...(hover === undefined ? [] : assign(hover.look, "\t\t")),
         ...hovers.flatMap((each) => [`\t\tif ${each.go} {`, ...assign(each.hover, "\t\t\t"), "\t\t}"])];
-      if (inside.length > 0) lines.push("\tif hovered {", ...inside, "\t}");
+      if (inside.length > 0) hoverBlock.push("\tif hovered {", ...inside, "\t}");
+      // The states after the hover in the spec set the variables again after it.
+      lines.push(...(hover === undefined ? [...hoverBlock, ...lateLines(local, "\t", [])] : lateLines(local, "\t", hoverBlock)));
       lines.push(...boxLine, `\t${local}.Children(func() {`);
       if (hover?.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
       else lines.push(...bodyLines());
       lines.push("\t})");
     }
+    if (focus) lines.push(`\treturn ${local}`);
   } else {
     let at = element === undefined ? "c" : `s.binder.Name(c, ${element.name}, "")`;
     if (element?.optional) {
@@ -4665,6 +4728,7 @@ function rustTextComponent(component) {
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   // An svg is the asset path of the SVG elements, which the shell writes, or none for an empty slot (F1987-6.35).
   const svgs = paramsOf(component, "svg").map((param) => param.name);
+  const focus = component.behaviors.includes("focus");
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
   const flagged = flagStates(component);
@@ -4685,6 +4749,8 @@ function rustTextComponent(component) {
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
     ...(press ? ["press: Option<Press>"] : []),
+    // A button of the behavior focus tracks the focus handle that its caller gives, which moves the focus of the keys (F1987-6.35).
+    ...(focus ? ["focus: Option<FocusHandle>"] : []),
   ];
   const args = [
     ...(named ? [] : binding(["binder: &Rc<Binder>", `${element?.name}: impl Into<SharedString>`])),
@@ -4706,6 +4772,7 @@ function rustTextComponent(component) {
     ...depths,
     rustLookValue(look),
     ...(press ? ["press: None"] : []),
+    ...(focus ? ["focus: None"] : []),
   ];
   const exposed = bare ? "It is no element." : named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
     : `It is the element of its ${element.name}${component.role === null ? "" : ` with the role ${component.role}`}.`;
@@ -4732,6 +4799,7 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
   }
+  if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   lines.push("}", "", `impl RenderOnce for ${type} {`,
     press ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
   // A press part keeps a focus handle of the window under its id, so the keys stop at it, and draws the focus of a part while they focus
@@ -4753,9 +4821,12 @@ function rustTextComponent(component) {
     const key = (item ?? text).name;
     const id = element.optional ? `format!("{name}/{}", self.${key}).into()` : `format!("{}/{}", self.${element.name}, self.${key}).into()`;
     const one = `        let id = ElementId::Name(${id});`;
+    const own = `crate::components::part_focus_handle(id.clone(), ${disabled ? `!self.${flagName("disabled")}` : "true"}, window, cx)`;
     lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
-      `        let focus = crate::components::part_focus_handle(id.clone(), ${disabled ? `!self.${flagName("disabled")}` : "true"}, window, cx);`,
-      "        let ring = crate::components::part_focus(&self.look);");
+      // A button of the behavior focus tracks the handle of its caller, else a handle of its own, and draws the highlighted state in
+      // place of the focus of a part.
+      ...(focus ? ["        let focus = self", "            .focus", "            .clone()", `            .unwrap_or_else(|| ${own});`]
+        : [`        let focus = ${own};`, "        let ring = crate::components::part_focus(&self.look);"]));
   }
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
@@ -4767,8 +4838,23 @@ function rustTextComponent(component) {
     ...(hover?.look.border !== undefined ? [["hover_border", hover.look.border]] : []),
     ...hovers.flatMap((each) => HOVER_KEYS.filter((key) => each.hover[key] !== undefined).map((key) => [`${each.id}_hover_${key}`, each.hover[key]]))]
     .map(([name, value]) => `        let ${name} = ${rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette")};`);
-  if (lets.some((line) => line.includes(" p.") || line.includes("(p."))) lines.push("        let p = self.look.palette;");
-  lines.push(...lets);
+  // A state of a flag after the hover in the spec draws over the hover, so the part takes under its flag one hover of the colors of the
+  // hover and then of the state, its colors taken as values (F1987-6.35).
+  const hoverAt = component.states.findIndex((state) => state.state === "hover");
+  const overHover = hoverAt < 0 ? [] : component.states.slice(hoverAt + 1).filter((state) => HOVER_KEYS.some((key) => state.look[key] !== undefined))
+    .map((state) => ({ state, id: rustSnake(flagOf(component, state.state).name) }));
+  const stateLets = overHover.flatMap(({ state, id }) => HOVER_KEYS.filter((key) => state.look[key] !== undefined)
+    .map((key) => `        let ${id}_hover_${key} = ${rustColor(component, state.look[key], typeof state.look[key] === "object" ? "p" : "self.look.palette")};`));
+  if ([...lets, ...stateLets].some((line) => line.includes(" p.") || line.includes("(p."))) lines.push("        let p = self.look.palette;");
+  lines.push(...lets, ...stateLets);
+  // The slot of the svg child, which a flag modifier widens (F1987-6.35).
+  const slotted = (component.modifiers ?? []).filter((modifier) => modifier.look.slot !== undefined);
+  const svgChild = (childrenOf(component) ?? []).find((child) => child.kind === "svg");
+  if (slotted.length > 0) {
+    const sized = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
+    lines.push(...slotted.flatMap((modifier, at) => [`${at === 0 ? "        let slot = if" : "        } else if"} self.${rustSnake(modifier.modifier)} {`, `            ${sized(modifier.look.slot)}`]),
+      "        } else {", `            ${sized(svgChild.look.size)}`, "        };");
+  }
   const local = href !== undefined ? "link" : press ? "button" : "text";
   // A tone fills the box with the token of its value (F1987-6.23).
   const tone = toneOf(component);
@@ -4855,6 +4941,11 @@ function rustTextComponent(component) {
     return inner.length === 1 && args.length <= 60 ? [`            .when(${args})`] : [`            .when(${condition}, |${local}| {`, ...inner, "            })"];
   };
   if (hover !== undefined) lines.push(...hoverOf(off === undefined ? undefined : `!${off}`, baseHover));
+  for (const { state, id } of overHover) {
+    const calls = [...baseHover, ...[["color", "text_color"], ["background", "bg"], ["border", "border_color"]]
+      .filter(([key]) => state.look[key] !== undefined).map(([key, call]) => `.${call}(${id}_hover_${key})`)];
+    lines.push(...hoverOf(off === undefined ? `self.${id}` : `self.${id} && !${off}`, calls));
+  }
   for (const each of hovers) {
     const calls = [...baseHover, ...[["color", "text_color"], ["background", "bg"], ["border", "border_color"]]
       .filter(([key]) => each.hover[key] !== undefined).map(([key, call]) => `.${call}(${each.id}_hover_${key})`)];
@@ -4895,9 +4986,11 @@ function rustTextComponent(component) {
     if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.
+    // A modifier of the slot alone draws on the slot of its svg child, not on the part (F1987-6.35).
+    if (calls.length === 0 && each.look.slot !== undefined) continue;
     lines.push(...rustWhen(each.rust, local, calls));
   }
-  if (press) lines.push("            .focus_visible(move |style| style.shadow(ring))");
+  if (press && !focus) lines.push("            .focus_visible(move |style| style.shadow(ring))");
   // A disabled button takes no press, as the page and mygo give a disabled button none.
   if (press && disabled) {
     // The formatter puts the two arguments on their own lines, as the call is wider than a chain item may be.
@@ -4932,7 +5025,7 @@ function rustTextComponent(component) {
         // An svg child is a box of its size that draws the asset of its elements in the color of the part while it has one; a named box is
         // bound by its name.
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
-        const slot = [".w(SIZE)", ".h(SIZE)", ".flex_shrink_0()", ".flex()", ".items_center()", ".justify_center()"].map((call) => call.replace("SIZE", size));
+        const slot = [`.w(${slotted.length > 0 ? "slot" : "SIZE"})`, ".h(SIZE)", ".flex_shrink_0()", ".flex()", ".items_center()", ".justify_center()"].map((call) => call.replace("SIZE", size));
         // rustfmt keeps the chain of the svg on one line while it is at most 60 columns and its line at most 100, and else one call a line.
         const chain = ["svg()", ".path(path)", `.w(${size})`, `.h(${size})`, ".text_color(color)"];
         const draw = (indent) => (chain.join("").length <= 60 && `${indent}slot.child(${chain.join("")})`.length <= 100 ? [`${indent}slot.child(${chain.join("")})`]

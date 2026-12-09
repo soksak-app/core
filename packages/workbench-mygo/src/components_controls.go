@@ -123,9 +123,6 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 // showing label in the color fg. It presses the command command with params under the element name name.
 func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) {
 	background, edge := s.palette.Bg, s.palette.Edge
-	if pressed {
-		background, edge = s.mix(s.palette.Rail, "mix-3", s.palette.Bg), s.palette.Rail
-	}
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(controlsOverlayToggleTitle(label, pressed)).Cursor(ui.CursorPointer).Checked(pressed).AlignItems(ui.Center).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
 	button.Height(s.metrics.cardButton)
@@ -133,6 +130,9 @@ func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item 
 	hovered := button.Hovered()
 	if hovered {
 		edge = s.palette.Rail
+	}
+	if pressed {
+		background, edge = s.mix(s.palette.Rail, "mix-3", s.palette.Bg), s.palette.Rail
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
