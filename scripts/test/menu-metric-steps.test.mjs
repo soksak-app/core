@@ -14,6 +14,12 @@ const TITLE_BAR = ["title-bar-gap", "title-bar-pad-r", "title-bar-tools-gap", "t
 // The brand gap and the add button of the tab rows: its side padding and the size of its mark.
 const BAR_ADD = ["brand-gap", "bar-tab-add-pad", "bar-tab-add-text"];
 
+// The picker lengths, which the case docs/spec/cases/picker-lengths.json names by their steps; the two height limits stay metrics.
+const PICKER = ["picker-min-w", "picker-max-w", "picker-grouped-max-w", "picker-grouped-margin", "picker-anchor-gap", "picker-outer-pad",
+  "picker-shadow-y", "picker-shadow-blur", "picker-head-pad-top", "picker-head-pad-x", "picker-head-pad-bottom", "picker-gap",
+  "picker-group-pad-top", "picker-group-pad-bottom", "picker-pad", "picker-indent", "picker-icon", "picker-icon-h", "picker-grouped-icon",
+  "picker-item-pad-y", "picker-item-note-gap"];
+
 /** The text of the source files of dir under the root whose name ends with suffix, without the test files. */
 function sources(dir, suffix) {
   return readdirSync(new URL(dir, root))
@@ -63,4 +69,15 @@ test("gpuikit reads the brand gap and the add button lengths as steps of the sca
 test("workbench.json declares no brand gap or add button length of its own", () => {
   const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
   assert.deepEqual(BAR_ADD.filter((name) => name in declared.chrome), []);
+});
+
+test("no host reads a picker length as a metric of its own", () => {
+  const hosts = [...sources("packages/workbench/", ".css"), ...sources("packages/workbench/", ".js"), ...sources("packages/workbench-mygo/src/", ".go"),
+    ...sources("packages/workbench-gpuikit/src/", ".rs")];
+  assert.deepEqual(named(hosts, PICKER), []);
+});
+
+test("workbench.json declares no picker length of its own", () => {
+  const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
+  assert.deepEqual(PICKER.filter((name) => name in declared.chrome), []);
 });
