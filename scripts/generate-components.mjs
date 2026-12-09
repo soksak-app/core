@@ -308,7 +308,8 @@ export function readSpec(spec, declaration) {
       refuse(name, mark ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
-      onlyKeys(name, "the part", component.parts, ["kind", "text"]);
+      // A button may hold text children in place of one label; the text of the button names it, and a child shows it.
+      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children"] : ["kind", "text"]);
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its part shows ${component.parts.text}, which is no text parameter`);
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
@@ -465,6 +466,25 @@ export function readSpec(spec, declaration) {
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.role !== null) refuse(name, "a dot has no role");
       if (component.states.length > 0) refuse(name, "a dot has no state");
+    } else if (childrenOf(component) !== undefined) {
+      // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths and
+      // the color that a child without one takes.
+      const value = component.look;
+      for (const key of Object.keys(value)) if (!CHILDREN_LOOK_KEYS.includes(key)) refuse(name, `the look of a button of children has the field ${key}`);
+      structure("the look", value);
+      if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-"))) refuse(name, `the look gap ${value.gap} is no step u- of the scale`);
+      if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
+      if (value.color !== undefined) color("the look", value.color);
+      for (const child of childrenOf(component)) {
+        if (child.kind !== "text") refuse(name, "a child of a button is a text part");
+        const where = `the child ${child.text}`;
+        onlyKeys(name, where, child, ["kind", "text", "look", "place"]);
+        if (params.get(child.text)?.kind !== "text") refuse(name, `its child shows ${child.text}, which is no text parameter`);
+        if (child.look.wrap === "elide-start") refuse(name, `${where} wrap elide-start is no wrap of a child`);
+        look(where, child.look);
+        if (child.place !== undefined && child.place !== "end") refuse(name, `${where} place ${child.place} is not end`);
+      }
+      if (!childrenOf(component).some((child) => child.text === component.parts.text)) refuse(name, `its text ${component.parts.text} is shown by no child`);
     } else look("the look", component.look, kind === "text", true);
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
@@ -472,6 +492,9 @@ export function readSpec(spec, declaration) {
     }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
+      if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !["color", "background", "border"].includes(key))) {
+        refuse(name, `the state ${state.state} of a button of children draws only color, background and border`);
+      }
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
       // A state draws a background and a border color over the look of a button part, which the look itself does not take.
       const { background, border, ...rest } = state.look;
@@ -502,6 +525,10 @@ export function readSpec(spec, declaration) {
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
       onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
+      // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
+      for (const key of ["size", "weight"]) {
+        if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
+      }
       const param = params.get(modifier.modifier);
       if (param?.kind !== "flag" && param?.kind !== "choice") refuse(name, `${where} names no flag and no choice parameter`);
       if (param.kind === "flag" && modifier.value !== undefined) refuse(name, `${where} of a flag takes no value`);
@@ -577,6 +604,12 @@ export function readSpec(spec, declaration) {
     return component;
   });
 }
+
+/** The text children of a button part, or undefined for a part of one label. */
+const childrenOf = (component) => (component.parts.kind === "button" ? component.parts.children : undefined);
+
+// The look of a button of children: the row of its children and the color that a child without one takes.
+const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
