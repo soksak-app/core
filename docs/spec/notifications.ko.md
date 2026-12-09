@@ -136,6 +136,6 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 - 센터는 저장한다. 설계상 오류는 지울 때까지, 나머지 kind는 7일 동안 남는데, 재시작이 이를 끊으면 안 되기 때문이다. 이는 사용자의 데이터이지 진단 기록이 아니다. 애플리케이션 log가 진단 기록으로 남고, notice마다 그 log에 한 줄을 쓴다.
 - 종과 status line은 error token을 쓰며 status line은 오류 글을 보인다. 둘 다 오류 표시 경로의 자리이기 때문이다. 이 경로 밖의 어떤 element도 error token을 쓰지 않는다. 설계는 읽지 않은 warning에도 종을 error token으로 두라고 하므로, 종은 notice 하나의 kind가 아니라 읽지 않은 문제가 있음을 표시한다.
-- Notice는 설계가 정한 대로 kind와 title로 합친다. 합쳐진 notice는 가장 최근 발생의 source를 가진다. Key는 title의 이어진 숫자를 하나로 보고, 합치기는 더 이상 떠 있지 않은 항목에도 닿는다. 거부된 문서 제목의 길이처럼 바뀌는 숫자를 담은 title은 발생마다 새 항목을 만들었으므로, 오류 하나의 항목 679개가 712개의 센터를 채웠고 변경마다 그 모두를 복사했다.
+- Notice는 설계가 정한 대로 kind와 title로 합친다. 합쳐진 notice는 가장 최근 발생의 source를 가진다. Key는 title의 이어진 숫자를 하나로 보고, occurrence는 더 이상 떠 있지 않은 항목에도 합쳐진다. 거부된 문서 제목의 길이처럼 바뀌는 숫자를 담은 title은 발생마다 새 항목을 만들었으므로, 오류 하나의 항목 679개가 712개의 센터를 채웠고 변경마다 그 모두를 복사했다.
 - `tab.notify`는 기록을 받는다. `tab`이나 `system` 정책으로는 다섯 kind를 표현할 수 없기 때문이다. System notification의 게시 조건은 바뀌지 않으며, plugin은 자기 설정을 `system`에 대응시킨다.
 - 설정 키는 설계의 점 이름이 아니라 camelCase를 유지한다. 점이 있는 키는 플러그인 키이기 때문이다. `autoDismissErrorToasts`와 `errorToastDismissSeconds`는 이제 경고에도 적용되므로 이름을 바꾸었다. 저장된 파일은 같은 변경에서 새 키로 고친다.
