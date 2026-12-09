@@ -11552,7 +11552,7 @@ impl Shell {
         let gaps = self.spec_gaps.clone();
         let report: Rc<dyn Fn(String)> = Rc::new(move |gap| gaps.borrow_mut().push(gap));
         let shell = cx.entity().downgrade();
-        let press: SpecPress = Rc::new(
+        let press = SpecPress::new(
             move |expose: &str,
                   item: &str,
                   event: &str,
