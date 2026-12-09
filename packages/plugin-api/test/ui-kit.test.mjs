@@ -91,10 +91,10 @@ test("Toggle runs its command with the other state, and Segmented runs it with t
   click(window, toggle);
   const segmented = ui.Segmented({ options: [["a", "가"], ["b", "나"], ["c", "다"]], now: "b", label: "방식", command: "probe.mode", expose: "probe.mode", valueName: "mode" });
   assert.equal(segmented.className, "set-segmented");
-  assert.equal(segmented.getAttribute("role"), "group");
+  assert.equal(segmented.getAttribute("role"), "radiogroup");
   const segments = [...segmented.children];
-  assert.deepEqual(segments.map((el) => [el.className, el.dataset.on, el.getAttribute("aria-pressed"), el.textContent]),
-    [["set-segmented__b", "false", "false", "가"], ["set-segmented__b", "true", "true", "나"], ["set-segmented__b", "false", "false", "다"]]);
+  assert.deepEqual(segments.map((el) => [el.className, el.getAttribute("role"), el.getAttribute("aria-checked"), el.tabIndex, el.textContent]),
+    [["set-segmented__b", "radio", "false", -1, "가"], ["set-segmented__b", "radio", "true", 0, "나"], ["set-segmented__b", "radio", "false", -1, "다"]]);
   click(window, segments[2]);
   assert.deepEqual(runs, [{ name: "probe.auto", params: { key: "auto", value: true } }, { name: "probe.mode", params: { mode: "c" } }]);
   assert.throws(() => ui.Toggle({ now: "on", label: "x", command: "probe.x", expose: "probe.x" }), /not a boolean/);

@@ -9,6 +9,7 @@ import { formBadge, formButton, formCaption, formChip, formChoice, formField, fo
   formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
+import { showError } from "./shown-errors.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 
 /** Creates an element with a class and a text. */
@@ -203,13 +204,11 @@ export function toggle({ key, now, label, disabled = false, command = "core.sett
 /** Segmented: segments in one box of the field height. A segment runs command with params(value) and has the element expose. */
 export function segmented({ key, options, now, icons = {}, disabled = false, command = "core.settings.change", scope = "common",
   params = (value) => ({ key, value, scope }), expose = "core.settings-tab.choice", label = null }) {
-  // A declared Segmented has two or three values, which the declaration check holds; another segment of the page, such as the
-  // filter core.settings-tab.filter of the page installed, has more.
-  if (options.length < 2) throw new Error(`Segmented takes at least 2 values, and ${key} has ${options.length}`);
-  if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
-  const shapeIcons = Object.fromEntries(Object.entries(icons).map(([value, name]) => [value, designIcon(name)]));
-  // A segment of a number value keys its icon by the text of the value, as an object keys it.
-  const { box, segments } = formSegmented(document, { options, now, icons: shapeIcons, disabled, label });
+  // A choice of the radios is {value, text, icon?}, the icon as the markup of its design icon; a segment of a number value keys its
+  // icon by the text of the value, as an object keys it. A now that is no value and an empty list are shown as an error of the
+  // workbench, and the group is drawn disabled (docs/spec/host-parity.md).
+  const choices = options.map(([value, text]) => ({ value, text, ...(Object.hasOwn(icons, value) ? { icon: designIcon(icons[value]) } : {}) }));
+  const { box, segments } = formSegmented(document, { label, options: choices, now, disabled, report: (text) => showError(document, "workbench", text) });
   box.dataset.expose = "core.settings-tab.segmented";
   box.dataset.key = key;
   for (const { value, el } of segments) {

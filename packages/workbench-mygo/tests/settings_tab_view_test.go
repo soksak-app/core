@@ -742,8 +742,8 @@ func TestTheScopeSegmentAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
 	bg, fg := themeToken(t, "midnight", "dark", "bg"), themeToken(t, "midnight", "dark", "fg")
-	tab := f.box("core.settings-tab.scope", "pick:scope:common")
-	other := f.box("core.settings-tab.scope", "pick:scope:project")
+	tab := f.box("core.settings-tab.scope", "scope:common")
+	other := f.box("core.settings-tab.scope", "scope:project")
 	// The padding of a segment at its start, inside its ring, holds no text.
 	if got := f.pixelOf(other.X+3, other.Y+other.H/2); got != bg {
 		t.Fatalf("the other scope has the fill %v, want the page color %v", got, bg)

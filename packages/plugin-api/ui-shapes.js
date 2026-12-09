@@ -156,25 +156,49 @@ export function formToggle(doc, { now, label, disabled = false }) {
   return el;
 }
 
-/** Segmented: the segments of options ([value, text]) in one box of the field height. Returns {box, segments}, a segment {value, el} per option. */
-export function formSegmented(doc, { options, now, icons = {}, disabled = false, label = null }) {
-  const box = part(doc, "span", "set-segmented");
-  box.setAttribute("role", "group");
-  if (label !== null) box.setAttribute("aria-label", label);
-  const segments = options.map(([value, text]) => {
-    const pressed = value === now;
-    const el = part(doc, "button", "set-segmented__b");
+// generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the segments of a choice in one box of the field height in the document doc: a radio per choice {value, text, icon?} of options, now checked. */
+export function formSegmented(doc, { label, options, now, disabled = false, report }) {
+  const box = doc.createElement("span");
+  box.className = "set-segmented";
+  box.setAttribute("role", "radiogroup");
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  // A now that is no value of the choices and an empty list are reported once, and the group is then disabled with no radio checked.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "controlsSegmented: the options are empty"
+    : now !== undefined && !known ? `controlsSegmented: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  const off = disabled || error !== null;
+  const stop = known && error === null ? now : options[0]?.value;
+  const segments = options.map(({ value, text, icon }) => {
+    const el = doc.createElement("button");
     el.type = "button";
-    el.dataset.on = String(pressed);
-    el.setAttribute("aria-pressed", String(pressed));
-    if (Object.hasOwn(icons, value)) el.insertAdjacentHTML("afterbegin", icons[value]);
+    el.className = "set-segmented__b";
+    el.setAttribute("role", "radio");
+    el.setAttribute("aria-checked", String(error === null && value === now));
+    el.tabIndex = value === stop ? 0 : -1;
+    el.disabled = off;
+    if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);
     el.append(text);
-    el.disabled = disabled;
     box.append(el);
     return { value, el };
   });
+  // The arrows move the focus to the previous or the next radio, round at the ends, and Home and End to the first and the last; the
+  // moved focus chooses its radio by its press.
+  box.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const at = segments.findIndex(({ el }) => el === event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: segments.length - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = segments[(to + segments.length) % segments.length].el;
+    for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;
+    next.focus();
+    if (next.getAttribute("aria-checked") !== "true") next.click();
+  });
   return { box, segments };
 }
+// generated:end controlsSegmented
 
 /** Badge: a tone (ok, warn, err, acc or neutral) and an optional icon markup before the text. */
 export function formBadge(doc, { text, tone = "neutral", icon = null, title = null }) {

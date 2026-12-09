@@ -202,6 +202,16 @@ impl Look {
         }
     }
 
+    /// unframed returns the frame look of look at the frame factor 1, the look of a generated part that the settings draw at the
+    /// lengths of their chrome metrics.
+    pub fn unframed(&self) -> FrameLook {
+        FrameLook {
+            palette: self.palette,
+            size: self.size,
+            frame: 1.,
+        }
+    }
+
     /// text returns the frame text size whose chrome number at the base size is at_base, such as `text-caption-at-base`: the text
     /// size setting times that number over the chrome number `text-base`.
     pub fn text(&self, at_base: &str) -> Pixels {

@@ -128,7 +128,7 @@ test("a row that depends on another is indented under it", async () => {
 test("a change of a segment redraws its row only", async () => {
   const next = ctx.settings.CHOICES.focusInd.find((value) => value !== valueOf("focusInd"));
   await changeAndCompare("look", ["focusInd"], "core.settings.change", { key: "focusInd", value: next, scope: "common" });
-  const pressed = [...rowOf("focusInd").querySelectorAll("button")].findIndex((button) => button.getAttribute("aria-pressed") === "true");
+  const pressed = [...rowOf("focusInd").querySelectorAll("button")].findIndex((button) => button.getAttribute("aria-checked") === "true");
   assert.equal(pressed, ctx.settings.CHOICES.focusInd.indexOf(next), "the segment does not press the applied value");
   assert.equal(valueOf("focusInd"), next);
 });
