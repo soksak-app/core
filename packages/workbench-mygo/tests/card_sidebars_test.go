@@ -751,7 +751,7 @@ func TestTheSidesOfACardKeepTheirOrderWhateverOrderTheyWereShownIn(t *testing.T)
 	}
 	var reported []string
 	for _, sidebar := range f.drawnSidebars() {
-		// default: core.sidebars reports each sidebar as an object with its id.
+		// silent: core.sidebars reports each sidebar as an object with its id.
 		entry, _ := sidebar.(map[string]any)
 		id, _ := entry["sidebar"].(string)
 		// The window sidebars stand outside the card, so the case reads the sides of the card.
@@ -761,6 +761,48 @@ func TestTheSidesOfACardKeepTheirOrderWhateverOrderTheyWereShownIn(t *testing.T)
 	}
 	if !slices.Equal(reported, want) {
 		t.Fatalf("core.sidebars reports the sidebars %v, want %v", reported, want)
+	}
+}
+
+// contract: layout.window-sidebar.reading-order
+func TestTheWindowSidebarsStandInTheReadingOrderOfTheirPlaces(t *testing.T) {
+	f := sidebarShell(t)
+	f.tester.SetSize(1200, 760)
+	sides := []any{"right", "left", "bottom", "top"}
+	links := make([]any, len(sides))
+	for i, side := range sides {
+		links[i] = map[string]any{"place": side, "plugin": nil, "set": "set-install"}
+	}
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"left": true, "right": true, "top": true, "bottom": true,
+		"sidebarOrder": sides, "links": links}})
+	f.settle()
+	// right and left span the plane, and bottom and top stand between them: the reading order by top, then left, of the places.
+	want := []string{"left", "top", "right", "bottom"}
+	var heads []string
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if exposed, ok := node.Key.(workbench.Exposed); ok && exposed.Name == "core.sidebar.head" {
+				heads = append(heads, exposed.Item)
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	if !slices.Equal(heads, want) {
+		t.Fatalf("the heads stand in the order %v, want %v", heads, want)
+	}
+	var reported []string
+	for _, sidebar := range f.drawnSidebars() {
+		// silent: core.sidebars reports each sidebar as an object with its id.
+		entry, _ := sidebar.(map[string]any)
+		id, _ := entry["sidebar"].(string)
+		if entry["placement"] == "window" {
+			reported = append(reported, id)
+		}
+	}
+	if !slices.Equal(reported, want) {
+		t.Fatalf("core.sidebars reports the window sidebars %v, want %v", reported, want)
 	}
 }
 

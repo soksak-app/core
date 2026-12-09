@@ -433,3 +433,64 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
     );
     assert_eq!(failures(&shell, cx), []);
 }
+
+/// The window sidebars stand among the cards in the reading order of their places, which sidebarOrder lays out: with right and left
+/// first they span the plane and bottom and top stand between them, so the heads and the window entries of core.sidebars stand left,
+/// top, right, bottom ([example model](../../../docs/spec/example-model.md#example-model), [groups](../../../docs/spec/groups.md#model)).
+// contract: layout.window-sidebar.reading-order
+#[test]
+fn the_window_sidebars_stand_in_the_reading_order_of_their_places() {
+    let mut app = TestAppContext::single();
+    let mut model = model();
+    let sides = ["right", "left", "bottom", "top"];
+    for side in sides {
+        model.common.insert(side.into(), json!(true));
+    }
+    model.common.insert("sidebarOrder".into(), json!(sides));
+    model.common.insert(
+        "links".into(),
+        json!(sides.map(|side| json!({"place": side, "plugin": null, "set": "s1"}))),
+    );
+    let (binder, shell, cx, _) = open(&mut app, model, 1200.);
+    let want = ["left", "top", "right", "bottom"];
+    let reported: Vec<Value> = sidebars(&shell, cx)
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|sidebar| sidebar["placement"] == "window")
+        .collect();
+    let ids: Vec<Value> = reported
+        .iter()
+        .map(|sidebar| sidebar["sidebar"].clone())
+        .collect();
+    assert_eq!(ids, want.map(|side| json!(side)), "core.sidebars");
+    // Each head stands right above the set of its sidebar, whose rectangle core.sidebars reports.
+    let near = |a: f64, b: f32| (a - f64::from(b)).abs() < 0.5;
+    let heads: Vec<Value> = binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == "core.sidebar.head")
+        .filter_map(|element| element.bounds)
+        .map(|head| {
+            reported
+                .iter()
+                .find(|sidebar| {
+                    let rect = &sidebar["rect"];
+                    near(
+                        rect["x"].as_f64().unwrap_or(f64::NAN),
+                        f32::from(head.origin.x),
+                    ) && near(
+                        rect["y"].as_f64().unwrap_or(f64::NAN),
+                        f32::from(head.origin.y + head.size.height),
+                    )
+                })
+                .map_or(Value::Null, |sidebar| sidebar["sidebar"].clone())
+        })
+        .collect();
+    assert_eq!(
+        heads,
+        want.map(|side| json!(side)),
+        "the heads in the element tree"
+    );
+}

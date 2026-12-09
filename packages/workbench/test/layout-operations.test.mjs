@@ -1386,6 +1386,26 @@ test("the sides of a card keep the order top, bottom, left, right whatever order
   assert.deepEqual((await drawnSidebars()).map(({ sidebar }) => sidebar), order.map((side) => `main:${side}`), "core.sidebars");
 });
 
+// contract: layout.window-sidebar.reading-order
+test("the window sidebars stand in the reading order of their places, which sidebarOrder lays out", { timeout: 5000 }, async () => {
+  const settings = await import("../settings.js");
+  const sides = ["right", "left", "bottom", "top"];
+  settings.beginSettings({ common: { left: true, right: true, top: true, bottom: true, sidebarOrder: sides,
+    links: sides.map((place) => ({ place, plugin: null, set: SIDEBAR_SET })) }, projects: [] }, null);
+  try {
+    single([view("tab-aaaaa1", PLAIN)]);
+    // right and left span the plane, and bottom and top stand between them: the reading order by top, then left, of the places.
+    const order = ["left", "top", "right", "bottom"];
+    const heads = [...document.querySelectorAll('[data-expose="core.sidebar.head"]')].map((head) => head.closest("[data-card-id]")?.dataset.cardId);
+    assert.deepEqual(heads, order, "the heads in document order");
+    const reported = (await drawnSidebars()).filter(({ placement }) => placement === "window").map(({ sidebar }) => sidebar);
+    assert.deepEqual(reported, order, "core.sidebars");
+  } finally {
+    // The later tests show no window sidebar.
+    settings.beginSettings({ common: {}, projects: [] }, null);
+  }
+});
+
 /** The drawn sidebars as core.sidebars reports them. */
 async function drawnSidebars() {
   return (await registry.handle({ id: 1, method: "status.get", params: { name: "core.sidebars" } })).result;
