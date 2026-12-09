@@ -41,6 +41,16 @@ impl Model {
             }
             _ => return Err(form()),
         };
+        // A read of the store that a write of a plugin key outran leaves the plugin keys as the window holds them, since the host
+        // answers that write with `workspace-changed` again ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+        let plugin_data = if self.plugin_writes > 0 {
+            self.plugin_data.clone()
+        } else {
+            plugin_data
+        };
+        if let (Ok(old), Ok(new)) = (&self.plugin_data, &plugin_data) {
+            self.plugin_stored.extend(changed_plugin_keys(old, new));
+        }
         let mut errors = Vec::new();
         for key in ["projectsError", "settingsError"] {
             match snapshot.get(key) {
@@ -121,6 +131,37 @@ impl Model {
         self.settings_read();
         Ok(changed)
     }
+}
+
+/// changed_plugin_keys returns the plugin and the key of each plugin key whose stored entry in the plugin keys new differs from the
+/// entry in old as a JSON value, an entry that only one of them holds included, in the order of the plugins and the keys.
+fn changed_plugin_keys(
+    old: &serde_json::Map<String, Value>,
+    new: &serde_json::Map<String, Value>,
+) -> Vec<(String, String)> {
+    let keys = |data: &serde_json::Map<String, Value>| -> Vec<(String, String)> {
+        data.iter()
+            .flat_map(|(plugin, keys)| {
+                keys.as_object()
+                    .into_iter()
+                    .flat_map(|keys| keys.keys())
+                    .map(move |key| (plugin.clone(), key.clone()))
+            })
+            .collect()
+    };
+    let entry = |data: &serde_json::Map<String, Value>, (plugin, key): &(String, String)| {
+        data.get(plugin).and_then(|keys| keys.get(key)).cloned()
+    };
+    keys(old)
+        .into_iter()
+        .chain(keys(new))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .filter(|place| match (entry(old, place), entry(new, place)) {
+            (Some(old), Some(new)) => !same(&old, &new),
+            _ => true,
+        })
+        .collect()
 }
 
 /// changed_keys returns the plugin and the key of each entry of the project data whose stored value in the record new differs from the

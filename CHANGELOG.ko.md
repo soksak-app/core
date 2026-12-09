@@ -9,6 +9,7 @@
 - F2055: main page, mygo, gpuikit의 `entry: true`인 읽기가 저장 항목을 `{format, declared, value}`로 답하므로, SDK는 한 답으로 더 낮은 형식과 선언한 형식을 가른다.
 - F2055: plugin이 더 낮은 형식의 저장 값을 옮긴다. `context.tab.state.read({migrate})`, `runtime.tabState.read({migrate})`, `runtime.overlayState.read({migrate})`, `runtime.data.get(key, {migrate})`는 더 낮은 형식의 항목을 `migrate`에 넘기고 그 값을 답하기 전에 저장하며, test host는 각 이전 형식의 저장 항목에 답한다.
 - F2055: gpuikit workbench가 main page처럼 프로젝트 key의 `entry: true`인 읽기와 `runtime.data.migrate`에 답하고, 저장된 프로젝트 key를 spec의 문구로 거부한다.
+- F2061: gpuikit workbench가 plugin key를 workspace snapshot의 plugin key에서 답하고 `pluginData`로 저장하며, 프로젝트가 있든 없든 답하고, 저장된 key를 그 plugin의 data를 따르는 view에 알린다.
 
 ## 2026-12-08
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.

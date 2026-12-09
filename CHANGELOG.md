@@ -9,6 +9,7 @@
 - F2055: A read with `entry: true` of the main page answers the stored entry as `{format, declared, value}` on the page, on mygo and on gpuikit, so the SDK tells a lower format from the declared one by the one answer.
 - F2055: A plugin migrates a stored value of a lower format: `context.tab.state.read({migrate})`, `runtime.tabState.read({migrate})`, `runtime.overlayState.read({migrate})` and `runtime.data.get(key, {migrate})` pass the entry of a lower format to `migrate` and store its value before they answer it, and the test host serves stored entries of each earlier format.
 - F2055: The gpuikit workbench answers the reads with `entry: true` and `runtime.data.migrate` of a project key as the main page does, and refuses a stored project key with the texts of the spec.
+- F2061: The gpuikit workbench serves a plugin key from the plugin keys of the workspace snapshot and stores it through `pluginData`, in a window with or without a project, and reports each stored key to the views that follow the data of its plugin.
 
 ## 2026-12-08
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.

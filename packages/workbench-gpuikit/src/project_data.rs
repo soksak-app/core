@@ -222,6 +222,68 @@ pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, S
     }
 }
 
+/// checked_value returns the value of entry, the stored entry of a key of declared at place, and refuses an entry of another form, of
+/// another format or with a value that does not match the schema, naming place.
+fn checked_value(place: &str, declared: &DataKey, entry: &Value) -> Result<Value, String> {
+    let Some((format, value)) = stored_entry(entry) else {
+        return Err(format!(
+            "{place}: stored without a format is not declared format {}",
+            declared.format
+        ));
+    };
+    if format != declared.format {
+        return Err(format!(
+            "{place}: stored format {format} is not declared format {}",
+            declared.format
+        ));
+    }
+    if !soksak_sok::matches_schema(&declared.schema, value) {
+        return Err(format!(
+            "{place}: the stored value {value} does not match the schema of the key"
+        ));
+    }
+    Ok(value.clone())
+}
+
+/// lower_entry returns entry, the stored entry of a key of declared at place, as `{format, declared, value}` of a format up to the
+/// declared one; a higher format and a value stored without an entry are refused as checked_value refuses them, and the schema, which
+/// states the declared form, is checked on an entry of the declared format only
+/// ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+fn lower_entry(place: &str, declared: &DataKey, entry: &Value) -> Result<Value, String> {
+    match stored_entry(entry) {
+        Some((format, value)) if format < declared.format => {
+            Ok(json!({"format": format, "declared": declared.format, "value": value}))
+        }
+        _ => checked_value(place, declared, entry).map(
+            |value| json!({"format": declared.format, "declared": declared.format, "value": value}),
+        ),
+    }
+}
+
+/// migration_from returns the format from of migration, a positive integer below the declared format of the key, and refuses another
+/// from and a migrated value that does not match the schema of the key
+/// ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+fn migration_from(
+    (plugin, key): (&str, &str),
+    declared: &DataKey,
+    migration: &Migration,
+) -> Result<u64, String> {
+    let from = migration
+        .from
+        .as_f64()
+        .filter(|from| *from >= 1.0 && from.fract() == 0.0 && (*from as u64) < declared.format)
+        .ok_or_else(|| {
+            format!(
+                "view call runtime.data.migrate from must be a format below {}",
+                declared.format
+            )
+        })? as u64;
+    if !soksak_sok::matches_schema(&declared.schema, &migration.value) {
+        return Err(format!("{plugin} data {key} does not match its schema"));
+    }
+    Ok(from)
+}
+
 /// stored_entry reads a stored entry of the current form, `{format, value}` with a positive integer format, and None for another form.
 fn stored_entry(entry: &Value) -> Option<(u64, &Value)> {
     entry
@@ -267,25 +329,36 @@ impl Model {
     /// data_scope returns whether key of the loaded plugin plugin is a plugin key, whose value belongs to the plugin instead of a
     /// project, and refuses a key that the plugin does not declare ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
     pub fn data_scope(&self, command: &str, plugin: &str, key: &str) -> Result<bool, String> {
-        // Red: every key is served as a project key yet.
-        self.data_key(command, plugin, key).map(|_| false)
+        self.data_key(command, plugin, key)
+            .map(|declared| declared.plugin_scope)
     }
 
     /// plugin_value returns the value of the plugin key key of plugin, the stored value or the default, and refuses an entry of
     /// another form, of another format or with a value that does not match the schema, naming the plugin and the key, and the error
     /// of a refused `plugin-data.json` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
     pub fn plugin_value(&self, command: &str, plugin: &str, key: &str) -> Result<Value, String> {
-        // Red: the plugin keys are not served yet.
-        self.data_key(command, plugin, key)
-            .and_then(|_| Err("plugin keys are not served".to_string()))
+        let declared = self.data_key(command, plugin, key)?;
+        match self.stored_plugin_key(plugin, key)? {
+            None => Ok(declared.default),
+            Some(entry) => checked_value(&format!("plugin {plugin} data {key}"), &declared, entry),
+        }
     }
 
     /// plugin_entry returns the stored entry `{format, declared, value}` of the plugin key key of plugin, of a format up to the
     /// declared one, or null when the key stores none ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
     pub fn plugin_entry(&self, command: &str, plugin: &str, key: &str) -> Result<Value, String> {
-        // Red: the plugin keys are not served yet.
-        self.data_key(command, plugin, key)
-            .and_then(|_| Err("plugin keys are not served".to_string()))
+        let declared = self.data_key(command, plugin, key)?;
+        let Some(entry) = self.stored_plugin_key(plugin, key)? else {
+            return Ok(Value::Null);
+        };
+        lower_entry(&format!("plugin {plugin} data {key}"), &declared, entry)
+    }
+
+    /// stored_plugin_key returns the stored entry of the plugin key key of plugin, None when the key stores none, and the error of a
+    /// refused `plugin-data.json`.
+    fn stored_plugin_key(&self, plugin: &str, key: &str) -> Result<Option<&Value>, String> {
+        let data = self.plugin_data.as_ref().map_err(Clone::clone)?;
+        Ok(data.get(plugin).and_then(|keys| keys.get(key)))
     }
 
     /// plugin_write returns the write that stores value as the plugin key key of plugin through the store: without base the store
@@ -299,10 +372,26 @@ impl Model {
         value: Value,
         base: Option<Value>,
     ) -> Result<PluginWrite, String> {
-        // Red: the plugin keys are not written yet.
-        let _ = (value, base);
-        self.data_key(command, plugin, key)
-            .and_then(|_| Err("plugin keys are not served".to_string()))
+        let declared = self.data_key(command, plugin, key)?;
+        if !soksak_sok::matches_schema(&declared.schema, &value) {
+            return Err(format!(
+                "view call {command} {key}: the value {value} does not match the schema of the key"
+            ));
+        }
+        self.plugin_data.as_ref().map_err(Clone::clone)?;
+        let entry = json!({"format": declared.format, "value": value});
+        let mut request =
+            json!({"kind": "pluginData", "plugin": plugin, "key": key, "entry": entry});
+        if let Some(base) = base {
+            request["base"] = base;
+            request["default"] = declared.default;
+        }
+        Ok(PluginWrite {
+            request,
+            plugin: plugin.to_string(),
+            key: key.to_string(),
+            entry,
+        })
     }
 
     /// plugin_migrate returns the write that stores the value of migration as the plugin key key of plugin through the store, which
@@ -315,17 +404,35 @@ impl Model {
         key: &str,
         migration: Migration,
     ) -> Result<PluginWrite, String> {
-        // Red: the plugin keys are not migrated yet.
-        let _ = migration;
-        self.data_key(command, plugin, key)
-            .and_then(|_| Err("plugin keys are not served".to_string()))
+        let declared = self.data_key(command, plugin, key)?;
+        let from = migration_from((plugin, key), &declared, &migration)?;
+        self.plugin_data.as_ref().map_err(Clone::clone)?;
+        let entry = json!({"format": declared.format, "value": migration.value});
+        Ok(PluginWrite {
+            request: json!({"kind": "pluginData", "plugin": plugin, "key": key, "entry": entry,
+                "base": migration.base, "from": from}),
+            plugin: plugin.to_string(),
+            key: key.to_string(),
+            entry,
+        })
     }
 
     /// plugin_answered takes the entry of write into the plugin keys that the window holds when the store stored it, and reports the
     /// key ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
     pub fn plugin_answered(&mut self, write: &PluginWrite, stored: bool) {
-        // Red: the window takes no stored entry yet.
-        let _ = (write, stored);
+        if !stored {
+            return;
+        }
+        if let Ok(data) = &mut self.plugin_data {
+            let keys = data
+                .entry(write.plugin.clone())
+                .or_insert_with(|| json!({}));
+            if let Some(keys) = keys.as_object_mut() {
+                keys.insert(write.key.clone(), write.entry.clone());
+            }
+        }
+        self.plugin_stored
+            .push((write.plugin.clone(), write.key.clone()));
     }
 
     /// data_key returns the declaration of key of the loaded plugin plugin, and refuses a key that the plugin does not declare.
@@ -363,25 +470,11 @@ impl Model {
         else {
             return Ok(declared.default);
         };
-        let place = format!("project {project} plugin {plugin} data {key}");
-        let Some((format, value)) = stored_entry(entry) else {
-            return Err(format!(
-                "{place}: stored without a format is not declared format {}",
-                declared.format
-            ));
-        };
-        if format != declared.format {
-            return Err(format!(
-                "{place}: stored format {format} is not declared format {}",
-                declared.format
-            ));
-        }
-        if !soksak_sok::matches_schema(&declared.schema, value) {
-            return Err(format!(
-                "{place}: the stored value {value} does not match the schema of the key"
-            ));
-        }
-        Ok(value.clone())
+        checked_value(
+            &format!("project {project} plugin {plugin} data {key}"),
+            &declared,
+            entry,
+        )
     }
 
     /// data_entry returns the stored entry `{format, declared, value}` of key of the project data of plugin for project, of a format
@@ -400,14 +493,11 @@ impl Model {
         let Some(entry) = self.stored_data(project, plugin, key)? else {
             return Ok(Value::Null);
         };
-        match stored_entry(entry) {
-            Some((format, value)) if format < declared.format => {
-                Ok(json!({"format": format, "declared": declared.format, "value": value}))
-            }
-            _ => self
-                .data_value(command, project, plugin, key)
-                .map(|value| json!({"format": declared.format, "declared": declared.format, "value": value})),
-        }
+        lower_entry(
+            &format!("project {project} plugin {plugin} data {key}"),
+            &declared,
+            entry,
+        )
     }
 
     /// stored_data returns the stored entry of key of the project data of plugin for project, None when the key stores none.
@@ -439,19 +529,7 @@ impl Model {
         migration: Migration,
     ) -> Result<Option<Write>, String> {
         let declared = self.data_key(command, plugin, key)?;
-        let from = migration
-            .from
-            .as_f64()
-            .filter(|from| *from >= 1.0 && from.fract() == 0.0 && (*from as u64) < declared.format)
-            .ok_or_else(|| {
-                format!(
-                    "view call runtime.data.migrate from must be a format below {}",
-                    declared.format
-                )
-            })? as u64;
-        if !soksak_sok::matches_schema(&declared.schema, &migration.value) {
-            return Err(format!("{plugin} data {key} does not match its schema"));
-        }
+        let from = migration_from((plugin, key), &declared, &migration)?;
         let read = self
             .stored_data(project, plugin, key)?
             .and_then(stored_entry);

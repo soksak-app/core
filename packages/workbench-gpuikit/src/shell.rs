@@ -3273,7 +3273,10 @@ impl Shell {
         self.store_tab_states(cx);
         self.send_recovery(cx);
         for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
-            self.send_data_event(&project, &plugin, &key, cx);
+            self.send_data_event(Some(&project), &plugin, &key, cx);
+        }
+        for (plugin, key) in std::mem::take(&mut self.model.plugin_stored) {
+            self.send_data_event(None, &plugin, &key, cx);
         }
         self.follow_plugins(cx);
         self.place(cx);
@@ -4792,25 +4795,33 @@ impl Shell {
     /// and takes the value back out.
     fn data_call(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<Option<Value>, String> {
         let request = project_data::request(&call.command, &call.plugin, &call.params)?;
+        let (key, named) = match &request {
+            DataRequest::Get { key, plugin, .. } => (key.clone(), plugin.clone()),
+            DataRequest::Set { key, .. }
+            | DataRequest::Replace { key, .. }
+            | DataRequest::Migrate { key, .. } => (key.clone(), None),
+        };
+        if let Some(named) = &named {
+            self.model
+                .data_dependency(&call.command, &call.plugin, named)?;
+            // Only the plugin of a key knows its forms, so no view reads the stored entry of a dependency
+            // ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+            if matches!(request, DataRequest::Get { entry: true, .. }) {
+                return Err(format!(
+                    "view call {} {named}: only {named} migrates its data",
+                    call.command
+                ));
+            }
+        }
+        let owner = named.unwrap_or_else(|| call.plugin.clone());
+        // A plugin key belongs to no project, so a view with or without a project reads and writes it through the store
+        // ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+        if self.model.data_scope(&call.command, &owner, &key)? {
+            return self.plugin_key_call(call, &owner, request, cx);
+        }
         let project = self.start_project(&call.command, &call.surface)?;
         let (write, answer) = match request {
-            DataRequest::Get { key, plugin, entry } => {
-                let owner = match plugin {
-                    Some(named) => {
-                        self.model
-                            .data_dependency(&call.command, &call.plugin, &named)?;
-                        // Only the plugin of a key knows its forms, so no view reads the stored entry of a dependency
-                        // ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
-                        if entry {
-                            return Err(format!(
-                                "view call {} {named}: only {named} migrates its data",
-                                call.command
-                            ));
-                        }
-                        named
-                    }
-                    None => call.plugin.clone(),
-                };
+            DataRequest::Get { key, entry, .. } => {
                 if entry {
                     return self
                         .model
@@ -4881,8 +4892,68 @@ impl Shell {
         Ok(None)
     }
 
+    /// plugin_key_call answers the view call of call on a plugin key of owner, the plugin of the view or a dependency that a read
+    /// names: a read answers at once from the plugin keys that the window holds, and a write goes to the store as the workspace
+    /// operation `pluginData`, in the order of the writes, and is answered when the store answers, so it returns None. A set answers
+    /// null, and a replace and a migration answer whether the store stored the entry
+    /// ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    fn plugin_key_call(
+        &mut self,
+        call: &Call,
+        owner: &str,
+        request: DataRequest,
+        cx: &mut Context<Self>,
+    ) -> Result<Option<Value>, String> {
+        let command = &call.command;
+        let (write, set) = match request {
+            DataRequest::Get { key, entry, .. } => {
+                let read = if entry {
+                    self.model.plugin_entry(command, owner, &key)
+                } else {
+                    self.model.plugin_value(command, owner, &key)
+                };
+                return read.map(Some);
+            }
+            DataRequest::Set { key, value } => (
+                self.model.plugin_write(command, owner, &key, value, None)?,
+                true,
+            ),
+            DataRequest::Replace { key, base, value } => (
+                self.model
+                    .plugin_write(command, owner, &key, value, Some(base))?,
+                false,
+            ),
+            DataRequest::Migrate { key, migration } => (
+                self.model.plugin_migrate(command, owner, &key, migration)?,
+                false,
+            ),
+        };
+        self.model.plugin_writes += 1;
+        let (request, call) = (write.request.clone(), call.clone());
+        self.call_in_order(
+            "project-data",
+            &call.command.clone(),
+            move |calls| calls("workspace", request),
+            move |model, stored| {
+                model.plugin_writes -= 1;
+                let answer = match stored {
+                    Ok(stored) => {
+                        model.plugin_answered(&write, stored == json!(true));
+                        Ok(if set { Value::Null } else { stored })
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                };
+                model.view_replies.push((call, answer));
+                Ok(())
+            },
+            cx,
+        );
+        Ok(None)
+    }
+
     /// data_on answers the view call `runtime.data.on` of call: the view follows the project data of its plugin, or of the dependency
-    /// that `plugin` names, for the project of its start values, and a second call registers nothing. A plugin that is empty, that is
+    /// that `plugin` names, for the project of its start values, and the plugin keys of that plugin, and a second call registers
+    /// nothing. A plugin that is empty, that is
     /// the plugin of the view or that is no dependency of it is refused as a read that names it is.
     fn data_on(&mut self, call: &Call) -> Result<(), String> {
         let command = &call.command;
@@ -4898,7 +4969,7 @@ impl Shell {
                 Some(named.to_string())
             }
         };
-        self.start_project(command, &call.surface)?;
+        // A view without a project follows the plugin keys only ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
         self.data_watches
             .insert((call.surface.clone(), call.generation, followed));
         Ok(())
@@ -4906,15 +4977,24 @@ impl Shell {
 
     /// send_data_event sends, after the store accepted a write of key of the project data of plugin for project, the event `data`
     /// `{key}` to each view of plugin that follows its project data and the event `data:<plugin>` `{key}` to each view that follows
-    /// plugin as a dependency, of the views whose start values carry project.
-    fn send_data_event(&mut self, project: &str, plugin: &str, key: &str, cx: &mut Context<Self>) {
+    /// plugin as a dependency, of the views whose start values carry project; a plugin key, whose project is None, reaches the views
+    /// of every project and of no project ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    fn send_data_event(
+        &mut self,
+        project: Option<&str>,
+        plugin: &str,
+        key: &str,
+        cx: &mut Context<Self>,
+    ) {
         let mut watches: Vec<(String, u64, String)> = self
             .data_watches
             .iter()
             .filter_map(|(surface, generation, followed)| {
-                let start = self.held.starts.get(surface)?;
-                if start["project"]["id"].as_str() != Some(project) {
-                    return None;
+                if let Some(project) = project {
+                    let start = self.held.starts.get(surface)?;
+                    if start["project"]["id"].as_str() != Some(project) {
+                        return None;
+                    }
                 }
                 let event = match followed {
                     None if self.surface_plugin(surface).as_deref() == Some(plugin) => {
