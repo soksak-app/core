@@ -3680,6 +3680,9 @@ function rustCallLines(call, indent) {
   if (line.length <= 100 && mixed !== null && `self.look.${mixed[2]}(${mixed[3]})`.length > 60) {
     return [`${indent}.${mixed[1]}(self`, `${indent}    .look`, `${indent}    .${mixed[2]}(${mixed[3]}))`];
   }
+  // A call of a path whose arguments are too wide for a line breaks them one a line, as the formatter does (F1987-7.106).
+  const path = /^\.(\w+)\(([\w:]+)\((.*)\)\)$/.exec(call);
+  if (line.length > 100 && path !== null && path[2].includes("::")) return [`${indent}.${path[1]}(${path[2]}(`, ...rustArgs(path[3]).map((arg) => `${indent}    ${arg},`), `${indent}))`];
   if (line.length <= 100 || mixed === null) return [line];
   return [`${indent}.${mixed[1]}(self.look.${mixed[2]}(`, ...mixed[3].split(", ").map((arg) => `${indent}    ${arg},`), `${indent}))`];
 }
@@ -5478,7 +5481,11 @@ function rustTextComponent(component) {
       const end = at === childrenOf(component).length - 1 ? ";" : "";
       if (child.kind === "icon" && optionalIcon(component, child)) {
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
-        lines.push(`            .when_some(self.${child.icon}.clone(), |button, ${child.icon}| {`, `                button.child(crate::components::Icon::new(${child.icon}, ${size}, color).drawn(${JSON.stringify(child.look.stroke)}))`, `            })${end}`);
+        const icon = `crate::components::Icon::new(${child.icon}, ${size}, color).drawn(${JSON.stringify(child.look.stroke)})`;
+        const one = `                button.child(${icon})`;
+        // The child is one line while it fits; else the chain breaks its Icon over the lines of its arguments, as the formatter does.
+        const drawn = one.length <= 100 ? [one] : ["                button.child(", "                    crate::components::Icon::new(", ...[child.icon, size, "color"].map((arg) => `                        ${arg},`), "                    )", `                    .drawn(${JSON.stringify(child.look.stroke)}),`, "                )"];
+        lines.push(`            .when_some(self.${child.icon}.clone(), |button, ${child.icon}| {`, ...drawn, `            })${end}`);
         return;
       }
       if (child.kind === "icon") {
@@ -5518,7 +5525,11 @@ function rustTextComponent(component) {
       const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, "").map((call) => (sizeVariable && call.startsWith(".text_size(") ? ".text_size(text_size)" : call)), `.child(self.${child.text}.clone())`];
       const textAs = textAsFlag(component);
       if (textAs !== undefined && child.kind === "text" && child.name === undefined) {
-        lines.push(`            .when(!self.${textAs}, |button| button.child(div()${calls.join("")}))${end}`);
+        const inner = `div()${calls.join("")}`;
+        const oneWhen = `            .when(!self.${textAs}, |button| button.child(${inner}))${end}`;
+        if (oneWhen.length <= 100 && inner.length <= 60) lines.push(oneWhen);
+        else if (inner.length <= 60) lines.push(`            .when(!self.${textAs}, |button| {`, "                button.child(", `                    ${inner},`, "                )", `            })${end}`);
+        else lines.push(`            .when(!self.${textAs}, |button| {`, "                button.child(", "                    div()", ...calls.map((call, index) => `                        ${call}${index === calls.length - 1 ? "," : ""}`), "                )", `            })${end}`);
         return;
       }
       if (child.name !== undefined) {
