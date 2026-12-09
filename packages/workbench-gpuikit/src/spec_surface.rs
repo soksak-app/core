@@ -338,10 +338,11 @@ impl SpecSurface {
                                 applied_now += 1;
                                 if message.call == "ui.state" {
                                     self.in_flight.clear();
-                                } else if message.call == "ui.rows.reply" {
-                                    self.in_flight.remove(
-                                        message.params["list"].as_str().unwrap_or_default(),
-                                    );
+                                } else if message.call == "ui.rows.reply"
+                                    && let Some(list) = message.params["list"].as_str()
+                                {
+                                    // A list that does not read holds no request in flight.
+                                    self.in_flight.remove(list);
                                 }
                             }
                             _ => {}
