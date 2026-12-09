@@ -38,6 +38,8 @@
     "url-open.js",
     "dialog-seat.js",
     "services.js",
+    "spec-kinds.js",
+    "spec-surface.js",
     "page-identity.js",
     "shortcuts.json",
       "shortcut-conditions.js",
