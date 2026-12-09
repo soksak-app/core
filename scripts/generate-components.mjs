@@ -927,7 +927,10 @@ function pageFieldRules(component) {
   const overs = overLooks(component);
   const hover = component.states.find((state) => state.state === "hover");
   if (hover !== undefined) rules.push(`${selector}:hover:not(:focus)${overs.map((each) => `:not(${each.page})`).join("")}{${pageOver(component, hover.look)}}`);
-  for (const each of overs) rules.push(`${selector}${each.page}{${pageOver(component, each.look)}}`);
+  // A modifier draws its font and its text size after its colors.
+  const fonts = (look) => [...(look.font === undefined ? [] : [`font-family:var(--${look.font})`]), ...(look.mono === true ? ["font-family:var(--font-mono)"] : []),
+    ...(look.size === undefined ? [] : [`font-size:${pageLength(look.size)}`])];
+  for (const each of overs) rules.push(`${selector}${each.page}{${[pageOver(component, each.look), ...fonts(each.look)].filter((part) => part !== "").join(";")}}`);
   rules.push(pageFocus(`${selector}:focus`));
   return rules.join("\n");
 }
@@ -1189,6 +1192,12 @@ function goField(component) {
   if (variables.length > 0) {
     lines.push(`\t${variables.map(([, variable]) => variable).join(", ")} := ${variables.map(([, , base]) => base).join(", ")}`);
   }
+  // The font and the text size of a modifier replace those of the look, so the field reads them from the variables font and size.
+  const fontOf = (each) => (each.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(each.font)})`);
+  const fonted = modifies(component, "font") || modifies(component, "mono");
+  const sized = modifies(component, "size");
+  const typed = [...(fonted ? [["font", fontOf(look)]] : []), ...(sized ? [["size", goLength(look.size)]] : [])];
+  if (typed.length > 0) lines.push(`\t${typed.map(([variable]) => variable).join(", ")} := ${typed.map(([, base]) => base).join(", ")}`);
   const assign = (over, indent) => {
     const names = [];
     const values = [];
@@ -1197,6 +1206,8 @@ function goField(component) {
       names.push(variable);
       values.push(key === "weight" ? goWeight(over[key]) : key === "opacity" ? goLength(over[key]) : goColor(component, over[key]));
     }
+    if (over.font !== undefined || over.mono === true) names.push("font"), values.push(fontOf(over));
+    if (over.size !== undefined) names.push("size"), values.push(goLength(over.size));
     return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
   };
   const free = overs.map((each) => (each.go.includes(" == ") ? ` && ${each.go.replace(" == ", " != ")}` : ` && !${each.go}`)).join("");
@@ -1211,7 +1222,8 @@ function goField(component) {
   const height = look.height === undefined ? "" : `.Height(${goLength(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : `${GO_PLUS}2*${goLength(look.height.space)}`})`;
   const weighted = variables.some(([key]) => key === "weight");
   const { color, background, border, radius, ...text } = look;
-  let chain = `${height}${goStructure(look)}${goText(component, weighted ? { ...text, weight: undefined } : text)}${weighted ? ".FontWeight(weight)" : ""}`;
+  const own = { ...text, ...(weighted ? { weight: undefined } : {}), ...(fonted ? { font: undefined, mono: undefined } : {}), ...(sized ? { size: undefined } : {}) };
+  let chain = `${height}${goStructure(look)}${fonted ? ".Font(font)" : ""}${sized ? ".FontSize(size)" : ""}${goText(component, own)}${weighted ? ".FontWeight(weight)" : ""}`;
   if (color !== undefined) chain += `.TextColor(${valueOf("color", "color", color)})`;
   if (look.placeholder !== undefined) chain += `.PlaceholderColor(${goColor(component, look.placeholder)})`;
   if (background !== undefined) chain += `.Background(${valueOf("background", "background", background)})`;
@@ -1683,6 +1695,11 @@ function rustFieldComponent(component) {
     lines.push(`        let disabled = self.${flagOf(component, "disabled").name};`, "        self.state.update(cx, |state, cx| {",
       "            state.set_editor_style(editor);", "            state.set_disabled(disabled, cx);", "        });");
   } else lines.push("        self.state.update(cx, |state, _| {", "            state.set_editor_style(editor);", "        });");
+  // The stack of the font of a modifier, which its when draws, as a value that fits a call of the chain.
+  for (const each of overs.filter((item) => item.state === undefined)) {
+    const stack = rustStack(each.look);
+    if (stack !== undefined) lines.push(`        let ${each.id}_stack = FontStack::declared(${stack});`);
+  }
   lines.push("        let field = div()", ...(hover === undefined ? [] : [`            .id(gpui_kit::ElementId::Name(self.${element.name}.clone()))`]),
     "            .flex()", "            .items_center()");
   if (look.height !== undefined) {
@@ -1702,6 +1719,9 @@ function rustFieldComponent(component) {
     if (each.look.weight !== undefined) {
       calls.push(isStep(each.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(each.look.weight)}))` : `.font_weight(FontWeight(${each.look.weight}.))`);
     }
+    // The input reads the font and the text size from the text style of the frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
+    if (each.id !== undefined && rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
+    if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
     if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
