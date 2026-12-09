@@ -4,8 +4,7 @@
 /**
  * Runs the command named by a call with the owner checks of the view call: a core command runs through runCore, a command
  * that the plugin registered runs through runOwned, a command that a plugin in the dependencies of the plugin or the plugin that a
- * category setting of the plugin names declares runs through runOwned under that plugin, and any other name is refused with the error
- * of the view call.
+ * category setting of the plugin names declares runs through runOwned under that plugin, and any other name is refused as not routed.
  *
  *     name      the non-empty command name of the call
  *     params    the params of the call, as the command takes them
@@ -22,14 +21,14 @@ export function runCommandCall(name, params, { call, plugin, runCore, runOwned, 
   const owner = dot < 0 ? "" : name.slice(0, dot);
   if (owner === "core") return runCore(name, params);
   if (owner === plugin) return runOwned(name, params, plugin);
-  if (owner === "") throw new Error(`${call} ${name} names no owner`);
-  // The tab and runtime names that the switch of the view calls does not serve are refused as not served, not as the names of another owner.
-  if (owner === "tab" || owner === "runtime") throw new Error(`${call} ${name} is not served`);
+  // A name without an owner, and a tab or runtime name that no row of the view call names table names, is a call that the router does
+  // not route, refused with the one text of every workbench (docs/spec/native-surfaces.md#view-call-names).
+  if (owner === "" || owner === "tab" || owner === "runtime") throw new Error(`${call} ${name} is not routed`);
   // A dependency, and the plugin that a category setting of the plugin names, give the views of the plugin only the commands that
   // they declare (docs/spec/plugins.md#pluginjson, docs/spec/plugins.md#plugin-categories).
   if (dependsOn(owner) || chosen(owner)) {
     if (!declared(name)) throw new Error(`${call} ${name} is not a declared command`);
     return runOwned(name, params, owner);
   }
-  throw new Error(`command ${name} belongs to ${owner}, not ${plugin}`);
+  throw new Error(`${call} ${name} is not routed`);
 }

@@ -352,80 +352,51 @@ type region struct {
 	Text       json.RawMessage `json:"text"`
 }
 
-// runRegion runs a region call. A region of a view is only reached through its composition, with the named fields of the call.
-func (s *Shell) runRegion(call viewCallEvent, answer viewAnswer) error {
+// viewCallContext is a call of a view with what the handler of its call reads: the view that made it, the installed unit of its plugin,
+// the answer of the call and whether the surface of the view is a service.
+type viewCallContext struct {
+	call    viewCallEvent
+	view    *viewState
+	unit    *installedUnit
+	answer  viewAnswer
+	service bool
+}
+
+// done answers the call with null.
+func (c *viewCallContext) done() { c.answer(nil, nil) }
+
+// text reads the params of the call as a string.
+func (c *viewCallContext) text() (string, error) {
+	var value string
+	if err := json.Unmarshal(c.call.Params, &value); err != nil {
+		return "", fmt.Errorf("view call %s requires a string", c.call.Command)
+	}
+	return value, nil
+}
+
+// regionCall reads the named fields of a region call. A region of a view is only reached through its composition, with the named
+// fields of the call.
+func regionCall(call viewCallEvent) (region, error) {
 	fields, err := viewFields[region](call)
 	if err != nil {
-		return err
+		return region{}, err
 	}
 	if fields.Name == "" {
-		return fmt.Errorf("view call %s requires a non-empty region name", call.Command)
+		return region{}, fmt.Errorf("view call %s requires a non-empty region name", call.Command)
 	}
-	document := func(name string, extra map[string]any) {
-		extra["document"] = fields.Name
-		s.surfaceCall(call, name, extra, answer)
-	}
-	image := func(name string, extra map[string]any) {
-		extra["name"] = fields.Name
-		s.surfaceCall(call, name, extra, answer)
-	}
-	switch call.Command {
-	case "document.attach":
-		s.attachDocument(call, fields.Name, answer)
-	case "document.load":
-		document("documentLoad", map[string]any{"url": fields.URL})
-	case "document.zoom":
-		document("documentZoom", map[string]any{"zoom": fields.Zoom})
-	case "document.go":
-		extra := map[string]any{"action": fields.Action}
-		if len(fields.Offset) > 0 {
-			extra["offset"] = fields.Offset
-		}
-		document("documentGo", extra)
-	case "document.boxes":
-		document("documentBoxes", map[string]any{"selector": fields.Selector, "properties": fields.Properties})
-	case "document.capture":
-		document("documentCapture", map[string]any{"options": fields.Options})
-	case "document.post":
-		document("documentPost", map[string]any{"message": fields.Message})
-	case "document.subscribe":
-		extra := map[string]any{"document": fields.Name, "stream": fields.Stream}
-		s.surfaceCall(call, "documentSubscribe", extra, func(value any, err error) {
-			if err != nil {
-				answer(nil, err)
-				return
-			}
-			reply, err := decode[struct {
-				Handle *uint64 `json:"handle"`
-			}](value)
-			if err == nil && reply.Handle == nil {
-				err = fmt.Errorf("document.subscribe %s: the host reply has no handle", fields.Name)
-			}
-			if err != nil {
-				answer(nil, err)
-				return
-			}
-			answer(*reply.Handle, nil)
-		})
-	case "document.unsubscribe":
-		document("documentUnsubscribe", map[string]any{"handle": fields.Handle})
-	case "document.detach":
-		delete(s.surfaces.documents[call.Surface], fields.Name)
-		document("documentDetach", map[string]any{})
-	case "image.attach":
-		image("imageAttach", map[string]any{"sidecar": fields.Sidecar})
-	case "image.focus":
-		image("imageFocus", map[string]any{})
-	case "image.caret":
-		image("imageCaret", map[string]any{"x": fields.X, "y": fields.Y, "width": fields.Width, "height": fields.Height})
-	case "image.text":
-		image("imageText", map[string]any{"text": fields.Text})
-	case "image.detach":
-		// A detach that a view asks keeps the seat of its surface: the surface stands while the detach runs, and only the detaches
-		// that the start of the workbench names hold a surface out of the placement (docs/spec/native-surfaces.md#view-surfaces).
-		image("imageDetach", map[string]any{})
-	}
-	return nil
+	return fields, nil
+}
+
+// documentCall runs the host call name on the document region of a region call, with extra and the name of the region.
+func (s *Shell) documentCall(c *viewCallContext, fields region, name string, extra map[string]any) {
+	extra["document"] = fields.Name
+	s.surfaceCall(c.call, name, extra, c.answer)
+}
+
+// imageCall runs the host call name on the image region of a region call, with extra and the name of the region.
+func (s *Shell) imageCall(c *viewCallContext, fields region, name string, extra map[string]any) {
+	extra["name"] = fields.Name
+	s.surfaceCall(c.call, name, extra, c.answer)
 }
 
 // runViewCall runs the call and gives answer its result. A returned error is a refusal of the call.
@@ -433,14 +404,6 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 	unit := s.units[call.Plugin]
 	if unit == nil {
 		return fmt.Errorf("view call %s: plugin %s is not installed", call.Command, call.Plugin)
-	}
-	done := func() { answer(nil, nil) }
-	text := func() (string, error) {
-		var value string
-		if err := json.Unmarshal(call.Params, &value); err != nil {
-			return "", fmt.Errorf("view call %s requires a string", call.Command)
-		}
-		return value, nil
 	}
 	// A service presents nothing, so the calls that present are refused to it (docs/spec/plugins.md#services).
 	service := s.isService(call.Surface)
@@ -461,546 +424,1188 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			return err
 		}
 	}
-	if strings.HasPrefix(call.Command, "document.") || strings.HasPrefix(call.Command, "image.") {
-		return s.runRegion(call, answer)
-	}
+	c := &viewCallContext{call: call, view: view, unit: unit, answer: answer, service: service}
+	// generated:begin viewCalls by scripts/generate-contract.mjs from docs/spec/native-surfaces.md; edit the spec, not this block
+
 	switch call.Command {
-	case "composition.declaration":
-		// The view of a service has the composition of the service, a view without regions and overlays.
-		if service {
-			answer(map[string]any{"kind": "view", "regions": []json.RawMessage{}, "overlays": []string{}}, nil)
-			return nil
-		}
-		// The view of a dialog has the composition of its dialog, with the regions that the dialog declares and no overlays, not the one
-		// of the tab surface of its plugin (docs/spec/plugins.md#dialogs).
-		if s.dialog != nil && s.dialog.id() == call.Surface && s.dialog.modal == nil {
-			var declaration surfaceDeclaration
-			if err := json.Unmarshal(s.dialog.surface.composition, &declaration); err != nil {
-				return fmt.Errorf("dialog %s of %s: composition: %w", s.dialog.name, s.dialog.plugin, err)
-			}
-			answer(map[string]any{"kind": declaration.Kind, "regions": nonNil(declaration.Regions), "overlays": []string{}}, nil)
-			return nil
-		}
-		answer(map[string]any{"kind": unit.Declaration.Kind, "regions": nonNil(unit.Declaration.Regions), "overlays": nonNil(unit.Declaration.Overlays)}, nil)
-	case "composition.place":
-		fields, err := viewFields[struct {
-			Regions  []json.RawMessage `json:"regions"`
-			Overlays []json.RawMessage `json:"overlays"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.Regions == nil || fields.Overlays == nil {
-			return fmt.Errorf("view call %s requires the arrays regions and overlays", call.Command)
-		}
-		// The host keeps the last revision of a surface while the surface lives, so a view created again after its process ended
-		// places above the revisions of the view before it: the workbench numbers every placement with one increasing number, as the
-		// main page of its document does (docs/spec/surface-composition.md#revisions-and-atomicity).
-		s.surfaces.compositionRevision++
-		s.surfaceCall(call, "compositionPlace", map[string]any{"revision": s.surfaces.compositionRevision, "regions": fields.Regions, "overlays": fields.Overlays}, answer)
-	case "composition.report":
-		line, err := text()
-		if err != nil {
-			return err
-		}
-		s.options.Report(line)
-		done()
-	case "runtime.native.call":
-		return s.runNativeCall(call, view, unit, answer)
-	case "runtime.dialog.open":
-		return s.openDialog(call, view, unit, answer)
-	case "runtime.dialog.close":
-		return s.closeDialog(call, answer)
-	case "runtime.native.on":
-		fields, err := viewFields[struct {
-			Name string `json:"name"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if !viewEvents[fields.Name] {
-			return fmt.Errorf("native event %s is not served: the view bridge is internal", fields.Name)
-		}
-		view.events[fields.Name] = true
-		done()
-	case "runtime.sidecar.send":
-		fields, err := viewFields[struct {
-			Sidecar string          `json:"sidecar"`
-			ID      string          `json:"id"`
-			Body    json.RawMessage `json:"body"`
-			Cids    json.RawMessage `json:"cids"`
-			Grant   *string         `json:"grant"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if !declares(unit.Sidecars, fields.Sidecar) {
-			return fmt.Errorf("surface %s cannot send to sidecar %s", call.Surface, fields.Sidecar)
-		}
-		if fields.ID != call.Surface {
-			return fmt.Errorf("surface %s cannot send to sidecar surface %s", call.Surface, fields.ID)
-		}
-		request := map[string]any{"source": call.Surface, "generation": call.Generation, "sidecar": fields.Sidecar, "surface": call.Surface, "body": fields.Body, "cids": []string{}}
-		if len(fields.Cids) > 0 {
-			request["cids"] = fields.Cids
-		}
-		// A grant names the folder setting that the request reads through (docs/spec/sidecars.md#folder-grant); none is a project request.
-		if fields.Grant != nil {
-			if *fields.Grant == "" {
-				return fmt.Errorf("surface %s sends an empty grant to sidecar %s", call.Surface, fields.Sidecar)
-			}
-			request["grant"] = *fields.Grant
-		}
-		s.calls.withContext(view.ctx).CallInOrder("sidecar:"+fields.Sidecar, "viewSidecarSend", request, answer)
-	case "runtime.sidecar.on":
-		fields, err := viewFields[struct {
-			ID      string `json:"id"`
-			Sidecar string `json:"sidecar"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.ID == "" {
-			return fmt.Errorf("view call %s requires a non-empty id", call.Command)
-		}
-		if !declares(unit.Sidecars, fields.Sidecar) {
-			return fmt.Errorf("view call %s: %s declares no sidecar %s", call.Command, call.Plugin, fields.Sidecar)
-		}
-		s.surfaceCall(call, "viewSidecarRoute", map[string]any{"generation": view.generation, "sidecar": fields.Sidecar, "id": fields.ID, "on": true},
-			func(_ any, err error) { answer(nil, err) })
-	case "runtime.sidecar.onFailure":
-		fields, err := viewFields[struct {
-			ID string `json:"id"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.ID == "" {
-			return fmt.Errorf("view call %s requires a non-empty id", call.Command)
-		}
-		view.failures[fields.ID] = true
-		done()
-	case "runtime.settings.read":
-		answer(s.viewSettings(unit), nil)
-	case "runtime.settings.on":
-		text, err := jsonText(s.viewSettings(unit))
-		if err != nil {
-			return fmt.Errorf("view call %s: %w", call.Command, err)
-		}
-		view.settings, view.settingValues = true, text
-		done()
-	case "runtime.data.get", "runtime.data.set", "runtime.data.replace", "runtime.data.on":
-		return s.runDataCall(call, unit, view, answer)
-	case "runtime.textSize.read":
-		size, err := s.viewTextSize(call.Surface, view)
-		if err != nil {
-			return err
-		}
-		view.scale = size
-		answer(size, nil)
-	case "runtime.textSize.on":
-		size, err := s.viewTextSize(call.Surface, view)
-		if err != nil {
-			return err
-		}
-		view.scale, view.textSize = size, true
-		done()
-	case "runtime.log.levels.on":
-		view.levels = true
-		done()
 	case "tab.state.read":
-		unload := s.unloadOf(call.Surface, unit)
-		if unload == nil || s.tabs == nil || s.tabs.states == nil {
-			return fmt.Errorf("view call %s: the tab state is not declared", call.Command)
-		}
-		value, err := readTabState(call.Surface, unload, s.tabs.states)
-		if err != nil {
-			return err
-		}
-		answer(value, nil)
+		return s.answerTabStateRead(c)
 	case "tab.state.write":
-		unload := s.unloadOf(call.Surface, unit)
-		if unload == nil || s.tabs == nil || s.tabs.states == nil {
-			return fmt.Errorf("view call %s: the tab state is not declared", call.Command)
-		}
-		if len(call.Params) > unload.MaxBytes {
-			return fmt.Errorf("tab %s state of %d bytes exceeds %d", call.Surface, len(call.Params), unload.MaxBytes)
-		}
-		state, err := json.Marshal(map[string]json.RawMessage{"format": unload.Format, "value": call.Params})
-		if err != nil {
-			return err
-		}
-		s.tabs.states.Write(call.Surface, state)
-		done()
-	// The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
-	case "overlay.state.read", "overlay.state.write":
-		return s.runOverlayState(call, done, answer)
-	case "tab.focus":
-		if err := s.exposedFocus.SetViewFocus(call.Surface, call.Params); err != nil {
-			return err
-		}
-		done()
-	// The notice calls of a tab run the path of core.notices.add, core.notices.progress and core.notices.done
-	// (docs/spec/notifications.md#plugin-notices).
-	case "tab.notify":
-		id, err := s.tabNotify(call.Surface, call.Plugin, call.Params)
-		if err != nil {
-			return err
-		}
-		answer(id, nil)
-	case "tab.progress":
-		if _, err := s.noticeProgress(call.Params); err != nil {
-			return err
-		}
-		done()
-	case "tab.done":
-		if _, err := s.noticeDone(call.Params); err != nil {
-			return err
-		}
-		done()
-	case "runtime.links.open":
-		url, err := text()
-		if err != nil {
-			return err
-		}
-		if url == "" {
-			return fmt.Errorf("view call %s requires a non-empty URL", call.Command)
-		}
-		s.calls.Call("linkOpen", map[string]string{"url": url}, func(_ any, err error) { answer(nil, err) })
-	case "runtime.program.run":
-		// A declared program runs with the argument texts; an absent args is an empty list (docs/spec/native-surfaces.md#program-runs).
-		fields, err := viewFields[struct {
-			Name string          `json:"name"`
-			Args json.RawMessage `json:"args"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.Name == "" {
-			return fmt.Errorf("view call %s requires a non-empty name", call.Command)
-		}
-		args := []string{}
-		if fields.Args != nil {
-			if err := json.Unmarshal(fields.Args, &args); err != nil || args == nil {
-				return fmt.Errorf("view call %s args must be an array of texts", call.Command)
-			}
-		}
-		if pending := view.pending[call.ID]; pending != nil {
-			pending.program = true
-		}
-		s.calls.Call("programRun", map[string]any{"surface": call.Surface, "id": call.ID, "name": fields.Name, "args": args}, func(value any, err error) { answer(value, err) })
-	case "runtime.files.watch", "runtime.files.unwatch":
-		// The file watches of the view document of the call (docs/spec/native-surfaces.md#file-watches): the workbench checks the form of
-		// the call, and the host checks the paths, watches them for the source generation of the call and posts each change itself.
-		request, err := fileWatchRequest(call)
-		if err != nil {
-			return err
-		}
-		host := "filesWatch"
-		if call.Command == "runtime.files.unwatch" {
-			host = "filesUnwatch"
-		}
-		s.calls.Call(host, request, func(value any, err error) { answer(value, err) })
+		return s.answerTabStateWrite(c)
+	case "overlay.state.read":
+		return s.answerOverlayStateRead(c)
+	case "overlay.state.write":
+		return s.answerOverlayStateWrite(c)
+	case "runtime.native.call":
+		return s.answerRuntimeNativeCall(c)
+	case "runtime.sidecar.send":
+		return s.answerRuntimeSidecarSend(c)
 	case "runtime.clipboard.read":
-		return s.readClipboard(call, text, answer)
-	case "runtime.clipboard.writeText":
-		value, err := text()
-		if err != nil {
-			return err
-		}
-		s.calls.Call("clipboardWriteText", value, func(_ any, err error) { answer(nil, err) })
+		return s.answerRuntimeClipboardRead(c)
 	case "runtime.clipboard.persistPNG":
-		fields, err := viewFields[struct {
-			Binary string `json:"binary"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if !binaryID.MatchString(fields.Binary) {
-			return fmt.Errorf("view call %s requires binary, the id of an upload to the binary path of the view", call.Command)
-		}
-		s.surfaceCall(call, "clipboardPersistViewPNG", map[string]any{"binary": fields.Binary}, func(value any, err error) {
-			if err != nil {
-				answer(nil, err)
-				return
-			}
-			persisted, err := decode[struct {
-				Path string `json:"path"`
-			}](value)
-			if err == nil && persisted.Path == "" {
-				err = fmt.Errorf("view call %s: the clipboard PNG persistence reply of the host is invalid", call.Command)
-			}
-			if err != nil {
-				answer(nil, err)
-				return
-			}
-			answer(map[string]string{"path": persisted.Path, "shellQuotedPath": "'" + strings.ReplaceAll(persisted.Path, "'", `'\''`) + "'"}, nil)
-		})
+		return s.answerRuntimeClipboardPersistPNG(c)
+	case "runtime.clipboard.writeText":
+		return s.answerRuntimeClipboardWriteText(c)
+	case "runtime.native.on":
+		return s.answerRuntimeNativeOn(c)
+	case "runtime.sidecar.on":
+		return s.answerRuntimeSidecarOn(c)
+	case "runtime.sidecar.onFailure":
+		return s.answerRuntimeSidecarOnFailure(c)
 	case "runtime.command.register":
-		fields, err := viewFields[struct {
-			Name string `json:"name"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.Name == "" {
-			return fmt.Errorf("view call %s requires a non-empty name", call.Command)
-		}
-		if view.commands[fields.Name] {
-			return fmt.Errorf("command %s is already registered", fields.Name)
-		}
-		// The registry checks the declaration and the owner, then the host records the registration.
-		if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: "command", Name: fields.Name}); err != nil {
-			return err
-		}
-		view.commands[fields.Name] = true
-		s.surfaceCall(call, "exposureRegister", map[string]any{"kind": "command", "name": fields.Name}, func(_ any, err error) {
-			if err != nil {
-				delete(view.commands, fields.Name)
-			}
-			answer(nil, err)
-		})
+		return s.answerRuntimeCommandRegister(c)
+	case "runtime.status.watch":
+		return s.answerRuntimeStatusWatch(c)
+	case "runtime.status.unwatch":
+		return s.answerRuntimeStatusUnwatch(c)
+	case "runtime.session.watch":
+		return s.answerRuntimeSessionWatch(c)
+	case "runtime.session.unwatch":
+		return s.answerRuntimeSessionUnwatch(c)
+	case "runtime.files.watch":
+		return s.answerRuntimeFilesWatch(c)
+	case "runtime.files.unwatch":
+		return s.answerRuntimeFilesUnwatch(c)
 	case "runtime.command.run":
-		fields, err := viewFields[struct {
-			Name    string          `json:"name"`
-			Surface string          `json:"surface"`
-			Params  json.RawMessage `json:"params"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		// A command of the plugin, or a declared command of a dependency or of the plugin that a category setting names, runs on a
-		// named surface of its owner (docs/spec/native-surfaces.md#view-surfaces).
-		owner := firstPart(fields.Name, ".")
-		other := owner != call.Plugin && owner != "" && s.reaches(call.Plugin, owner)
-		if owner != call.Plugin && !other {
-			return fmt.Errorf("view call %s %s is not a command of %s", call.Command, fields.Name, call.Plugin)
-		}
-		if other {
-			declared, err := s.declaresCommand(owner, fields.Name)
-			if err != nil {
-				return err
-			}
-			if !declared {
-				return fmt.Errorf("view call %s %s is not a declared command", call.Command, fields.Name)
-			}
-		}
-		if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != owner {
-			return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, fields.Surface, owner)
-		}
-		s.registry.RunOwned(fields.Name, fields.Params, call.Cids, owner, fields.Surface, "", surfaceCaller(call.Surface), answer)
-	case "runtime.status.watch", "runtime.status.unwatch":
-		fields, err := viewFields[struct {
-			Name    string  `json:"name"`
-			Surface *string `json:"surface"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.Name == "" {
-			return fmt.Errorf("view call %s requires a non-empty name", call.Command)
-		}
-		if owner := ownerOf(fields.Name); owner != "core" && owner != call.Plugin && !s.reaches(call.Plugin, owner) {
-			return fmt.Errorf("view call %s %s is neither a core status nor a status of %s or of its dependencies", call.Command, fields.Name, call.Plugin)
-		}
-		// A status that reads the surface of its request has no value without one, so the watch is refused as the page refuses it.
-		if fields.Surface == nil && call.Command == "runtime.status.watch" && s.registry.ReadsSurface(fields.Name) {
-			return fmt.Errorf("status.watch for %s requires a surface", fields.Name)
-		}
-		if fields.Surface != nil || registeredBySurface("status", fields.Name) {
-			return s.observeForView(call, view, fields.Name, fields.Surface, answer)
-		}
-		if call.Command == "runtime.status.unwatch" {
-			delete(view.statuses, fields.Name)
-			done()
-			return nil
-		}
-		if !s.options.Declared.Statuses[fields.Name] {
-			return fmt.Errorf("view call %s %s is not a declared status", call.Command, fields.Name)
-		}
-		view.statuses[fields.Name] = ""
-		done()
-		s.pushStatuses()
-	case "runtime.session.watch", "runtime.session.unwatch":
-		fields, err := viewFields[struct {
-			Session string `json:"session"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.Session == "" {
-			return fmt.Errorf("view call %s requires a non-empty session", call.Command)
-		}
-		if call.Command == "runtime.session.unwatch" {
-			s.unwatchScreen(view, fields.Session, answer)
-		} else {
-			s.watchScreen(call.Surface, view, fields.Session, answer)
-		}
-	case "runtime.contributions":
-		fields, err := viewFields[struct {
-			Point string `json:"point"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		items, err := s.contributions.Of(call.Plugin, fields.Point)
-		if err != nil {
-			return err
-		}
-		answer(viewContributions(items), nil)
-	case "runtime.contributions.fail":
-		fields, err := viewFields[struct {
-			Point  string `json:"point"`
-			Plugin string `json:"plugin"`
-			Index  int    `json:"index"`
-			Reason string `json:"reason"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.Reason == "" {
-			return fmt.Errorf("view call %s requires a non-empty reason", call.Command)
-		}
-		items, err := s.contributions.Of(call.Plugin, fields.Point)
-		if err != nil {
-			return err
-		}
-		for _, item := range items {
-			if item.Plugin == fields.Plugin && item.Index == fields.Index {
-				item.Fail(errors.New(fields.Reason))
-				done()
-				return nil
-			}
-		}
-		return fmt.Errorf("view call %s: %s has no connected item %d of %s", call.Command, fields.Point, fields.Index, fields.Plugin)
-	case "surface.menu":
-		fields, err := viewFields[struct {
-			X *float64 `json:"x"`
-			Y *float64 `json:"y"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if fields.X == nil || fields.Y == nil {
-			return fmt.Errorf("view call %s requires x and y as finite numbers", call.Command)
-		}
-		held := s.surfaces.held[call.Surface]
-		if !unit.Menu || held == nil {
-			answer(false, nil)
-			return nil
-		}
-		params, err := json.Marshal(map[string]any{"surface": call.Surface, "x": held.box.X + *fields.X, "y": held.box.Y + *fields.Y})
-		if err != nil {
-			return err
-		}
-		s.registry.RunLater("core.surface.menu", params, func(_ any, err error) { answer(true, err) })
-	case "runtime.shortcuts.read":
-		rows := []map[string]string{}
-		for _, row := range s.options.Declared.Shortcuts {
-			if row.Owner == "workbench" || row.Owner == "view" {
-				rows = append(rows, map[string]string{"key": row.Key, "owner": row.Owner, "command": row.Command})
-			}
-		}
-		answer(rows, nil)
-	case "runtime.error":
-		fields, err := viewFields[struct {
-			Where string `json:"where"`
-			Text  string `json:"text"`
-		}](call)
-		if err != nil {
-			return err
-		}
-		if !errorPlace.MatchString(fields.Where) || strings.Contains(fields.Where, ": ") {
-			return fmt.Errorf(`view call %s requires a non-empty where without a control character or ": "`, call.Command)
-		}
-		if fields.Text == "" {
-			return fmt.Errorf("view call %s requires a non-empty text", call.Command)
-		}
-		s.options.Report(fmt.Sprintf("surface %s %s: %s", call.Surface, fields.Where, fields.Text))
-		done()
+		return s.answerRuntimeCommandRun(c)
+	case "runtime.data.get":
+		return s.answerRuntimeDataGet(c)
+	case "runtime.data.set":
+		return s.answerRuntimeDataSet(c)
+	case "runtime.data.replace":
+		return s.answerRuntimeDataReplace(c)
+	case "runtime.data.on":
+		return s.answerRuntimeDataOn(c)
+	case "runtime.links.open":
+		return s.answerRuntimeLinksOpen(c)
+	case "runtime.program.run":
+		return s.answerRuntimeProgramRun(c)
+	case "runtime.dialog.open":
+		return s.answerRuntimeDialogOpen(c)
+	case "runtime.dialog.close":
+		return s.answerRuntimeDialogClose(c)
+	case "tab.title":
+		return s.answerTabTitle(c)
+	case "tab.focus":
+		return s.answerTabFocus(c)
 	case "tab.params":
-		// A view of a tab replaces the params of its own tab (docs/spec/plugins.md#pluginjson).
-		var fields map[string]json.RawMessage
-		err := json.Unmarshal(call.Params, &fields)
-		if _, named := fields["params"]; err != nil || len(fields) != 1 || !named {
-			return fmt.Errorf("view call %s takes only params", call.Command)
-		}
-		if strings.Contains(call.Surface, "/") {
-			return fmt.Errorf("view call %s is served to a tab only", call.Command)
-		}
-		if err := s.replaceTabParams(call.Surface, fields["params"]); err != nil {
-			return err
-		}
-		done()
-	case "tab.title", "tab.footer", "tab.directory", "tab.error":
-		value, err := text()
-		if err != nil {
-			return err
-		}
-		report := s.report(call.Surface)
-		if call.Command == "tab.title" && s.tabs != nil {
-			s.tabs.states.CacheLabel(call.Surface, call.Plugin, &value)
-		}
-		field := map[string]*string{"tab.title": &report.Title, "tab.footer": &report.Footer, "tab.directory": &report.Directory,
-			"tab.error": &report.Error}[call.Command]
-		if call.Command == "tab.error" {
-			report.errorDetail = ""
-		}
-		if *field != value {
-			*field = value
-			s.options.Invalidate()
-		}
-		done()
+		return s.answerTabParams(c)
+	case "tab.footer":
+		return s.answerTabFooter(c)
+	case "surface.menu":
+		return s.answerSurfaceMenu(c)
+	case "tab.directory":
+		return s.answerTabDirectory(c)
 	case "tab.modified":
-		var modified bool
-		if err := json.Unmarshal(call.Params, &modified); err != nil {
-			return fmt.Errorf("view call %s requires a boolean", call.Command)
-		}
-		if report := s.report(call.Surface); report.Modified != modified {
-			report.Modified = modified
-			s.options.Invalidate()
-		}
-		done()
+		return s.answerTabModified(c)
+	case "tab.error":
+		return s.answerTabError(c)
+	case "tab.notify":
+		return s.answerTabNotify(c)
+	case "tab.progress":
+		return s.answerTabProgress(c)
+	case "tab.done":
+		return s.answerTabDone(c)
 	case "tab.keep":
-		fields, err := viewFields[struct {
-			Reason string `json:"reason"`
-			On     bool   `json:"on"`
-		}](call)
+		return s.answerTabKeep(c)
+	case "runtime.error":
+		return s.answerRuntimeError(c)
+	case "runtime.shortcuts.read":
+		return s.answerRuntimeShortcutsRead(c)
+	case "runtime.contributions":
+		return s.answerRuntimeContributions(c)
+	case "runtime.contributions.fail":
+		return s.answerRuntimeContributionsFail(c)
+	case "runtime.textSize.read":
+		return s.answerRuntimeTextSizeRead(c)
+	case "runtime.textSize.on":
+		return s.answerRuntimeTextSizeOn(c)
+	case "runtime.log.levels.on":
+		return s.answerRuntimeLogLevelsOn(c)
+	case "runtime.settings.read":
+		return s.answerRuntimeSettingsRead(c)
+	case "runtime.settings.on":
+		return s.answerRuntimeSettingsOn(c)
+	case "composition.declaration":
+		return s.answerCompositionDeclaration(c)
+	case "composition.place":
+		return s.answerCompositionPlace(c)
+	case "composition.report":
+		return s.answerCompositionReport(c)
+	case "document.attach":
+		return s.answerDocumentAttach(c)
+	case "document.load":
+		return s.answerDocumentLoad(c)
+	case "document.zoom":
+		return s.answerDocumentZoom(c)
+	case "document.go":
+		return s.answerDocumentGo(c)
+	case "document.capture":
+		return s.answerDocumentCapture(c)
+	case "document.boxes":
+		return s.answerDocumentBoxes(c)
+	case "document.post":
+		return s.answerDocumentPost(c)
+	case "document.subscribe":
+		return s.answerDocumentSubscribe(c)
+	case "document.unsubscribe":
+		return s.answerDocumentUnsubscribe(c)
+	case "document.detach":
+		return s.answerDocumentDetach(c)
+	case "image.attach":
+		return s.answerImageAttach(c)
+	case "image.focus":
+		return s.answerImageFocus(c)
+	case "image.caret":
+		return s.answerImageCaret(c)
+	case "image.text":
+		return s.answerImageText(c)
+	case "image.detach":
+		return s.answerImageDetach(c)
+	case "page.notify", "page.progress", "page.done":
+		return fmt.Errorf("view call %s is not routed", call.Command)
+	case "runtime.theme", "runtime.log.levels":
+		return fmt.Errorf("view call %s is not served", call.Command)
+	}
+
+	// generated:end viewCalls
+	return s.runCommandCall(call, answer)
+}
+
+// answerCompositionDeclaration answers the view call composition.declaration (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerCompositionDeclaration(c *viewCallContext) error {
+	call := c.call
+	unit := c.unit
+	answer := c.answer
+	service := c.service
+	// The view of a service has the composition of the service, a view without regions and overlays.
+	if service {
+		answer(map[string]any{"kind": "view", "regions": []json.RawMessage{}, "overlays": []string{}}, nil)
+		return nil
+	}
+	// The view of a dialog has the composition of its dialog, with the regions that the dialog declares and no overlays, not the one
+	// of the tab surface of its plugin (docs/spec/plugins.md#dialogs).
+	if s.dialog != nil && s.dialog.id() == call.Surface && s.dialog.modal == nil {
+		var declaration surfaceDeclaration
+		if err := json.Unmarshal(s.dialog.surface.composition, &declaration); err != nil {
+			return fmt.Errorf("dialog %s of %s: composition: %w", s.dialog.name, s.dialog.plugin, err)
+		}
+		answer(map[string]any{"kind": declaration.Kind, "regions": nonNil(declaration.Regions), "overlays": []string{}}, nil)
+		return nil
+	}
+	answer(map[string]any{"kind": unit.Declaration.Kind, "regions": nonNil(unit.Declaration.Regions), "overlays": nonNil(unit.Declaration.Overlays)}, nil)
+	return nil
+}
+
+// answerCompositionPlace answers the view call composition.place (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerCompositionPlace(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	fields, err := viewFields[struct {
+		Regions  []json.RawMessage `json:"regions"`
+		Overlays []json.RawMessage `json:"overlays"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.Regions == nil || fields.Overlays == nil {
+		return fmt.Errorf("view call %s requires the arrays regions and overlays", call.Command)
+	}
+	// The host keeps the last revision of a surface while the surface lives, so a view created again after its process ended
+	// places above the revisions of the view before it: the workbench numbers every placement with one increasing number, as the
+	// main page of its document does (docs/spec/surface-composition.md#revisions-and-atomicity).
+	s.surfaces.compositionRevision++
+	s.surfaceCall(call, "compositionPlace", map[string]any{"revision": s.surfaces.compositionRevision, "regions": fields.Regions, "overlays": fields.Overlays}, answer)
+	return nil
+}
+
+// answerCompositionReport answers the view call composition.report (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerCompositionReport(c *viewCallContext) error {
+	done := c.done
+	text := c.text
+	line, err := text()
+	if err != nil {
+		return err
+	}
+	s.options.Report(line)
+	done()
+	return nil
+}
+
+// answerRuntimeNativeCall answers the view call runtime.native.call (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeNativeCall(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	unit := c.unit
+	answer := c.answer
+	return s.runNativeCall(call, view, unit, answer)
+}
+
+// answerRuntimeDialogOpen answers the view call runtime.dialog.open (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeDialogOpen(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	unit := c.unit
+	answer := c.answer
+	return s.openDialog(call, view, unit, answer)
+}
+
+// answerRuntimeDialogClose answers the view call runtime.dialog.close (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeDialogClose(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	return s.closeDialog(call, answer)
+}
+
+// answerRuntimeNativeOn answers the view call runtime.native.on (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeNativeOn(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	done := c.done
+	fields, err := viewFields[struct {
+		Name string `json:"name"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if !viewEvents[fields.Name] {
+		return fmt.Errorf("native event %s is not served: the view bridge is internal", fields.Name)
+	}
+	view.events[fields.Name] = true
+	done()
+	return nil
+}
+
+// answerRuntimeSidecarSend answers the view call runtime.sidecar.send (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeSidecarSend(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	unit := c.unit
+	answer := c.answer
+	fields, err := viewFields[struct {
+		Sidecar string          `json:"sidecar"`
+		ID      string          `json:"id"`
+		Body    json.RawMessage `json:"body"`
+		Cids    json.RawMessage `json:"cids"`
+		Grant   *string         `json:"grant"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if !declares(unit.Sidecars, fields.Sidecar) {
+		return fmt.Errorf("surface %s cannot send to sidecar %s", call.Surface, fields.Sidecar)
+	}
+	if fields.ID != call.Surface {
+		return fmt.Errorf("surface %s cannot send to sidecar surface %s", call.Surface, fields.ID)
+	}
+	request := map[string]any{"source": call.Surface, "generation": call.Generation, "sidecar": fields.Sidecar, "surface": call.Surface, "body": fields.Body, "cids": []string{}}
+	if len(fields.Cids) > 0 {
+		request["cids"] = fields.Cids
+	}
+	// A grant names the folder setting that the request reads through (docs/spec/sidecars.md#folder-grant); none is a project request.
+	if fields.Grant != nil {
+		if *fields.Grant == "" {
+			return fmt.Errorf("surface %s sends an empty grant to sidecar %s", call.Surface, fields.Sidecar)
+		}
+		request["grant"] = *fields.Grant
+	}
+	s.calls.withContext(view.ctx).CallInOrder("sidecar:"+fields.Sidecar, "viewSidecarSend", request, answer)
+	return nil
+}
+
+// answerRuntimeSidecarOn answers the view call runtime.sidecar.on (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeSidecarOn(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	unit := c.unit
+	answer := c.answer
+	fields, err := viewFields[struct {
+		ID      string `json:"id"`
+		Sidecar string `json:"sidecar"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.ID == "" {
+		return fmt.Errorf("view call %s requires a non-empty id", call.Command)
+	}
+	if !declares(unit.Sidecars, fields.Sidecar) {
+		return fmt.Errorf("view call %s: %s declares no sidecar %s", call.Command, call.Plugin, fields.Sidecar)
+	}
+	s.surfaceCall(call, "viewSidecarRoute", map[string]any{"generation": view.generation, "sidecar": fields.Sidecar, "id": fields.ID, "on": true},
+		func(_ any, err error) { answer(nil, err) })
+	return nil
+}
+
+// answerRuntimeSidecarOnFailure answers the view call runtime.sidecar.onFailure (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeSidecarOnFailure(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	done := c.done
+	fields, err := viewFields[struct {
+		ID string `json:"id"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.ID == "" {
+		return fmt.Errorf("view call %s requires a non-empty id", call.Command)
+	}
+	view.failures[fields.ID] = true
+	done()
+	return nil
+}
+
+// answerRuntimeSettingsRead answers the view call runtime.settings.read (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeSettingsRead(c *viewCallContext) error {
+	unit := c.unit
+	answer := c.answer
+	answer(s.viewSettings(unit), nil)
+	return nil
+}
+
+// answerRuntimeSettingsOn answers the view call runtime.settings.on (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeSettingsOn(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	unit := c.unit
+	done := c.done
+	text, err := jsonText(s.viewSettings(unit))
+	if err != nil {
+		return fmt.Errorf("view call %s: %w", call.Command, err)
+	}
+	view.settings, view.settingValues = true, text
+	done()
+	return nil
+}
+
+// answerRuntimeDataGet answers the view calls runtime.data.get, runtime.data.set, runtime.data.replace, runtime.data.on (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeDataGet(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	unit := c.unit
+	answer := c.answer
+	return s.runDataCall(call, unit, view, answer)
+}
+
+// answerRuntimeDataSet answers the view call runtime.data.set as answerRuntimeDataGet does.
+func (s *Shell) answerRuntimeDataSet(c *viewCallContext) error {
+	return s.answerRuntimeDataGet(c)
+}
+
+// answerRuntimeDataReplace answers the view call runtime.data.replace as answerRuntimeDataGet does.
+func (s *Shell) answerRuntimeDataReplace(c *viewCallContext) error {
+	return s.answerRuntimeDataGet(c)
+}
+
+// answerRuntimeDataOn answers the view call runtime.data.on as answerRuntimeDataGet does.
+func (s *Shell) answerRuntimeDataOn(c *viewCallContext) error {
+	return s.answerRuntimeDataGet(c)
+}
+
+// answerRuntimeTextSizeRead answers the view call runtime.textSize.read (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeTextSizeRead(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	answer := c.answer
+	size, err := s.viewTextSize(call.Surface, view)
+	if err != nil {
+		return err
+	}
+	view.scale = size
+	answer(size, nil)
+	return nil
+}
+
+// answerRuntimeTextSizeOn answers the view call runtime.textSize.on (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeTextSizeOn(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	done := c.done
+	size, err := s.viewTextSize(call.Surface, view)
+	if err != nil {
+		return err
+	}
+	view.scale, view.textSize = size, true
+	done()
+	return nil
+}
+
+// answerRuntimeLogLevelsOn answers the view call runtime.log.levels.on (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeLogLevelsOn(c *viewCallContext) error {
+	view := c.view
+	done := c.done
+	view.levels = true
+	done()
+	return nil
+}
+
+// answerTabStateRead answers the view call tab.state.read (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabStateRead(c *viewCallContext) error {
+	call := c.call
+	unit := c.unit
+	answer := c.answer
+	unload := s.unloadOf(call.Surface, unit)
+	if unload == nil || s.tabs == nil || s.tabs.states == nil {
+		return fmt.Errorf("view call %s: the tab state is not declared", call.Command)
+	}
+	value, err := readTabState(call.Surface, unload, s.tabs.states)
+	if err != nil {
+		return err
+	}
+	answer(value, nil)
+	return nil
+}
+
+// answerTabStateWrite answers the view call tab.state.write (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabStateWrite(c *viewCallContext) error {
+	call := c.call
+	unit := c.unit
+	done := c.done
+	unload := s.unloadOf(call.Surface, unit)
+	if unload == nil || s.tabs == nil || s.tabs.states == nil {
+		return fmt.Errorf("view call %s: the tab state is not declared", call.Command)
+	}
+	if len(call.Params) > unload.MaxBytes {
+		return fmt.Errorf("tab %s state of %d bytes exceeds %d", call.Surface, len(call.Params), unload.MaxBytes)
+	}
+	state, err := json.Marshal(map[string]json.RawMessage{"format": unload.Format, "value": call.Params})
+	if err != nil {
+		return err
+	}
+	s.tabs.states.Write(call.Surface, state)
+	done()
+	return nil
+}
+
+// answerOverlayStateRead answers the view calls overlay.state.read, overlay.state.write (docs/spec/native-surfaces.md#view-call-names).
+//
+// The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
+func (s *Shell) answerOverlayStateRead(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	done := c.done
+	return s.runOverlayState(call, done, answer)
+}
+
+// answerOverlayStateWrite answers the view call overlay.state.write as answerOverlayStateRead does.
+func (s *Shell) answerOverlayStateWrite(c *viewCallContext) error {
+	return s.answerOverlayStateRead(c)
+}
+
+// answerTabFocus answers the view call tab.focus (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabFocus(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	if err := s.exposedFocus.SetViewFocus(call.Surface, call.Params); err != nil {
+		return err
+	}
+	done()
+	return nil
+}
+
+// answerTabNotify answers the view call tab.notify (docs/spec/native-surfaces.md#view-call-names).
+//
+// The notice calls of a tab run the path of core.notices.add, core.notices.progress and core.notices.done
+// (docs/spec/notifications.md#plugin-notices).
+func (s *Shell) answerTabNotify(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	id, err := s.tabNotify(call.Surface, call.Plugin, call.Params)
+	if err != nil {
+		return err
+	}
+	answer(id, nil)
+	return nil
+}
+
+// answerTabProgress answers the view call tab.progress (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabProgress(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	if _, err := s.noticeProgress(call.Params); err != nil {
+		return err
+	}
+	done()
+	return nil
+}
+
+// answerTabDone answers the view call tab.done (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabDone(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	if _, err := s.noticeDone(call.Params); err != nil {
+		return err
+	}
+	done()
+	return nil
+}
+
+// answerRuntimeLinksOpen answers the view call runtime.links.open (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeLinksOpen(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	text := c.text
+	url, err := text()
+	if err != nil {
+		return err
+	}
+	if url == "" {
+		return fmt.Errorf("view call %s requires a non-empty URL", call.Command)
+	}
+	s.calls.Call("linkOpen", map[string]string{"url": url}, func(_ any, err error) { answer(nil, err) })
+	return nil
+}
+
+// answerRuntimeProgramRun answers the view call runtime.program.run (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeProgramRun(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	answer := c.answer
+	// A declared program runs with the argument texts; an absent args is an empty list (docs/spec/native-surfaces.md#program-runs).
+	fields, err := viewFields[struct {
+		Name string          `json:"name"`
+		Args json.RawMessage `json:"args"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.Name == "" {
+		return fmt.Errorf("view call %s requires a non-empty name", call.Command)
+	}
+	args := []string{}
+	if fields.Args != nil {
+		if err := json.Unmarshal(fields.Args, &args); err != nil || args == nil {
+			return fmt.Errorf("view call %s args must be an array of texts", call.Command)
+		}
+	}
+	if pending := view.pending[call.ID]; pending != nil {
+		pending.program = true
+	}
+	s.calls.Call("programRun", map[string]any{"surface": call.Surface, "id": call.ID, "name": fields.Name, "args": args}, func(value any, err error) { answer(value, err) })
+	return nil
+}
+
+// answerRuntimeFilesWatch answers the view calls runtime.files.watch, runtime.files.unwatch (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeFilesWatch(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	// The file watches of the view document of the call (docs/spec/native-surfaces.md#file-watches): the workbench checks the form of
+	// the call, and the host checks the paths, watches them for the source generation of the call and posts each change itself.
+	request, err := fileWatchRequest(call)
+	if err != nil {
+		return err
+	}
+	host := "filesWatch"
+	if call.Command == "runtime.files.unwatch" {
+		host = "filesUnwatch"
+	}
+	s.calls.Call(host, request, func(value any, err error) { answer(value, err) })
+	return nil
+}
+
+// answerRuntimeFilesUnwatch answers the view call runtime.files.unwatch as answerRuntimeFilesWatch does.
+func (s *Shell) answerRuntimeFilesUnwatch(c *viewCallContext) error {
+	return s.answerRuntimeFilesWatch(c)
+}
+
+// answerRuntimeClipboardRead answers the view call runtime.clipboard.read (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeClipboardRead(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	text := c.text
+	return s.readClipboard(call, text, answer)
+}
+
+// answerRuntimeClipboardWriteText answers the view call runtime.clipboard.writeText (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeClipboardWriteText(c *viewCallContext) error {
+	answer := c.answer
+	text := c.text
+	value, err := text()
+	if err != nil {
+		return err
+	}
+	s.calls.Call("clipboardWriteText", value, func(_ any, err error) { answer(nil, err) })
+	return nil
+}
+
+// answerRuntimeClipboardPersistPNG answers the view call runtime.clipboard.persistPNG (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeClipboardPersistPNG(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	fields, err := viewFields[struct {
+		Binary string `json:"binary"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if !binaryID.MatchString(fields.Binary) {
+		return fmt.Errorf("view call %s requires binary, the id of an upload to the binary path of the view", call.Command)
+	}
+	s.surfaceCall(call, "clipboardPersistViewPNG", map[string]any{"binary": fields.Binary}, func(value any, err error) {
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		persisted, err := decode[struct {
+			Path string `json:"path"`
+		}](value)
+		if err == nil && persisted.Path == "" {
+			err = fmt.Errorf("view call %s: the clipboard PNG persistence reply of the host is invalid", call.Command)
+		}
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		answer(map[string]string{"path": persisted.Path, "shellQuotedPath": "'" + strings.ReplaceAll(persisted.Path, "'", `'\''`) + "'"}, nil)
+	})
+	return nil
+}
+
+// answerRuntimeCommandRegister answers the view call runtime.command.register (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeCommandRegister(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	answer := c.answer
+	fields, err := viewFields[struct {
+		Name string `json:"name"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.Name == "" {
+		return fmt.Errorf("view call %s requires a non-empty name", call.Command)
+	}
+	if view.commands[fields.Name] {
+		return fmt.Errorf("command %s is already registered", fields.Name)
+	}
+	// The registry checks the declaration and the owner, then the host records the registration.
+	if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: "command", Name: fields.Name}); err != nil {
+		return err
+	}
+	view.commands[fields.Name] = true
+	s.surfaceCall(call, "exposureRegister", map[string]any{"kind": "command", "name": fields.Name}, func(_ any, err error) {
+		if err != nil {
+			delete(view.commands, fields.Name)
+		}
+		answer(nil, err)
+	})
+	return nil
+}
+
+// answerRuntimeCommandRun answers the view call runtime.command.run (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeCommandRun(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	fields, err := viewFields[struct {
+		Name    string          `json:"name"`
+		Surface string          `json:"surface"`
+		Params  json.RawMessage `json:"params"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	// A command of the plugin, or a declared command of a dependency or of the plugin that a category setting names, runs on a
+	// named surface of its owner (docs/spec/native-surfaces.md#view-surfaces).
+	owner := firstPart(fields.Name, ".")
+	other := owner != call.Plugin && owner != "" && s.reaches(call.Plugin, owner)
+	if owner != call.Plugin && !other {
+		return fmt.Errorf("view call %s %s is not a command of %s", call.Command, fields.Name, call.Plugin)
+	}
+	if other {
+		declared, err := s.declaresCommand(owner, fields.Name)
 		if err != nil {
 			return err
 		}
-		// busy is the only reason that a view reports; a modified tab keeps itself through tab.modified (docs/spec/plugins.md#memory-saver).
-		if fields.Reason != "busy" {
-			return fmt.Errorf("unknown keep reason: %s", fields.Reason)
+		if !declared {
+			return fmt.Errorf("view call %s %s is not a declared command", call.Command, fields.Name)
 		}
-		if fields.On {
-			s.report(call.Surface).Keeps[fields.Reason] = true
-		} else {
-			delete(s.report(call.Surface).Keeps, fields.Reason)
-		}
+	}
+	if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != owner {
+		return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, fields.Surface, owner)
+	}
+	s.registry.RunOwned(fields.Name, fields.Params, call.Cids, owner, fields.Surface, "", surfaceCaller(call.Surface), answer)
+	return nil
+}
+
+// answerRuntimeStatusWatch answers the view calls runtime.status.watch, runtime.status.unwatch (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeStatusWatch(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	answer := c.answer
+	done := c.done
+	fields, err := viewFields[struct {
+		Name    string  `json:"name"`
+		Surface *string `json:"surface"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.Name == "" {
+		return fmt.Errorf("view call %s requires a non-empty name", call.Command)
+	}
+	if owner := ownerOf(fields.Name); owner != "core" && owner != call.Plugin && !s.reaches(call.Plugin, owner) {
+		return fmt.Errorf("view call %s %s is neither a core status nor a status of %s or of its dependencies", call.Command, fields.Name, call.Plugin)
+	}
+	// A status that reads the surface of its request has no value without one, so the watch is refused as the page refuses it.
+	if fields.Surface == nil && call.Command == "runtime.status.watch" && s.registry.ReadsSurface(fields.Name) {
+		return fmt.Errorf("status.watch for %s requires a surface", fields.Name)
+	}
+	if fields.Surface != nil || registeredBySurface("status", fields.Name) {
+		return s.observeForView(call, view, fields.Name, fields.Surface, answer)
+	}
+	if call.Command == "runtime.status.unwatch" {
+		delete(view.statuses, fields.Name)
 		done()
-	default:
-		return s.runCommandCall(call, answer)
+		return nil
+	}
+	if !s.options.Declared.Statuses[fields.Name] {
+		return fmt.Errorf("view call %s %s is not a declared status", call.Command, fields.Name)
+	}
+	view.statuses[fields.Name] = ""
+	done()
+	s.pushStatuses()
+	return nil
+}
+
+// answerRuntimeStatusUnwatch answers the view call runtime.status.unwatch as answerRuntimeStatusWatch does.
+func (s *Shell) answerRuntimeStatusUnwatch(c *viewCallContext) error {
+	return s.answerRuntimeStatusWatch(c)
+}
+
+// answerRuntimeSessionWatch answers the view calls runtime.session.watch, runtime.session.unwatch (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeSessionWatch(c *viewCallContext) error {
+	call := c.call
+	view := c.view
+	answer := c.answer
+	fields, err := viewFields[struct {
+		Session string `json:"session"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.Session == "" {
+		return fmt.Errorf("view call %s requires a non-empty session", call.Command)
+	}
+	if call.Command == "runtime.session.unwatch" {
+		s.unwatchScreen(view, fields.Session, answer)
+	} else {
+		s.watchScreen(call.Surface, view, fields.Session, answer)
 	}
 	return nil
 }
 
+// answerRuntimeSessionUnwatch answers the view call runtime.session.unwatch as answerRuntimeSessionWatch does.
+func (s *Shell) answerRuntimeSessionUnwatch(c *viewCallContext) error {
+	return s.answerRuntimeSessionWatch(c)
+}
+
+// answerRuntimeContributions answers the view call runtime.contributions (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeContributions(c *viewCallContext) error {
+	call := c.call
+	answer := c.answer
+	fields, err := viewFields[struct {
+		Point string `json:"point"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	items, err := s.contributions.Of(call.Plugin, fields.Point)
+	if err != nil {
+		return err
+	}
+	answer(viewContributions(items), nil)
+	return nil
+}
+
+// answerRuntimeContributionsFail answers the view call runtime.contributions.fail (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeContributionsFail(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	fields, err := viewFields[struct {
+		Point  string `json:"point"`
+		Plugin string `json:"plugin"`
+		Index  int    `json:"index"`
+		Reason string `json:"reason"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.Reason == "" {
+		return fmt.Errorf("view call %s requires a non-empty reason", call.Command)
+	}
+	items, err := s.contributions.Of(call.Plugin, fields.Point)
+	if err != nil {
+		return err
+	}
+	for _, item := range items {
+		if item.Plugin == fields.Plugin && item.Index == fields.Index {
+			item.Fail(errors.New(fields.Reason))
+			done()
+			return nil
+		}
+	}
+	return fmt.Errorf("view call %s: %s has no connected item %d of %s", call.Command, fields.Point, fields.Index, fields.Plugin)
+}
+
+// answerSurfaceMenu answers the view call surface.menu (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerSurfaceMenu(c *viewCallContext) error {
+	call := c.call
+	unit := c.unit
+	answer := c.answer
+	fields, err := viewFields[struct {
+		X *float64 `json:"x"`
+		Y *float64 `json:"y"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if fields.X == nil || fields.Y == nil {
+		return fmt.Errorf("view call %s requires x and y as finite numbers", call.Command)
+	}
+	held := s.surfaces.held[call.Surface]
+	if !unit.Menu || held == nil {
+		answer(false, nil)
+		return nil
+	}
+	params, err := json.Marshal(map[string]any{"surface": call.Surface, "x": held.box.X + *fields.X, "y": held.box.Y + *fields.Y})
+	if err != nil {
+		return err
+	}
+	s.registry.RunLater("core.surface.menu", params, func(_ any, err error) { answer(true, err) })
+	return nil
+}
+
+// answerRuntimeShortcutsRead answers the view call runtime.shortcuts.read (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeShortcutsRead(c *viewCallContext) error {
+	answer := c.answer
+	rows := []map[string]string{}
+	for _, row := range s.options.Declared.Shortcuts {
+		if row.Owner == "workbench" || row.Owner == "view" {
+			rows = append(rows, map[string]string{"key": row.Key, "owner": row.Owner, "command": row.Command})
+		}
+	}
+	answer(rows, nil)
+	return nil
+}
+
+// answerRuntimeError answers the view call runtime.error (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerRuntimeError(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	fields, err := viewFields[struct {
+		Where string `json:"where"`
+		Text  string `json:"text"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	if !errorPlace.MatchString(fields.Where) || strings.Contains(fields.Where, ": ") {
+		return fmt.Errorf(`view call %s requires a non-empty where without a control character or ": "`, call.Command)
+	}
+	if fields.Text == "" {
+		return fmt.Errorf("view call %s requires a non-empty text", call.Command)
+	}
+	s.options.Report(fmt.Sprintf("surface %s %s: %s", call.Surface, fields.Where, fields.Text))
+	done()
+	return nil
+}
+
+// answerTabParams answers the view call tab.params (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabParams(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	// A view of a tab replaces the params of its own tab (docs/spec/plugins.md#pluginjson).
+	var fields map[string]json.RawMessage
+	err := json.Unmarshal(call.Params, &fields)
+	if _, named := fields["params"]; err != nil || len(fields) != 1 || !named {
+		return fmt.Errorf("view call %s takes only params", call.Command)
+	}
+	if strings.Contains(call.Surface, "/") {
+		return fmt.Errorf("view call %s is served to a tab only", call.Command)
+	}
+	if err := s.replaceTabParams(call.Surface, fields["params"]); err != nil {
+		return err
+	}
+	done()
+	return nil
+}
+
+// answerTabTitle answers the view calls tab.title, tab.footer, tab.directory, tab.error (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabTitle(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	text := c.text
+	value, err := text()
+	if err != nil {
+		return err
+	}
+	report := s.report(call.Surface)
+	if call.Command == "tab.title" && s.tabs != nil {
+		s.tabs.states.CacheLabel(call.Surface, call.Plugin, &value)
+	}
+	field := map[string]*string{"tab.title": &report.Title, "tab.footer": &report.Footer, "tab.directory": &report.Directory,
+		"tab.error": &report.Error}[call.Command]
+	if call.Command == "tab.error" {
+		report.errorDetail = ""
+	}
+	if *field != value {
+		*field = value
+		s.options.Invalidate()
+	}
+	done()
+	return nil
+}
+
+// answerTabFooter answers the view call tab.footer as answerTabTitle does.
+func (s *Shell) answerTabFooter(c *viewCallContext) error {
+	return s.answerTabTitle(c)
+}
+
+// answerTabDirectory answers the view call tab.directory as answerTabTitle does.
+func (s *Shell) answerTabDirectory(c *viewCallContext) error {
+	return s.answerTabTitle(c)
+}
+
+// answerTabError answers the view call tab.error as answerTabTitle does.
+func (s *Shell) answerTabError(c *viewCallContext) error {
+	return s.answerTabTitle(c)
+}
+
+// answerTabModified answers the view call tab.modified (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabModified(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	var modified bool
+	if err := json.Unmarshal(call.Params, &modified); err != nil {
+		return fmt.Errorf("view call %s requires a boolean", call.Command)
+	}
+	if report := s.report(call.Surface); report.Modified != modified {
+		report.Modified = modified
+		s.options.Invalidate()
+	}
+	done()
+	return nil
+}
+
+// answerTabKeep answers the view call tab.keep (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerTabKeep(c *viewCallContext) error {
+	call := c.call
+	done := c.done
+	fields, err := viewFields[struct {
+		Reason string `json:"reason"`
+		On     bool   `json:"on"`
+	}](call)
+	if err != nil {
+		return err
+	}
+	// busy is the only reason that a view reports; a modified tab keeps itself through tab.modified (docs/spec/plugins.md#memory-saver).
+	if fields.Reason != "busy" {
+		return fmt.Errorf("unknown keep reason: %s", fields.Reason)
+	}
+	if fields.On {
+		s.report(call.Surface).Keeps[fields.Reason] = true
+	} else {
+		delete(s.report(call.Surface).Keeps, fields.Reason)
+	}
+	done()
+	return nil
+}
+
+// answerDocumentAttach answers the view call document.attach (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentAttach(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	call := c.call
+	answer := c.answer
+	s.attachDocument(call, fields.Name, answer)
+	return nil
+}
+
+// answerDocumentLoad answers the view call document.load (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentLoad(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.documentCall(c, fields, "documentLoad", map[string]any{"url": fields.URL})
+	return nil
+}
+
+// answerDocumentZoom answers the view call document.zoom (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentZoom(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.documentCall(c, fields, "documentZoom", map[string]any{"zoom": fields.Zoom})
+	return nil
+}
+
+// answerDocumentGo answers the view call document.go (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentGo(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	extra := map[string]any{"action": fields.Action}
+	if len(fields.Offset) > 0 {
+		extra["offset"] = fields.Offset
+	}
+	s.documentCall(c, fields, "documentGo", extra)
+	return nil
+}
+
+// answerDocumentBoxes answers the view call document.boxes (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentBoxes(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.documentCall(c, fields, "documentBoxes", map[string]any{"selector": fields.Selector, "properties": fields.Properties})
+	return nil
+}
+
+// answerDocumentCapture answers the view call document.capture (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentCapture(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.documentCall(c, fields, "documentCapture", map[string]any{"options": fields.Options})
+	return nil
+}
+
+// answerDocumentPost answers the view call document.post (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentPost(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.documentCall(c, fields, "documentPost", map[string]any{"message": fields.Message})
+	return nil
+}
+
+// answerDocumentSubscribe answers the view call document.subscribe (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentSubscribe(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	call := c.call
+	answer := c.answer
+	extra := map[string]any{"document": fields.Name, "stream": fields.Stream}
+	s.surfaceCall(call, "documentSubscribe", extra, func(value any, err error) {
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		reply, err := decode[struct {
+			Handle *uint64 `json:"handle"`
+		}](value)
+		if err == nil && reply.Handle == nil {
+			err = fmt.Errorf("document.subscribe %s: the host reply has no handle", fields.Name)
+		}
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		answer(*reply.Handle, nil)
+	})
+	return nil
+}
+
+// answerDocumentUnsubscribe answers the view call document.unsubscribe (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentUnsubscribe(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.documentCall(c, fields, "documentUnsubscribe", map[string]any{"handle": fields.Handle})
+	return nil
+}
+
+// answerDocumentDetach answers the view call document.detach (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerDocumentDetach(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	call := c.call
+	delete(s.surfaces.documents[call.Surface], fields.Name)
+	s.documentCall(c, fields, "documentDetach", map[string]any{})
+	return nil
+}
+
+// answerImageAttach answers the view call image.attach (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerImageAttach(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.imageCall(c, fields, "imageAttach", map[string]any{"sidecar": fields.Sidecar})
+	return nil
+}
+
+// answerImageFocus answers the view call image.focus (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerImageFocus(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.imageCall(c, fields, "imageFocus", map[string]any{})
+	return nil
+}
+
+// answerImageCaret answers the view call image.caret (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerImageCaret(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.imageCall(c, fields, "imageCaret", map[string]any{"x": fields.X, "y": fields.Y, "width": fields.Width, "height": fields.Height})
+	return nil
+}
+
+// answerImageText answers the view call image.text (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerImageText(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	s.imageCall(c, fields, "imageText", map[string]any{"text": fields.Text})
+	return nil
+}
+
+// answerImageDetach answers the view call image.detach (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerImageDetach(c *viewCallContext) error {
+	fields, err := regionCall(c.call)
+	if err != nil {
+		return err
+	}
+	// A detach that a view asks keeps the seat of its surface: the surface stands while the detach runs, and only the detaches
+	// that the start of the workbench names hold a surface out of the placement (docs/spec/native-surfaces.md#view-surfaces).
+	s.imageCall(c, fields, "imageDetach", map[string]any{})
+	return nil
+}
+
 // runCommandCall runs the command that names a call: a core command, a command that the view registered, or a command that a plugin
-// in the dependencies of the plugin or the plugin that a category setting of the plugin names declares, under that plugin. Any other name is refused as runCommandCall of
-// packages/plugin-api/command-route.js refuses it.
+// in the dependencies of the plugin or the plugin that a category setting of the plugin names declares, under that plugin. Any other
+// name is refused as not routed, as runCommandCall of packages/plugin-api/command-route.js refuses it.
 func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 	owner, _, dotted := strings.Cut(call.Command, ".")
 	switch {
-	case !dotted:
-		return fmt.Errorf("view call %s names no owner", call.Command)
+	case !dotted, owner == "tab", owner == "runtime":
+		// A call that no row of the view call names table names is not routed (docs/spec/native-surfaces.md#view-call-names).
+		return fmt.Errorf("view call %s is not routed", call.Command)
 	case owner == "core":
 		s.registry.RunLaterOn(call.Command, call.Params, call.Surface, answer)
 		return nil
 	case owner == call.Plugin:
 		s.registry.RunOwned(call.Command, call.Params, call.Cids, call.Plugin, "", call.Surface, surfaceCaller(call.Surface), answer)
 		return nil
-	case owner == "tab" || owner == "runtime":
-		return fmt.Errorf("view call %s is not served", call.Command)
 	case s.reaches(call.Plugin, owner):
 		// A dependency, and the plugin that a category setting of the plugin names, give the views of the plugin only the commands that
 		// they declare (docs/spec/plugins.md#pluginjson, docs/spec/plugins.md#plugin-categories).
@@ -1014,7 +1619,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 		s.registry.RunOwned(call.Command, call.Params, call.Cids, owner, "", call.Surface, surfaceCaller(call.Surface), answer)
 		return nil
 	}
-	return fmt.Errorf("command %s belongs to %s, not %s", call.Command, owner, call.Plugin)
+	return fmt.Errorf("view call %s is not routed", call.Command)
 }
 
 // runViewCommand sends a command that the view of surface registered to that view. The reply arrives as the event view-reply, and

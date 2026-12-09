@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tableCells } from "./markdown-table.mjs";
 import { runtimeCaseRows } from "./check-parity-runtime.mjs";
+import { routerOutputs } from "./generate-contract.mjs";
 import { VIEW_CALLS_SPEC, auditWorkbenchViewCalls, hostParityFailures, repositoryViewRouter, specViewCalls } from "./check-hosts-same.mjs";
 import { auditExemptions, collectGaps, repositoryExemptions } from "./workbench-exemptions.mjs";
 import { repositoryWorkbenches } from "./workbench-implementations.mjs";
@@ -101,8 +102,10 @@ export const DRAWING_KITS = Object.freeze(["packages/plugin-api"]);
 export const DRAWING_SITES = "docs/spec/drawing-sites.json";
 
 /** Judges the routes of the view-call router of each workbench against the view call names table (rule 5, View calls:). */
-export function auditViewCalls(facts, calls, exemptions) {
-  return auditWorkbenchViewCalls(facts.map(({ workbench, router, facts: own }) => ({ workbench, file: router, routes: new Set(own.viewCalls.routed) })), calls, exemptions);
+export function auditViewCalls(facts, calls, exemptions, plans = new Map()) {
+  return auditWorkbenchViewCalls(facts.map(({ workbench, router, facts: own }) => ({
+    workbench, file: router, routes: new Set(own.viewCalls.routed), block: new Set(plans.get(router)?.routed ?? own.viewCalls.routed),
+  })), calls, exemptions);
 }
 
 /**
@@ -286,7 +289,7 @@ export function parityFailures(root, facts, extra = []) {
   const read = (path) => readFileSync(join(root, path), "utf8");
   const exemptions = repositoryExemptions(root, repositoryWorkbenches(root));
   const failures = [
-    ...auditViewCalls(facts, specViewCalls(read(VIEW_CALLS_SPEC)), exemptions),
+    ...auditViewCalls(facts, specViewCalls(read(VIEW_CALLS_SPEC)), exemptions, new Map(routerOutputs(root).map(({ file, plan }) => [file, plan]))),
     ...auditEvents(facts, specWindowEvents(read(EVENTS_SPEC)), exemptions),
     ...auditRequests(facts, specWorkbenchRequests(read(REQUESTS_SPEC)), endpointMethods(read("docs/spec/endpoint.md"), read(REQUESTS_SPEC)), exemptions),
     ...auditMembers(facts, specManifestMembers(read(MANIFEST_SPEC))),

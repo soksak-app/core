@@ -77,7 +77,9 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
     }
 }
 
-/// Route is what the window does with a call: run the core command that it names, or answer it in the window.
+/// Route is what the window does with a call: run the core command that it names, answer it in the window with the handler of its
+/// row of the [view call names](../../../docs/spec/native-surfaces.md#view-call-names) table, whose variant the naming rule of the
+/// table names, or refuse it.
 #[derive(Debug, PartialEq)]
 pub enum Route {
     Command,
@@ -87,56 +89,109 @@ pub enum Route {
     TabFocus,
     TabError,
     TabDirectory,
-    CommandRegister,
-    Data,
-    DataOn,
-    StatusWatch,
-    StatusUnwatch,
-    Native,
-    NativeOn,
-    State,
+    RuntimeCommandRegister,
+    RuntimeDataGet,
+    RuntimeDataSet,
+    RuntimeDataReplace,
+    RuntimeDataOn,
+    RuntimeStatusWatch,
+    RuntimeStatusUnwatch,
+    RuntimeNativeCall,
+    RuntimeNativeOn,
+    TabStateRead,
+    TabStateWrite,
+    OverlayStateRead,
+    OverlayStateWrite,
     SurfaceMenu,
     Refused(String),
 }
 
-/// route returns the route of command, the command of a call of a view: a `core.*` command runs as `runtime.command` runs it,
-/// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that
-/// are not saved, `tab.keep` reports whether the view has work in progress, `tab.error` reports the error of an operation of the
-/// view, `tab.focus` reports the focused exposed element of the view, `tab.directory` reports the working directory of the surface
-/// of the view, `runtime.command.register` registers a command that the view serves, `runtime.data.get`, `set` and `replace` read
-/// and write the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
-/// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
-/// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
-/// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
-/// opens the context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not served, as every
-/// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
+/// route returns the route of command, the command of a call of a view. Its dispatch is the block that `scripts/generate-contract.mjs`
+/// writes from the view call names table: a `core.*` command runs as `runtime.command` runs it, a row whose variant `Route` holds is
+/// answered by the shell, a row without one is refused with `view call <command> is not routed`, the calls not served are refused
+/// with `view call <command> is not served`, and every other call is refused as not routed.
 pub fn route(command: &str) -> Route {
+    // generated:begin viewCalls by scripts/generate-contract.mjs from docs/spec/native-surfaces.md; edit the spec, not this block
+
     match command {
         _ if command.starts_with("core.") => Route::Command,
-        "tab.params" => Route::TabParams,
-        "tab.modified" => Route::TabModified,
-        "tab.keep" => Route::TabKeep,
+        "tab.state.read" => Route::TabStateRead,
+        "tab.state.write" => Route::TabStateWrite,
+        "overlay.state.read" => Route::OverlayStateRead,
+        "overlay.state.write" => Route::OverlayStateWrite,
+        "runtime.native.call" => Route::RuntimeNativeCall,
+        "runtime.native.on" => Route::RuntimeNativeOn,
+        "runtime.command.register" => Route::RuntimeCommandRegister,
+        "runtime.status.watch" => Route::RuntimeStatusWatch,
+        "runtime.status.unwatch" => Route::RuntimeStatusUnwatch,
+        "runtime.data.get" => Route::RuntimeDataGet,
+        "runtime.data.set" => Route::RuntimeDataSet,
+        "runtime.data.replace" => Route::RuntimeDataReplace,
+        "runtime.data.on" => Route::RuntimeDataOn,
         "tab.focus" => Route::TabFocus,
-        "tab.error" => Route::TabError,
-        "tab.directory" => Route::TabDirectory,
-        "runtime.command.register" => Route::CommandRegister,
-        "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
-        "runtime.data.on" => Route::DataOn,
-        "runtime.status.watch" => Route::StatusWatch,
-        "runtime.status.unwatch" => Route::StatusUnwatch,
-        "runtime.native.call" => Route::Native,
-        "runtime.native.on" => Route::NativeOn,
-        "overlay.state.read" | "overlay.state.write" | "tab.state.read" | "tab.state.write" => {
-            Route::State
-        }
+        "tab.params" => Route::TabParams,
         "surface.menu" => Route::SurfaceMenu,
+        "tab.directory" => Route::TabDirectory,
+        "tab.modified" => Route::TabModified,
+        "tab.error" => Route::TabError,
+        "tab.keep" => Route::TabKeep,
+        "runtime.sidecar.send"
+        | "runtime.clipboard.read"
+        | "runtime.clipboard.persistPNG"
+        | "runtime.clipboard.writeText"
+        | "runtime.sidecar.on"
+        | "runtime.sidecar.onFailure"
+        | "runtime.session.watch"
+        | "runtime.session.unwatch"
+        | "runtime.files.watch"
+        | "runtime.files.unwatch"
+        | "runtime.command.run"
+        | "runtime.links.open"
+        | "runtime.program.run"
+        | "runtime.dialog.open"
+        | "runtime.dialog.close"
+        | "tab.title"
+        | "tab.footer"
+        | "tab.notify"
+        | "tab.progress"
+        | "tab.done"
+        | "page.notify"
+        | "page.progress"
+        | "page.done"
+        | "runtime.error"
+        | "runtime.shortcuts.read"
+        | "runtime.contributions"
+        | "runtime.contributions.fail"
+        | "runtime.textSize.read"
+        | "runtime.textSize.on"
+        | "runtime.log.levels.on"
+        | "runtime.settings.read"
+        | "runtime.settings.on"
+        | "composition.declaration"
+        | "composition.place"
+        | "composition.report"
+        | "document.attach"
+        | "document.load"
+        | "document.zoom"
+        | "document.go"
+        | "document.capture"
+        | "document.boxes"
+        | "document.post"
+        | "document.subscribe"
+        | "document.unsubscribe"
+        | "document.detach"
+        | "image.attach"
+        | "image.focus"
+        | "image.caret"
+        | "image.text"
+        | "image.detach" => Route::Refused(format!("view call {command} is not routed")),
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
-        _ => Route::Refused(format!(
-            "view call {command} is not implemented in the gpuikit workbench"
-        )),
+        _ => Route::Refused(format!("view call {command} is not routed")),
     }
+
+    // generated:end viewCalls
 }
 
 /// modified reads the params of the view call `tab.modified`, true or false, as the surface context entry `tab.modified(value)` takes

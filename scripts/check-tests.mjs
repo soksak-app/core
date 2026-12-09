@@ -446,11 +446,18 @@ const FEATURE_LINKS = [
     id: "F2109-3",
     implementation: [
       { file: "scripts/generate-contract.mjs", symbol: "export function viewCallCasesText(markdown) {" },
+      { file: "scripts/generate-contract.mjs", symbol: "export function routerPlan(language, sources, calls, notServed) {" },
+      { file: "scripts/check-hosts-same.mjs", symbol: "export function auditWorkbenchViewCalls(routers, calls, exemptions = []) {" },
+      { file: "packages/plugin-api/command-route.js", symbol: "export function runCommandCall(name, params, { call, plugin, runCore, runOwned, dependsOn, chosen, declared }) {" },
     ],
     tests: [
       { file: "scripts/test/check-parity-runtime.test.mjs", id: "the contract generator writes one routing case per row of the view call names table and the unrouted case" },
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the contract generator writes the dispatch of each router by the naming rule, refusing a row without a handler as not routed" },
+      { file: "scripts/test/check-hosts-same.test.mjs", id: "a row that a generated block refuses as not routed is a reported gap, and an item that lists view calls fails" },
+      { file: "scripts/test/check-hosts-same.test.mjs", id: "a call that a router routes outside its generated block fails as an arm by hand" },
+      { file: "packages/plugin-api/test/view-answer-dependency-commands.test.mjs", id: "a command of a plugin that is not a dependency is refused as not routed and runs nothing" },
     ],
-    expected: "The view call names table generates one routing runtime case per row and the unrouted case, and the static check fails when the file differs from the output.",
+    expected: "The view call names table generates one routing runtime case per row and the unrouted case, and the dispatch of each workbench router as its generated block, whose arm of a row without a handler refuses the call as not routed; the static check fails when the file or a block differs from the output, and a call that no row names is refused with view call <call> is not routed.",
     levels: ["unit"],
   },
   {
@@ -19798,7 +19805,7 @@ const FEATURE_LINKS = [
     id: "F370",
     implementation: [
       { file: "packages/plugin-api/view.js", symbol: "view.addEventListener(\"contextmenu\", openMenu);" },
-      { file: "packages/plugin-api/view-answer.js", symbol: "case \"surface.menu\": {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "async function answerSurfaceMenu(command, params, context) {" },
     ],
     tests: [
       { file: "packages/plugin-api/test/view-document.test.mjs", id: "the bridge cancels the default menu of a right click in the view and sends surface.menu with its point" },

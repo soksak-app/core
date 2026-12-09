@@ -45,7 +45,7 @@ test("a name of the named plugin that it does not declare as a command is refuse
   assert.deepEqual(runs, []);
 });
 
-test("a command of a plugin of the category that the setting does not name keeps the refusal of another owner", async () => {
+test("a command of a plugin of the category that the setting does not name is refused as not routed", async () => {
   const runs = [];
   await assert.rejects(answerViewCall({ id: 3, command: "terminal.action.set", params: {} }, agentsView(runs, "term-other")),
     /^Error: view call terminal\.action\.set is not routed$/);

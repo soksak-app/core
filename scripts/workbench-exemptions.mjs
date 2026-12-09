@@ -30,6 +30,11 @@ export async function collectGaps(run) {
   return gaps;
 }
 
+/** Reports gaps, a map of id to place, of the list key of a workbench to the running collectGaps, without an item that lists them. */
+export function reportGaps({ workbench, key, gaps }) {
+  if (collecting) for (const id of gaps.keys()) collecting.push({ list: EXEMPTION_LISTS[key], workbench, id });
+}
+
 /**
  * The exemptions of the checklist files: for each {file, text}, each item that lists ids under a label of EXEMPTION_LISTS and names a
  * package of a workbench, with whether it is open, the workbench and the ids of each list. A checklist that the reader refuses is an

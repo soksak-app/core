@@ -1,6 +1,6 @@
 // Checks the route of a command call of a view to a plugin in its dependencies (docs/spec/native-surfaces.md#view-surfaces): a command
 // that the dependency declares runs through the owner check under the dependency, an undeclared name of the dependency is refused and
-// runs nothing, and a name of a plugin that is no dependency keeps the refusal of another owner.
+// runs nothing, and a name of a plugin that is no dependency is refused as not routed.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { answerViewCall } from "../view-answer.js";
@@ -33,7 +33,7 @@ test("a name of a dependency that the dependency does not declare as a command i
   assert.deepEqual(runs, []);
 });
 
-test("a command of a plugin that is not a dependency keeps the refusal of another owner and runs nothing", async () => {
+test("a command of a plugin that is not a dependency is refused as not routed and runs nothing", async () => {
   const runs = [];
   await assert.rejects(answerViewCall({ id: 3, command: "terminal.open", params: null }, launcherView(runs)),
     /^Error: view call terminal\.open is not routed$/);

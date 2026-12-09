@@ -269,12 +269,7 @@ workbench의 router는 그 언어의 package 배치에서 정해지며, call을 
 - Go: `src/view_calls.go`의 각 `switch call.Command`의 case.
 - Rust: `src/view_calls.rs`의 함수 `route`의 `match command`의 arm. `Route::Refused`를 돌려주는 arm은 route하지 않는다.
 
-각 router의 dispatch는 표에서 생성되므로, 어떤 router도 표가 정하지 않는 arm을 갖지 않는다. `scripts/generate-contract.mjs`가 각 workbench의 router file에 그 file의 주석 문법으로 된 `generated:begin viewCalls` 줄과 `generated:end viewCalls` 줄 사이의 생성 블록 `viewCalls`로 그것을 쓰고, 각 call의 본문은 블록 밖의 handler에 있다. 블록은 행마다 arm 하나를 갖고, 고정 규칙이 call에서 이름 짓는 handler를 부른다. 규칙은 call을 점마다 나눈 segment의 첫 글자를 대문자로 바꿔 이어 붙이는 것이므로, `tab.state.read`는 `TabStateRead`를 이름 짓는다. handler는 JavaScript에서는 router module의 함수 `answer<Name>`, Go에서는 package의 `src`에 있는 `*Shell`의 method `answer<Name>`, Rust에서는 shell이 답하는 `src/view_calls.rs`의 enum `Route`의 variant `Route::<Name>`이다. 표의 열이 아니라 이름 규칙인 것은, 규칙이 call과 어긋날 수 있는 두 번째 목록 없이 모든 workbench에 같은 이름을 주기 때문이다. 본문을 함께 쓰는 행들은 다른 handler가 부르는 handler 하나로 그것을 함께 쓴다. workbench가 handler를 정의하지 않은 행은 call을 `view call <call> is not routed`로 거부하는 arm을 받는다. 그 arm이 그 workbench의 공백이며, `node scripts/check-parity.mjs`가 그것을 View calls 아래에 보고하므로 어떤 checklist 항목도 view call을 나열하지 않는다. 아래 표의 각 call은 그것을 `view call <call> is not served`로 거부하는 arm을 받는다. Rust에서는 블록이 `core.*` 명령을 `Route::Command`로 route하는 arm도 갖는다. JavaScript와 Go에서는 어떤 arm도 받지 않는 call이 `runCommandCall`의 명령 routing으로 넘어간다. `node scripts/generate-contract.mjs --check`는 블록이 출력과 다르면 실패하므로, 블록 안에 손으로 더한 arm이나 generator를 다시 돌리지 않고 더하거나 지우거나 이름을 바꾼 handler는 차이다. 지운 handler는 Go와 Rust에서 compile도 실패한다. `node scripts/check-parity.mjs`는 router가 그 블록이 route하지 않는 call을 route하면, 곧 블록 밖에 손으로 쓴 arm이 있으면 실패한다.
-
-| Call not served | 정의 |
-| --- | --- |
-| `runtime.theme` | [view 표면](#view-표면), view call |
-| `runtime.log.levels` | [view 표면](#view-표면), view call |
+각 router의 dispatch는 표에서 생성되므로, 어떤 router도 표가 정하지 않는 arm을 갖지 않는다. `scripts/generate-contract.mjs`가 각 workbench의 router file에 그 file의 주석 문법으로 된 `generated:begin viewCalls` 줄과 `generated:end viewCalls` 줄 사이의 생성 블록 `viewCalls`로 그것을 쓰고, 각 call의 본문은 블록 밖의 handler에 있다. 블록은 행마다 arm 하나를 갖고, 고정 규칙이 call에서 이름 짓는 handler를 부른다. 규칙은 call을 점마다 나눈 segment의 첫 글자를 대문자로 바꿔 이어 붙이는 것이므로, `tab.state.read`는 `TabStateRead`를 이름 짓는다. handler는 JavaScript에서는 router module의 함수 `answer<Name>`, Go에서는 package의 `src`에 있는 `*Shell`의 method `answer<Name>`, Rust에서는 shell이 답하는 `src/view_calls.rs`의 enum `Route`의 variant `Route::<Name>`이다. 표의 열이 아니라 이름 규칙인 것은, 규칙이 call과 어긋날 수 있는 두 번째 목록 없이 모든 workbench에 같은 이름을 주기 때문이다. 본문을 함께 쓰는 행들은 다른 handler가 부르는 handler 하나로 그것을 함께 쓴다. workbench가 handler를 정의하지 않은 행은 call을 `view call <call> is not routed`로 거부하는 arm을 받는다. 그 arm이 그 workbench의 공백이며, `node scripts/check-parity.mjs`가 그것을 View calls 아래에 보고하므로 어떤 checklist 항목도 view call을 나열하지 않는다. 행의 표 뒤에 있는 served되지 않는 call의 표의 각 call은 그것을 `view call <call> is not served`로 거부하는 arm을 받는다. Rust에서는 블록이 `core.*` 명령을 `Route::Command`로 route하는 arm도 갖는다. JavaScript와 Go에서는 어떤 arm도 받지 않는 call이 `runCommandCall`의 명령 routing으로 넘어간다. `node scripts/generate-contract.mjs --check`는 블록이 출력과 다르면 실패하므로, 블록 안에 손으로 더한 arm이나 generator를 다시 돌리지 않고 더하거나 지우거나 이름을 바꾼 handler는 차이다. 지운 handler는 Go와 Rust에서 compile도 실패한다. `node scripts/check-parity.mjs`는 router가 그 블록이 route하지 않는 call을 route하면, 곧 블록 밖에 손으로 쓴 arm이 있으면 실패한다.
 
 workbench의 router가 route하지 않는 call은, 어떤 행도 이름 붙이지 않는 call을 포함해, 모든 workbench에서 같은 문구 `view call <call> is not routed`로 거부되므로, view의 답은 그 workbench가 call을 route하는지 알려 준다. 이 표는 routing runtime case의 출처다. `scripts/generate-contract.mjs`가 표에서 `docs/spec/cases/runtime/view-call-names.json`을 쓴다. 행마다 case `view-call.routes.<call>` 하나가 있고, 그 view step은 params `null`로 call을 하며 workbench가 그것을 route한다고 말한다(`routes: true`: unrouted call의 거부가 아닌 어떤 답이나 거부). 그리고 어떤 행도 이름 붙이지 않는 call의 case `view-call.unrouted.refused-with-one-text`가 있다. `node scripts/check-parity-runtime.mjs --static`은 file이 generator의 출력과 다르면 실패하므로 손으로 더한 case는 차이이며, runtime 실행이 각 행을 모든 application에서 판정한다([실행 parity](host-parity.ko.md#parity-facts)).
 
@@ -350,6 +345,13 @@ workbench의 router가 route하지 않는 call은, 어떤 행도 이름 붙이�
 | `image.caret` | [view 표면](#view-표면), 영역 |
 | `image.text` | [view 표면](#view-표면), 영역 |
 | `image.detach` | [view 표면](#view-표면), 영역 |
+
+모든 workbench가 not served로 거부하는 call이며, 각각 생성 블록의 arm을 갖는다.
+
+| Call not served | 정의 |
+| --- | --- |
+| `runtime.theme` | [view 표면](#view-표면), view call |
+| `runtime.log.levels` | [view 표면](#view-표면), view call |
 
 ### 섹션 자리
 

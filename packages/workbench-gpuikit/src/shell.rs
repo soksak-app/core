@@ -4233,7 +4233,7 @@ impl Shell {
                 .tab_keep(&call.surface, &call.params)
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
-            Route::CommandRegister => self
+            Route::RuntimeCommandRegister => self
                 .register_command(&call)
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
@@ -4259,23 +4259,25 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
-            Route::Data => match self.data_call(&call, cx) {
-                Ok(Some(answer)) => Ok(answer),
-                Ok(None) => return,
-                Err(error) => Err(view_calls::failed(error)),
-            },
-            Route::Native => match self.native_call(&call, cx) {
+            Route::RuntimeDataGet | Route::RuntimeDataSet | Route::RuntimeDataReplace => {
+                match self.data_call(&call, cx) {
+                    Ok(Some(answer)) => Ok(answer),
+                    Ok(None) => return,
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            Route::RuntimeNativeCall => match self.native_call(&call, cx) {
                 Ok(()) => return,
                 Err(error) => Err(view_calls::failed(error)),
             },
-            Route::NativeOn => view_calls::native_on(&call.params)
+            Route::RuntimeNativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
                     self.request_watches
                         .insert((call.surface.clone(), call.generation));
                     Value::Null
                 })
                 .map_err(view_calls::failed),
-            Route::StatusWatch => match self.status_watch(&call) {
+            Route::RuntimeStatusWatch => match self.status_watch(&call) {
                 Ok(()) => {
                     self.send_view_reply(&call, &Ok(Value::Null), cx);
                     self.follow_statuses(cx);
@@ -4289,18 +4291,21 @@ impl Shell {
                     Err(view_calls::failed(error))
                 }
             },
-            Route::StatusUnwatch => self
+            Route::RuntimeStatusUnwatch => self
                 .status_unwatch(&call)
                 .map(|()| {
                     cx.notify();
                     Value::Null
                 })
                 .map_err(view_calls::failed),
-            Route::DataOn => self
+            Route::RuntimeDataOn => self
                 .data_on(&call)
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
-            Route::State => {
+            Route::TabStateRead
+            | Route::TabStateWrite
+            | Route::OverlayStateRead
+            | Route::OverlayStateWrite => {
                 self.state_call(call, cx);
                 return;
             }

@@ -215,420 +215,160 @@ export const isOverlaySurface = (surface) => typeof surface === "string" && surf
 // served the calls of a tab, its menu and its dialogs either (docs/spec/plugins.md#tab-overlays).
 const presents = (command) => command.startsWith("tab.") || command === "surface.menu" || command === "runtime.dialog.open";
 
-async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
+async function run(command, params, context) {
+  const { plugin, surface, shortcuts, emitEvent, runCore, runOwned, runtime } = context;
   if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
   if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
+  // generated:begin viewCalls by scripts/generate-contract.mjs from docs/spec/native-surfaces.md; edit the spec, not this block
   switch (command) {
     case "tab.state.read":
-      if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
-      return tab.state.read();
+      return answerTabStateRead(command, params, context);
     case "tab.state.write":
-      if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
-      tab.state.write(params);
-      return null;
-    // The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
+      return answerTabStateWrite(command, params, context);
     case "overlay.state.read":
+      return answerOverlayStateRead(command, params, context);
     case "overlay.state.write":
-      if (!isOverlaySurface(surface)) throw new Error(`view call ${command} is served to a tab overlay only`);
-      if (!overlay?.state) throw new Error(`view call ${command}: the overlay state is not declared`);
-      if (command === "overlay.state.read") return overlay.state.read();
-      overlay.state.write(params);
-      return null;
-    case "runtime.native.call": {
-      const fields = objectOf(command, params);
-      if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      // The status and element registration of the view page (docs/spec/native-surfaces.md#view-surfaces, view exposure).
-      if (fields.name === "registered") {
-        const payload = objectOf(fields.name, fields.payload);
-        if (typeof payload.kind !== "string" || payload.kind === "") throw new TypeError(`view call ${fields.name} requires a non-empty kind`);
-        if (typeof payload.name !== "string" || payload.name === "") throw new TypeError(`view call ${fields.name} requires a non-empty name`);
-        // A plugin command keeps the forwarding handler of runtime.command.register; a registration here would route its requests
-        // to the exposure-request listeners of the view instead.
-        if (payload.kind === "element" && isServiceSurface(surface)) {
-          throw new Error(`view call ${fields.name} element ${payload.name} is not served to a service`);
-        }
-        if (payload.kind === "command" && !surfaceDocumentEntry(payload.name, "command")) {
-          throw new Error(`view call ${fields.name}: command ${payload.name} is registered through runtime.command.register`);
-        }
-        return runtime.exposure.registered(payload);
-      }
-      // A value of a watched status of the view page (docs/spec/exposure.md#relay).
-      if (fields.name === "changed") {
-        const payload = objectOf(fields.name, fields.payload);
-        if (typeof payload.name !== "string" || payload.name === "" || !("value" in payload)
-          || !Number.isSafeInteger(payload.version) || payload.version < 1) {
-          throw new TypeError(`view call ${fields.name} requires a non-empty name, a value and a positive integer version`);
-        }
-        return runtime.exposure.changed(payload);
-      }
-      if (REGION_HOST_CALLS.has(fields.name)) {
-        throw new Error(`view call ${command} ${fields.name} is not served: a view operates its regions through its composition`);
-      }
-      return runtime.native.call(fields.name, fields.payload);
-    }
-    case "runtime.sidecar.send": {
-      const fields = objectOf(command, params);
-      if (typeof fields.sidecar !== "string" || fields.sidecar === "") throw new TypeError(`view call ${command} requires a non-empty sidecar`);
-      // The grant of a call is the non-empty setting key of the folder grant: an absent grant is no grant, and any other value is refused
-      // before the send (docs/spec/native-surfaces.md#view-surfaces).
-      if (fields.grant !== undefined && (typeof fields.grant !== "string" || fields.grant === "")) {
-        throw new TypeError(`view call ${command} grant must be a non-empty setting key`);
-      }
-      return runtime.sidecar.send(fields.id, fields.body, fields.cids, fields.sidecar, fields.grant);
-    }
+      return answerOverlayStateWrite(command, params, context);
+    case "runtime.native.call":
+      return answerRuntimeNativeCall(command, params, context);
+    case "runtime.sidecar.send":
+      return answerRuntimeSidecarSend(command, params, context);
     case "runtime.clipboard.read":
-      // contract: docs/spec/native-surfaces.md#view-surfaces, view calls. A binary payload of a call uses the binary path
-      // (docs/spec/plugin-processes.md#binary-path), so a png read replies the id under which the host put the PNG into the binary
-      // store of the view, which the view downloads, and an absent payload replies null.
-      if (params === "png") {
-        const png = await runtime.clipboard.readPNG();
-        if (png?.type === "png" && png.present === false) return null;
-        if (png?.type !== "png" || png.present !== true || !BINARY_ID.test(png.binary)) {
-          throw new Error(`view call ${command} png: the clipboard png reply of the host is invalid: ${JSON.stringify(png)}`);
-        }
-        return { present: true, type: "png", binary: png.binary };
-      }
-      if (params !== "text" && params !== "fileURLs") throw new Error(`view call ${command} ${String(params)} is not served`);
-      return runtime.clipboard.read(params);
-    case "runtime.clipboard.persistPNG": {
-      // The PNG arrives as the id of an upload of the view to its binary path (docs/spec/plugin-processes.md#binary-path).
-      const fields = objectOf(command, params);
-      if ("data" in fields) throw new TypeError(`view call ${command} takes the binary id of an upload, not base64 data`);
-      if (!BINARY_ID.test(fields.binary)) {
-        throw new TypeError(`view call ${command} requires binary, the id of an upload to the binary path of the view`);
-      }
-      const persisted = await runtime.clipboard.persistPNG(fields.binary);
-      if (typeof persisted?.path !== "string" || persisted.path === "") {
-        throw new Error(`view call ${command}: the clipboard PNG persistence reply of the host is invalid: ${JSON.stringify(persisted)}`);
-      }
-      return { path: persisted.path, shellQuotedPath: shellQuotePath(persisted.path) };
-    }
+      return answerRuntimeClipboardRead(command, params, context);
+    case "runtime.clipboard.persistPNG":
+      return answerRuntimeClipboardPersistPNG(command, params, context);
     case "runtime.clipboard.writeText":
-      if (typeof params !== "string") throw new TypeError(`view call ${command} requires a string`);
-      await runtime.clipboard.writeText(params);
-      return null;
-    case "runtime.native.on": {
-      const fields = objectOf(command, params);
-      if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      await runtime.subscribe.native(fields.name);
-      return null;
-    }
+      return answerRuntimeClipboardWriteText(command, params, context);
+    case "runtime.native.on":
+      return answerRuntimeNativeOn(command, params, context);
     case "runtime.sidecar.on":
-    case "runtime.sidecar.onFailure": {
-      const fields = objectOf(command, params);
-      if (typeof fields.id !== "string" || fields.id === "") throw new TypeError(`view call ${command} requires a non-empty id`);
-      if (command === "runtime.sidecar.on") await runtime.subscribe.sidecarMessage(fields.id, fields.sidecar);
-      else await runtime.subscribe.sidecarFailure(fields.id);
-      return null;
-    }
-    case "runtime.command.register": {
-      const fields = objectOf(command, params);
-      if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      await runtime.command.register(fields.name);
-      return null;
-    }
+      return answerRuntimeSidecarOn(command, params, context);
+    case "runtime.sidecar.onFailure":
+      return answerRuntimeSidecarOnFailure(command, params, context);
+    case "runtime.command.register":
+      return answerRuntimeCommandRegister(command, params, context);
     case "runtime.status.watch":
-    case "runtime.status.unwatch": {
-      const reaches = (viewPlugin, owner) => [runtime.dependsOn, runtime.chosen].some((reach) => reach(viewPlugin, owner));
-      const watch = statusWatchOf(command, params, plugin, runtime.holdsSurface, reaches);
-      if (command === "runtime.status.watch") await runtime.subscribe.statusWatch(watch.name, watch.surface);
-      else await runtime.subscribe.statusUnwatch(watch.name, watch.surface);
-      return null;
-    }
-    // The screen of an owned session of the surface (docs/spec/plugins.md#owned-sessions): the page refuses a session that the window
-    // does not hold and a session of another owner before any sidecar request.
+      return answerRuntimeStatusWatch(command, params, context);
+    case "runtime.status.unwatch":
+      return answerRuntimeStatusUnwatch(command, params, context);
     case "runtime.session.watch":
-    case "runtime.session.unwatch": {
-      const fields = objectOf(command, params);
-      if (typeof fields.session !== "string" || fields.session === "") throw new TypeError(`view call ${command} requires a non-empty session`);
-      if (command === "runtime.session.watch") await runtime.subscribe.sessionWatch(fields.session);
-      else await runtime.subscribe.sessionUnwatch(fields.session);
-      return null;
-    }
-    // The file watches of the view (docs/spec/native-surfaces.md#file-watches): the page checks the form of the call, and the host checks
-    // the paths and watches them for the view document of the call.
-    case "runtime.files.watch": {
-      const fields = objectOf(command, params);
-      if (!Array.isArray(fields.paths) || fields.paths.length === 0 || !fields.paths.every((path) => typeof path === "string")) {
-        throw new TypeError(`view call ${command} requires paths as a non-empty array of texts`);
-      }
-      if (fields.recursive !== undefined && typeof fields.recursive !== "boolean") {
-        throw new TypeError(`view call ${command} requires recursive as a boolean`);
-      }
-      // default: a watch without recursive watches the paths alone.
-      const reply = await runtime.files.watch(fields.paths, fields.recursive ?? false);
-      if (!isWatch(reply?.watch)) throw new Error(`view call ${command}: the reply of the host is invalid: ${JSON.stringify(reply)}`);
-      return { watch: reply.watch };
-    }
-    case "runtime.files.unwatch": {
-      const fields = objectOf(command, params);
-      if (!isWatch(fields.watch)) throw new TypeError(`view call ${command} requires watch as a positive integer`);
-      await runtime.files.unwatch(fields.watch);
-      return null;
-    }
-    // A command on a named surface of its owner (docs/spec/native-surfaces.md#view-surfaces, view calls): a command of the plugin, which a
-    // section view runs on the surface that it follows, or a declared command of a dependency or of the plugin that a category setting
-    // names, on a surface of that plugin. The surface is checked as a status watch checks it.
-    case "runtime.command.run": {
-      const fields = objectOf(command, params);
-      if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      const owner = fields.name.slice(0, fields.name.indexOf("."));
-      const other = owner !== plugin && owner !== "" && [runtime.dependsOn, runtime.chosen].some((test) => test(plugin, owner));
-      if (owner !== plugin && !other) throw new Error(`view call ${command} ${fields.name} is not a command of ${plugin}`);
-      if (other && !runtime.declared("command", fields.name)) throw new Error(`view call ${command} ${fields.name} is not a declared command`);
-      if (typeof fields.surface !== "string" || fields.surface === "") throw new TypeError(`view call ${command} requires a non-empty surface`);
-      if (!runtime.holdsSurface(owner, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${owner}`);
-      // default: a command without parameters runs with null, as runtime.command sends it.
-      return runOwned(fields.name, fields.params ?? null, owner, fields.surface);
-    }
-    // The project data of the plugin for the project of the start values of the view (docs/spec/plugins.md#project-data). A view of a
-    // project that the window does not show reads and writes that project, so the project is not the shown one.
+      return answerRuntimeSessionWatch(command, params, context);
+    case "runtime.session.unwatch":
+      return answerRuntimeSessionUnwatch(command, params, context);
+    case "runtime.files.watch":
+      return answerRuntimeFilesWatch(command, params, context);
+    case "runtime.files.unwatch":
+      return answerRuntimeFilesUnwatch(command, params, context);
+    case "runtime.command.run":
+      return answerRuntimeCommandRun(command, params, context);
     case "runtime.data.get":
+      return answerRuntimeDataGet(command, params, context);
     case "runtime.data.set":
-    case "runtime.data.replace": {
-      const fields = objectOf(command, params);
-      const project = startProject();
-      if (typeof fields.key !== "string" || fields.key === "") throw new TypeError(`view call ${command} requires a non-empty key`);
-      // A write names no plugin, whatever the plugin is: a view changes the project data of its own plugin only.
-      if (command !== "runtime.data.get" && Object.hasOwn(fields, "plugin")) {
-        throw new Error(`view call ${command} ${fields.plugin} is read-only for ${plugin}: a view changes only the project data of its own plugin`);
-      }
-      const owner = dataOwnerOf(command, fields.plugin, plugin, runtime.dependsOn);
-      const data = runtime.data.of(project, owner);
-      if (!data.declares(fields.key)) throw new Error(`view call ${command} ${fields.key} is not a data key of ${owner}`);
-      // A plugin key belongs to no project, and a project key needs the project of the view (docs/spec/plugins.md#plugin-data).
-      if (project === null && data.scope(fields.key) === "project") throw new Error(`view call ${command} requires a project`);
-      if (command === "runtime.data.get") return data.get(fields.key);
-      if (command === "runtime.data.replace") {
-        if (!Object.hasOwn(fields, "base")) throw new TypeError(`view call ${command} requires base`);
-        return data.replace(fields.key, fields.base, fields.value);
-      }
-      await data.set(fields.key, fields.value);
-      return null;
-    }
-    // A subscription to the project data of the plugin, or of a dependency that the call names (docs/spec/plugins.md#project-data).
-    case "runtime.data.on": {
-      // A view without a project follows the plugin keys only, since no project key of it changes (docs/spec/plugins.md#plugin-data).
-      // default: a subscription without params, or with null as runtime.data.on sends it, names no plugin.
-      const named = params === null || params === undefined ? undefined : objectOf(command, params).plugin;
-      const owner = dataOwnerOf(command, named, plugin, runtime.dependsOn);
-      await runtime.subscribe.data(owner === plugin ? undefined : owner);
-      return null;
-    }
+      return answerRuntimeDataSet(command, params, context);
+    case "runtime.data.replace":
+      return answerRuntimeDataReplace(command, params, context);
+    case "runtime.data.on":
+      return answerRuntimeDataOn(command, params, context);
     case "runtime.links.open":
-      if (typeof params !== "string" || params === "") throw new TypeError(`view call ${command} requires a non-empty URL`);
-      await runtime.links.open(params);
-      return null;
-    // A program that the plugin declares runs with the argument texts; an absent args is an empty list (docs/spec/native-surfaces.md#program-runs).
-    case "runtime.program.run": {
-      const fields = objectOf(command, params);
-      if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      const args = Object.hasOwn(fields, "args") ? fields.args : [];
-      if (!Array.isArray(args) || !args.every((arg) => typeof arg === "string")) {
-        throw new TypeError(`view call ${command} args must be an array of texts`);
-      }
-      return runtime.program.run(fields.name, args);
-    }
-    // The open call of a dialog lasts until the dialog closes; the runtime receives the signal of the call, which aborts at every
-    // end of the call other than its reply, and removes the dialog then (docs/spec/plugins.md#dialogs).
-    case "runtime.dialog.open": {
-      const fields = objectOf(command, params);
-      if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      if (Object.keys(fields).some((key) => key !== "name" && key !== "params")) throw new TypeError(`view call ${command} takes only name and params`);
-      return runtime.dialog.open(fields.name, Object.hasOwn(fields, "params") ? fields.params : null, signal);
-    }
-    case "runtime.dialog.close": {
-      const fields = objectOf(command, params);
-      if (Object.keys(fields).some((key) => key !== "result")) throw new TypeError(`view call ${command} takes only result`);
-      await runtime.dialog.close(Object.hasOwn(fields, "result") ? fields.result : null);
-      return null;
-    }
+      return answerRuntimeLinksOpen(command, params, context);
+    case "runtime.program.run":
+      return answerRuntimeProgramRun(command, params, context);
+    case "runtime.dialog.open":
+      return answerRuntimeDialogOpen(command, params, context);
+    case "runtime.dialog.close":
+      return answerRuntimeDialogClose(command, params, context);
     case "tab.title":
-      tab.title(params);
-      return null;
+      return answerTabTitle(command, params, context);
     case "tab.focus":
-      tab.focus(params);
-      return null;
-    // A view of a tab replaces the parameters of its own tab; the workbench checks them against surface.params and stores them with the
-    // tab, and a section or a dialog has no tab whose parameters it could replace (docs/spec/plugins.md#pluginjson).
-    case "tab.params": {
-      const fields = params !== null && typeof params === "object" && !Array.isArray(params) ? params : null;
-      if (fields === null || !Object.hasOwn(fields, "params") || Object.keys(fields).length !== 1) {
-        throw new TypeError(`view call ${command} takes only params`);
-      }
-      if (surface.includes("/") || typeof tab?.replaceParams !== "function") throw new Error(`view call ${command} is served to a tab only`);
-      await tab.replaceParams(fields.params);
-      return null;
-    }
+      return answerTabFocus(command, params, context);
+    case "tab.params":
+      return answerTabParams(command, params, context);
     case "tab.footer":
-      tab.footer(params);
-      return null;
-    // A right click in the view opens the surface menu at its point in the window (docs/spec/native-surfaces.md#view-surfaces).
-    case "surface.menu": {
-      const fields = objectOf(command, params);
-      if (!Number.isFinite(fields.x) || !Number.isFinite(fields.y)) throw new TypeError(`view call ${command} requires x and y as finite numbers`);
-      if (!runtime.menu.declared()) return false;
-      const frame = runtime.menu.frame();
-      if (frame === null) throw new Error(`view call ${command} surface ${surface} has no applied frame`);
-      await runCore("core.surface.menu", { surface, x: frame.x + fields.x, y: frame.y + fields.y });
-      return true;
-    }
+      return answerTabFooter(command, params, context);
+    case "surface.menu":
+      return answerSurfaceMenu(command, params, context);
     case "tab.directory":
-      tab.directory(params);
-      return null;
+      return answerTabDirectory(command, params, context);
     case "tab.modified":
-      tab.modified(params);
-      return null;
+      return answerTabModified(command, params, context);
     case "tab.error":
-      tab.error(params);
-      return null;
-    // A notice is checked before the tab receives it; the reply is the id that the workbench assigned to the notice.
+      return answerTabError(command, params, context);
     case "tab.notify":
-      return tab.notify(checkNotice(objectOf(command, params)));
-    case "tab.progress": {
-      const fields = checkNoticeProgress(objectOf(command, params));
-      tab.progress(fields.id, fields.progress);
-      return null;
-    }
-    case "tab.done": {
-      const fields = checkNoticeDone(objectOf(command, params));
-      tab.done(fields.id, fields.kind, fields.title);
-      return null;
-    }
-    // The page notices of a view belong to no card (docs/spec/notifications.md#plugin-notices); they take the checks of the tab notices.
+      return answerTabNotify(command, params, context);
+    case "tab.progress":
+      return answerTabProgress(command, params, context);
+    case "tab.done":
+      return answerTabDone(command, params, context);
     case "page.notify":
-      return page.notify(checkNotice(objectOf(command, params)));
-    case "page.progress": {
-      const fields = checkNoticeProgress(objectOf(command, params));
-      page.progress(fields.id, fields.progress);
-      return null;
-    }
-    case "page.done": {
-      const fields = checkNoticeDone(objectOf(command, params));
-      page.done(fields.id, fields.kind, fields.title);
-      return null;
-    }
-    case "tab.keep": {
-      const fields = objectOf(command, params);
-      tab.keep(fields.reason, fields.on);
-      return null;
-    }
-    case "runtime.error": {
-      // An error that the view shows on its own page is recorded at the moment it appears, as the error display of the page
-      // records its errors (docs/spec/native-surfaces.md#view-surfaces).
-      const fields = objectOf(command, params);
-      if (typeof fields.where !== "string" || !ERROR_PLACE.test(fields.where)) {
-        throw new TypeError(`view call ${command} requires a non-empty where without a control character or ": "`);
-      }
-      if (typeof fields.text !== "string" || fields.text === "") throw new TypeError(`view call ${command} requires a non-empty text`);
-      await runtime.report(`surface ${surface} ${fields.where}: ${fields.text}`);
-      return null;
-    }
+      return answerPageNotify(command, params, context);
+    case "page.progress":
+      return answerPageProgress(command, params, context);
+    case "page.done":
+      return answerPageDone(command, params, context);
+    case "tab.keep":
+      return answerTabKeep(command, params, context);
+    case "runtime.error":
+      return answerRuntimeError(command, params, context);
     case "runtime.shortcuts.read":
-      return viewShortcuts(shortcuts);
-    case "runtime.contributions": {
-      // The module of an item is a path of the main page; a view imports it from the core root. folder is the installed folder of the
-      // contributor, which a provider names to a program that it runs (docs/spec/plugins.md, provider interface).
-      const fields = objectOf(command, params);
-      return contributions(fields.point).map(({ plugin: owner, index, item, module, folder }) => ({ plugin: owner, index, item, module: `${CORE_ROOT}${module}`, folder }));
-    }
-    case "runtime.contributions.fail": {
-      const fields = objectOf(command, params);
-      if (typeof fields.reason !== "string" || fields.reason === "") throw new TypeError(`view call ${command} requires a non-empty reason`);
-      const entry = contributions(fields.point).find((item) => item.plugin === fields.plugin && item.index === fields.index);
-      if (!entry) throw new Error(`view call ${command}: ${fields.point} has no connected item ${fields.index} of ${fields.plugin}`);
-      entry.fail(fields.reason);
-      return null;
-    }
+      return answerRuntimeShortcutsRead(command, params, context);
+    case "runtime.contributions":
+      return answerRuntimeContributions(command, params, context);
+    case "runtime.contributions.fail":
+      return answerRuntimeContributionsFail(command, params, context);
     case "runtime.textSize.read":
-      return runtime.textSize.read();
+      return answerRuntimeTextSizeRead(command, params, context);
     case "runtime.textSize.on":
-      await runtime.subscribe.textSize();
-      return null;
+      return answerRuntimeTextSizeOn(command, params, context);
     case "runtime.log.levels.on":
-      await runtime.subscribe.logLevels();
-      return null;
+      return answerRuntimeLogLevelsOn(command, params, context);
     case "runtime.settings.read":
-      return runtime.settings.read();
+      return answerRuntimeSettingsRead(command, params, context);
     case "runtime.settings.on":
-      await runtime.subscribe.settings();
-      return null;
-    // The composition and the regions of the view run the page operations of its surface with the named fields only, so a field such
-    // as surface in the params reaches no host call (docs/spec/native-surfaces.md#view-surfaces, regions).
+      return answerRuntimeSettingsOn(command, params, context);
     case "composition.declaration":
-      return composition.declaration();
-    case "composition.place": {
-      const fields = objectOf(command, params);
-      if (!Array.isArray(fields.regions) || !Array.isArray(fields.overlays)) {
-        throw new TypeError(`view call ${command} requires the arrays regions and overlays`);
-      }
-      return composition.place(fields.regions, fields.overlays);
-    }
+      return answerCompositionDeclaration(command, params, context);
+    case "composition.place":
+      return answerCompositionPlace(command, params, context);
     case "composition.report":
-      if (typeof params !== "string" || params === "") throw new TypeError(`view call ${command} requires a non-empty text`);
-      return composition.report(params);
+      return answerCompositionReport(command, params, context);
     case "document.attach":
-      return composition.document.attach(regionOf(command, params).name);
-    case "document.load": {
-      const fields = regionOf(command, params);
-      return composition.document.load(fields.name, fields.url);
-    }
-    case "document.zoom": {
-      const fields = regionOf(command, params);
-      return composition.document.zoom(fields.name, fields.zoom);
-    }
-    case "document.go": {
-      const fields = regionOf(command, params);
-      return composition.document.go(fields.name, fields.action, fields.offset);
-    }
-    case "document.capture": {
-      const fields = regionOf(command, params);
-      return composition.document.capture(fields.name, fields.options);
-    }
-    case "document.boxes": {
-      const fields = regionOf(command, params);
-      return composition.document.boxes(fields.name, fields.selector, fields.properties);
-    }
-    case "document.post": {
-      const fields = regionOf(command, params);
-      return composition.document.post(fields.name, fields.message);
-    }
-    case "document.subscribe": {
-      const fields = regionOf(command, params);
-      // The hosts reply {handle}; the view call replies the handle number, by which the region record of the view keys the
-      // messages and the close of the subscription.
-      const reply = await composition.document.subscribe(fields.name, fields.stream);
-      if (!Number.isSafeInteger(reply?.handle) || reply.handle < 0) {
-        throw new Error(`document.subscribe ${fields.name} ${fields.stream}: the host reply has no handle: ${JSON.stringify(reply)}`);
-      }
-      return reply.handle;
-    }
-    case "document.unsubscribe": {
-      const fields = regionOf(command, params);
-      return composition.document.unsubscribe(fields.name, fields.handle);
-    }
+      return answerDocumentAttach(command, params, context);
+    case "document.load":
+      return answerDocumentLoad(command, params, context);
+    case "document.zoom":
+      return answerDocumentZoom(command, params, context);
+    case "document.go":
+      return answerDocumentGo(command, params, context);
+    case "document.capture":
+      return answerDocumentCapture(command, params, context);
+    case "document.boxes":
+      return answerDocumentBoxes(command, params, context);
+    case "document.post":
+      return answerDocumentPost(command, params, context);
+    case "document.subscribe":
+      return answerDocumentSubscribe(command, params, context);
+    case "document.unsubscribe":
+      return answerDocumentUnsubscribe(command, params, context);
     case "document.detach":
-      return composition.document.detach(regionOf(command, params).name);
-    case "image.attach": {
-      const fields = regionOf(command, params);
-      return composition.image.attach(fields.name, fields.sidecar);
-    }
+      return answerDocumentDetach(command, params, context);
+    case "image.attach":
+      return answerImageAttach(command, params, context);
     case "image.focus":
-      return composition.image.focus(regionOf(command, params).name);
-    case "image.caret": {
-      const fields = regionOf(command, params);
-      return composition.image.caret(fields.name, fields.x, fields.y, fields.width, fields.height);
-    }
-    case "image.text": {
-      const fields = regionOf(command, params);
-      return composition.image.text(fields.name, fields.text);
-    }
+      return answerImageFocus(command, params, context);
+    case "image.caret":
+      return answerImageCaret(command, params, context);
+    case "image.text":
+      return answerImageText(command, params, context);
     case "image.detach":
-      return composition.image.detach(regionOf(command, params).name);
+      return answerImageDetach(command, params, context);
+    case "runtime.theme":
+    case "runtime.log.levels":
+      throw new Error(`view call ${command} is not served`);
     default:
       break;
   }
+  // generated:end viewCalls
   // A core command that the view runs through runtime.command. A failure is recorded only for the command of a workbench shortcut row,
   // which the view ran for its own forwarded key (docs/spec/native-surfaces.md#view-surfaces); any other failure is only replied.
   const runForwarded = async (name, args) => {
@@ -646,6 +386,648 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
     dependsOn: (owner) => runtime.dependsOn(plugin, owner), chosen: (owner) => runtime.chosen(plugin, owner),
     declared: (name) => runtime.declared("command", name),
   });
+}
+
+// The view call tab.state.read (docs/spec/native-surfaces.md#view-call-names).
+function answerTabStateRead(command, params, context) {
+  const { tab } = context;
+  if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
+  return tab.state.read();
+}
+
+// The view call tab.state.write (docs/spec/native-surfaces.md#view-call-names).
+function answerTabStateWrite(command, params, context) {
+  const { tab } = context;
+  if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
+  tab.state.write(params);
+  return null;
+}
+
+// The view calls overlay.state.read, overlay.state.write (docs/spec/native-surfaces.md#view-call-names).
+// The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
+function answerOverlayStateRead(command, params, context) {
+  const { surface, tab, overlay } = context;
+  if (!isOverlaySurface(surface)) throw new Error(`view call ${command} is served to a tab overlay only`);
+  if (!overlay?.state) throw new Error(`view call ${command}: the overlay state is not declared`);
+  if (command === "overlay.state.read") return overlay.state.read();
+  overlay.state.write(params);
+  return null;
+}
+
+function answerOverlayStateWrite(command, params, context) {
+  return answerOverlayStateRead(command, params, context);
+}
+
+// The view call runtime.native.call (docs/spec/native-surfaces.md#view-call-names).
+function answerRuntimeNativeCall(command, params, context) {
+  const { plugin, surface, page, runtime, composition } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
+  // The status and element registration of the view page (docs/spec/native-surfaces.md#view-surfaces, view exposure).
+  if (fields.name === "registered") {
+    const payload = objectOf(fields.name, fields.payload);
+    if (typeof payload.kind !== "string" || payload.kind === "") throw new TypeError(`view call ${fields.name} requires a non-empty kind`);
+    if (typeof payload.name !== "string" || payload.name === "") throw new TypeError(`view call ${fields.name} requires a non-empty name`);
+    // A plugin command keeps the forwarding handler of runtime.command.register; a registration here would route its requests
+    // to the exposure-request listeners of the view instead.
+    if (payload.kind === "element" && isServiceSurface(surface)) {
+      throw new Error(`view call ${fields.name} element ${payload.name} is not served to a service`);
+    }
+    if (payload.kind === "command" && !surfaceDocumentEntry(payload.name, "command")) {
+      throw new Error(`view call ${fields.name}: command ${payload.name} is registered through runtime.command.register`);
+    }
+    return runtime.exposure.registered(payload);
+  }
+  // A value of a watched status of the view page (docs/spec/exposure.md#relay).
+  if (fields.name === "changed") {
+    const payload = objectOf(fields.name, fields.payload);
+    if (typeof payload.name !== "string" || payload.name === "" || !("value" in payload)
+      || !Number.isSafeInteger(payload.version) || payload.version < 1) {
+      throw new TypeError(`view call ${fields.name} requires a non-empty name, a value and a positive integer version`);
+    }
+    return runtime.exposure.changed(payload);
+  }
+  if (REGION_HOST_CALLS.has(fields.name)) {
+    throw new Error(`view call ${command} ${fields.name} is not served: a view operates its regions through its composition`);
+  }
+  return runtime.native.call(fields.name, fields.payload);
+}
+
+// The view call runtime.sidecar.send (docs/spec/native-surfaces.md#view-call-names).
+function answerRuntimeSidecarSend(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.sidecar !== "string" || fields.sidecar === "") throw new TypeError(`view call ${command} requires a non-empty sidecar`);
+  // The grant of a call is the non-empty setting key of the folder grant: an absent grant is no grant, and any other value is refused
+  // before the send (docs/spec/native-surfaces.md#view-surfaces).
+  if (fields.grant !== undefined && (typeof fields.grant !== "string" || fields.grant === "")) {
+    throw new TypeError(`view call ${command} grant must be a non-empty setting key`);
+  }
+  return runtime.sidecar.send(fields.id, fields.body, fields.cids, fields.sidecar, fields.grant);
+}
+
+// The view call runtime.clipboard.read (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeClipboardRead(command, params, context) {
+  const { plugin, runtime } = context;
+  // contract: docs/spec/native-surfaces.md#view-surfaces, view calls. A binary payload of a call uses the binary path
+  // (docs/spec/plugin-processes.md#binary-path), so a png read replies the id under which the host put the PNG into the binary
+  // store of the view, which the view downloads, and an absent payload replies null.
+  if (params === "png") {
+    const png = await runtime.clipboard.readPNG();
+    if (png?.type === "png" && png.present === false) return null;
+    if (png?.type !== "png" || png.present !== true || !BINARY_ID.test(png.binary)) {
+      throw new Error(`view call ${command} png: the clipboard png reply of the host is invalid: ${JSON.stringify(png)}`);
+    }
+    return { present: true, type: "png", binary: png.binary };
+  }
+  if (params !== "text" && params !== "fileURLs") throw new Error(`view call ${command} ${String(params)} is not served`);
+  return runtime.clipboard.read(params);
+}
+
+// The view call runtime.clipboard.persistPNG (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeClipboardPersistPNG(command, params, context) {
+  const { plugin, runtime } = context;
+  // The PNG arrives as the id of an upload of the view to its binary path (docs/spec/plugin-processes.md#binary-path).
+  const fields = objectOf(command, params);
+  if ("data" in fields) throw new TypeError(`view call ${command} takes the binary id of an upload, not base64 data`);
+  if (!BINARY_ID.test(fields.binary)) {
+    throw new TypeError(`view call ${command} requires binary, the id of an upload to the binary path of the view`);
+  }
+  const persisted = await runtime.clipboard.persistPNG(fields.binary);
+  if (typeof persisted?.path !== "string" || persisted.path === "") {
+    throw new Error(`view call ${command}: the clipboard PNG persistence reply of the host is invalid: ${JSON.stringify(persisted)}`);
+  }
+  return { path: persisted.path, shellQuotedPath: shellQuotePath(persisted.path) };
+}
+
+// The view call runtime.clipboard.writeText (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeClipboardWriteText(command, params, context) {
+  const { runtime } = context;
+  if (typeof params !== "string") throw new TypeError(`view call ${command} requires a string`);
+  await runtime.clipboard.writeText(params);
+  return null;
+}
+
+// The view call runtime.native.on (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeNativeOn(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
+  await runtime.subscribe.native(fields.name);
+  return null;
+}
+
+// The view calls runtime.sidecar.on, runtime.sidecar.onFailure (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeSidecarOn(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.id !== "string" || fields.id === "") throw new TypeError(`view call ${command} requires a non-empty id`);
+  if (command === "runtime.sidecar.on") await runtime.subscribe.sidecarMessage(fields.id, fields.sidecar);
+  else await runtime.subscribe.sidecarFailure(fields.id);
+  return null;
+}
+
+function answerRuntimeSidecarOnFailure(command, params, context) {
+  return answerRuntimeSidecarOn(command, params, context);
+}
+
+// The view call runtime.command.register (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeCommandRegister(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
+  await runtime.command.register(fields.name);
+  return null;
+}
+
+// The view calls runtime.status.watch, runtime.status.unwatch (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeStatusWatch(command, params, context) {
+  const { plugin, surface, runtime } = context;
+  const reaches = (viewPlugin, owner) => [runtime.dependsOn, runtime.chosen].some((reach) => reach(viewPlugin, owner));
+  const watch = statusWatchOf(command, params, plugin, runtime.holdsSurface, reaches);
+  if (command === "runtime.status.watch") await runtime.subscribe.statusWatch(watch.name, watch.surface);
+  else await runtime.subscribe.statusUnwatch(watch.name, watch.surface);
+  return null;
+}
+
+function answerRuntimeStatusUnwatch(command, params, context) {
+  return answerRuntimeStatusWatch(command, params, context);
+}
+
+// The view calls runtime.session.watch, runtime.session.unwatch (docs/spec/native-surfaces.md#view-call-names).
+// The screen of an owned session of the surface (docs/spec/plugins.md#owned-sessions): the page refuses a session that the window
+// does not hold and a session of another owner before any sidecar request.
+async function answerRuntimeSessionWatch(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.session !== "string" || fields.session === "") throw new TypeError(`view call ${command} requires a non-empty session`);
+  if (command === "runtime.session.watch") await runtime.subscribe.sessionWatch(fields.session);
+  else await runtime.subscribe.sessionUnwatch(fields.session);
+  return null;
+}
+
+function answerRuntimeSessionUnwatch(command, params, context) {
+  return answerRuntimeSessionWatch(command, params, context);
+}
+
+// The view call runtime.files.watch (docs/spec/native-surfaces.md#view-call-names).
+// The file watches of the view (docs/spec/native-surfaces.md#file-watches): the page checks the form of the call, and the host checks
+// the paths and watches them for the view document of the call.
+async function answerRuntimeFilesWatch(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (!Array.isArray(fields.paths) || fields.paths.length === 0 || !fields.paths.every((path) => typeof path === "string")) {
+    throw new TypeError(`view call ${command} requires paths as a non-empty array of texts`);
+  }
+  if (fields.recursive !== undefined && typeof fields.recursive !== "boolean") {
+    throw new TypeError(`view call ${command} requires recursive as a boolean`);
+  }
+  // default: a watch without recursive watches the paths alone.
+  const reply = await runtime.files.watch(fields.paths, fields.recursive ?? false);
+  if (!isWatch(reply?.watch)) throw new Error(`view call ${command}: the reply of the host is invalid: ${JSON.stringify(reply)}`);
+  return { watch: reply.watch };
+}
+
+// The view call runtime.files.unwatch (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeFilesUnwatch(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (!isWatch(fields.watch)) throw new TypeError(`view call ${command} requires watch as a positive integer`);
+  await runtime.files.unwatch(fields.watch);
+  return null;
+}
+
+// The view call runtime.command.run (docs/spec/native-surfaces.md#view-call-names).
+// A command on a named surface of its owner (docs/spec/native-surfaces.md#view-surfaces, view calls): a command of the plugin, which a
+// section view runs on the surface that it follows, or a declared command of a dependency or of the plugin that a category setting
+// names, on a surface of that plugin. The surface is checked as a status watch checks it.
+function answerRuntimeCommandRun(command, params, context) {
+  const { plugin, surface, runOwned, runtime } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
+  const owner = fields.name.slice(0, fields.name.indexOf("."));
+  const other = owner !== plugin && owner !== "" && [runtime.dependsOn, runtime.chosen].some((test) => test(plugin, owner));
+  if (owner !== plugin && !other) throw new Error(`view call ${command} ${fields.name} is not a command of ${plugin}`);
+  if (other && !runtime.declared("command", fields.name)) throw new Error(`view call ${command} ${fields.name} is not a declared command`);
+  if (typeof fields.surface !== "string" || fields.surface === "") throw new TypeError(`view call ${command} requires a non-empty surface`);
+  if (!runtime.holdsSurface(owner, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${owner}`);
+  // default: a command without parameters runs with null, as runtime.command sends it.
+  return runOwned(fields.name, fields.params ?? null, owner, fields.surface);
+}
+
+// The view calls runtime.data.get, runtime.data.set, runtime.data.replace (docs/spec/native-surfaces.md#view-call-names).
+// The project data of the plugin for the project of the start values of the view (docs/spec/plugins.md#project-data). A view of a
+// project that the window does not show reads and writes that project, so the project is not the shown one.
+async function answerRuntimeDataGet(command, params, context) {
+  const { plugin, startProject, runtime } = context;
+  const fields = objectOf(command, params);
+  const project = startProject();
+  if (typeof fields.key !== "string" || fields.key === "") throw new TypeError(`view call ${command} requires a non-empty key`);
+  // A write names no plugin, whatever the plugin is: a view changes the project data of its own plugin only.
+  if (command !== "runtime.data.get" && Object.hasOwn(fields, "plugin")) {
+    throw new Error(`view call ${command} ${fields.plugin} is read-only for ${plugin}: a view changes only the project data of its own plugin`);
+  }
+  const owner = dataOwnerOf(command, fields.plugin, plugin, runtime.dependsOn);
+  const data = runtime.data.of(project, owner);
+  if (!data.declares(fields.key)) throw new Error(`view call ${command} ${fields.key} is not a data key of ${owner}`);
+  // A plugin key belongs to no project, and a project key needs the project of the view (docs/spec/plugins.md#plugin-data).
+  if (project === null && data.scope(fields.key) === "project") throw new Error(`view call ${command} requires a project`);
+  if (command === "runtime.data.get") return data.get(fields.key);
+  if (command === "runtime.data.replace") {
+    if (!Object.hasOwn(fields, "base")) throw new TypeError(`view call ${command} requires base`);
+    return data.replace(fields.key, fields.base, fields.value);
+  }
+  await data.set(fields.key, fields.value);
+  return null;
+}
+
+function answerRuntimeDataSet(command, params, context) {
+  return answerRuntimeDataGet(command, params, context);
+}
+
+function answerRuntimeDataReplace(command, params, context) {
+  return answerRuntimeDataGet(command, params, context);
+}
+
+// The view call runtime.data.on (docs/spec/native-surfaces.md#view-call-names).
+// A subscription to the project data of the plugin, or of a dependency that the call names (docs/spec/plugins.md#project-data).
+async function answerRuntimeDataOn(command, params, context) {
+  const { plugin, runtime } = context;
+  // A view without a project follows the plugin keys only, since no project key of it changes (docs/spec/plugins.md#plugin-data).
+  // default: a subscription without params, or with null as runtime.data.on sends it, names no plugin.
+  const named = params === null || params === undefined ? undefined : objectOf(command, params).plugin;
+  const owner = dataOwnerOf(command, named, plugin, runtime.dependsOn);
+  await runtime.subscribe.data(owner === plugin ? undefined : owner);
+  return null;
+}
+
+// The view call runtime.links.open (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeLinksOpen(command, params, context) {
+  const { runtime } = context;
+  if (typeof params !== "string" || params === "") throw new TypeError(`view call ${command} requires a non-empty URL`);
+  await runtime.links.open(params);
+  return null;
+}
+
+// The view call runtime.program.run (docs/spec/native-surfaces.md#view-call-names).
+// A program that the plugin declares runs with the argument texts; an absent args is an empty list (docs/spec/native-surfaces.md#program-runs).
+function answerRuntimeProgramRun(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
+  const args = Object.hasOwn(fields, "args") ? fields.args : [];
+  if (!Array.isArray(args) || !args.every((arg) => typeof arg === "string")) {
+    throw new TypeError(`view call ${command} args must be an array of texts`);
+  }
+  return runtime.program.run(fields.name, args);
+}
+
+// The view call runtime.dialog.open (docs/spec/native-surfaces.md#view-call-names).
+// The open call of a dialog lasts until the dialog closes; the runtime receives the signal of the call, which aborts at every
+// end of the call other than its reply, and removes the dialog then (docs/spec/plugins.md#dialogs).
+function answerRuntimeDialogOpen(command, params, context) {
+  const { runtime, signal } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
+  if (Object.keys(fields).some((key) => key !== "name" && key !== "params")) throw new TypeError(`view call ${command} takes only name and params`);
+  return runtime.dialog.open(fields.name, Object.hasOwn(fields, "params") ? fields.params : null, signal);
+}
+
+// The view call runtime.dialog.close (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeDialogClose(command, params, context) {
+  const { runtime } = context;
+  const fields = objectOf(command, params);
+  if (Object.keys(fields).some((key) => key !== "result")) throw new TypeError(`view call ${command} takes only result`);
+  await runtime.dialog.close(Object.hasOwn(fields, "result") ? fields.result : null);
+  return null;
+}
+
+// The view call tab.title (docs/spec/native-surfaces.md#view-call-names).
+function answerTabTitle(command, params, context) {
+  const { tab } = context;
+  tab.title(params);
+  return null;
+}
+
+// The view call tab.focus (docs/spec/native-surfaces.md#view-call-names).
+function answerTabFocus(command, params, context) {
+  const { tab } = context;
+  tab.focus(params);
+  return null;
+}
+
+// The view call tab.params (docs/spec/native-surfaces.md#view-call-names).
+// A view of a tab replaces the parameters of its own tab; the workbench checks them against surface.params and stores them with the
+// tab, and a section or a dialog has no tab whose parameters it could replace (docs/spec/plugins.md#pluginjson).
+async function answerTabParams(command, params, context) {
+  const { surface, tab } = context;
+  const fields = params !== null && typeof params === "object" && !Array.isArray(params) ? params : null;
+  if (fields === null || !Object.hasOwn(fields, "params") || Object.keys(fields).length !== 1) {
+    throw new TypeError(`view call ${command} takes only params`);
+  }
+  if (surface.includes("/") || typeof tab?.replaceParams !== "function") throw new Error(`view call ${command} is served to a tab only`);
+  await tab.replaceParams(fields.params);
+  return null;
+}
+
+// The view call tab.footer (docs/spec/native-surfaces.md#view-call-names).
+function answerTabFooter(command, params, context) {
+  const { tab } = context;
+  tab.footer(params);
+  return null;
+}
+
+// The view call surface.menu (docs/spec/native-surfaces.md#view-call-names).
+// A right click in the view opens the surface menu at its point in the window (docs/spec/native-surfaces.md#view-surfaces).
+async function answerSurfaceMenu(command, params, context) {
+  const { surface, runCore, runtime } = context;
+  const fields = objectOf(command, params);
+  if (!Number.isFinite(fields.x) || !Number.isFinite(fields.y)) throw new TypeError(`view call ${command} requires x and y as finite numbers`);
+  if (!runtime.menu.declared()) return false;
+  const frame = runtime.menu.frame();
+  if (frame === null) throw new Error(`view call ${command} surface ${surface} has no applied frame`);
+  await runCore("core.surface.menu", { surface, x: frame.x + fields.x, y: frame.y + fields.y });
+  return true;
+}
+
+// The view call tab.directory (docs/spec/native-surfaces.md#view-call-names).
+function answerTabDirectory(command, params, context) {
+  const { tab } = context;
+  tab.directory(params);
+  return null;
+}
+
+// The view call tab.modified (docs/spec/native-surfaces.md#view-call-names).
+function answerTabModified(command, params, context) {
+  const { tab } = context;
+  tab.modified(params);
+  return null;
+}
+
+// The view call tab.error (docs/spec/native-surfaces.md#view-call-names).
+function answerTabError(command, params, context) {
+  const { tab } = context;
+  tab.error(params);
+  return null;
+}
+
+// The view call tab.notify (docs/spec/native-surfaces.md#view-call-names).
+// A notice is checked before the tab receives it; the reply is the id that the workbench assigned to the notice.
+function answerTabNotify(command, params, context) {
+  const { tab } = context;
+  return tab.notify(checkNotice(objectOf(command, params)));
+}
+
+// The view call tab.progress (docs/spec/native-surfaces.md#view-call-names).
+function answerTabProgress(command, params, context) {
+  const { tab } = context;
+  const fields = checkNoticeProgress(objectOf(command, params));
+  tab.progress(fields.id, fields.progress);
+  return null;
+}
+
+// The view call tab.done (docs/spec/native-surfaces.md#view-call-names).
+function answerTabDone(command, params, context) {
+  const { tab } = context;
+  const fields = checkNoticeDone(objectOf(command, params));
+  tab.done(fields.id, fields.kind, fields.title);
+  return null;
+}
+
+// The view call page.notify (docs/spec/native-surfaces.md#view-call-names).
+// The page notices of a view belong to no card (docs/spec/notifications.md#plugin-notices); they take the checks of the tab notices.
+function answerPageNotify(command, params, context) {
+  const { page } = context;
+  return page.notify(checkNotice(objectOf(command, params)));
+}
+
+// The view call page.progress (docs/spec/native-surfaces.md#view-call-names).
+function answerPageProgress(command, params, context) {
+  const { page } = context;
+  const fields = checkNoticeProgress(objectOf(command, params));
+  page.progress(fields.id, fields.progress);
+  return null;
+}
+
+// The view call page.done (docs/spec/native-surfaces.md#view-call-names).
+function answerPageDone(command, params, context) {
+  const { page } = context;
+  const fields = checkNoticeDone(objectOf(command, params));
+  page.done(fields.id, fields.kind, fields.title);
+  return null;
+}
+
+// The view call tab.keep (docs/spec/native-surfaces.md#view-call-names).
+function answerTabKeep(command, params, context) {
+  const { tab } = context;
+  const fields = objectOf(command, params);
+  tab.keep(fields.reason, fields.on);
+  return null;
+}
+
+// The view call runtime.error (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeError(command, params, context) {
+  const { surface, page, runtime } = context;
+  // An error that the view shows on its own page is recorded at the moment it appears, as the error display of the page
+  // records its errors (docs/spec/native-surfaces.md#view-surfaces).
+  const fields = objectOf(command, params);
+  if (typeof fields.where !== "string" || !ERROR_PLACE.test(fields.where)) {
+    throw new TypeError(`view call ${command} requires a non-empty where without a control character or ": "`);
+  }
+  if (typeof fields.text !== "string" || fields.text === "") throw new TypeError(`view call ${command} requires a non-empty text`);
+  await runtime.report(`surface ${surface} ${fields.where}: ${fields.text}`);
+  return null;
+}
+
+// The view call runtime.shortcuts.read (docs/spec/native-surfaces.md#view-call-names).
+function answerRuntimeShortcutsRead(command, params, context) {
+  const { shortcuts } = context;
+  return viewShortcuts(shortcuts);
+}
+
+// The view call runtime.contributions (docs/spec/native-surfaces.md#view-call-names).
+function answerRuntimeContributions(command, params, context) {
+  const { plugin, page, contributions } = context;
+  // The module of an item is a path of the main page; a view imports it from the core root. folder is the installed folder of the
+  // contributor, which a provider names to a program that it runs (docs/spec/plugins.md, provider interface).
+  const fields = objectOf(command, params);
+  return contributions(fields.point).map(({ plugin: owner, index, item, module, folder }) => ({ plugin: owner, index, item, module: `${CORE_ROOT}${module}`, folder }));
+}
+
+// The view call runtime.contributions.fail (docs/spec/native-surfaces.md#view-call-names).
+function answerRuntimeContributionsFail(command, params, context) {
+  const { plugin, contributions } = context;
+  const fields = objectOf(command, params);
+  if (typeof fields.reason !== "string" || fields.reason === "") throw new TypeError(`view call ${command} requires a non-empty reason`);
+  const entry = contributions(fields.point).find((item) => item.plugin === fields.plugin && item.index === fields.index);
+  if (!entry) throw new Error(`view call ${command}: ${fields.point} has no connected item ${fields.index} of ${fields.plugin}`);
+  entry.fail(fields.reason);
+  return null;
+}
+
+// The view call runtime.textSize.read (docs/spec/native-surfaces.md#view-call-names).
+function answerRuntimeTextSizeRead(command, params, context) {
+  const { runtime } = context;
+  return runtime.textSize.read();
+}
+
+// The view call runtime.textSize.on (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeTextSizeOn(command, params, context) {
+  const { runtime } = context;
+  await runtime.subscribe.textSize();
+  return null;
+}
+
+// The view call runtime.log.levels.on (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeLogLevelsOn(command, params, context) {
+  const { runtime } = context;
+  await runtime.subscribe.logLevels();
+  return null;
+}
+
+// The view call runtime.settings.read (docs/spec/native-surfaces.md#view-call-names).
+function answerRuntimeSettingsRead(command, params, context) {
+  const { runtime } = context;
+  return runtime.settings.read();
+}
+
+// The view call runtime.settings.on (docs/spec/native-surfaces.md#view-call-names).
+async function answerRuntimeSettingsOn(command, params, context) {
+  const { runtime } = context;
+  await runtime.subscribe.settings();
+  return null;
+}
+
+// The view call composition.declaration (docs/spec/native-surfaces.md#view-call-names).
+// The composition and the regions of the view run the page operations of its surface with the named fields only, so a field such
+// as surface in the params reaches no host call (docs/spec/native-surfaces.md#view-surfaces, regions).
+function answerCompositionDeclaration(command, params, context) {
+  const { composition } = context;
+  return composition.declaration();
+}
+
+// The view call composition.place (docs/spec/native-surfaces.md#view-call-names).
+function answerCompositionPlace(command, params, context) {
+  const { composition } = context;
+  const fields = objectOf(command, params);
+  if (!Array.isArray(fields.regions) || !Array.isArray(fields.overlays)) {
+    throw new TypeError(`view call ${command} requires the arrays regions and overlays`);
+  }
+  return composition.place(fields.regions, fields.overlays);
+}
+
+// The view call composition.report (docs/spec/native-surfaces.md#view-call-names).
+function answerCompositionReport(command, params, context) {
+  const { composition } = context;
+  if (typeof params !== "string" || params === "") throw new TypeError(`view call ${command} requires a non-empty text`);
+  return composition.report(params);
+}
+
+// The view call document.attach (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentAttach(command, params, context) {
+  const { composition } = context;
+  return composition.document.attach(regionOf(command, params).name);
+}
+
+// The view call document.load (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentLoad(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.document.load(fields.name, fields.url);
+}
+
+// The view call document.zoom (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentZoom(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.document.zoom(fields.name, fields.zoom);
+}
+
+// The view call document.go (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentGo(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.document.go(fields.name, fields.action, fields.offset);
+}
+
+// The view call document.capture (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentCapture(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.document.capture(fields.name, fields.options);
+}
+
+// The view call document.boxes (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentBoxes(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.document.boxes(fields.name, fields.selector, fields.properties);
+}
+
+// The view call document.post (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentPost(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.document.post(fields.name, fields.message);
+}
+
+// The view call document.subscribe (docs/spec/native-surfaces.md#view-call-names).
+async function answerDocumentSubscribe(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  // The hosts reply {handle}; the view call replies the handle number, by which the region record of the view keys the
+  // messages and the close of the subscription.
+  const reply = await composition.document.subscribe(fields.name, fields.stream);
+  if (!Number.isSafeInteger(reply?.handle) || reply.handle < 0) {
+    throw new Error(`document.subscribe ${fields.name} ${fields.stream}: the host reply has no handle: ${JSON.stringify(reply)}`);
+  }
+  return reply.handle;
+}
+
+// The view call document.unsubscribe (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentUnsubscribe(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.document.unsubscribe(fields.name, fields.handle);
+}
+
+// The view call document.detach (docs/spec/native-surfaces.md#view-call-names).
+function answerDocumentDetach(command, params, context) {
+  const { composition } = context;
+  return composition.document.detach(regionOf(command, params).name);
+}
+
+// The view call image.attach (docs/spec/native-surfaces.md#view-call-names).
+function answerImageAttach(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.image.attach(fields.name, fields.sidecar);
+}
+
+// The view call image.focus (docs/spec/native-surfaces.md#view-call-names).
+function answerImageFocus(command, params, context) {
+  const { composition } = context;
+  return composition.image.focus(regionOf(command, params).name);
+}
+
+// The view call image.caret (docs/spec/native-surfaces.md#view-call-names).
+function answerImageCaret(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.image.caret(fields.name, fields.x, fields.y, fields.width, fields.height);
+}
+
+// The view call image.text (docs/spec/native-surfaces.md#view-call-names).
+function answerImageText(command, params, context) {
+  const { composition } = context;
+  const fields = regionOf(command, params);
+  return composition.image.text(fields.name, fields.text);
+}
+
+// The view call image.detach (docs/spec/native-surfaces.md#view-call-names).
+function answerImageDetach(command, params, context) {
+  const { composition } = context;
+  return composition.image.detach(regionOf(command, params).name);
 }
 
 /**

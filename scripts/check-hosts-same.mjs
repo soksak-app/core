@@ -19,7 +19,7 @@ import { tableCells } from './markdown-table.mjs';
 import { globalKeysOf } from '../packages/workbench/settings-global.js';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { auditExemptions, repositoryExemptions } from './workbench-exemptions.mjs';
+import { auditExemptions, reportGaps, repositoryExemptions } from './workbench-exemptions.mjs';
 import { nativeRouter } from './parity/facts.mjs';
 import { repositoryWorkbenches } from './workbench-implementations.mjs';
 
@@ -225,18 +225,27 @@ export function repositoryViewRouter(root, dir, language) {
 
 /**
  * Judges the view-call router of each workbench against the view call names table (docs/spec/host-parity.md#workbench-conformance,
- * rule 5): a call that a router routes and the table lacks fails, and each row that a router does not route is a gap that an open item
- * of the workbench lists under View calls:. A core.* command runs as a command of the exposure and is no view call. Returns the
- * failures, each with the file of the router or of the checklist.
+ * rule 5): a call that a router routes and the table lacks fails; a call that it routes and its generated block viewCalls does not
+ * route (block, the routed calls of the plan of scripts/generate-contract.mjs) fails as an arm by hand outside the block; and each row
+ * that it does not route, which its block refuses as not routed, is a gap that the run reports under View calls without a list, so
+ * an item of the workbench that lists view calls fails. A core.* command runs as a command of the exposure and is no view call.
+ * Returns the failures, each with the file of the router or of the checklist.
  */
 export function auditWorkbenchViewCalls(routers, calls, exemptions = []) {
   const failures = [];
-  for (const { workbench, file, routes } of routers) {
+  for (const { workbench, file, routes, block } of routers) {
     for (const name of [...routes].filter((item) => !calls.has(item) && !item.startsWith('core.')).sort()) {
       failures.push(`${file}: ${workbench} routes the view call ${name}, which the view call names table of ${VIEW_CALLS_SPEC} does not state`);
     }
-    const gaps = new Map([...calls].filter((name) => !routes.has(name)).map((name) => [name, file]));
-    failures.push(...auditExemptions({ workbench, key: 'viewCalls', what: 'the view call', gaps, exemptions }));
+    for (const name of [...routes].filter((item) => calls.has(item) && !block.has(item)).sort()) {
+      failures.push(`${file}: ${workbench} routes the view call ${name} outside its generated block viewCalls, an arm by hand`);
+    }
+    reportGaps({ workbench, key: 'viewCalls', gaps: new Map([...calls].filter((name) => !routes.has(name)).map((name) => [name, file])) });
+    for (const { file: list, item, lists } of exemptions.filter((exemption) => exemption.workbench === workbench)) {
+      for (const id of lists.viewCalls) {
+        failures.push(`${list}: ${item} lists the view call ${id} under View calls:, which the generated block viewCalls of the router of ${workbench} states; remove the list`);
+      }
+    }
   }
   return failures;
 }
