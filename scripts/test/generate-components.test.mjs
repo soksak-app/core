@@ -1324,7 +1324,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
 });
 
 test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
-  assert.ok(!read("packages/workbench/components-bar.js").includes("barAddButton"), "components-bar.js keeps the hand-written barAddButton");
+  assert.equal(existsSync(join(REPOSITORY, "packages/workbench/components-bar.js")), false, "the hand-written components-bar.js remains");
   assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
   assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
 });
@@ -1336,11 +1336,11 @@ test("mygo draws every add button of the strips and of the column through chrome
   for (const place of ['"project")', '"space")', '"column")']) assert.ok(files.join("\n").includes(place), `no add button of mygo takes the place ${place}`);
 });
 
-test("gpuikit draws every add button of the strips and of the column through ChromeBarAdd", () => {
-  const files = ["components_chrome.rs", "chrome.rs", "cards.rs", "components_projects.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
+test("gpuikit draws every add button of the strips through ChromeBarAdd and keeps no hand module of the project column", () => {
+  const files = ["components_chrome.rs", "chrome.rs", "cards.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
   assert.ok(!files[0].includes("pub struct BarAdd"), "gpuikit keeps the hand-written BarAdd");
-  assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
-  for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
+  assert.equal(existsSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_projects.rs")), false, "gpuikit keeps the hand-written project column module");
+  for (const [at, place] of [[1, '"project"'], [2, '"space"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });
 
 // F2083: a generated press part of gpuikit holds the command that it runs as data, as MenuItem holds it, lists the control that it shows
