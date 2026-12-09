@@ -80,7 +80,7 @@
 
 페이지의 묶음마다 `id`가 있다. `id`는 그 페이지 안에서 유일하고 `workbench.json`의 행 선언에 적는다. `id`는 `core.settings-tab.nav {page, group}`에서 묶음을 가리키고, 묶음 이름은 제목일 뿐이다.
 
-제목이 있는 묶음은 제목을 `set-text-sm`(12 point), 굵기 650으로 그린다. 그 아래 설명은 `set-text-help`(11.5 point)이며 `set-grp-d-w`(600 point) 폭에서 줄이 바뀐다. 설명은 제목 아래 `set-grp-t-gap`(2 point)에서 시작해서 행의 카드 위 `set-grp-d-gap`(8 point)에서 끝난다. 카드는 디자인의 선 테두리, 카드 바탕과 반지름을 가진다. 페이지의 묶음은 `set-grp-gap`(22 point) 간격으로 선다.
+제목이 있는 묶음은 제목을 `set-text-sm`(12 point), 굵기 `set-grp-t-weight`(650)로 그린다. 그 아래 설명은 `set-text-help`(11.5 point)이며 scale의 읽기 폭 `w-reading`(600 point) 안에서 줄이 바뀐다. 제목은 level 3 heading `core.settings-tab.section-title`이며 제목 있는 섹션마다 하나이고, 한 줄로 그리고 말줄임으로 끝난다: [`components/controls.json`](components/controls.json)의 `controlsSectionTitle`이다. 설명은 element 이름이 없는 문단 하나, `controlsSectionDescription`이다. 둘 다 묶음의 시작에서 `set-grp-indent`(2 point) 들어가 선다. page는 제목을 `h3`, 설명을 `p`로 그리고, mygo와 gpuikit은 role `heading`과 level 3, role `paragraph`를 기록하므로 모든 워크벤치가 같은 heading을 드러낸다. 플러그인 view의 Section은 제목 element 이름을 주지 않는다. 설명은 제목 아래 `set-grp-t-gap`(2 point)에서 시작해서 행의 카드 위 `set-grp-d-gap`(8 point)에서 끝난다. 카드는 디자인의 선 테두리, 카드 바탕과 반지름을 가진다. 페이지의 묶음은 `set-grp-gap`(22 point) 간격으로 선다.
 
 `stepper` 형태의 행은 선언된 `step`을 가질 수 있다. `step`은 각 버튼이 바꾸는 값으로 양의 정수다. `step`이 없는 행은 1씩 바꾸고, 1보다 작은 `step`은 행 이름과 함께 거부한다.
 
@@ -479,7 +479,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |
-| Section | 선언된 섹션: `id`, `label`, `description`?, `items`, `rules`? | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 단축키 줄이나 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다. `rules`는 섹션의 Slider 항목에 거는 규칙 목록이다: `{ "rule": "minBelowMax", "min": <key>, "max": <key> }`는 최소가 최대보다 작아야 한다는 줄을, `{ "rule": "inRange", "key": <key>, "min": <key>, "max": <key>, "fix": true }`는 값이 범위 밖이라는 줄을 보이며, `fix`가 true이면 고치기 버튼도 보인다. 각 key는 그 섹션의 Slider 항목을 가리키고, 줄은 상자 뒤에 온다 | 없음 |
+| Section | 선언된 섹션: `id`, `label`, `description`?, `items`, `rules`? | 디자인의 그룹: 제목, `w-reading`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 단축키 줄이나 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다. `rules`는 섹션의 Slider 항목에 거는 규칙 목록이다: `{ "rule": "minBelowMax", "min": <key>, "max": <key> }`는 최소가 최대보다 작아야 한다는 줄을, `{ "rule": "inRange", "key": <key>, "min": <key>, "max": <key>, "fix": true }`는 값이 범위 밖이라는 줄을 보이며, `fix`가 true이면 고치기 버튼도 보인다. 각 key는 그 섹션의 Slider 항목을 가리키고, 줄은 상자 뒤에 온다 | 없음 |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
 | Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵), `warnIf`?와 `warn`? | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다). `warnIf`는 값 중 하나이고 `warn`은 1–200자이며, 둘은 함께 쓴다 | `core.settings.change {key, value, scope}` |
 | Select | `key`, `values` 또는 `category`, `warnIf`?와 `warn`? | 두 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `warnIf`와 `warn`은 Segmented의 규칙을 따른다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |

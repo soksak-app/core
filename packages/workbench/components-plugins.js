@@ -2,6 +2,7 @@
 // (docs/spec/settings.md#plugins). Each draws the markup of the settings design with the classes of settings.css; the plugin pages
 // compose these components and create no element of their own.
 import { mark } from "./commands.js";
+import { controlsSectionDescriptionElement } from "./components-form.js";
 import { designIcon } from "./icons.js";
 
 /** Creates an element with a class and a text. */
@@ -148,7 +149,10 @@ export function plugNeed(name, badge) {
 
 /** The line under the box of a plugin before installation (docs/spec/settings.md#plugin-page). */
 export function plugAfter(text) {
-  return element("p", "set-group__desc set-group__desc--after", text);
+  // The line is the paragraph of a section description, controlsSectionDescription of the spec, that stands apart from the box above.
+  const line = controlsSectionDescriptionElement(document, { text });
+  line.classList.add("set-group__desc--after");
+  return line;
 }
 
 /** One account of a plugin, with its expose name and its account id (docs/spec/settings.md#plugin-page). */

@@ -913,12 +913,13 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 	inner := pane
 	inner.columnGap = pane.boxColumnGap
 	column.Children(func() {
+		// The title is the heading core.settings-tab.section-title and the description one paragraph, controlsSectionTitle and
+		// controlsSectionDescription of the spec (docs/spec/settings.md#controls).
 		if group.name != "" {
-			ui.Text(c, group.name).FontSize(s.settingsText("set-text-sm")).FontWeight(650).TextColor(s.palette.Fg).Margin(0, 0, pane.grpTitleGap, pane.grpIndent)
+			s.controlsSectionTitle(c, "core.settings-tab.section-title", group.name)
 		}
 		if group.text != "" {
-			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
-			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
+			s.controlsSectionDescription(c, group.text)
 		}
 		if group.bare {
 			s.drawBareRows(c, group.rows, pane, inner)

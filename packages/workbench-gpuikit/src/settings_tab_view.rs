@@ -85,6 +85,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let accounts = match &model.settings.plugin {
         Some(plugin) if model.account_plugins().contains(plugin) => Some(
             section(
+                draw.binder,
                 &look,
                 "계정",
                 "에이전트 CLI 계정.",
@@ -115,8 +116,9 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             )
         })
         .collect();
-    let lines = (!lines.is_empty())
-        .then(|| section(&look, "", "", lines, None::<Caption>, false).into_any_element());
+    let lines = (!lines.is_empty()).then(|| {
+        section(draw.binder, &look, "", "", lines, None::<Caption>, false).into_any_element()
+    });
     let mut body: Vec<_> = lines
         .into_iter()
         .chain(accounts)
@@ -130,6 +132,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     if shown.plugin.is_some() && shown.sections.is_empty() {
         body.push(
             section(
+                draw.binder,
                 &look,
                 "설정",
                 "플러그인이 선언한 설정.",
@@ -478,6 +481,7 @@ fn page_section(
         )
         .expect("the look preview");
         return section(
+            draw.binder,
             look,
             "",
             "",
@@ -498,6 +502,7 @@ fn page_section(
         .is_some_and(|items| items.iter().any(|item| item["component"] == "SetList"))
     {
         return section(
+            draw.binder,
             look,
             text(&declared["label"]),
             text(&declared["description"]),
@@ -531,6 +536,7 @@ fn page_section(
         // default: a section without items draws no row.
         .unwrap_or_default();
     section(
+        draw.binder,
         look,
         text(&declared["label"]),
         text(&declared["description"]),
@@ -949,6 +955,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 })
                 .collect();
             section(
+                draw.binder,
                 look,
                 &group.heading,
                 "",
@@ -974,6 +981,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             .collect();
         body.push(
             section(
+                draw.binder,
                 look,
                 "설치된 플러그인",
                 "",

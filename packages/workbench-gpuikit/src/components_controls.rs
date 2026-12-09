@@ -2959,3 +2959,113 @@ impl RenderOnce for ControlsSelect {
 }
 
 // generated:end controlsSelect
+
+// generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSectionTitle is the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an
+/// ellipsis; a named title is the element of its name, showing text in the color fg. A named item is the element of its name, whose text
+/// the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct ControlsSectionTitle {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsSectionTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl ControlsSectionTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-sm"))
+            .font_weight(FontWeight(declarations().number("set-grp-t-weight")))
+            .text_color(self.look.palette.fg)
+            .pb(declarations().length("set-grp-t-gap"))
+            .pl(declarations().length("set-grp-indent"))
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => {
+                let text = crate::components::accessible(
+                    text.id(ElementId::Name(name.clone())),
+                    "heading",
+                    self.text.clone(),
+                );
+                let text = text.aria_level(3);
+                Bound::new(binder, name, text)
+                    .role("heading")
+                    .level(3)
+                    .text(self.text)
+                    .into_any_element()
+            }
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsSectionTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsSectionTitle
+
+// generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSectionDescription is the description of a Section of the component set under its title, one paragraph that wraps within the
+/// reading width, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsSectionDescription {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsSectionDescription {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsSectionDescription {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .pb(declarations().length("set-grp-d-gap"))
+            .pl(declarations().length("set-grp-indent"))
+            .max_w(self.look.step("w-reading"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsSectionDescription {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsSectionDescription

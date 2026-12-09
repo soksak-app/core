@@ -111,3 +111,28 @@ declare global {
   }
 }
 // generated:end controlsSelect
+
+// generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-section-title>: the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an ellipsis; a named title is the element of its name. */
+export interface SokControlsSectionTitleElement extends HTMLElement {
+  name: string | null;
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-section-title": SokControlsSectionTitleElement;
+  }
+}
+// generated:end controlsSectionTitle
+
+// generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-section-description>: the description of a Section of the component set under its title, one paragraph that wraps within the reading width. */
+export interface SokControlsSectionDescriptionElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-section-description": SokControlsSectionDescriptionElement;
+  }
+}
+// generated:end controlsSectionDescription

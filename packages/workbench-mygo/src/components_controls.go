@@ -322,3 +322,28 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 }
 
 // generated:end controlsSelect
+
+// generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSectionTitle draws the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an
+// ellipsis; a named title is the element of its name, showing text in the color fg. A nonempty name exposes the item as the element of that
+// name, whose text the commands read.
+func (s *Shell) controlsSectionTitle(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Padding(0, 0, s.metrics.setGrpTGap, s.metrics.setGrpIndent).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).FontWeight(int(s.options.Declared.ChromeNumber("set-grp-t-weight", ""))).TextColor(s.palette.Fg).Role(ui.RoleHeading).Level(3)
+}
+
+// generated:end controlsSectionTitle
+
+// generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSectionDescription draws the description of a Section of the component set under its title, one paragraph that wraps within the
+// reading width, showing text in the color muted. It is no element.
+func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end controlsSectionDescription

@@ -51,7 +51,8 @@ export function section({ id = null, label = null, description = null, rows = nu
   const { end = [], summary = null } = fold === null ? {} : fold;
   const shapeFold = fold === null ? null : { folded: fold.folded, chevron: icon("chevron-right"), end, summary, id: `set-fold-${++foldCount}` };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
-  const { el, head } = formSection(document, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
+  // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
+  const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
   if (id !== null) el.dataset.group = id;
   // A section whose parts all follow one key, such as an Order with the line after its box, is drawn again as a whole for that key.
   if (row !== null) el.dataset.row = row;

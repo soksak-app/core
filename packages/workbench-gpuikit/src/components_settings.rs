@@ -53,12 +53,6 @@ pub struct SettingsPane {
     pub box_r: Pixels,
     /// The space under a section (set-grp-gap).
     pub section_gap: Pixels,
-    /// The width within which the description of a section wraps (set-grp-d-w).
-    pub section_desc_w: Pixels,
-    /// The gaps under the title and the description of a section and their start indent (set-grp-t-gap, set-grp-d-gap, set-grp-indent).
-    pub section_title_gap: Pixels,
-    pub section_desc_gap: Pixels,
-    pub section_indent: Pixels,
     /// The line width of the theme shape (bw).
     pub border: Pixels,
     /// The line height of the text, a share of its size (line-height).
@@ -159,10 +153,6 @@ impl SettingsPane {
             caption_gap: declared.length("set-caption-gap"),
             box_r: declared.length("set-box-r"),
             section_gap: declared.length("set-grp-gap"),
-            section_desc_w: declared.length("set-grp-d-w"),
-            section_title_gap: declared.length("set-grp-t-gap"),
-            section_desc_gap: declared.length("set-grp-d-gap"),
-            section_indent: declared.length("set-grp-indent"),
             border: px(f32::from(palette.bw)),
             line_height: declared.number("line-height"),
             text: declared.length("set-text"),
@@ -415,8 +405,8 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
     }
 }
 
-/// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title at set-text-sm and weight 650
-/// in the text color, the description in the muted color that wraps within set-grp-d-w, and the rows in one box on the card color with
+/// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title, the heading
+/// core.settings-tab.section-title of ControlsSectionTitle, the description, the paragraph of ControlsSectionDescription, and the rows in one box on the card color with
 /// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
 /// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
@@ -426,6 +416,7 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 /// row in a corner of set-row-sub-branch-r, set-row-sub-branch-w wide
 /// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
 pub fn section(
+    binder: &Rc<Binder>,
     pane: &SettingsPane,
     title: &str,
     description: &str,
@@ -472,27 +463,15 @@ pub fn section(
         .when(!last, |column| column.mb(pane.section_gap))
         .when(!title.is_empty(), |column| {
             column.child(
-                div()
-                    .mb(pane.section_title_gap)
-                    .ml(pane.section_indent)
-                    .text_size(pane.text_sm)
-                    .font_weight(FontWeight(650.))
-                    .text_color(pane.fg)
-                    .child(shown(title))
-                    .test_text(shown(title)),
+                controls::ControlsSectionTitle::new(shown(title), pane.parts)
+                    .named(binder, "core.settings-tab.section-title"),
             )
         })
         .when(!description.is_empty(), |column| {
-            column.child(
-                div()
-                    .max_w(pane.section_desc_w)
-                    .mb(pane.section_desc_gap)
-                    .ml(pane.section_indent)
-                    .text_size(pane.text_help)
-                    .text_color(pane.muted)
-                    .child(shown(description))
-                    .test_text(shown(description)),
-            )
+            column.child(controls::ControlsSectionDescription::new(
+                shown(description),
+                pane.parts,
+            ))
         })
         .when(!rows.is_empty(), |column| {
             column.child(
