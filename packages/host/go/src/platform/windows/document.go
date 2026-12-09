@@ -415,11 +415,19 @@ func loadDocument(document unsafe.Pointer, url string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if !documentLoads(url) {
+		return false, nil
+	}
+	return true, navigateDocument(region, url)
+}
+
+// documentLoads is whether url is an http, https, file or soksak address, which a region loads.
+func documentLoads(url string) bool {
 	switch schemeOf(url) {
 	case "http", "https", "file", documentScheme:
-		return true, navigateDocument(region, url)
+		return true
 	}
-	return false, nil
+	return false
 }
 
 // LoadDocument loads url in document and returns whether it loaded; a refusal writes its reason to standard error.

@@ -174,10 +174,6 @@ func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(strin
 	return unsupported("document capture")
 }
 
-func (implementation) RestoreDocument(unsafe.Pointer, string) error {
-	return unsupported("document restore")
-}
-
 func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {
 	return [3]uint8{}, 0, unsupported("native document viewport marker")
 }

@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -44,7 +45,8 @@ type historyEntry struct {
 	Title string `json:"title"`
 }
 
-// documentState is the state of a document region and the navigation id of its last started navigation (valid once hasNavigation is true).
+// documentState is the state of a document region, the navigation id of its last started navigation (valid once hasNavigation is
+// true), whether its history was restored, from which on it moves by host visits, and the entry of the visit that runs (-1 for none).
 type documentState struct {
 	url, title              string
 	loading                 bool
@@ -55,13 +57,15 @@ type documentState struct {
 	hasNavigation           bool
 	entries                 []historyEntry
 	index                   int
+	restored                bool
+	visiting                int
 	scrollX, scrollY        float64
 	link                    string
 }
 
 // newDocumentState is the state before the first load: nothing loaded and an empty history at index -1.
 func newDocumentState() *documentState {
-	return &documentState{entries: []historyEntry{}, index: -1}
+	return &documentState{entries: []historyEntry{}, index: -1, visiting: -1}
 }
 
 // started is a navigation start with id; a new id starts a navigation and returns true, the id of the last one (a redirect) false.
@@ -110,6 +114,10 @@ func (s *documentState) titled(title string) {
 // history moves the history to url with title, with whether the web view can go back and forward: a step back, a step forward, the
 // current entry, or a new entry after the current one.
 func (s *documentState) history(url, title string, back, forward bool) {
+	if s.restored {
+		s.visited(url, title)
+		return
+	}
 	s.canGoBack, s.canGoForward = back, forward
 	at := func(index int) bool { return index >= 0 && index < len(s.entries) && s.entries[index].URL == url }
 	switch {
@@ -122,6 +130,92 @@ func (s *documentState) history(url, title string, back, forward bool) {
 		s.index = len(s.entries) - 1
 	}
 	s.entries[s.index].Title = title
+}
+
+// The refusals of a restore (docs/spec/native-surfaces.md#document-regions-on-windows).
+const (
+	restoreLoaded    = "the document region has already loaded a document"
+	restoreNotBase64 = "the interactionState is not base64"
+	restoreRefused   = "the web view refused the interactionState"
+)
+
+// visited is the history event of url with title in a restored history, whose web view holds only the entries that it loaded itself:
+// the address of the visited entry makes it current, the address of the current entry keeps it, and any other address drops the
+// entries after the current one and appends itself; back and forward follow the kept entries.
+func (s *documentState) visited(url, title string) {
+	at := func(index int) bool { return index >= 0 && index < len(s.entries) && s.entries[index].URL == url }
+	target := s.visiting
+	s.visiting = -1
+	switch {
+	case at(target):
+		s.index = target
+	case !at(s.index):
+		s.entries = append(s.entries[:s.index+1], historyEntry{URL: url})
+		s.index = len(s.entries) - 1
+	}
+	s.entries[s.index].Title = title
+	s.moves()
+}
+
+// moves sets back and forward of a restored history from its kept entries.
+func (s *documentState) moves() {
+	s.canGoBack, s.canGoForward = s.index > 0, s.index+1 < len(s.entries)
+}
+
+// restoredHistory is the history of the JSON {entries, index} of an interactionState: at least one entry, each with an address that load
+// takes and a title, and an index among them; false for another value.
+func restoredHistory(text []byte) ([]historyEntry, int, bool) {
+	var value struct {
+		Entries *[]struct {
+			URL   *string `json:"url"`
+			Title *string `json:"title"`
+		} `json:"entries"`
+		Index *int `json:"index"`
+	}
+	if json.Unmarshal(text, &value) != nil || value.Entries == nil || value.Index == nil {
+		return nil, 0, false
+	}
+	entries := []historyEntry{}
+	for _, entry := range *value.Entries {
+		if entry.URL == nil || entry.Title == nil || !documentLoads(*entry.URL) {
+			return nil, 0, false
+		}
+		entries = append(entries, historyEntry{URL: *entry.URL, Title: *entry.Title})
+	}
+	index := *value.Index
+	if index < 0 || index >= len(entries) {
+		return nil, 0, false
+	}
+	return entries, index, true
+}
+
+// restore restores the history of an interactionState into a state that has loaded nothing and returns the address of its current
+// entry, which the region loads, or the refusal, which leaves the state as it was (docs/spec/native-surfaces.md#document-regions-on-windows).
+func (s *documentState) restore(text string) (url, refusal string) {
+	if s.navigations > 0 || s.index >= 0 {
+		return "", restoreLoaded
+	}
+	// The decoder of the standard encoding skips line breaks, which the base64 of an interactionState does not hold.
+	decoded, err := base64.StdEncoding.Strict().DecodeString(text)
+	if err != nil || len(decoded) == 0 || strings.ContainsAny(text, "\r\n") {
+		return "", restoreNotBase64
+	}
+	entries, index, ok := restoredHistory(decoded)
+	if !ok {
+		return "", restoreRefused
+	}
+	s.entries, s.index, s.restored, s.visiting = entries, index, true, index
+	s.moves()
+	return entries[index].URL, ""
+}
+
+// visit marks the entry target of a restored history as the one that the next history event makes current, and returns its address.
+func (s *documentState) visit(target int) (string, bool) {
+	if target < 0 || target >= len(s.entries) {
+		return "", false
+	}
+	s.visiting = target
+	return s.entries[target].URL, true
 }
 
 // scrolled takes the scroll position that the script of the main frame reported; true when it changed.
@@ -290,12 +384,15 @@ const (
 	stepReload
 	stepStop
 	stepEntry
+	stepVisit
 )
 
-// historyStep is a step of go: its kind, and for an entry the offset from the current entry.
+// historyStep is a step of go: its kind, for an entry the offset from the current entry, and for a visit of a restored history the index
+// of its entry.
 type historyStep struct {
 	kind   int
 	offset int
+	target int
 }
 
 // script is the script that loads an entry: WebView2 has no call that loads an entry of its list.
@@ -310,6 +407,21 @@ func (s historyStep) script() string {
 // not allow it: back and forward as the web view can go, reload with an address, stop always, and an entry other than the current one
 // inside the kept history.
 func (s *documentState) step(action, offset int) (historyStep, bool) {
+	if s.restored && (action == 0 || action == 1 || action == 4) {
+		target := s.index + offset
+		switch {
+		case action == 0:
+			target = s.index - 1
+		case action == 1:
+			target = s.index + 1
+		case offset == 0:
+			return historyStep{}, false
+		}
+		if target < 0 || target >= len(s.entries) {
+			return historyStep{}, false
+		}
+		return historyStep{kind: stepVisit, target: target}, true
+	}
 	allowed := map[int]bool{0: s.canGoBack, 1: s.canGoForward, 2: s.url != "", 3: true}
 	kinds := map[int]int{0: stepBack, 1: stepForward, 2: stepReload, 3: stepStop}
 	if action == 4 {

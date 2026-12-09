@@ -5,6 +5,7 @@ package windows
 // The history, zoom and appearance operations of the document regions (docs/spec/native-surfaces.md#document-regions-on-windows).
 
 import (
+	"errors"
 	"fmt"
 	"unsafe"
 
@@ -79,6 +80,18 @@ func goDocument(document unsafe.Pointer, action, offset int) (bool, error) {
 		})
 		defer comCall(handler, slotRelease)
 		result = comCall(core, webviewExecuteScript, uintptr(unsafe.Pointer(script)), handler)
+	case stepVisit:
+		documentRegions.Lock()
+		url, ok := region.state.visit(step.target)
+		documentRegions.Unlock()
+		if !ok {
+			return false, nil
+		}
+		address, err := sys.UTF16PtrFromString(url)
+		if err != nil {
+			return false, err
+		}
+		result = comCall(core, webviewNavigate, uintptr(unsafe.Pointer(address)))
 	}
 	if failedResult(result) {
 		return false, resultError("document history", result)
@@ -199,4 +212,28 @@ func (implementation) DocumentInteractionState(document unsafe.Pointer) (string,
 		return "", false
 	}
 	return region.state.interactionState(), true
+}
+
+// RestoreDocument restores the interactionState into document, which has loaded nothing, reports the restored state and loads the
+// address of its current entry, also when the controller arrives later; the error is the refusal of the restore
+// (docs/spec/native-surfaces.md#document-regions-on-windows).
+func (implementation) RestoreDocument(document unsafe.Pointer, state string) error {
+	documentRegions.Lock()
+	region := documentRegions.of[pointerWindow(document)]
+	if region == nil {
+		documentRegions.Unlock()
+		return errors.New("the document region is closed")
+	}
+	if region.pending != "" {
+		documentRegions.Unlock()
+		return errors.New(restoreLoaded)
+	}
+	url, refusal := region.state.restore(state)
+	restored := region.state.json()
+	documentRegions.Unlock()
+	if refusal != "" {
+		return errors.New(refusal)
+	}
+	region.changed(restored)
+	return navigateDocument(region, url)
 }
