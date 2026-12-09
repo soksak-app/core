@@ -1153,8 +1153,10 @@ test("a size modifier of a button of children sets its text size on every host",
   const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
   const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
   assert.match(block(text(".css")), /font-size:var\(--set-text-sm\)/);
-  assert.match(block(text(".go")), /set-text-sm/);
-  assert.match(block(text(".rs")), /set-text-sm/);
+  assert.match(block(text(".go")), /size = s\.frameLength\(s\.metrics\.setTextSm\)/);
+  assert.match(block(text(".go")), /\.FontSize\(size\)/);
+  assert.match(block(text(".rs")), /text_size = declarations\(\)\.length\("set-text-sm"\);/);
+  assert.match(block(text(".rs")), /\.text_size\(text_size\)/);
 });
 
 // A disabled button of children shows the default arrow, as the design gives its disabled button cursor default: mygo ui.CursorDefault and

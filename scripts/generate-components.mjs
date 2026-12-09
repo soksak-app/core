@@ -1169,8 +1169,8 @@ export function readSpec(spec, declaration) {
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
       onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
-      // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
-      for (const key of ["size", "weight"]) {
+      // The children of a button draw their own weight, so a modifier of such a button draws no weight; its size reaches the text children (F1987-7.100).
+      for (const key of ["weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
       }
       const param = params.get(modifier.modifier);
@@ -1219,7 +1219,8 @@ export function readSpec(spec, declaration) {
         if (typeof size !== "string") refuse(name, `${where} size ${size} is no step size- of the scale and no chrome metric`);
         metric(name, "size", size, where);
         // The line of the part follows the size of the modifier, so it is a multiple of the size and no step of its own.
-        if (component.look.size === undefined) refuse(name, `${where} size needs a size in the look`);
+        // A button of children has the size of its text child, which the modifier replaces (F1987-7.100).
+        if (component.look.size === undefined && !(childrenOf(component) ?? []).some((child) => child.kind === "text" && child.look.size !== undefined)) refuse(name, `${where} size needs a size in the look`);
         if (isStep(component.look.line)) refuse(name, `${where} size needs a line of the look that is a multiple of the size`);
       }
       if (height !== undefined) {
@@ -2533,6 +2534,10 @@ function pageTextRules(component) {
     rules.push(`${stateSelector}{${keys ? "outline:0;" : ""}${over(state.look)}}`);
   }
   // A modifier draws over the hover after the hover of the part.
+  // A size modifier of a button of children sets the text size of its text children, whose own rule of the look is less specific (F1987-7.100).
+  for (const each of overLooks(component).filter((item) => item.state === undefined && item.look.size !== undefined)) {
+    for (const child of children ?? []) if (child.kind === "text") rules.push(`${selector}${each.page} > .${childClass(component, child)}{font-size:${pageLength(each.look.size)}}`);
+  }
   for (const each of modifierHovers(component)) rules.push(`${marked(each)}:hover${enabled}{${over(each.hover)}}`);
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
   if (component.behaviors.includes("press") && !focus) rules.push(pageFocus(`${selector}:focus-visible`));
@@ -3303,7 +3308,7 @@ function goTextMethod(component) {
   // The font of a modifier of mono replaces that of the look, so the label reads it from the variable font.
   const fonted = modifies(component, "mono") || modifies(component, "font");
   if (fonted) declared.push("font"), bases.push(look.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(look.font)})`);
-  if (sized) declared.push("size"), bases.push(length(look.size));
+  if (sized) declared.push("size"), bases.push(length(look.size ?? (childrenOf(component) ?? []).find((child) => child.kind === "text")?.look.size));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
   // Each modifier, then each state of a flag before the hover, sets the variables while the caller chooses it.
@@ -3361,7 +3366,7 @@ function goTextMethod(component) {
   };
   const bodyLines = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => (child.kind === "icon" ? [iconLine(child, indent)]
     : child.kind === "svg" ? svgLines(child, indent) : [`${indent}ui.Text(${childAt(child)}, ${child.text})`
-    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, undefined, undefined, framed)}`
+    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, sized ? "size" : undefined, undefined, framed)}`
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
@@ -5277,6 +5282,15 @@ function rustTextComponent(component) {
   }
   // An icon child takes its color when the part renders: the color of the look, and that of each modifier and state of a flag that the
   // caller chooses, in the order of the spec.
+  // A size modifier of a button of children sets the text size that its text children read, as the text of a part reads its size (F1987-7.100).
+  const sizedText = overLooks(component).filter((each) => each.state === undefined && each.look.size !== undefined);
+  const textChild = (childrenOf(component) ?? []).find((child) => child.kind === "text");
+  const sizeVariable = sizedText.length > 0 && textChild !== undefined;
+  if (sizeVariable) {
+    const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
+    lines.push(`        let mut text_size = ${rustLength(textChild.look.size, metric)};`);
+    for (const each of sizedText) lines.push(`        if ${each.rust} {`, `            text_size = ${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`};`, "        }");
+  }
   if ((childrenOf(component) ?? []).some((child) => child.kind === "icon" || child.kind === "svg")) {
     const colored = overLooks(component).filter((each) => each.look.color !== undefined);
     // A pressed part with a hover color reads its pointer with hovered, the hover of the part (F1987-7.92), so its icon takes the hover color.
@@ -5457,7 +5471,7 @@ function rustTextComponent(component) {
           ...body("                ", ","), `            ))${end}`);
         return;
       }
-      const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""), `.child(self.${child.text}.clone())`];
+      const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, "").map((call) => (sizeVariable && call.startsWith(".text_size(") ? ".text_size(text_size)" : call)), `.child(self.${child.text}.clone())`];
       if (child.name !== undefined) {
         // A named text child is bound by its name with its text.
         lines.push("            .child(", "                Bound::new(", "                    self.binder.clone(),", `                    ${JSON.stringify(child.name)},`,
