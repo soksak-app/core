@@ -3256,6 +3256,8 @@ impl Shell {
                 .into_iter()
                 .map(|error| ("surface layout".to_string(), error)),
         );
+        // A part that met an error in the frame, such as radios whose value is no choice, queued it in the binder.
+        failures.extend(self.binder.take_failures());
         self.send_changes(cx);
         self.follow_statuses(cx);
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {

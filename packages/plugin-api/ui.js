@@ -211,8 +211,9 @@ export function createUi({ root, binder, report }) {
     if (icons === null || typeof icons !== "object" || Array.isArray(icons)) throw new TypeError("Segmented requires icons as an object");
     requireBoolean("Segmented", "disabled", disabled);
     requireParams("Segmented", params);
-    const shapeIcons = Object.fromEntries(Object.entries(icons).map(([value, name]) => [value, designIcon(name)]));
-    const { box, segments } = formSegmented(doc, { options, now, icons: shapeIcons, disabled, label });
+    // A choice of the radios is {value, text, icon?}, the icon as the markup of its design icon (docs/spec/host-parity.md).
+    const choices = options.map(([value, text]) => ({ value, text, ...(Object.hasOwn(icons, value) ? { icon: designIcon(icons[value]) } : {}) }));
+    const { box, segments } = formSegmented(doc, { label, options: choices, now, disabled, report: (text) => report(new Error(text)) });
     for (const { value, el } of segments) bind("Segmented", el, command, { ...params, [valueName]: value }, expose);
     return box;
   }
