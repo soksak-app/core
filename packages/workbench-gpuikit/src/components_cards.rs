@@ -82,10 +82,9 @@ pub fn card_frame(
         })
 }
 
-/// radius_xs returns the small radius of the controls of a card head, the radius of the theme times `r-xs-ratio` in whole points
-/// (`--r-xs`).
+/// radius_xs returns the small radius of the controls of a card head, the radius step r-2 of the radius of the theme (`--r-2`).
 fn radius_xs(look: &Look) -> Pixels {
-    px((f32::from(look.palette.r) * declarations().number("r-xs-ratio")).round())
+    look.radius_small()
 }
 
 /// points returns the chrome length name as a number of points, the unit of the head fold.
@@ -117,7 +116,7 @@ impl HeadTool {
 }
 
 /// HeadButton is a button of a card head with a declared icon, the `.chrome__ham`, `.chrome__apps`, `.chrome__act` and
-/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-xs that draws its icon at `card-icon` with the
+/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-2 that draws its icon at `card-icon` with the
 /// stroke `icon-stroke` and the half of a split icon filled at `card-act-half-opacity`, or filled without a stroke for the tool menu
 /// button, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
 /// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
@@ -603,7 +602,7 @@ pub fn overlay_tip(label: &str, shown: bool) -> String {
 }
 
 /// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
-/// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
+/// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-2, at the height
 /// `card-button`, with its label in fg at the small text size inside the padding `u-4` on each side. While its overlay is shown
 /// it is pressed and takes the fill rail mixed with bg at the mix step `mix-3` and the border rail. It runs `core.tab.overlay` with its
 /// press, its label is its accessible name, its Tooltip names what a press shows, the overlay while it is hidden and the tab while
@@ -718,7 +717,7 @@ impl RenderOnce for OverlayToggle {
 }
 
 /// tool_row draws the row of the tools of a card head, the `.chrome__acts` of the page workbench: the tools `card-acts-gap` apart
-/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-xs.
+/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-2.
 fn tool_row(look: &Look, tools: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     let d = declarations();
     div()

@@ -20,7 +20,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, mix, transparent},
+    components::{FrameLook, mix, scale_step, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -101,7 +101,7 @@ impl Lengths {
     }
 }
 
-/// rounded returns the radius setting radius by the chrome ratio ratio, rounded to a point (`--r-sm` and `--r-xs`).
+/// rounded returns the radius setting radius by the chrome ratio ratio, rounded to a point (`--r-sm`).
 fn rounded(radius: Pixels, ratio: &str) -> Pixels {
     px((f32::from(radius) * declarations().number(ratio)).round())
 }
@@ -388,7 +388,7 @@ pub struct PickerItem {
 
 /// picker_item draws an item of the layer: a button of the role `button` named by the item, which runs press when a person or the
 /// binder presses it, a row with the padding `itemPadY` and `pad`, indented by `indent` for each level, the
-/// gap `gap` and the small radius of the radius setting by `r-xs-ratio`. It holds the icon slot, `icon` by
+/// gap `gap` and the radius step `r-2` of the radius setting. It holds the icon slot, `icon` by
 /// `iconH`, or `groupedIcon` wide in a layer of groups so that the names of the items and of the headings start at
 /// one x, named `core.picker.item-icon`, whose icon takes fg as the name does, the name in the control size named `core.picker.item-name`, and the mark at the end
 /// of the row after `noteGap` in the caption size and the muted color. The row takes fg at the alpha step `alpha-2`
@@ -476,7 +476,7 @@ fn item_row(
         .py(l.get("itemPadY"))
         .pr(pad)
         .pl(pad + l.get("indent") * item.depth as f32)
-        .rounded(rounded(radius, "r-xs-ratio"))
+        .rounded(px(scale_step(look.size, f32::from(radius), "r-2")))
         .cursor_pointer()
         .when(item.focused, |row| row.bg(hover))
         .when(item.active && !item.focused, |row| row.bg(active))
