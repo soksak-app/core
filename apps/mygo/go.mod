@@ -48,7 +48,7 @@ require (
 // window, which the host needs to show and to place its views; on Windows it
 // draws the frames of a hidden window and sets the height of a hidden title
 // bar after the window was created.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.37
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.40
 
 replace github.com/soksak-app/core/packages/host/go => ../../packages/host/go
 
