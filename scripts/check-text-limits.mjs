@@ -3,7 +3,8 @@
 // docs/spec/text-limits.json for it: the file, a text of the line that names the place of the limit, and the number. An entry whose
 // text or number the specification no longer holds fails too, so the list and the specification change together. An entry of the
 // class platform names the unit of its platform, which its line states, and an entry of the class text is stated in characters, the
-// one word of docs/spec/text-limits.md#unit for Unicode scalar values. The coverage check (--coverage) requires for each entry of the
+// one word of docs/spec/text-limits.md#unit for Unicode scalar values. An entry with `of` restates another limit: it has the number of
+// that limit and its clause links the file of that limit (sourceProblems). The coverage check (--coverage) requires for each entry of the
 // class text a case of docs/spec/cases/text-lengths.json, a limit by its name or a list of cuts by its key, and a replay of that case in each host that the
 // entry names: the test file of the host in `replays` holds the name of the case as a quoted text.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -52,6 +53,7 @@ export function inventoryProblems(root) {
   entries.forEach((entry, index) => {
     if (!used.has(index)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}, ${entry.number}) names no limit of the specification`);
   });
+  problems.push(...sourceProblems(root));
   return problems;
 }
 
