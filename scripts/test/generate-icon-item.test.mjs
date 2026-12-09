@@ -52,3 +52,14 @@ test("gpuikit keys the element and its hover by its item", () => {
   assert.ok(drawn.includes('let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());'), drawn);
   assert.ok(drawn.includes('ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),'), drawn);
 });
+
+test("a state of a flag of a button of an icon draws its icon color in every host, and the hover draws over it", () => {
+  const component = read(rowButton());
+  const rules = writerOf("page", 1)(component);
+  assert.ok(rules.includes('button.sample-row-act[aria-pressed="true"]{color:var(--warn)}'), rules);
+  assert.ok(rules.indexOf('[aria-pressed="true"]{') < rules.indexOf(":hover{"), rules);
+  const go = writerOf("mygo")(component);
+  assert.ok(go.indexOf("\tif pressed {\n\t\tcolor = s.palette.Warn\n\t}") !== -1 && go.indexOf("\tif pressed {") < go.indexOf("\tif button.Hovered() {"), go);
+  const rust = writerOf("gpuikit")(component);
+  assert.ok(rust.includes("        } else if self.pressed {\n            self.look.palette.warn\n        } else {"), rust);
+});
