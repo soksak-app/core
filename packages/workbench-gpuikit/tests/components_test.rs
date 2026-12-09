@@ -18,8 +18,8 @@ use serde_json::Value;
 use soksak_workbench_gpuikit::{
     components::{
         DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, Tipped,
-        accent_foreground, head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix,
-        part_focus, transparent,
+        accent_foreground, head_icon_document, head_icon_svg, hex, icon_document, icon_on_box,
+        icon_svg, logo_shape, logo_svg, mix, part_focus, transparent,
     },
     declarations::declarations,
 };
@@ -582,5 +582,158 @@ fn the_focus_of_a_part_is_the_shared_case() {
         drawn,
         [flat(token("ring"), edge + width), flat(token("edge"), edge)],
         "the ring outside the edge and the edge around the box"
+    );
+}
+
+/// line_width returns the drawn width of the lines of the SVG document of an icon at the drawn size size: the stroke width of its root
+/// times the size over the width of its view box, or not a number when the document names neither.
+fn line_width(document: &str, size: f32) -> f32 {
+    let field = |name: &str| {
+        document
+            .split(&format!("{name}=\""))
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+    };
+    let width = field("viewBox")
+        .and_then(|view_box| view_box.split(' ').nth(2))
+        .and_then(|width| width.parse::<f32>().ok())
+        .unwrap_or(f32::NAN);
+    let stroke = field("stroke-width")
+        .and_then(|stroke| stroke.parse::<f32>().ok())
+        .unwrap_or(f32::NAN);
+    stroke * size / width
+}
+
+/// Each place that draws an icon names a stroke of `iconStrokes`, and the box and the shape come from the declared icon, so the drawn
+/// width of the lines, the stroke times the drawn size over the width of the box, stays the width that the place drew with the chrome
+/// metrics `act-stroke`, `icon-stroke`, `activity-stroke` and the stroke of the design icons before (F1987-6.9).
+#[test]
+fn each_place_draws_its_icon_at_the_width_of_its_named_stroke() {
+    let declared = declarations();
+    let length = |name: &str| f32::from(declared.length(name));
+    for (place, name, stroke, head, size, width) in [
+        (
+            "a switch of the title bar",
+            "panel-left",
+            "act",
+            false,
+            length("act-icon"),
+            1.5 * 16. / 24.,
+        ),
+        (
+            "the gear of the settings chip",
+            "settings",
+            "act",
+            false,
+            length("act-icon"),
+            1.5 * 16. / 24.,
+        ),
+        (
+            "a tool of a card head",
+            "card-split-x",
+            "icon",
+            true,
+            length("card-icon"),
+            1.3 * 14. / 16.,
+        ),
+        (
+            "an activity, per em of its name",
+            "activity-running",
+            "activity",
+            false,
+            1.2,
+            1.6 * 1.2 / 16.,
+        ),
+        (
+            "a notice",
+            "notice-info",
+            "icon",
+            false,
+            length("notice-glyph"),
+            1.3 * 12. / 24.,
+        ),
+        (
+            "a row of the project home",
+            "pin",
+            "home",
+            false,
+            length("act-icon"),
+            1.6 * 16. / 16.,
+        ),
+        (
+            "the settings menu",
+            "settings-look",
+            "design",
+            false,
+            length("set-menu-icon"),
+            1.6 * 16. / 16.,
+        ),
+        (
+            "an item of the picker, per point of its size",
+            "card-split-x",
+            "icon",
+            false,
+            1.,
+            1.3 / 16.,
+        ),
+    ] {
+        let document = if head {
+            head_icon_document(name, stroke)
+        } else {
+            icon_document(name, stroke)
+        };
+        let got = line_width(&document, size);
+        assert!(
+            (got - width).abs() < 1e-5,
+            "{place} draws {name} at the line width {got}, not {width}: {document}"
+        );
+    }
+}
+
+/// The width of a named stroke is the declared value of `iconStrokes`, and the box and the paint of a document follow the box and the
+/// shape of the declared icon: a filled icon has no stroke and an image keeps its own colors. The chrome metrics of the strokes and of
+/// the box of the logo are no longer declared.
+#[test]
+fn an_icon_document_follows_the_named_stroke_and_the_declared_box_and_shape() {
+    let declared = declarations();
+    for (name, value) in [
+        ("act", "1.5"),
+        ("icon", "1.3"),
+        ("activity", "1.6"),
+        ("home", "1.6"),
+        ("design", "1.6"),
+        ("select", "1.1"),
+    ] {
+        assert_eq!(declared.icon_stroke(name), value, "{name}");
+    }
+    let workbench: Value = serde_json::from_str(include_str!("../src/workbench.json"))
+        .expect("workbench.json is JSON");
+    let chrome = &workbench["chrome"];
+    for name in [
+        "act-stroke",
+        "icon-stroke",
+        "activity-stroke",
+        "home-icon-stroke",
+        "brand-logo-box",
+    ] {
+        assert!(
+            chrome.get(name).is_none(),
+            "the chrome metric {name} is still declared"
+        );
+    }
+    let more = head_icon_document("card-more", "icon");
+    assert!(
+        more.contains(r#"viewBox="0 0 16 16""#)
+            && more.contains(r#"fill="currentColor" stroke="none""#)
+            && !more.contains("stroke-width"),
+        "the filled card-more is {more}"
+    );
+    let logo = icon_document("brand-logo", "");
+    let root = logo.split('>').next().unwrap_or_default();
+    assert!(
+        root.contains(r#"viewBox="0 0 323 80""#)
+            && !root.contains("stroke")
+            && !root.contains("fill"),
+        "the root of the image brand-logo is {root}"
     );
 }
