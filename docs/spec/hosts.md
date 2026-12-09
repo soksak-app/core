@@ -1242,8 +1242,8 @@ A component reports the role of the table in the element tree (`role` of the ele
 | Toggle | `switch` | `gpui_base::Switch` | the checked state |
 | Segmented | `radiogroup` with `radio` | `gpui_base::RadioGroup` and `Radio` | one tab stop, and the arrow keys move and check, as the ARIA radio group states; `ToggleGroup` gives the role `toolbar` |
 | Select | `combobox` | `gpui_base::Select` with `Positioner` | ↑, ↓, Enter and Escape, the focus between the trigger and the list, and a list that opens upward when no room is below |
-| Number | `spinbutton` | `gpui_base::NumberInput` | the value box with the steps `Increment` and `Decrement` |
-| Text, Search, the value box of Slider, the rename field | `textbox` | `gpui_base::Input` | editing, the input method (`EntityInputHandler`), selection, clipboard and undo |
+| Number, the value of Slider | `spinbutton` | `gpui_base::NumberInput` | the value box with the steps `Increment` and `Decrement`; the value of a Slider stands in its box `core.settings-tab.number-box`, a `group` |
+| Text, Search, the rename field | `textbox` | `gpui_base::Input` | editing, the input method (`EntityInputHandler`), selection, clipboard and undo |
 | Slider | `slider` | `gpui_base::Slider` | the drag and the keys of the thumb |
 | The tab strip of a sidebar | `tablist` with `tab` | `gpui_base::Tabs` and `Tab` | the focus that moves with the arrow keys, Home and End |
 | The menus of a card and the picker | `menu`, `dialog` | `gpui_base::Popover` and `Positioner` | anchoring to the trigger and dismissal |

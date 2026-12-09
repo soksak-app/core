@@ -393,6 +393,57 @@ ELEMENTS.set("sok-controls-step-unit-text", (Base) => class extends Base {
 });
 // generated:end controlsStepUnitText
 
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-value-box>: the box of the value of a slider: the number and its unit in one field-high frame of the design width. */
+ELEMENTS.set("sok-controls-slider-value-box", (Base) => class extends Base {
+  static observedAttributes = ["name", "disabled", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsSliderValueBoxElement(doc.createElement("div"), { disabled: this.disabled, label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-value>: the number of a slider, bare in its box, at the end of its line. */
+ELEMENTS.set("sok-controls-slider-value", (Base) => class extends Base {
+  static observedAttributes = ["name", "value", "label", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get value() { return this.getAttribute("value") ?? ""; }
+  set value(value) { this.setAttribute("value", value); }
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsSliderValueElement(doc, { name: this.name, value: this.value, label: this.label, disabled: this.disabled });
+  }
+});
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-unit>: the unit of a slider after its number. */
+ELEMENTS.set("sok-controls-slider-unit", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsSliderUnitElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsSliderUnit
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

@@ -871,13 +871,17 @@ fn item_row(
                 Slider::new(
                     draw.binder,
                     "core.settings-tab.set",
-                    "core.settings-tab.number-value",
+                    (
+                        "core.settings-tab.number-box",
+                        "core.settings-tab.number-value",
+                    ),
                     field,
                     (shown, min, max, item["step"].as_i64()?),
                     unit,
                     draw.look,
                 )
                 .key(key.clone())
+                .label(name.to_string())
                 .disabled(disabled)
                 .on_change(entered)
                 .into_any_element()

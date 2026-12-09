@@ -13,7 +13,7 @@ use gpui_kit::{
     AnyElement, App, AppContext, Axis, BoxShadow, Div, ElementId, Entity, FocusHandle, Focusable,
     FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseDownEvent, ParentElement,
     Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription,
-    TextAlign, Window,
+    Window,
     base::{
         Align, Button as ButtonBase, ElementExt, Placement, Positioner, Radio, RadioGroup,
         Select as SelectBase, Switch, TestTextExt,
@@ -1662,14 +1662,17 @@ struct SliderEvents {
 
 /// Slider is the slider of the component set: the range and, after it, an editable box of the value with the unit inside it. A
 /// drag shows its value in the box and runs the change handler once, at the release, with a value that differs from the shown one;
-/// Enter and the loss of the focus run it with the text typed in the box. The range is the element of its name with the role slider,
-/// and the box the element of the box name with the role textbox. The component keeps the state of the range per key and range.
+/// Enter and the loss of the focus run it with the text typed in the box, and the keys Up and Down run the value one step away. The
+/// range is the element of its name with the role slider, the box the group controlsSliderValueBox of the box name, and the value in it
+/// the spin button controlsSliderValue of the value name. The component keeps the state of the range per key and range.
 #[derive(IntoElement)]
 pub struct Slider {
     binder: Rc<Binder>,
     name: SharedString,
     box_name: SharedString,
+    value_name: SharedString,
     key: SharedString,
+    label: SharedString,
     input: Entity<InputState>,
     look: Look,
     value: i64,
@@ -1682,13 +1685,13 @@ pub struct Slider {
 }
 
 impl Slider {
-    /// new returns the slider of the element name name, whose value box has the element name box_name and the input state input,
-    /// showing value from min to max in steps of step with the unit unit.
+    /// new returns the slider of the element name name, whose value box has the element name box_name and whose value has the
+    /// element name value_name and the input state input, showing value from min to max in steps of step with the unit unit.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
-        box_name: impl Into<SharedString>,
+        (box_name, value_name): (&'static str, &'static str),
         input: &Entity<InputState>,
         (value, min, max, step): (i64, i64, i64, i64),
         unit: impl Into<SharedString>,
@@ -1705,7 +1708,9 @@ impl Slider {
             binder: binder.clone(),
             name,
             box_name: box_name.into(),
+            value_name: value_name.into(),
             key: SharedString::default(),
+            label: SharedString::default(),
             input: input.clone(),
             look,
             value,
@@ -1720,6 +1725,12 @@ impl Slider {
 
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
+        self
+    }
+
+    /// label sets the label of the setting, which labels the value box.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
         self
     }
 
@@ -1809,18 +1820,12 @@ impl RenderOnce for Slider {
             range.update(cx, |range, cx| range.set_value(value as f32, window, cx));
         }
         let field = field_events(
-            element_id(&self.box_name, &self.key),
+            element_id(&self.value_name, &self.key),
             &self.input,
             window,
             cx,
         );
         *field.read(cx).submit.borrow_mut() = change.clone();
-        let look = self.look;
-        self.input.update(cx, |input, cx| {
-            input.set_editor_style(editor_style(&look));
-            input.set_disabled(disabled, cx);
-            input.set_text_align(TextAlign::Right, cx);
-        });
         show_value(
             &self.input,
             &field,
@@ -1893,40 +1898,42 @@ impl RenderOnce for Slider {
             )),
             None => slide,
         };
-        let focused = self.input.focus_handle(cx).is_focused(window);
-        let number_box = div()
-            .relative()
-            .flex_none()
-            .w(d.length("set-num-w"))
-            .child(
-                field_frame(&self.look, focused, false, disabled)
-                    .pl(d.length("set-num-box-pad-start"))
-                    .pr(d.length("set-num-box-pad-end"))
-                    .stack_font(&mono_font())
-                    .text_size(d.length("set-text-sm"))
-                    .child(Input::new(&self.input)),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .bottom_0()
-                    .right(d.length("set-unit-x"))
-                    .flex()
-                    .items_center()
-                    .text_color(p.muted)
-                    .text_size(d.length("set-text-xs"))
-                    .child(self.unit),
-            );
-        let number_box = Bound::new(self.binder, self.box_name, number_box)
-            .role("textbox")
-            .focus(&self.input.focus_handle(cx))
-            .disabled(disabled);
-        let number_box = if disabled {
-            number_box
-        } else {
-            number_box.on_value(enter)
+        // The parts of the box are the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
+        // docs/spec/components/controls.json; Slider only composes them and runs the change. The keys Up and Down of the value run the
+        // value one step away inside the range, as the arrows of an input of the type number on the page do.
+        let look = self.look.unframed();
+        let stepped = dragged.unwrap_or(value);
+        let on_step: crate::components::Step = {
+            let (enter, step, min, max) = (enter.clone(), self.step, self.min, self.max);
+            Rc::new(move |action, window, cx| {
+                let next = match action {
+                    gpui_kit::base::StepAction::Decrement => (stepped - step).max(min),
+                    gpui_kit::base::StepAction::Increment => (stepped + step).min(max),
+                };
+                if !disabled && next != stepped {
+                    enter(&next.to_string(), window, cx);
+                }
+            })
         };
+        let number =
+            ControlsSliderValue::new(&self.binder, self.value_name, &self.input, disabled, look)
+                .key(self.key.clone())
+                .on_step(on_step);
+        let number = if disabled {
+            number
+        } else {
+            number.on_value(enter)
+        };
+        let number_box = ControlsSliderValueBox::new(
+            &self.binder,
+            self.box_name,
+            self.key,
+            self.label,
+            disabled,
+            look,
+        )
+        .part(number)
+        .part(ControlsSliderUnit::new(self.unit, look));
         div()
             .flex()
             .items_center()
@@ -3400,3 +3407,249 @@ impl RenderOnce for ControlsStepUnitText {
 }
 
 // generated:end controlsStepUnitText
+
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSliderValueBox is the box of the value of a slider: the number and its unit in one field-high frame of the design width: a row
+/// of its size in bg whose top line has the width , recorded as the element of its name with the role group. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsSliderValueBox {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    disabled: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsSliderValueBox {
+    /// new returns the box of the value of a slider: the number and its unit in one field-high frame of the design width of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            disabled,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsSliderValueBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsSliderValueBox {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);
+        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let hover = hovered && !self.disabled;
+        let d = declarations();
+        let p = self.look.palette;
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .track_focus(&focus)
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(d.length("field-h"))
+            .gap(self.look.step("u-1"))
+            .pr(self.look.step("u-4"))
+            .w(self.look.step("w-number-box"))
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r"))
+            .when(self.disabled, |row| {
+                row.opacity(self.look.opacity("alpha-5"))
+            })
+            .on_hover(on_hover)
+            .when(hover, |row| {
+                row.border_color(crate::components::mix(
+                    p.fg,
+                    declarations().share("set-hover-edge-mix"),
+                    p.edge,
+                ))
+            })
+            .when(within, |row| {
+                row.border_color(p.rail)
+                    .shadow(crate::components::edge_ring(
+                        p.acc_soft,
+                        d.length("set-focus-ring"),
+                    ))
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSliderValue is the number of a slider, bare in its box, at the end of its line, a text input of the state that the caller keeps,
+/// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
+/// keys Up and Down run.
+#[derive(IntoElement)]
+pub struct ControlsSliderValue {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    disabled: bool,
+    look: FrameLook,
+    key: SharedString,
+    value: Option<crate::binder::Value>,
+    step: Option<crate::components::Step>,
+}
+
+impl ControlsSliderValue {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            disabled,
+            look,
+            key: SharedString::default(),
+            value: None,
+            step: None,
+        }
+    }
+
+    /// key sets the key of the item, which names the field among the fields of its element name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
+    pub fn on_value(mut self, value: crate::binder::Value) -> Self {
+        self.value = Some(value);
+        self
+    }
+
+    /// on_step sets the hook that the keys Up and Down run with the direction of the step, while the field is not disabled.
+    pub fn on_step(mut self, step: crate::components::Step) -> Self {
+        self.step = Some(step);
+        self
+    }
+}
+
+impl RenderOnce for ControlsSliderValue {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);
+        let color = self.look.palette.fg;
+        let editor = gpui_kit::base::input::InputEditorStyle {
+            foreground: color.into(),
+            caret: color.into(),
+            ..Default::default()
+        };
+        let disabled = self.disabled;
+        self.state.update(cx, |state, cx| {
+            state.set_editor_style(editor);
+            state.set_disabled(disabled, cx);
+            state.set_text_align(gpui_kit::TextAlign::Right, cx);
+        });
+        let field = div()
+            .flex()
+            .items_center()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .text_size(declarations().length("set-text-sm"))
+            .pr(self.look.step("u-1"))
+            .pl(self.look.step("u-3"))
+            .w_full()
+            .min_w_0()
+            .when(self.disabled, |field| {
+                field
+                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)
+                    .cursor_not_allowed()
+            })
+            .child(
+                gpui_kit::base::NumberInput::new(&self.state)
+                    .stepper(false)
+                    .disabled(disabled)
+                    .size_full()
+                    .when_some(self.step, |number, step| {
+                        number.on_step(move |action, window, cx| step(action, window, cx))
+                    })
+                    .input(gpui_kit::base::input::Input::new(&self.state)),
+            );
+        let bound = Bound::new(self.binder, self.name, field)
+            .role("spinbutton")
+            .focus(&focus)
+            .disabled(self.disabled);
+        match self.value {
+            Some(value) if !disabled => bound.on_value(value),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSliderUnit is the unit of a slider after its number, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsSliderUnit {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsSliderUnit {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsSliderUnit {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+// generated:end controlsSliderUnit

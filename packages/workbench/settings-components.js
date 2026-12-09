@@ -7,7 +7,8 @@ import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, formToggle, formValue, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
-  controlsStepUnitTextElement, controlsStepValueElement } from "./components-form.js";
+  controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement }
+  from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -477,19 +478,20 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   range.dataset.expose = "core.settings-tab.set";
   range.dataset.set = key;
   mark(range, command, { key, scope });
-  const box = element("input", "set-input set-num-box");
-  box.type = "number";
-  Object.assign(box, { min: String(min), max: String(max), step: String(step), value: String(now), disabled });
-  box.setAttribute("aria-label", `${label} 값`.trim());
-  box.dataset.expose = "core.settings-tab.number-value";
+  // The value box is the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
+  // docs/spec/components/controls.json; this function only composes them and marks their commands.
+  const box = controlsSliderValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label: `${label} 값`.trim(), disabled });
+  Object.assign(box, { min: String(min), max: String(max), step: String(step) });
   box.dataset.set = key;
   mark(box, command, { key, scope });
   const fill = () => range.style.setProperty("--fill-to", `${((Number(range.value) - min) / (max - min)) * 100}%`);
   fill();
   range.addEventListener("input", () => { box.value = range.value; fill(); });
   box.addEventListener("change", () => { if (inRange(box.value, min, max)) { range.value = box.value; fill(); } });
-  const boxWrap = element("div", "set-num-w");
-  boxWrap.append(box, element("span", "set-unit", unit));
+  const boxWrap = controlsSliderValueBoxElement(document.createElement("div"), { disabled, label });
+  boxWrap.dataset.expose = "core.settings-tab.number-box";
+  boxWrap.dataset.key = key;
+  boxWrap.append(box, controlsSliderUnitElement(document, { text: unit }));
   wrap.append(range, boxWrap);
   return wrap;
 }

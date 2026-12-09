@@ -7872,6 +7872,11 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.number-box",
+        "description": "The value boxes of the Slider components, each holding the value field and the unit.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.number-value",
         "description": "The value fields of the Number and Slider components, bound to core.settings.change.",
         "many": true

@@ -1085,6 +1085,12 @@ export function readSpec(spec, declaration) {
       // The state disabled of a row dims it and its items at an alpha step, as .c-stepper.is-disabled (F1987-7.81).
       const rowFlag = kind === "row" && Object.hasOwn(FLAG_STATES, state.state);
       const rowDim = rowFlag && state.state === "disabled";
+      // The hover of a framed row draws the border of the frame, as the box of the value of a Slider draws the hover of a field
+      // (.c-input:hover of the design around .c-num-w, F1987-7.84); a row of no element name keeps no hover.
+      const rowHover = kind === "row" && state.state === "hover";
+      if (rowHover && (component.element === null || component.look.border === undefined || Object.keys(state.look).some((key) => key !== "border"))) {
+        refuse(name, "the state hover of a row draws only the border of a framed row of an element name");
+      }
       if (rowDim && Object.keys(state.look).some((key) => key !== "opacity")) refuse(name, "the state disabled of a row draws only opacity");
       if (rowFlag && !rowDim && Object.keys(state.look).some((key) => !["background", "border"].includes(key))) refuse(name, `the state ${state.state} of a row draws only background and border`);
       // A state draws a background and a border color over the look of a button part, which the look itself does not take.
@@ -1110,7 +1116,7 @@ export function readSpec(spec, declaration) {
       if (border !== undefined) color(`the state ${state.state} border`, border);
       // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a field draws none.
       if (kind === "field" && rest.underline !== undefined) refuse(name, "the hover of a field draws no underline");
-      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field" && !rowFlag) {
+      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field" && !rowFlag && !rowHover) {
         refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
       }
     }
@@ -2367,7 +2373,11 @@ function pageRulesOf(component) {
       ...(state.look.opacity === undefined ? [] : [`opacity:var(--${state.look.opacity})`]),
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
+    const rowHover = component.states.find((state) => state.state === "hover");
+    const disabled = flagStates(component).some((state) => state.state === "disabled") ? `:not(${ROW_DISABLED.selector})` : "";
+    const hover = rowHover === undefined ? [] : [`${selector}:hover${disabled}{border-color:${cssColor(rowHover.look.border)}}`];
+    return [`${selector}{${out.join(";")}}`, ...frame, ...hover, ...focus, ...states].join("\n");
   }
   return pageTextRules(component);
 }
@@ -3078,8 +3088,14 @@ function goRow(component) {
   const focused = look.focusWithin !== undefined;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
-  if (focused || framed.length > 0) chain = `row := ${chain}`;
+  // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
+  const rowHover = component.states.find((state) => state.state === "hover");
+  if (focused || framed.length > 0 || rowHover !== undefined) chain = `row := ${chain}`;
   const rowRadius = look.radius === undefined ? "0" : length(look.radius);
+  if (rowHover !== undefined) {
+    const off = flagStates(component).some((state) => state.state === "disabled") ? ` && !${flagOf(component, "disabled").name}` : "";
+    chain += `\n\tif row.Hovered()${off} {\n\t\trow.BorderColor(${goColor(component, rowHover.look.border)})\n\t}`;
+  }
   // The focus of a field draws the edge of the focus as the border of the row and its ring outside it (F1987-7.80).
   if (look.focusWithin === "field") {
     chain += `\n\tif row.FocusWithin() {\n\t\trow.BorderColor(${goColor(component, FOCUS.edge)})\n\t}`
@@ -4846,6 +4862,18 @@ function rustRow(component) {
     if (args.length <= 60) calls.push(`.when(${args})`);
     else calls.push(`.when(${flag}, |row| {`, `    row${framing.join("")}`, "})");
   }
+  // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
+  const rowHover = component.states.find((state) => state.state === "hover");
+  const hoverOff = flagStates(component).some((state) => state.state === "disabled") ? flagOf(component, "disabled").name : undefined;
+  if (rowHover !== undefined) {
+    // The formatter breaks the arguments of a mixed color, as the call is wider than a line of the closure.
+    const color = rustColor(component, rowHover.look.border, "p");
+    const call = color.match(/^([\w:.]+)\((.*)\)$/);
+    const border = `row.border_color(${color})`;
+    calls.push(".on_hover(on_hover)", ...(`.when(hover, |row| ${border})`.length <= 64 ? [`.when(hover, |row| ${border})`]
+      : border.length + 16 <= 100 || call === null ? [".when(hover, |row| {", `    ${border}`, "})"]
+        : [".when(hover, |row| {", `    row.border_color(${call[1]}(`, ...call[2].split(/, (?![^(]*\))/).map((arg) => `        ${arg},`), "    ))", "})"]));
+  }
   // The row draws the focus of a part while an item holds the focus, and not while it holds it itself, as a press on the row gives the
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
@@ -4898,11 +4926,15 @@ function rustRow(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    focused || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
     // An item keys the focus of the row among the rows of its name.
     ...(focused ? [item === undefined ? `        let id = ElementId::Name(self.${element}.clone());` : `        let id = ElementId::Name(format!("{}/{}", self.${element}, self.${item}).into());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
+    // The row keeps whether the pointer is over it under its element name and its item.
+    ...(rowHover === undefined ? [] : ["        let (hovered, on_hover) = crate::components::hovered(",
+      `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/hover", self.${element}${item === undefined ? "" : `, self.${item}`}).into()),`,
+      "            window,", "            cx,", "        );", hoverOff === undefined ? "        let hover = hovered;" : `        let hover = hovered && !self.${rustSnake(hoverOff)};`]),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),

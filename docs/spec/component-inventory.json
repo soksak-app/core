@@ -6128,8 +6128,8 @@
     {
       "name": "controlsSliderValueBox",
       "family": "controls",
-      "summary": "The number box of a Slider: mono value right-aligned in a 76-wide input with the unit inside at its end",
-      "spec": null,
+      "summary": "The box of the value of a Slider: a 76-wide frame of the field height that holds the mono value and the unit after it",
+      "spec": "controlsSliderValueBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6138,9 +6138,74 @@
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
+          "line": 194,
+          "selector": ".c-input:hover"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-num-w"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderValueBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSliderValueBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSliderValueBox"
+        }
+      ]
+    },
+    {
+      "name": "controlsSliderValue",
+      "family": "controls",
+      "summary": "The value of a Slider: a spin button of the mono text at the end of its line, bare in its box",
+      "spec": "controlsSliderValue",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
           "line": 223,
           "selector": ".c-num-box"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-num-box"
         },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderValueElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSliderValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSliderValue"
+        }
+      ]
+    },
+    {
+      "name": "controlsSliderUnit",
+      "family": "controls",
+      "summary": "The unit of a Slider after its value, in the extra small muted text",
+      "spec": "controlsSliderUnit",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 224,
@@ -6150,39 +6215,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-num-w"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-num-box"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-unit"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "slider"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderUnitElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSliderBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsInput"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
+          "symbol": "controlsSliderUnit"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Slider"
+          "symbol": "ControlsSliderUnit"
         }
       ]
     },

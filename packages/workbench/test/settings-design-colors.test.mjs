@@ -202,6 +202,12 @@ const RULES = [
   { css: ".set-opt__hint", design: ".c-opt-hint" },
   { css: ".set-range", design: ".c-range" },
   { css: ".set-range::-webkit-slider-thumb", design: ".c-range::-webkit-slider-thumb" },
+  // The value box of a Slider is the frame of the .c-input of the design (controlsSliderValueBox) around a bare value (controlsSliderValue).
+  { css: ".set-num-w", design: ".c-input", only: ["background", "border"] },
+  { css: '.set-num-w:hover:not([aria-disabled="true"])', design: ".c-input:hover:not(:disabled)" },
+  { css: ".set-num-w:focus-within", design: ".c-input:focus" },
+  { css: "input.set-num-box", design: ".c-input", only: ["color"] },
+  { css: "input.set-num-box:focus", design: ".c-input:focus", only: ["outline"] },
   { css: ".set-unit", design: ".c-unit" },
   // The Stepper is the generated parts controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and
   // controlsStepUnitText (docs/spec/components/controls.json): the rule line before the number is its own row, and the unit text is

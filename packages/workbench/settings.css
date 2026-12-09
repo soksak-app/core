@@ -1237,8 +1237,25 @@ input.set-num:disabled{opacity:var(--alpha-5);cursor:not-allowed}
 .set-unit-in-text{font-family:var(--ui-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;padding:0 var(--u-4) 0 var(--set-unit-in-pad-start);color:var(--muted)}
 /* generated:end controlsStepUnitText */
 
-.set-input[type="number"]::-webkit-inner-spin-button,
-.set-input[type="number"]::-webkit-outer-spin-button,
+/* generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-num-w{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto;height:var(--field-h);padding:0 var(--u-4) 0 0;width:var(--w-number-box);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.set-num-w:hover:not([aria-disabled="true"]){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}
+.set-num-w:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+.set-num-w[aria-disabled="true"]{opacity:var(--alpha-5)}
+/* generated:end controlsSliderValueBox */
+
+/* generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+input.set-num-box{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1) 0 var(--u-3);width:var(--fill);text-align:right;min-width:0;border:0;background:none;color:var(--fg)}
+input.set-num-box:focus{outline:none}
+input.set-num-box:disabled{opacity:var(--alpha-5);cursor:not-allowed}
+/* generated:end controlsSliderValue */
+
+/* generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-unit{font-family:var(--ui-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end controlsSliderUnit */
+
+.set-num-box::-webkit-inner-spin-button,
+.set-num-box::-webkit-outer-spin-button,
 .set-num::-webkit-inner-spin-button,
 .set-num::-webkit-outer-spin-button {
   margin: 0;
@@ -1334,32 +1351,8 @@ input.set-num:disabled{opacity:var(--alpha-5);cursor:not-allowed}
   cursor: not-allowed;
 }
 
-.set-num-w {
-  position: relative;
-  flex: none;
-  width: var(--set-num-w);
-}
 
-.set-num-box {
-  padding-right: var(--set-num-box-pad-end);
-  padding-left: var(--set-num-box-pad-start);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-  text-align: right;
-}
 
-.set-unit {
-  position: absolute;
-  top: 0;
-  right: var(--set-unit-x);
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  color: var(--muted);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-xs);
-  pointer-events: none;
-}
 
 /* The toolbar of the page installed (settings-36): the Search set-tool-search-w wide, the filter and the free room before the button
    core.settings-tab.plugins.update-all, in one line that wraps. */

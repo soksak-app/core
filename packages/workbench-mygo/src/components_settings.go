@@ -1244,24 +1244,31 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: pane.thumb}, pane.thumb/2, ring)
 			}
 		})
-		s.drawSliderBox(c, control, shown, pane)
+		s.drawSliderBox(c, control, shown)
 	})
 }
 
-// drawSliderBox draws the value box of a Slider, the .set-num-w of packages/workbench/settings.css: an input of set-num-w with the value
-// at its end in the mono font and the unit inside it at set-unit-x from the end. The box shows shown while the person types nothing.
-func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown string, pane settingsPane) {
+// drawSliderBox draws the value box of a Slider: the box controlsSliderValueBox core.settings-tab.number-box, which holds the spin button
+// controlsSliderValue core.settings-tab.number-value and the unit controlsSliderUnit. The box shows shown while the person types nothing;
+// the keys Up and Down run the value one step away, and none past its bound.
+func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown string) {
 	w := &s.settingsTab
 	key := control.item()
 	value, drafted := w.drafts[key]
 	if !drafted {
 		value = shown
 	}
-	ui.Box(c).Shrink(0).Width(pane.numBoxW).Height(pane.fieldH).Children(func() {
+	s.controlsSliderValueBox(c, "core.settings-tab.number-box", key, func() {
 		s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, key)
-		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")), pane).Label(control.Label).
-			Basis(pane.numBoxW).Width(pane.numBoxW).Height(pane.fieldH).Padding(0, pane.numBoxPadEnd, 0, pane.numBoxPadStart).
-			Font(s.settingsMono()).FontSize(pane.textSm).TextAlign(ui.End)
+		field, step := s.controlsSliderValue(c, "core.settings-tab.number-value", &value, control.Label, control.Disabled)
+		if now, err := strconv.ParseFloat(shown, 64); err == nil && step != 0 && !control.Disabled {
+			next := math.Min(math.Max(snapStep(now+float64(step)*control.step, control.step), control.lo), control.hi)
+			if next != now {
+				delete(w.drafts, key)
+				s.runControl(control, next)
+				return
+			}
+		}
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true
@@ -1274,10 +1281,8 @@ func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown str
 				s.runControl(control, value)
 			}
 		}
-		ui.Row(c).Absolute().Top(0).Bottom(0).Right(pane.unitX).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, control.unit).NoWrap().FontSize(pane.textXs).TextColor(s.palette.Muted)
-		})
-	})
+		s.controlsSliderUnit(c, control.unit)
+	}, control.Label, control.Disabled)
 }
 
 // drawSegment draws a segment of two or three listed values as the Segmented of the component set (controlsSegmented): one radio per
@@ -1837,13 +1842,6 @@ func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon strin
 			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
 		})
 	})
-}
-
-// settingsInput gives a settings input the look of .set-input: the page background and the edge of the theme, and the set-r corner. The
-// padding and the text size are the caller's, from its own metrics (docs/spec/settings.md#controls).
-func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
-	return field.Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg).TextColor(s.palette.Fg).
-		PlaceholderColor(s.palette.Muted)
 }
 
 // designIcon is the declared icon name in its box and shape at the named stroke design of the settings design, the designIcon of

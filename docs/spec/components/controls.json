@@ -875,6 +875,182 @@
           "class": "set-unit-in-text"
         }
       }
+    },
+    {
+      "name": "controlsSliderValueBox",
+      "family": "controls",
+      "summary": "the box of the value of a slider: the number and its unit in one field-high frame of the design width",
+      "element": "name",
+      "role": "group",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "height": "field-h",
+        "fixed": true,
+        "width": "w-number-box",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "u-0"
+        ],
+        "gap": "u-1",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "focusWithin": "field"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:194 .c-input:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5"
+          },
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-num-w"
+        }
+      }
+    },
+    {
+      "name": "controlsSliderValue",
+      "family": "controls",
+      "summary": "the number of a slider, bare in its box, at the end of its line",
+      "element": "name",
+      "role": "spinbutton",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "value",
+        "type": "number",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-sm",
+        "color": "fg",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-1",
+          "u-0",
+          "u-3"
+        ],
+        "align": "end"
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5",
+            "cursor": "not-allowed"
+          },
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-num-box"
+        }
+      }
+    },
+    {
+      "name": "controlsSliderUnit",
+      "family": "controls",
+      "summary": "the unit of a slider after its number",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-font",
+        "size": "set-text-xs",
+        "color": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-unit"
+        }
+      }
     }
   ]
 }

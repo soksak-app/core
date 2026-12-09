@@ -936,8 +936,8 @@
     "weight": {"regular": 400, "strong": 600},
     "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5, "row-label": 0.45},
     "roleStep": 4,
-    "width": {"action": 56, "control": 264, "debug-card": 640, "launcher": 664, "project-column": 64, "menu": 208, "picker-min": 168, "picker": 264, "picker-grouped": 304, "search": 208, "reading": 600, "search-min": 200, "sort": 152, "order-select": 200, "account-kind": 112, "status-badge": 80, "swatch-min": 80, "label": 72, "side-name": 56, "step-number": 40, "number-box": 80},
-    "designWidth": {"step": 26},
+    "width": {"action": 56, "control": 264, "debug-card": 640, "launcher": 664, "project-column": 64, "menu": 208, "picker-min": 168, "picker": 264, "picker-grouped": 304, "search": 208, "reading": 600, "search-min": 200, "sort": 152, "order-select": 200, "account-kind": 112, "status-badge": 80, "swatch-min": 80, "label": 72, "side-name": 56, "step-number": 40},
+    "designWidth": {"step": 26, "number-box": 76},
     "breakpoint": {"row-narrow": 480, "row-stack": 320}
   },
   "chrome": {
@@ -1069,10 +1069,6 @@
     "set-range-r": "2px",
     "set-range-thumb": "14px",
     "set-range-thumb-ring": "2px",
-    "set-num-w": "76px",
-    "set-num-box-pad-start": "6px",
-    "set-num-box-pad-end": "30px",
-    "set-unit-x": "8px",
     "set-step-text": "14px",
     "set-unit-in-pad-start": "3px",
     "set-input-disabled-opacity": ".5",

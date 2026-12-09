@@ -473,3 +473,64 @@ func (s *Shell) controlsStepUnitText(c *ui.Context, text string) {
 }
 
 // generated:end controlsStepUnitText
+
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderValueBox draws the box of the value of a slider: the number and its unit in one field-high frame of the design width as the
+// element name, labelled by label: a row of the size width by height whose top line has the width undefined, and children draws its items.
+func (s *Shell) controlsSliderValueBox(c *ui.Context, name, item string, children func(), label string, disabled bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Shrink(0).Height(s.metrics.fieldH).Padding(0, s.step("u-4"), 0, 0).Width(s.step("w-number-box")).AlignItems(ui.Center).Gap(s.step("u-1")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
+	if row.Hovered() && !disabled {
+		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
+	}
+	if row.FocusWithin() {
+		row.BorderColor(s.palette.Rail)
+	}
+	s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)
+	if disabled {
+		row.Opacity(s.step("alpha-5"))
+	}
+	row.Children(children)
+}
+
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderValue draws the number of a slider, bare in its box, at the end of its line, a text input of value in the color fg. It is
+// the element name; the caller keeps value and reads the field that it returns. It is a spin button, and the step that it returns is 1 for
+// the key Up, -1 for Down and 0 for none, which the caller runs.
+func (s *Shell) controlsSliderValue(c *ui.Context, name string, value *string, label string, disabled bool) (ui.Element, int) {
+	field := s.binder.Bound(ui.TextInputBase(c, value), name)
+	field.Role(ui.RoleStepper)
+	if label != "" {
+		field.Label(label)
+	}
+	opacity := float32(1)
+	if disabled {
+		opacity = s.step("alpha-5")
+	}
+	field.Padding(0, s.step("u-1"), 0, s.step("u-3")).FillWidth().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).Opacity(opacity).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
+	if disabled {
+		field.Cursor(ui.CursorNotAllowed)
+	}
+	step := 0
+	if field.Shortcut(0, ui.KeyUp) {
+		step = 1
+	}
+	if field.Shortcut(0, ui.KeyDown) {
+		step = -1
+	}
+	return field, step
+}
+
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderUnit draws the unit of a slider after its number, showing text in the color muted. It is no element.
+func (s *Shell) controlsSliderUnit(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsSliderUnit

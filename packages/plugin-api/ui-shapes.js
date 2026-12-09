@@ -434,6 +434,43 @@ export function controlsStepUnitTextElement(doc, { text } = {}) {
 }
 // generated:end controlsStepUnitText
 
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of the value of a slider: the number and its unit in one field-high frame of the design width, a group labelled by label and returns root. */
+export function controlsSliderValueBoxElement(root, { disabled = false, label = "" } = {}) {
+  root.className = "set-num-w";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  root.setAttribute("aria-disabled", String(disabled));
+  return root;
+}
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the number of a slider, bare in its box, at the end of its line in the document doc, showing value, exposed as the element name. */
+export function controlsSliderValueElement(doc, { name, value = "", label = null, disabled = false } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-num-box";
+  el.type = "number";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (label !== null) el.setAttribute("aria-label", label);
+  el.value = value;
+  return el;
+}
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the unit of a slider after its number in the document doc, showing text. */
+export function controlsSliderUnitElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-unit";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSliderUnit
+
 /**
  * Keeps a field of several lines at least as high as its content, so the field never scrolls and draws one resize handle
  * (docs/spec/settings.md#controls): the minimum height follows the content at each input and after each change of the width, which

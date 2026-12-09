@@ -215,3 +215,44 @@ declare global {
   }
 }
 // generated:end controlsStepUnitText
+
+// generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-value-box>: the box of the value of a slider: the number and its unit in one field-high frame of the design width. */
+export interface SokControlsSliderValueBoxElement extends HTMLElement {
+  name: string | null;
+  disabled: boolean;
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-value-box": SokControlsSliderValueBoxElement;
+  }
+}
+// generated:end controlsSliderValueBox
+
+// generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-value>: the number of a slider, bare in its box, at the end of its line. */
+export interface SokControlsSliderValueElement extends HTMLElement {
+  name: string | null;
+  value: string;
+  label: string | null;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-value": SokControlsSliderValueElement;
+  }
+}
+// generated:end controlsSliderValue
+
+// generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-unit>: the unit of a slider after its number. */
+export interface SokControlsSliderUnitElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-unit": SokControlsSliderUnitElement;
+  }
+}
+// generated:end controlsSliderUnit

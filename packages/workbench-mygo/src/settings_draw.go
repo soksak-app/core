@@ -61,10 +61,10 @@ type settingsPane struct {
 	focusOutline float32
 	// toggleW and toggleH are the size of a Toggle, and knob and knobInset its knob and the inset of the knob (.set-toggle).
 	toggleW, toggleH, knob, knobInset float32
-	// The Slider (.set-slider): the gap before the value box, the range, its thumb with the ring of the thumb, and the value box with its
-	// paddings, the inset of its unit and the text sizes of the value and the unit.
-	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing       float32
-	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
+	// The Slider (.set-slider): the gap before the value box, the range and its thumb with the ring of the thumb; textSm and textXs are
+	// the small and the extra small text sizes.
+	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing float32
+	textSm, textXs                                         float32
 	// The Status (.set-status): the badge column, the vertical and the side padding of a row, and the corner of the list.
 	statusBadgeW, statusPadY, statusPadX, statusR float32
 	// orderSelectW is the width of the set select of a side list row (the fourth column of .set-side-row).
@@ -147,8 +147,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
 		statusBadgeW: metric("set-status-badge-w"), statusPadY: metric("set-status-pad-y"), statusPadX: metric("set-input-pad"), statusR: metric("set-status-r"),
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
-		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
-		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
+		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"),
+		textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
