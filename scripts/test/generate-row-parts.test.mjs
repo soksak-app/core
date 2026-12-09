@@ -98,3 +98,44 @@ test("gpuikit keeps a slot of each children parameter and draws the nested parts
   assert.match(gpuikit, /\.children\(self\.head\)/);
   assert.match(gpuikit, /\.children\(self\.children\)/);
 });
+
+// A named nested row is accessible of an id of its own in gpuikit, as a named row is; a row of nested parts ends in the slot of its
+// children parameter, which the row of each host fills with the parts of its caller; it may lay a grid and lines between its items, and
+// hold an svg child as a button does (F1987-18.04).
+test("gpuikit gives a named nested row the accessible id of its name under the row, with its role and its label", () => {
+  const [component] = readOne(sampleRows());
+  const gpuikit = writerOf("gpuikit")(component);
+  assert.match(gpuikit, /crate::components::accessible\(\s*div\(\)\.id\(ElementId::Name\(format!\("\{\}\/\{\}", self\.name, "core\.settings-tab\.account"\)\.into\(\)\)\),\s*"group",\s*self\.kind\.clone\(\),\s*\)/);
+});
+
+test("a row of nested parts ends in the slot of its children parameter, so no host drops the parts of its caller", () => {
+  const [title, head] = sampleRows().parts.children;
+  const params = sampleRows().params.filter((param) => param.name !== "children");
+  assert.throws(() => readOne(withChildren([title, head], params)), /a row of nested parts ends in the slot of its children parameter children/);
+});
+
+test("a row of nested parts lays a grid and lines between its items, which gpuikit adds to the list of its items", () => {
+  for (const look of [{ columns: ["fr", "auto"] }, { direction: "column", between: "rule" }]) {
+    const [component] = readOne(sampleRows({ look }));
+    const gpuikit = writerOf("gpuikit")(component);
+    assert.match(gpuikit, /let mut items: Vec<gpui_kit::AnyElement> = Vec::new\(\);/);
+    assert.match(gpuikit, /items\.extend\(self\.children\);/);
+    assert.match(gpuikit, /\.children\(items\.into_iter\(\)\.enumerate\(\)\.map\(\|\(at, child\)\| \{/);
+    assert.doesNotMatch(gpuikit, /self\.children\.into_iter\(\)/);
+  }
+});
+
+test("a row holds an svg child as a button does, in the color fg", () => {
+  const [title, head, slot] = sampleRows().parts.children;
+  const glyph = { kind: "svg", svg: "glyph", look: { size: "u-8", stroke: "icon" } };
+  const [component] = readOne(withChildren([glyph, title, head, slot], [...sampleRows().params, { name: "glyph", kind: "svg" }]));
+  const page = writerOf("page", 0)(component);
+  assert.match(page, /const glyphEl = doc\.createElementNS\("http:\/\/www\.w3\.org\/2000\/svg", "svg"\);/);
+  assert.match(page, /glyphEl\.innerHTML = glyph;/);
+  assert.match(writerOf("page", 1)(component), /\.sample-rows > svg\{[^}]*stroke:currentColor;[^}]*color:var\(--fg\)\}/);
+  const mygo = writerOf("mygo")(component);
+  assert.match(mygo, /if svg := s\.svgIcon\(glyph, "0 0 16 16", "icon"\); svg != nil \{\n\t+ui\.Icon\(c, svg\)\.Size\([^\n]*\.TextColor\(s\.palette\.Fg\)/);
+  const gpuikit = writerOf("gpuikit")(component);
+  assert.match(gpuikit, /glyph: Option<SharedString>,/);
+  assert.match(gpuikit, /\.when_some\(self\.glyph\.clone\(\), \|slot, path\| \{?\s*slot\.child\(/);
+});
