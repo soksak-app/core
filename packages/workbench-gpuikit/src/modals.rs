@@ -187,6 +187,16 @@ impl Model {
                 json!({"card": holder, "tab": added["tab"]})
             }
         };
+        // The new tab starts with the tab state that the view of the modal wrote last
+        // ([presentations](../../../docs/spec/plugins.md#presentations)).
+        // silent: a store that is not open holds no state of the modal.
+        let state = self.tab_states.state(&modal.tab).ok().flatten().cloned();
+        if let (Some(state), Some(tab)) = (state, made["tab"].as_str())
+            && let Some(format) = state["format"].as_u64()
+        {
+            self.tab_states
+                .set_state(tab, format, state["value"].clone())?;
+        }
         self.end_modal(at);
         Ok(made)
     }
@@ -199,11 +209,12 @@ impl Model {
             .ok_or_else(|| format!("tab {tab} is no modal of window {}", self.window))
     }
 
-    /// end_modal ends the modal at the position at, which a close answers again, forgets the title of its view and shows the next
-    /// waiting modal.
+    /// end_modal ends the modal at the position at, which a close answers again, forgets the title of its view, removes the entry of
+    /// its tab state and shows the next waiting modal.
     fn end_modal(&mut self, at: usize) {
         let modal = self.modals.remove(at);
         self.labels.remove(&modal.tab);
+        self.tab_states.remove(&modal.tab);
         self.ended_modals.insert(modal.tab);
     }
 
