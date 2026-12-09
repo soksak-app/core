@@ -681,29 +681,30 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 	// The title block and the side of the scope control are the two parts of the head; the side stands beside the title block, its top at
 	// the top of the title, with the head gap between them, and wraps below it when the width is short (.set-head of the design).
 	// The head ends with a rule line of the border width above the pane (border-bottom of .set-head).
-	head := ui.Row(c).Width(width).Shrink(0).Wrap().Gap(pane.headSideGap).Justify(ui.SpaceBetween).AlignItems(ui.Start).
-		Padding(pane.paneTop, pane.paneX, pane.headPadB, pane.paneX).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule)
-	head.Children(func() {
-		ui.Column(c).Shrink(0).Children(func() {
-			if model.pluginHead != nil {
-				s.drawPluginHead(c, model.pluginHead, pane)
-			} else {
-				s.drawSettingsTitle(c, pane)
-			}
-		})
-		// The side stacks its parts with no space between them or under them, as the side of the web head (docs/spec/settings.md#page-head).
-		s.settingsHeadScope(c, func() {
-			if model.headBadge != nil {
-				ui.Row(c).FillWidth().Children(func() {
-					s.drawControl(c, model.headBadge, pane)
-				})
-			}
-			if len(model.scopes) > 0 {
-				s.drawSettingsScopeRow(c, model, pane)
-			}
-			if model.folder != "" {
-				s.settingsHeadFolder(c, "core.settings-tab.folder", model.folder)
-			}
+	// The head is settingsPageHead of the spec, as wide as the pane.
+	ui.Column(c).Width(width).Shrink(0).Children(func() {
+		s.settingsPageHead(c, func() {
+			ui.Column(c).Shrink(0).Children(func() {
+				if model.pluginHead != nil {
+					s.drawPluginHead(c, model.pluginHead, pane)
+				} else {
+					s.drawSettingsTitle(c, pane)
+				}
+			})
+			// The side stacks its parts with no space between them or under them, as the side of the web head (docs/spec/settings.md#page-head).
+			s.settingsHeadScope(c, func() {
+				if model.headBadge != nil {
+					ui.Row(c).FillWidth().Children(func() {
+						s.drawControl(c, model.headBadge, pane)
+					})
+				}
+				if len(model.scopes) > 0 {
+					s.drawSettingsScopeRow(c, model, pane)
+				}
+				if model.folder != "" {
+					s.settingsHeadFolder(c, "core.settings-tab.folder", model.folder)
+				}
+			})
 		})
 	})
 }
@@ -2501,3 +2502,12 @@ func (s *Shell) settingsFold(c *ui.Context, name, command, label, chevron, summa
 }
 
 // generated:end settingsFold
+// generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPageHead draws the page head: title block (back link, title, description) and the side block (scope control or badge, folder
+// caption), ruled below: a row of no element name, and children draws its items.
+func (s *Shell) settingsPageHead(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Wrap().AlignContent(ui.Stretch).Padding(s.step("u-8"), s.metrics.setPadX, float32(s.options.Declared.ChromeNumber("set-head-pad-b", "px")), s.metrics.setPadX).AlignItems(ui.Start).Justify(ui.SpaceBetween).Gap(s.step("u-8")).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end settingsPageHead

@@ -29,17 +29,6 @@
 .set-main{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var(--fill)}
 /* generated:end settingsMain */
 
-.set-head {
-  display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--u-8);
-  padding: var(--u-8) var(--set-pad-x) var(--set-head-pad-b);
-  border-bottom: var(--bw) solid var(--rule);
-}
-
 /* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -1436,3 +1425,6 @@ input.set-search-input:focus{outline:none}
 /* generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-count{display:flex;margin-inline-start:auto}
 /* generated:end settingsBrowseCount */
+/* generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--u-8);flex:0 0 auto;flex-wrap:wrap;padding:var(--u-8) var(--set-pad-x) var(--set-head-pad-b) var(--set-pad-x);border-bottom:var(--bw) solid var(--rule)}
+/* generated:end settingsPageHead */

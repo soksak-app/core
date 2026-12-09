@@ -974,7 +974,9 @@ function draftOf(part, read, given, seen) {
   // draft is in controls when the inventory names another family; the kit factory stays unnamed there, as the draft moved it.
   const page = { class: base };
   let family = part.family;
-  const kit = (part.page ?? []).find((place) => place.file === `${PAGE_DIR}/components-form.js`)?.symbol;
+  // A part is a kit part when the inventory names a place in components-form.js or the code there creates its class.
+  const kit = (part.page ?? []).find((place) => place.file === `${PAGE_DIR}/components-form.js`)?.symbol
+    ?? creatorsOf(base, code).find((creator) => creator.file === `${PAGE_DIR}/components-form.js`)?.fn;
   if (kit && KIT_FAMILIES.includes(part.family)) page.kit = kit;
   else if (kit) {
     family = "controls";
