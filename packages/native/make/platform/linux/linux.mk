@@ -9,7 +9,7 @@
 # thread sample. A build whose packages pkg-config does not find stops at check-linux-packages with its message; reading this file
 # needs none of them, so make -n and make -p print the commands of Linux on any system, with GNU Make 3.81 too, which has no
 # .SHELLSTATUS.
-LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res xcb-shape json-glib-1.0 liblz4 zlib lcms2 libsecret-1 libdw
+LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res xcb-shape xdamage json-glib-1.0 liblz4 zlib lcms2 libsecret-1 libdw
 LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES) 2>/dev/null)
 LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES) 2>/dev/null)
 LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
