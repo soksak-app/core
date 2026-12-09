@@ -329,7 +329,7 @@ const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "blur", "dim", "maxHeig
 const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
-const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
+const ROW_LOOK_KEYS = Object.freeze(["span", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -1631,6 +1631,8 @@ export function readSpec(spec, declaration) {
       // A row of align stretch stretches its items to its height, as the Stepper of the design (.c-stepper align-items:stretch, F1987-7.82).
       if (value.align !== undefined && !["center", "start", "end", "stretch"].includes(value.align)) refuse(name, `the look align ${value.align} is not center, start, end or stretch`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
+      // span all: the row takes every column of the grid that holds it, grid-column 1/-1 (F1987-25.10).
+      if (value.span !== undefined && value.span !== "all") refuse(name, `the look span ${value.span} is not all`);
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
       if (value.grow === true && value.fixed === true) refuse(name, "the look has both grow and fixed");
       if (value.basis !== undefined) {
@@ -6212,6 +6214,7 @@ function pagePartRules(component) {
     if (component.targets.page.scroll === true) out.push("overflow-y:auto", "scrollbar-width:thin");
     // A sticky row stays at the top of its scrolling pane, above the rows that scroll under it (F1987-7.16).
     if (look.sticky === true) out.push("position:sticky", "top:0", "z-index:1");
+    if (look.span === "all") out.push("grid-column:1/-1");
     if (look.minHeight !== undefined) out.push(`min-height:var(--${look.minHeight})`);
     const padded = paddedHeight(look);
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
@@ -7222,6 +7225,7 @@ function goRow(component) {
   }
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
+  if (look.span === "all") chain += ".ColumnSpan(-1)";
   // A row that grows takes the room that its container leaves, from no least size or from its basis (flex:1 1 0 of the page).
   if (look.grow === true) chain += look.basis === undefined ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`;
   // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
@@ -9802,7 +9806,7 @@ function rustRow(component) {
   const grown = look.basis === undefined ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"]
     : [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"];
   const box = [...(look.grow === true ? grown : []),
-    ...(look.fixed === true ? [".flex_none()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
+    ...(look.fixed === true ? [".flex_none()"] : []), ...(look.span === "all" ? [".col_span_full()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   if (scrolls.length === 0) calls.push(...box);
   if (look.push === "end") calls.push(".ml_auto()");
   // A row that clips holds an absolute part in its box.
