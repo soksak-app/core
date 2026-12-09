@@ -3377,3 +3377,43 @@ fn the_description_of_a_row_stands_under_its_name() {
     assert!(description.origin.y >= name.origin.y + name.size.height);
     assert_eq!(description.origin.x, name.origin.x);
 }
+
+use soksak_workbench_gpuikit::components_settings::SettingsMenuCount;
+
+/// The plain count at the end of a menu item is SettingsMenuCount of the spec, the description text of the design (.c-desc) at
+/// set-text-help: the count of the menu item stands as high as the count drawn alone (docs/spec/settings.md#menu, F1987-7.33).
+#[test]
+fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let groups = vec![MenuGroup {
+            label: "설정".into(),
+            items: vec![
+                MenuItem::new(
+                    "core.settings-tab.nav".to_string(),
+                    "installed".to_string(),
+                    "설치됨".to_string(),
+                    "icons/settings-look.svg",
+                    Rc::new(|_, _| {}),
+                )
+                .count("3"),
+            ],
+        }];
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 120.,
+            height: 28.,
+        };
+        div()
+            .size_full()
+            .flex()
+            .child(menu(binder, &drawn_pane, search, groups))
+            .child(SettingsMenuCount::new("4", drawn_pane.parts))
+            .into_any_element()
+    });
+    let item = text(&texts, "3").bounds();
+    let alone = text(&texts, "4").bounds();
+    assert_eq!(item.size.height, alone.size.height);
+}
