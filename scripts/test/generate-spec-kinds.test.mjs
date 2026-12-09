@@ -165,3 +165,11 @@ test("a stack and a countdown of the toasts are no spec kinds", () => {
 test("the gpuikit drawers are a component file of the set", () => {
   assert.equal(SPEC_KIND_FILES.gpuikit, "packages/workbench-gpuikit/src/components_spec_kinds.rs");
 });
+
+// A drawer of gpuikit is a SpecDrawer of the component file components_spec.rs, built by SpecDrawer::new, so no file exports an alias
+// of a GPUI closure; the drawing half of the renderer is a home of the drawers (F1987-37.33).
+test("the gpuikit drawers are built by SpecDrawer::new in their homes", () => {
+  assert.ok(rust.includes(".into(), { Rc::new(") === false && rust.includes("SpecDrawer::new(move |n: &SpecDrawn,"), rust.slice(0, 2000));
+  assert.ok(!rust.includes("as SpecDrawer"));
+  assert.deepEqual(specDrawerFindings(REPOSITORY, { "packages/workbench-gpuikit/src/components_spec.rs": "pub struct SpecDrawer;\n" }), []);
+});
