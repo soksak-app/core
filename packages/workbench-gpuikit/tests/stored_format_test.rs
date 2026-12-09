@@ -1,8 +1,8 @@
 //! The older stored formats of the gpuikit workbench ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)): a
 //! read that asks for the stored entry answers an entry of a lower format as `{format, declared, value}`, and `runtime.data.migrate`
 //! stores the migrated value only over the entry that the plugin read. Each row of `docs/spec/cases/stored-format/entries.json` runs
-//! through the reads of the model and the data requests of the view calls; the plugin keys, which the gpuikit view calls do not serve,
-//! are left to the other workbenches.
+//! through the reads of the model and the data requests of the view calls; a migration of a plugin key is compared by the store, so
+//! its rows check the operation that the window sends.
 
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
@@ -28,7 +28,10 @@ fn model(case: &Value, tab: Option<&Value>, note: Option<&Value>) -> Model {
     let aged = json!({
         "id": "aged", "name": "Aged", "mark": "A", "icon": "<path d=\"M0 0h16v16H0z\"/>", "categories": ["terminal"],
         "surface": {"unload": {"format": declared, "maxBytes": 4096}, "composition": {"kind": "view", "page": "index.html"}},
-        "data": {"note": {"schema": case["schema"], "default": "none", "format": declared}},
+        "data": {
+            "note": {"schema": case["schema"], "default": "none", "format": declared},
+            "theme": {"schema": case["schema"], "default": "none", "format": declared, "scope": "plugin"},
+        },
         "tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "state": {"format": declared, "maxBytes": 4096},
             "composition": {"kind": "view", "page": "gui.html"}}],
     });
@@ -56,6 +59,16 @@ fn model(case: &Value, tab: Option<&Value>, note: Option<&Value>) -> Model {
         settings: Map::new(),
         record: json!({"plugins": {"aged": keys}}),
     }];
+    model
+}
+
+/// themed returns model with stored, the stored entry of a row or null, as the plugin key theme of aged.
+fn themed(mut model: Model, stored: &Value) -> Model {
+    let mut keys = Map::new();
+    if !stored.is_null() {
+        keys.insert("theme".into(), stored.clone());
+    }
+    model.plugin_data = Ok(Map::from_iter([("aged".to_string(), Value::Object(keys))]));
     model
 }
 
@@ -190,4 +203,76 @@ fn a_read_refuses_an_entry_that_is_not_a_boolean() {
         ),
         Err("view call runtime.data.get entry must be a boolean".to_string())
     );
+}
+
+// contract: stored-format.passes-lower-entries
+#[test]
+fn a_plugin_key_read_with_entry_answers_the_stored_entry_up_to_the_declared_format() {
+    let case = case();
+    let declared = &case["declared"];
+    for (index, row) in case["reads"]
+        .as_array()
+        .expect("the reads")
+        .iter()
+        .enumerate()
+    {
+        let window = themed(model(&case, None, None), &row["stored"]);
+        let read = match request(
+            "runtime.data.get",
+            "aged",
+            &read_params(
+                row["entry"].as_bool().expect("entry"),
+                json!({"key": "theme"}),
+            ),
+        ) {
+            Ok(Request::Get {
+                key, entry: true, ..
+            }) => window.plugin_entry("runtime.data.get", "aged", &key),
+            Ok(Request::Get { key, .. }) => window.plugin_value("runtime.data.get", "aged", &key),
+            other => panic!("a read is the request {other:?}"),
+        };
+        let want = match row.get("refused") {
+            Some(format) => Err(format!(
+                "plugin aged data theme: stored format {format} is not declared format {declared}"
+            )),
+            None => Ok(row["answer"].clone()),
+        };
+        assert_eq!(read, want, "theme row {index}");
+    }
+}
+
+// contract: stored-format.passes-lower-entries
+#[test]
+fn a_plugin_key_migration_sends_the_format_and_the_base_that_the_plugin_read() {
+    let case = case();
+    for (index, row) in case["migrations"]
+        .as_array()
+        .expect("the migrations")
+        .iter()
+        .enumerate()
+    {
+        let window = themed(model(&case, None, None), &row["standing"]);
+        let mut params = json!({"key": "theme", "from": row["from"], "value": row["value"]});
+        if let Some(base) = row.get("base") {
+            params["base"] = base.clone();
+        }
+        let sent = request("runtime.data.migrate", "aged", &params).and_then(|read| match read {
+            Request::Migrate { key, migration } => window
+                .plugin_migrate("runtime.data.migrate", "aged", &key, migration)
+                .map(|write| write.request),
+            other => panic!("a migration is the request {other:?}"),
+        });
+        let want = match row.get("error") {
+            Some(error) => Err(error
+                .as_str()
+                .expect("an error text")
+                .replace("<plugin>", "aged")
+                .replace("<key>", "theme")),
+            None => Ok(
+                json!({"kind": "pluginData", "plugin": "aged", "key": "theme",
+                "entry": {"format": case["declared"], "value": row["value"]}, "base": row["base"], "from": row["from"]}),
+            ),
+        };
+        assert_eq!(sent, want, "theme row {index}");
+    }
 }

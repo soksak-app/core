@@ -155,6 +155,8 @@ struct Host {
     answers: Arc<Mutex<HashMap<String, Value>>>,
     stored: Arc<Mutex<Vec<Value>>>,
     missing: Arc<Mutex<HashMap<String, String>>>,
+    /// plugin_data is the plugin keys that the store holds by plugin id, which `workspace pluginData` writes and the snapshot carries.
+    plugin_data: Arc<Mutex<Map<String, Value>>>,
 }
 
 impl Default for Host {
@@ -166,6 +168,7 @@ impl Default for Host {
             answers: Arc::default(),
             stored: Arc::default(),
             missing: Arc::default(),
+            plugin_data: Arc::default(),
         };
         host.answer("projectOpen", json!({"local": true, "staged": true}));
         host.answer("appearance", json!({"mode": "dark"}));
@@ -239,7 +242,27 @@ impl Host {
                     return Ok(project);
                 }
                 ("workspace", Some("snapshot")) => {
-                    return Ok(json!({"projects": *stored, "common": {}, "pluginData": {}}));
+                    let data = host.plugin_data.lock().expect("the plugin keys").clone();
+                    return Ok(json!({"projects": *stored, "common": {}, "pluginData": data}));
+                }
+                // The store stores the entry, with base only while the stored value, or the default, equals base
+                // ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+                ("workspace", Some("pluginData")) => {
+                    let mut data = host.plugin_data.lock().expect("the plugin keys");
+                    let plugin = argument["plugin"].as_str().expect("a plugin").to_string();
+                    let key = argument["key"].as_str().expect("a key").to_string();
+                    let keys = data.entry(plugin).or_insert_with(|| json!({}));
+                    if let Some(base) = argument.get("base") {
+                        let standing = keys
+                            .get(&key)
+                            .map(|entry| entry["value"].clone())
+                            .unwrap_or_else(|| argument["default"].clone());
+                        if &standing != base {
+                            return Ok(json!(false));
+                        }
+                    }
+                    keys[key.as_str()] = argument["entry"].clone();
+                    return Ok(json!(true));
                 }
                 ("workspace", Some("tabStatePut")) => return Ok(json!(120)),
                 ("workspace", Some("tabState")) => {
@@ -710,6 +733,41 @@ fn data_window<'a>(
         "count": {"schema": {"type": "number"}, "default": 0, "format": 2},
     },
     "exposes": {"status": [{"name": "notes.state"}], "commands": [{"name": "notes.save", "params": {}}]}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let (binder, shell, cx) = open_on(app, model, host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    (shell, cx)
+}
+
+/// plugin_key_window opens the window of data_window whose plugin notes also declares the plugin key theme, a text with the default
+/// `light` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+fn plugin_key_window<'a>(
+    app: &'a mut TestAppContext,
+    host: &Host,
+) -> (Entity<Shell>, &'a mut VisualTestContext) {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+    "surface": {"composition": {"kind": "view", "page": "index.html"}},
+    "data": {
+        "note": {"schema": {"type": "string"}, "default": "none"},
+        "theme": {"schema": {"type": "string"}, "default": "light", "scope": "plugin"},
+    }});
     let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
     let mut shown = project("p", true);
     for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
@@ -1246,6 +1304,108 @@ fn a_view_that_follows_the_project_data_receives_each_stored_key() {
             "{command}"
         );
     }
+}
+
+/// A plugin key is the same for a view of the project p and a view without a project: the window writes it through the store with
+/// `pluginData`, sends a replace with base and the default, and a view that follows the data of the plugin receives each stored key
+/// ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+#[test]
+fn a_plugin_key_is_shared_by_a_view_of_a_project_and_a_view_without_one() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = plugin_key_window(&mut app, &host);
+    let alone = ("z9", "notes");
+    let theme = json!({"key": "theme"});
+    let before = (
+        view_call(&shell, cx, &host, 1, "runtime.data.get", theme.clone()),
+        call_from(
+            &shell,
+            cx,
+            &host,
+            alone,
+            2,
+            "runtime.data.get",
+            theme.clone(),
+        ),
+        view_call(&shell, cx, &host, 3, "runtime.data.on", Value::Null),
+        call_from(
+            &shell,
+            cx,
+            &host,
+            alone,
+            4,
+            "runtime.data.set",
+            json!({"key": "theme", "value": "dark"}),
+        ),
+    );
+    let after = (
+        view_call(&shell, cx, &host, 5, "runtime.data.get", theme.clone()),
+        view_call(
+            &shell,
+            cx,
+            &host,
+            6,
+            "runtime.data.replace",
+            json!({"key": "theme", "base": "light", "value": "dim"}),
+        ),
+        view_call(
+            &shell,
+            cx,
+            &host,
+            7,
+            "runtime.data.replace",
+            json!({"key": "theme", "base": "dark", "value": "dim"}),
+        ),
+        call_from(
+            &shell,
+            cx,
+            &host,
+            alone,
+            8,
+            "runtime.data.get",
+            json!({"key": "note"}),
+        ),
+    );
+    let writes: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, argument)| name == "workspace" && argument["kind"] == "pluginData")
+        .map(|(_, argument)| argument)
+        .collect();
+    let events: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "viewEvent")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        (before, after, writes, events),
+        (
+            (
+                Ok(json!("light")),
+                Ok(json!("light")),
+                Ok(Value::Null),
+                Ok(Value::Null)
+            ),
+            (
+                Ok(json!("dark")),
+                Ok(json!(false)),
+                Ok(json!(true)),
+                Err("view call runtime.data.get requires a project".to_string()),
+            ),
+            vec![
+                json!({"kind": "pluginData", "plugin": "notes", "key": "theme", "entry": {"format": 1, "value": "dark"}}),
+                json!({"kind": "pluginData", "plugin": "notes", "key": "theme", "entry": {"format": 1, "value": "dim"},
+                    "base": "light", "default": "light"}),
+                json!({"kind": "pluginData", "plugin": "notes", "key": "theme", "entry": {"format": 1, "value": "dim"},
+                    "base": "dark", "default": "light"}),
+            ],
+            vec![
+                json!({"surface": "a1", "generation": 2, "event": "data", "data": {"key": "theme"}}),
+                json!({"surface": "a1", "generation": 2, "event": "data", "data": {"key": "theme"}}),
+            ],
+        )
+    );
 }
 
 /// Only the plugin of a key knows its forms, so a read of the stored entry of a dependency is refused before the store is read
