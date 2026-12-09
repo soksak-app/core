@@ -1,0 +1,12 @@
+{
+  "description": "The answers and refusals of the layout commands (docs/spec/cli.md#acting-on-a-layout). A plan answers its feasibility and its tree, and apply builds that tree; a tab or a tree of another type is refused with the params refusal of docs/spec/exposure.md#command-parameters.",
+  "cases": [
+    { "name": "layout.balance.shares-the-plane-fairly", "steps": [ { "fixture": {} }, { "run": "core.layout.balance", "params": {}, "result": null } ] },
+    { "name": "layout.plan.plans-one-card", "steps": [ { "fixture": {} }, { "run": "core.layout.plan", "params": { "count": 1, "plugin": "terminal" }, "as": "p", "result": { "feasible": true } } ] },
+    { "name": "layout.apply.builds-the-planned-tree", "steps": [ { "fixture": {} }, { "run": "core.layout.plan", "params": { "count": 1, "plugin": "terminal" }, "as": "p", "result": { "feasible": true } }, { "run": "core.layout.apply", "params": { "tree": "$p.tree" }, "result": { "cards": "$any" } } ] },
+    { "name": "layout.close.closes-a-tab", "steps": [ { "fixture": {} }, { "run": "core.card.split", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "s", "result": { "card": "$any", "tab": "$any" } }, { "run": "core.layout.close", "params": { "tab": "$s.tab" }, "result": { "closed": true } } ] },
+    { "name": "layout.move.moves-a-tab-into-a-card", "steps": [ { "fixture": {} }, { "run": "core.card.split", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "s", "result": { "card": "$any", "tab": "$any" } }, { "run": "core.layout.move", "params": { "tab": "$s.tab", "card": "main" }, "result": { "card": "main", "tab": "$s.tab" } } ] },
+    { "name": "layout.close.refuses-a-tab-of-another-type", "steps": [ { "fixture": {} }, { "run": "core.layout.close", "params": { "tab": 7 }, "code": -32602, "error": "invalid params for core.layout.close" } ] },
+    { "name": "layout.apply.refuses-a-tree-of-another-type", "steps": [ { "fixture": {} }, { "run": "core.layout.apply", "params": { "tree": 7 }, "code": -32602, "error": "invalid params for core.layout.apply" } ] }
+  ]
+}
