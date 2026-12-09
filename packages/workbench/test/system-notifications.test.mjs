@@ -131,3 +131,14 @@ test("an accepted system notice that a later tab notice of the tab replaces is r
   ]);
   assert.deepEqual(notifications.state().posted, [], "the notification that the tab notice replaced is still posted");
 });
+
+test("while permission is denied the tooltips of a tab with a kept notice and of its tab list button end with the denied line", () => {
+  const { notifications, set } = fixture();
+  set([["tab-a", "done"]]);
+  notifications.setState({ authorization: "denied", error: null });
+  const tips = () => [notifications.tipOf("tab-a", "build"), notifications.tipOf("tab-b", "shell"),
+    notifications.listTip(["tab-b", "tab-a"], "탭 목록"), notifications.listTip(["tab-b"], "탭 목록")];
+  assert.deepEqual(tips(), [`build\n${DENIED_LINE}`, "shell", `탭 목록\n${DENIED_LINE}`, "탭 목록"]);
+  notifications.setState({ authorization: "authorized", error: null });
+  assert.deepEqual(tips(), ["build", "shell", "탭 목록", "탭 목록"], "the tooltips name the tab alone while the permission is not denied");
+});
