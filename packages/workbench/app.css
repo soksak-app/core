@@ -635,18 +635,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
-.set-card__nav{display:flex;flex-direction:column;gap:var(--set-nav-gap);width:var(--set-nav-w);flex:0 0 auto;
-  padding:var(--set-nav-pad-y) var(--set-nav-pad-x);border-right:var(--bw) solid var(--edge)}
-/* The current section has a mark on the left in the same color as the rail. It has the same
-   meaning as the line that joins a sidebar to a card. */
-.set-nav{position:relative;text-align:left;padding:var(--set-nav-item-pad-y) var(--set-nav-item-pad-x);border:0;
-  border-radius:var(--r-2);background:transparent;color:var(--muted);
-  font:inherit;font-size:var(--text-control);cursor:pointer}
-.set-nav:hover{color:var(--fg);background:var(--inset)}
-.set-nav[data-on=true]{background:var(--chip-sel);color:var(--fg)}
-.set-nav[data-on=true]::before{content:"";position:absolute;left:0;top:var(--set-nav-mark-inset);bottom:var(--set-nav-mark-inset);
-  width:var(--set-nav-mark-w);border-radius:var(--set-nav-mark-r);background:var(--rail)}
-
 .set-scope-tabs{display:flex;gap:var(--u-8);margin-bottom:var(--u-8);border-bottom:var(--bw) solid var(--edge)}
 .set-scope-tabs button{padding:var(--u-4) var(--u-2);margin-bottom:calc(0px - var(--bw));border:0;border-bottom:var(--scope-tab-mark) solid transparent;
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
