@@ -141,6 +141,18 @@ test("the plugin binding refuses a parameter named as a member that the DOM of T
   }
 });
 
+// The checker of the TypeScript of the repository gives the properties of the type HTMLElement with every property that it inherits, so no
+// member of an unusual form in lib.dom.d.ts is left out, as a reading of its lines could leave one out.
+test("the members of an element are the properties of HTMLElement that the checker of TypeScript gives", () => {
+  assert.equal(typeof generator.elementMembers, "function", "the generator has no members of an element from the checker");
+  const members = generator.elementMembers(REPOSITORY);
+  assert.ok(members.size > 300, `HTMLElement has ${members.size} properties`);
+  for (const name of ["popover", "inert", "part", "title", "hidden", "style", "addEventListener", "onclick", "ariaLabel", "textContent"]) {
+    assert.ok(members.has(name), name);
+  }
+  for (const name of ["label", "checked", "state", "name"]) assert.ok(!members.has(name), name);
+});
+
 // The declarations type-check with the TypeScript of the repository (the tsc that builds packages/soksak), so a declaration that
 // TypeScript refuses, and a use of an element that its declarations refuse, are findings of make check-generated-copies.
 test("the declarations of the elements type-check with a use of their properties and events, and a wrong use is a finding", async () => {
