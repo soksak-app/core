@@ -1,0 +1,60 @@
+{
+  "description": "The divider part (docs/spec/spec-renderer.md#generic-kinds, plugin UI kind fixture): a line across its holder with the text of its label centered between two lines, which the generic Divider draws; a divider of an empty label draws one line. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "divider",
+  "since": "F1987-6.98",
+  "cases": [
+    {
+      "name": "divider.label",
+      "part": {
+        "name": "sampleDivider",
+        "kind": "SampleDivider",
+        "family": "generic",
+        "summary": "a sample divider",
+        "element": null,
+        "role": null,
+        "params": [{ "name": "label", "kind": "text", "default": "" }],
+        "parts": { "kind": "divider", "label": "label" },
+        "look": { "scale": "text-caption-at-base", "color": "fg3", "fill": "rule", "gap": "u-3" },
+        "states": [],
+        "behaviors": [],
+        "targets": { "page": { "class": "sample-divider" } }
+      },
+      "expect": {
+        "page": [
+          "export function sampleDividerElement(doc, { label = \"\" } = {}) {",
+          "el.setAttribute(\"role\", \"separator\");",
+          ".sample-divider::before,.sample-divider::after{content:\"\";flex:1 1 0;height:var(--bw);background:var(--rule)}",
+          ".sample-divider__label:empty{display:none}"
+        ],
+        "mygo": [
+          "func (s *Shell) sampleDivider(c *ui.Context, label string) {",
+          "ui.Box(c).Grow(1).Height(s.palette.BorderWidth).Background(s.palette.Rule)",
+          "\t\tif label != \"\" {"
+        ],
+        "gpuikit": [
+          "pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {",
+          "let line = move || div().flex_1().h(p.bw).bg(p.rule);",
+          ".when(!label.is_empty(), |row| {"
+        ]
+      }
+    },
+    {
+      "name": "divider.label-is-text",
+      "part": {
+        "name": "sampleRuled",
+        "kind": "SampleRuled",
+        "family": "generic",
+        "summary": "a sample divider",
+        "element": null,
+        "role": null,
+        "params": [{ "name": "shown", "kind": "flag" }],
+        "parts": { "kind": "divider", "label": "shown" },
+        "look": { "scale": "text-caption-at-base", "color": "fg3", "fill": "rule", "gap": "u-3" },
+        "states": [],
+        "behaviors": [],
+        "targets": { "page": { "class": "sample-ruled" } }
+      },
+      "refusal": "its divider shows shown, which is no text parameter"
+    }
+  ]
+}
