@@ -1,5 +1,5 @@
-//! The project tab components of the gpuikit workbench: the column of the project tabs beside the work area, a tab of that column
-//! with its close control, the add button of the column, and the row of the project tabs under the work area
+//! The project tab components of the gpuikit workbench: a tab of the column of the project tabs with its close control, and the row
+//! of the project tabs under the work area; the column itself is the component ProjectColumn of components_home
 //! ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set), [values](../../../docs/spec/settings.md#values),
 //! `projectTabs`). Each component takes its measures and colors from a [`ProjectsLook`], which reads the chrome metrics of the
 //! declarations and the theme of the window, and records each element of a declared element name through
@@ -16,17 +16,14 @@ use crate::{
     binder::{Binder, Press},
     components::FrameLook,
     components_binder::Bound,
-    components_chrome::ChromeBarAdd,
 };
 
 /// ProjectsLook holds the chrome metrics of the declarations that the project tab components read, in points at the text size of
 /// the window, and the colors of the theme that they draw with.
 #[derive(Clone)]
 pub struct ProjectsLook {
-    /// column_pad and column_gap are the padding and the gap of the column (`project-column-pad`, `project-column-gap`); tabs_gap is
-    /// the gap of the row (`tabs-gap`).
+    /// column_pad is the padding of the column and of the row (`project-column-pad`); tabs_gap is the gap of the row (`tabs-gap`).
     pub column_pad: f32,
-    pub column_gap: f32,
     pub tabs_gap: f32,
     /// tab_h is the height of a tab of the column (`project-tab-h`), tab_pad its side padding (`project-tab-pad`), tab_x_inset the
     /// inset of its close control (`project-tab-x-inset`) and bar_x_pad the side padding of that control (`bar-tab-x-pad`).
@@ -38,7 +35,7 @@ pub struct ProjectsLook {
     pub radius: f32,
     pub text: f32,
     pub border_width: f32,
-    /// frame is the frame look of the window, with which the add button of the column (chromeBarAdd) draws.
+    /// frame is the frame look of the window.
     pub frame: FrameLook,
     /// The colors of the theme: the card, the line, the text and the muted text.
     pub card: Hsla,
@@ -54,7 +51,6 @@ impl ProjectsLook {
         let palette = &look.palette;
         Self {
             column_pad: length("project-column-pad"),
-            column_gap: length("project-column-gap"),
             tabs_gap: length("tabs-gap"),
             tab_h: length("project-tab-h"),
             tab_pad: length("project-tab-pad"),
@@ -70,50 +66,6 @@ impl ProjectsLook {
             muted: palette.muted.into(),
         }
     }
-}
-
-/// Place is the side of the work area where the column of the project tabs stands.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Place {
-    Left,
-    Right,
-}
-
-/// project_column draws the column of the project tabs at the side place of the work area (element `core.projects.column`): its
-/// padding and gap, the card background and the line on its inner edge, the tabs and then the add button.
-pub fn project_column(
-    binder: &Rc<Binder>,
-    width: f32,
-    height: f32,
-    place: Place,
-    look: &ProjectsLook,
-    tabs: impl IntoIterator<Item = impl IntoElement>,
-    add: Press,
-) -> impl IntoElement {
-    let column = div()
-        .flex()
-        .flex_col()
-        .w(px(width))
-        .h(px(height))
-        .flex_shrink_0()
-        .overflow_hidden()
-        .p(px(look.column_pad))
-        .gap(px(look.column_gap))
-        .bg(look.card)
-        .border_color(look.edge);
-    // The line stands on the inner edge of the column: the right edge of the left column and the left edge of the right column.
-    let column = match place {
-        Place::Left => column.border_r(px(look.border_width)),
-        Place::Right => column.border_l(px(look.border_width)),
-    };
-    Bound::new(
-        binder.clone(),
-        "core.projects.column",
-        column.children(tabs).child(
-            ChromeBarAdd::new(binder, "core.project-tab.add", "+", "column", look.frame)
-                .on_press(add),
-        ),
-    )
 }
 
 /// ProjectTab is a project tab as a tab of the column shows it: its title, its colors, the press of its name and of its close

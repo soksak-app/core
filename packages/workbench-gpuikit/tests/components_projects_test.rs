@@ -11,9 +11,9 @@ use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, point, px, size}
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FrameLook, Palette},
-    components_projects::{
-        Place, ProjectTab, ProjectsLook, column_tab, project_column, project_row,
-    },
+    components_chrome::ChromeBarAdd,
+    components_home::ProjectColumn,
+    components_projects::{ProjectTab, ProjectsLook, column_tab, project_row},
     declarations::declarations,
 };
 
@@ -52,20 +52,28 @@ fn the_column_holds_its_tabs_then_the_add_button_inside_its_padding() {
         div()
             .flex()
             .flex_row()
-            .child(project_column(
-                binder,
-                64.,
-                400.,
-                Place::Left,
-                &look,
-                tabs.iter()
-                    .map(|tab| column_tab(binder, tab, &look, None::<gpui_kit::Div>)),
-                add.clone(),
-            ))
+            .h(px(400.))
+            .child(
+                ProjectColumn::new(
+                    binder,
+                    "core.projects.column",
+                    "프로젝트 탭",
+                    "left",
+                    look.frame,
+                )
+                .children(
+                    tabs.iter()
+                        .map(|tab| column_tab(binder, tab, &look, None::<gpui_kit::Div>)),
+                )
+                .child(
+                    ChromeBarAdd::new(binder, "core.project-tab.add", "+", "column", look.frame)
+                        .on_press(add.clone()),
+                ),
+            )
             .into_any_element()
     });
     let column = find(&binder, "core.projects.column", 0);
-    assert_eq!(column.role, None);
+    assert_eq!(column.role, Some("group"));
     assert_eq!(
         rect(&column),
         Bounds::new(point(px(0.), px(0.)), size(px(64.), px(400.)))

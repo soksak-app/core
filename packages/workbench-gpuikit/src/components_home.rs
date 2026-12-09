@@ -2411,6 +2411,87 @@ impl RenderOnce for ProjectMark {
 
 // generated:end projectMark
 
+// generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectColumn is the column of the project tabs at the left or the right side of the work area, with its line on the inner edge: a row
+/// in card, recorded as the element of its name with the role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct ProjectColumn {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    place: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ProjectColumn {
+    /// new returns the column of the project tabs at the left or the right side of the work area, with its line on the inner edge of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        place: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            place: place.into(),
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ProjectColumn {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ProjectColumn {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("project-column-gap"))
+            .pt(self.look.length("project-column-pad"))
+            .pr(self.look.length("project-column-pad"))
+            .pb(self.look.length("project-column-pad"))
+            .pl(self.look.length("project-column-pad"))
+            .w(self.look.length("project-column-w"))
+            .bg(p.card)
+            .border_r(p.bw)
+            .border_color(p.edge)
+            .when(&*self.place == "right", |row| {
+                row.border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(p.bw)
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end projectColumn
+
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 /// SetupControl is the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element name.

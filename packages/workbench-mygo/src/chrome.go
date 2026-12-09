@@ -2,7 +2,6 @@ package workbench
 
 import (
 	"fmt"
-	"math"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
@@ -129,12 +128,12 @@ func (s *Shell) rightColumnWidth() float32 {
 }
 
 // sideColumnWidth is the width of the column of the project tabs at place left or right, and 0 while the window shows another place or
-// the project home.
+// the project home. It is the width of the component projectColumn, project-column-w at the frame text size.
 func (s *Shell) sideColumnWidth(place string) float32 {
 	if s.inHome() || s.projectTabsPlace() != place {
 		return 0
 	}
-	return float32(math.Round(float64(s.frameLength(s.metrics.projectColumnW))))
+	return s.frameLength(s.metrics.projectColumnW)
 }
 
 // bottomRowHeight is the height of the row of the project tabs under the work area, and 0 while the window has none there: a project tab,

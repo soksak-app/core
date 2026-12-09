@@ -424,6 +424,18 @@ export function projectMarkElement(doc, { text, id } = {}) {
   return el;
 }
 // generated:end projectMark
+
+// generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the column of the project tabs at the left or the right side of the work area, with its line on the inner edge, a group labelled by label and returns root. */
+export function projectColumnElement(root, { name, label = "", place = "left" } = {}) {
+  root.className = "project-column";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.dataset.place = place;
+  return root;
+}
+// generated:end projectColumn
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Sets the class of root to the control of a setup row: the state badge of the part over its file, set-caption-gap apart and returns root. */
 export function setupControlElement(root) {

@@ -121,6 +121,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("setupStatus".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::SetupStatus::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("setupSummary".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::SetupSummary::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("projectMark".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::ProjectMark::new(spec_text(n, "text"), spec_text(n, "id"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("projectColumn".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::ProjectColumn::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_text_or(n, "place", "left"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("setupControl".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::SetupControl::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("setupFile".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::SetupFile::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("chromeBrand".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_chrome::ChromeBrand::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_text(n, "icon"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
@@ -310,6 +311,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("homeFootLabel", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeSearchBox", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("projectMark", vec![SpecProp { name: "text", kind: "text", required: true }, SpecProp { name: "id", kind: "text", required: true }]);
+    props.insert("projectColumn", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("setupFile", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("chromeBrand", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("chromeAct", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);

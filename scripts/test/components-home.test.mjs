@@ -589,6 +589,6 @@ test("the column of the project tabs is the row projectColumn, whose place right
   for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectColumn"), "", `${path} has no generated block projectColumn`);
   assert.equal(read("packages/workbench/components-bar.js").includes("export function projectColumn("), false, "the page keeps projectColumn");
   assert.equal(read("packages/workbench/app.css").includes(".project-column{"), false, "app.css keeps the hand rule .project-column");
-  assert.equal(read("packages/workbench-mygo/src/components_projects.go").includes("func (s *Shell) drawProjectColumn("), false, "mygo keeps drawProjectColumn");
+  assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectColumn\(c, "core\.projects\.column", func\(\) \{/);
   assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_column("), false, "gpuikit keeps project_column");
 });

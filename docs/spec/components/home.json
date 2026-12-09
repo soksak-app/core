@@ -1253,6 +1253,77 @@
       }
     },
     {
+      "name": "projectColumn",
+      "family": "home",
+      "summary": "the column of the project tabs at the left or the right side of the work area, with its line on the inner edge",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "place",
+          "kind": "choice",
+          "values": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "project-column-gap",
+        "width": "project-column-w",
+        "padding": [
+          "project-column-pad"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "edge"
+        },
+        "fixed": true,
+        "clip": true,
+        "frame": true
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "place",
+          "value": "right",
+          "look": {
+            "sides": [
+              "left"
+            ]
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "project-column"
+        }
+      }
+    },
+    {
       "name": "setupControl",
       "family": "home",
       "summary": "the control of a setup row: the state badge of the part over its file, set-caption-gap apart",

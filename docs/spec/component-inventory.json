@@ -10913,7 +10913,7 @@
       "name": "projectColumn",
       "family": "home",
       "summary": "the column of project tabs at the left or right of the work area",
-      "spec": null,
+      "spec": "projectColumn",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10933,28 +10933,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".project-column"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".project-column--right"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "projectColumn"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectColumnElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_projects.go",
-          "symbol": "drawProjectColumn"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectColumn"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_projects.rs",
-          "symbol": "project_column"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectColumn"
         }
       ]
     },

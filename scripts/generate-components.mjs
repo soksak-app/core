@@ -376,7 +376,9 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // (F1987-6.98);
 // flow wrap lays a column out as lines of its items that wrap, as the layout grid of a List takes them.
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "opacity", "strike", "padEnd", "flow", ...ROW_BOUND_KEYS]);
+// sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
+// column of the project tabs at the right draws its line on its left edge (F1987-34.16).
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "flow", ...ROW_BOUND_KEYS]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -2557,8 +2559,16 @@ export function readSpec(spec, declaration) {
         for (const key of ["background", "border"]) {
           if (modifier.look[key] !== undefined && !tokens.has(modifier.look[key])) refuse(name, `${where} ${key} ${modifier.look[key]} is no theme token`);
         }
-        for (const key of ["border", "dashed"]) {
+        for (const key of ["border", "dashed", "sides"]) {
           if (modifier.look[key] !== undefined && component.look.border === undefined) refuse(name, `${where} ${key} needs a border of the look`);
+        }
+        if (modifier.look.sides !== undefined) {
+          const { sides } = modifier.look;
+          if (!Array.isArray(sides) || sides.length === 0) refuse(name, `${where} sides names no side`);
+          for (const [at, side] of sides.entries()) {
+            if (!BORDER_SIDES.includes(side)) refuse(name, `${where} side ${side} is not top, right, bottom or left`);
+            if (sides.indexOf(side) !== at) refuse(name, `${where} names the side ${side} twice`);
+          }
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
         // opacity, a chrome ratio, fades the row; strike strikes its text through in a color; padEnd, a chrome metric, is its end padding,
@@ -6819,7 +6829,10 @@ function pagePartRules(component) {
       scroll: { y: "overflow-y:auto;min-height:0" }, flow: { wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`, border: () => `border-color:${cssColor(value)}`,
-      dashed: () => "border-style:dashed", opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
+      dashed: () => "border-style:dashed",
+      // The sides of a modifier draw the line of the look on those sides alone.
+      sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border.style ?? "solid"};border-color:${cssColor(look.border.color)}`,
+      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
@@ -7900,6 +7913,7 @@ function goRow(component) {
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
         ...(each.look.border === undefined ? [] : [`.BorderColor(${goColor(component, each.look.border)})`]), ...(each.look.dashed === true ? [".BorderStyle(ui.BorderDashed)"] : []),
+        ...(each.look.sides === undefined ? [] : [`.BorderWidth(${BORDER_SIDES.map((side) => (each.look.sides.includes(side) ? "s.palette.BorderWidth" : "0")).join(", ")})`]),
         ...(each.look.opacity === undefined ? [] : [`.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.opacity)}, "")))`]),
         ...(each.look.strike === undefined ? [] : [`.Strikethrough().DecorationColor(${goColor(component, each.look.strike)})`]),
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`])];
@@ -10812,6 +10826,7 @@ function rustRow(component) {
   for (const each of modified) {
     const over = [...(each.look.background === undefined ? [] : [`.bg(${rustColor(component, each.look.background, "p")})`]),
       ...(each.look.border === undefined ? [] : [`.border_color(${rustColor(component, each.look.border, "p")})`]), ...(each.look.dashed === true ? [".border_dashed()"] : []),
+      ...(each.look.sides === undefined ? [] : BORDER_SIDES.map((side, at) => `.${["border_t", "border_r", "border_b", "border_l"][at]}(${each.look.sides.includes(side) ? "p.bw" : "gpui_kit::px(0.)"})`)),
       ...(each.look.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(each.look.opacity)}))`]),
       ...(each.look.strike === undefined ? [] : [".line_through()", `.text_decoration_color(${rustColor(component, each.look.strike, "p")})`]),
       ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`])];

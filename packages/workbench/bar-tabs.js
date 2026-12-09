@@ -3,6 +3,7 @@ import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
 import * as parts from "./components-bar.js";
 import { chromeBarAddElement } from "./components-shell.js";
+import { projectColumnElement } from "./components-home.js";
 
 /** The places of the project tabs (settings projectTabs). */
 const PLACES = ["top", "bottom", "left", "right"];
@@ -149,13 +150,12 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
        to the right. */
     const sided = place === "left" || place === "right";
     let column = workarea.querySelector(".project-column");
-    if (column && (!sided || !column.classList.contains(`project-column--${place}`))) {
+    if (column && (!sided || column.dataset.place !== place)) {
       column.remove();
       column = null;
     }
     if (sided && !column) {
-      column = parts.projectColumn(place);
-      column.dataset.expose = "core.projects.column";
+      column = projectColumnElement(document.createElement("div"), { name: "core.projects.column", label: "프로젝트 탭", place });
       // The left column stands before the work area and the right column after it, so the column is the outer edge of the window.
       if (place === "left") workarea.prepend(column);
       else workarea.append(column);
