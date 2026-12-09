@@ -66,6 +66,9 @@ pub struct WindowData {
     /// The first responder that the page last received (window-responder). The lock also orders the reads and sends, so
     /// a later change is never sent before an earlier one.
     pub responder: Mutex<Option<serde_json::Value>>,
+    /// The first responder of the window that the host read at its last change, which the route of a key reads
+    /// (docs/spec/exposure.md#methods).
+    pub(crate) responder_owner: crate::responder::ResponderOwner,
     /// The windows that received a close request that was not blocked. These windows disappear from the runtime before
     /// Destroyed, so they are not put in the list.
     pub closing: AtomicBool,
@@ -1282,6 +1285,9 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
     // the step ends the observation and not the window.
     let responder_observation =
         platform.observe_responder(owner, Box::new(move || responder_changed(&responding)))?;
+    // The route of a key reads the kept responder owner, so the host reads the responder that the window starts with.
+    let starting = window.clone();
+    crate::routine::spawn_named("window-responder", move || send_responder(&starting, false));
     // The cursor that the application sets for the virtual key window is a value of host.window.
     let cursor_host = window.clone();
     let cursor_observation = platform.observe_cursor(
@@ -2138,11 +2144,15 @@ fn send_responder(window: &Window, ready: bool) {
     let Some(data) = window_data_if_registered(window) else {
         return;
     };
+    // The kept owner is read at each change, also in a window whose workbench is not a ready page.
+    let read = data
+        .responder_owner
+        .update(|| crate::exposure::window_responder(window));
     let result = crate::responder::send_changed_responder(
         &data.responder,
         ready,
         || data.ready.load(Ordering::Relaxed),
-        || crate::exposure::window_responder(window),
+        || read,
         |responder| {
             emit_window(window, "window-responder", responder).map_err(|error| error.to_string())
         },

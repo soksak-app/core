@@ -37,6 +37,36 @@ pub fn send_changed_responder(
     emit(responder)
 }
 
+/// The first responder of a window `{owner, surface, document}` that the host keeps from the change events of the responder, so
+/// the route of a key reads it without the state of the window (docs/spec/exposure.md#methods). It is none before the first read.
+#[derive(Default)]
+pub struct ResponderOwner(Mutex<Option<serde_json::Value>>);
+
+impl ResponderOwner {
+    fn kept(&self) -> std::sync::MutexGuard<'_, Option<serde_json::Value>> {
+        // default: a lock that a panicking thread poisoned still holds the last read responder, which each update replaces; the
+        // panic hook records the panic.
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Reads the responder and keeps it, and returns the read. The lock orders the reads, so a later change is never replaced by
+    /// an earlier read. A read that fails keeps the earlier responder.
+    pub fn update(
+        &self,
+        read: impl FnOnce() -> Result<serde_json::Value, String>,
+    ) -> Result<serde_json::Value, String> {
+        let mut kept = self.kept();
+        let responder = read()?;
+        *kept = Some(responder.clone());
+        Ok(responder)
+    }
+
+    /// The kept responder, none before the first read.
+    pub fn current(&self) -> Option<serde_json::Value> {
+        self.kept().clone()
+    }
+}
+
 #[cfg(test)]
 #[path = "responder_test.rs"]
 mod responder_test;

@@ -4060,14 +4060,17 @@ impl Host {
     }
 
     /// Whether keys and text steps of window go to the workbench that the framework draws: in a window without a main page while
-    /// its first responder lies outside every web view and surface host (docs/spec/exposure.md#methods).
+    /// its first responder, which the host keeps from its change events, lies outside every web view and surface host
+    /// (docs/spec/exposure.md#methods).
     fn keys_to_framework(&self, window: &Window) -> Result<bool, Failure> {
         if self.0.framework().main_page() {
             return Ok(false);
         }
-        let responder = window_responder(window).map_err(|e| Failure::new(NO_INPUT, e))?;
-        Ok(crate::workbench_input::key_route(false, &responder)
-            == crate::workbench_input::Route::Framework)
+        let data = crate::windows::window_data(window).map_err(|e| Failure::new(NO_INPUT, e))?;
+        Ok(
+            crate::workbench_input::key_route_of(false, &data.responder_owner)
+                == crate::workbench_input::Route::Framework,
+        )
     }
 
     /// Gives one step of a composition on the main thread.
