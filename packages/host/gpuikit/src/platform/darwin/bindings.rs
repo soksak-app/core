@@ -221,7 +221,7 @@ fn deliver_reply(reply: &Reply, label: &str, result: &Result<Value, String>) {
 /// an object literal to JavaScript, whose parse throws in the call channel, and WebKit reports that exception to the page as
 /// `Script error.`, because the injected script has no source address (docs/spec/native-surfaces.md#view-surfaces).
 fn stream_script(text: &str) -> Result<String, port::Error> {
-    let literal = serde_json::to_string(text)
+    let literal = soksak_host::json_write::write_json_string(text)
         .map_err(|error| port::Error::from(format!("view source event: {error}")))?;
     Ok(format!(
         "window.__soksak && window.__soksak.stream({literal})"
@@ -298,7 +298,8 @@ fn dispatch(
             if let Some(classes) = reply.classes {
                 json!({ "classes": classes })
             } else {
-                serde_json::to_value(reply.clock).map_err(|error| error.to_string())?
+                soksak_host::json_write::json_value(reply.clock)
+                    .map_err(|error| error.to_string())?
             }
         }
         "motion" => motion::payload(motion::get(window)?),
@@ -511,7 +512,7 @@ fn dispatch(
             exposure::authorize_main_caller(webview.label(), window.label(), "secretGet")?;
             let plugin: String = argument(method, "plugin", body)?;
             let key: String = argument(method, "key", body)?;
-            serde_json::to_value(soksak_host::secret::get(&plugin, &key)?)
+            soksak_host::json_write::json_value(soksak_host::secret::get(&plugin, &key)?)
                 .map_err(|error| error.to_string())?
         }
         "secret_delete" => {

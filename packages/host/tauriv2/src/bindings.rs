@@ -255,7 +255,7 @@ async fn log(
         if let Some(classes) = reply.classes {
             return Ok(serde_json::json!({ "classes": classes }));
         }
-        serde_json::to_value(reply.clock).map_err(|error| error.to_string())
+        soksak_host::json_write::json_value(reply.clock).map_err(|error| error.to_string())
     })
     .await
 }

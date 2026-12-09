@@ -32,7 +32,7 @@ pub fn file_drop_text(paths: &[PathBuf], x: f64, y: f64) -> Result<String, Strin
         })?;
         urls.push(url.to_string());
     }
-    serde_json::to_string(&serde_json::json!({ "urls": urls, "x": x, "y": y }))
+    soksak_host::json_write::write_json_string(&serde_json::json!({ "urls": urls, "x": x, "y": y }))
         .map_err(|error| format!("the drop was refused: {error}"))
 }
 
