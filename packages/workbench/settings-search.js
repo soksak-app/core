@@ -50,7 +50,7 @@ export function searchPage(query) {
     out.push(section({ label, rows: [settingsSearchCrumbElement(document, { text: label }), pluginKeyRow(key)] }));
   }
   if (installed.length) {
-    const list = settingsPluginListElement(document.createElement("div"));
+    const list = settingsPluginListElement(document);
     list.append(...installed.map((item) => pluginRow(item, declaredItemCommands("installed", "InstalledList"))));
     out.push(section({ label: "설치된 플러그인", rows: [list] }));
   }

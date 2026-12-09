@@ -130,6 +130,7 @@ pub(crate) fn platform_of<'a>(
     provider: Option<&'a dyn TopLayerPlatform>,
     platform: &'a dyn TopLayerPlatform,
 ) -> &'a dyn TopLayerPlatform {
+    // default: a framework without its own provider makes the top layer with the platform of the host.
     provider.unwrap_or(platform)
 }
 

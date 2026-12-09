@@ -185,7 +185,7 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(field.className, "set-text-w");
   assert.equal(input.className, "set-input");
   assert.equal(input.type, "text");
-  assert.equal(field.querySelector(".set-help").getAttribute("role"), "alert");
+  assert.equal(field.querySelector(".set-help").getAttribute("role"), "status");
   input.value = "";
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
   input.dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -392,12 +392,14 @@ test("Choice draws the text, the description and the small Button of a choice, p
   click(window, button);
   assert.deepEqual(runs, [{ name: "probe.pick", params: { id: "opus" } }]);
   const other = ui.Choice({ text: "Haiku", current: false, label: "쓰기", command: "probe.pick", expose: "probe.pick" });
-  assert.deepEqual([other.dataset.current, other.querySelector("button").dataset.variant, other.querySelector("button").textContent], ["false", "secondary", "쓰기"]);
+  assert.deepEqual([other.querySelector("button").dataset.variant, other.querySelector("button").textContent], ["secondary", "쓰기"]);
   assert.equal(other.querySelector(".set-caption"), null);
+  // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   assert.match(rule(".set-choice__body"), /flex: 1 1 0;[\s\S]*min-width: 0;/);
   assert.match(rule(".set-choice__text"), /overflow-wrap: anywhere;/);
@@ -428,10 +430,12 @@ test("Value draws a read-only value of a row in the text color at the size of th
   assert.equal(plain.title, "claude-haiku-5-5");
   const mono = ui.Value({ text: "main", mono: true });
   assert.equal(mono.className, "set-value set-value--mono");
+  // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   for (const declaration of ["color: var(--fg);", "font-size: var(--set-text);", "min-width: 0;"]) assert.ok(rule(".set-value").includes(declaration), declaration);
   assert.match(rule(".set-value"), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
@@ -466,7 +470,7 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
     assert.ok(blocks.length > 0, `the kit has no rule ${selector}`);
     return blocks.join("\n");
   };
-  for (const selector of [".set-btn__label", ".set-badge", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
+  for (const selector of [".set-btn__label", ".set-badge__text", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
   for (const selector of ["button.set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: (none|0 0 auto);/);
   // A chip is a fixed row of the spec, which neither grows nor shrinks (controlsChip).
   assert.match(rule(".set-chip"), /flex: 0 0 auto;/);
@@ -477,7 +481,7 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
   for (const selector of [".set-caption", ".set-group__desc", "textarea.set-input"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
   // The mono font is the font of code only: a path, a key box, the hint of an option, and a field and a value marked mono.
   const mono = [...UI_STYLE.matchAll(/\n([^\n{}]+) \{\n(?:[^}]*\n)?\s*font-family: var\(--ui-mono-font\);/g)].map((match) => match[1]);
-  assert.deepEqual(mono.sort(), [".set-input.set-input--mono", ".set-keys kbd", ".set-opt__hint", ".set-path", ".set-value--mono"]);
+  assert.deepEqual(mono.sort(), [".set-input.set-input--mono", ".set-keys__key", ".set-opt__hint", ".set-path", ".set-value--mono"]);
 });
 
 test("a press of a kit component runs a command of the view through the view bridge", { timeout: 5000 }, async () => {

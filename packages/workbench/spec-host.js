@@ -5,6 +5,7 @@
 // of a label.
 import { SpecDispatcher, SpecSurface, specElapsedLabel, specLoadOf } from "./spec-surface.js";
 import { generatedSpecKinds } from "./spec-kinds.js";
+import { cardSpecSurfaceElement } from "./components-card.js";
 
 /** The view calls of the protocol that a service makes. */
 export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll"]);
@@ -75,6 +76,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     },
     listView: (node, view, top) => {
       const kept = entry.lists.get(node.list.id);
+      // default: a list never scrolled before starts at row 0.
       entry.lists.set(node.list.id, { ...kept, row: view.row > 0 ? view.row : kept?.row ?? 0, top, atEnd: view.atEnd });
       entry.surface.view(node.list.id, view.first, view.visible);
       if (entry.surface.dirty) schedule();
@@ -93,6 +95,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   function tick() {
     const nexts = [...surfaces.values()].map((entry) => entry.next).filter((next) => next !== null);
     const at = nexts.length === 0 ? null : Math.min(...nexts);
+    // default: no ticking clock compares as null, so any due clock starts one.
     if ((ticking?.at ?? null) === at) return;
     ticking?.cancel();
     ticking = null;
@@ -115,6 +118,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     if (call === null) return null;
     return Promise.resolve(runUI(call.command, call.params, entry.plugin, entry.id, { surface: entry.id, revision: call.revision }))
       .then((answer) => entry.surface.suggested(node.expose, node.item, answer), (error) => {
+        // default: a thrown value that is no Error is reported as itself.
         report(`${call.command}: ${error?.message ?? error}`);
         return null;
       });
@@ -137,6 +141,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     if (call === null) return Promise.resolve(false);
     return Promise.resolve(runUI(call.command, call.params, entry.plugin, entry.id, { surface: entry.id, revision: call.revision }))
       .then(() => true, (error) => {
+        // default: a thrown value that is no Error is reported as itself.
         report(`${call.command}: ${error?.message ?? error}`);
         return false;
       });
@@ -180,7 +185,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     for (const entry of surfaces.values()) {
       const before = entry.surface.builds;
       const result = entry.surface.frame();
+      // silent: a plugin that did not subscribe takes no ui.scrolled event.
       for (const scrolled of result.scrolled) subscribed.get(entry.plugin)?.("ui.scrolled", scrolled);
+      // silent: a plugin that did not subscribe takes no ui.rows event.
       for (const rows of result.rows) subscribed.get(entry.plugin)?.("ui.rows", rows);
       entry.surface.tree();
       if (result.applied || entry.surface.builds !== before || entry.redraw) {
@@ -207,13 +214,13 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     mount(slot, { surfaceId, pluginId, ui, spec, start = null, maxBytes }) {
       if (surfaces.has(surfaceId)) return surfaces.get(surfaceId).root;
       const surface = new SpecSurface(pluginId, surfaceId, spec, { maxBytes, events: { emit } });
-      const root = slot.ownerDocument.createElement("div");
-      root.className = "spec-surface";
+      const root = cardSpecSurfaceElement(slot.ownerDocument);
       root.dataset.surface = surfaceId;
       slot.append(root);
       // next is the earliest next change of its elapsed labels; lists holds the kept scroll of each drawn list {row, top, atEnd}, and placed the work of each list of the draw under way.
       const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null };
       surfaces.set(surfaceId, entry);
+      // silent: a plugin that did not subscribe takes no ui.mounted event.
       subscribed.get(pluginId)?.("ui.mounted", mountedData(entry));
       return root;
     },
@@ -226,6 +233,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       drawn.delete(id);
       entry.root.remove();
       tick();
+      // silent: a plugin that did not subscribe takes no ui.unmounted event.
       subscribed.get(entry.plugin)?.("ui.unmounted", { surface: id });
     },
 
@@ -295,6 +303,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     press(name, item, params) {
       const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
       if (entry === undefined) return false;
+      // default: a widget with no press handler runs its select handler instead.
       const call = entry.surface.press(name, item, "press") ?? entry.surface.press(name, item, "select");
       if (call !== null) runEvent(entry, params && typeof params === "object" ? { ...call, params } : call);
       return true;
@@ -328,6 +337,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     /** The draft of the text widget name in the row item, the empty text for a name of no spec surface. */
     draft(name, item) {
       const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
+      // default: an unmounted surface or a widget without a draft has the empty draft.
       return entry?.surface.draft(name, item) ?? "";
     },
 
@@ -353,6 +363,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     },
 
     /** Takes the scroll that the service asked for the list of the mounted surface id: "start", "end" or "". */
+    // default: an unmounted surface asks no scroll, the empty request.
     scrollRequest: (id, list) => surfaces.get(id)?.surface.scrollRequest(list) ?? "",
 
     /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */

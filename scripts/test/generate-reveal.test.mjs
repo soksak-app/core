@@ -43,12 +43,12 @@ test("the reader takes a row shown by its flags and the hover of a group, and re
 
 test("the page marks the flags of the row and hides it at no opacity until a flag or the hover of its group shows it", () => {
   const factory = writerOf("page")(read(actions()));
-  assert.ok(factory.includes("export function sampleActionsElement(root, { selected = false, pinned = false } = {}) {"), factory);
+  assert.ok(factory.includes("export function sampleActionsApply(root, { selected = false, pinned = false } = {}) {"), factory);
   assert.ok(factory.includes("  root.dataset.selected = String(selected);"), factory);
   assert.ok(factory.includes("  root.dataset.pinned = String(pinned);"), factory);
   const rules = writerOf("page", 1)(read(actions()));
   assert.ok(rules.includes(".sample-actions{") && rules.includes("opacity:0"), rules);
-  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:1}'), rules);
+  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:var(--opaque)}'), rules);
 });
 
 test("mygo takes the hover of the group and draws the row at no opacity until a flag or the hover shows it", () => {

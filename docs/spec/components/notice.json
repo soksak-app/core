@@ -479,7 +479,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__meta"
+          "class": "notice-center__meta",
+          "tag": "div"
         }
       }
     },
@@ -512,7 +513,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__actions"
+          "class": "notice-center__actions",
+          "tag": "div"
         }
       }
     },
@@ -541,7 +543,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__side"
+          "class": "notice-center__side",
+          "tag": "div"
         }
       }
     },
@@ -578,6 +581,649 @@
       "targets": {
         "page": {
           "class": "notice-line__close"
+        }
+      }
+    },
+    {
+      "name": "noticeEntryMark",
+      "family": "notice",
+      "summary": "the mark of the kind of an entry of the notice center, whose ring turns while a progress entry runs",
+      "element": "name",
+      "role": "image",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "success": "ok",
+            "warning": "warn",
+            "error": "no"
+          },
+          "default": "rail"
+        },
+        {
+          "name": "turning",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "turn": "turning"
+      },
+      "look": {
+        "size": "notice-glyph",
+        "stroke": "icon",
+        "color": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__mark"
+        }
+      }
+    },
+    {
+      "name": "noticeEmpty",
+      "family": "notice",
+      "summary": "the empty state of the list of the notice center: its bell above the text of the filter",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "direction": "column",
+        "align": "center",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-empty-pad-y",
+          "notice-empty-pad-x"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__empty"
+        }
+      }
+    },
+    {
+      "name": "noticeEmptyBell",
+      "family": "notice",
+      "summary": "the bell of the empty state of the notice center",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "icon"
+      },
+      "look": {
+        "icon": "bell",
+        "stroke": "icon",
+        "size": "notice-glyph",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__empty-mark"
+        }
+      }
+    },
+    {
+      "name": "noticeFoot",
+      "family": "notice",
+      "summary": "the foot of the notice center below a rule: its text and its clear-all button at the two ends",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "justify": "between",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-foot-pad-y",
+          "notice-foot-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__foot"
+        }
+      }
+    },
+    {
+      "name": "noticeHead",
+      "family": "notice",
+      "summary": "the head of the notice center: its title, its quiet switch and its icon buttons",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-head-pad-top",
+          "notice-head-pad-right",
+          "notice-head-pad-bottom",
+          "notice-head-pad-left"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__head"
+        }
+      }
+    },
+    {
+      "name": "noticeGroupLabel",
+      "family": "notice",
+      "summary": "the label row of a group of the notice center: its name and its clear control at the two ends",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "justify": "between",
+        "padding": [
+          "notice-group-pad-top",
+          "notice-group-pad-x",
+          "notice-group-pad-bottom"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__label"
+        }
+      }
+    },
+    {
+      "name": "noticeCardTitle",
+      "family": "notice",
+      "summary": "the title or the tab name of a card status line in one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__title"
+        }
+      }
+    },
+    {
+      "name": "noticeSpacer",
+      "family": "notice",
+      "summary": "the empty space that takes the free width of a row of the notice center",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "space"
+      },
+      "look": {
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__spacer"
+        }
+      }
+    },
+    {
+      "name": "noticeGroup",
+      "family": "notice",
+      "summary": "a group of the notice center: its label row above its entries",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__group"
+        }
+      }
+    },
+    {
+      "name": "noticeCardMark",
+      "family": "notice",
+      "summary": "the dot of the kind of a card status line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "success": "ok",
+            "warning": "warn",
+            "error": "no"
+          },
+          "default": "focus"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "notice-dot-size",
+        "fill": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__dot"
+        }
+      }
+    },
+    {
+      "name": "noticeHeadButton",
+      "family": "notice",
+      "summary": "an icon button of the head of the notice center, named by its label",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "notice-glyph",
+          "stroke": "icon",
+          "width": "notice-icon-box",
+          "height": "notice-icon-box"
+        },
+        "radius": "notice-radius-sm",
+        "color": "fg2"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "button-disabled-opacity",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__head-button"
+        }
+      }
+    },
+    {
+      "name": "noticeHeadGear",
+      "family": "notice",
+      "summary": "the settings gear of the head of the notice center, at the size of the title bar gear",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "settings"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "icon",
+          "width": "notice-icon-box",
+          "height": "notice-icon-box"
+        },
+        "radius": "notice-radius-sm",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__gear"
+        }
+      }
+    },
+    {
+      "name": "noticeFilters",
+      "family": "notice",
+      "summary": "the filter row of the notice center above a rule: its filters, a space, the quiet label and switch",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "gap": "toast-gap",
+        "height": "notice-seg-h",
+        "fixed": true,
+        "padding": [
+          "u-0",
+          "notice-bar-pad-right",
+          "notice-bar-pad-bottom",
+          "notice-bar-pad-left"
+        ],
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__filters"
+        }
+      }
+    },
+    {
+      "name": "noticeFilter",
+      "family": "notice",
+      "summary": "the filters of the notice center, a radio for each filter with the count of its entries",
+      "element": "name",
+      "role": "radiogroup",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "choice",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "radios",
+        "options": "options",
+        "now": "now",
+        "item": {
+          "element": "choice",
+          "look": {
+            "size": "size-caption",
+            "wrap": "none",
+            "color": "muted",
+            "padding": [
+              "u-0",
+              "notice-filter-pad-x"
+            ],
+            "height": "notice-seg-h"
+          },
+          "states": [
+            {
+              "state": "checked",
+              "look": {
+                "color": "fg",
+                "weight": "weight-strong"
+              }
+            }
+          ]
+        }
+      },
+      "look": {
+        "align": "center",
+        "gap": "toast-gap"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__filter-group"
+        }
+      }
+    },
+    {
+      "name": "noticeCardLine",
+      "family": "notice",
+      "summary": "the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "tone",
+          "kind": "choice",
+          "values": [
+            "plain",
+            "warning",
+            "error"
+          ],
+          "default": "plain"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label",
+        "placed": true
+      },
+      "look": {
+        "width": "fill",
+        "height": "notice-line-h",
+        "fixed": true,
+        "align": "center",
+        "gap": "notice-line-gap",
+        "padding": [
+          "u-0",
+          "notice-line-gap"
+        ],
+        "clip": true,
+          "text": {
+            "scale": "text-small-at-base"
+          }
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "tone",
+          "value": "warning",
+          "look": {
+            "background": {
+              "alpha": "notice-tone-mix",
+              "of": "warn"
+            }
+          },
+          "design": "docs/spec/notifications.md#card-status-line"
+        },
+        {
+          "modifier": "tone",
+          "value": "error",
+          "look": {
+            "background": {
+              "alpha": "notice-tone-mix",
+              "of": "no"
+            }
+          },
+          "design": "docs/spec/notifications.md#card-status-line"
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line"
         }
       }
     }

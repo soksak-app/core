@@ -77,7 +77,7 @@ test("the reader takes a mark of a declared icon in a token or a tone that turns
   assert.ok(Array.isArray(readOne(sampleMark())), readOne(sampleMark()));
   assert.ok(Array.isArray(readOne(sampleMark({ params: [{ name: "icon", kind: "icon" }], parts: { kind: "mark", icon: "icon" }, look: { size: "notice-glyph", stroke: "icon", color: "focus" } }))));
   const refused = (component, refusal) => assert.match(String(readOne(component)), refusal);
-  refused(sampleMark({ element: "icon" }), /a mark has no element name/);
+  refused(sampleMark({ element: "icon" }), /its element icon is no parameter of the kind element/);
   refused(sampleMark({ role: "image" }), /a mark has no role|the role image needs a dot part/);
   refused(sampleMark({ parts: { kind: "mark", icon: "kind", turn: "turning" } }), /its mark draws kind, which is no icon parameter/);
   refused(sampleMark({ parts: { kind: "mark", icon: "icon", turn: "kind" } }), /its mark turns by kind, which is no flag parameter/);

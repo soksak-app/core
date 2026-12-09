@@ -14,6 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
+// contract: card-tools.every-case
 func TestCardToolsCases(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "card-tools.json"))
 	if err != nil {

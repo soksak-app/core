@@ -2,8 +2,8 @@
 // The settings module supplies the content and its state: mount(container) draws the content, front() tells whether the settings tab is in front,
 // and open() tells whether the window has a settings tab. Each is injected so that the chip depends on no module that does not yet export it.
 import { bind } from "./commands.js";
-import { chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, closedHintElement } from "./components-shell.js";
-import { closedHintContent } from "./settings-components.js";
+import { chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, closedHintApply } from "./components-shell.js";
+import { closedHintOpen } from "./settings-components.js";
 
 /**
  * The value of body[data-screen]: the settings tab is a tab of the work screen, so while it is in front on the project home, the
@@ -24,7 +24,7 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   // The chip is the group chromeSettingsChip of its open button, the gear and the label, and its close control, the design .tchip-x
   // with the icon settings-close (docs/spec/components/menu.json).
   const doc = root.ownerDocument;
-  chromeSettingsChipElement(root);
+  chromeSettingsChipApply(root);
   const openButton = chromeSettingsChipOpenElement(doc, { name: "core.settings-tab.chip", label: "설정", icon: "settings" });
   const closeButton = chromeSettingsChipCloseElement(doc, { name: "core.settings-tab.close", label: "설정 탭 닫기", icon: "settings-close" });
   root.replaceChildren(openButton, closeButton);
@@ -36,10 +36,10 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   let opened = false;
   let closed = false;
   if (hint) {
-    closedHintElement(hint);
-    const hintContent = closedHintContent();
-    hint.replaceChildren(...hintContent);
-    bind(hintContent[1], "core.settings.open", {});
+    const reopen = closedHintOpen();
+    hint.replaceChildren();
+    closedHintApply(hint, { text: "설정이 닫혀 있다", children: [reopen] });
+    bind(reopen, "core.settings.open", {});
   }
   /** Draws the chip for the current state. The content is mounted once, the first time the settings tab is in front. work tells whether the work screen is in front, where the hint shows. */
   function draw(work = false) {
@@ -47,7 +47,7 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
     root.hidden = !shown;
     const isFront = shown && front();
     // The group and its open button take the state active while the tab is in front (.tgroup.on and .tgroup.on .tchip of the design).
-    chromeSettingsChipElement(root, { active: isFront });
+    chromeSettingsChipApply(root, { active: isFront });
     openButton.toggleAttribute("data-active", isFront);
     container.hidden = !isFront;
     // While the tab is in front, the work surfaces are not drawn; the window hides them through the work screen.

@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use soksak_workbench_gpuikit::card_commands::group_close_menu;
 use support::cases::{Case, List, load};
 
+// contract: group-close-menu.every-case
 fn main() {
     let arguments = Arguments::from_args();
     let path = "group-close-menu.json";

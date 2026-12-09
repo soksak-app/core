@@ -77,7 +77,8 @@ const MATRIX = [
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
     "scripts/check-page-wire-imports.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-page-wire-imports.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/coverage-room.test.mjs", "scripts/test/room-coverage.test.mjs", "scripts/test/generate-rich-text.test.mjs", "scripts/test/member-palette.test.mjs", "scripts/test/generate-room.test.mjs", "scripts/test/generate-align-self.test.mjs", "scripts/test/generate-ratio-width.test.mjs", "scripts/test/generate-context.test.mjs", "scripts/test/generate-breakpoints.test.mjs", "scripts/test/generate-breakpoint-items.test.mjs", "scripts/test/generate-overlay.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs", "scripts/test/generate-row-width.test.mjs", "scripts/test/generate-row-justify.test.mjs", "scripts/test/generate-row-item.test.mjs", "scripts/test/generate-row-border.test.mjs", "scripts/test/settings-spec-parts.test.mjs", "scripts/test/generate-top-item.test.mjs", "scripts/test/generate-breaks-path.test.mjs", "scripts/test/generate-group-row.test.mjs", "scripts/test/components-card-b.test.mjs", "scripts/test/generate-gestures.test.mjs", "scripts/test/closed-hint-spec.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/generate-row-roles.test.mjs", "scripts/test/generate-text-tracking.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/debug-filter-field.test.mjs", "scripts/test/bell-offset.test.mjs", "scripts/test/debug-filter-wrap.test.mjs", "scripts/test/debug-bar.test.mjs", "scripts/test/chrome-brand-spec.test.mjs", "scripts/test/debug-file-text.test.mjs", "scripts/test/debug-timeline-row.test.mjs", "scripts/test/debug-image.test.mjs", "scripts/test/generate-dialog-layer.test.mjs", "scripts/test/generate-picker-layer.test.mjs", "scripts/test/generate-component-files.test.mjs", "scripts/test/generate-cover-layer.test.mjs", "scripts/test/spec-from-page.test.mjs", "scripts/test/generate-row-color.test.mjs", "scripts/test/generate-holder.test.mjs", "scripts/test/spec-from-page-holder.test.mjs", "scripts/test/generate-width-metric.test.mjs", "scripts/test/generate-radios-chip.test.mjs", "scripts/test/generate-row-list.test.mjs", "scripts/test/keyed-list-items.test.mjs", "scripts/test/generate-row-parts.test.mjs", "scripts/test/generate-work-placeholder.test.mjs", "scripts/test/generate-work-empty.test.mjs", "scripts/test/coverage-unplaced-part.test.mjs", "scripts/test/generate-select-reset.test.mjs", "scripts/test/generate-toggle.test.mjs", "scripts/test/generate-hold.test.mjs", "scripts/test/toast-call-sites.test.mjs", "scripts/test/spec-from-page-histogram.test.mjs", "scripts/test/spec-from-page-machine.test.mjs", "scripts/test/generate-nested-row-shrink.test.mjs", "scripts/test/generate-nested-basis.test.mjs", "scripts/test/generate-roving.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-page-wire-imports.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/coverage-room.test.mjs", "scripts/test/room-coverage.test.mjs", "scripts/test/generate-rich-text.test.mjs", "scripts/test/member-palette.test.mjs", "scripts/test/generate-room.test.mjs", "scripts/test/generate-align-self.test.mjs", "scripts/test/generate-ratio-width.test.mjs", "scripts/test/generate-context.test.mjs", "scripts/test/generate-breakpoints.test.mjs", "scripts/test/generate-breakpoint-items.test.mjs", "scripts/test/generate-overlay.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs", "scripts/test/generate-row-width.test.mjs", "scripts/test/generate-row-justify.test.mjs", "scripts/test/generate-row-item.test.mjs", "scripts/test/generate-row-border.test.mjs", "scripts/test/settings-spec-parts.test.mjs", "scripts/test/generate-top-item.test.mjs", "scripts/test/generate-breaks-path.test.mjs", "scripts/test/generate-group-row.test.mjs", "scripts/test/components-card-b.test.mjs", "scripts/test/generate-gestures.test.mjs", "scripts/test/closed-hint-spec.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/generate-row-roles.test.mjs", "scripts/test/generate-text-tracking.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/debug-filter-field.test.mjs", "scripts/test/bell-offset.test.mjs", "scripts/test/debug-filter-wrap.test.mjs", "scripts/test/debug-bar.test.mjs", "scripts/test/chrome-brand-spec.test.mjs", "scripts/test/debug-file-text.test.mjs", "scripts/test/debug-timeline-row.test.mjs", "scripts/test/debug-image.test.mjs", "scripts/test/generate-dialog-layer.test.mjs", "scripts/test/generate-picker-layer.test.mjs", "scripts/test/generate-component-files.test.mjs", "scripts/test/generate-cover-layer.test.mjs", "scripts/test/spec-from-page.test.mjs", "scripts/test/generate-row-color.test.mjs", "scripts/test/generate-holder.test.mjs", "scripts/test/spec-from-page-holder.test.mjs", "scripts/test/generate-width-metric.test.mjs", "scripts/test/generate-radios-chip.test.mjs", "scripts/test/generate-row-list.test.mjs", "scripts/test/keyed-list-items.test.mjs", "scripts/test/generate-row-parts.test.mjs", "scripts/test/generate-work-placeholder.test.mjs", "scripts/test/generate-work-empty.test.mjs", "scripts/test/coverage-unplaced-part.test.mjs", "scripts/test/generate-select-reset.test.mjs", "scripts/test/generate-toggle.test.mjs", "scripts/test/generate-hold.test.mjs", "scripts/test/toast-call-sites.test.mjs", "scripts/test/spec-from-page-histogram.test.mjs", "scripts/test/spec-from-page-machine.test.mjs", "scripts/test/generate-nested-row-shrink.test.mjs", "scripts/test/generate-nested-basis.test.mjs", "scripts/test/generate-roving.test.mjs", "scripts/test/spec-from-page-descendant.test.mjs", "scripts/test/generate-button-height.test.mjs", "scripts/test/generate-named-mark.test.mjs", "scripts/test/generate-box-padding.test.mjs", "scripts/test/generate-dot-metric.test.mjs", "scripts/test/generate-icon-disabled.test.mjs", "scripts/test/generate-row-tint.test.mjs", "scripts/test/inventory-missing-note.test.mjs", "scripts/test/spec-from-page-icon.test.mjs", "scripts/test/generate-theme-swatch.test.mjs"], { sharedTests: true }),
+  lane("modifier padding of the generated controls", "declaration", ["docs/spec/components/controls.json"], ["scripts/test/controls-modifier-padding.test.mjs", "scripts/test/controls-generated-looks.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("plugin UI kind fixture check", "js-ts", ["scripts/check-ui-kinds.mjs"], ["scripts/test/check-ui-kinds.test.mjs"]),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
@@ -215,7 +216,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/picker_icon_box_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-mygo/src/part_frame_test.go", "packages/workbench-mygo/src/settings_text_size_test.go", "packages/workbench-mygo/src/notice_merges_cases_test.go", "packages/workbench-mygo/src/text_lengths_test.go", "packages/workbench-mygo/src/spec_surface_test.go", "packages/workbench-mygo/src/spec_kinds_cases_test.go", "packages/workbench-mygo/src/settings_plugin_preview_cases_test.go", "packages/workbench-mygo/src/tab_tips_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/picker_icon_box_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-mygo/src/part_frame_test.go", "packages/workbench-mygo/src/settings_text_size_test.go", "packages/workbench-mygo/src/notice_merges_cases_test.go", "packages/workbench-mygo/src/text_lengths_test.go", "packages/workbench-mygo/src/spec_surface_test.go", "packages/workbench-mygo/src/spec_kinds_cases_test.go", "packages/workbench-mygo/src/settings_plugin_preview_cases_test.go", "packages/workbench-mygo/src/tab_tips_test.go"]),
 
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
@@ -517,7 +518,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-17.06",
     implementation: [
-      { file: "packages/workbench/settings-components.js", symbol: 'const list = settingsSideListElement(element("ol", ""), { label });' },
+      { file: "packages/workbench/settings-components.js", symbol: 'const list = settingsSideListElement(document, { label });' },
       { file: "packages/workbench/settings.css", symbol: ".set-side-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;width:var(--fill)}" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsSideList(c, label, func() {" },
       { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "SettingsSideList::new(label, look.unframed()).children(rows)" },
@@ -665,10 +666,10 @@ const FEATURE_LINKS = [
   {
     id: "F2011-3",
     implementation: [
-      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {" },
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub struct NoticeFilter {" },
     ],
     tests: [
-      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_filters_draw_the_look_of_the_page" },
+      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_params" },
     ],
     expected: "The filters of the gpuikit notice center draw no group box and no fill, muted labels and the checked one in fg at weight 600.",
     levels: ["unit"],
@@ -676,13 +677,13 @@ const FEATURE_LINKS = [
   {
     id: "F2011-2",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeFilter(c *ui.Context, name, choice, label, item string, options []RadioChoice, now *string, command string, press func(value string) map[string]any) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/notice_filter_look_test.go", id: "TestTheNoticeFiltersDrawTheLookOfThePage" },
       { file: "packages/workbench-mygo/tests/notice_center_look_test.go", id: "TestTheCenterFiltersAreRadiosAndQuietIsASwitchAtTheRightEnd" },
     ],
-    expected: "The filters of the mygo notice center draw no fill and no ring, notice-seg-h high, muted caption labels after notice-filter-pad and the chosen one in fg at weight 600, in a row padded with notice-bar-pad.",
+    expected: "The filters of the mygo notice center draw no fill and no ring, notice-seg-h high, muted caption labels after notice-filter-pad-x and the chosen one in fg at weight 600, in a row padded with the notice-bar-pad sides.",
     levels: ["unit"],
   },
   {
@@ -900,8 +901,8 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.42",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugActionsElement(root) {" },
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugSaveRowElement(root) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugActionsElement(doc) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugSaveRowElement(doc) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the actions of the debug list and the save row of the timeline are written from the spec" },
@@ -912,7 +913,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.43",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugRowsElement(root, { name, label = \"\" } = {}) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugRowsElement(doc, { name, label = \"\" } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the groups of lines of the debug view are written from the spec" },
@@ -935,7 +936,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.45",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(root) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(doc) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the action columns of a debug file row and their empty column are written from the spec" },
@@ -1037,7 +1038,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.75",
     implementation: [
-      { file: "packages/workbench/settings-components.js", symbol: 'settingsStatusListElement(document.createElement("div"), { label })' },
+      { file: "packages/workbench/settings-components.js", symbol: 'settingsStatusListElement(document, { label })' },
       { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "SettingsStatusList::new(label, look.unframed())" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsStatusList(c, row.name, func() {" },
     ],
@@ -1091,7 +1092,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.62",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },
-      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(root) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(doc) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowPath(c *ui.Context, name, text string) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowPath {" },
@@ -1109,7 +1110,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.63",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(root, { name, label } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(doc, { name, label } = {}) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeList {" },
     ],
@@ -1124,7 +1125,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.64",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeEntryElement(root) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeEntryElement(doc) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeEntry(c *ui.Context, items func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeEntryValue {" },
     ],
@@ -2207,14 +2208,14 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1987-8.23",
-    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const row = cardOverlayRowElement(document.createElement(\"div\"));" }],
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const row = cardOverlayRowElement(document);" }],
     tests: [{ file: "scripts/test/components-card-b.test.mjs", id: "the row of the overlay toggles of a card head is the generated cardOverlayRow in the three workbenches" }],
     expected: "The row of the overlay toggles of a card head is the generated cardOverlayRow in the page, mygo and gpuikit: the toggles card-acts-gap apart in a row that keeps its width.",
     levels: ["unit"],
   },
   {
     id: "F1987-6.52",
-    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document.createElement(\"footer\"));" }],
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document);" }],
     tests: [
       { file: "scripts/test/components-card.test.mjs", id: "the status line of a card sidebar is the generated sidebarStatus in the three workbenches" },
       { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls" },
@@ -3169,8 +3170,8 @@ const FEATURE_LINKS = [
     id: "F1701",
     expected: "A button of the home action row centres its icon and its label vertically, and the primary button is filled with the accent.",
     implementation: [
-      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}" },
-      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}" },
+      { file: "docs/spec/components/home.json", symbol: "\"name\": \"homeActionButton\"" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeActionButtonElement(" },
     ],
     tests: [
       { file: "packages/workbench/test/home-button-look.test.mjs", id: "a button of the home action row centres its icon and its label vertically" },
@@ -3195,8 +3196,8 @@ const FEATURE_LINKS = [
     id: "F1698",
     expected: "The project home draws the soksak logo of the title bar in the brand text colour of the mode, with no other mark or name beside it.",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeBrand(" },
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.drawLogoAt(c, m.homeBrandMark)" },
+      { file: "packages/workbench/home.js", symbol: "parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' })" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: 's.homeLogo(c, "brand-logo", "soksak")' },
     ],
     tests: [
       { file: "packages/workbench/test/home-design-pass.test.mjs", id: "the home brand draws the soksak logo of the title bar and no mark or name of the design" },
@@ -3235,7 +3236,7 @@ const FEATURE_LINKS = [
     id: "F1665",
     expected: "The stage holds the gap around the plane on each side, its border included, and the space tab row takes no height of the project tab row.",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) planeGutterInset() float32 {" },
       { file: "packages/workbench/app.css", symbol: ".stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));" },
     ],
     tests: [
@@ -3712,7 +3713,7 @@ const FEATURE_LINKS = [
   {
     id: "F1442",
     implementation: [
-      { file: "packages/workbench-mygo/src/shell_text.go", symbol: "return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) spaceRowHeight() float32 {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid" },
@@ -4055,8 +4056,8 @@ const FEATURE_LINKS = [
   {
     id: "F1217-18-9-18",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "noticeCloseIcon(c, s, s.toastCloseColor(button.Hovered()))" },
-      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "noticeCloseIcon(c, s, s.toastCloseColor(close.Hovered()))" },
+      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "s.toastClose(c, \"core.notices.close\", \"core.notices.close\", displayTitle(toast)+\" 지우기\"" },
+      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "s.noticeHeadButton(c, \"core.notices.toggle\", \"core.notices.toggle\"" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/notice_center_close_glyph_test.go", id: "TestTheCenterCloseGlyphIsFg2AtRestAndFgWhenHovered" },
@@ -4108,8 +4109,7 @@ const FEATURE_LINKS = [
     id: "F1290-11-1-14",
     implementation: [
       { file: "packages/workbench/app.css", symbol: "padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);" },
-      { file: "packages/workbench-mygo/src/components_spaces.go", symbol: "Padding(s.frameLength(m.spaceStripPadY), s.frameLength(m.spaceStripPad))" },
-      { file: "packages/workbench-mygo/src/shell_text.go", symbol: "return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) spaceRowHeight() float32 {" },
     ],
     tests: [
       { file: "packages/workbench/test/space-strip-height.test.mjs", id: "the space strip pads its top and bottom by the declared 4px" },
@@ -4164,7 +4164,7 @@ const FEATURE_LINKS = [
   {
     id: "F1415",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32 {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) planeGutterInset() float32 {" },
       { file: "packages/workbench-mygo/src/layout/lay.go", symbol: "free := room - float64(count-1)*unit.of(axis) - heldCost" },
     ],
     tests: [
@@ -4703,7 +4703,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-11",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeCardLine(" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeCardLine(" },
       { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "func (s *Shell) drawCardNotice(" },
     ],
     tests: [
@@ -4715,9 +4715,8 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-10",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleSectionTab(" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) sidebarTab(" },
       { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleFoldHover(" },
-      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func drawSectionTab(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
@@ -4741,7 +4740,7 @@ const FEATURE_LINKS = [
     id: "F1290-23-9",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) drawHomeRow(" },
-      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawLogoAt(" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeLogo(" },
       { file: "packages/workbench-mygo/src/home_page.go", symbol: "func (s *Shell) drawHomeRows(" },
     ],
     tests: [
@@ -4767,7 +4766,7 @@ const FEATURE_LINKS = [
     id: "F1217-18-9-3",
     implementation: [
       { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) chromeSettingsChipOpen(" },
-      { file: "packages/workbench-mygo/src/shell_commands.go", symbol: "s.settingsTab.front = false" },
+      { file: "packages/workbench-mygo/src/shell_commands.go", symbol: "s.settingsState.front = false" },
       { file: "packages/workbench/settings-ui.js", symbol: "export function sendSettingsTabBack(" },
       { file: "packages/workbench/core-exposure.js", symbol: "settingsScreen?.sendSettingsTabBack()" },
     ],
@@ -6701,7 +6700,7 @@ const FEATURE_LINKS = [
   {
     id: "F1145",
     implementation: [
-      { file: "packages/workbench/home.js", symbol: "expose: 'core.home.add', command: 'core.home.add'" },
+      { file: "packages/workbench/home.js", symbol: "['core.home.add', '새 프로젝트', 'plus', true]" },
     ],
     tests: [
       { file: "packages/workbench/test/home.test.mjs", id: "each pressable element of the project home carries the parameters that its command requires" },
@@ -7425,7 +7424,7 @@ const FEATURE_LINKS = [
   {
     id: "F1033-5",
     implementation: [
-      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(root" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(doc" },
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (s *Shell) drawErrorToasts(" },
     ],
     tests: [
@@ -7521,7 +7520,7 @@ const FEATURE_LINKS = [
     id: "F1039",
     implementation: [
       { file: "packages/workbench/app.css", symbol: ".card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}" },
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "if on && card == s.focused {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if on && card == s.focused {" },
     ],
     tests: [
       { file: "packages/workbench/test/tab-focus-border.test.mjs", id: "the active tab of the focused card takes the focus border, and another card's active tab takes none" },
@@ -7891,8 +7890,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-20",
     implementation: [
-      { file: "packages/workbench/plane.js", symbol: 'head.dataset.measure = "";' },
-      { file: "packages/workbench/app.css", symbol: ".group__head[data-measure] .group__name{flex:0 0 auto}" },
+      { file: "packages/workbench/plane.js", symbol: 'nameEl.style.flex = "0 0 auto";' },
     ],
     tests: [
       { file: "packages/workbench/test/group-cards.test.mjs", id: "a group header too narrow for its buttons folds them into its tool menu, which runs them" },
@@ -7903,8 +7901,8 @@ const FEATURE_LINKS = [
   {
     id: "F986",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_rename.go", symbol: "SelectionColor(mixed(s.palette.Focus, s.palette.Bg, m.renameSelectionMix))." },
-      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "s.drawRenameField(c, 0, size).Grow(1).Shrink(1).MarginStart(" },
+      { file: "docs/spec/components/card.json", symbol: "\"selectionMix\": \"rename-selection-mix\"" },
+      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "s.drawRenameField(c, 0, size, true)" },
       { file: "packages/workbench/app.css", symbol: ".bar-tab__root::selection{" },
       { file: "packages/workbench/app.css", symbol: ".group__rename{flex:1 1 0px;" },
     ],
@@ -8432,7 +8430,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-10",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().MinHeight(m.homeRowMinH)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRow(c *ui.Context, children func(hovered bool), label string, selected, separated bool) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_row_box_test.go", id: "TestAHomeRowHasTheDesignBox" },
@@ -9015,9 +9013,9 @@ const FEATURE_LINKS = [
   {
     id: "F954",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap)" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "s.cardSurfaceMark(c, icon, phase == \"loading\")" },
       { file: "packages/workbench/surface-status.js", symbol: "export function setTabError(tab, text) {" },
-      { file: "packages/workbench/surface-status.js", symbol: 'indicator.textContent = "표면 오류";' },
+      { file: "packages/workbench/surface-status.js", symbol: 'showSurfaceState(indicator, "surface-failed", false, "표면 오류");' },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestTheStatusRowHoldsNoErrorText" },
@@ -26347,7 +26345,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/go/src/manifest.go", symbol: `warnIf, hasWarnIf := item["warnIf"]` },
       { file: "packages/sok/rust/src/manifest.rs", symbol: 'let has_warn_if = item.get("warnIf").is_some();' },
       { file: "packages/workbench/settings-declared.js", symbol: "function warnMarks(item) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, help)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.warn)" },
     ],
     tests: [
       { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation ${testCase.id}" },
@@ -26362,7 +26360,7 @@ const FEATURE_LINKS = [
   {
     id: "F1351-1",
     implementation: [
-      { file: "packages/workbench/plane.js", symbol: 'const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();' },
+      { file: "packages/workbench/plane.js", symbol: 'const padding = parseFloat(CHROME["card-head-pad"]) + (seam() === "line" ? 0 : borderWidth());' },
     ],
     tests: [
       { file: "packages/workbench/test/group-cards.test.mjs", id: "a group header 266 points wide counts the declared padding of its header in the fold" },
@@ -27870,7 +27868,7 @@ export function auditDeclaredContractCases(specification, files) {
 // function that the case loader runs for each case. The Go folder src/ joins with F1798-4-10.
 const WORKBENCH_TEST_LAYOUTS = Object.freeze({
   JavaScript: { folders: ["test/"], file: /\.test\.mjs$/, test: /^\s*(?:await\s+)?test\(/ },
-  Go: { folders: ["tests/"], file: /_test\.go$/, test: /^func Test/ },
+  Go: { folders: ["src/", "tests/"], file: /_test\.go$/, test: /^func Test/ },
   Rust: { folders: ["src/", "tests/"], file: /\.rs$/, test: /^\s*(?:#\[test\]|(?:pub\s+)?fn\s)/ },
 });
 

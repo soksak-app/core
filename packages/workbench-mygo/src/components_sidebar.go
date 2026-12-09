@@ -11,39 +11,6 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// noticeLineRole is the role of a notice line, as the page's noticeLine gives it: alert for an error notice and status for every other kind
-// (F1987-15.12).
-func noticeLineRole(kind string) ui.Role {
-	if kind == "error" {
-		return ui.RoleAlert
-	}
-	return ui.RoleStatus
-}
-
-// sidebarNoticeLine draws the notice of a sidebar in its status line: the title and the text, the first action and the close control, as
-// the card notice line draws them (docs/spec/notifications.md#sidebar-notice).
-func sidebarNoticeLine(c *ui.Context, binder *Binder, sidebar string, notice *errorToast, metrics SidebarMetrics, gap float32) {
-	theme := c.Theme()
-	label := notice.title
-	if notice.text != "" {
-		label += " · " + notice.text
-	}
-	// The line is the element core.card.notice keyed by its sidebar, as the page keys it (F1987-15.11).
-	ui.Row(binder.Name(c, "core.card.notice", sidebar)).Grow(1).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(gap).Role(noticeLineRole(notice.kind)).Label(label).Children(func() {
-		ui.Text(c, "●").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
-		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
-		if len(notice.actions) > 0 && binder.Declares(notice.actions[0].Command) {
-			action := notice.actions[0]
-			binder.Press(c, "core.notices.action", action.Command, notice.id, action.Params).Role(ui.RoleButton).Children(func() {
-				ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-			})
-		}
-		binder.Press(c, "core.notices.close", "core.notices.close", notice.id, map[string]any{"id": notice.id}).Role(ui.RoleButton).Label("닫기").Children(func() {
-			ui.Text(c, "×").NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-		})
-	})
-}
-
 // cardSurface draws the surface of the card id in its rectangle: it clips its content and takes the input of the card.
 func (s *Shell) cardSurface(c *ui.Context, id string, rect layout.Rect, inset float32, children func()) {
 	ui.Box(s.binder.Name(c, "core.card", id)).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
@@ -196,24 +163,9 @@ func setTabs(c *ui.Context, width, room float32, children func()) {
 	ui.Column(c).Size(width, room).Children(children)
 }
 
-// setTabMissing draws the chip of a section id that the frame does not load, at the opacity of a missing tab with its name struck through.
-func setTabMissing(c *ui.Context, id string, metrics SidebarMetrics, color ui.Color) {
-	ui.Box(c).Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg).Opacity(metrics.TabMissOpacity).
-		Children(func() {
-			ui.Text(c, id).NoWrap().Strikethrough().FontSize(metrics.TabText).FixedLineHeight(lineBox(metrics.TabText, metrics.SectionHeadLine)).
-				Font(metrics.TabFont).TextColor(color)
-		})
-}
-
 // setSection draws the column of the selected section of a tab list, in which its body is drawn.
 func setSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
 	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Role(ui.RoleGroup).Label(section.Name).Children(children)
-}
-
-// setTabLabel draws the name of a section tab chip in color, one line of the mono text of the chip.
-func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics SidebarMetrics) {
-	ui.Text(c, name).NoWrap().FontSize(metrics.TabText).FixedLineHeight(lineBox(metrics.TabText, metrics.SectionHeadLine)).Font(metrics.TabFont).
-		FontWeight(weight).TextColor(color)
 }
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -311,25 +263,36 @@ func (s *Shell) sidebarTabStrip(c *ui.Context, name, key string, children func()
 }
 
 // generated:end sidebarTabStrip
+// generated:begin sidebarTab by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarTab draws a tab of a set of the tab layout (.sb-tab): the name of its section in mono on bg4, on chip-on in fg with the rail ring
+// while it is selected, and dimmed and struck through while its plugin is missing, showing label in the color fg2. It presses the command
+// command with params under the element name name.
+func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, params any, selected, missing bool) ui.Element {
+	color, weight, background := s.palette.Fg2, s.weight("weight-regular"), s.palette.Bg4
+	if selected {
+		color, weight, background = s.palette.Fg, s.weight("weight-strong"), s.alpha(s.palette.Rail, "alpha-3")
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleTab).Label(label).Cursor(ui.CursorPointer).FontWeight(weight).AccessSelected(selected).Shrink(0).AlignItems(ui.Center).Padding(float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-y", "px")), float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-x", "px")), float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-y", "px")), float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-x", "px"))).Radius(float32(s.options.Declared.ChromeNumber("sidebar-tab-r", "px")))
+	s.partFocus(button, button.FocusVisible(), float32(s.options.Declared.ChromeNumber("sidebar-tab-r", "px")))
+	if selected {
+		button.InsetShadow(0, 0, 0, s.palette.BorderWidth, faded(s.palette.Rail, s.chromePercent("set-tab-ring-mix")))
+	}
+	if missing {
+		button.Opacity(float32(s.options.Declared.ChromeNumber("sidebar-tab-miss-opacity", "px"))).Strikethrough()
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(s.lineUp(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
+	})
+	return button
+}
+
+// generated:end sidebarTab
 
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
 	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
-}
-
-// styleSectionTab gives a section tab chip its look and returns the weight of its label: the chip background, the accent at the chip mix
-// with its ring for the selected chip (the design .sb-tab.on), and the hover fill of a section head under the pointer.
-func styleSectionTab(tab ui.Element, selected bool, frame SidebarFrame, metrics SidebarMetrics, theme *ui.Theme) int {
-	tab.Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg)
-	weight := int(metrics.SectionHeadWeight)
-	if selected {
-		tab.Background(faded(metrics.Rail, metrics.ChipOnMix)).InsetShadow(0, 0, 0, metrics.TabRingW, faded(metrics.Rail, metrics.TabRingMix))
-		weight = 600
-	}
-	if tab.Hovered() && !selected {
-		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix))
-	}
-	return weight
 }
 
 // styleFoldHover gives the fold button of a window sidebar its hover look and returns the color of its icon: the text color while the
@@ -453,9 +416,9 @@ type SidebarMetrics struct {
 	// the pointer.
 	SectionHeadMix      float32
 	SectionHeadHoverMix float32
-	// StatusGap and StatusPad are the gap and the side padding of a status line. BorderWidth and StatusText follow the settings of the
-	// window: the width of a line and the size of a caption.
-	StatusGap, StatusPad, BorderWidth, StatusText float32
+	// StatusPad is the side padding of a status line; its gap is the step u-3 of the generated sidebarStatus. BorderWidth and
+	// StatusText follow the settings of the window: the width of a line and the size of a caption.
+	StatusPad, BorderWidth, StatusText float32
 	// CardHeadGap and CardHeadPad are the gap and the side padding of a card header, which the head of a window sidebar takes.
 	CardHeadGap, CardHeadPad float32
 	// Warn is the color of a warning in a status line, and Rail the color of the selected tab of a tabs set, its background at ChipOnMix
@@ -498,22 +461,6 @@ func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, w
 	return rows*tabChipHeight(metrics) + (rows-1)*metrics.TabGap
 }
 
-// drawSectionTab draws the tab of section. Selected tells that the tab is chosen and paints the accent color, which the plain
-// background replaces: the selected tab differs in its text color and its rail mark.
-func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics, theme *ui.Theme) {
-	selected := section.ID == frame.Tab
-	color := metrics.SectionTabText
-	if selected {
-		color = theme.Text
-	}
-	tab := binder.Press(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section), sectionParam{frame.Sidebar, section.ID}).
-		Role(ui.RoleTab).Selected(selected)
-	weight := styleSectionTab(tab, selected, frame, metrics, theme)
-	tab.Children(func() {
-		setTabLabel(c, section.Name, color, weight, metrics)
-	})
-}
-
 // sidebarColors sets the colors of metrics from the tokens of palette: the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
 // the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
@@ -543,3 +490,23 @@ func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children fu
 }
 
 // generated:end sidebarHead
+
+// generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarLineHold draws the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard
+// focus holds: a row of no element name, and children draws its items.
+func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end sidebarLineHold
+
+// generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarTabsBox draws the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip: a row of no
+// element name, and children draws its items.
+func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children func()) {
+	ui.Column(c).Size(width, height).Children(children)
+}
+
+// generated:end sidebarTabsBox

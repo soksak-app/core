@@ -7,7 +7,7 @@ import { surfaceKindOf } from "./surface-listing.js";
 import { shownSectionSurfaces } from "./section-surfaces.js";
 import { onDataChange, viewDataOf } from "./plugin-data.js";
 import { answerViewCall, isServiceSurface, pluginNativeGate, viewStopState } from "@soksak/plugin-api/view-answer";
-import { SPEC_CALLS, createSpecHost } from "./spec-host.js";
+import { createSpecHost } from "./spec-host.js";
 import { showError } from "./shown-errors.js";
 import { createViewSubscriptions } from "@soksak/plugin-api/view-events";
 import { createViewCommands } from "@soksak/plugin-api/view-commands";
@@ -547,6 +547,7 @@ export function specFieldSet({ surface, name, item = "", value }) {
  * (docs/spec/spec-renderer.md).
  */
 function specHost() {
+  // default: the spec host is created once, on the first spec surface.
   specs ??= createSpecHost({
     requestFrame: (run) => requestAnimationFrame(run),
     emit: (level, event, fields) => emitEvent(level, event, fields),
@@ -580,12 +581,15 @@ async function mountSpecSurface(slot, surface, onState, registered) {
   if (!response.ok) throw new Error(`ui ${id}: spec ${address} of ${surface.pluginId}: ${response.status}`);
   const spec = await response.json();
   const project = active();
+  // default: a surface opened without params or section starts with null.
   const start = { params: surface.params ?? null, origin: viewStartOrigin(surface), project: project === null ? null : { id: project.id, root: project.root },
+    // default: a surface opened without a section starts with null.
     section: surface.section ?? null, dialog: null };
   const host = specHost().mount(slot, { surfaceId: id, pluginId: surface.pluginId, ui: surface.composition.ui, spec, start, maxBytes });
   const entry = { surfaceId: id, pluginId: surface.pluginId, descriptor: surface, surface, slot, host, disposed: false, disposing: null,
     lifetime: { released: false, suspended: false, held: [] }, compositionDeclared: true, resolveCompositionDisposed: () => {},
     exposure: null, context: { exposure: { dispose: async () => {} } }, state: () => specHost().unmount(id), closing: new AbortController(),
+    // default: a surface mounted without a pending registration has none, null.
     mountRegistration: mounting.get(id) ?? null, ready: Promise.resolve(null), lastState: { phase: "ready" }, stateListener: onState };
   mounted.set(id, entry);
   mountedChanged();
@@ -824,6 +828,7 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
         // A value of a watched status of the view goes to the watches of this surface, and a value of a service for a spec surface
         // of its plugin to the watches of that surface (docs/spec/exposure.md#relay).
         changed: ({ name, value, version, surface: specSurface }) => {
+          // default: a surface that is no spec surface changes under its own id.
           registry.changed({ surface: specSurface ?? surface.surfaceId, name, value, version });
           return null;
         },
@@ -894,10 +899,11 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
           receivedSourceGeneration !== viewGeneration || receivedSourceGeneration !== currentSourceGeneration()) {
         return Promise.reject(new Error("cancelled"));
       }
-      // The calls of the plugin UI protocol go to the host of the spec surfaces (docs/spec/plugin-ui.md#messages).
+      // The calls of the plugin UI protocol go to the host of the spec surfaces (docs/spec/plugin-ui.md#messages), which the router
+      // reaches through specCall.
       const push = (name, data) => scoped.native.call("viewEvent", { generation: viewGeneration, event: name, data });
-      if (SPEC_CALLS.has(event.command)) return specHost().call(event.command, event.params, surface.pluginId, isServiceSurface(surface.surfaceId), push);
-      return answerViewCall(event, receivedOptions);
+      const specCall = (command, params) => specHost().call(command, params, surface.pluginId, isServiceSurface(surface.surfaceId), push);
+      return answerViewCall(event, { ...receivedOptions, specCall });
     };
     const answered = (readsStoredState(surface) ? tabStatesReady().then(runCall) : runCall()).then(
       // default: a handler that returns no value replies with null, which is the result of a call without a value.

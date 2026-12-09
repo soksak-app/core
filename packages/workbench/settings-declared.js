@@ -7,7 +7,8 @@ import * as set from "./settings-components.js";
 import { badge, button as componentButton, toggle } from "./settings-components.js";
 import { TONES } from "./components-form.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
-import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
+import { setupControlElement, setupFileElement } from "./components-home.js";
+import { lookPreviewBox, setupActions, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { folderControl } from "./settings-pages.js";
@@ -184,7 +185,8 @@ function setupRow(part, { install, change }) {
       expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "secondary", size: "sm",
     }));
   }
-  const control = setupControl([state, set.caption(part.file)]);
+  const control = setupControlElement(document);
+  control.append(state, setupFileElement(document, { text: part.file }));
   const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
   el.dataset.expose = "core.settings-tab.status-row";
   return el;
@@ -314,7 +316,7 @@ const COMPONENTS = {
     const status = sourceOf(item);
     // default: a status that is not loaded yet lists no plugin.
     const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
-    const list = set.settingsAccountListElement(document.createElement("div"));
+    const list = set.settingsAccountListElement(document);
     list.append(...rows);
     return { control: list, wide: true };
   },
@@ -401,6 +403,13 @@ export function declaredPage(page, { plugin = null } = {}) {
     // The core sidebar order is the side list of the design with its caption line of shortcuts under the card (docs/spec/settings.md#order-rows).
     if (plugin === null && section.items.some((item) => item.component === "Order" && item.shortcuts === true)) return workspaceSideSection(section);
     if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, content: lookPreviewBox(section.label) });
+    // The Browse section is the column settingsBrowseColumn of the spec: its head, its rows and its row of more, u-6 apart without the
+    // box of a section, as mygo and gpuikit draw it (docs/spec/settings.md#browse).
+    if (plugin === null && section.items.some((item) => item.component === "BrowseHead")) {
+      const column = set.settingsBrowseColumnElement(document);
+      column.append(...section.items.flatMap((item) => itemParts(item).rows));
+      return set.section({ id: section.id, label: section.label, description: section.description ?? null, content: column });
+    }
     // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).
     const parts = section.items.map((item, index) => {
       try {

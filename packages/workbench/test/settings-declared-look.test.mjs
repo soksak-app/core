@@ -141,9 +141,9 @@ test("the foot draws the declared ok icon in the ok tone before the line of savi
   const expected = ctx.document.createElementNS("http://www.w3.org/2000/svg", "svg");
   expected.innerHTML = icons["badge-ok"].svg;
   assert.equal(mark.querySelector("svg")?.innerHTML, expected.innerHTML);
-  // .c-foot .ico{color:var(--ok)}: the ok token of the applied theme, the token of the design's ok Badge (.t-ok{--t:var(--ok)}).
+  // .c-foot .ico{color:var(--ok)}: the ok token of the applied theme, the color of the ok tone of the generated controlsBadge.
   assert.equal(declared(".set-foot__ok", "color"), "var(--ok)");
-  assert.equal(declared('.set-badge[data-tone="ok"]', "--tone"), "var(--ok)");
+  assert.equal(declared('.set-badge[data-tone="ok"]', "color"), "var(--ok)");
   assert.equal(declared(".set-dot", "background"), "var(--ok)");
   // The design's ok is #4cc38a in dark and #17784c in light; the applied theme sets --ok on the root.
   for (const [mode, ok] of [["dark", "#4cc38a"], ["light", "#17784c"]]) {

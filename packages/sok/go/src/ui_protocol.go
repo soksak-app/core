@@ -319,7 +319,9 @@ func uiApplyState(surface *UISurface, params any, caps UICaps, maxBytes int) (UI
 	next := UISurface{Revision: revision, State: state, Lists: map[string]*UIWindow{}}
 	for _, list := range names {
 		window := lists[list].(map[string]any)
+		// default: uiCheckSurface accepted the window, so length is a count.
 		length, _ := uiCount(window["length"])
+		// default: uiCheckSurface accepted the window, so from is a count.
 		from, _ := uiCount(window["from"])
 		next.Lists[list] = &UIWindow{Length: int(length), From: int(from), Rows: uiRowsOf(window["rows"].([]any))}
 	}
@@ -395,6 +397,7 @@ func uiContainerAt(root map[string]any, tokens []string) any {
 	for _, token := range tokens {
 		switch c := current.(type) {
 		case []any:
+			// default: the patch check accepted the pointer, so the token indexes the array.
 			index, _ := uiIndex(token)
 			current = c[index]
 		case map[string]any:
@@ -409,6 +412,7 @@ func uiWriteBack(root map[string]any, tokens []string, array []any) {
 	last := tokens[len(tokens)-1]
 	switch c := uiContainerAt(root, tokens[:len(tokens)-1]).(type) {
 	case []any:
+		// default: the patch check accepted the pointer, so the last token indexes the array.
 		index, _ := uiIndex(last)
 		c[index] = array
 	case map[string]any:
@@ -598,6 +602,7 @@ func uiRemoveRows(window *UIWindow, list string, at, count int64) error {
 func uiCheckOp(value any, index int) *UIRefusal {
 	fine := false
 	if op, ok := value.(map[string]any); ok {
+		// default: an op without a text op is no known kind and is refused below.
 		kind, _ := op["op"].(string)
 		if members, known := uiOpMembers[kind]; known && uiHasExactly(op, members) {
 			isText := func(name string) bool { _, ok := op[name].(string); return ok }
@@ -687,10 +692,13 @@ func uiRunOp(surface *UISurface, op map[string]any, caps UICaps, log *[]uiEntry)
 		*log = append(*log, uiEntry{kind: uiEntryList, window: window, saved: *window})
 		switch kind {
 		case "rows.insert":
+			// default: uiCheckOp accepted the op, so at is a count.
 			at, _ := uiCount(op["at"])
 			return uiInsertRows(window, list, at, uiRowsOf(op["rows"].([]any)), caps.WindowRows)
 		case "rows.remove":
+			// default: uiCheckOp accepted the op, so at is a count.
 			at, _ := uiCount(op["at"])
+			// default: uiCheckOp accepted the op, so count is a count.
 			count, _ := uiCount(op["count"])
 			return uiRemoveRows(window, list, at, count)
 		default:

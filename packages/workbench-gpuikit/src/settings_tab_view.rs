@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder};
+use gpui_kit::{IntoElement, SharedString};
 use serde_json::{Value, json};
 
 use crate::{
@@ -13,22 +13,22 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsButton, ControlsSegmented, ControlsSelect,
-        ControlsToggle, Folder, Number, Search, SelectOption, Slider, Text, Tone, Variant,
-        choosing,
+        Badge, Button, Caption, Choice, ControlsButton, ControlsFolder, ControlsPath,
+        ControlsSegmented, ControlsSelect, ControlsToggle, Number, Search, SelectOption, Slider,
+        Text, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
         Account, BackLink, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount, OrderItem,
         PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
-        SetEditor, SettingsPane, SettingsPluginActions, SettingsPluginNeed, SettingsPluginNeedName,
-        SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote, SetupHandlers,
-        ThemeSwatch, account_list, account_new, browse_card, browse_head, browse_more,
-        contribution_line, field_error, find_card, foot, key_line, list_section, look_preview,
-        main_column, menu, order_row, page_column, page_head, pane, plugin_list, plugin_row,
-        plugin_tool, result_row, scope_mark, secret_control, section, set_editor, set_list,
-        settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches, toast,
-        value_chips, warn_row, wide_row,
+        SetEditor, SettingsBrowseColumn, SettingsPane, SettingsPluginActions, SettingsPluginNeed,
+        SettingsPluginNeedName, SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote,
+        SetupHandlers, ThemeSwatch, account_list, account_new, browse_card, browse_head,
+        browse_more, contribution_line, field_error, find_card, foot, key_line, list_section,
+        look_preview, main_column, menu, order_row, page_column, page_head, pane, plugin_list,
+        plugin_row, plugin_tool, result_row, scope_mark, secret_control, section, set_editor,
+        set_list, settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches,
+        toast, value_chips, warn_row, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -88,6 +88,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .settings
         .plugin
         .as_deref()
+        // default: a plugin state that does not read shows no page before installation; its error shows in the head.
         .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
     {
         let column = catalog_column(draw, &look, page);
@@ -142,12 +143,11 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                     .into_any_element(),
             )
         })
-        .chain(
-            shown
-                .plugin
-                .iter()
-                .flat_map(|(plugin, _)| plugin_info(draw, &look, &plugin.id)),
-        )
+        .chain(shown.plugin.iter().flat_map(|(plugin, _)| {
+            plugin_info(draw, &look, &plugin.id)
+                .into_iter()
+                .map(|(sub, row)| (sub, row.into_any_element()))
+        }))
         .chain(shown.plugin.as_ref().map(|(plugin, _)| {
             (
                 false,
@@ -229,7 +229,11 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     // A plugin page ends with the group Window sidebars and, for a plugin with a surface, the group Card sidebar
     // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     if let Some((plugin, _)) = &shown.plugin {
-        body.extend(plugin_side_groups(draw, &look, plugin));
+        body.extend(
+            plugin_side_groups(draw, &look, plugin)
+                .into_iter()
+                .map(IntoElement::into_any_element),
+        );
     }
     let mut head = head_scope(draw, &shown, page_head_of(draw, &shown));
     if let (Some(project), "project") = (model.settings_project(), model.settings_scope()) {
@@ -760,7 +764,7 @@ fn page_section(
                     // ([agents](../../../docs/spec/settings.md#agents)).
                     "SetupStatus" => setup_rows(draw, look, item)
                         .into_iter()
-                        .map(|row| (false, row))
+                        .map(|row| (false, row.into_any_element()))
                         .collect(),
                     _ => row(item)
                         .map(|row| (item.get("dependsOn").is_some(), row.into_any_element()))
@@ -941,21 +945,18 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
         .len()
         .saturating_sub(shown.len())
         .min(BROWSE_PAGE);
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(draw.look.unframed().step("u-6"))
-        .child(browse_head(draw.binder, &draw.look, search, head))
-        .child(plugin_list(draw.binder, &draw.look, Vec::new(), plugins))
-        .when(next > 0, |page| {
-            page.child(browse_more(
-                draw.binder,
-                &draw.look,
-                next,
-                draw.press(more, json!({"more": true})),
-            ))
-        })
+    let column = SettingsBrowseColumn::new(draw.look.unframed())
+        .part(browse_head(draw.binder, &draw.look, search, head))
+        .part(plugin_list(draw.binder, &draw.look, Vec::new(), plugins));
+    match next > 0 {
+        true => column.part(browse_more(
+            draw.binder,
+            &draw.look,
+            next,
+            draw.press(more, json!({"more": true})),
+        )),
+        false => column,
+    }
 }
 
 /// installed_page draws Installed from its items PluginHead, whose commands are by position the search, the filter and the update of
@@ -1018,19 +1019,18 @@ fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
         .into_iter()
         .chain(outdated_rows(draw, declared_command(head, 5)))
         .collect();
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .child(plugin_tool(draw.binder, &draw.look, tool))
-        .child(plugin_list(draw.binder, &draw.look, head_rows, plugins))
-        .child(browse_card(
+    page_column([
+        plugin_tool(draw.binder, &draw.look, tool).into_any_element(),
+        plugin_list(draw.binder, &draw.look, head_rows, plugins).into_any_element(),
+        browse_card(
             draw.binder,
             &draw.look,
             catalog.len(),
             available,
             draw.press(browse, json!({"page": "browse"})),
-        ))
+        )
+        .into_any_element(),
+    ])
 }
 
 /// app_rows returns the core update row of Installed while the registry index lists a newer core release: the name core, the badge
@@ -1168,7 +1168,7 @@ fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
 /// setup_rows draws the SetupStatus item of the agents page: the summary row and the row of each setup part of the last read, whose
 /// buttons run the three `commands` of item by position, check, install and change; parts of a form that the component does not
 /// know show their error line in place of the rows ([agents](../../../docs/spec/settings.md#agents)).
-fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<gpui_kit::AnyElement> {
+fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<impl IntoElement> {
     let command = |position: usize| match item["commands"][position].as_str() {
         Some(command) => command,
         None => panic!("the SetupStatus item has no command {}", position + 1),
@@ -1434,16 +1434,26 @@ fn item_row(
         "Folder" => {
             let path = value.as_str()?.to_string();
             let command = item["command"].as_str()?;
-            Folder::new(
+            // The folder control is controlsFolder of the spec: the path controlsPath, then the Browse button, which runs the command.
+            let button = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.choose-folder",
-                path,
-                draw.look,
+                "찾아보기",
+                key.clone(),
+                "",
+                None,
+                false,
+                disabled,
+                false,
+                "secondary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .disabled(disabled)
-            .on_press(draw.press(command, json!({"key": key, "scope": scope})))
-            .into_any_element()
+            .on_press(draw.press(command, json!({"key": key, "scope": scope})));
+            ControlsFolder::new("", draw.look.unframed())
+                .part(ControlsPath::new(path, false, draw.look.unframed()))
+                .part(button)
+                .into_any_element()
         }
         // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
         // is not an accepted address, the field shows the line Starts with http:// or https:// and stores nothing
@@ -1461,6 +1471,10 @@ fn item_row(
                 ));
             if let Some(placeholder) = item["placeholder"].as_str() {
                 text = text.placeholder(placeholder.to_string());
+            }
+            // The label of the field is its accessible name (controlsTextBox).
+            if let Some(label) = item["label"].as_str() {
+                text = text.label(label.to_string());
             }
             // A Text of a maxLength holds that many characters ([controls](../../../docs/spec/settings.md#controls)).
             if let Some(most) = item["maxLength"].as_u64() {
@@ -1678,8 +1692,12 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                         );
                         return Some((
                             false,
-                            result_row(look, &row.group, order_row(&draw.look, card, None::<Caption>))
-                                .into_any_element(),
+                            result_row(
+                                look,
+                                &row.group,
+                                order_row(&draw.look, card, None::<Caption>),
+                            )
+                            .into_any_element(),
                         ));
                     }
                     let drawn = item_row(draw, look, &row.item, &prefix)?;
@@ -1922,6 +1940,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
             (Some(sets), "common") => vec![ScopeMark::Applied {
                 project: title,
                 value: format!("세트 {}개", sets.as_array().map_or(0, Vec::len)).into(),
+                key: "sets".into(),
                 press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
             }],
             (Some(_), _) => vec![
@@ -2362,7 +2381,7 @@ fn plugin_side_groups(
     draw: &Draw,
     look: &SettingsPane,
     plugin: &InstalledPlugin,
-) -> Vec<gpui_kit::AnyElement> {
+) -> Vec<impl IntoElement> {
     let surface = draw
         .model
         .plugins
@@ -2507,6 +2526,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                         ScopeMark::Applied {
                             project: title,
                             value: value.into(),
+                            key: side.to_string().into(),
                             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
                         },
                     ));
@@ -2668,6 +2688,7 @@ fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl In
         ("common", false, Some(value)) => vec![ScopeMark::Applied {
             project: title,
             value: value_label(item, value).into(),
+            key: key.to_string().into(),
             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
         }],
         // default: a setting that the project does not override in the project scope, and a global setting in the common scope,
@@ -2750,7 +2771,7 @@ fn tone(name: &str) -> Tone {
 /// each contribution, and in one line the badge Development build of an installed version newer than the release, the switch, the button
 /// `Update to <latest>` and the action of a held operation; then one row Requires for each missing required plugin with its install
 /// button. While a plugin operation runs, every action is disabled ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_kit::AnyElement)> {
+fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, impl IntoElement)> {
     let rows = draw.model.plugin_rows();
     let Some(row) = rows.iter().find(|row| row["id"] == id) else {
         return Vec::new();
@@ -2759,6 +2780,7 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
     let version = text(&installed["version"]);
     let latest = row["latest"].as_str();
     // The read of the plugin state refuses a version that is not x.y.z, so both versions compare.
+    // default: both versions are x.y.z after the read of the plugin state, so the compare never fails.
     let newer = |a: &str, b: &str| plugin_state::newer(a, b).unwrap_or(false);
     let update = latest.filter(|latest| newer(latest, version));
     let developing = latest.is_some_and(|latest| newer(version, latest));
@@ -2960,7 +2982,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             draw.press("core.plugins.install", json!({"plugin": page.id})),
         )
         .busy(busy);
-    let mut rows: Vec<(bool, gpui_kit::AnyElement)> = vec![(
+    let mut rows = vec![(
         false,
         plugin_row(draw.binder, &draw.look, card).into_any_element(),
     )];

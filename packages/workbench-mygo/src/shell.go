@@ -140,6 +140,9 @@ type metrics struct {
 	homeRowPadY, homeRowMinH                                                                                           float32
 	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon, homeSearchPadStart, homeSearchPadEnd, homeSearchGap      float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
+	// The two gaps of a key line (set-keys-gap-x and set-keys-gap-y), and the height, the padding and the gap of a choice row (set-row-h,
+	// set-row-pad-x, set-row-pad-y and set-row-gap), which the generated controlsKeyLine and controlsChoiceRow read.
+	setKeysGapX, setKeysGapY, setRowH, setRowPadX, setRowPadY, setRowGap float32
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
 	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
@@ -167,6 +170,8 @@ type metrics struct {
 	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
 	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
 	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
+	// The gap between the range and the value box of a Slider (set-slider-gap), which the generated controlsSlider reads.
+	setSliderGap float32
 	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
 	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
 	// padding, the gap before the label and the icon of a segment. The close control of the settings chip (.tchip-x) reads the radius
@@ -178,8 +183,8 @@ type metrics struct {
 	// (docs/spec/components/controls.json): the height, the gap, the end padding of a removable chip and the side of its button.
 	setChipH, setChipGap, setChipRmPad, setChipX float32
 	// The line of a sub row in the box of its section, which the generated settingsRowBranch reads (docs/spec/components/settings.json):
-	// its paddings and the start, the width and the corner of its branch line.
-	setRowPadY, setRowPadX, setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
+	// its paddings (set-row-pad-x and set-row-pad-y, above) and the start, the width and the corner of its branch line.
+	setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
@@ -222,8 +227,10 @@ type metrics struct {
 	// notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
 	noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
 	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
-	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
-	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
+	// notice-item-pad, notice-foot-pad and notice-empty-pad).
+	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad [4]float32
+	// noticeFilterPad is the side padding of a filter of the center (notice-filter-pad).
+	noticeFilterPad float32
 	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
 	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
@@ -274,8 +281,8 @@ type metrics struct {
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
-	// debugW is the width of the debug view, and debugH its largest share of the window height.
-	debugW, debugH float32
+	// debugH is the largest share of the window height of the debug view; its width is the step w-debug-card of the generated card.
+	debugH float32
 	// The grip of a divider and the dots of a folded side (.sp-divider and .card-sidebar__grip of packages/workbench/app.css).
 	spGripThickness, spGripLength, gripMix, gripDot, gripDotSpacing float32
 	gripTransition                                                  time.Duration
@@ -357,7 +364,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("bar-tab-x-opacity", &m.barXOpacity)
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
-	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
 	if !ok {
 		failed = errors.New("the chrome metric set-card-max-h has no share of the height")
@@ -405,6 +411,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-text", &m.setText)
 	read("set-text-help", &m.setTextHelp)
 	read("set-text-xs", &m.setTextXs)
+	read("set-keys-gap-x", &m.setKeysGapX)
+	read("set-keys-gap-y", &m.setKeysGapY)
+	read("set-row-h", &m.setRowH)
+	read("set-row-pad-x", &m.setRowPadX)
+	read("set-row-pad-y", &m.setRowPadY)
+	read("set-row-gap", &m.setRowGap)
 	read("set-text-kbd", &m.setTextKbd)
 	read("set-badge-h", &m.setBadgeH)
 	read("set-badge-pad", &m.setBadgePad)
@@ -448,6 +460,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-range-min-w", &m.setRangeMinW)
 	read("set-range-thumb", &m.setRangeThumb)
 	read("set-range-thumb-ring", &m.setRangeThumbRing)
+	read("set-slider-gap", &m.setSliderGap)
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)
@@ -470,8 +483,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-chip-gap", &m.setChipGap)
 	read("set-chip-rm-pad", &m.setChipRmPad)
 	read("set-chip-x", &m.setChipX)
-	read("set-row-pad-y", &m.setRowPadY)
-	read("set-row-pad-x", &m.setRowPadX)
 	read("set-row-sub-pad", &m.setRowSubPad)
 	read("set-row-sub-branch-x", &m.setRowSubBranchX)
 	read("set-row-sub-branch-w", &m.setRowSubBranchW)
@@ -863,7 +874,7 @@ type Shell struct {
 	installed     []InstalledPlugin
 
 	settings    *SettingsStore
-	settingsTab settingsTab
+	settingsState settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
 	dialog *dialogSurface
 	// modals are the modals of the window, the shown one first and then the waiting ones, modalCount counts the modals that the
@@ -1136,7 +1147,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.settingsTab = newSettingsTab()
+	s.settingsState = newSettingsTab()
 	var definitions []SettingDefinition
 	if s.plugins, definitions, err = readLoadedPlugins(installed, options.Environment); err != nil {
 		return nil, err

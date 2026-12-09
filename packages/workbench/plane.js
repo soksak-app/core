@@ -377,20 +377,22 @@ function updateCard(el, card, rect) {
   const key = tabs.map((t) => `${t.id}\u0000${tabName(t)}`).join("\u0001");
   let ham = chrome.querySelector(".chrome__ham");
   if (!ham) {
-    ham = parts.chromeHam("card-tabs");
+    ham = parts.cardHeadButtonElement(document, { name: "core.card.tab-list", label: "탭 목록", icon: "card-tabs" });
+    ham.classList.add("chrome__ham");
     bind(ham, "core.card.tab-list", () => ({ card: el.dataset.cardId }));
     // The head begins with the accent dot (cardHead), so the buttons stand after it, as the design .card-h orders them.
     chrome.querySelector(":scope > .chrome__dot").after(ham);
   }
   // The space app button at the very start of the head of a fullscreen card. CSS hides it when the card is not fullscreen (docs/spec/example-model.md).
   if (!chrome.querySelector(".chrome__apps")) {
-    const apps = parts.chromeApps("card-tabs");
+    const apps = parts.cardHeadButtonElement(document, { name: "core.card.space-apps", label: "스페이스 앱", icon: "card-tabs" });
+    apps.classList.add("chrome__apps");
     bind(apps, "core.space.apps", () => ({ card: el.dataset.cardId }));
     ham.before(apps);
   }
   let strip = chrome.querySelector(".chrome__tabs");
   if (!strip) {
-    strip = parts.chromeTabs();
+    strip = parts.cardTabStripElement(document);
     ham.after(strip);                                 // Arranged in the order ≡, tab list, tools
   }
   let acts = chrome.querySelector(".chrome__acts");
@@ -431,7 +433,8 @@ function updateCard(el, card, rect) {
     acts = createCardTools(card.id);
     chrome.appendChild(acts);
     // The menu button that replaces the tools in a narrow head where the tools do not fit in one row. It is placed after the tools.
-    const more = parts.chromeMore("card-more");
+    const more = parts.cardHeadButtonElement(document, { name: "core.card.tools", label: "카드 도구", icon: "card-more" });
+    more.classList.add("chrome__more");
     bind(more, "core.card.tools", () => ({ card: el.dataset.cardId }));
     chrome.appendChild(more);
   }
@@ -549,10 +552,11 @@ function cardStatusText(card, tabs, folded) {
 function paintFoot(statusText, card, text) {
   const foot = statusText.parentElement;
   const notice = notificationStore().lineOf(card.id);
-  const line = foot.querySelector(":scope > .notice-line");
+  // The line stands in cardLineHold of the spec, as in mygo and gpuikit (docs/spec/components/card.json).
+  const line = foot.querySelector(":scope > .card__line-hold > .notice-line");
   if (notice === null) {
     line?.release();
-    line?.remove();
+    line?.parentElement.remove();
     statusText.hidden = false;
     setText(statusText, text);
     return;
@@ -560,11 +564,13 @@ function paintFoot(statusText, card, text) {
   statusText.hidden = true;
   if (line?.dataset.notice === notice.id) return;
   line?.release();
-  line?.remove();
+  line?.parentElement.remove();
   const noticeLine = cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice));
   // The notice line is keyed by its card, as mygo keys it and gpuikit records the item (F2117).
   noticeLine.dataset.key = card.id;
-  foot.append(noticeLine);
+  const hold = parts.cardLineHoldElement(document);
+  hold.append(noticeLine);
+  foot.append(hold);
 }
 
 /** The label of the tab of a notice that is not the active tab of its card, or null for the active tab and for a notice of no tab. */
@@ -1071,7 +1077,7 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   closePicker("replaced");
   // The card is pickerLayer of docs/spec/components/menu.json: its label is the window name when the host draws this layer as a window,
   // the same value as the visible question, and a list with group titles has many items, so it is grouped, wider and taller.
-  pickerLayerElement(pickerEl, { name: "core.picker.layer", label: ask, grouped: groups.some((group) => group.heading) });
+  pickerLayerApply(pickerEl, { name: "core.picker.layer", label: ask, grouped: groups.some((group) => group.heading) });
   const keys = fillPicker(pickerEl, ask, groups, (b, index) => {
     mark(b, "core.picker.pick", { index });
   });
@@ -1859,11 +1865,13 @@ function fitChrome(chrome, strip) {
 function fitGroupHead(head) {
   head.dataset.fit = "strip";
   head.dataset.tools = "bar";
-  // The name grows over the room of the header, so it is measured at the width of its text while data-measure holds its growth, as a
-  // tab is measured; no render happens between the two writes.
-  head.dataset.measure = "";
-  const name = head.querySelector(".group__name").getBoundingClientRect().width;
-  delete head.dataset.measure;
+  // The name grows over the room of the header, so it is measured unfolded at the width of its text while its own style holds its growth,
+  // as a tab is measured; no render happens between the writes.
+  const nameEl = head.querySelector(".group__name");
+  parts.groupNameDraw(nameEl, { fold: false });
+  nameEl.style.flex = "0 0 auto";
+  const name = nameEl.getBoundingClientRect().width;
+  nameEl.style.removeProperty("flex");
   const acts = head.querySelector(".chrome__acts");
   const edges = chromeEdges(CHROME, {
     width: head.clientWidth,
@@ -1876,28 +1884,36 @@ function fitGroupHead(head) {
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
   const lead = icon ? icon.getBoundingClientRect().width + edges.gap : 0;
-  // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the elements
-  // that lead it do (docs/spec/groups.md#owned-groups).
+  // The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do, and fold
+  // into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them (docs/spec/groups.md#owned-groups); they are
+  // measured shown.
   const choices = head.querySelector(':scope > [data-expose="core.group.choices"]');
-  const offered = choices ? choices.getBoundingClientRect().width + edges.gap : 0;
-  // The padding of the header is card-head-pad plus the theme border width on each side, the rule of .group__head; both are read from the
-  // declared metrics, so the fold reads no computed style (docs/spec/groups.md#headers).
-  const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();
-  foldHead(head, { ...edges, lead: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  if (choices) choices.hidden = false;
+  const offered = choices ? choices.getBoundingClientRect().width : 0;
+  // The padding of the header is card-head-pad plus the border of a card on each side, none at the seam, the padding of groupHead; both
+  // are read from the declared metrics, so the fold reads no computed style (docs/spec/groups.md#drawing).
+  const padding = parseFloat(CHROME["card-head-pad"]) + (seam() === "line" ? 0 : borderWidth());
+  const fit = foldHead(head, { ...edges, lead: 0, choicesWidth: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  if (choices) choices.hidden = fit.choices === "menu";
+  // In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places.
+  parts.groupNameDraw(nameEl, { fold: head.dataset.fit === "ham" });
 }
 
 /**
- * Writes the stage of fitHead to the head row. The edges are the inputs of fitHead from chromeEdges, which holds the declared metrics and
+ * Writes the stage of fitHead to the head row and returns it. The edges are the inputs of fitHead from chromeEdges, which holds the declared metrics and
  * the measured rects; the side margins and the gaps are the declared values, so they cannot diverge from the stylesheet.
  */
 function foldHead(row, edges) {
   const mark = leaderMark(row.querySelector(".chrome__acts"));
-  const { fit, tools, overlays } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const stage = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const { fit, tools, overlays, choices } = stage;
   row.dataset.fit = fit;
   row.dataset.tools = tools;
   row.dataset.overlays = overlays;
+  row.dataset.choices = choices;
   if (mark && tools === "menu") row.dataset.mark = "leader";
   else delete row.dataset.mark;
+  return stage;
 }
 
 /** The pressed leader button of the tool row acts, the leader mark, or null on a card that does not lead. */
@@ -2299,7 +2315,7 @@ function build(kept) {
       drawLayerSeats();
       const fullscreen = view.fullscreenCard;
       drawGroupCards(plane, tree, drawnRects(fullscreen), { head: HEADER, fullscreen, focused: focusedId,
-        renaming: groupRename.state(), renameField: () => groupRename.field() });
+        renaming: groupRename.state(), renameField: (options) => groupRename.field(options) });
       drawActivities();
       markFocus();
       // A placeholder error that this draw does not show again is withdrawn: its surface left, or its plugin state was read again (F217).
@@ -2653,7 +2669,11 @@ export function openCardTools(id) {
     ? [...holder.querySelectorAll(":scope > .chrome > .chrome__overlays > .set-overlay-toggle")] : [];
   const overlayItems = toggles.map((b, index) => ({ key: `overlay-${index}`, name: b.title, mark: "", svg: "",
     active: b.getAttribute("aria-pressed") === "true" }));
-  const items = [...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
+  // A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
+  const owned = group && holder.dataset.choices === "menu" ? ownedGroup(id).owned : null;
+  const choiceItems = (owned?.choices ?? []).map((choice) => ({ key: `choice-${choice}`, name: choice, mark: "", svg: "",
+    active: choice === owned.choice }));
+  const items = [...choiceItems, ...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
     // A sidebar button has no data-do and points to a side with data-side.
     key: b.classList.contains("chrome__side") ? `side-${b.dataset.side}` : b.dataset.do,
     name: b.title,
@@ -2665,6 +2685,8 @@ export function openCardTools(id) {
   focusOn(group ? tree.focusable(id) : id);
   settle();
   openLayer(anchor, "카드 도구", items, (key) => {
+    // The item of a folded choice runs core.group.choice, as its segment does.
+    if (key.startsWith("choice-")) return run("core.group.choice", { group: id, choice: key.slice(7) });
     // The item of a folded toggle runs the command of the toggle with its parameters.
     if (key.startsWith("overlay-")) return run("core.tab.overlay", JSON.parse(toggles[Number(key.slice(8))].dataset.params));
     if (key.startsWith("side-")) return run("core.card.sidebar.toggle", { card: id, side: key.slice(5) });
@@ -4118,7 +4140,9 @@ function drawSideToggles(acts, el, cardId) {
       continue;
     }
     if (!button) {
-      button = parts.sideToggle(side, `panel-${side}`);
+      button = parts.cardHeadButtonElement(document, { name: "core.card.sidebar.fold", label: "", icon: `panel-${side}` });
+      button.classList.add("chrome__side");
+      button.dataset.side = side;
       bind(button, "core.card.sidebar.toggle", { card: cardId, side });
     }
     button.setAttribute("aria-pressed", String(shown === "open"));

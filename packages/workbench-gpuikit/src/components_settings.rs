@@ -5,7 +5,6 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use crate::components_controls::MapPress as _;
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, Palette, Tipped},
@@ -19,10 +18,10 @@ use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
     Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement,
     Styled,
-    base::{Button, Scrollbar, TestSupportExt, TestTextExt},
+    base::{TestSupportExt, TestTextExt},
     div,
     prelude::FluentBuilder,
-    px, relative, svg,
+    px, relative,
 };
 
 /// SettingsPane holds the measures, the text sizes and the colors of the settings tab, each read from the declaration of the workbench
@@ -86,10 +85,9 @@ pub struct SettingsPane {
     pub head_pad_b: Pixels,
     pub head_desc_gap: Pixels,
     pub head_side_gap: Pixels,
-    /// The back link of a plugin page: the space above and below it, the gap of its icon and the space under it (set-back-pad-y,
-    /// set-back-gap, set-back-space).
+    /// The back link of a plugin page: the space above and below it and the space under it (set-back-pad-y, set-back-space); the gap
+    /// of its icon is the step u-4 of the generated settingsBack.
     pub back_pad_y: Pixels,
-    pub back_gap: Pixels,
     pub back_space: Pixels,
     /// The title size and the extra small text size, chrome metrics (set-head-title, set-text-xs).
     pub head_title: Pixels,
@@ -168,7 +166,6 @@ impl SettingsPane {
             head_desc_gap: declared.length("set-head-desc-gap"),
             head_side_gap: declared.length("u-8"),
             back_pad_y: declared.length("set-back-pad-y"),
-            back_gap: declared.length("set-back-gap"),
             back_space: declared.length("set-back-space"),
             head_title: declared.length("set-head-title"),
             text_xs: declared.length("set-text-xs"),
@@ -351,6 +348,7 @@ pub enum ScopeMark {
     Applied {
         project: SharedString,
         value: SharedString,
+        key: SharedString,
         press: Press,
     },
 }
@@ -382,14 +380,21 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
         ScopeMark::Global => controls::Badge::new("전역 전용", controls::Tone::Neutral, *look)
             .named(binder, "core.settings-tab.badge")
             .into_any_element(),
+        // The applied mark is ControlsAppliedMark of the spec, keyed applied:<setting> (docs/spec/settings.md#scope-of-a-control).
         ScopeMark::Applied {
             project,
             value,
+            key,
             press,
-        } => controls::Badge::new(format!("{project}: {value}"), controls::Tone::Warn, *look)
-            .named(binder, "core.settings-tab.applied")
-            .on_press(press)
-            .into_any_element(),
+        } => controls::ControlsAppliedMark::new(
+            binder,
+            "core.settings-tab.applied",
+            format!("applied:{key}"),
+            format!("{project}: {value}"),
+            look.unframed(),
+        )
+        .on_press(press)
+        .into_any_element(),
     }
 }
 
@@ -1217,6 +1222,7 @@ impl RenderOnce for SettingsHeadScope {
             .flex()
             .flex_col()
             .items_start()
+            .min_w_0()
             .children(self.children)
     }
 }
@@ -2687,51 +2693,22 @@ pub struct KeyPair {
     pub label: SharedString,
 }
 
-/// key_line draws a line of keys that wraps, set-keys-gap-x and set-keys-gap-y apart and u-4 under the box above it: each key is in
-/// a key box with the edge line and the set-r-in corner, at set-text-kbd in fg2, padded by u-2 at each side, and its label follows
-/// it at set-text-help in fg3. The parts of after, such as the project badge and the reset button of a list, follow the keys in the same
-/// line. It is the shortcut line of the workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
+/// key_line draws the key line of the spec (controlsKeyLine) of its keys: each key is an item of its key box and its label, and the parts
+/// of after, such as the project badge and the reset button of a list, follow the keys in the same line. It is the shortcut line of the
+/// workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
 pub fn key_line(
     pane: &SettingsPane,
     keys: Vec<KeyPair>,
     after: Vec<AnyElement>,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .w_full()
-        .items_center()
-        .gap_x(pane.keys_gap_x)
-        .gap_y(pane.keys_gap_y)
-        .mt(pane.space2)
+    controls::ControlsKeyLine::new(pane.parts)
         .children(keys.into_iter().map(|pair| {
-            let label = SharedString::from(format!(" {}", pair.label));
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .px(pane.space1)
-                        .rounded(pane.kbd_r)
-                        .border(pane.border)
-                        .border_color(pane.edge)
-                        .stack_font(&mono_font())
-                        .text_size(pane.text_kbd)
-                        .text_color(pane.fg2)
-                        .child(pair.key.clone())
-                        .test_text(pair.key),
-                )
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .text_size(pane.text_help)
-                        .text_color(pane.fg3)
-                        .child(label.clone())
-                        .test_text(label),
-                )
+            controls::ControlsKeyItem::new(pane.parts)
+                .part(controls::ControlsKeyBox::new(pair.key, pane.parts))
+                .part(controls::ControlsKeyText::new(
+                    format!(" {}", pair.label),
+                    pane.parts,
+                ))
         }))
         .children(after)
 }
@@ -2948,7 +2925,7 @@ pub fn look_preview(
 // `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
 
 use crate::{
-    components::{FontStack, Icon, Look, StackFont, mix, mono_font, transparent},
+    components::{FontStack, Icon, Look, StackFont, mono_font, transparent},
     components_controls::{self as controls, Choice},
     declarations::declarations as chrome,
 };
@@ -3090,31 +3067,35 @@ pub fn order(
     let key: SharedString = key.into();
     let list_key = key.clone();
     // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
-    let rows = rows.into_iter().enumerate().map(|(index, row)| {
-        let key = SharedString::from(format!("{key}:{index}"));
-        let mut line = SettingsOrderRow::new(
-            binder,
-            "core.settings-tab.order-row",
-            key.clone(),
-            SharedString::from((index + 1).to_string()),
-            row.label.clone(),
-            look.unframed(),
-        );
-        if let Some(note) = row.note {
-            line = line.marks(special_text(
-                div().flex_shrink_0(),
-                note,
-                look.text("text-caption-at-base"),
-                look.palette.muted,
-            ));
-        }
-        for mark in row.marks {
-            line = line.marks(mark);
-        }
-        line.moves(move_buttons(
-            binder, look, &key, &row.label, row.up, row.down,
-        ))
-    });
+    let rows = rows
+        .into_iter()
+        .enumerate()
+        .map(|(index, row)| {
+            let key = SharedString::from(format!("{key}:{index}"));
+            let mut line = SettingsOrderRow::new(
+                binder,
+                "core.settings-tab.order-row",
+                key.clone(),
+                SharedString::from((index + 1).to_string()),
+                row.label.clone(),
+                look.unframed(),
+            );
+            if let Some(note) = row.note {
+                line = line.marks(special_text(
+                    div().flex_shrink_0(),
+                    note,
+                    look.text("text-caption-at-base"),
+                    look.palette.muted,
+                ));
+            }
+            for mark in row.marks {
+                line = line.marks(mark);
+            }
+            line.moves(move_buttons(
+                binder, look, &key, &row.label, row.up, row.down,
+            ))
+        })
+        .collect::<Vec<_>>();
     SettingsOrderList::new("순서", look.unframed())
         .keyed(list_key)
         .children(rows)
@@ -3163,6 +3144,7 @@ impl ParentElement for SettingsSideList {
 
 impl RenderOnce for SettingsSideList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()
@@ -3537,24 +3519,20 @@ pub fn field_error(
     item: impl Into<SharedString>,
     message: impl Into<SharedString>,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
-    let message: SharedString = message.into();
-    let line = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(d.length("u-2"))
-        .mt(d.length("u-2"))
-        .text_size(d.length("set-text-help"))
-        .line_height(relative(d.number("set-help-line")))
-        .text_color(p.no)
-        .child(Icon::new("badge-warn", d.length("set-menu-icon"), p.no))
-        .child(div().child(message.clone()).test_text(message.clone()));
-    Bound::new(binder.clone(), "core.settings-tab.text-error", line)
-        .item(item)
-        .role("alert")
-        .text(message)
+    // The error line is the generated controlsHelpLine with its warn icon and its message (docs/spec/components/controls.json).
+    let look = look.unframed();
+    crate::components_controls::ControlsHelpLine::new(
+        binder,
+        "core.settings-tab.text-error",
+        item,
+        true,
+        look,
+    )
+    .children(vec![
+        crate::components_controls::ControlsHelpIcon::new("badge-warn", "no", look)
+            .into_any_element(),
+        crate::components_controls::ControlsHelpText::new(message, false, look).into_any_element(),
+    ])
 }
 
 /// SetCard is the row of one sidebar set in SetList: its id, its name, the label of its layout, the list of what uses it, its section
@@ -5676,33 +5654,25 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
     div().flex().flex_col().w_full().children(sections)
 }
 
-/// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen: the generated ClosedHint of the spec
-/// with the text `Settings are closed` in `fg2` at `set-text-sm` and the primary small Button Open settings with the settings icon, the element
-/// `core.settings-tab.reopen`, whose press is open. The box is placed `u-8` from the right and `u-8` above bottom, the top of the status
-/// bar ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+/// closed_hint places the hint of the closed settings tab: the generated ClosedHint of the spec with the text Settings are closed and
+/// the primary small Button Open settings with the settings icon, the element `core.settings-tab.reopen`, whose press is open, in a
+/// holder of no size at the bottom right of the work screen, `bottom` above the bottom of the window (the top of the status bar), so the
+/// spec places the hint `u-8` from the right and the bottom of the work screen
+/// ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
 pub fn closed_hint(
     binder: &Rc<Binder>,
     look: &Look,
     bottom: Pixels,
     open: Press,
 ) -> impl IntoElement {
-    let edge = look.unframed().step("u-8");
-    div().absolute().right(edge).bottom(bottom + edge).child(
-        crate::components_chrome::ClosedHint::new(look.unframed())
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(chrome().length("set-text-sm"))
-                    .text_color(look.palette.fg2)
-                    .child("설정이 닫혀 있다"),
-            )
-            .child(
-                controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
-                    .variant(controls::Variant::Primary)
-                    .small()
-                    .icon("settings")
-                    .on_press(open),
-            ),
+    div().absolute().right_0().bottom(bottom).size_0().child(
+        crate::components_chrome::ClosedHint::new("설정이 닫혀 있다", look.unframed()).child(
+            controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
+                .variant(controls::Variant::Primary)
+                .small()
+                .icon("settings")
+                .on_press(open),
+        ),
     )
 }
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
@@ -6401,6 +6371,7 @@ impl ParentElement for SettingsStatusList {
 impl RenderOnce for SettingsStatusList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()
@@ -6724,6 +6695,7 @@ impl ParentElement for SettingsOrderList {
 impl RenderOnce for SettingsOrderList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()
@@ -7008,6 +6980,7 @@ impl ParentElement for SettingsSection {
 
 impl RenderOnce for SettingsSection {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
@@ -7590,6 +7563,52 @@ impl RenderOnce for SettingsRowWide {
 }
 
 // generated:end settingsRowWide
+
+// generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseColumn is the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that
+/// shows more, u-6 apart across the width of the pane: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseColumn {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseColumn {
+    /// new returns the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseColumn {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseColumn {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-6"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseColumn
 
 // generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

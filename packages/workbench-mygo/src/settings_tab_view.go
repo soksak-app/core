@@ -298,6 +298,9 @@ type settingsGroup struct {
 	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, u-4 apart, as
 	// the design's .sets; the rows between them, the editor of the edited set, stand in a card (docs/spec/settings.md#sidebar-sets).
 	bare bool
+	// browse says that the rows of the group are the head, the rows and the row of more of Browse, which stand in the column
+	// settingsBrowseColumn of the spec without the card of a group, as on the page and in gpuikit (docs/spec/settings.md#browse).
+	browse bool
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
 	order bool
 }
@@ -392,12 +395,12 @@ type settingsKey struct {
 
 // settingsInputsChanged records a change that the settings model reads and asks the window for a frame.
 func (s *Shell) settingsInputsChanged() {
-	s.settingsTab.inputs++
+	s.settingsState.inputs++
 	s.options.Invalidate()
 }
 
 // SettingsModelBuilds returns how many settings models the shell has built.
-func (s *Shell) SettingsModelBuilds() int { return s.settingsTab.builds }
+func (s *Shell) SettingsModelBuilds() int { return s.settingsState.builds }
 
 func newSettingsTab() settingsTab {
 	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all", sort: "installs", category: "all"}, drafts: map[string]string{}}
@@ -527,7 +530,7 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 
 // settingsBuild builds the card of the current state and the current values.
 func (s *Shell) settingsBuild() (*settingsModel, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	store := s.settings
 	if store.Project() == "" {
 		w.scope = "common"
@@ -730,7 +733,7 @@ func (s *Shell) overrideControls(b *settingsBuilder, key, name string) []*Settin
 		return nil
 	}
 	project := s.opened().Title
-	if s.settingsTab.scope == "project" {
+	if s.settingsState.scope == "project" {
 		badge := b.add(SettingsControl{Name: "core.settings-tab.override", Key: text(key), Label: project + " 값", tone: "acc", kind: controlBadge})
 		return []*SettingsControl{badge, b.resetButton(key, name+" 전역 값으로 되돌리기")}
 	}
@@ -757,7 +760,7 @@ func settingOf(key string) string {
 // controlScope is the scope that a control of the settings tab shows and writes: the scope of the tab. The common tab shows the common
 // value of a setting that the project overrides, with the chip of the project value (docs/spec/settings.md#scope-of-a-control).
 func (s *Shell) controlScope(string) string {
-	if s.settingsTab.scope == "project" {
+	if s.settingsState.scope == "project" {
 		return "project"
 	}
 	return "common"
@@ -800,7 +803,7 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 	}
 	command, param := s.setting(key)
 	// A global choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
-	disabled := s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key)
+	disabled := s.settingsState.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key)
 	if kind == controlSegment {
 		// The box of the Segmented is a control of the status with its element name and the key of its setting, and its label is the
 		// texts of its segments in order, as the page reads it (docs/spec/settings.md#controls). The box is not drawn apart from its segments.
@@ -1080,7 +1083,7 @@ type accountDraft struct {
 
 // accountDraftOf returns the draft of plugin, which is empty until one of its fields changes.
 func (s *Shell) accountDraftOf(plugin string) accountDraft {
-	if draft := s.settingsTab.accountDrafts[plugin]; draft != nil {
+	if draft := s.settingsState.accountDrafts[plugin]; draft != nil {
 		return *draft
 	}
 	return accountDraft{}
@@ -1088,7 +1091,7 @@ func (s *Shell) accountDraftOf(plugin string) accountDraft {
 
 // changeAccountDraft applies change to the draft of plugin and advances the version of the drafts.
 func (s *Shell) changeAccountDraft(plugin string, change func(draft *accountDraft)) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if w.accountDrafts == nil {
 		w.accountDrafts = map[string]*accountDraft{}
 	}
@@ -1273,7 +1276,7 @@ func optional(value string) *string {
 // settingsStatus is the value of core.settings-tab: nil while the tab is not in front. The model is read through the key of the frame,
 // so a command that changed the state reports the state at once, without a frame.
 func (s *Shell) settingsStatus() (any, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if !w.open {
 		return nil, nil
 	}
@@ -1384,7 +1387,7 @@ func settingsList[T any](list []T) []T {
 // requireSettings refuses a command of the content of the tab while the window has no settings tab, so a closed tab keeps no state
 // that nobody sees; the params check of the registry refuses before it (docs/spec/settings.md#opening-and-closing).
 func (s *Shell) requireSettings() error {
-	if !s.settingsTab.open {
+	if !s.settingsState.open {
 		return Refuse(Failed, "the settings tab is not open")
 	}
 	return nil
@@ -1487,7 +1490,7 @@ func (s *Shell) settingsChanged() error {
 
 // applySettings takes what the settings hold for the screens: the colors and the shape, and the sets and the links of the sidebars.
 func (s *Shell) applySettings() error {
-	s.settingsTab.inputs++
+	s.settingsState.inputs++
 	if err := s.applyPalette(); err != nil {
 		return err
 	}
@@ -1918,8 +1921,8 @@ func (s *Shell) registerSettingsSets() {
 		if err := s.changing("core.settings.link", func() error { return s.settings.Set(map[string]any{"sets": next}, scope) }); err != nil {
 			return nil, err
 		}
-		if s.settingsTab.open {
-			s.settingsTab.editing = id
+		if s.settingsState.open {
+			s.settingsState.editing = id
 		}
 		return map[string]string{"id": id}, nil
 	})
@@ -2004,7 +2007,7 @@ func windowAct(s *Shell, name string, run func(value windowParam) error) {
 }
 
 func (s *Shell) registerSettingsTab() {
-	w := &s.settingsTab
+	w := &s.settingsState
 	act(s, "core.settings.open", func(struct{}) error {
 		if err := s.dialogRefusal(); err != nil {
 			return err
@@ -2188,7 +2191,7 @@ func (s *Shell) beginSettings(common map[string]any) error {
 
 // closeSettings closes the card.
 func (s *Shell) closeSettings() {
-	s.settingsTab.open = false
+	s.settingsState.open = false
 	s.observeSources(nil)
 	s.options.Invalidate()
 }

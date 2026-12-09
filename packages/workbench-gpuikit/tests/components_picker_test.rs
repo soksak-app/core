@@ -159,6 +159,7 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
 /// The picker reads the frame factor (docs/spec/text-size.md#rendering): each of its lengths and texts is the one that the case
 /// `docs/spec/cases/picker-lengths.json` gives at the text size, the radius and the frame factor of a case, as the page and mygo read it.
 #[test]
+// contract: picker-lengths.every-case
 fn the_picker_lengths_are_the_steps_of_the_scale_at_the_frame_factor() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../docs/spec/cases/picker-lengths.json");

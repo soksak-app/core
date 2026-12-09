@@ -201,16 +201,22 @@ fn each_notice_hold_case_holds_its_timers(app: &mut TestAppContext) {
                 ids.push(String::new());
             } else if let Some(focus) = step["focus"].as_str() {
                 match focus {
-                    // The tab key moves the keyboard focus from stop to stop until it reaches the close control of the toast.
+                    // The tab key moves the keyboard focus from stop to stop until it reaches the close control of the toast of
+                    // the notice: the close mark of a card tab is a button 닫기 too, and it stands before the toast in the order.
                     "in" => {
+                        let id = at();
                         let reached = (0..80).any(|_| {
                             cx.update(|window, cx| window.focus_next(cx));
                             redraw(cx);
+                            let Some(close) = place(&binder, &id, "toast") else {
+                                return false;
+                            };
                             cx.update(|window, _| {
                                 test_support::snapshots(window).into_iter().any(|snapshot| {
                                     snapshot.role() == Some(Role::Button)
                                         && snapshot.focused() == Some(true)
                                         && snapshot.label() == Some("닫기")
+                                        && snapshot.bounds().contains(&close)
                                 })
                             })
                         });

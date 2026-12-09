@@ -9,13 +9,13 @@ use std::{rc::Rc, time::Duration};
 use gpui_kit::{
     Animation, AnimationExt, AnyElement, App, ElementId, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, Rgba, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, Transformation, Window, base::Button, div, percentage,
+    StatefulInteractiveElement, Styled, Transformation, Window, div, percentage,
     prelude::FluentBuilder, relative, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Look, Tipped, mix, transparent},
+    components::{FrameLook, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -117,7 +117,7 @@ impl RenderOnce for ToastBox {
         let hold = self.hold.take();
         let radius = self.look.step("r-1");
         let object = self.object(window, cx);
-        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
+        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
     }
 }
 
@@ -216,7 +216,7 @@ impl RenderOnce for ToastLine {
         let hold = self.hold.take();
         let radius = self.look.length("toast-line-h");
         let object = self.object(window, cx);
-        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
+        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
     }
 }
 
@@ -311,46 +311,6 @@ impl RenderOnce for ToastActionRow {
 }
 
 // generated:end toastActionRow
-
-/// toast_close draws the close control of a toast, the ghost close button of the design: a button named `core.notices.close` with
-/// the role `button` and the label label, which runs press when a person or the binder presses it, with the side padding
-/// `toast-more-pad-x` around the declared icon `settings-close` of the size `notice-glyph` in fg2, on the fill fg at the share
-/// `inset-mix` while the pointer is over it.
-pub fn toast_close(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let declared = declarations();
-    let click = press.clone();
-    let hover = mix(look.palette.fg, declared.share("inset-mix"), transparent());
-    let id: SharedString = id.into();
-    Bound::new(
-        binder.clone(),
-        "core.notices.close",
-        Button::new(SharedString::from(format!("core.notices.close:{id}")))
-            .accessibility_label(label.into())
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .px(declared.length("toast-more-pad-x"))
-            .cursor_pointer()
-            .hover(move |button| button.bg(hover))
-            .on_click(move |_, window, cx| click(window, cx))
-            .child(Icon::new(
-                "settings-close",
-                declared.length("notice-glyph"),
-                look.palette.fg2,
-            )),
-    )
-    .role("button")
-    .text("")
-    .disabled(false)
-    .on_press(press)
-}
 
 // The stack of the toasts is ToastStack of docs/spec/components/toast.json.
 
@@ -1140,7 +1100,7 @@ impl RenderOnce for ToastMore {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let top = self.top.take();
         let radius = self.look.length("toast-line-h");
-        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx))
     }
 }
 

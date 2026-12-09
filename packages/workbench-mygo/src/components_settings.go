@@ -107,23 +107,23 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		// A disabled row dims nothing itself: each control is disabled and dims at its own disabled opacity, and the label of the row
 		// stays at full opacity. The error line of the identifier of the row New account and the warning line of a choice stand under
 		// its controls, with the warn icon before the text, as the design's .c-help.err and .set-help--warn (docs/spec/settings.md#controls).
-		help, helpColor, helpName := row.help, s.fieldErrorColor(), "core.settings-tab.text-error"
-		if help == "" {
-			help, helpColor, helpName = row.warn, s.palette.Warn, ""
-		}
-		if help == "" {
+		if row.help == "" && row.warn == "" {
 			s.drawRowControls(c, row, pane)
 			return
 		}
 		ui.Column(c).FillWidth().Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
 			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Wrap().Justify(ui.End).Children(func() { s.drawRowControls(c, row, pane) })
-			line := ui.Row(c)
-			if helpName != "" {
-				line = ui.Row(s.binder.Name(c, helpName, row.helpKey)).Role(ui.RoleStatus).Label(help)
+			if row.help != "" {
+				// The error line is the generated controlsHelpLine: its warn icon and its message in the error token.
+				s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
+					s.controlsHelpIcon(c, "badge-warn", "no")
+					s.controlsHelpText(c, row.help, false)
+				}, true)
+				return
 			}
-			line.Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(helpColor)
-				ui.Text(c, help).FontSize(s.settingsText("set-text-help")).TextColor(helpColor)
+			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(s.palette.Warn)
+				ui.Text(c, row.warn).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Warn)
 			})
 		})
 	}, func() {})
@@ -346,8 +346,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			s.controlsCaption(c, control.Label, control.helpText, false)
 		})
 	case controlFolder:
-		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		// The folder control is controlsFolder of the spec: the path controlsPath, which wraps anywhere, and the browse button
+		// core.settings-tab.choose-folder after it.
+		s.controlsFolder(c, control.Label, func() {
 			s.controlsPath(c, control.Label, false)
 			s.drawControl(c, control.browse, pane)
 		})
@@ -365,20 +366,21 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 				s.controlsChipRemove(c, remove.Name, remove.Command.Name, remove.item(), remove.Label, "settings-close", remove.Command.Params)
 			}
 		}, control.missingTip != "", control.remove != nil)
-	case controlBadge:
-		s.drawBadge(c, s.exposedBox(c, control.Name, "", control.item()), control.Label, control.tone, control.Icon, pane)
-	case controlMark:
-		// The mark that the project value applies, the .set-applied of packages/workbench/app.css (docs/spec/settings.md#scope-of-a-control).
-		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Focus)
-		})
+	case controlBadge, controlMark:
+		// A badge of a command is the mark that the project value applies, controlsAppliedMark of the spec, whose press opens the
+		// project scope (docs/spec/settings.md#scope-of-a-control); every other badge is controlsBadge.
+		if command := control.Command; command != nil {
+			s.controlsAppliedMark(c, control.Name, command.Name, control.item(), control.Label, command.Params)
+			return
+		}
+		s.controlsBadge(c, control.Name, control.item(), control.Label, control.Icon, control.tone, "", false)
 	}
 }
 
 // draftParams returns the parameters of a command that sends the typed text of the field of its item as value, and removes the draft from
 // the page, so the typed text is not kept after the command runs (docs/spec/settings.md#secret-settings).
 func (s *Shell) draftParams(control *SettingsControl) map[string]any {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	params := make(map[string]any, len(control.Command.Params)+1)
 	for name, value := range control.Command.Params {
@@ -484,7 +486,8 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		for key, param := range control.Command.Params {
 			params[key] = param
 		}
-		params[control.param] = on
+		// The switch turned over in this frame, so its new state is the other one of the state that it was drawn with.
+		params[control.param] = !on
 		run(params)
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
@@ -529,7 +532,7 @@ func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width fl
 // drawSettingsTab draws the settings tab into rect of the frame while the tab is in front (settingsTabInFront). The menu stands at the
 // left of the rect and the page at its right; the tab has no scrim, no card and no drag (docs/spec/settings.md#opening-and-closing).
 func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
-	model := s.settingsTab.model
+	model := s.settingsState.model
 	if !s.settingsTabInFront() || model == nil {
 		return
 	}
@@ -625,7 +628,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPageDescription
@@ -635,7 +638,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 // settingsSectionNote draws the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
 // within the reading width, showing text in the color muted. It is no element.
 func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsSectionNote
@@ -705,7 +708,7 @@ func (s *Shell) settingsBrowseHead(c *ui.Context, lines func()) {
 // settingsHeadScope draws the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked
 // at its start with no space between them: a row of no element name, and parts draws its items.
 func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
-	ui.Column(c).AlignItems(ui.Start).Children(parts)
+	ui.Column(c).MinWidth(0).AlignItems(ui.Start).Children(parts)
 }
 
 // generated:end settingsHeadScope
@@ -715,7 +718,7 @@ func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
 // set-text-xs in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element
 // name.
 func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
-	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Label(text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsHeadFolder
@@ -764,7 +767,7 @@ func (s *Shell) settingsBrowseText(c *ui.Context, items func()) {
 // settingsPluginWarnText draws the text of the warning of the row Requires, at set-text-help in the warn color, which wraps, showing text
 // in the color warn. It is no element.
 func (s *Shell) settingsPluginWarnText(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginWarnText
@@ -1104,11 +1107,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		switch {
 		case control.Badge != "" && control.tone != "":
 			// A count with a tone is the Badge of the component set, titled with its count (docs/spec/settings.md#menu).
-			box := s.exposedBox(c, "core.settings-tab.badge", "", "")
-			if control.Title != "" {
-				box = box.Tooltip(control.Title)
-			}
-			s.drawBadge(c, box, control.Badge, control.tone, "", pane)
+			s.controlsBadge(c, "core.settings-tab.badge", "", control.Badge, "", control.tone, control.Title, false)
 		case control.Badge != "":
 			// A count without a tone is the plain count settingsMenuCount (docs/spec/settings.md#menu).
 			s.settingsMenuCount(c, control.Badge)
@@ -1117,7 +1116,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 }
 
 func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane settingsPane) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := fmt.Sprint(w.page, w.scope, w.chosen, w.editing)
 	if key != w.scrollKey {
 		w.scrollKey, w.scroll.X, w.scroll.Y = key, 0, 0
@@ -1264,6 +1263,14 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			s.drawBareRows(c, group.rows, pane, inner)
 			return
 		}
+		if group.browse {
+			s.settingsBrowseColumn(c, func() {
+				for _, row := range group.rows {
+					s.drawSettingsRow(c, row, inner)
+				}
+			})
+			return
+		}
 		// The tool row of Installed stands before the box and its browse card after it, outside the card of the rows
 		// (docs/spec/settings.md#installed).
 		rows := group.rows
@@ -1352,9 +1359,9 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		// The line under the box of a side list is the design's .lay-cap: the shortcuts of the workspace group, then the badge of the
 		// project order and its reset, in one wrapping line (docs/spec/settings.md#order-rows).
 		if len(group.keys) > 0 || len(group.caption) > 0 {
-			ui.Row(c).FillWidth().Wrap().GapX(pane.keysGapX).GapY(pane.keysGapY).AlignItems(ui.Center).Margin(pane.keysTop, 0, 0, 0).Children(func() {
+			s.controlsKeyLine(c, func() {
 				for _, pair := range group.keys {
-					s.drawKeyPair(c, pair, pane)
+					s.drawKeyPair(c, pair)
 				}
 				for _, control := range group.caption {
 					s.drawControl(c, control, pane)
@@ -1611,52 +1618,30 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 	if drag != nil {
 		value = drag.value
 	}
-	ui.Row(c).Grow(1).Gap(pane.sliderGap).AlignItems(ui.Center).Children(func() {
+	s.controlsSlider(c, control.item(), func() {
 		s.binder.Control(c, "core.settings-tab.set", control.Command.Name, control.item())
-		// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.
-		reach := (pane.thumb - pane.rangeH) / 2
-		slider := s.binder.Bound(ui.SliderBase(c, &value, control.lo, control.hi), "core.settings-tab.set").Label(control.item()).Grow(1).
-			MinWidth(pane.rangeMinW).Height(pane.rangeH).HitOutset(reach).PaddingX(pane.thumb / 2)
-		switch {
-		case slider.Pressed():
-			if slider.Changed() || drag == nil {
-				s.sliderDrag = &sliderDrag{item: control.item(), value: snapStep(value, control.step)}
+		// The range is the generated controlsSliderRange of the spec: its track, its thumb, its focus ring and its disabled look.
+		// Its change keeps the value of a drag, which the box shows, and runs the setting once at the release or a change of the keys
+		// with a value that differs from the stored one.
+		slider := s.controlsSliderRange(c, "core.settings-tab.set", &value, control.lo, control.hi, control.step, control.item(), control.Disabled, func(moved float64, done bool) {
+			moved = snapStep(moved, control.step)
+			if !done {
+				s.sliderDrag = &sliderDrag{item: control.item(), value: moved}
+				return
 			}
-		case drag != nil:
 			s.sliderDrag = nil
-			if !slider.PressCanceled() && valueText(drag.value) != *control.Value {
-				s.runControl(control, drag.value)
+			if valueText(moved) != *control.Value {
+				s.runControl(control, moved)
 			}
-		case slider.Changed():
-			s.runControl(control, snapStep(value, control.step))
+		})
+		// A canceled press runs no change, so the drag ends with the press.
+		if drag := s.sliderDrag; drag != nil && drag.item == control.item() && !slider.Pressed() {
+			s.sliderDrag = nil
 		}
 		shown := *control.Value
 		if drag := s.sliderDrag; drag != nil && drag.item == control.item() {
 			shown = valueText(drag.value)
 		}
-		share := float32((value - control.lo) / (control.hi - control.lo))
-		edge, rail, bg1, bw := s.palette.Edge, s.palette.Rail, s.palette.Bg1, s.palette.BorderWidth
-		slider.Draw(func(p *ui.Painter, r ui.Rect) {
-			// The track in edge and its part up to the value in rail (background-size var(--fill-to) of .set-range).
-			p.Fill(r, edge, pane.rangeR)
-			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, rail, pane.rangeR)
-			// The thumb: rail inside a ring of bg1, the surface of the tab, and a line of rail around it (border and box-shadow of the thumb).
-			cx, cy := r.X+(r.W-pane.thumb)*share+pane.thumb/2, r.Y+r.H/2
-			circle := func(d float32, color ui.Color) {
-				p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)
-			}
-			circle(pane.thumb+2*bw, rail)
-			circle(pane.thumb, bg1)
-			circle(pane.thumb-2*pane.thumbRing, rail)
-		})
-		// The browser rings the range around its track and the thumb that stands out of it.
-		plain, ringed := s.settingsPlain(), slider.FocusVisible()
-		ring := plain.ringColor(c)
-		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if ringed {
-				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: pane.thumb}, pane.thumb/2, ring)
-			}
-		})
 		s.drawSliderBox(c, control, shown)
 	})
 }
@@ -1665,7 +1650,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 // controlsSliderValue core.settings-tab.number-value and the unit controlsSliderUnit. The box shows shown while the person types nothing;
 // the keys Up and Down run the value one step away, and none past its bound.
 func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown string) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	value, drafted := w.drafts[key]
 	if !drafted {
@@ -1888,7 +1873,7 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 // drawStepNumber draws the number of a stepper, controlsStepValue. A value that the person types is sent as typed, so the store judges it.
 // The keys Up and Down of the number run the step of the − or + button, and none past its bound.
 func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, value, down, up float64) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	text, drafted := w.drafts[key]
 	if !drafted {
@@ -1942,7 +1927,7 @@ func (s *Shell) fieldErrorColor() ui.Color {
 // drawTextControl draws a one-line field. A setting takes its text when the field submits or loses the focus, as the change
 // of an input does, and the search takes each change.
 func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	if control.searchable {
 		s.drawSearchControl(c, control)
@@ -1976,10 +1961,13 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		}
 		// An invalid value draws the field with the error border and its line in the error token, as .set-input--invalid and
 		// .set-help--err of the design do (docs/spec/settings.md#controls).
+		// The error line of the field is the generated controlsHelpLine, shown while the validate line gives a message.
 		if control.validate != nil {
-			if message := control.validate(value); message != "" {
-				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
-			}
+			message := control.validate(value)
+			s.controlsHelpLine(c, "core.settings-tab.text-error", key, func() {
+				s.controlsHelpIcon(c, "badge-warn", "no")
+				s.controlsHelpText(c, message, false)
+			}, message != "")
 		}
 		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs
@@ -1999,7 +1987,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 // box stays free for the hint. Escape empties the field, as it empties a search field of the browser.
 func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 	value := *control.Value
-	tab := &s.settingsTab
+	tab := &s.settingsState
 	if draft, drafted := tab.drafts[control.draft]; control.draft != "" && drafted {
 		value = draft
 	}
@@ -2038,7 +2026,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 		s.drawLabelArea(c, row.name, "", pane)
 		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
 		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Grow(1).Basis(0).Gap(pane.captionGap).Children(func() {
+			s.setupControl(c, func() {
 				// A failed part keeps a state label; the error text shows in the error toast.
 				// The state is the badge of the design: its label and tone come from the part (docs/spec/settings.md#agents).
 				label, tone := row.state, row.tone
@@ -2046,9 +2034,9 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 					label, tone = "오류", "err"
 				}
 				if label != "" {
-					s.drawBadge(c, ui.Box(c), label, tone, "", pane)
+					s.controlsBadge(c, "", "", label, "", tone, "", false)
 				}
-				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+				s.setupFile(c, row.file)
 			})
 			if row.action != nil {
 				s.settingsButton(c, row.action)
@@ -2100,27 +2088,22 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 			s.settingsFootOk(c, "badge-ok")
 			s.settingsFootSaved(c, "바꾼 값은 바로 저장된다")
 		})
-		if toast := s.settingsTab.undo; toast != nil {
+		if toast := s.settingsState.undo; toast != nil {
 			s.drawSettingsToast(c, toast, pane)
 		}
 	})
 }
 
-// drawClosedHint draws the hint at the bottom right of the work screen: the text of the closed settings tab and the button that
-// opens it (docs/spec/settings.md#opening-and-closing). The box is the generated closedHint of the spec, which this places u-8 from the
-// right and above the status bar, so the status line keeps its own content.
+// drawClosedHint places the hint of the closed settings tab (docs/spec/settings.md#opening-and-closing): the generated closedHint of the
+// spec with its text and the primary sm reopen Button, in a holder of no size at the bottom right of the work screen above the status
+// bar, so the spec places the hint u-8 from the right and the bottom of the work screen.
 func (s *Shell) drawClosedHint(c *ui.Context) {
-	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
-	edge := s.step("u-8")
-	hint := s.closedHint(c, func() {
-		// The hint sets no font of its own on the page, so its text has the UI font of the page.
-		ui.Text(c, "설정이 닫혀 있다").SingleLine().Font(s.settingsFont()).FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
-		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
-		// (button({variant: "primary", size: "sm", icon: "settings"})).
-		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-			Command: &ControlCommand{Name: "core.settings.open"}})
+	ui.Box(c).Absolute().Right(0).Bottom(s.statusBarHeight()).Size(0, 0).Children(func() {
+		s.closedHint(c, "설정이 닫혀 있다", func() {
+			s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+				Command: &ControlCommand{Name: "core.settings.open"}})
+		})
 	})
-	hint.Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 }
 
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and
@@ -2151,33 +2134,12 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 	})
 }
 
-// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): the key in the mono font at set-text-kbd in fg2,
-// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding u-2, then a space and the label at
-// set-text-help in fg3, as the design's .lay-cap.
-func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
-	ui.Row(c).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, pair.key).NoWrap().Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(pane.lineHeight).
-			Padding(0, pane.kbdPadX, 0, pane.kbdPadX).Radius(pane.kbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
-		ui.Text(c, " "+pair.label).NoWrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
-	})
-}
-
-// drawBadge draws a badge into the box: the pill of .set-badge with set-badge-h high, set-badge-pad at each side, the tone at set-badge-mix
-// of its fill, and the label, with the icon in front of it when the icon is named (docs/spec/settings.md#controls).
-func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon string, pane settingsPane) {
-	// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
-	color := s.badgeColor(tone)
-	box.Shrink(0).Role(ui.RoleGroup).Label(label).Height(pane.badgeH).
-		Padding(0, pane.badgePadX, 0, pane.badgePadX).Radius(pane.badgeR).Background(faded(color, pane.badgeMix)).Row().AlignItems(ui.Center).Children(func() {
-		if icon == "" {
-			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-			return
-		}
-		// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
-		ui.Row(c).AlignItems(ui.Center).Gap(pane.badgeGap).Children(func() {
-			ui.Icon(c, s.designIcon(icon)).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
-			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-		})
+// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): controlsKeyItem of the spec, which holds the key
+// box controlsKeyBox and its label controlsKeyText.
+func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair) {
+	s.controlsKeyItem(c, func() {
+		s.controlsKeyBox(c, pair.key)
+		s.controlsKeyText(c, " "+pair.label)
 	})
 }
 
@@ -2190,22 +2152,6 @@ func (s *Shell) designIcon(name string) *ui.SVG {
 // badgeTones are the tones of the Badge, one table for every badge that the window draws: those of the Badge of the view component kit
 // (docs/spec/plugins.md#view-component-kit) and of the form component set (docs/spec/settings.md#controls).
 var badgeTones = []string{"ok", "warn", "err", "acc", "neutral"}
-
-// badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc
-// uses rail, warn uses warn, err uses no and neutral uses fg2. An unknown tone is rejected by the caller that builds the badge.
-func (s *Shell) badgeColor(tone string) ui.Color {
-	switch tone {
-	case "ok":
-		return s.palette.Ok
-	case "acc":
-		return s.palette.Rail
-	case "warn":
-		return s.palette.Warn
-	case "err":
-		return s.palette.No
-	}
-	return s.palette.Fg2
-}
 
 // cutAtLength returns the first most characters of text, Unicode scalar values (docs/spec/text-limits.md#unit), or text when it has
 // no more.
@@ -2346,7 +2292,7 @@ func (s *Shell) settingsStatusList(c *ui.Context, label string, children func())
 // font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the
 // tooltip of the row as the element name labelled by title of the item item: a row, and each nested part draws its items.
 func (s *Shell) settingsStatusRow(c *ui.Context, name, item, title, path string, badge, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Padding(float32(s.options.Declared.ChromeNumber("set-status-pad-y", "px")), s.metrics.setInputPad, float32(s.options.Declared.ChromeNumber("set-status-pad-y", "px")), s.metrics.setInputPad).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-slider-gap", "px"))).Background(s.palette.Bg).Role(ui.RoleListItem).Label(title).Tooltip(path).Children(func() {
+	ui.Row(s.binder.Name(c, name, item)).Padding(float32(s.options.Declared.ChromeNumber("set-status-pad-y", "px")), s.metrics.setInputPad, float32(s.options.Declared.ChromeNumber("set-status-pad-y", "px")), s.metrics.setInputPad).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setSliderGap).Background(s.palette.Bg).Role(ui.RoleListItem).Label(title).Tooltip(path).Children(func() {
 		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-status-badge-w", "px"))).Shrink(0).Children(func() {
 			badge()
 		})
@@ -2477,6 +2423,16 @@ func (s *Shell) settingsPageHead(c *ui.Context, children func()) {
 
 // generated:end settingsPageHead
 
+// generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseColumn draws the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that
+// shows more, u-6 apart across the width of the pane: a row of no element name, and children draws its items.
+func (s *Shell) settingsBrowseColumn(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().Gap(s.step("u-6")).Children(children)
+}
+
+// generated:end settingsBrowseColumn
+
 // groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
 // none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side
 // padding, and the padding between the segments. The header fit counts it with the elements that lead the name
@@ -2530,7 +2486,7 @@ func (s *Shell) settingsRowPad(c *ui.Context, children func()) {
 // set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share
 // of the row and its control the rest, and a narrower one stacks them: a row of no element name, and each nested part draws its items.
 func (s *Shell) settingsRow(c *ui.Context, label, control, children func()) {
-	row := ui.Row(c).MinHeight(float32(s.options.Declared.ChromeNumber("set-row-h", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-row-gap", "px")))
+	row := ui.Row(c).MinHeight(s.metrics.setRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap)
 	width := row.LayoutBounds().W
 	if width > 0 && width < s.step("bp-row-stack") {
 		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2")).MinHeight(0)
@@ -2597,7 +2553,7 @@ func (s *Shell) settingsRowLead(c *ui.Context, lead, label, children func()) {
 // settingsRowWide draws a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and
 // the scope marks that wrap after it: a row of no element name, and each nested part draws its items.
 func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children func()) {
-	row := ui.Column(c).MinHeight(float32(s.options.Declared.ChromeNumber("set-row-h", "px"))).FillWidth().Gap(s.step("u-4"))
+	row := ui.Column(c).MinHeight(s.metrics.setRowH).FillWidth().Gap(s.step("u-4"))
 	width := row.LayoutBounds().W
 	if width > 0 && width < s.step("bp-row-narrow") {
 		row.Gap(s.step("u-2")).MinHeight(0)

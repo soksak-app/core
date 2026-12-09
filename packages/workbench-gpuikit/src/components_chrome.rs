@@ -1737,6 +1737,7 @@ impl PickerItem {
         let focus = self
             .focus
             .clone()
+            // default: a button that its caller gives no focus handle tracks a handle of its own.
             .unwrap_or_else(|| crate::components::part_focus_handle(id.clone(), true, window, cx));
         let hover_background = self.look.palette.bg4;
         let highlighted_hover_background = self.look.palette.bg4;
@@ -1851,18 +1852,23 @@ impl RenderOnce for PickerItem {
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
-/// element name. Its children are its items.
+/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work
+/// screen: its text and its reopen button: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ClosedHint {
+    text: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ClosedHint {
-    /// new returns the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button.
-    pub fn new(look: FrameLook) -> Self {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 3;
+
+    /// new returns the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button.
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
+            text: text.into(),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1901,6 +1907,9 @@ impl RenderOnce for ClosedHint {
             .border_l(p.bw)
             .border_color(p.line2)
             .rounded(self.look.step("r-1"))
+            .absolute()
+            .bottom(self.look.step("u-8"))
+            .right(self.look.step("u-8"))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("closed-hint-shadow-opacity")),
                 offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("closed-hint-shadow-y")),
@@ -1908,8 +1917,109 @@ impl RenderOnce for ClosedHint {
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-sm"))
+                    .text_color(self.look.palette.fg2)
+                    .child(self.text.clone()),
+            )
             .children(self.children)
     }
 }
 
 // generated:end closedHint
+
+// generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// TopLayerCopy is a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and
+/// with its markup: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct TopLayerCopy {
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl TopLayerCopy {
+    /// new returns a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup.
+    pub fn new(left: Pixels, top: Pixels, width: Pixels, height: Pixels, _look: FrameLook) -> Self {
+        Self {
+            left,
+            top,
+            width,
+            height,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for TopLayerCopy {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for TopLayerCopy {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
+            .children(self.children)
+    }
+}
+
+// generated:end topLayerCopy
+
+// generated:begin topLayerSheet by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// TopLayerSheet is the style sheet of the layer document of the top layer, which holds the rules of the main page: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct TopLayerSheet {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl TopLayerSheet {
+    /// new returns the style sheet of the layer document of the top layer, which holds the rules of the main page.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for TopLayerSheet {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for TopLayerSheet {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().children(self.children)
+    }
+}
+
+// generated:end topLayerSheet

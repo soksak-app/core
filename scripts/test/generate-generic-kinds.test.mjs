@@ -107,7 +107,7 @@ test("a TextArea is at least one row high and grows to its maxRows on every writ
   assert.doesNotMatch(page, /at least 2 rows/);
   assert.match(page, /if \(!Number\.isInteger\(rows\) \|\| rows < 1\) throw/);
   assert.match(page, /if \(maxRows !== null\) el\.style\.setProperty\("--rows-most", String\(Math\.max\(maxRows, rows\)\)\);/);
-  assert.match(css, /textarea\.spec-textarea\[style\*="--rows-most"\]\{max-height:calc\(var\(--rows-most\) \* 1lh \+ var\(--u-3\) \* 2 \+ var\(--bw\) \* 2\)\}/);
+  assert.match(css, /textarea\.spec-textarea\[style\*="--rows-most"\]\{max-height:calc\(var\(--rows-most\) \* var\(--line-box\) \+ var\(--u-3\) \+ var\(--u-3\) \+ var\(--bw\) \+ var\(--bw\)\)\}/);
   assert.match(go, /\tif rows >= 1 \{\n\t\tbase = ui\.TextAreaBase\n\t\}/);
   assert.match(go, /\tif rows >= 1 \{\n\t\tfield\.Lines\(rows, max\(rows, maxRows\)\)\n\t\}/);
   assert.match(files[SPEC_KIND_FILES.page], /"TextArea": [^\n]*maxRows: specCount\(n, "maxRows"\)/);
@@ -137,7 +137,7 @@ test("a List draws the rows of its window through the list of its host in the ge
   const list = repositorySpec().find((component) => component.kind === "List");
   assert.deepEqual(list.parts, { kind: "row", children: "children", rows: "genericListRow", scroll: "genericListScroll" });
   assert.match(files[SPEC_KIND_FILES.page],
-    /"List": \(doc, n, children, ctx\) => specList\(ctx, n, genericListElement\(specRoot\(doc, n\), \{ layout: specTextOr\(n, "layout", "column"\) \}\), children, \(\) => genericListRowElement\(specRoot\(doc, n\)\)\),/);
+    /"List": \(doc, n, children, ctx\) => specList\(ctx, n, genericListElement\(doc, \{ layout: specTextOr\(n, "layout", "column"\) \}\), children, \(\) => genericListRowElement\(doc\)\),/);
   assert.match(files[SPEC_KIND_FILES.mygo],
     /kinds\["List"\] = [^\n]*\n\t\ts\.specList\(c, n, func\(rows func\(\)\) \{ s\.genericList\(c, rows, specTextOr\(n, "layout", "column"\)\) \}, func\(c \*ui\.Context, row func\(\)\) ui\.Element \{ return s\.genericListRow\(c, row\) \}\)\n/);
   assert.match(files[SPEC_KIND_FILES.gpuikit], /kinds\.insert\("List"\.into\(\), [^\n]*spec_list\(n, children, window, cx, look, \|rows\| crate::components_generic::GenericList::new\(spec_text_or\(n, "layout", "column"\), look\)\.children\(rows\)\.into_any_element\(\), \|row\| crate::components_generic::GenericListRow::new\(look\)\.child\(row\)\.into_any_element\(\)\)/);
@@ -153,7 +153,8 @@ test("the layout grid of a List wraps its rows into lines on every host", () => 
 });
 
 test("the gpuikit suggest keys are intercepted before the field's actions", () => {
-  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  // The drawing half of the spec surface (the dispatcher, the text widgets and the lists) is components_spec.rs.
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_spec.rs"), "utf8");
   // gpui dispatches key bindings before any key_down listener, the capture phase too,
   // so only an intercepted keystroke keeps Enter and the arrows from the InputState actions.
   assert.match(rust, /intercept_keystrokes/);
@@ -168,9 +169,9 @@ test("a List scrolls its rows in the generated scroll part of the list on every 
   assert.equal(scroll.look.scroll, true);
   const js = readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8");
   const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_host.go"), "utf8");
-  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_spec.rs"), "utf8");
   const body = (text, start) => text.slice(text.indexOf(start), text.indexOf("\n}", text.indexOf(start)));
-  assert.match(body(js, "export function specList("), /genericListScrollElement\(doc\.createElement\("div"\)\)/);
+  assert.match(body(js, "export function specList("), /genericListScrollElement\(doc\)/);
   assert.match(body(go, "func (s *Shell) specList("), /s\.genericListScroll\(c, func\(\) \{/);
   assert.doesNotMatch(body(go, "func (s *Shell) specList("), /ui\.Scroll\(c\)/);
   assert.match(body(rust, "pub fn spec_list("), /GenericListScroll::new\(&scroll, look\)/);
@@ -200,12 +201,15 @@ test("each gpuikit suggestion row is bound and identified by its row key, not by
 
 test("the suggestion list stands at the caret of its field on the page and in gpuikit", () => {
   const js = readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8");
-  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_spec.rs"), "utf8");
   const body = (text, start) => text.slice(text.indexOf(start), text.indexOf("\n}", text.indexOf(start)));
   // The page measures the caret in a mirror of the field, the field box with the text before the caret and a marker after it.
   assert.match(js, /export function specCaretRect\(el, caret\)/);
   assert.match(body(js, "export function specSuggest("), /const caret = specCaretRect\(el, specCaret\(el\)\);/);
-  assert.match(body(js, "export function specSuggest("), /shown\.style\.left = `\$\{caret\.left\}px`;/);
+  // The generated Place of genericSuggest sets its place, and the generated caret mirror measures the caret (F1987-36.09).
+  assert.match(body(js, "export function specSuggest("), /genericSuggestPlace\(shown, \{ left: caret\.left, /);
+  assert.match(body(js, "export function specCaretRect("), /genericCaretMirrorPlace\(genericCaretMirrorElement\(doc, /);
+  assert.doesNotMatch(body(js, "export function specCaretRect("), /createElement|\.style\[/);
   // gpuikit reads the caret bounds of the last prepaint of the input of the field.
   assert.match(body(rust, "pub fn spec_suggest_field("), /prepaint_caret_geometry\(\)/);
 });

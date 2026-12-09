@@ -46,7 +46,7 @@ test("the folder caption and the path of the folder control are the path of the 
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const row = document.querySelector('.set-row[data-row="projectsFolder"]');
   assert.ok(row, "the workspace page has no folder row");
-  const path = row.querySelector(".set-folder > span");
+  const path = row.querySelector(".set-folder-box > span");
   assert.ok(path?.classList.contains("set-path"), `the path of the folder control is ${path?.className}`);
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const at = (selector) => css.search(new RegExp(`(?:^|\\})\\s*${selector.replace(".", "\\.")}\\s*\\{`, "m"));

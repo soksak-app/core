@@ -717,7 +717,37 @@ function holderOf(rule, base, kind, components, parts, owners = new Map(), self 
 
 /** The base class of a part: the first page CSS symbol that is a plain class, else null. */
 // A CSS place names the class alone or after its tag, as button.set-fold.
-const baseClassOf = (part) => (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).find((name) => name !== undefined && !name.includes("--")) ?? null;
+// A part whose only plain class is a modifier of a shared class, as .tabs--space of the row .tabs, takes the modifier: its rules are the
+// rules of the part, and the shared class is the class of another part.
+const baseClassOf = (part) => {
+  const classes = (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).filter((name) => name !== undefined);
+  return classes.find((name) => !name.includes("--")) ?? classes[0] ?? null;
+};
+
+/**
+ * The descendant selector of a part whose inventory places name no class of its own: the first CSS place of the form <holder> <last>,
+ * where holder is a class (after an optional tag) and last a tag or a class, as {selector, own, tag}; own is the kebab name of the part
+ * and tag the tag of last, or null. A place with a state or an attribute after last is a rule of the same element, read by ownSheets.
+ */
+function descendantOf(part) {
+  for (const place of part.page ?? []) {
+    if (!place.file.endsWith(".css")) continue;
+    const match = /^((?:[a-z]+)?\.[\w-]+) ([a-z]+|(?:[a-z]+)?\.[\w-]+)$/.exec(place.symbol);
+    if (match === null) continue;
+    const tag = /^[a-z]+/.exec(match[2])?.[0] ?? null;
+    return { selector: place.symbol, own: part.name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), tag };
+  }
+  return null;
+}
+
+/** The stylesheets with each selector that starts with the descendant selector read as the own class of the part, its state kept. */
+function ownSheets(sheets, { selector, own }) {
+  const pattern = new RegExp(`^${escape(selector)}(?![\\w-])`);
+  return sheets.map(({ path, rules }) => ({
+    path,
+    rules: rules.map((rule) => ({ ...rule, selectors: rule.selectors.map((each) => each.replace(pattern, `.${own}`)) })),
+  }));
+}
 
 /**
  * The class of a part whose inventory places name no CSS class: the first class that a JS place of the part creates, {base}; or what the
@@ -745,7 +775,13 @@ function baseFromCode(part, code) {
     }
     for (const match of body.text.matchAll(/(?:return |push\(|\[|, |\? |: )([a-z]\w*)\(/g)) if (builds(match[1], code)) calls.add(match[1]);
   }
-  return calls.size > 0 ? { composed: [...calls] } : {};
+  if (calls.size > 0) return { composed: [...calls] };
+  // JS places that all exist and none of which builds an element make data only, as the text of a notice.
+  const places = (part.page ?? []).filter((each) => each.file.endsWith(".js"));
+  const bodies = places.map((place) => (code.has(place.file) ? bodyOf(code.get(place.file), place.symbol) : null));
+  const data = places.length > 0 && !(part.page ?? []).some((each) => each.file.endsWith(".css")) && bodies.every((body) => body !== null)
+    && places.every((place) => !builds(place.symbol, code));
+  return data ? { data: true } : {};
 }
 
 /** Whether a function of the page code builds an element: it creates one, or calls a function that does (three calls deep). */
@@ -785,21 +821,32 @@ export function convertPart(name, read = readRepo) {
  * uses?, companions?}. Each item class becomes a companion draft of its own, named by the class, whose todo names its part.
  */
 function draftOf(part, read, given, seen) {
-  const { listing, sheets, code } = pageSources(read);
+  const { listing, sheets: pageSheets, code } = pageSources(read);
+  let sheets = pageSheets;
   const { name } = part;
   const todo = [];
   let base = given ?? baseClassOf(part);
+  // A part that the page styles only through a descendant selector of its holder, as .notice-center__head button, takes a class of its
+  // own, the kebab name of the part: its rules are the rules of that selector, and the page gives the element the class.
+  const descendant = base === null ? descendantOf(part) : null;
+  if (descendant !== null) {
+    base = descendant.own;
+    sheets = ownSheets(pageSheets, descendant);
+    todo.push({ kind: "source", where: descendant.selector, what: "own class", why: `the page gives the element the class ${descendant.own}, which its rules name as ${descendant.selector}` });
+  }
   if (base === null) {
     const found = baseFromCode(part, code);
     base = found.base ?? null;
     if (found.pseudo) todo.push({ kind: "generator", where: found.pseudo, what: "pseudo element", why: "a part drawn by a pseudo element of a rule, which no part kind draws" });
     else if (found.placed) todo.push({ kind: "source", where: `${found.by}(…, { place: "${found.placed}" })`, what: "placement", why: `the part is ${found.by} placed under the class ${found.placed} of its caller; it is a use of that component` });
     else if (found.composed) todo.push({ kind: "source", where: (part.page ?? []).map((place) => place.symbol).join(", "), what: "composition", why: `the page builds it of the parts ${found.composed.join(", ")}; its spec is a placement of them` });
+    else if (found.data) todo.push({ kind: "source", where: (part.page ?? []).map((place) => place.symbol).join(", "), what: "no element", why: "the page code of the part makes no element; it is data that another part draws" });
     else if (base === null) todo.push({ kind: "source", where: INVENTORY, what: "page class", why: "neither the inventory nor the page code names a class of the part" });
     if (base === null) return { component: { name, family: part.family, summary: part.summary }, todo };
   }
   const rules = rulesOf(base, sheets);
   const facts = pageFacts(base, part, code);
+  if (descendant !== null && descendant.tag !== null) facts.tag ??= descendant.tag;
   const own = rules.own.flatMap((rule) => rule.decls);
   const ownValues = Object.fromEntries(own);
   const where = rules.own.map((rule) => rule.where).join("; ") || `.${base}`;
@@ -856,6 +903,7 @@ function draftOf(part, read, given, seen) {
   const companions = [];
   for (const selector of inner) {
     if (selector === `.${base}` || selector.startsWith(`.${base}--`)) continue;
+    if (descendant !== null && selector === descendant.selector) continue;
     // A rule that names the class of the part in a context, a state or a holder is read by rulesOf with the rules of the class; a tag before
     // a plain class names that class.
     if (new RegExp(`\\.${escape(base)}(?![\\w-])`).test(selector)) continue;
@@ -916,7 +964,25 @@ function draftOf(part, read, given, seen) {
 
   for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule; the spec needs its flag and state" });
   const holders = [];
+  // A rule over the svg of the part, .base svg, is the look of the icon that the part draws before its other parts: an icon child of an
+  // icon parameter at the size of the rule and the named stroke that the page code draws the icon at (F1987-27.62).
+  let iconChild = null;
+  let iconRule = null;
   for (const each of rules.conditional) {
+    const selector = each.where.slice(each.where.indexOf(": ") + 2).replace(/ ?> ?/g, " > ");
+    if (iconChild !== null || /\(@media/.test(each.where) || !new RegExp(`^\\.${escape(base)}(?: > | )svg$`).test(selector)) continue;
+    const values = Object.fromEntries(each.decls);
+    const size = /^var\(--([\w-]+)\)$/.exec(values.width ?? "")?.[1];
+    if (size === undefined || values.height !== values.width) continue;
+    const rest = each.decls.filter(([property, value]) => !["width", "height"].includes(property) && !(property === "flex" && value === "none"));
+    const drawn = creatorsOf(base, code).map((creator) => /\bdesignIcon\(\s*["'][\w-]+["']\s*(?:,\s*["']([\w-]+)["']\s*)?\)/.exec(creator.body)).find((match) => match);
+    iconChild = { kind: "icon", icon: "icon", look: { size, ...(drawn ? { stroke: drawn[1] ?? "design" } : {}) } };
+    iconRule = each;
+    if (!drawn) todo.push({ kind: "source", where: each.where, what: "icon stroke", why: "no page code of the part draws its icon, so the named stroke is not read" });
+    if (rest.length > 0) todo.push({ kind: "conditional", where: each.where, what: rest.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule over the icon of the part" });
+  }
+  for (const each of rules.conditional) {
+    if (each === iconRule) continue;
     const held = holderOf(each, base, kind, specComponents(read), listing.parts, owners, name);
     if (held.entry !== undefined) holders.push(held.entry);
     todo.push(...held.todo);
@@ -967,6 +1033,13 @@ function draftOf(part, read, given, seen) {
     const slot = parts.children === "children" ? [{ kind: "slot", children: "children" }] : [];
     parts.children = [...nested, ...slot];
     if (!["button", "row"].includes(kind)) todo.push({ kind: "generator", where: `.${base}`, what: "nested parts", why: `the generator nests parts in a button and a row only, not in a ${kind}` });
+  }
+  if (iconChild !== null) {
+    params.push({ name: "icon", kind: "icon" });
+    if (Array.isArray(parts.children)) parts.children = [iconChild, ...parts.children];
+    else if (parts.children === "children") parts.children = [iconChild, { kind: "slot", children: "children" }];
+    else if (kind === "button") parts.children = [iconChild, { kind: "text", text: parts.text }];
+    else todo.push({ kind: "generator", where: `.${base} svg`, what: "icon child", why: `the generator nests an icon in a button and a row only, not in a ${kind}` });
   }
   for (const { modifier } of modifiers) params.push({ name: modifier, kind: "flag" });
 

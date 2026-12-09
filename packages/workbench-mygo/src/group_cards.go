@@ -271,20 +271,19 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	kept := keptTools(tools)
 	// The line of the frame runs over the ends of the header, so its content starts the head padding inside the line, as in a card head.
 	pad := m.cardHeadPad + s.palette.CardBorder()
-	// The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
-	// elements that lead it do (docs/spec/groups.md#owned-groups).
-	var lead float32
-	if offered := s.groupChoicesWidth(c, id); offered > 0 {
-		lead = offered + m.cardHeadGap
-	}
-	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad), Lead: float64(lead),
+	// The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do, and fold
+	// into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them, so the header never runs past its card
+	// (docs/spec/groups.md#owned-groups).
+	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad), ChoicesWidth: float64(s.groupChoicesWidth(c, id)),
 		Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton), KeptWidth: float64(s.keptWidth(kept)),
 		TabWidths: []float64{float64(nameWidth)}, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW), MinTab: float64(m.tabMinW),
 		Grab: float64(m.tabGrabW)})
 	s.heads[id] = fit
 	kept = shownKept(fit, kept)
 	target := renameTarget{Kind: "group", ID: id}
-	s.groupHeader(c, id, width, height, pad, func() {
+	// The header is groupHead of the spec in the head color of its level and the line under it (docs/spec/groups.md#drawing).
+	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
+	s.groupHead(c, "core.group.header", id, height, look.Head, look.Line, func() {
 		absentSlots(c, func() {
 			if fit.Tools == "bar" {
 				s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
@@ -301,7 +300,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			// The field takes the place of the name: its text starts where the text of the name started, so it starts its outline and its
 			// padding less the padding of the name before the name, grows to the end of the name, and keeps the size of the name
 			// (docs/spec/groups.md#headers).
-			s.drawRenameField(c, 0, size).Grow(1).Shrink(1).MarginStart(m.tabPadX - s.palette.BorderWidth - s.frameLength(m.barTabRootPad))
+			s.drawRenameField(c, 0, size, true)
 		} else {
 			if activity != "" {
 				s.drawActivity(c, "core.activity.group", id, activity, icon).MarginEnd(iconGap - m.cardHeadGap)
@@ -317,10 +316,12 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			}, s.groupHeadInput(id))
 		}
 		// The choices of the owner stand after the name, before the buttons (docs/spec/groups.md#owned-groups).
-		s.drawGroupChoices(c, id)
+		if fit.Choices == "bar" {
+			s.drawGroupChoices(c, id)
+		}
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
-			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)
+			s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))
 			return
 		}
 		s.cardToolRow(c, func() {

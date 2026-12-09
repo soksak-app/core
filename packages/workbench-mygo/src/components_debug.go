@@ -30,20 +30,6 @@ func (s *Shell) debugCard(c *ui.Context, name, label string, parts func()) {
 
 // generated:end debugCard
 
-// drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
-func (s *Shell) drawDebugScroll(c *ui.Context, view DebugView, children func()) {
-	pane := ui.Scroll(c).Grow(1).FillWidth()
-	if view.Scroll != nil {
-		pane = pane.TrackScroll(view.Scroll)
-	}
-	pane.Children(children)
-}
-
-// drawDebugBody draws the padded column of the scroll area.
-func (s *Shell) drawDebugBody(c *ui.Context, st DebugStyle, children func()) {
-	ui.Column(c).FillWidth().Padding(st.PaneTop, st.PanePadX, st.PaneBottom, st.PanePadX).Children(children)
-}
-
 // generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 // debugCaption draws the caption that describes the list of the diagnostic files, showing text in the color muted. It is no element.
@@ -159,11 +145,13 @@ func (s *Shell) debugHead(c *ui.Context, items func()) {
 
 // generated:end debugHead
 
-// drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
-func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
-	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Margin(0, 0, st.Space2, 0).Children(func() {
-		ui.Progress(s.binder.Name(c, "core.debug.progress", ""), float64(operation.Written)/float64(max(1, operation.Total))).Grow(1)
-		ui.Text(c, megabytes(operation.Written)+" / "+megabytes(operation.Total)+" MB").FontSize(st.TextSmall).TextColor(st.Muted)
+// drawDebugProgress composes the progress of a save of the logs folder: the generated debugProgress row of the generated bar, named
+// core.debug.progress, and the generated text of the written and the total megabytes.
+func (s *Shell) drawDebugProgress(c *ui.Context, operation *DebugOperation) {
+	share := float64(operation.Written) / float64(max(1, operation.Total))
+	s.debugProgress(c, func() {
+		s.debugProgressBar(s.binder.Name(c, "core.debug.progress", ""), &share)
+		s.debugProgressText(c, megabytes(operation.Written)+" / "+megabytes(operation.Total)+" MB")
 	})
 }
 
@@ -198,13 +186,84 @@ func (s *Shell) debugImage(c *ui.Context, name, label string, source ui.ImageSou
 
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
-// debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
-// color fg. It is the element name.
-func (s *Shell) debugFileText(c *ui.Context, name, text string) ui.Element {
-	return ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg).Label(text)
+// debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while
+// tail is set, showing text in the color fg. It is the element name.
+func (s *Shell) debugFileText(c *ui.Context, name, text string, tail bool) ui.Element {
+	line := ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg).Label(text)
+	if tail {
+		line.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
+	}
+	return line
 }
 
 // generated:end debugFileText
+// generated:begin debugLine by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugLine draws one line of the timeline, of the tree of a state file or of a difference, wrapped anywhere and selectable: muted while it
+// is only context, bold while its row is selected, showing text in the color fg. It is the element name.
+func (s *Shell) debugLine(c *ui.Context, name, item, text string, context, selected bool) ui.Element {
+	color, weight := s.palette.Fg, s.weight("weight-regular")
+	if context {
+		color = s.palette.Muted
+	}
+	if selected {
+		weight = s.weight("weight-strong")
+	}
+	return ui.Text(s.binder.Name(c, name, item), text).Grow(1).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).FontWeight(weight).TextColor(color).Label(text)
+}
+
+// generated:end debugLine
+// generated:begin debugProgressBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugProgressBar draws the bar of the progress of a save of the logs folder: the written share filled in the rail color on the line2
+// track, filled by the share fraction of 0 to 1, or empty while fraction is nil, and returns it.
+func (s *Shell) debugProgressBar(c *ui.Context, fraction *float64) ui.Element {
+	height, radius := s.step("u-2"), s.step("u-1")
+	bar := ui.Row(c).FillWidth().Grow(1).MinWidth(0).Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
+	share := float32(0)
+	if fraction != nil {
+		share = float32(min(max(*fraction, 0), 1))
+		bar = bar.Range(0, 1, float64(share))
+	}
+	return bar.Children(func() {
+		if share > 0 {
+			ui.Box(c).Grow(share).Height(height).Radius(radius).Background(s.palette.Rail)
+		}
+		ui.Box(c).Grow(1 - share)
+	})
+}
+
+// generated:end debugProgressBar
+// generated:begin debugProgress by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugProgress draws the row of the progress of a save of the logs folder, its bar and its text, u-4 above the list: a row of no element
+// name, and children draws its items.
+func (s *Shell) debugProgress(c *ui.Context, children func()) {
+	ui.Row(c).Padding(0, 0, s.step("u-4"), 0).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end debugProgress
+// generated:begin debugProgressText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugProgressText draws the written and the total megabytes of a save of the logs folder, muted and small after its bar, showing text in
+// the color muted. It is no element.
+func (s *Shell) debugProgressText(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.step("size-small")).TextColor(s.palette.Muted)
+}
+
+// generated:end debugProgressText
+// generated:begin debugPane by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugPane draws the pane of the debug card under its head: the parts of the shown view in one column that takes the room of the card and
+// scrolls them: a row of no element name, and children draws its items.
+func (s *Shell) debugPane(c *ui.Context, head, children func(), position *ui.ScrollState) {
+	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(float32(s.options.Declared.ChromeNumber("dbg-pane-pad-top", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px"))).Children(func() {
+		head()
+		children()
+	})
+}
+
+// generated:end debugPane
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -215,11 +274,6 @@ func (s *Shell) debugTimelineRow(c *ui.Context, items func()) {
 }
 
 // generated:end debugTimelineRow
-
-// drawDebugLineText draws one line of a state file or of a difference.
-func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
-	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
-}
 
 // generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -241,19 +295,8 @@ func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, ro
 		item := strconv.Itoa(index)
 		s.cardButton(c, "core.debug.timeline.select", "core.debug.timeline.select", mark, item, "", label, map[string]any{"row": index, "selected": !row.Selected}, false, false)
 		s.cardButton(c, "core.debug.timeline.context", "core.debug.timeline.context", "주변", item, "", "행 주변 보기", map[string]any{"row": index}, false, false)
-		s.drawDebugRowText(s.binder.Name(c, "core.debug.timeline.row", item), st, row)
+		s.debugLine(c, "core.debug.timeline.row", item, row.Line, row.Context, row.Selected)
 	})
-}
-
-// drawDebugRowText draws the text line of a timeline row: a context row is muted, and a selected row is bold.
-func (s *Shell) drawDebugRowText(c *ui.Context, st DebugStyle, row DebugRow) {
-	line := st.mono(ui.Text(c, row.Line).Label(row.Line)).Grow(1).TextColor(st.Fg)
-	if row.Context {
-		line.TextColor(st.Muted)
-	}
-	if row.Selected {
-		line.Bold()
-	}
 }
 
 // generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
