@@ -4868,42 +4868,18 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".picker__group"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__group svg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__group rect"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "pickerGroup"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "pickerGroup"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerGroup"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "planeMap"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "PickerGroup"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_group"
         }
       ]
     },

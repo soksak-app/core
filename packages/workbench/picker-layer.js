@@ -25,8 +25,9 @@ export function fillPicker(el, ask, groups, mark) {
   const grouped = groups.some((group) => group.heading);
   for (const { heading, items } of groups) {
     if (heading) {
-      const title = parts.pickerGroup(heading, el.ownerDocument);
-      el.appendChild(title);
+      // The heading is pickerGroup of the spec: the map of the plane and the name, keyed by the group.
+      el.appendChild(parts.pickerGroupElement(el.ownerDocument.createElement("div"),
+        { group: heading.id, plane: heading.map, label: heading.name, depth: heading.depth }));
     }
     for (const item of items) {
       const b = parts.pickerItem(item, heading, el.ownerDocument, grouped);
@@ -68,8 +69,8 @@ export function pickerColumns(el) {
 /** The state of a drawn group title. Titles are in drawing order, and depth is the indentation level. */
 export function pickerGroups(el) {
   return [...el.querySelectorAll(".picker__group")].map((g) => ({
-    id: g.dataset.group,
-    name: g.querySelector(".picker__group-name").textContent,
+    id: g.querySelector('[data-expose="core.picker.group-name"]').dataset.key,
+    name: g.querySelector('[data-expose="core.picker.group-name"]').textContent,
     depth: Number(g.style.getPropertyValue("--depth")),
   }));
 }

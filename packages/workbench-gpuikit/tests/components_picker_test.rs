@@ -12,9 +12,10 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
     components::{FrameLook, Palette},
     components_binder::Root,
+    components_chrome::PickerGroup,
     components_picker::{
-        PickerEntry, PickerPlace, picker_group, picker_head, picker_item, picker_layer,
-        picker_lengths, picker_list,
+        PickerEntry, PickerPlace, picker_head, picker_item, picker_layer, picker_lengths,
+        picker_list,
     },
     declarations::declarations,
 };
@@ -74,7 +75,14 @@ impl Render for Picker {
                 .child(picker_head(&look, "Move the tab to"))
                 .child(picker_list(
                     div()
-                        .child(picker_group(binder, &look, 0, "group", "map", "Group"))
+                        .child(PickerGroup::new(
+                            binder,
+                            "group",
+                            "Group",
+                            Some("map".into()),
+                            0,
+                            look,
+                        ))
                         .child(picker_item(binder, &look, item("a", 1), pick("a")))
                         .child(picker_item(binder, &look, item("b", 1), pick("b"))),
                 )),

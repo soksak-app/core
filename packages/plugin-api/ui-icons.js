@@ -496,5 +496,6 @@ export const ICON_STROKES = Object.freeze({
   "icon": "1.3",
   "activity": "1.6",
   "home": "1.6",
-  "design": "1.6"
+  "design": "1.6",
+  "picker-group": ".6"
 });

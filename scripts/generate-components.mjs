@@ -3716,8 +3716,11 @@ function pageRowFactory(component) {
   const list = rowChildren(component);
   const rowTitle = component.element === null ? undefined : intoOf(component, "title");
   // A text that a text child draws and that is also the tooltip of the row is one option, empty by default (F1987-31.01).
-  const shown = list === undefined ? [] : component.params.filter((param) => ((param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
-    && param.name !== rowTitle?.name).map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
+  // A row of no element name takes the item of its named parts, empty by default, and a text of a default takes it (F1987-27.68).
+  const keyed = list !== undefined && component.element === null && eachChild(list).some((child) => child.name !== undefined);
+  const shown = list === undefined ? [] : component.params.filter((param) => ((param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind)
+    || (param.kind === "item" && keyed)) && param.name !== rowTitle?.name).map((param) => (param.kind === "children" ? `${param.name} = []`
+    : param.kind === "item" ? `${param.name} = ""` : param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.name));
   const options = [...shown, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.

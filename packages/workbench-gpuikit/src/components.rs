@@ -80,7 +80,7 @@ pub fn plane_map(
 }
 
 /// map_svg returns the SVG document of the map path, the part of a [plane_map] path after its prefix and before `.svg`: the outline
-/// of each card in the current color at the stroke `picker-group-stroke`, the card at the index of the path filled.
+/// of each card in the current color at the named stroke `picker-group`, the card at the index of the path filled.
 fn map_svg(path: &str) -> Result<String, String> {
     let refused = || format!("{MAP_PATH}{path}.svg is no map path map/<own>/<x,y,w,h;…>.svg");
     let (own, rects) = path.split_once('/').ok_or_else(refused)?;
@@ -104,7 +104,7 @@ fn map_svg(path: &str) -> Result<String, String> {
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{1}" viewBox="0 0 {0} {1}" fill="none" stroke="currentColor" stroke-width="{2}">{elements}</svg>"#,
         MAP_BOX.0,
         MAP_BOX.1,
-        declarations().token("picker-group-stroke")
+        declarations().icon_stroke("picker-group")
     ))
 }
 

@@ -77,7 +77,7 @@ type picker struct {
 // the stroke of its maps.
 type pickerMetrics struct {
 	anchorGap, minW, maxW, maxH, outerPad, pad, icon, iconH, gap, itemPadY, headTop, headX, headBottom, noteGap, shadowY, shadowBlur, shadowAlpha float32
-	indent, groupedMaxW, groupedMaxH, groupedMargin, groupedIcon, groupTop, groupBottom, groupStroke                                              float32
+	indent, groupedMaxW, groupedMaxH, groupedMargin, groupedIcon, groupTop, groupBottom                                                           float32
 	caption, control                                                                                                                              float32
 }
 
@@ -121,7 +121,7 @@ func (s *Shell) readPickerMetrics() pickerMetrics {
 		headBottom: l["headBottom"], noteGap: l["noteGap"], shadowY: l["shadowY"], shadowBlur: l["shadowBlur"],
 		shadowAlpha: float32(declared.ChromeNumber("picker-shadow-alpha", "")), indent: l["indent"], groupedMaxW: l["groupedMaxW"],
 		groupedMaxH: l["groupedMaxH"], groupedMargin: l["groupedMargin"], groupedIcon: l["groupedIcon"], groupTop: l["groupTop"],
-		groupBottom: l["groupBottom"], groupStroke: float32(declared.ChromeNumber("picker-group-stroke", "")), caption: l["caption"],
+		groupBottom: l["groupBottom"], caption: l["caption"],
 		control: l["control"]}
 }
 
@@ -441,7 +441,6 @@ func (s *Shell) openSpaceApps(id string) error {
 	}
 	holdsTabs := func(card layout.Card) bool { return len(card.Data) > 0 && string(card.Data) != "null" }
 	order := s.plane.Sliced(holdsTabs)
-	metrics := s.readPickerMetrics()
 	groups := make([]pickerGroup, 0, len(order))
 	items := []pickerItem{}
 	for index, card := range order {
@@ -449,7 +448,7 @@ func (s *Shell) openSpaceApps(id string) error {
 		if err != nil {
 			return err
 		}
-		groups = append(groups, pickerGroup{ID: card.ID, Name: fmt.Sprintf("카드 %d", index+1), Depth: max(0, card.Cuts-1), Map: s.planeMap(order, card.ID, metrics)})
+		groups = append(groups, pickerGroup{ID: card.ID, Name: fmt.Sprintf("카드 %d", index+1), Depth: max(0, card.Cuts-1), Map: s.planeMap(order, card.ID)})
 		active := data.ActiveTab()
 		for _, tab := range data.DrawnTabs() {
 			item := pickerItem{Key: card.ID + "/" + tab.ID, Name: s.tabName(tab), Group: card.ID,

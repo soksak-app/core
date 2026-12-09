@@ -786,18 +786,20 @@
       "element": null,
       "role": null,
       "params": [
-        {
-          "name": "children",
-          "kind": "children"
-        },
-        {
-          "name": "depth",
-          "kind": "depth"
-        }
+        { "name": "group", "kind": "item" },
+        { "name": "plane", "kind": "svg" },
+        { "name": "bounds", "kind": "text", "default": "0 0 16 10" },
+        { "name": "label", "kind": "text" },
+        { "name": "children", "kind": "children" },
+        { "name": "depth", "kind": "depth" }
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": [
+          { "kind": "svg", "svg": "plane", "box": "bounds", "name": "core.picker.group-icon", "look": { "size": "size-lead", "width": "u-12", "stroke": "picker-group", "color": "muted" } },
+          { "kind": "text", "text": "label", "name": "core.picker.group-name", "look": { "size": "size-small", "wrap": "ellipsis", "color": "muted" } },
+          { "kind": "slot", "children": "children" }
+        ]
       },
       "look": {
         "align": "center",

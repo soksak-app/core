@@ -980,7 +980,8 @@
     "icon": "1.3",
     "activity": "1.6",
     "home": "1.6",
-    "design": "1.6"
+    "design": "1.6",
+    "picker-group": ".6"
   },
   "activities": {
     "attention": "응답 대기",
@@ -1406,7 +1407,6 @@
     "picker-grouped-max-h": "480px",
     "viewport-h": "100vh",
     "line-box": "1lh",
-    "picker-group-stroke": ".6",
     "center": "50%",
     "set-card-top": "72px",
     "set-card-max-h": "74vh",

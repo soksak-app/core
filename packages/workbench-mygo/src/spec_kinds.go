@@ -469,7 +469,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.pickerHead(c, specText(n, "text"))
 	}
 	kinds["pickerGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.pickerGroup(c, children, specDepth(n, "depth"))
+		s.pickerGroup(c, specText(n, "group"), specText(n, "plane"), specTextOr(n, "bounds", "0 0 16 10"), specText(n, "label"), children, specDepth(n, "depth"))
 	}
 	kinds["pickerItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerItem(c, n.Expose, specCommand(n, "press"), specText(n, "key"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
@@ -907,7 +907,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerLayer"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
-	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
+	props["pickerGroup"] = []SpecProp{{Name: "plane", Kind: "svg", Required: true}, {Name: "label", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
 	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
 	props["closedHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

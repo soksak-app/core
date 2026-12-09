@@ -45,6 +45,8 @@ test("the reader takes the width and the color of an svg child of a row", () => 
 test("the page draws the svg child of a row at its width, its height and its color", () => {
   const css = written("page", 1) + written("page", 0);
   assert.equal(written("page", 0).match(/\.dataset\.key = key;/g)?.length, 2, "the named parts are not keyed by the item");
+  // The item and the view box are options of the factory, the item empty and the box its default when the caller names none.
+  assert.match(written("page", 0), /Element\(root, \{ key = "", plane, bounds = "0 0 16 10", label, children = \[\] \} = \{\}\)/);
   assert.match(css, /\.sample-heading > svg\{width:var\(--u-12\);height:var\(--size-lead\);[^}]*color:var\(--muted\)/);
 });
 
