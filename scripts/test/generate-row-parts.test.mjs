@@ -1,0 +1,100 @@
+// A row of nested parts (F1987-18.00): the parts list of a button child (text, icon, slot) in a row, a nested row of its own look,
+// element name and role, recursively, and a trailing slot whose parts the caller adds as items of the row.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
+import { readSpec } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+
+const readOne = (component) => readSpec({ components: [component] }, DECLARATION);
+const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
+
+/** A named column of the family settings: a mono title, a nested head row of a kind text and its own slot, and the caller's parts. */
+const sampleRows = (change = {}) => ({
+  name: "sampleRows",
+  family: "settings",
+  summary: "a sample account",
+  element: "name",
+  role: "group",
+  params: [{ name: "name", kind: "element" }, { name: "title", kind: "text" }, { name: "kind", kind: "text" },
+    { name: "head", kind: "children" }, { name: "children", kind: "children" }],
+  parts: {
+    kind: "row",
+    children: [
+      { kind: "text", text: "title", look: { font: "ui-mono-font" } },
+      { kind: "row", key: "head", name: "core.settings-tab.account", role: "group", label: "kind", look: { align: "center", gap: "u-2", wrap: true },
+        children: [{ kind: "text", text: "kind", look: { color: "muted" } }, { kind: "slot", children: "head" }] },
+      { kind: "slot", children: "children" },
+    ],
+  },
+  look: { direction: "column", gap: "u-4" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-rows" } },
+  ...change,
+});
+
+const withChildren = (children, params) => {
+  const base = sampleRows();
+  return sampleRows({ params: params ?? base.params, parts: { kind: "row", children } });
+};
+
+test("the reader takes a row of nested parts and refuses a list that leaves a part undrawn", () => {
+  const [component] = readOne(sampleRows());
+  assert.equal(component.parts.children.length, 3);
+  const [, head, slot] = sampleRows().parts.children;
+  // A slot is the last of its list.
+  assert.throws(() => readOne(withChildren([slot, head])), /the slot child is the last child/);
+  // Each children parameter is drawn by one slot at some depth.
+  assert.throws(() => readOne(withChildren([head])), /the children parameter children is drawn by no part/);
+  // An svg child draws in the color of its button, which a row has not.
+  assert.throws(() => readOne(withChildren([{ kind: "svg", svg: "glyph", look: { size: "u-8", stroke: "icon" } }, head, slot],
+    [...sampleRows().params, { name: "glyph", kind: "svg" }])), /a child of a row is a text, icon, row or slot part/);
+  // A nested row of a role group needs a label, and its look takes the row fields that every host draws alike.
+  assert.throws(() => readOne(withChildren([{ ...head, label: undefined }, slot])), /the nested row head of the role group needs a label/);
+  assert.throws(() => readOne(withChildren([{ ...head, look: { padding: "u-2" } }, slot])), /the nested row head look has the field padding/);
+});
+
+test("the page appends the nested parts to the row in the order of the spec, and its rules give each its look", () => {
+  const [component] = readOne(sampleRows());
+  const page = writerOf("page", 0)(component);
+  assert.match(page, /export function sampleRowsElement\(root, \{ title, kind, head = \[\], children = \[\] \} = \{\}\)/);
+  assert.match(page, /const doc = root\.ownerDocument;/);
+  assert.match(page, /const titleEl = doc\.createElement\("span"\);\n {2}titleEl\.className = "sample-rows__title";\n {2}titleEl\.textContent = title;/);
+  assert.match(page, /const headEl = doc\.createElement\("div"\);\n {2}headEl\.className = "sample-rows__head";/);
+  assert.match(page, /headEl\.dataset\.expose = "core\.settings-tab\.account";/);
+  assert.match(page, /headEl\.setAttribute\("role", "group"\);\n {2}headEl\.setAttribute\("aria-label", kind\);/);
+  assert.match(page, /headEl\.append\(kindEl, \.\.\.head\);/);
+  assert.match(page, /root\.append\(titleEl, headEl, \.\.\.children\);/);
+  const css = writerOf("css", 0)(component);
+  assert.match(css, /\.sample-rows__head\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--u-2\)\}/);
+  // A text of a row without a color of its own draws fg, as mygo and gpuikit draw it.
+  assert.match(css, /\.sample-rows__title\{font-family:var\(--ui-mono-font\);color:var\(--fg\)\}/);
+  assert.match(css, /\.sample-rows__kind\{color:var\(--muted\)\}/);
+});
+
+test("mygo draws the nested parts in the row of the component, the slots of the caller in their rows", () => {
+  const [component] = readOne(sampleRows());
+  const mygo = writerOf("mygo")(component);
+  assert.match(mygo, /func \(s \*Shell\) sampleRows\(c \*ui\.Context, name, title, kind string, head, children func\(\)\)/);
+  assert.match(mygo, /\.Children\(func\(\) \{\n\t\tui\.Text\(c, title\)/);
+  assert.match(mygo, /ui\.Row\(s\.binder\.Name\(c, "core\.settings-tab\.account", ""\)\)\.AlignItems\(ui\.Center\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.Gap\([^)]+\)\.Role\(ui\.RoleGroup\)\.Label\(kind\)\.Children\(func\(\) \{/);
+  assert.match(mygo, /ui\.Text\(c, kind\)[^\n]*\.TextColor\(s\.palette\.Muted\)\n\t\t\thead\(\)\n\t\t\}\)\n\t\tchildren\(\)\n\t\}\)/);
+});
+
+test("gpuikit keeps a slot of each children parameter and draws the nested parts as children of the row", () => {
+  const [component] = readOne(sampleRows());
+  const gpuikit = writerOf("gpuikit")(component);
+  assert.match(gpuikit, /head: Vec<gpui_kit::AnyElement>,/);
+  assert.match(gpuikit, /pub fn head\(mut self, part: impl IntoElement\) -> Self \{\n {8}self\.head\.push\(part\.into_any_element\(\)\);/);
+  assert.match(gpuikit, /\.child\(self\.title\.clone\(\)\)/);
+  assert.match(gpuikit, /Bound::new\(\n?\s*self\.binder\.clone\(\),\n?\s*"core\.settings-tab\.account",/);
+  assert.match(gpuikit, /\.role\("group"\)/);
+  assert.match(gpuikit, /\.children\(self\.head\)/);
+  assert.match(gpuikit, /\.children\(self\.children\)/);
+});
