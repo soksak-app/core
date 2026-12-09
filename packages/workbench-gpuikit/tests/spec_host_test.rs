@@ -475,3 +475,34 @@ fn a_spec_press_records_workbench_command() {
         json!({"name": "boxprobe.go", "micros": 3, "ok": false, "error": "-32000: broken"})
     );
 }
+
+#[test]
+fn a_field_set_refuses_with_the_code_of_its_cause() {
+    let model = model(None);
+    let mut host = SpecHost::default();
+    host.sync(model.spec_mounts(&[]), read(&model));
+    let unmounted = host
+        .field_set(&json!({"surface": "tab-none", "name": "boxprobe.title", "value": "a"}))
+        .unwrap_err();
+    assert_eq!(
+        unmounted,
+        soksak_workbench_gpuikit::registry::Refusal {
+            code: soksak_workbench_gpuikit::registry::INVALID_PARAMS,
+            message: "ui tab-none: not a mounted spec surface".to_string(),
+        }
+    );
+    host.service_ended("boxprobe");
+    let inert = host
+        .field_set(&json!({"surface": "tab-layer", "name": "boxprobe.title", "value": "a"}))
+        .unwrap_err();
+    assert_eq!(
+        inert,
+        soksak_workbench_gpuikit::registry::Refusal {
+            code: soksak_workbench_gpuikit::registry::INERT,
+            message:
+                "element boxprobe.title of tab-layer is inert: the service of boxprobe is not running"
+                    .to_string(),
+        },
+        "an inert surface refuses with 1010 as on mygo and page"
+    );
+}
