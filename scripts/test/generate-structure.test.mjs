@@ -1243,3 +1243,21 @@ test("a modifier draws its text size over a look of a scale size on every host",
   assert.match(component, /\.text_size\(self\.look\.text\("text-caption-at-base"\)\)/, component);
   assert.match(component, /\.text_size\(declarations\(\)\.length\("set-text-help"\)\)/, component);
 });
+
+// A flag modifier may cut a text to one line, at its end or at its start, as the elide form of the path of the controls keeps the end
+// of a path; the text wraps by its look while the flag is unset, on every host (F1987-9.25).
+test("a modifier of a text cuts it to one line by its wrap on every host", () => {
+  const path = { name: "samplePath", family: "controls", summary: "a sample path", element: null, role: null,
+    params: [{ name: "text", kind: "text", into: ["title"] }, { name: "elide", kind: "flag" }], parts: { kind: "text", text: "text" },
+    look: { wrap: "anywhere", color: "muted" }, states: [], modifiers: [{ modifier: "elide", look: { wrap: "elide-start" } }], behaviors: [],
+    targets: { page: { class: "sample-path" } } };
+  const component = read(path);
+  assert.match(css(component), /\n\.sample-path--elide\{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left\}/);
+  // The text runs left to right in a run of its own, so a box cut at its start keeps the order of the text; the whole text is the title.
+  assert.match(page(component), /el\.classList\.toggle\("sample-path--elide", elide\);[\s\S]*const run = doc\.createElement\("bdi"\);/);
+  const method = go(component);
+  assert.match(method, /\tline := ui\.Text\(c, text\)\.TextColor\(s\.palette\.Muted\)\n\tif elide \{\n\t\tline\.SingleLine\(\)\.Ellipsis\("…"\)\.EllipsisStart\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\} else \{\n\t\tline\.Wrap\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\}/, method);
+  const rustText = rust(component);
+  assert.match(rustText, /\.when\(self\.elide, \|text\| \{?\s*text\.min_w_0\(\)\s*\.overflow_hidden\(\)\s*\.whitespace_nowrap\(\)\s*\.text_ellipsis_start\(\)/, rustText);
+  assert.throws(() => read({ ...path, modifiers: [{ modifier: "elide", look: { wrap: "wrap" } }] }), /the modifier elide wrap wrap is no wrap that cuts a text to one line/);
+});
