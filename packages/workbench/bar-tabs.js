@@ -3,7 +3,7 @@ import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
 import * as parts from "./components-bar.js";
 import { chromeBarAddElement } from "./components-shell.js";
-import { tabRenameFieldElement } from "./components-card.js";
+import { spaceTabCloseElement, spaceTabElement, tabRenameFieldElement } from "./components-card.js";
 
 /** The places of the project tabs (settings projectTabs). */
 const PLACES = ["top", "bottom", "left", "right"];
@@ -24,16 +24,19 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
    *   rename  {kind, id} or none
    *   activity  {activity, expose}, the activity of the tab or null and the element name of its icon
    */
-  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity }) {
+  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity, space = false }) {
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
-    const el = parts.barTab();
-    el.dataset.expose = expose;
-    el.dataset.on = String(on);
-    el.title = text;
+    // A space tab is the chip spaceTab of the spec; a project tab is the chip of the bar.
+    const el = space ? spaceTabElement(document, { name: expose, text, on }) : parts.barTab();
+    if (!space) {
+      el.dataset.expose = expose;
+      el.dataset.on = String(on);
+      el.title = text;
+      el.appendChild(parts.barTabName(text));
+    }
     // The project color is shown as the background of the selected tab. No separate mark is used.
     if (dot && on) parts.tintBarTab(el, dot);
-    const name = parts.barTabName(text);
-    el.appendChild(name);
+    const name = el.firstElementChild;
     drawActivity(el, name, activity.activity, activity.expose);
     bind(el, pick.command, pick.params);
     if (rename) {
@@ -41,8 +44,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       el.addEventListener("dblclick", () => run("core.rename.begin", rename));
     }
     if (close) {
-      const x = parts.barTabClose();
-      x.dataset.expose = closeExpose;
+      const x = space ? spaceTabCloseElement(document, { name: closeExpose }) : parts.barTabClose();
+      if (!space) x.dataset.expose = closeExpose;
       bind(x, close.command, close.params, { stop: true });
       el.appendChild(x);
     }
@@ -207,6 +210,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
         rename: { kind: "space", id: sp.id },
         close: spaces.length > 1 ? { command: "core.space.close", params: { id: sp.id } } : null,
         activity: { activity: spaceActivity(sp.id), expose: "core.activity.space" },
+        space: true,
       }),
     }));
     if (here) spaceTabs.push({ key: "add", create: () => addTabButton("+", "core.space.add", "core.space-tab.add", "space") });

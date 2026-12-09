@@ -339,6 +339,37 @@ export function tabRenameFieldElement(doc, { name, value, grow = false, commit, 
   return el;
 }
 // generated:end tabRenameField
+// generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates a space tab chip in the row of the spaces: its activity icon, its title and its close control in the document doc: a button
+ * exposed as the element name, titled and showing text, on while on. Its caller adds the icon of its activity and its close control
+ * (spaceTabClose).
+ */
+export function spaceTabElement(doc, { name, text, on = false }) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.dataset.on = String(on);
+  el.title = text;
+  const title = doc.createElement("span");
+  title.className = "bar-tab__name";
+  title.textContent = text;
+  el.append(title);
+  return el;
+}
+// generated:end spaceTab
+// generated:begin spaceTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the close control of a space tab, shown while the project has more than one space in the document doc: a span of the role button with the mark ✕, exposed as the element name. */
+export function spaceTabCloseElement(doc, { name }) {
+  const el = doc.createElement("span");
+  el.className = "bar-tab__x";
+  el.setAttribute("role", "button");
+  el.textContent = "✕";
+  el.dataset.expose = name;
+  return el;
+}
+// generated:end spaceTabClose
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */

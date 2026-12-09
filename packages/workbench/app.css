@@ -158,8 +158,6 @@ button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* Space tab row. It sits directly above the plane, so the bottom of a tab continues into the plane. */
 /* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. The height is fixed,
    so the rename field, which is higher than a tab, stands in the padding and does not move the plane. */
-.tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
-.tabs--space .bar-tab[data-on=true]{background:var(--acc-soft)}
 
 .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;
   border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);
@@ -497,6 +495,16 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 .group__rename{flex:1 1 0px;min-width:0;width:auto;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
 /* generated:end tabRenameField */
+/* generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.tabs--space .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--space-tab-h);padding:0 var(--space-tab-pad);border:0;border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--bar-tab-max-w);white-space:nowrap}
+.tabs--space .bar-tab:hover{background:var(--chip-hover)}
+.tabs--space .bar-tab[data-on=true]{background:var(--acc-soft);color:var(--fg)}
+.tabs--space .bar-tab__name{overflow:hidden;text-overflow:ellipsis}
+/* generated:end spaceTab */
+/* generated:begin spaceTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.tabs--space .bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
+.tabs--space .bar-tab__x:hover{opacity:var(--opaque)}
+/* generated:end spaceTabClose */
 /* The turn of a mark that turns: the surface state of a card, a toast and a progress notice. */
 @keyframes surface-status-spin{to{transform:rotate(360deg)}}
 

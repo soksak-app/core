@@ -22,17 +22,26 @@ func (s *Shell) drawSpaces(c *ui.Context, project *projectRecord, width float32)
 }
 
 func (s *Shell) drawSpaceTab(c *ui.Context, project *projectRecord, space layout.Space) {
-	radius := s.metrics.barTabRadius
+	target := renameTarget{"space", space.ID}
+	if s.renaming != nil && s.renaming.renameTarget == target {
+		s.drawRenameField(c, s.frameLength(s.metrics.barTabRootW), s.frameFont(s.textControl()), false)
+		return
+	}
 	_, _, _, activities := s.shownActivities()
-	tab := barTab{key: "space-" + space.ID, title: space.Title, on: space.ID == project.ActiveSpaceID, rename: renameTarget{"space", space.ID}, radius: [4]float32{radius, radius, radius, radius},
-		id: space.ID, activity: activities[space.ID], activityName: "core.activity.space",
-		pick: func() ui.Element {
-			return s.binder.Press(c, "core.space-tab", "core.space.activate", space.ID, idParam{space.ID})
-		}}
+	var activity func(icon float32)
+	if act := activities[space.ID]; act != "" {
+		activity = func(icon float32) { s.drawActivity(c, "core.activity.space", space.ID, act, icon) }
+	}
+	var closing func() ui.Element
 	if len(project.Spaces) > 1 {
-		tab.close = func() ui.Element {
+		closing = func() ui.Element {
 			return s.binder.Press(c, "core.space-tab.close", "core.space.close", space.ID, idParam{space.ID})
 		}
 	}
-	s.drawBarTab(c, tab)
+	// The tab is spaceTab of the spec, and its close control spaceTabClose.
+	s.spaceTab(c, "space-"+space.ID, space.Title, space.ID == project.ActiveSpaceID,
+		func() ui.Element {
+			return s.binder.Press(c, "core.space-tab", "core.space.activate", space.ID, idParam{space.ID})
+		},
+		func(chip ui.Element) { s.renameOnDoubleClick(chip, target) }, activity, closing)
 }

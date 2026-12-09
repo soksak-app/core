@@ -249,6 +249,73 @@ func (s *Shell) tabRenameField(c *ui.Context, name string, value *string, width,
 }
 
 // generated:end tabRenameField
+// generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// spaceTab draws a space tab chip in the row of the spaces: its activity icon, its title and its close control: the chip of the key key
+// whose button pick makes, space-tab-h high with the padding space-tab-pad and the radius bar-tab-radius, the title in one line cut with an
+// ellipsis and at most bar-tab-max-w wide, in fg3 on nothing, in fg on acc-soft while on, and on the hover fill while the pointer stands on
+// it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the
+// close button that spaceTabClose draws over the room that the chip keeps for it after the title.
+func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+	size := s.frameFont(s.textControl())
+	pad := s.frameLength(s.metrics.spaceTabPad)
+	high := s.frameLength(s.metrics.spaceTabH)
+	radius := s.metrics.barTabRadius
+	holder := ui.Box(c.Key(key)).Shrink(0)
+	color, fill := s.palette.Fg3, ui.Transparent
+	switch {
+	case on:
+		color, fill = s.palette.Fg, s.palette.AccSoft
+	case holder.Hovered():
+		fill = faded(s.palette.Fg, s.metrics.chipHoverMix)
+	}
+	holder.Children(func() {
+		// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button
+		// stands over the room that the chip keeps for it.
+		chip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)
+		decorate(chip)
+		room := pad
+		if close != nil {
+			mark := spanWidth(c, ui.Span{Text: "✕", Size: size, Font: s.fontFamily()})
+			room = s.frameLength(s.metrics.barTabGap) + mark + 2*s.frameLength(float32(s.options.Declared.ChromeNumber("bar-tab-x-pad", "px"))) + pad
+		}
+		icon, gap := s.activityMark(size)
+		start := pad
+		if activity != nil {
+			start += icon + gap
+		}
+		chip.Children(func() {
+			ui.Row(c).Padding(0, room, 0, start).Children(func() {
+				ui.Text(c, title).SingleLine().Ellipsis("…").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth(s.frameLength(s.metrics.barTabMaxW)).TextColor(color)
+			})
+		})
+		if activity != nil {
+			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })
+		}
+		if close != nil {
+			s.spaceTabClose(c, close(), color, size, high, pad)
+		}
+	})
+}
+
+// generated:end spaceTab
+// generated:begin spaceTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// spaceTabClose draws the close control of a space tab, shown while the project has more than one space: the button closing at the end of
+// its chip, high high with the padding pad, its mark in color at the text size size, centered on the line of that size, with the padding
+// bar-tab-x-pad on each side and the opacity bar-tab-x-opacity until the pointer stands on it.
+func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color, size, high, pad float32) {
+	line := lineBox(size, s.metrics.lineHeight)
+	closing.Absolute().Top((high - line) / 2).Right(pad).Height(line).PaddingX(s.frameLength(float32(s.options.Declared.ChromeNumber("bar-tab-x-pad", "px")))).AlignItems(ui.Center).Label("닫기").Tooltip("닫기")
+	if !closing.Hovered() {
+		closing.Opacity(float32(s.options.Declared.ChromeNumber("bar-tab-x-opacity", "")))
+	}
+	closing.Children(func() {
+		ui.Text(c, "✕").SingleLine().FontSize(size).TextColor(color)
+	})
+}
+
+// generated:end spaceTabClose
 
 // cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
 // (.chrome and .status of packages/workbench/app.css).

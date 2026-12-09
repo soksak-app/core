@@ -16,8 +16,8 @@ use crate::{
         CardBody, CardButton, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupChoices,
         GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
         PlaneDropPreview, PlaneFocusMark, PlaneRail, PlaneRule, PlaneStage, SideColumn, SpaceRow,
-        TAB_LIST, card_frame, card_place, card_status, dragged, group_card, group_focus_color,
-        head_dot_look, sided, space_row_height, stage,
+        SpaceTab, SpaceTabClose, TAB_LIST, card_frame, card_place, card_status, dragged,
+        group_card, group_focus_color, head_dot_look, sided, space_row_height, stage,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -29,7 +29,6 @@ use crate::{
         SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
         sidebar_notice_line, sidebar_set,
     },
-    components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
@@ -104,29 +103,24 @@ fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
             row = row.part(crate::chrome::rename_field(draw, false));
             continue;
         }
-        let mut tab = BarTab::new(
-            draw.binder,
-            "core.space-tab",
-            id.clone(),
-            title,
-            TabKind::Space,
-            draw.frame,
-        )
-        .on(active == Some(id.as_str()))
-        .activity(
-            "core.activity.space",
-            draw.model
-                .space_activity(&project.id, &id)
-                .map(str::to_string),
-        )
-        .on_press(draw.press("core.space.activate", json!({"id": id})))
-        .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
+        // The tab is spaceTab of the spec, and its close control spaceTabClose.
+        let mut tab = SpaceTab::new(draw.binder, "core.space-tab", id.clone(), title, draw.frame)
+            .on(active == Some(id.as_str()))
+            .activity(
+                "core.activity.space",
+                draw.model
+                    .space_activity(&project.id, &id)
+                    .map(str::to_string),
+            )
+            .on_press(draw.press("core.space.activate", json!({"id": id})))
+            .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
-            tab = tab.close(TabClose {
-                name: "core.space-tab.close".into(),
-                label: "닫기".into(),
-                press: draw.press("core.space.close", json!({"id": id})),
-            });
+            tab = tab.close(SpaceTabClose::new(
+                draw.binder,
+                "core.space-tab.close",
+                draw.press("core.space.close", json!({"id": id})),
+                draw.frame,
+            ));
         }
         row = row.part(tab);
     }

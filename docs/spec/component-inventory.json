@@ -2988,7 +2988,7 @@
       "name": "spaceTab",
       "family": "card",
       "summary": "a space tab chip (the shared bar tab; its project-chip variant is the bar family's): activity icon, name, close",
-      "spec": null,
+      "spec": "spaceTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3008,51 +3008,27 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".tabs--space .bar-tab[data-on=true]"
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab__name"
+          "symbol": ".tabs--space .bar-tab__name"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTab"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabName"
-        },
-        {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "tab"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceTabElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_spaces.go",
-          "symbol": "drawSpaceTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawBarTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "barTabColors"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceTab"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "BarTab"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "tab_colors"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "SpaceTab"
         }
       ]
     },
@@ -3060,28 +3036,28 @@
       "name": "spaceTabClose",
       "family": "card",
       "summary": "the ✕ close mark of a space tab (shown while the project has more than one space)",
-      "spec": null,
+      "spec": "spaceTabClose",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab__x"
+          "symbol": ".tabs--space .bar-tab__x"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabClose"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceTabCloseElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawBarTab"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceTabClose"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "BarTab"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "SpaceTabClose"
         }
       ]
     },

@@ -2104,3 +2104,21 @@ test("a rename commits on Enter and on the loss of the focus and cancels on Esca
   assert.match(rust, /InputEvent::PressEnter\{\.\.\}\|InputEvent::Blur=>/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a rename is r-2/);
 });
+
+test("a chip is the button of a tab of a bar with its close control over its end, inside the scope of its strip", () => {
+  const close = { name: "sampleClose", family: "card", summary: "a close", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }], parts: { kind: "chipClose" }, look: { gap: "bar-tab-gap", padX: "bar-tab-x-pad", opacity: "bar-tab-x-opacity" },
+    states: [], targets: { page: { class: "sample-x", scope: "sample-strip" } } };
+  const chip = { name: "sampleChip", family: "card", summary: "a chip", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "on", kind: "flag" }], parts: { kind: "chip", text: "text", on: "on", close: "sampleClose" },
+    look: { height: "space-tab-h", pad: "space-tab-pad", gap: "bar-tab-gap", radius: "bar-tab-radius", maxWidth: "bar-tab-max-w", color: "fg3", on: { color: "fg", fill: "acc-soft" }, hover: "chip" },
+    states: [], targets: { page: { class: "sample-chip", scope: "sample-strip", name: "sample-chip__name" } } };
+  const [tab, x] = readSpec({ components: [chip, close] }, DECLARATION);
+  const page = writerOf("page", 1)(tab);
+  assert.match(page, /^\.sample-strip \.sample-chip\[data-on=true\]\{background:var\(--acc-soft\);color:var\(--fg\)\}$/m);
+  assert.match(writerOf("page", 1)(x), /^\.sample-strip \.sample-x:hover\{opacity:var\(--opaque\)\}$/m);
+  assert.match(writerOf("mygo")(tab), /s\.sampleClose\(c, close\(\), color, size, high, pad\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /close:Option<SampleClose>/);
+  assert.match(rustTokens(writerOf("gpuikit")(x)), /cx\.stop_propagation\(\);press\(window,cx\)/);
+  assert.throws(() => readSpec({ components: [{ ...chip, parts: { ...chip.parts, close: "nothing" } }, close] }, DECLARATION), /its close nothing is no chipClose/);
+});

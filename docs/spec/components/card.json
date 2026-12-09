@@ -1067,6 +1067,88 @@
           "grow": "group__rename"
         }
       }
+    },
+    {
+      "name": "spaceTab",
+      "family": "card",
+      "summary": "a space tab chip in the row of the spaces: its activity icon, its title and its close control",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "on",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "chip",
+        "text": "text",
+        "on": "on",
+        "close": "spaceTabClose"
+      },
+      "look": {
+        "height": "space-tab-h",
+        "pad": "space-tab-pad",
+        "gap": "bar-tab-gap",
+        "radius": "bar-tab-radius",
+        "maxWidth": "bar-tab-max-w",
+        "color": "fg3",
+        "on": {
+          "color": "fg",
+          "fill": "acc-soft"
+        },
+        "hover": "chip"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab",
+          "scope": "tabs--space",
+          "name": "bar-tab__name"
+        }
+      }
+    },
+    {
+      "name": "spaceTabClose",
+      "family": "card",
+      "summary": "the close control of a space tab, shown while the project has more than one space",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        }
+      ],
+      "parts": {
+        "kind": "chipClose"
+      },
+      "look": {
+        "gap": "bar-tab-gap",
+        "padX": "bar-tab-x-pad",
+        "opacity": "bar-tab-x-opacity"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab__x",
+          "scope": "tabs--space"
+        }
+      }
     }
   ]
 }
