@@ -177,13 +177,9 @@ impl Palette {
         })
     }
 
-    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the chrome share chip-on-mix (`--chip-on`).
+    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the alpha step alpha-3 (`--chip-on`).
     pub fn chip_on(&self) -> Rgba {
-        mix(
-            self.rail,
-            declarations().share("chip-on-mix"),
-            transparent(),
-        )
+        mix(self.rail, declarations().number("alpha-3"), transparent())
     }
 }
 

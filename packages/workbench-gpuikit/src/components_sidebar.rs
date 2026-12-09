@@ -176,7 +176,7 @@ impl SidebarLook {
             tab_miss_opacity: declared.number("sidebar-tab-miss-opacity"),
             tab_ring_w: length("set-tab-ring-w"),
             tab_ring_mix: declared.share("set-tab-ring-mix"),
-            chip_on_mix: declared.share("chip-on-mix"),
+            chip_on_mix: declared.number("alpha-3"),
             section_head_hover_mix: declared.share("section-head-hover-mix"),
             section_head_line: declared.number("line-height"),
             section_head_weight: declared.number("section-head-weight"),

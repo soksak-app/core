@@ -125,7 +125,7 @@ fn the_tokens_read_lengths_numbers_and_shares() {
     assert_eq!(d.length("field-h"), px(28.));
     assert_eq!(d.number("set-disabled-opacity"), 0.45);
     assert_eq!(d.number("set-btn-weight"), 500.);
-    assert_eq!(d.share("chip-on-mix"), 0.22);
+    assert_eq!(d.number("alpha-3"), 0.25);
 }
 
 #[test]

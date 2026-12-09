@@ -494,11 +494,7 @@ impl RenderOnce for BarAdd {
             .text_size(look.step("size-title"))
             .text_color(p.muted)
             .hover(move |style| {
-                style.bg(mix(
-                    p.fg,
-                    declarations().share("chip-hover-mix"),
-                    transparent(),
-                ))
+                style.bg(mix(p.fg, declarations().number("alpha-2"), transparent()))
             })
             .on_click(pressed(self.press.clone()))
             .child("+");

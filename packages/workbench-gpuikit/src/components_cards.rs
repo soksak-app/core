@@ -605,7 +605,7 @@ pub fn overlay_tip(label: &str, shown: bool) -> String {
 /// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
 /// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
 /// `card-button`, with its label in fg at the small text size inside the padding `u-4` on each side. While its overlay is shown
-/// it is pressed and takes the fill rail mixed with bg at `chip-on-mix` and the border rail. It runs `core.tab.overlay` with its
+/// it is pressed and takes the fill rail mixed with bg at the mix step `mix-3` and the border rail. It runs `core.tab.overlay` with its
 /// press, its label is its accessible name, its Tooltip names what a press shows, the overlay while it is hidden and the tab while
 /// it is shown, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of the layout with its press
 /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
@@ -671,7 +671,7 @@ impl RenderOnce for OverlayToggle {
             let p = self.look.palette;
             let size = self.look.text("text-small-at-base");
             let (fill, border) = if self.shown {
-                (mix(p.rail, d.share("chip-on-mix"), p.bg), p.rail)
+                (mix(p.rail, d.share("mix-3"), p.bg), p.rail)
             } else {
                 (p.bg, p.edge)
             };
@@ -1433,7 +1433,7 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
 /// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
 /// `core.card.tab-close` after the name. The tab shows its whole name as its Tooltip, also where `tab-max-w` cuts it, and the close
-/// control shows Close. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
+/// control shows Close. The tab in front takes fg at the alpha step `alpha-2` as its fill and fg as its text; a tab behind
 /// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
 /// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
 /// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
@@ -1620,7 +1620,7 @@ impl RenderOnce for CardTab {
             .px(d.length("tab-pad-x"))
             .rounded(radius)
             .when(self.on, |tab| {
-                tab.bg(mix(p.fg, d.share("chip-sel-mix"), transparent()))
+                tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
             })
             .on_hover(on_hover)
             .tipped(self.title.clone(), self.look)
