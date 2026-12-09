@@ -171,7 +171,7 @@ test("a weight of a chrome metric draws the declared weight in the three hosts",
   const look = { size: "size-caption", line: "line-caption", weight: "notice-title-weight", wrap: "none", color: "fg3" };
   const [button] = readSpec({ components: [textButton({ look })] }, DECLARATION);
   assert.equal(writerOf("page", 1)(button).split("\n")[0],
-    "button.sample-button{font-size:var(--size-caption);line-height:var(--line-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}");
+    "button.sample-button{font-size:var(--size-caption);font-weight:var(--notice-title-weight);line-height:var(--line-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}");
   assert.ok(writerOf("mygo")(button).includes('.FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))'), writerOf("mygo")(button));
   assert.ok(writerOf("gpuikit")(button).includes('.font_weight(FontWeight(declarations().number("notice-title-weight")))'), writerOf("gpuikit")(button));
   const [checked] = readSpec({ components: [radio({ states: [{ state: "checked", look: { color: "fg", weight: "notice-title-weight" } }] })] }, DECLARATION);

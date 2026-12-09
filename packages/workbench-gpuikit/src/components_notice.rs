@@ -291,7 +291,7 @@ impl RenderOnce for NoticeHeading {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-title-size"))
-            .font_weight(FontWeight(650.))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {
@@ -338,7 +338,7 @@ impl RenderOnce for NoticeGroupName {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
-            .font_weight(FontWeight(650.))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
         match self.named {
@@ -383,7 +383,7 @@ impl RenderOnce for NoticeEntryTitle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
-            .font_weight(FontWeight(600.))
+            .font_weight(self.look.weight("weight-strong"))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {

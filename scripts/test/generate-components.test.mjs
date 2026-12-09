@@ -510,9 +510,9 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
 
 /** The nine text pieces of the notice center: the spec name, the page tag and class, and the declarations of the page rule. */
 const NOTICE_PIECES = [
-  ["noticeHeading", "strong", "notice-center__heading", { "font-size": "var(--notice-title-size)", "font-weight": "650", color: "var(--fg)" }],
-  ["noticeGroupName", "span", "notice-center__group-name", { "font-size": "var(--text-caption)", "font-weight": "650", color: "var(--fg3)" }],
-  ["noticeEntryTitle", "div", "notice-center__title", { "font-size": "var(--text-small)", "font-weight": "600", color: "var(--fg)" }],
+  ["noticeHeading", "strong", "notice-center__heading", { "font-size": "var(--notice-title-size)", "font-weight": "var(--notice-title-weight)", color: "var(--fg)" }],
+  ["noticeGroupName", "span", "notice-center__group-name", { "font-size": "var(--text-caption)", "font-weight": "var(--notice-title-weight)", color: "var(--fg3)" }],
+  ["noticeEntryTitle", "div", "notice-center__title", { "font-size": "var(--text-small)", "font-weight": "var(--weight-strong)", color: "var(--fg)" }],
   ["noticeEntryText", "div", "notice-center__text", { "font-size": "var(--text-small)", color: "var(--fg2)" }],
   ["noticeTime", "time", "notice-center__time", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg3)", "white-space": "nowrap" }],
   ["noticeSource", "span", "notice-center__source", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg2)",
@@ -540,6 +540,9 @@ test("the page factories of the notice pieces draw the tags of the hand-written 
 });
 
 test("the page rules of the notice pieces draw the values of the .notice-center rules", () => {
+  // The weights are the chrome metric notice-title-weight and the step weight-strong, which hold the 650 and the 600 of the design.
+  assert.equal(DECLARATION.chrome["notice-title-weight"], "650");
+  assert.equal(DECLARATION.scale.weight.strong, 600);
   const css = read("packages/workbench/app.css");
   for (const [name, , className, want] of NOTICE_PIECES) {
     const rule = declarationsOf(css, `.${className}`);
@@ -568,9 +571,9 @@ ${statements}
 }`;
   const mono = '.Font(s.fontStack("mono-system"))';
   const hand = {
-    noticeHeading: "\tui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)",
-    noticeGroupName: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)",
-    noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)",
+    noticeHeading: "\tui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg)",
+    noticeGroupName: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg3)",
+    noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight(\"weight-strong\")).TextColor(s.palette.Fg)",
     noticeEntryText: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)",
     noticeTime: `\tui.Text(at, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)`,
     noticeSource: `\tpad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
@@ -632,9 +635,9 @@ impl RenderOnce for ${type} {
   const mono = '.stack_font(&FontStack::declared(declarations().font_stack("mono-system")))';
   const color = (token) => `.text_color(self.look.palette.${token})`;
   const hand = {
-    noticeHeading: ["NoticeHeading", "", [...line, '.text_size(declarations().length("notice-title-size"))', ".font_weight(FontWeight(650.))", color("fg")]],
-    noticeGroupName: ["NoticeGroupName", "", [...line, caption, ".font_weight(FontWeight(650.))", color("fg3")]],
-    noticeEntryTitle: ["NoticeEntryTitle", "", [small, ".font_weight(FontWeight(600.))", color("fg")]],
+    noticeHeading: ["NoticeHeading", "", [...line, '.text_size(declarations().length("notice-title-size"))', '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg")]],
+    noticeGroupName: ["NoticeGroupName", "", [...line, caption, '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg3")]],
+    noticeEntryTitle: ["NoticeEntryTitle", "", [small, '.font_weight(self.look.weight("weight-strong"))', color("fg")]],
     noticeEntryText: ["NoticeEntryText", "", [small, color("fg2")]],
     noticeTime: ["NoticeTime", "", [...line, src, mono, color("fg3")]],
     noticeSource: ["NoticeSource", "",

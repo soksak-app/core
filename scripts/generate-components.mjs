@@ -118,7 +118,14 @@ const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // shorthand) and its radius (a chrome metric), the three together.
 const BOX_KEYS = Object.freeze(["fill", "radius"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
-const SCALES = Object.freeze(["caption", "small", "text-caption-at-base", "text-small-at-base"]);
+const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base"]);
+/** The step of the size setting that a scale metric names: caption of text-caption-at-base, the --text-caption of the page. */
+const scaleStep = (scale) => scale.replace(/^text-/, "").replace(/-at-base$/, "");
+/** The CSS value of a weight of a look: a step or a chrome metric as its custom property, or a number. */
+const pageWeight = (value) => (typeof value === "string" ? `var(--${value})` : String(value));
+/** The Rust value of a weight of a look: a step of the frame look, a declared chrome metric, or a number. */
+const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringify(value)})`
+  : typeof value === "string" ? `FontWeight(declarations().number(${JSON.stringify(value)}))` : `FontWeight(${value}.)`);
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href.
 const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
@@ -410,7 +417,7 @@ export function readSpec(spec, declaration) {
         && !(steps.has(value.weight) && value.weight.startsWith("weight-")) && !Object.hasOwn(chrome, value.weight)) {
         refuse(name, `${where} weight ${value.weight} is no font weight`);
       }
-      if (value.scale !== undefined && !SCALES.includes(value.scale)) refuse(name, `${where} scale ${value.scale} is not caption or small`);
+      if (value.scale !== undefined && !SCALES.includes(value.scale)) refuse(name, `${where} scale ${value.scale} is not ${SCALES.join(" or ")}`);
       if (value.scale !== undefined && value.size !== undefined) refuse(name, `${where} has both size and scale`);
       // line multiplies size, so a look with a line names its size.
       if (value.line !== undefined && value.size === undefined) refuse(name, `${where} line needs a size`);
@@ -761,8 +768,8 @@ function pageDeclarations(component, look) {
   if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
   if (look.mono === true) out.push("font-family:var(--font-mono)");
   if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
-  if (look.scale !== undefined) out.push(`font-size:var(--text-${look.scale})`);
-  if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
+  if (look.scale !== undefined) out.push(`font-size:var(--text-${scaleStep(look.scale)})`);
+  if (look.weight !== undefined) out.push(`font-weight:${pageWeight(look.weight)}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   if (look.wrap === "anywhere") out.push("overflow-wrap:anywhere");
@@ -888,7 +895,7 @@ function pageTextRules(component) {
     const out = [];
     const overColor = pageColor(component, look.color);
     if (overColor !== null) out.push(`color:${overColor}`);
-    if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
+    if (look.weight !== undefined) out.push(`font-weight:${pageWeight(look.weight)}`);
     if (look.underline === true) out.push("text-decoration:underline");
     if (look.background !== undefined) out.push(`background:${pageColor(component, look.background)}`);
     if (look.border !== undefined) out.push(`border-color:${pageColor(component, look.border)}`);
@@ -984,7 +991,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   // A modifier of the size gives the text size in the variable size, and the line follows it.
   if (look.size !== undefined) chain += `.FontSize(${size ?? goLength(look.size)})`;
-  if (look.scale !== undefined) chain += `.FontSize(s.text${goName(look.scale, true)}())`;
+  if (look.scale !== undefined) chain += `.FontSize(s.text${goName(scaleStep(look.scale), true)}())`;
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${goLength(look.line)})`;
   else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? `s.metrics.${goName(look.size)}`}, s.metrics.${goName(look.line)}))`;
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
@@ -1004,8 +1011,9 @@ function goStructure(look, frame = false) {
   return chain;
 }
 
-/** The Go value of a weight of a look: a step of the scale of the shell, or a number. */
-const goWeight = (value) => (isStep(value) ? `s.weight(${JSON.stringify(value)})` : String(value));
+/** The Go value of a weight of a look: a step of the scale of the shell, a declared chrome metric, or a number. */
+const goWeight = (value) => (isStep(value) ? `s.weight(${JSON.stringify(value)})`
+  : typeof value === "string" ? `int(s.options.Declared.ChromeNumber(${JSON.stringify(value)}, ""))` : String(value));
 
 /** The parameters of a Go function as Go writes them: consecutive parameters of one type share it. */
 function goParams(params) {
@@ -1196,7 +1204,7 @@ function goTextMethod(component) {
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
     if (look.size !== undefined) font += `.FontSize(${sized ? "size" : goLength(look.size)})`;
-    if (look.scale !== undefined) font += `.FontSize(s.text${goName(look.scale, true)}())`;
+    if (look.scale !== undefined) font += `.FontSize(s.text${goName(scaleStep(look.scale), true)}())`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
@@ -1346,14 +1354,14 @@ function rustLook(component, look, indent) {
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
   const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
-  if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
+  if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(look.scale)}))`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
     if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
     calls.push(`.line_height(self.look.line(${size}))`);
   }
   if (look.weight !== undefined) {
-    calls.push(isStep(look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(look.weight)}))` : `.font_weight(FontWeight(${look.weight}.))`);
+    calls.push(`.font_weight(${rustWeight(look.weight)})`);
   }
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
@@ -1719,7 +1727,7 @@ function rustTextComponent(component) {
     if (each.look.background !== undefined) calls.push(`.bg(${rustColor(component, each.look.background)})`);
     if (each.look.border !== undefined) calls.push(`.border_color(${rustColor(component, each.look.border)})`);
     if (each.look.weight !== undefined) {
-      calls.push(isStep(each.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(each.look.weight)}))` : `.font_weight(FontWeight(${each.look.weight}.))`);
+      calls.push(`.font_weight(${rustWeight(each.look.weight)})`);
     }
     // The sizes of a modifier, each a step of the frame look: the text size and the line that follows it, the height, every side of the
     // padding, u-0 as no length, the width and a square box.
