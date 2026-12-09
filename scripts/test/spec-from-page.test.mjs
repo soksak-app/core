@@ -59,6 +59,8 @@ test("the draft places a part over its parent, stacks it by its named layer and 
   assert.deepEqual(look("settingsSetEditor").columns, ["set-label-w", "fr"]);
   assert.deepEqual(look("debugFileActions").columns, ["dbg-act-w", "dbg-act-w", "dbg-act-w"]);
   assert.deepEqual(look("settingsThemeGrid").columns, [{ fill: "theme-swatch-min-w" }]);
+  // minmax(0, metric) is a track of the metric that shrinks to nothing (F1987-14.13).
+  assert.deepEqual(look("cardFrame").rows, [{ shrink: "head-h" }, "fr", { shrink: "foot-h" }]);
   for (const name of ["closedHint", "sidebarEdge", "debugScrim", "cardBody", "settingsSetEditor", "debugFileActions", "settingsThemeGrid"]) {
     assert.deepEqual(missing(name).filter((item) => placement.test(item)), [], name);
   }

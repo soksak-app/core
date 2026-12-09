@@ -1358,6 +1358,24 @@ test("a grid takes tracks of chrome metrics, a repeated track of a least width a
   assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr", "auto"], rows: ["fr"] })] }, DECLARATION), /the look rows needs columns of one track/);
 });
 
+// A track of a metric that shrinks, minmax(0, metric): the metric where there is room, less down to nothing where there is not, columns and
+// rows alike (F1987-14.13).
+test("a grid takes tracks of a metric that shrink to nothing, on every host", () => {
+  const [frame] = readSpec({ components: [bareRow({ columns: ["fr"], rows: [{ shrink: "head-h" }, "fr", { shrink: "foot-h" }] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(frame), /grid-template-rows:minmax\(0,var\(--head-h\)\) minmax\(0,1fr\) minmax\(0,var\(--foot-h\)\)/);
+  assert.match(writerOf("mygo")(frame), /\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\)\.Shrink\(\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\.Shrink\(\)\)/);
+  // gpuikit gives the cell the metric as its height and lets it shrink to no height.
+  assert.match(rustTokens(writerOf("gpuikit")(frame)),
+    /0=>div\(\)\.flex_shrink_1\(\)\.h\(d\.length\("head-h"\)\)\.min_h_0\(\),1=>div\(\)\.flex_1\(\)\.min_h_0\(\),_=>div\(\)\.flex_shrink_1\(\)\.h\(d\.length\("foot-h"\)\)\.min_h_0\(\)\}/);
+  const [label] = readSpec({ components: [bareRow({ columns: [{ shrink: "set-label-w" }, "fr"] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(label), /grid-template-columns:minmax\(0,var\(--set-label-w\)\) minmax\(0,1fr\)/);
+  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\)\.Shrink\(\), ui\.Fr\(1\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(label)), /0=>div\(\)\.flex_shrink_1\(\)\.w\(d\.length\("set-label-w"\)\)\.min_w_0\(\),_=>div\(\)\.flex_1\(\)\.min_w_0\(\)\}/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "nowhere-w" }] })] }, DECLARATION), /the look columns track shrink nowhere-w is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "w-1" }] })] }, DECLARATION), /the look columns track shrink w-1 is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr"], rows: [{ shrink: "head-h", fill: "x" }] })] }, DECLARATION), /the look rows track/);
+});
+
 // gpuikit floats only the levels over the window (drop and above) by deferred; a level inside its parent stays in the parent, under its
 // clip, and its holder adds the siblings in the order of LAYER, as mygo orders siblings by ZIndex inside their parent (F1987-14.09).
 test("gpuikit floats only the window levels, and a level inside the parent keeps its clip and names its order", () => {
