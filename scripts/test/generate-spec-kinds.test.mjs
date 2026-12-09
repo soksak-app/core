@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { SPEC_KIND_FILES, goSpecArg, repositorySpec, rustSpecArg, specColorTokens, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
+import { SPEC_DRAWN_FAMILIES, SPEC_KIND_FILES, goSpecArg, repositorySpec, rustSpecArg, specColorTokens, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const files = specKindFiles(repositorySpec());
@@ -19,7 +19,7 @@ test("the spec kind files are the files that the generator writes", () => {
 });
 
 test("every generated component of mygo and gpuikit has one drawer of its name", () => {
-  for (const component of repositorySpec().filter((each) => each.family !== "room")) {
+  for (const component of repositorySpec().filter(SPEC_DRAWN_FAMILIES)) {
     assert.equal(go.split(`kinds[${JSON.stringify(component.name)}] = `).length, 2, `mygo ${component.name}`);
     assert.equal(rust.split(`kinds.insert(${JSON.stringify(component.name)}.into(), `).length, 2, `gpuikit ${component.name}`);
     assert.equal(page.split(`  ${JSON.stringify(component.name)}: (doc, n, children, ctx) => `).length, 2, `page ${component.name}`);
@@ -113,7 +113,7 @@ test("the token tables of both hosts are generated from the color tokens, and no
   assert.match(rust, /\npub fn spec_token\(look: &FrameLook, name: &str\) -> Option<Rgba> \{\n/);
   for (const token of tokens) {
     const upper = token.replace(/(^|-)([a-z0-9])/g, (_, __, ch) => ch.toUpperCase());
-    assert.ok(go.includes(`${JSON.stringify(token)}: p.${upper},`), `mygo ${token}`);
+    assert.ok(new RegExp(`\\t${JSON.stringify(token)}: +p\\.${upper},`).test(go), `mygo ${token}`);
     assert.ok(rust.includes(`${JSON.stringify(token)} => p.${token.replace(/-/g, "_")},`), `gpuikit ${token}`);
   }
   const goHand = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_surface.go"), "utf8");
@@ -143,4 +143,11 @@ test("the page drawers read the props of a node with the readers of the page ren
   const readers = await import("../../packages/workbench/spec-surface.js");
   const used = new Set([...page.matchAll(/\b(spec[A-Z]\w*)\(/g)].map((match) => match[1]));
   for (const name of used) assert.equal(typeof readers[name], "function", name);
+});
+
+test("a stack and a countdown of the toasts are no spec kinds", () => {
+  for (const name of ["toastStack", "toastBar"]) {
+    assert.ok(!go.includes(`kinds[${JSON.stringify(name)}]`), name);
+    assert.ok(!page.includes(`  ${JSON.stringify(name)}: `), name);
+  }
 });

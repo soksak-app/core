@@ -1167,19 +1167,6 @@ func specAxis(n SpecDrawn, prop string, axis int) float32 {
 	return float32(length)
 }
 
-// specPaletteColors is the color of each theme token that a color prop may name, in the palette p.
-func specPaletteColors(p Palette) map[string]ui.Color {
-	return map[string]ui.Color{"bg": p.Bg, "bg0": p.Bg0, "bg1": p.Bg1, "bg2": p.Bg2, "bg4": p.Bg4, "card": p.Card, "fg": p.Fg, "fg2": p.Fg2,
-		"fg3": p.Fg3, "muted": p.Muted, "edge": p.Edge, "rule": p.Rule, "line": p.Line, "line2": p.Line2, "rail": p.Rail, "acc-soft": p.AccSoft,
-		"acc-fg": p.AccFg, "focus": p.Focus, "no": p.No, "fail": p.Fail, "ok": p.Ok, "warn": p.Warn}
-}
-
-// specIsToken reports whether name is a theme token that a color prop may name.
-func specIsToken(name string) bool {
-	_, ok := specPaletteColors(Palette{})[name]
-	return ok
-}
-
 // specColor is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token and
 // the apply a token of the state that names none, so the reader never stands a color in.
 func specColor(s *Shell, n SpecDrawn, prop string) ui.Color {

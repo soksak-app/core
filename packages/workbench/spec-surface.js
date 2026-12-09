@@ -671,6 +671,14 @@ export const specName = (n, prop) => (n.expose === "" ? "" : `${n.expose}.${prop
 export const specRoot = (doc) => doc.createElement("div");
 
 /** root with the elements of the children of its node appended. */
+/** The children of a node as one fragment of the document doc for a slot of a factory, or null while the node has none. */
+export function specSlot(doc, children) {
+  if (children.length === 0) return null;
+  const slot = doc.createDocumentFragment();
+  slot.append(...children);
+  return slot;
+}
+
 export function specParent(root, children) {
   root.append(...children);
   return root;

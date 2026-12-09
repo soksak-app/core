@@ -4154,8 +4154,6 @@ function goRow(component) {
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
-  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
-  if (typeof look.height === "string" && paramsOf(component, "size").length === 0) chain += `.Height(${length(look.height)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
   if (look.align === "end") chain += ".AlignItems(ui.End)";
@@ -5983,8 +5981,6 @@ function rustRow(component) {
   const padded = paddedHeight(look);
   const heightFn = `${rustSnake(component.name)}_height`;
   if (padded !== undefined) calls.push(`.h(${heightFn}(&self.look))`);
-  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
-  if (typeof look.height === "string" && !hasSize) calls.push(`.h(${rowLength(look.height)})`);
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
@@ -7163,6 +7159,8 @@ function rustSpecBuilder(component, method, name, type) {
   // The focus handle of a part is the keyboard focus of a host list; a spec node shows its highlight by its flag.
   if (method === "focus" && type === "FocusHandle") return null;
   const param = component.params.find((each) => each.name === rustCamel(name));
+  // A slot of children takes the children of the node in one box, as the count of the bell.
+  if (param?.kind === "children") return { call: `.${method}(gpui_kit::div().children(children))` };
   if (param?.kind === "value") return { optional: `spec_now(n, ${JSON.stringify(param.name)})` };
   if (type === "impl Into<SharedString>" || type === "bool") return { call: `.${method}(${rustSpecArg(component, name, type)})` };
   throw new Error(`${component.name}: the gpuikit builder ${method} has no reading from a spec node`);
@@ -7240,6 +7238,8 @@ export function pageSpecArg(component, name) {
     return param.optional ? "specOwn(n)" : "n.expose";
   }
   if (param.kind === "item") return "n.item";
+  // A slot of children takes the children of the node together, as the count of the bell.
+  if (param.kind === "children") return "specSlot(doc, children)";
   if (param.kind === "flag") return `specFlag(n, ${prop})`;
   if (param.kind === "depth") return `specDepth(n, ${prop})`;
   if (param.kind === "tone") return `specNow(n, ${prop})`;
@@ -7299,10 +7299,25 @@ function pageSpecKinds(components) {
   return lines.join("\n");
 }
 
-const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null;
+// A stack is the top layer of a window that holds the toasts of the workbench, and a countdown is the bar of a toast that the timer of
+// the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
+export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
+  && component.parts.kind !== "stack" && component.parts.kind !== "countdown";
+
+/**
+ * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme
+ * colors, or that the chrome colors on light and on dark, as the text on the accent (docs/spec/settings.md#theme-tokens).
+ */
+export function specColorTokens(declaration) {
+  const colored = new Set((declaration.themes ?? []).flatMap((theme) => ["dark", "light"].flatMap((mode) => Object.keys(theme[mode] ?? {}))));
+  const chrome = declaration.chrome ?? {};
+  return (declaration.themeTokens ?? []).map((token) => token.replace(/^--/, ""))
+    .filter((token) => colored.has(token) || (chrome[`${token}-on-light`] !== undefined && chrome[`${token}-on-dark`] !== undefined));
+}
 
 /** The two files of the drawers of the spec kinds for components: path → text. */
-export function specKindFiles(components) {
+export function specKindFiles(components, declaration = JSON.parse(readFileSync(join(ROOT, DECLARATION), "utf8"))) {
+  const tokens = specColorTokens(declaration);
   const drawn = components.filter(SPEC_DRAWN_FAMILIES);
   const goLines = [`// ${SPEC_KIND_HEADER}`, "", "package workbench", "", 'import "github.com/egoist/mygo/ui"', "",
     "// generatedSpecKinds is the drawer of each generated component by its name: the kinds that a spec surface draws (docs/spec/spec-renderer.md).",
@@ -7320,8 +7335,15 @@ export function specKindFiles(components) {
     const each = props.map((prop) => `{Name: ${JSON.stringify(prop.name)}, Kind: ${JSON.stringify(prop.kind)}${prop.required ? ", Required: true" : ""}}`);
     goLines.push(`\tprops[${JSON.stringify(component.name)}] = []SpecProp{${each.join(", ")}}`);
   }
-  goLines.push("\treturn props", "}", "");
-  const rustLines = [`// ${SPEC_KIND_HEADER}`, "", "use std::{collections::BTreeMap, rc::Rc};", "", "use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Window};", "",
+  goLines.push("\treturn props", "}", "",
+    "// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).",
+    "func specPaletteColors(p Palette) map[string]ui.Color {", "\treturn map[string]ui.Color{",
+    // gofmt aligns the values of the keys: one space after the colon of the longest key.
+    ...tokens.map((token) => `\t\t${`${JSON.stringify(token)}:`.padEnd(Math.max(...tokens.map((each) => each.length)) + 4)}p.${goName(token, true)},`),
+    "\t}", "}", "",
+    "// specIsToken reports whether name is a theme token that a color prop may name.",
+    "func specIsToken(name string) bool {", "\t_, ok := specPaletteColors(Palette{})[name]", "\treturn ok", "}", "");
+  const rustLines = [`// ${SPEC_KIND_HEADER}`, "", "use std::{collections::BTreeMap, rc::Rc};", "", "use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Rgba, Window};", "",
     "use crate::binder::Binder;", "use crate::components::FrameLook;", "use crate::spec_surface::*;", "",
     "/// generated_spec_kinds is the drawer of each generated component by its name: the kinds that a spec surface draws",
     "/// (docs/spec/spec-renderer.md), with the binder of the elements, the look of the frame and the press that runs an event of a node.",
@@ -7333,7 +7355,7 @@ export function specKindFiles(components) {
     const captured = ["binder", "press"].filter((name) => new RegExp(`&${name}\\b`).test(call));
     const clones = captured.length === 0 ? "" : captured.length === 1 ? `let ${captured[0]} = ${captured[0]}.clone(); `
       : `let (${captured.join(", ")}) = (${captured.map((name) => `${name}.clone()`).join(", ")}); `;
-    const children = call.includes(".children(children)") ? "children" : "_children";
+    const children = /\(children\)/.test(call) ? "children" : "_children";
     const node = /\bn\b/.test(call) ? "n" : "_n";
     rustLines.push(`    kinds.insert(${JSON.stringify(component.name)}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| ${call}) as SpecDrawer });`);
   }
@@ -7349,7 +7371,14 @@ export function specKindFiles(components) {
     const each = props.map((prop) => `SpecProp { name: ${JSON.stringify(prop.name)}, kind: ${JSON.stringify(prop.kind)}, required: ${prop.required} }`);
     rustLines.push(`    props.insert(${JSON.stringify(component.name)}, vec![${each.join(", ")}]);`);
   }
-  rustLines.push("    props", "}", "");
+  rustLines.push("    props", "}", "",
+    "/// SPEC_TOKENS are the theme tokens that a color prop may name (docs/spec/settings.md#theme-tokens); spec_token gives each its color.",
+    "#[rustfmt::skip]",
+    `pub const SPEC_TOKENS: [&str; ${tokens.length}] = [${tokens.map((token) => JSON.stringify(token)).join(", ")}];`, "",
+    "/// spec_token is the color of the theme token name in the palette of look, none for a name that is no token of SPEC_TOKENS.",
+    "#[rustfmt::skip]",
+    "pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {", "    let p = &look.palette;", "    Some(match name {",
+    ...tokens.map((token) => `        ${JSON.stringify(token)} => p.${rustField(token)},`), "        _ => return None,", "    })", "}", "");
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn) };
 }
 

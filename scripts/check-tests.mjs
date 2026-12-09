@@ -1624,7 +1624,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1987-6.50",
-    implementation: [{ file: "scripts/generate-components.mjs", symbol: "if (typeof look.height === \"string\" && !hasSize) calls.push(`.h(${rowLength(look.height)})`);" }],
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: "else if (typeof look.height === \"string\") calls.push(`.h(${rowLength(look.height)})`);" }],
     tests: [{ file: "scripts/test/generate-padded-row.test.mjs", id: "a row of a chrome metric height draws that height in each host (F1987-6.50)" }],
     expected: "A row whose look height is a chrome metric draws that height in mygo and gpuikit as on the page, at the frame factor in a frame row, unless the caller gives its size.",
     levels: ["unit"],

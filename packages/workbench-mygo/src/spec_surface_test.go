@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The shadow tree of a spec surface (docs/spec/spec-renderer.md): resolving the spec against the surface state, one apply per frame,
@@ -538,5 +539,33 @@ func TestSpecSurfaceReadsTheMaxBytesOfItsDeclaration(t *testing.T) {
 	offer(surface, "ui.state", roomState(2, "too-big", 0), &answers)
 	if frame := surface.Frame(); !reflect.DeepEqual(frame.Refused, []string{"ui tab-1: state of 45 bytes exceeds 44"}) {
 		t.Fatalf("frame %+v answers %v", frame, answers)
+	}
+}
+
+// A spec composition stands for a tab, a section and a tab overlay (docs/spec/plugin-ui.md#declaration): each mounts its spec surface
+// and ui.mounted carries its start values. A dialog stays a view, and the service draws nothing.
+func TestSpecSurfaceMountsForASectionAndATabOverlay(t *testing.T) {
+	spec := json.RawMessage(`{"kind": "spec", "ui": "list"}`)
+	card := "card-1"
+	section := &heldSurface{tab: layout.Tab{ID: "probe.list", Plugin: "probe"}, composition: spec, section: &sectionStart{ID: "probe.list", Sidebar: "left", Card: &card}}
+	overlay := &heldSurface{tab: layout.Tab{ID: "tab-1/probe.peek", Plugin: "probe"}, composition: spec, overlay: &overlayStart{Tab: "tab-1", Overlay: "peek"}}
+	for name, held := range map[string]*heldSurface{"section": section, "tab overlay": overlay} {
+		if ui, ok := specUIOf(held); !ok || ui != "list" {
+			t.Fatalf("the %s of a spec composition mounts %q, %v; want list", name, ui, ok)
+		}
+	}
+	if start := specStart(section); start["section"] != section.section || start["dialog"] != nil {
+		t.Fatalf("ui.mounted of a section starts with %v", start)
+	}
+	if start := specStart(overlay); start["section"] != nil || start["dialog"] != nil {
+		t.Fatalf("ui.mounted of a tab overlay starts with %v", start)
+	}
+	for name, held := range map[string]*heldSurface{
+		"dialog":  {tab: layout.Tab{ID: "d", Plugin: "probe"}, composition: spec, dialog: &dialogStart{Name: "ask"}},
+		"service": {tab: layout.Tab{ID: "s", Plugin: "probe"}, composition: spec, service: true},
+	} {
+		if _, ok := specUIOf(held); ok {
+			t.Fatalf("a %s mounts a spec surface", name)
+		}
 	}
 }

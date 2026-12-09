@@ -291,7 +291,7 @@ func (s *Shell) sidebarSectionHeaderHeight() float32 {
 // line that holds the status text of the sidebar or, in place of it, the sidebar notice as the element name labelled by label of the item
 // item: a row whose top line has the width topLine, and children draws its items.
 func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().Height(s.metrics.footH).AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label).Children(children)
+	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.footH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label).Children(children)
 }
 
 // generated:end sidebarStatus
