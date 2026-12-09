@@ -17,6 +17,10 @@ fn main() {
             window_test::a_view_outside_a_window_has_no_native_window,
         ),
         (
+            "the_composition_lies_above_the_view_of_gpui",
+            window_test::the_composition_lies_above_the_view_of_gpui,
+        ),
+        (
             "a_closed_web_view_ends_after_reads_of_its_platform_web_view",
             window_test::a_closed_web_view_ends_after_reads_of_its_platform_web_view,
         ),

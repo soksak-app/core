@@ -254,6 +254,46 @@ pub fn retains_around_window_reads_for_test(
     })
 }
 
+unsafe extern "C" {
+    fn sp_composition_view_open(
+        window: *mut c_void,
+        error: *mut *mut std::ffi::c_char,
+    ) -> *mut c_void;
+    fn free(pointer: *mut c_void);
+}
+
+/// Places the window composition of the native library above the content view of GPUI in the NSWindow window and returns the
+/// composition (`sp_composition_view_open` of `composition_view.h`, docs/spec/hosts.md#gpuikit-decisions, K2). The library refuses
+/// a window whose content view takes no first responder, so the keyboard of the workbench always has the view of GPUI below the
+/// composition. Call it on the main thread.
+fn compose(window: *mut c_void) -> Result<*mut c_void, String> {
+    if MainThreadMarker::new().is_none() {
+        return Err("the window composition opens on the main thread".to_string());
+    }
+    let mut error = std::ptr::null_mut();
+    // SAFETY: window is a live NSWindow on the main thread, and the library writes the error when it returns no view.
+    let view = unsafe { sp_composition_view_open(window, &mut error) };
+    if !view.is_null() {
+        return Ok(view);
+    }
+    if error.is_null() {
+        return Err("composition window: the native library gave no error text".to_string());
+    }
+    // SAFETY: the library gives a NUL-terminated text that it allocated with malloc, which is freed once here.
+    let text = unsafe { std::ffi::CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(error.cast()) };
+    Err(format!("composition window: {text}"))
+}
+
+/// Places the window composition in the NSWindow window of the main-thread window test, whose content view stands for the view of
+/// GPUI, and returns it. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn compose_for_test(window: *mut c_void) -> Result<*mut c_void, String> {
+    compose(window)
+}
+
 /// The screen of the window, or the main screen of a window that no screen holds.
 fn screen(window: *mut c_void) -> Result<Retained<objc2_app_kit::NSScreen>, String> {
     let mtm = MainThreadMarker::new().ok_or("the adapter reads screens on the main thread")?;
