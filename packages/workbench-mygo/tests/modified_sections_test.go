@@ -86,7 +86,8 @@ func TestAProjectCloseAsksAboutASectionOfAHiddenWindowSidebarAfterTheTabs(t *tes
 }
 
 // 저장하고 닫기 of a section runs the save command of its plugin on the section surface; a save that answers and leaves the section
-// modified shows `저장하지 못했습니다 · <command> left the section modified` and keeps the section, so the operation ends.
+// modified shows `저장하지 못했습니다 · <command> left the section modified` as an error notice of its sidebar, which writes its error line
+// with the sidebar as its place, and keeps the section, so the operation ends.
 func TestASaveThatLeavesTheSectionModifiedShowsItsErrorAndKeepsIt(t *testing.T) {
 	f, stored := surfaceShellOf(t, sectionsSaved)
 	tree := f.sectionOf("left", "fieldprobe.tree").SurfaceID
@@ -99,7 +100,7 @@ func TestASaveThatLeavesTheSectionModifiedShowsItsErrorAndKeepsIt(t *testing.T) 
 		t.Fatalf("the question is %+v", menu)
 	}
 	refusal := "저장하지 못했습니다 · fieldprobe.save left the section modified"
-	f.declared = append(f.declared, shownRecord{tree, refusal})
+	f.declared = append(f.declared, shownRecord{"sidebar left", refusal})
 	forwarded := len(stored.forwards)
 	f.click("core.picker.item", "save")
 	f.settle()
@@ -110,7 +111,7 @@ func TestASaveThatLeavesTheSectionModifiedShowsItsErrorAndKeepsIt(t *testing.T) 
 	if params, _ := forwards[0]["params"].(map[string]any); params["name"] != "fieldprobe.save" {
 		t.Fatalf("the host forwarded %v", forwards)
 	}
-	if shown := f.shownRecords(); !slices.Contains(shown, shownRecord{tree, refusal}) {
+	if shown := f.shownRecords(); !slices.Contains(shown, shownRecord{"sidebar left", refusal}) {
 		t.Fatalf("the shell recorded %q, want %q", shown, refusal)
 	}
 	if !answer.done || answer.err != nil || !reflect.DeepEqual(answer.value, map[string]bool{"closed": false}) {

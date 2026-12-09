@@ -1,0 +1,166 @@
+{
+ "name": "section-save-error-session",
+ "description": "The page draws two cards whose card of the plugin shows its left card sidebar with one section, asks about the modified section surface when the card closes, forwards the save command of the section, and keeps the card after the save leaves the section modified.",
+ "replay": false,
+ "reason": "The question about a modified section surface shows a native modal, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
+ "steps": [
+  {
+   "call": {
+    "name": "notificationState"
+   }
+  },
+  {
+   "reply": {
+    "result": {
+     "authorization": "notDetermined",
+     "error": null
+    }
+   }
+  },
+  {
+   "call": {
+    "name": "overlayShow",
+    "payload": {
+     "id": "picker",
+     "title": "Tree 섹션에 저장하지 않은 변경이 있습니다",
+     "rect": {
+      "x": 2,
+      "y": 2,
+      "w": 0,
+      "h": 0
+     },
+     "mode": "menu",
+     "card": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+     },
+     "className": "picker",
+     "html": "<div class=\"picker__head\">Tree 섹션에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+     "css": ".card { --bw: 1px; --divider: 1px; }",
+     "border": "rgb(0, 0, 0)",
+     "radius": 0
+    }
+   }
+  },
+  {
+   "reply": {
+    "result": {
+     "x": 2,
+     "y": 2,
+     "w": 0,
+     "h": 0
+    }
+   }
+  },
+  {
+   "call": {
+    "name": "overlayHide",
+    "payload": "picker"
+   }
+  },
+  {
+   "reply": {
+    "result": null
+   }
+  },
+  {
+   "call": {
+    "name": "exposureForward",
+    "payload": {
+     "id": 1,
+     "surface": "spc-aaaaaa/main:left/fixture-section-save.tree",
+     "method": "command.run",
+     "params": {
+      "name": "fixture-section-save.save",
+      "params": {},
+      "surface": "spc-aaaaaa/main:left/fixture-section-save.tree",
+      "caller": {
+       "kind": "core"
+      }
+     }
+    }
+   }
+  },
+  {
+   "reply": {
+    "result": {
+     "result": null
+    }
+   }
+  },
+  {
+   "call": {
+    "name": "log",
+    "payload": {
+     "action": "batch",
+     "events": [
+      {
+       "ts_us": "<measured>",
+       "mono_ns": "<measured>",
+       "start": "$generated-1",
+       "level": "error",
+       "event": "workbench.record.error",
+       "fields": {
+        "where": "sidebar main:left",
+        "text": "저장하지 못했습니다 · fixture-section-save.save left the section modified"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "reply": {
+    "result": null
+   }
+  },
+  {
+   "call": {
+    "name": "log",
+    "payload": {
+     "action": "batch",
+     "events": [
+      {
+       "ts_us": "<measured>",
+       "mono_ns": "<measured>",
+       "start": "$generated-1",
+       "level": "info",
+       "event": "workbench.log.gated",
+       "fields": {
+        "class": "input",
+        "level": "debug",
+        "count": "<measured>"
+       }
+      },
+      {
+       "ts_us": "<measured>",
+       "mono_ns": "<measured>",
+       "start": "$generated-1",
+       "level": "info",
+       "event": "workbench.log.gated",
+       "fields": {
+        "class": "call",
+        "level": "debug",
+        "count": "<measured>"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "reply": {
+    "result": null
+   }
+  }
+ ],
+ "variables": {
+  "generated-1": {
+   "type": "string",
+   "example": "ed1cb7ba-a224-4901-a147-e0547dd3c0d9",
+   "source": "page"
+  }
+ }
+}
