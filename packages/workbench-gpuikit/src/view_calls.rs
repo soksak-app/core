@@ -313,8 +313,8 @@ fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
     Ok(Value::String(reply.to_string()))
 }
 
-/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` is
-/// served, the events of the regions are refused as not implemented in the gpuikit workbench, and every other name is refused as
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` and
+/// `group-choice` are served, the events of the regions are refused as not implemented in the gpuikit workbench, and every other name is refused as
 /// not served, as the native handle of a plugin page refuses it.
 pub fn native_on(params: &Value) -> Result<(), String> {
     let name = params["name"]
@@ -322,7 +322,7 @@ pub fn native_on(params: &Value) -> Result<(), String> {
         .filter(|name| !name.is_empty())
         .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
     match name {
-        REQUEST_EVENT => Ok(()),
+        REQUEST_EVENT | crate::group_choices::CHOICE_EVENT => Ok(()),
         _ if REGION_EVENTS.contains(&name) => Err(format!(
             "view call runtime.native.on {name} is not implemented in the gpuikit workbench"
         )),

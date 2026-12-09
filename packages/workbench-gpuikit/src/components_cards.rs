@@ -19,7 +19,7 @@ use crate::{
     components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, Tone, WorkbenchButton},
+    components_controls::{Badge, Choice, Segmented, Tone, WorkbenchButton},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -1004,13 +1004,23 @@ pub struct GroupPresses {
     pub tools: Press,
 }
 
+/// GroupChoices are the choices that the owner of a group offers in its header, the chosen one and the handler that the press of a
+/// segment runs with its choice ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+pub struct GroupChoices {
+    pub choices: Vec<SharedString>,
+    pub choice: SharedString,
+    pub choose: Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
+}
+
 /// GroupHead is the header of a group card, a card head of the existing design ([headers](../../../docs/spec/groups.md#headers)): a
 /// band of width and height named `core.group.header` with the role `group`, in the head color of its colors with the line of the
 /// theme border width in the line color under it, its content the side padding pad inside the line and `card-head-gap` apart. In the
 /// place of the tab strip it shows the name of the group, `core.group.name`, in fg2 at the small text size inside the padding
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
-/// stage `all` shows ⋯ alone. The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
+/// stage `all` shows ⋯ alone. The choices that the owner of the group offers stand after the name as the Segmented
+/// `core.group.choices` of the accessible name 배치, whose segments `core.group.choice` run its handler with their choice
+/// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
 /// state of each tool, as the head of a content card reports its `acts`. A press and drag on the header outside its head buttons
@@ -1031,6 +1041,7 @@ pub struct GroupHead {
     rename: Option<Press>,
     field: Option<RenameField>,
     drag: Option<Press>,
+    choices: Option<GroupChoices>,
 }
 
 impl GroupHead {
@@ -1058,7 +1069,14 @@ impl GroupHead {
             rename: None,
             field: None,
             drag: None,
+            choices: None,
         }
+    }
+
+    /// choices shows the choices that the owner of the group offers after the name.
+    pub fn choices(mut self, choices: GroupChoices) -> Self {
+        self.choices = Some(choices);
+        self
     }
 
     /// on_drag sets the handler that the start of a drag of the header runs.
@@ -1193,6 +1211,28 @@ impl RenderOnce for GroupHead {
         )
         .filled()
         .shown(tools_fit != ToolsFit::Bar);
+        let choices = self.choices.map(|offered| {
+            let choices = offered
+                .choices
+                .into_iter()
+                .map(|choice| Choice {
+                    value: choice.clone(),
+                    text: choice,
+                    icon: None,
+                })
+                .collect();
+            Segmented::new(
+                &self.binder,
+                "core.group.choices",
+                "core.group.choice",
+                choices,
+                offered.choice,
+                look,
+            )
+            .key(self.key.clone())
+            .label("배치")
+            .on_choose(offered.choose)
+        });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         let drag = self.drag.map(|begin| (begin, self.key.to_string()));
         let row = div()
@@ -1213,6 +1253,7 @@ impl RenderOnce for GroupHead {
             .border_color(self.colors.line)
             .children(activity)
             .child(name)
+            .children(choices)
             .children(tools)
             .child(more)
             .when_some(drag, |row, (begin, card)| {

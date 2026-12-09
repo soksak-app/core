@@ -41,6 +41,7 @@ pub mod diagnostics;
 pub mod events;
 pub mod exposure_list;
 pub mod focus;
+pub mod group_choices;
 pub mod home_folders;
 pub mod home_page;
 pub mod host_calls;

@@ -45,6 +45,7 @@ use crate::{
     contributions, debug, debug_timeline,
     declarations::declarations,
     events, exposure_list, focus,
+    group_choices::{self, Asked},
     home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
@@ -2339,6 +2340,9 @@ pub struct Shell {
     /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
     /// `runtime.native.on {name: "exposure-request"}`.
     request_watches: HashSet<(String, u64)>,
+    /// choice_watches holds the surface and the generation of each view that subscribed to the choices of the groups that its tab owns
+    /// with `runtime.native.on {name: "group-choice"}` ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    choice_watches: HashSet<(String, u64)>,
     /// status_watches holds the status watches of the views, the statuses of surfaces that the window follows for them and those that
     /// a client of the exposure watches through the window ([status watches](crate::status_watches)).
     status_watches: StatusWatches,
@@ -2435,6 +2439,7 @@ impl Shell {
             restart_due: false,
             data_watches: HashSet::new(),
             request_watches: HashSet::new(),
+            choice_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
             view_requests: HashMap::new(),
@@ -4457,8 +4462,11 @@ impl Shell {
             },
             Route::NativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
-                    self.request_watches
-                        .insert((call.surface.clone(), call.generation));
+                    let watches = match call.params["name"] == group_choices::CHOICE_EVENT {
+                        true => &mut self.choice_watches,
+                        false => &mut self.request_watches,
+                    };
+                    watches.insert((call.surface.clone(), call.generation));
                     Value::Null
                 })
                 .map_err(view_calls::failed),
@@ -5051,6 +5059,8 @@ impl Shell {
             .retain(|(watched, held, _)| watched != surface || *held > generation);
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
+        self.choice_watches
+            .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, false, cx);
@@ -5155,6 +5165,28 @@ impl Shell {
         Ok(())
     }
 
+    /// ask_owner sends the event `group-choice` with data to the view of the owner tab owner when that view subscribed to it, to its
+    /// latest generation; a view that did not subscribe receives nothing ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    fn ask_owner(&mut self, owner: String, data: Value, cx: &mut Context<Self>) {
+        let Some(generation) = self
+            .choice_watches
+            .iter()
+            .filter(|(watched, _)| *watched == owner)
+            .map(|(_, generation)| *generation)
+            .max()
+        else {
+            return;
+        };
+        let event = json!({"surface": owner, "generation": generation, "event": group_choices::CHOICE_EVENT, "data": data});
+        self.call_in_order(
+            view_calls::ORDER,
+            "view event",
+            move |calls| calls("viewEvent", event),
+            |_, sent| sent.map(drop),
+            cx,
+        );
+    }
+
     /// send_data_event sends, after the store accepted a write of key of the project data of plugin for project, the event `data`
     /// `{key}` to each view of plugin that follows its project data and the event `data:<plugin>` `{key}` to each view that follows
     /// plugin as a dependency, of the views whose start values carry project.
@@ -5205,6 +5237,8 @@ impl Shell {
         self.data_watches
             .retain(|(surface, _, _)| placed.contains(surface.as_str()));
         self.request_watches
+            .retain(|(surface, _)| placed.contains(surface.as_str()));
+        self.choice_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.status_watches.keep(|surface| placed.contains(surface));
         self.model
@@ -6704,6 +6738,14 @@ impl Shell {
             Checked::Badge => {
                 if self.model.badge_command(command, params, &self.caller)? {
                     cx.notify();
+                }
+                Ok(Value::Null)
+            }
+            Checked::Choice => {
+                match self.model.choice_command(command, params, &self.caller)? {
+                    Asked::Stored => cx.notify(),
+                    Asked::Kept => {}
+                    Asked::Ask { owner, data } => self.ask_owner(owner, data, cx),
                 }
                 Ok(Value::Null)
             }

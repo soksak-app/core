@@ -3,17 +3,20 @@
 //! the layout model gives them. Each card shows its head with its tabs and its tools ([card tools](../../../docs/spec/example-model.md#card-tools)),
 //! its body and its status line.
 
+use std::rc::Rc;
+
 use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
-    binder::Binder,
+    binder::{Binder, Press},
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
-        card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
+        CardHead, CardTab, Frame, GroupChoices, GroupColors, GroupHead, GroupPresses, HeadPresses,
+        HeadTool, NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place,
+        card_status, card_status_row, dragged, group_card, group_focus_color, sided, stage,
+        status_note,
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
@@ -1308,6 +1311,29 @@ fn group(
                 .grow(d.length("tab-pad-x") - p.bw - draw.frame.length("bar-tab-root-pad")),
         ),
         false => head,
+    };
+    // The owner offers its choices after the name; stored choices that the Segmented cannot show draw none.
+    let head = match draw.model.group_choices(id) {
+        Some((choices, choice)) if choices.len() >= 2 && choices.contains(&choice) => {
+            let presses: Vec<(String, Press)> = choices
+                .iter()
+                .map(|choice| {
+                    let params = json!({"group": id, "choice": choice});
+                    (choice.clone(), draw.press("core.group.choice", params))
+                })
+                .collect();
+            head.choices(GroupChoices {
+                choices: choices.into_iter().map(SharedString::from).collect(),
+                choice: choice.into(),
+                choose: Rc::new(move |chosen, window, cx| {
+                    if let Some((_, press)) = presses.iter().find(|(choice, _)| *choice == *chosen)
+                    {
+                        press(window, cx);
+                    }
+                }),
+            })
+        }
+        _ => head,
     };
     let space = draw
         .model

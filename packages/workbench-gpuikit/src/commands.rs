@@ -9,6 +9,7 @@ use crate::{
     card_commands::CARD_COMMANDS,
     card_moves::MOVE_COMMANDS,
     card_sidebars::SIDEBAR_COMMANDS,
+    group_choices::CHOICE_COMMANDS,
     layout_operations::LAYOUT_COMMANDS,
     layout_plan::PLAN_COMMANDS,
     modals::MODAL_COMMANDS,
@@ -196,6 +197,8 @@ pub enum Checked {
     Modal,
     /// A command of [BADGE_COMMANDS].
     Badge,
+    /// A command of [CHOICE_COMMANDS].
+    Choice,
     /// A command of [SIDEBAR_COMMANDS].
     Sidebar,
     /// A command of [SECTION_COMMANDS].
@@ -209,13 +212,14 @@ pub enum Checked {
 }
 
 /// TABLES are the tables of the modules whose function runs each command of its table, with the runner of their commands.
-const TABLES: [(&[&str], Runner); 13] = [
+const TABLES: [(&[&str], Runner); 14] = [
     (&CARD_COMMANDS, Runner::Checked(Checked::Card)),
     (&LAYOUT_COMMANDS, Runner::Checked(Checked::Layout)),
     (&MOVE_COMMANDS, Runner::Checked(Checked::Move)),
     (&PLAN_COMMANDS, Runner::Checked(Checked::Plan)),
     (&MODAL_COMMANDS, Runner::Checked(Checked::Modal)),
     (&BADGE_COMMANDS, Runner::Checked(Checked::Badge)),
+    (&CHOICE_COMMANDS, Runner::Checked(Checked::Choice)),
     (&SIDEBAR_COMMANDS, Runner::Checked(Checked::Sidebar)),
     (&SECTION_COMMANDS, Runner::Checked(Checked::Section)),
     (&RENAME_COMMANDS, Runner::Checked(Checked::Rename)),
