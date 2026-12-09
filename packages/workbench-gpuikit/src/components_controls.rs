@@ -3802,6 +3802,7 @@ impl RenderOnce for ControlsFolder {
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
             .items_center()
+            .flex_none()
             .flex_wrap()
             .gap(self.look.step("u-4"))
             .w_full()

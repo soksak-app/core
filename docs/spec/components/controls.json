@@ -2623,7 +2623,8 @@
         "wrap": true,
         "align": "center",
         "width": "fill",
-        "gap": "u-4"
+        "gap": "u-4",
+        "fixed": true
       },
       "states": [],
       "behaviors": [],

@@ -720,7 +720,7 @@ button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .set-choice:first-child{border-top-style:none}
 /* generated:end controlsChoiceRow */
 /* generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-folder-box{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap;width:var(--fill)}
+.set-folder-box{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;flex-wrap:wrap;width:var(--fill)}
 /* generated:end controlsFolder */
 /* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-keys__key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;padding:0 var(--u-2);border-radius:var(--set-r-in);border:var(--bw) solid var(--edge);color:var(--fg2)}

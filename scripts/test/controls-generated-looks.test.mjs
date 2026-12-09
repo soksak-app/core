@@ -16,5 +16,5 @@ const block = (text, name) => {
 
 test("the generated Folder does not shrink in a narrow column in mygo and gpuikit", () => {
   assert.match(block(read("packages/workbench-mygo/src/components_controls.go"), "controlsFolder"), /\.Shrink\(0\)/);
-  assert.match(block(read("packages/workbench-gpuikit/src/components_controls.rs"), "controlsFolder"), /\.flex_shrink_0\(\)/);
+  assert.match(block(read("packages/workbench-gpuikit/src/components_controls.rs"), "controlsFolder"), /\.(?:flex_none|flex_shrink_0)\(\)/);
 });

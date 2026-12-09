@@ -565,7 +565,7 @@ func (s *Shell) controlsChoiceRow(c *ui.Context, topLine float32, children func(
 // controlsFolder draws the folder control: the folder path, which wraps, and the small Browse button after it: a row of no element name,
 // and children draws its items.
 func (s *Shell) controlsFolder(c *ui.Context, label string, children func()) {
-	ui.Row(c).Wrap().AlignContent(ui.Stretch).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleGroup).Label(label).Children(children)
+	ui.Row(c).Shrink(0).Wrap().AlignContent(ui.Stretch).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleGroup).Label(label).Children(children)
 }
 
 // generated:end controlsFolder
