@@ -435,6 +435,11 @@ impl Platform for Windows {
     ) -> Result<(), String> {
         surface::set_window_overlays(window, overlays)
     }
+    fn set_window_dialog_background(&self, _window: Handle, _enabled: bool) -> Result<(), String> {
+        // The native filter of the drawing below the composition on Windows is an item of its own (docs/features.md F2101); the
+        // window stays unchanged, as a window with a main page does, whose page blurs itself.
+        Ok(())
+    }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         file_drop::file_drop(main, receive)
     }

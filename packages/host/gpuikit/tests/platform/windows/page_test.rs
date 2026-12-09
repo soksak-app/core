@@ -1,5 +1,6 @@
 //! Tests of the page origin, the request form and the start document of the soksak scheme of the main page of Windows
-//! (docs/spec/native-host.md#application-addresses), and of the delivery of a script to a web view.
+//! (docs/spec/native-host.md#application-addresses), of the page files that its app scheme serves and the address of the main web
+//! view of a window, and of the delivery of a script to a web view.
 
 use std::sync::{Arc, mpsc};
 
@@ -24,6 +25,79 @@ fn a_request_under_localhost_names_the_owner_in_its_host() {
         super::scheme_document(&address("soksak://core/start.json")),
         (String::new(), "/start.json".to_string())
     );
+}
+
+/// A folder with the staged index document of a page.
+fn staged_folder() -> tempfile::TempDir {
+    let folder = tempfile::tempdir().expect("a temporary folder is created");
+    std::fs::write(folder.path().join("index.html"), b"<!doctype html>")
+        .expect("the index document is written");
+    folder
+}
+
+// contract: gpuikit.page-files.reads-the-staged-frontend
+#[test]
+fn the_root_address_serves_the_index_document() {
+    let folder = staged_folder();
+    let frontend = crate::StagedFrontend::new(folder.path().to_path_buf());
+    let response = super::page_file(&frontend, "/");
+    assert_eq!(
+        response.status(),
+        http::StatusCode::OK,
+        "body: {}",
+        String::from_utf8_lossy(response.body())
+    );
+    assert_eq!(response.body(), b"<!doctype html>");
+}
+
+// contract: gpuikit.page-files.reads-the-staged-frontend
+#[test]
+fn the_installed_plugin_list_is_served_at_its_page_path() {
+    let folder = staged_folder();
+    let configuration = tempfile::tempdir().expect("a temporary configuration folder is created");
+    let installed_directory = Arc::new(std::sync::OnceLock::new());
+    installed_directory.get_or_init(|| configuration.path().to_path_buf());
+    let assets = soksak_host::page_assets(
+        Arc::new(crate::StagedFrontend::new(folder.path().to_path_buf())),
+        installed_directory,
+    );
+    let response = super::page_file(&assets, "/installed-plugins.json");
+    assert_eq!(
+        response.status(),
+        http::StatusCode::OK,
+        "body: {}",
+        String::from_utf8_lossy(response.body())
+    );
+}
+
+// The library opens a project in a separate window at the address index.html?project=<id>, and the page of that window reads
+// the project from its address (docs/spec/projects.md#project-opening).
+// contract: gpuikit.framework.main-web-view-loads-the-window-address
+#[test]
+fn the_main_web_view_loads_the_address_of_the_window() {
+    assert_eq!(super::page_address(""), "app://localhost/");
+    assert_eq!(
+        super::page_address("index.html"),
+        "app://localhost/index.html"
+    );
+    assert_eq!(
+        super::page_address("index.html?project=p"),
+        "app://localhost/index.html?project=p"
+    );
+}
+
+// contract: gpuikit.page-files.failed-response-is-500
+#[test]
+fn a_response_builder_error_is_answered_with_500() {
+    let built = http::Response::builder()
+        .header("bad\nname", "value")
+        .body(Vec::new());
+    assert!(
+        built.is_err(),
+        "a header name with a line break must fail the builder"
+    );
+    let response = super::logged_response("/index.html", built);
+    assert_eq!(response.status(), http::StatusCode::INTERNAL_SERVER_ERROR);
 }
 
 // contract: gpuikit.start.answers-the-document-of-its-web-view

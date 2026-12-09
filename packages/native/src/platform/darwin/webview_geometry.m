@@ -202,15 +202,74 @@ static void configureWebViewTransparency(WKWebView *view) {
 }
 @end
 
-// Selects the input ownership of one app DOM and the native plane below it.
+// The drag destination at the top of a composition that lies above the view of the framework (sp_window_native_view_forward_drops).
+// It registers the dragged types of that view and passes each dragging message with its information to it, so the framework takes
+// every drag over the window as if the composition were absent. It returns no view from hit testing. It does not retain the view of
+// the framework, which holds the composition as a subview.
+@interface SPDropForwardView : NSView
+@property(nonatomic, assign) NSView *target;
+@end
+
+@implementation SPDropForwardView
+- (NSView *)hitTest:(NSPoint)point { return nil; }
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    return [target respondsToSelector:@selector(draggingEntered:)] ? [target draggingEntered:sender] : NSDragOperationNone;
+}
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    return [target respondsToSelector:@selector(draggingUpdated:)] ? [target draggingUpdated:sender] : NSDragOperationNone;
+}
+- (void)draggingExited:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    if ([target respondsToSelector:@selector(draggingExited:)]) [target draggingExited:sender];
+}
+- (BOOL)prepareForDragOperation:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    // AppKit takes YES from a destination that does not implement the preparation.
+    return [target respondsToSelector:@selector(prepareForDragOperation:)] ? [target prepareForDragOperation:sender] : YES;
+}
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    return [target respondsToSelector:@selector(performDragOperation:)] ? [target performDragOperation:sender] : NO;
+}
+- (void)concludeDragOperation:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    if ([target respondsToSelector:@selector(concludeDragOperation:)]) [target concludeDragOperation:sender];
+}
+- (void)draggingEnded:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    if ([target respondsToSelector:@selector(draggingEnded:)]) [target draggingEnded:sender];
+}
+@end
+
+// The view at the bottom of a composition above the view of the framework that blurs the drawing of the framework behind it while a
+// dialog is open (sp_window_dialog_background). It takes no pointer.
+@interface SPBackdropBlurView : NSView
+@end
+
+@implementation SPBackdropBlurView
+- (NSView *)hitTest:(NSPoint)point { return nil; }
+@end
+
+// Selects the input ownership of one app DOM and the native plane below it. The native view of a window without a main web view
+// (sp_window_native_view) is a composition without a main web view: its overlays and cuts are in the coordinates of its container of
+// the surface hosts, which are the page coordinates of the window.
 @interface SPWindowComposition : NSView
 @property(nonatomic, retain) WKWebView *mainWebview;
+// The composition lies above the view of the framework that draws the workbench (composition_view.h), so a point that no shown
+// surface host takes passes to that view.
+@property(nonatomic, assign) BOOL aboveFramework;
 @property(nonatomic, assign) SPSurfaceCoordinates *coordinates;
 @property(nonatomic, retain) NSArray<NSValue *> *overlays;
 // The overlays that the container of the surface hosts leaves out, so the main web view below shows through them: the error
 // toasts of the page, which are the topmost layer of the window (docs/spec/native-modals.md#toast-overlay).
 @property(nonatomic, retain) NSArray<NSValue *> *cuts;
 @property(nonatomic, assign) SPFileDropView *fileDrop;
+@property(nonatomic, assign) SPDropForwardView *dropForward;
+// The blur view at the bottom of a composition above the view of the framework while the dialog state of the window is open
+// (sp_window_dialog_background).
+@property(nonatomic, assign) NSView *dialogBlur;
 - (void)applyCuts;
 @end
 
@@ -245,7 +304,8 @@ static void configureWebViewTransparency(WKWebView *view) {
     CGMutablePathRef path = CGPathCreateMutable();
     CGPathAddRect(path, NULL, container.layer.bounds);
     for (NSValue *value in self.cuts) {
-        NSRect inContainer = [container convertRect:value.rectValue fromView:self.mainWebview];
+        // A composition without a main web view takes its cuts in the coordinates of its container.
+        NSRect inContainer = self.mainWebview ? [container convertRect:value.rectValue fromView:self.mainWebview] : value.rectValue;
         CGPathAddRect(path, NULL, [container convertRectToLayer:inContainer]);
     }
     mask.path = path;
@@ -253,13 +313,15 @@ static void configureWebViewTransparency(WKWebView *view) {
     container.layer.mask = mask;
 }
 // The file drop view is placed at the top of the composite view. The page receives a dropped file even when a view was added later.
+// The drop forward view of a composition above the view of the framework stays at the top in the same way.
 - (void)didAddSubview:(NSView *)subview {
     [super didAddSubview:subview];
-    if (self.fileDrop && subview != self.fileDrop && self.subviews.lastObject != self.fileDrop) {
-        [self.fileDrop retain];
-        [self.fileDrop removeFromSuperview];
-        [super addSubview:self.fileDrop positioned:NSWindowAbove relativeTo:nil];
-        [self.fileDrop release];
+    NSView *top = self.fileDrop ?: self.dropForward;
+    if (top && subview != top && self.subviews.lastObject != top) {
+        [top retain];
+        [top removeFromSuperview];
+        [super addSubview:top positioned:NSWindowAbove relativeTo:nil];
+        [top release];
     }
 }
 - (void)cursorUpdate:(NSEvent *)event { sendPointerMove(self); }
@@ -267,13 +329,19 @@ static void configureWebViewTransparency(WKWebView *view) {
     if (self.hidden || self.alphaValue <= 0) return nil;
     NSPoint local = [self convertPoint:point fromView:self.superview];
     if (!NSPointInRect(local, self.bounds)) return nil;
-    NSPoint domPoint = [self.mainWebview convertPoint:local fromView:self];
+    // The overlays are in the coordinates of the main web view, or of the container of a composition without one.
+    NSPoint domPoint = self.mainWebview ? [self.mainWebview convertPoint:local fromView:self]
+        : [self.coordinates convertPoint:local fromView:self];
     for (NSValue *overlay in self.overlays) {
-        if (NSPointInRect(domPoint, overlay.rectValue)) return domHit(self.mainWebview, self, local);
+        if (!NSPointInRect(domPoint, overlay.rectValue)) continue;
+        // Without a main web view the view below the composition draws the workbench there and takes the point.
+        return self.mainWebview ? domHit(self.mainWebview, self, local) : nil;
     }
     NSView *native = [self.coordinates hitTest:local];
     if (native) return native;
-    return [super hitTest:point];
+    NSView *hit = [super hitTest:point];
+    // Above the view of the framework a point outside every shown surface host passes to that view.
+    return (hit == self && self.aboveFramework) ? nil : hit;
 }
 @end
 
@@ -612,10 +680,67 @@ void *sp_window_native_view(void *window) {
     NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
     NSView *native = objc_getAssociatedObject((NSWindow *)window, &nativeViewKey);
     if (!native) {
-        native = [[[NSView alloc] initWithFrame:NSZeroRect] autorelease];
+        // A composition without a main web view, which holds the window overlays of the window and their cuts.
+        SPWindowComposition *composition = [[[SPWindowComposition alloc] initWithFrame:NSZeroRect] autorelease];
+        composition.coordinates = surfaceContainer(composition);
+        native = composition;
         objc_setAssociatedObject((NSWindow *)window, &nativeViewKey, native, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     return native;
+}
+
+bool sp_window_native_view_lies_above(void *view) {
+    NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
+    SPWindowComposition *composition = (SPWindowComposition *)view;
+    if (![composition isKindOfClass:SPWindowComposition.class] || composition.mainWebview) return false;
+    composition.aboveFramework = YES;
+    return true;
+}
+
+bool sp_window_native_view_forward_drops(void *view, void *target) {
+    NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
+    SPWindowComposition *composition = (SPWindowComposition *)view;
+    NSView *framework = (NSView *)target;
+    if (![composition isKindOfClass:SPWindowComposition.class] || !composition.aboveFramework || composition.mainWebview
+        || ![framework isKindOfClass:NSView.class]) {
+        return false;
+    }
+    SPDropForwardView *forward = composition.dropForward;
+    if (!forward) {
+        forward = [[[SPDropForwardView alloc] initWithFrame:composition.bounds] autorelease];
+        forward.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        composition.dropForward = forward;
+        [composition addSubview:forward positioned:NSWindowAbove relativeTo:nil];
+    }
+    forward.target = framework;
+    [forward unregisterDraggedTypes];
+    NSArray<NSPasteboardType> *types = framework.registeredDraggedTypes;
+    if (types.count > 0) [forward registerForDraggedTypes:types];
+    return true;
+}
+
+bool sp_window_dialog_background(void *window, bool enabled) {
+    NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
+    SPWindowComposition *composition = window ? objc_getAssociatedObject((NSWindow *)window, &nativeViewKey) : nil;
+    if (![composition isKindOfClass:SPWindowComposition.class] || !composition.aboveFramework || composition.mainWebview) return false;
+    if (!enabled) {
+        [composition.dialogBlur removeFromSuperview];
+        composition.dialogBlur = nil;
+        return true;
+    }
+    if (composition.dialogBlur) return true;
+    SPBackdropBlurView *blur = [[[SPBackdropBlurView alloc] initWithFrame:composition.bounds] autorelease];
+    blur.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    blur.wantsLayer = YES;
+    blur.layerUsesCoreImageFilters = YES;
+    // The radius of the blur of the documents (sp_document_background), scrim-blur of the design.
+    CIFilter *filter = [CIFilter filterWithName:@"CIGaussianBlur"];
+    [filter setValue:@3 forKey:kCIInputRadiusKey];
+    blur.layer.backgroundFilters = @[ filter ];
+    // Below the container of the surface hosts, so only the drawing of the framework behind the composition is blurred.
+    [composition addSubview:blur positioned:NSWindowBelow relativeTo:nil];
+    composition.dialogBlur = blur;
+    return true;
 }
 
 bool sp_window_file_drop(void *mainHandle, sp_file_drop_event event, sp_file_drop_release release, void *context) {
