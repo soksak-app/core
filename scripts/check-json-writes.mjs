@@ -105,7 +105,7 @@ function bindingsAt(source, offset) {
   const bindings = new Map();
   for (const declared of scope.matchAll(/\b(\w+)\s*:\s*(&?\s*(?:mut\s+)?[\w:]+(?:<[^<>]*>)?)/g)) bindings.set(declared[1], declared[2].trim());
   for (const bound of scope.matchAll(/\blet\s+(?:mut\s+)?(\w+)\s*=\s*([^;]*);/g)) {
-    const value = unsettled(bound[2]);
+    const value = unsettled(bound[2]).replace(/"(?:[^"\\]|\\.)*"/g, (text) => " ".repeat(text.length));
     const floats = FLOAT_NAMED.test(value) || [...value.matchAll(/(?<![\w.])([a-z_]\w*)(?![\w.(!:])/g)].some((name) => FLOAT_TYPE.test(bindings.get(name[1]) ?? ""));
     if (floats) bindings.set(bound[1], "f64");
     else bindings.delete(bound[1]);
