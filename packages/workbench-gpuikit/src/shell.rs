@@ -428,6 +428,10 @@ pub struct Model {
     pub view_focus: HashMap<String, (u64, Value)>,
     /// tab_errors holds the error of each tab that has one ([tab errors](crate::tab_errors)).
     pub tab_errors: HashMap<String, crate::tab_errors::TabError>,
+    /// tab_labels holds the title that each tab that reported one shows in place of its name ([tab texts](crate::tab_texts)).
+    pub tab_labels: HashMap<String, String>,
+    /// tab_footers holds the footer text of each tab that reported one ([tab texts](crate::tab_texts)).
+    pub tab_footers: HashMap<String, String>,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
     /// pending ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
     pub closing: Option<&'static str>,
@@ -627,6 +631,8 @@ impl Model {
             responder: None,
             view_focus: HashMap::new(),
             tab_errors: HashMap::new(),
+            tab_labels: HashMap::new(),
+            tab_footers: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
             modals: Vec::new(),

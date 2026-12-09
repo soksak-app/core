@@ -82,6 +82,7 @@ pub mod surfaces;
 pub mod tab_errors;
 pub mod tab_overlays;
 pub mod tab_state;
+pub mod tab_texts;
 pub mod text_size;
 pub mod toasts;
 pub mod view_calls;
