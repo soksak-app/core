@@ -18,8 +18,10 @@ test("native host API bindings follow the declared C functions and reject unsupp
   assert.match(result.shared,/Count\s+uint64/);
   assert.match(result.shared,/Message\s+\*byte/);
   assert.doesNotMatch(result.shared,/import "C"|purego/);
-  assert.match(result.wails,/C\.readResult/);
   assert.match(result.mygo,/readResult/);
+  // Every Go binding of the native API is purego; no target emits cgo.
+  for (const [key,text] of Object.entries(result)) assert.doesNotMatch(text,/import "C"/,`${key} emits cgo`);
+  assert.equal(result.wails,undefined);
   assert.match(result.sharedDiagnostics,/Diagnose\s+func\(int32\)/);
   assert.doesNotMatch(result.shared,/Diagnose/);
   writeFileSync(header,"void broken(long double value);\n");
@@ -31,14 +33,17 @@ test("native host API bindings follow the declared C functions and reject unsupp
 test("native API test bindings belong to the standalone bootstrap package", async () => {
  const {hostApiOutputPaths}=await import("../check-host-api.mjs");
  const paths=hostApiOutputPaths();
- assert.ok(paths.some(([key,path])=>key==="wails"&&path==="packages/host/go/tests/platform/darwin/standalone/bindings/native_api.go"));
- assert.ok(paths.some(([key,path])=>key==="wailsDiagnostics"&&path==="packages/host/go/tests/platform/darwin/standalone/bindings/native_api_diagnostics.go"));
+ // The Wails adapter takes the purego bindings of mygo, and the cgo twins of the standalone tests are gone.
+ assert.ok(paths.some(([key,path])=>key==="mygo"&&path==="packages/host/wailsv3/src/platform/darwin/bindings/native_api.go"));
+ assert.ok(paths.some(([key,path])=>key==="mygoDiagnostics"&&path==="packages/host/wailsv3/src/platform/darwin/bindings/native_api_diagnostics.go"));
+ assert.equal(paths.some(([key])=>/^(wails|testWails)/.test(key)),false);
+ for (const gone of ["packages/host/go/tests/platform/darwin/standalone/bindings/","packages/host/go/tests/platform/darwin/standalone/testbindings/"])
+  assert.equal(paths.some(([,path])=>path.startsWith(gone)),false,`${gone} is a cgo twin`);
  assert.equal(paths.some(([,path])=>path.startsWith("packages/host/go/tests/platform/darwin/bindings/")),false);
  for (const path of [
   "packages/host/go/tests/platform/darwin/standalone/dynamic/native_api.go",
   "packages/host/go/tests/platform/darwin/standalone/dynamic/native_api_diagnostics.go",
   "packages/host/go/tests/platform/darwin/abi/native_api.go",
-  "packages/host/go/tests/platform/darwin/standalone/testbindings/native_api.go",
   "packages/host/go/tests/platform/darwin/standalone/testdynamic/native_api.go",
   "packages/host/mygo/tests/platform/darwin/bindings/native_api.go",
  ]) assert.ok(paths.some(([,output])=>output===path), `missing declared output ${path}`);
@@ -53,18 +58,13 @@ test("native test APIs use their own ABI namespace and pkg-config declaration wi
   const manifest={core:["sp_host_test_read"],diagnostics:["sp_host_test_diagnose"],records:["sp_test_counts"],constants:[]};
   const abiImport="github.com/soksak-app/core/packages/host/go/tests/platform/darwin/abi";
   const result=createHostApi(header,manifest,{abiImport,pkgConfig:"soksak-host-test"});
-  for (const key of ["wails","wailsDiagnostics","mygo","mygoDiagnostics"]) {
+  for (const key of ["mygo","mygoDiagnostics"]) {
    assert.ok(result[key].includes(`abi "${abiImport}"`), `${key} uses the test ABI`);
    assert.doesNotMatch(result[key], /packages\/host\/go\/src\/platform\/darwin\/abi/);
-  }
-  for (const key of ["wails","wailsDiagnostics"]) {
-   assert.match(result[key], /#cgo pkg-config: soksak-host-test\n/);
-   assert.match(result[key], /#include "host_test_api\.h"/);
   }
   assert.match(result.shared, /type SpTestCounts struct/);
   assert.match(result.mygo, /func Functions\(library uintptr\)/);
   const defaults=createHostApi(header,manifest);
-  assert.match(defaults.wails, /#cgo pkg-config: soksak-darwin\n/);
   assert.match(defaults.mygo, /packages\/host\/go\/src\/platform\/darwin\/abi/);
  } finally {rmSync(folder,{recursive:true});}
 });

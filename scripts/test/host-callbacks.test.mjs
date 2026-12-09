@@ -15,18 +15,20 @@ test("default callback outputs include the independent shared-host fixture and e
   const { hostCallbackOutputPaths } = await import("../check-host-callbacks.mjs");
   const defaults = hostCallbackOutputPaths();
   for (const [key, path] of Object.entries({
-    output: "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings.go",
     puregoOutput: "packages/host/mygo/src/platform/darwin/nativecallback/callback_bindings.go",
+    wailsPuregoOutput: "packages/host/wailsv3/src/platform/darwin/nativecallback/callback_bindings.go",
     typesOutput: "packages/host/go/src/platform/darwin/abi/callback_types.go",
     handlersOutput: "packages/host/go/src/platform/darwin/callback_handlers.go",
-    fixtureOutput: "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings.go",
     fixturePuregoOutput: "packages/host/go/tests/platform/darwin/standalone/nativecallback/callback_bindings.go",
   })) {
     assert.equal(resolve(defaults[key]), resolve(urlPath(new URL(`../../${path}`, import.meta.url))));
   }
+  // Without an explicit output no default target is cgo: only the tooling fixtures ask for the cgo form.
+  assert.equal(defaults.output, undefined);
+  assert.equal("fixtureOutput" in defaults, false);
   const isolated = join(tmpdir(), "fixture_callbacks.go");
   assert.deepEqual(hostCallbackOutputPaths({ output: isolated }), {
-    output: isolated, puregoOutput: undefined, typesOutput: undefined, handlersOutput: undefined, fixtureOutput: undefined, fixturePuregoOutput: undefined,
+    output: isolated, puregoOutput: undefined, wailsPuregoOutput: undefined, typesOutput: undefined, handlersOutput: undefined, fixturePuregoOutput: undefined,
   });
 });
 
@@ -158,12 +160,10 @@ test("cgo-free generated artifacts are checked and obsolete diagnostics are remo
     "packages/host/go/src/platform/darwin/abi/callback_types_diagnostics.go",
     "packages/host/go/src/platform/darwin/callback_handlers.go",
     "packages/host/go/src/platform/darwin/callback_handlers_diagnostics.go",
-    "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings.go",
-    "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings_diagnostics.go",
+    "packages/host/wailsv3/src/platform/darwin/nativecallback/callback_bindings.go",
+    "packages/host/wailsv3/src/platform/darwin/nativecallback/callback_bindings_diagnostics.go",
     "packages/host/mygo/src/platform/darwin/nativecallback/callback_bindings.go",
     "packages/host/mygo/src/platform/darwin/nativecallback/callback_bindings_diagnostics.go",
-    "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings.go",
-    "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings_diagnostics.go",
   ].map((path) => new URL(`../../${path}`, import.meta.url));
   const productionBefore = productionFiles.map((path) => readFileSync(path, "utf8"));
   try {
