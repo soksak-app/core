@@ -23,7 +23,7 @@ test("a darwin NSJSONSerialization write outside json_write.m is a finding, and 
   }), ["packages/native/src/platform/darwin/a.m:1", "packages/native/src/platform/darwin/a.m:4"]);
 });
 
-test("a serde_json write or conversion of a Rust library outside json_write.rs is a finding, and a test and a read are not", () => {
+test("a serde_json write or conversion of Rust product code outside json_write.rs is a finding, and a test and a read are not", () => {
   assert.deepEqual(scan({
     "packages/host/rust/src/a.rs": [
       "let text = serde_json::to_string(&value)?;",
@@ -40,9 +40,12 @@ test("a serde_json write or conversion of a Rust library outside json_write.rs i
     "packages/sok/rust/tests/b_test.rs": "serde_json::to_vec(&value).unwrap();\n",
     "packages/workbench-gpuikit/src/c.rs": "let value = serde_json::to_value(&next)?;\n",
     "packages/workbench-gpuikit/tests/c_test.rs": "serde_json::to_string(&value).unwrap();\n",
+    "packages/host/gpuikit/src/d.rs": "serde_json::to_string(name)?;\n",
+    "packages/host/tauriv2/src/e.rs": "serde_json::to_value(reply.clock)?;\n",
   }), [
     "packages/host/rust/src/a.rs:1", "packages/host/rust/src/a.rs:2", "packages/host/rust/src/a.rs:3", "packages/host/rust/src/a.rs:4",
-    "packages/sok/rust/src/b.rs:1", "packages/workbench-gpuikit/src/c.rs:1",
+    "packages/sok/rust/src/b.rs:1", "packages/workbench-gpuikit/src/c.rs:1", "packages/host/gpuikit/src/d.rs:1",
+    "packages/host/tauriv2/src/e.rs:1",
   ]);
 });
 
