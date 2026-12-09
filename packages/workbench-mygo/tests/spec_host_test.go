@@ -208,3 +208,22 @@ func TestAHiddenSpecTabStaysMounted(t *testing.T) {
 		t.Fatalf("ui.mounted names %v, want the hidden tab %s and the new one", surfaces, first)
 	}
 }
+
+// When the service ends, its spec surfaces stay drawn and become inert: element.act on one of their elements is refused with the text
+// of the protocol (docs/spec/plugin-ui.md#service-end).
+func TestAnElementOfAnInertSpecSurfaceRefusesAnAct(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	w.mustCall(boxService, "boxprobe", "ui.state", map[string]any{"surface": tab, "revision": 1, "state": map[string]any{"title": "hello"}})
+	if _, ok := drawnText(w, "boxprobe.go"); !ok {
+		t.Fatal("the window draws no element boxprobe.go of the spec surface")
+	}
+	w.emit("view-process-ended", map[string]any{"surface": boxService, "generation": 1})
+	w.ask(78, "element.act", `{"name": "boxprobe.go", "action": "click"}`)
+	reply := w.answer(78)
+	want := "element boxprobe.go of " + tab + " is inert: the service of boxprobe is not running"
+	if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != want {
+		t.Fatalf("element.act on an inert spec element replied %v, want %q", reply, want)
+	}
+}
