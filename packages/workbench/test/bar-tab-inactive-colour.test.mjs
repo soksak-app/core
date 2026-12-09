@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
 
 test("an inactive bar tab has no fill and draws its name in fg3", () => {
   const rule = css.match(/\n\.bar-tab\{([^}]*)\}/)[1];

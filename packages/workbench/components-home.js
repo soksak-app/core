@@ -544,6 +544,87 @@ export function projectRowApply(root, { label = "" } = {}) {
   return root;
 }
 // generated:end projectRow
+
+// generated:begin projectTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/**
+ * Creates a project tab chip of the title bar or of the row under the work area: its activity icon, its title and its close control, in
+ * front on the color of its project in the document doc: a button exposed as the element name, titled and showing text, on while on, in the
+ * color tint where its look reads it. Its caller adds the icon of its activity and its close control (projectTabClose).
+ */
+export function projectTabElement(doc, { name, text, on = false, tint = "" }) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.dataset.on = String(on);
+  el.title = text;
+  const title = doc.createElement("span");
+  title.className = "bar-tab__name";
+  title.textContent = text;
+  el.append(title);
+  if (tint !== "") {
+    el.style.setProperty("--bar-tab-tint", tint);
+    el.style.setProperty("--bar-tab-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);
+  } else {
+    el.style.removeProperty("--bar-tab-tint");
+    el.style.removeProperty("--bar-tab-tint-at-project-tab-mix");
+  }
+  return el;
+}
+// generated:end projectTab
+
+// generated:begin projectTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the close control of a project tab in the document doc: a span of the role button with the mark ✕, exposed as the element name. */
+export function projectTabCloseElement(doc, { name }) {
+  const el = doc.createElement("span");
+  el.className = "bar-tab__x";
+  el.setAttribute("role", "button");
+  el.textContent = "✕";
+  el.dataset.expose = name;
+  return el;
+}
+// generated:end projectTabClose
+
+// generated:begin projectColumnTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/**
+ * Creates a project tab of the column of the project tabs, as wide as the column with its title in the middle and its close control over
+ * its top right corner, in front on the color of its project in the document doc: a button exposed as the element name, titled and showing
+ * text, on while on, in the color tint where its look reads it. Its caller adds the icon of its activity and its close control
+ * (projectColumnTabClose).
+ */
+export function projectColumnTabElement(doc, { name, text, on = false, tint = "" }) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.dataset.on = String(on);
+  el.title = text;
+  const title = doc.createElement("span");
+  title.className = "bar-tab__name";
+  title.textContent = text;
+  el.append(title);
+  if (tint !== "") {
+    el.style.setProperty("--bar-tab-tint", tint);
+    el.style.setProperty("--bar-tab-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);
+  } else {
+    el.style.removeProperty("--bar-tab-tint");
+    el.style.removeProperty("--bar-tab-tint-at-project-tab-mix");
+  }
+  return el;
+}
+// generated:end projectColumnTab
+
+// generated:begin projectColumnTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the close control of a project tab of the column, shown while the pointer or the keyboard focus is on its tab in the document doc: a span of the role button with the mark ✕, exposed as the element name. */
+export function projectColumnTabCloseElement(doc, { name }) {
+  const el = doc.createElement("span");
+  el.className = "bar-tab__x";
+  el.setAttribute("role", "button");
+  el.textContent = "✕";
+  el.dataset.expose = name;
+  return el;
+}
+// generated:end projectColumnTabClose
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the div of the control of a setup row: the state badge of the part over its file, set-caption-gap apart in the document doc and returns it. */
 export function setupControlElement(doc) {

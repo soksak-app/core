@@ -226,6 +226,10 @@ const GUTTER_LOOK_KEYS = Object.freeze(["gap"]);
 // strip of its bar, so the chips of other bars keep theirs (F1987-32.22).
 const CHIP_LOOK_KEYS = Object.freeze(["height", "pad", "gap", "radius", "maxWidth", "color", "on", "hover"]);
 const CHIP_CLOSE_LOOK_KEYS = Object.freeze(["gap", "padX", "opacity"]);
+// The optional look of a chip: column, the inset of its close control in a column that the chip fills; of its close control: inset, the
+// inset of its top right corner (F1987-34.28).
+const CHIP_MORE_KEYS = Object.freeze(["column"]);
+const CHIP_CLOSE_MORE_KEYS = Object.freeze(["inset"]);
 // A rename is the field that replaces a name while it is renamed: it takes the focus with its whole text selected when it appears, Enter
 // and the loss of the focus commit and Escape cancels; its border and its selection are of the focus color, the selection mixed into its
 // background at a chrome share. A field that grows takes the room of the name it replaces, its text where the text of the name started:
@@ -857,7 +861,15 @@ export function readSpec(spec, declaration) {
         if (!objects && !tokens.has(param.default)) refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
         if (objects) toneValue(`the default of the tone parameter ${param.name}`, param.default);
       }
-      if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
+      // The default of a color is a color value, a theme token or a theme color at an alpha, which replaces every color that reads the
+      // parameter when its caller gives none, as a project of no color is in front on the rail at alpha-3 (F1987-34.29).
+      if (param.kind === "color" && typeof param.default === "object" && param.default !== null) {
+        onlyKeys(name, `the default of ${param.name}`, param.default, ["of", "alpha"]);
+        const alpha = param.default.alpha;
+        if (!tokens.has(param.default.of) || !((steps.has(alpha) && alpha.startsWith("alpha-")) || /%$/.test(chrome[alpha] ?? ""))) {
+          refuse(name, `the default of ${param.name} is no theme token at an alpha step or a chrome share`);
+        }
+      } else if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
         refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
       }
       params.set(param.name, param);
@@ -1277,6 +1289,8 @@ export function readSpec(spec, declaration) {
       if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a gutter has no element name, no role and no parameter");
     } else if (kind === "chip") {
       onlyKeys(name, "the part", component.parts, ["kind", "text", "on", "close"]);
+      // A chip takes a color by a builder, so a color parameter of a chip has the default that it draws when its caller gives none.
+      for (const param of component.params) if (param.kind === "color" && param.default === undefined) refuse(name, `the color parameter ${param.name} of a chip has no default`);
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its chip shows ${component.parts.text}, which is no text parameter`);
       if (params.get(component.parts.on)?.kind !== "flag") refuse(name, `its chip is on by ${component.parts.on}, which is no flag parameter`);
       if (spec.components.find((each) => each.name === component.parts.close)?.parts?.kind !== "chipClose") refuse(name, `its close ${component.parts.close} is no chipClose of its family`);
@@ -1459,7 +1473,11 @@ export function readSpec(spec, declaration) {
         if (!(steps.has(value[kind]) && value[kind].startsWith(`${kind}-`)) && !share) {
           refuse(name, `${where} color ${kind} ${value[kind]} is no step ${kind}- of the scale and no chrome share`);
         }
-        for (const key of kind === "mix" ? ["of", "with"] : ["of"]) if (!tokens.has(value[key])) refuse(name, `${where} color ${key} ${value[key]} is no theme token`);
+        // The color of an alpha may be a color parameter, which its caller gives per instance, as a project tab is in front on the color
+        // of its project at a chrome share (F1987-34.29).
+        for (const key of kind === "mix" ? ["of", "with"] : ["of"]) {
+          if (!tokens.has(value[key]) && !(kind === "alpha" && params.get(value[key])?.kind === "color")) refuse(name, `${where} color ${key} ${value[key]} is no theme token`);
+        }
         return;
       }
       if (params.get(value)?.kind === "color") return;
@@ -2411,17 +2429,23 @@ export function readSpec(spec, declaration) {
     } else if (kind === "chip" || kind === "chipClose") {
       const value = component.look;
       const keys = kind === "chip" ? CHIP_LOOK_KEYS : CHIP_CLOSE_LOOK_KEYS;
-      onlyKeys(name, "the look", value, keys);
+      onlyKeys(name, "the look", value, [...keys, ...(kind === "chip" ? CHIP_MORE_KEYS : CHIP_CLOSE_MORE_KEYS)]);
+      for (const key of ["column", "inset"]) if (value[key] !== undefined && !Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
       if (keys.some((key) => value[key] === undefined)) refuse(name, `the look of a ${kind} needs ${keys.join(", ")}`);
       for (const key of keys.filter((key) => !["color", "on", "hover"].includes(key))) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
       if (kind === "chip") {
         if (!tokens.has(value.color)) refuse(name, `the look color ${value.color} is no theme token`);
         onlyKeys(name, "the look on", value.on, ["color", "fill"]);
-        for (const key of ["color", "fill"]) if (!tokens.has(value.on[key])) refuse(name, `the look on ${key} ${value.on[key]} is no theme token`);
+        if (!tokens.has(value.on.color)) refuse(name, `the look on color ${value.on.color} is no theme token`);
+        // The fill in front is a theme token or a mix of theme colors, as a project tab is on the rail at alpha-3 (F1987-34.28).
+        if (typeof value.on.fill === "object" && value.on.fill !== null) color("the look on fill", value.on.fill);
+        else if (!tokens.has(value.on.fill)) refuse(name, `the look on fill ${value.on.fill} is no theme token`);
         if (value.hover !== "chip") refuse(name, "the look hover of a chip is chip, the hover fill of a chip");
       }
       const page = component.targets?.page ?? {};
-      if (typeof page.scope !== "string" || (kind === "chip" && typeof page.name !== "string")) refuse(name, `the page target of a ${kind} names its scope${kind === "chip" ? " and the class of its title" : ""}`);
+      // A chip of no scope draws in every strip, as a project tab of the title bar and of the row under the work area (F1987-34.28).
+      if ((page.scope !== undefined && typeof page.scope !== "string") || (kind === "chip" && typeof page.name !== "string")) refuse(name, `the page target of a ${kind} names its scope${kind === "chip" ? " and the class of its title" : ""}`);
+      if (kind === "chipClose" && value.inset !== undefined && typeof page.chip !== "string") refuse(name, "the page target of a chipClose of an inset names the class of its chip");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, `a ${kind} has no state and no modifier`);
     } else if (kind === "rename") {
       const value = component.look;
@@ -3098,7 +3122,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -4190,7 +4214,7 @@ function pageRowFactory(component) {
   const copied = ["markup", "classes"].filter((key) => component.parts[key] !== undefined).map((key) => `${component.parts[key]} = ""`);
   const options = [...shown, ...copied, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`),
-    ...rowColors(component).map((param) => `${param.name} = ""`)];
+    ...colorParams(component).map((param) => `${param.name} = ""`)];
   // A pressed row is one press target of its item, which its caller binds (F1987-42.03).
   const pressedRow = component.behaviors.includes("press");
   const pressItem = pressedRow ? paramsOf(component, "item")[0]?.name : undefined;
@@ -4226,7 +4250,7 @@ function pageRowFactory(component) {
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
     // A color of the caller is the custom property of its parameter, which the rules of the row read (F1987-40.01).
-    ...rowColors(component).map((param) => `  if (${param.name} !== "") root.style.setProperty(${JSON.stringify(rowColorProperty(component, param))}, ${param.name});`),
+    ...colorPropertyLines(component, "root"),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${label});`] : []),
     // A dialog card is modal (F1987-8.64).
     ...(component.role === "dialog" ? ['  root.setAttribute("aria-modal", "true");'] : []),
@@ -6779,8 +6803,18 @@ function rustGutter(component) {
 const CHIP_TEMPLATES = Object.freeze({
   "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in one line cut with an ellipsis and at most $MAXW wide, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the room that the chip keeps for it after the title.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {\n\tsize := s.frameFont(s.textControl())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tholder := ui.Box(c.Key(key)).Shrink(0)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase holder.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tholder.Children(func() {\n\t\t// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button\n\t\t// stands over the room that the chip keeps for it.\n\t\tchip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)\n\t\tdecorate(chip)\n\t\troom := pad\n\t\tif close != nil {\n\t\t\tmark := spanWidth(c, ui.Span{Text: \"✕\", Size: size, Font: s.fontFamily()})\n\t\t\troom = $GOGAP + mark + 2*$GOXPAD + pad\n\t\t}\n\t\ticon, gap := s.activityMark(size)\n\t\tstart := pad\n\t\tif activity != nil {\n\t\t\tstart += icon + gap\n\t\t}\n\t\tchip.Children(func() {\n\t\t\tui.Row(c).Padding(0, room, 0, start).Children(func() {\n\t\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth($GOMAXW).TextColor(color)\n\t\t\t})\n\t\t})\n\t\tif activity != nil {\n\t\t\tui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, high, pad)\n\t\t}\n\t})\n}",
   "close.go": "$DOC:$NAME draws $SUMMARY: the button closing at the end of its chip, high high with the padding pad, its mark in color at the text size size, centered on the line of that size, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\nfunc (s *Shell) $NAME(c *ui.Context, closing ui.Element, color ui.Color, size, high, pad float32) {\n\tline := lineBox(size, s.metrics.lineHeight)\n\tclosing.Absolute().Top((high - line) / 2).Right(pad).Height(line).PaddingX($GOXPAD).AlignItems(ui.Center).Label(\"닫기\").Tooltip(\"닫기\")\n\tif !closing.Hovered() {\n\t\tclosing.Opacity($GOOPACITY)\n\t}\n\tclosing.Children(func() {\n\t\tui.Text(c, \"✕\").SingleLine().FontSize(size).TextColor(color)\n\t})\n}",
-  "chip.rs": "$DOC:$TYPE is $SUMMARY: the whole chip is the element of its name with the role button, whose press picks it and whose double press runs its rename. The icon of its activity stands before its title, and its close control, a button of its own ($CLOSETYPE), after it.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    key: SharedString,\n    title: SharedString,\n    on: bool,\n    activity: Option<(SharedString, SharedString)>,\n    look: FrameLook,\n    press: Option<Press>,\n    rename: Option<Press>,\n    close: Option<$CLOSETYPE>,\n}\n\nimpl $TYPE {\n    /// new returns the chip key of the element name name with the title title.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        key: impl Into<SharedString>,\n        title: impl Into<SharedString>,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            key: key.into(),\n            title: title.into(),\n            on: false,\n            activity: None,\n            look,\n            press: None,\n            rename: None,\n            close: None,\n        }\n    }\n\n    /// on marks the chip in front.\n    pub fn on(mut self, on: bool) -> Self {\n        self.on = on;\n        self\n    }\n\n    /// activity shows the icon of the activity activity as the element name, and none for None.\n    pub fn activity(\n        mut self,\n        name: impl Into<SharedString>,\n        activity: Option<impl Into<SharedString>>,\n    ) -> Self {\n        let name = name.into();\n        self.activity = activity.map(|activity| (name, activity.into()));\n        self\n    }\n\n    /// on_press sets the handler that a press runs.\n    pub fn on_press(mut self, press: Press) -> Self {\n        self.press = Some(press);\n        self\n    }\n\n    /// on_rename sets the handler that a double press runs.\n    pub fn on_rename(mut self, rename: Press) -> Self {\n        self.rename = Some(rename);\n        self\n    }\n\n    /// close sets the close control of the chip.\n    pub fn close(mut self, close: $CLOSETYPE) -> Self {\n        self.close = Some(close);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        let look = self.look;\n        let p = look.palette;\n        let d = declarations();\n        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, self.key).into()),\n            window,\n            cx,\n        );\n        let (color, fill) = match (self.on, hover) {\n            (true, _) => ($ONCOLOR, $ONFILL),\n            (false, true) => (\n                $COLOR,\n                crate::components::mix(p.fg, d.number(\"alpha-2\"), crate::components::transparent()),\n            ),\n            (false, false) => ($COLOR, crate::components::transparent()),\n        };\n        let (high, pad) = (look.length($HEIGHT), look.length($PAD));\n        let size = look.text(\"text-control-at-base\");\n        let (icon, gap) = crate::components_activity::activity_mark(size);\n        let key = self.key.clone();\n        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));\n        let press = self.press.clone();\n        let rename = self.rename.clone();\n        let chip = div()\n            .id(id)\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(high)\n            .pl(pad)\n            .pr(pad)\n            .rounded(d.length($RADIUS) * look.frame)\n            .bg(fill)\n            .on_hover(on_hover)\n            .on_click(move |event, window, cx| {\n                if event.click_count() == 2 {\n                    if let Some(rename) = rename.as_ref() {\n                        rename(window, cx);\n                    }\n                } else if let Some(press) = press.as_ref() {\n                    press(window, cx);\n                }\n            })\n            .when_some(self.activity, |chip, (name, activity)| {\n                chip.child(div().flex_none().mr(gap).child(\n                    crate::components_activity::ActivityIcon::new(\n                        &self.binder,\n                        (name, self.key.clone()),\n                        activity,\n                        icon,\n                        crate::components::Look {\n                            palette: look.palette,\n                            size: look.size,\n                        },\n                    ),\n                ))\n            })\n            .child(\n                div()\n                    .min_w_0()\n                    .max_w(look.length($MAXW))\n                    .overflow_hidden()\n                    .text_ellipsis()\n                    .whitespace_nowrap()\n                    .text_size(look.text(\"bar-tab-at-base\"))\n                    .text_color(color)\n                    .child(self.title.clone()),\n            )\n            .children(close);\n        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)\n            .role(\"button\")\n            .text(self.title)\n            .disabled(self.press.is_none());\n        match self.press {\n            Some(press) => bound.on_press(press),\n            None => bound,\n        }\n    }\n}",
-  "close.rs": "$DOC:$TYPE is $SUMMARY: the element of its name with the role button and the text ✕, whose press runs its handler and does not reach its chip, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    press: Press,\n    look: FrameLook,\n}\n\nimpl $TYPE {\n    /// new returns the close control of the element name name whose press runs press.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        press: Press,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            press,\n            look,\n        }\n    }\n\n    /// drawn returns the control of the chip key, its mark in color at the text size size.\n    pub fn drawn(\n        self,\n        key: SharedString,\n        color: Rgba,\n        size: Pixels,\n        window: &mut Window,\n        cx: &mut App,\n    ) -> impl IntoElement {\n        let look = self.look;\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, key).into()),\n            window,\n            cx,\n        );\n        let press = self.press.clone();\n        let mark = div()\n            .id(ElementId::Name(format!(\"{}/{}\", self.name, key).into()))\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(look.line(size))\n            .ml(look.length($GAP))\n            .px(look.length($XPAD))\n            .text_size(size)\n            .text_color(color)\n            .when(!hover, |mark| mark.opacity(declarations().number($OPACITY)))\n            .on_hover(on_hover)\n            .on_click(move |_, window, cx| {\n                cx.stop_propagation();\n                press(window, cx)\n            })\n            .child(\"✕\");\n        crate::components_binder::Bound::new(self.binder, self.name, mark)\n            .role(\"button\")\n            .text(\"✕\")\n            .disabled(false)\n            .on_press(self.press)\n    }\n}"
+  "chip.rs": "$DOC:$TYPE is $SUMMARY: the whole chip is the element of its name with the role button, whose press picks it and whose double press runs its rename. The icon of its activity stands before its title, and its close control, a button of its own ($CLOSETYPE), after it.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    key: SharedString,\n    title: SharedString,\n    on: bool,\n    activity: Option<(SharedString, SharedString)>,\n    look: FrameLook,\n    press: Option<Press>,\n    rename: Option<Press>,\n    close: Option<$CLOSETYPE>,\n}\n\nimpl $TYPE {\n    /// new returns the chip key of the element name name with the title title.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        key: impl Into<SharedString>,\n        title: impl Into<SharedString>,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            key: key.into(),\n            title: title.into(),\n            on: false,\n            activity: None,\n            look,\n            press: None,\n            rename: None,\n            close: None,\n        }\n    }\n\n    /// on marks the chip in front.\n    pub fn on(mut self, on: bool) -> Self {\n        self.on = on;\n        self\n    }\n\n    /// activity shows the icon of the activity activity as the element name, and none for None.\n    pub fn activity(\n        mut self,\n        name: impl Into<SharedString>,\n        activity: Option<impl Into<SharedString>>,\n    ) -> Self {\n        let name = name.into();\n        self.activity = activity.map(|activity| (name, activity.into()));\n        self\n    }\n\n    /// on_press sets the handler that a press runs.\n    pub fn on_press(mut self, press: Press) -> Self {\n        self.press = Some(press);\n        self\n    }\n\n    /// on_rename sets the handler that a double press runs.\n    pub fn on_rename(mut self, rename: Press) -> Self {\n        self.rename = Some(rename);\n        self\n    }\n\n    /// close sets the close control of the chip.\n    pub fn close(mut self, close: $CLOSETYPE) -> Self {\n        self.close = Some(close);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        let look = self.look;\n        let p = look.palette;\n        let d = declarations();\n        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, self.key).into()),\n            window,\n            cx,\n        );\n        let (color, fill) = match (self.on, hover) {\n            (true, _) => ($ONCOLOR, $ONFILL),\n            (false, true) => (\n                $COLOR,\n                crate::components::mix(p.fg, d.number(\"alpha-2\"), crate::components::transparent()),\n            ),\n            (false, false) => ($COLOR, crate::components::transparent()),\n        };\n        let (high, pad) = (look.length($HEIGHT), look.length($PAD));\n        let size = look.text(\"text-control-at-base\");\n        let (icon, gap) = crate::components_activity::activity_mark(size);\n        let key = self.key.clone();\n        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));\n        let press = self.press.clone();\n        let rename = self.rename.clone();\n        let chip = crate::components::accessible(div().id(id), \"button\", self.title.clone())\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(high)\n            .pl(pad)\n            .pr(pad)\n            .rounded(d.length($RADIUS) * look.frame)\n            .bg(fill)\n            .on_hover(on_hover)\n            .on_click(move |event, window, cx| {\n                if event.click_count() == 2 {\n                    if let Some(rename) = rename.as_ref() {\n                        rename(window, cx);\n                    }\n                } else if let Some(press) = press.as_ref() {\n                    press(window, cx);\n                }\n            })\n            .when_some(self.activity, |chip, (name, activity)| {\n                chip.child(div().flex_none().mr(gap).child(\n                    crate::components_activity::ActivityIcon::new(\n                        &self.binder,\n                        (name, self.key.clone()),\n                        activity,\n                        icon,\n                        crate::components::Look {\n                            palette: look.palette,\n                            size: look.size,\n                        },\n                    ),\n                ))\n            })\n            .child(\n                div()\n                    .min_w_0()\n                    .max_w(look.length($MAXW))\n                    .overflow_hidden()\n                    .text_ellipsis()\n                    .whitespace_nowrap()\n                    .text_size(look.text(\"bar-tab-at-base\"))\n                    .text_color(color)\n                    .child(self.title.clone()),\n            )\n            .children(close);\n        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)\n            .role(\"button\")\n            .text(self.title)\n            .disabled(self.press.is_none());\n        match self.press {\n            Some(press) => bound.on_press(press),\n            None => bound,\n        }\n    }\n}",
+  "close.rs": "$DOC:$TYPE is $SUMMARY: the element of its name with the role button and the text ✕, whose press runs its handler and does not reach its chip, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    press: Press,\n    look: FrameLook,\n}\n\nimpl $TYPE {\n    /// new returns the close control of the element name name whose press runs press.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        press: Press,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            press,\n            look,\n        }\n    }\n\n    /// drawn returns the control of the chip key, its mark in color at the text size size.\n    pub fn drawn(\n        self,\n        key: SharedString,\n        color: Rgba,\n        size: Pixels,\n        window: &mut Window,\n        cx: &mut App,\n    ) -> impl IntoElement {\n        let look = self.look;\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, key).into()),\n            window,\n            cx,\n        );\n        let press = self.press.clone();\n        let mark = crate::components::accessible(\n            div().id(ElementId::Name(format!(\"{}/{}\", self.name, key).into())),\n            \"button\",\n            \"✕\",\n        )\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(look.line(size))\n            .ml(look.length($GAP))\n            .px(look.length($XPAD))\n            .text_size(size)\n            .text_color(color)\n            .when(!hover, |mark| mark.opacity(declarations().number($OPACITY)))\n            .on_hover(on_hover)\n            .on_click(move |_, window, cx| {\n                cx.stop_propagation();\n                press(window, cx)\n            })\n            .child(\"✕\");\n        crate::components_binder::Bound::new(self.binder, self.name, mark)\n            .role(\"button\")\n            .text(\"✕\")\n            .disabled(false)\n            .on_press(self.press)\n    }\n}"
+});
+
+/**
+ * The templates of a chip of a column and of a close control of an inset in mygo (F1987-34.28): the chip fills the width of the column with
+ * its title in the middle, the icon of its activity before the title, and its close control over its top right corner, which shows while
+ * the pointer is on the chip or the keyboard focus is on the control.
+ */
+const CHIP_COLUMN_TEMPLATES = Object.freeze({
+  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, as wide as width and $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in the middle in one line cut with an ellipsis, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the top right corner of the chip.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool$COLORARGS, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {\n\tsize := s.frameFont(s.barTabText())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tinset := $GOINSET\n\tchip := ui.Box(c.Key(key)).FillWidth().Height(high).Shrink(0).Radius(radius, radius, radius, radius)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase chip.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tchip.Background(fill).Children(func() {\n\t\t// The button fills the chip, so a press anywhere on the chip picks it; the close button stands over its corner.\n\t\tname := pick()\n\t\tdecorate(name)\n\t\ticon, gap := s.activityMark(size)\n\t\tlead := float32(0)\n\t\tif activity != nil {\n\t\t\tlead = icon + gap\n\t\t}\n\t\tname.Fill().Padding(0, pad, 0, pad+lead).Center().Label(title).Tooltip(title).Children(func() {\n\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(size).Font(s.metrics.barTabFont).TextColor(color)\n\t\t})\n\t\tif activity != nil {\n\t\t\t// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.\n\t\t\ttext := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)\n\t\t\tui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(icon) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, inset, chip.Hovered())\n\t\t}\n\t})\n}",
+  "close.go": "$DOC:$NAME draws $SUMMARY: the button closing over the top right corner of its chip at the inset inset, its mark in color at the text size size, with the padding $XPAD on each side, at no opacity until its chip is shown or the keyboard focus is on it.\nfunc (s *Shell) $NAME(c *ui.Context, closing ui.Element, color ui.Color, size, inset float32, shown bool) {\n\tclosing.Absolute().Top(inset).Right(inset).PaddingX($GOXPAD).AlignItems(ui.Center).Label(\"닫기\").Tooltip(\"닫기\")\n\tif !shown && !closing.FocusVisible() {\n\t\tclosing.Opacity(0)\n\t}\n\tclosing.Children(func() {\n\t\tui.Text(c, \"✕\").SingleLine().FontSize(size).TextColor(color)\n\t})\n}",
 });
 
 /** Fills the template of host and kind with the names and the looks of component, the lengths written by length and the colors by color. */
@@ -6790,13 +6824,15 @@ function fillChip(template, component, { length, color, type }) {
   const values = component.parts.kind === "chip"
     ? { NAME: component.name, TYPE: type(component.name), CLOSETYPE: type(close), CLOSE: close, HEIGHT: look.height, PAD: look.pad, RADIUS: look.radius, MAXW: look.maxWidth,
       COLOR: look.color, ONCOLOR: look.on.color, ONFILL: look.on.fill, GOPAD: length(look.pad, true), GOHEIGHT: length(look.height, true), GORADIUS: length(look.radius),
-      GOGAP: length(look.gap, true), GOXPAD: length("bar-tab-x-pad", true), GOMAXW: length(look.maxWidth, true) }
+      GOGAP: length(look.gap, true), GOXPAD: length("bar-tab-x-pad", true), GOMAXW: length(look.maxWidth, true), ...(look.column === undefined ? {} : { GOINSET: length(look.column, true) }) }
     : { NAME: component.name, TYPE: type(component.name), XPAD: look.padX, OPACITY: look.opacity, GAP: look.gap, GOXPAD: length(look.padX, true),
       GOOPACITY: `float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, ""))` };
   const [first, ...rest] = template.split("\n");
   const doc = first.slice("$DOC:".length);
   const rust = type !== goType;
   let text = [rust ? "$DOCLINES" : "$DOCLINES", ...rest].join("\n").replaceAll("$SUMMARY", component.summary);
+  // The colors of the caller follow on, each the zero color when it gives none (F1987-34.29).
+  if (!rust) text = text.replace("$COLORARGS", component.params.filter((param) => param.kind === "color").map((param) => `, ${param.name} ui.Color`).join(""));
   let docText = doc.replaceAll("$SUMMARY", component.summary);
   for (const key of ["GOCOLOR", "GOONCOLOR", "GOONFILL"]) if (component.parts.kind === "chip") text = text.replaceAll(`$${key}`, color({ GOCOLOR: look.color, GOONCOLOR: look.on.color, GOONFILL: look.on.fill }[key]));
   for (const key of ["ONCOLOR", "ONFILL", "COLOR"]) if (component.parts.kind === "chip" && type !== goType) text = text.replaceAll(`$${key}`, color(values[key]));
@@ -6814,12 +6850,81 @@ const goType = (name) => name;
 
 /** The method of a chip or of its close control on the Shell of mygo. */
 function goChip(component) {
-  return fillChip(CHIP_TEMPLATES[component.parts.kind === "chip" ? "chip.go" : "close.go"], component, { length: goLength, color: (token) => goColor(component, token), type: goType });
+  const kind = component.parts.kind === "chip" ? "chip.go" : "close.go";
+  // A chip of a column and a close control of an inset draw by the templates of a column (F1987-34.28).
+  const placed = component.look.column !== undefined || component.look.inset !== undefined;
+  let template = (placed ? CHIP_COLUMN_TEMPLATES : CHIP_TEMPLATES)[kind];
+  if (!placed && kind === "chip.go") template = template.replace("on bool, pick func()", "on bool$COLORARGS, pick func()");
+  return fillChip(template, component, { length: goLength, color: (token) => goColor(component, token), type: goType });
 }
 
 /** The component of a chip or of its close control in gpuikit. */
 function rustChip(component) {
-  return fillChip(CHIP_TEMPLATES[component.parts.kind === "chip" ? "chip.rs" : "close.rs"], component, { length: (value) => value, color: (token) => rustColor(component, token), type: rustType });
+  const chip = component.parts.kind === "chip";
+  let template = CHIP_TEMPLATES[chip ? "chip.rs" : "close.rs"];
+  const { look } = component;
+  // A color of the caller is an option that a builder sets, its default drawn for none (F1987-34.29).
+  for (const param of chip ? component.params.filter((item) => item.kind === "color") : []) {
+    const field = rustSnake(param.name);
+    template = template
+      .replace("    on: bool,\n    activity:", `    on: bool,\n    ${field}: Option<Rgba>,\n    activity:`)
+      .replace("            on: false,\n            activity: None,", `            on: false,\n            ${field}: None,\n            activity: None,`)
+      .replace("    /// activity shows the icon", `    /// ${field} sets the color ${param.name} of the chip, and its default for None.\n    pub fn ${field}(mut self, ${field}: Option<Rgba>) -> Self {\n        self.${field} = ${field};\n        self\n    }\n\n    /// activity shows the icon`);
+  }
+  // A chip of a column fills its column with its title in the middle and places its close control over its top right corner, shown while
+  // the pointer is on the group of the chip or the keyboard focus is on the control (F1987-34.28).
+  if (chip && look.column !== undefined) {
+    template = template
+      .replace("        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));",
+        `        let group = SharedString::from(format!("{}/{}", self.name, self.key));\n        let close = self.close.map(|close| {\n            close.placed(key, color, size, look.length(${JSON.stringify(look.column)}), group.clone(), window, cx)\n        });`)
+      .replace("self.title.clone())\n            .flex()\n            .items_center()\n            .flex_none()", "self.title.clone())\n            .group(group)\n            .relative()\n            .w_full()\n            .justify_center()\n            .flex()\n            .items_center()\n            .flex_none()");
+  }
+  if (!chip && look.inset !== undefined) {
+    template = template.replace("    /// drawn returns the control of the chip key", `    /// placed returns the control of the chip key over the top right corner of its chip at the inset inset, its mark in color at the
+    /// text size size, at no opacity until the pointer is on the group group of the chip or the keyboard focus is on the control.
+    #[allow(clippy::too_many_arguments)]
+    pub fn placed(
+        self,
+        key: SharedString,
+        color: Rgba,
+        size: Pixels,
+        inset: Pixels,
+        group: SharedString,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        let look = self.look;
+        let id = ElementId::Name(format!("{}/{}", self.name, key).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let press = self.press.clone();
+        let mark = crate::components::accessible(div().id(id), "button", "✕")
+            .track_focus(&focus)
+            .absolute()
+            .top(inset)
+            .right(inset)
+            .flex()
+            .items_center()
+            .px(look.length($XPAD))
+            .text_size(size)
+            .text_color(color)
+            .opacity(0.)
+            .group_hover(group, |style| style.opacity(1.))
+            .focus_visible(|style| style.opacity(1.))
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                press(window, cx)
+            })
+            .child("✕");
+        crate::components_binder::Bound::new(self.binder, self.name, mark)
+            .role("button")
+            .text("✕")
+            .disabled(false)
+            .on_press(self.press)
+    }
+
+    /// drawn returns the control of the chip key`);
+  }
+  return fillChip(template, component, { length: (value) => value, color: (token) => rustColor(component, token), type: rustType });
 }
 
 /** Creates a chip, a button of its title, or its close control, a span of the role button with the mark ✕, in the document doc. */
@@ -6839,11 +6944,13 @@ function pageChipFactory(component) {
     ].join("\n");
   }
   const { text, on } = component.parts;
+  // The colors of the caller are the custom properties that the rules of the chip read (F1987-34.29).
+  const colors = colorParams(component);
   return [
     "/**",
-    ...commentLines(" *", `Creates ${component.summary} in the document doc: a button exposed as the element name, titled and showing ${text}, on while ${on}. Its caller adds the icon of its activity and its close control (${component.parts.close}).`),
+    ...commentLines(" *", `Creates ${component.summary} in the document doc: a button exposed as the element name, titled and showing ${text}, on while ${on}${colors.map((param) => `, in the color ${param.name} where its look reads it`).join("")}. Its caller adds the icon of its activity and its close control (${component.parts.close}).`),
     " */",
-    `export function ${component.name}Element(doc, { ${component.element}, ${text}, ${on} = false }) {`,
+    `export function ${component.name}Element(doc, { ${component.element}, ${text}, ${on} = false${colors.map((param) => `, ${param.name} = ""`).join("")} }) {`,
     '  const el = doc.createElement("button");',
     `  el.className = ${JSON.stringify(page.class)};`,
     '  el.type = "button";',
@@ -6854,6 +6961,7 @@ function pageChipFactory(component) {
     `  title.className = ${JSON.stringify(page.name)};`,
     `  title.textContent = ${text};`,
     "  el.append(title);",
+    ...colorPropertyLines(component, "el"),
     "  return el;",
     "}",
   ].join("\n");
@@ -6862,16 +6970,27 @@ function pageChipFactory(component) {
 /** The rules of a chip or of its close control on the page, inside the class scope of its strip. */
 function pageChipRules(component) {
   const { page } = component.targets;
-  const selector = `.${page.scope} .${page.class}`;
+  // A chip of no scope draws in every strip (F1987-34.28).
+  const scope = page.scope === undefined ? "" : `.${page.scope} `;
+  const selector = `${scope}.${page.class}`;
   const { look } = component;
   if (component.parts.kind === "chipClose") {
+    // A close control of an inset stands over the top right corner of its chip at no opacity until the pointer or the keyboard focus is
+    // on the chip (F1987-34.28).
+    if (look.inset !== undefined) {
+      const chip = `${scope}.${page.chip}`;
+      return [`${selector}{position:absolute;top:var(--${look.inset});right:var(--${look.inset});opacity:0;padding:0 var(--${look.padX});flex:0 0 auto;cursor:pointer}`,
+        `${chip}:hover .${page.class},${chip}:focus-within .${page.class}{opacity:var(--opaque)}`].join("\n");
+    }
     return [`${selector}{opacity:var(--${look.opacity});padding:0 var(--${look.padX});flex:0 0 auto;cursor:pointer}`, `${selector}:hover{opacity:var(--opaque)}`].join("\n");
   }
+  // A chip of a column fills the width of the column with its title in the middle (F1987-34.28).
+  const column = look.column === undefined ? "" : ";position:relative;width:var(--fill);justify-content:center";
   return [
-    `${selector}{display:flex;align-items:center;gap:var(--${look.gap});height:var(--${look.height});padding:0 var(--${look.pad});border:0;border-radius:var(--${look.radius});background:none;color:${cssColor(look.color)};font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--${look.maxWidth});white-space:nowrap}`,
+    `${selector}{display:flex;align-items:center;gap:var(--${look.gap});height:var(--${look.height});padding:0 var(--${look.pad});border:0;border-radius:var(--${look.radius});background:none;color:${cssColor(look.color)};font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--${look.maxWidth});white-space:nowrap${column}}`,
     `${selector}:hover{background:var(--chip-hover)}`,
-    `${selector}[data-on=true]{background:${cssColor(look.on.fill)};color:${cssColor(look.on.color)}}`,
-    `.${page.scope} .${page.name}{overflow:hidden;text-overflow:ellipsis}`,
+    `${selector}[data-on=true]{background:${pageColor(component, look.on.fill)};color:${cssColor(look.on.color)}}`,
+    `${scope}.${page.name}{overflow:hidden;text-overflow:ellipsis${look.column === undefined ? "" : ";max-width:var(--fill);text-align:center"}}`,
   ].join("\n");
 }
 
@@ -8345,31 +8464,59 @@ function colorWords(value) {
   return value.mix !== undefined ? `${value.of} mixed with ${value.with} at ${value.mix}` : `${value.of} at ${value.alpha}`;
 }
 
-/**
- * The CSS color of a color parameter of a row without a default, which the caller gives per instance and the factory sets on the element
- * as the custom property --<class>-<param>, as a theme swatch draws the colors of its theme; null for any other value (F1987-40.01).
- */
-function rowColorParam(component, value) {
-  if (component.parts.kind !== "row") return null;
-  const param = component.params.find((item) => item.name === value && item.kind === "color" && item.default === undefined);
-  return param === undefined ? null : `var(${rowColorProperty(component, param)})`;
-}
 /** The percent of a radius of a chrome share, as circle is 50, which rounds a row of one chrome width and height; undefined for another radius. */
 const radiusShare = (look) => (typeof look.radius === "string" ? /^(\d*\.?\d+)%$/.exec(CHROME_METRICS[look.radius] ?? "")?.[1] : undefined);
-const rowColorProperty = (component, param) => `--${component.targets.page.class}-${kebab(param.name)}`;
-/** The color parameters of a row that its caller gives per instance. */
-const rowColors = (component) => (component.parts.kind !== "row" ? [] : component.params.filter((param) => param.kind === "color" && param.default === undefined));
+// A color parameter is the one form of a color of the caller on every kind that reads it as a property (F1987-34.29): its caller gives a
+// color per instance, a look reads it bare or as the color value {of: <param>, alpha: <share>}, and the default of the parameter, a color
+// value, replaces the whole color that reads it when its caller gives none. On the page the factory sets the custom property of each
+// color that reads it, --<class>-<param> bare and --<class>-<param>-at-<alpha> at an alpha, and the rule reads that property with the
+// default as its fallback.
+const COLOR_PROPERTY_KINDS = Object.freeze(["row", "chip"]);
+/** The color parameters that the caller gives per instance as custom properties, those of a row or a chip. */
+const colorParams = (component) => (COLOR_PROPERTY_KINDS.includes(component.parts.kind) ? component.params.filter((param) => param.kind === "color") : []);
+/** The custom property of the color parameter param on the page, bare or at the alpha alpha. */
+const colorProperty = (component, param, alpha) => `--${component.targets.page.class}-${kebab(param.name)}${alpha === undefined ? "" : `-at-${alpha}`}`;
+/** The alphas at which the looks of component read the color parameter param, each once. */
+function colorAlphas(component, param) {
+  const found = new Set();
+  const walk = (value) => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value !== null && typeof value === "object") {
+      if (value.of === param.name && value.alpha !== undefined) found.add(value.alpha);
+      Object.values(value).forEach(walk);
+    }
+  };
+  walk([component.look, component.states, component.parts]);
+  return [...found];
+}
+/** The lines of a factory that set the custom properties of each color parameter on the element el, or remove them when none is given. */
+function colorPropertyLines(component, el) {
+  return colorParams(component).flatMap((param) => {
+    const alphas = colorAlphas(component, param);
+    const set = [`${el}.style.setProperty(${JSON.stringify(colorProperty(component, param))}, ${param.name})`,
+      ...alphas.map((alpha) => `${el}.style.setProperty(${JSON.stringify(colorProperty(component, param, alpha))}, \`color-mix(in srgb, \${${param.name}} var(--${alpha}), transparent)\`)`)];
+    const unset = [colorProperty(component, param), ...alphas.map((alpha) => colorProperty(component, param, alpha))].map((name) => `${el}.style.removeProperty(${JSON.stringify(name)})`);
+    return [`  if (${param.name} !== "") {`, ...set.map((line) => `    ${line};`), "  } else {", ...unset.map((line) => `    ${line};`), "  }"];
+  });
+}
 
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
 function pageColor(component, value) {
   if (value === undefined) return null;
+  // A color of a color parameter is the custom property that its factory sets, of the default as its fallback (F1987-34.29).
+  const of = typeof value === "object" && value !== null ? value.of : value;
+  const param = colorParams(component).find((item) => item.name === of);
+  if (param !== undefined) {
+    const fallback = param.default === undefined ? "" : `, ${cssColor(param.default)}`;
+    return `var(${colorProperty(component, param, typeof value === "object" ? value.alpha : undefined)}${fallback})`;
+  }
   if (typeof value === "object" || value === "none") return cssColor(value);
   // A color of a tone is the color of its default, and a rule of each value of the tone gives its own (F1987-6.26).
   const tone = component.params.find((item) => item.name === value && item.kind === "tone");
   if (tone !== undefined) return cssColor(toneToken(tone.default, "color"));
-  const param = component.params.find((item) => item.name === value && item.kind === "color");
-  if (param === undefined) return `var(--${value})`;
-  return param.default === undefined ? null : `var(--${param.default})`;
+  const color = component.params.find((item) => item.name === value && item.kind === "color");
+  if (color === undefined) return `var(--${value})`;
+  return color.default === undefined ? null : `var(--${color.default})`;
 }
 
 /** The lines that mark the element of a factory: each state of a flag, then the class of a flag modifier and the data of a choice. */
@@ -8853,10 +9000,7 @@ function pagePartRules(component) {
       out.push(`border-top:var(--${width.default}) solid ${cssColor(look.borderTop.color)}`);
     }
     if (look.border !== undefined) {
-      // A color parameter of a row is the custom property that its caller sets; another color parameter of no default is the color that
-      // the caller sets on the element, so the rule draws the line in no color of its own.
-      const ink = rowColorParam(component, look.border.color) ?? (component.params.some((each) => each.name === look.border.color && each.kind === "color") ? pageColor(component, look.border.color) : cssColor(look.border.color));
-      const line = `${look.border.width === undefined ? "var(--bw)" : `var(--${look.border.width})`} ${look.border.style ?? "solid"}${ink === null ? "" : ` ${ink}`}`;
+      const line = `${look.border.width === undefined ? "var(--bw)" : `var(--${look.border.width})`} ${look.border.style ?? "solid"} ${pageColor(component, look.border.color)}`;
       if (look.border.sides.length === BORDER_SIDES.length) out.push(`border:${line}`);
       else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
       if (look.border.seam !== undefined) seamRules.push(`border-color:${cssColor(look.border.seam)}`);
@@ -8864,9 +9008,7 @@ function pagePartRules(component) {
     // The radius of a ratio is the theme radius at the chrome ratio, rounded to the pixel, as --r-sm of app.css.
     if (typeof look.radius === "object") out.push(`border-radius:round(calc(var(--r) * var(--${look.radius.ratio})),var(--pixel))`);
     else if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
-    // A background of a color parameter is the custom property of a row or the color that the caller sets on the element (F1987-32.07).
-    const fill = look.background === undefined ? null : rowColorParam(component, look.background) ?? (component.params.some((each) => each.name === look.background && each.kind === "color") ? pageColor(component, look.background) : cssColor(look.background));
-    if (fill !== null) out.push(`background:${fill}`);
+    if (look.background !== undefined) out.push(`background:${pageColor(component, look.background)}`);
     // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it with the inset as its
     // padding toward the edge; it lets the pointer through where it has no item, and lies over the items of its holder (F1987-6.90).
     let overlay = [];
@@ -9203,6 +9345,13 @@ function commentLines(prefix, text) {
 
 /** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
 function goColor(component, value) {
+  // A color of a color parameter of a default draws the default when its caller gives none, the zero color (F1987-34.29).
+  const of = typeof value === "object" && value !== null ? value.of : value;
+  const param = component.params.find((item) => item.name === of && item.kind === "color");
+  if (param !== undefined && param.default !== undefined) {
+    const read = typeof value === "object" ? goColor({ ...component, params: component.params.map((item) => (item === param ? { ...item, default: undefined } : item)) }, value) : param.name;
+    return `colorOr(${param.name}, ${read}, ${goColor(component, param.default)})`;
+  }
   if (typeof value === "object") {
     if (value.chrome !== undefined) return `ui.Hex(s.options.Declared.ChromeValue(${JSON.stringify(value.chrome)}))`;
     if (value.hue !== undefined) return `hueColor(${value.hue}, s.chromePercent(${JSON.stringify(value.saturation)}), s.chromePercent(${JSON.stringify(value.lightness)}))`;
@@ -10940,6 +11089,16 @@ const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}
 
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
 function rustColor(component, value, palette = "self.look.palette") {
+  // A color parameter of a chip, which a builder sets, is an option that draws the default when its caller gives none; a component of
+  // new takes every color from its caller, which gives the default itself (F1987-34.29).
+  const of = typeof value === "object" && value !== null ? value.of : value;
+  const param = component.params.find((item) => item.name === of && item.kind === "color");
+  if (param !== undefined && param.default !== undefined && component.parts.kind === "chip") {
+    const field = rustSnake(param.name);
+    const plain = { ...component, params: component.params.map((item) => (item === param ? { ...item, default: undefined } : item)) };
+    const read = typeof value === "object" ? rustColor(plain, value, palette).replaceAll(`self.${param.name}`, field) : field;
+    return `self.${field}.map_or(${rustColor(component, param.default, palette)}, |${field}| ${read})`;
+  }
   if (typeof value === "object") {
     if (value.chrome !== undefined) return `crate::components::chrome_color(${JSON.stringify(value.chrome)})`;
     if (value.hue !== undefined) return `crate::components::hue_color(&self.${value.hue}, declarations().share(${JSON.stringify(value.saturation)}), declarations().share(${JSON.stringify(value.lightness)}))`;
@@ -13070,7 +13229,7 @@ function rustRow(component) {
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
   // A color parameter of no default is a color of the caller, which the row draws per instance and which follows the lengths (F1987-32.07, F1987-40.01).
-  const colors = rowColors(component).map((param) => rustSnake(param.name));
+  const colors = colorParams(component).map((param) => rustSnake(param.name));
   // A padding of the border of a card reads whether the card stands at the seam, which its caller tells, as a plate does.
   const seamed = look.padX?.border !== undefined || look.border?.seam !== undefined ? ["seam"] : [];
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));

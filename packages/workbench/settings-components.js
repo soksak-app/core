@@ -1413,8 +1413,16 @@ export function settingsThemePreviewElement(doc, { fill = "", edge = "" } = {}) 
 /** Sets the class and the attributes of settingsThemePreview on root, an element that the caller holds, and returns root. */
 export function settingsThemePreviewApply(root, { fill = "", edge = "" } = {}) {
   root.className = "set-theme__pv";
-  if (fill !== "") root.style.setProperty("--set-theme__pv-fill", fill);
-  if (edge !== "") root.style.setProperty("--set-theme__pv-edge", edge);
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__pv-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__pv-fill");
+  }
+  if (edge !== "") {
+    root.style.setProperty("--set-theme__pv-edge", edge);
+  } else {
+    root.style.removeProperty("--set-theme__pv-edge");
+  }
   return root;
 }
 // generated:end settingsThemePreview
@@ -1428,7 +1436,11 @@ export function settingsThemeRailElement(doc, { fill = "" } = {}) {
 /** Sets the class and the attributes of settingsThemeRail on root, an element that the caller holds, and returns root. */
 export function settingsThemeRailApply(root, { fill = "" } = {}) {
   root.className = "set-theme__rail";
-  if (fill !== "") root.style.setProperty("--set-theme__rail-fill", fill);
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__rail-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__rail-fill");
+  }
   return root;
 }
 // generated:end settingsThemeRail
@@ -1442,8 +1454,16 @@ export function settingsThemeCardElement(doc, { fill = "", edge = "" } = {}) {
 /** Sets the class and the attributes of settingsThemeCard on root, an element that the caller holds, and returns root. */
 export function settingsThemeCardApply(root, { fill = "", edge = "" } = {}) {
   root.className = "set-theme__card";
-  if (fill !== "") root.style.setProperty("--set-theme__card-fill", fill);
-  if (edge !== "") root.style.setProperty("--set-theme__card-edge", edge);
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__card-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__card-fill");
+  }
+  if (edge !== "") {
+    root.style.setProperty("--set-theme__card-edge", edge);
+  } else {
+    root.style.removeProperty("--set-theme__card-edge");
+  }
   return root;
 }
 // generated:end settingsThemeCard
@@ -1457,7 +1477,11 @@ export function settingsThemeDotElement(doc, { fill = "" } = {}) {
 /** Sets the class and the attributes of settingsThemeDot on root, an element that the caller holds, and returns root. */
 export function settingsThemeDotApply(root, { fill = "" } = {}) {
   root.className = "set-theme__dot";
-  if (fill !== "") root.style.setProperty("--set-theme__dot-fill", fill);
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__dot-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__dot-fill");
+  }
   return root;
 }
 // generated:end settingsThemeDot
