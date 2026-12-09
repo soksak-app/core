@@ -1692,10 +1692,55 @@ func specElapsed(ms int64) string {
 	return fmt.Sprintf("%dh %dm", seconds/3600, seconds/60%60)
 }
 
-// specElapsedLabel is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the time
-// since its start, and next, the clock of the next change of the label, at which the host draws its next frame; next is 0 for a node of no
-// start, which draws only its prefix.
+// specLocalOffset is the offset of the local time of the system at the clock ms, in minutes east of UTC.
+func specLocalOffset(ms int64) int64 {
+	_, seconds := time.UnixMilli(ms).Zone()
+	return int64(seconds / 60)
+}
+
+// specMonths are the English names of the months of a date label.
+var specMonths = [12]string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+
+// specTimeLabel is the label of a clock time at, in the local time of offset, against the clock now (C199 of the room): HH:mm on the day
+// of now, the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2, 2025
+// 08:00, 2025년 1월 2일 08:00), in Korean for a lang of ko; and next, the clock of the next change of the label, 0 for none.
+func specTimeLabel(at, now int64, lang string, offset func(int64) int64) (string, int64) {
+	const day = int64(86400000)
+	local := time.UnixMilli(at + offset(at)*60000).UTC()
+	today := time.UnixMilli(now + offset(now)*60000).UTC()
+	clock := fmt.Sprintf("%02d:%02d", local.Hour(), local.Minute())
+	korean := strings.HasPrefix(lang, "ko")
+	if local.Year() == today.Year() && local.YearDay() == today.YearDay() {
+		// The label changes at the next local midnight, where the day of now ends.
+		shifted := now + offset(now)*60000
+		return clock, (shifted/day)*day + day - offset(now)*60000
+	}
+	month, date := int(local.Month()), local.Day()
+	if local.Year() == today.Year() {
+		newYear := time.Date(local.Year()+1, time.January, 1, 0, 0, 0, 0, time.UTC).UnixMilli()
+		next := newYear - offset(newYear)*60000
+		if korean {
+			return fmt.Sprintf("%d월 %d일 %s", month, date, clock), next
+		}
+		return fmt.Sprintf("%s %d %s", specMonths[month-1], date, clock), next
+	}
+	if korean {
+		return fmt.Sprintf("%d년 %d월 %d일 %s", local.Year(), month, date, clock), 0
+	}
+	return fmt.Sprintf("%s %d, %d %s", specMonths[month-1], date, local.Year(), clock), 0
+}
+
+// specElapsedLabel is the text of the ElapsedText node n at the frame clock now, in milliseconds, in the local time of the system
+// (specElapsedLabelAt).
 func specElapsedLabel(n SpecDrawn, now int64) (text string, next int64) {
+	return specElapsedLabelAt(n, now, specLocalOffset)
+}
+
+// specElapsedLabelAt is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the time
+// since its start, and next, the clock of the next change of the label, at which the host draws its next frame; next is 0 for a node of no
+// start, which draws only its prefix. A node of the form time draws the time since its start for an hour and then the clock time of its
+// start (specTimeLabel) in the local time of offset (docs/spec/spec-renderer.md#generic-kinds).
+func specElapsedLabelAt(n SpecDrawn, now int64, offset func(int64) int64) (text string, next int64) {
 	prefix := specText(n, "prefix")
 	var start int64
 	switch value := n.Props["start"].(type) {
@@ -1713,6 +1758,10 @@ func specElapsedLabel(n SpecDrawn, now int64) (text string, next int64) {
 		start = parsed
 	default:
 		return prefix, 0
+	}
+	if specText(n, "form") == "time" && now-start >= 3600000 {
+		label, next := specTimeLabel(start, now, specText(n, "lang"), offset)
+		return prefix + label, next
 	}
 	seconds := max(0, (now-start)/1000)
 	step := int64(1000)

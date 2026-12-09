@@ -33,7 +33,7 @@ export function genericDividerElement(doc, { label = "" } = {}) {
 // generated:end genericDivider
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates the time since a start in a spec surface after its prefix, which the host draws from its frame clock in the document doc, showing label, exposed when name is a string. */
+/** Creates the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour in the document doc, showing label, exposed when name is a string. */
 export function genericElapsedTextElement(doc, { name = null, label = "", tone = "default", accented = false } = {}) {
   const el = doc.createElement("span");
   el.className = "spec-elapsed";
@@ -272,9 +272,10 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
 
 // generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Sets the class of root to a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border and returns root. */
-export function genericCardElement(root, { tone = "default" } = {}) {
+export function genericCardElement(root, { tone = "default", color = "none" } = {}) {
   root.className = "spec-card";
   root.dataset.tone = tone;
+  root.dataset.color = color;
   return root;
 }
 // generated:end genericCard

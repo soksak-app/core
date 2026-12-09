@@ -461,9 +461,9 @@ export function readSpec(spec, declaration) {
         if (param.optional && !param.into.every((place) => OPTIONAL_INTOS.includes(place))) refuse(name, `the optional parameter ${param.name} goes into no place but ${OPTIONAL_INTOS.join(" and ")}`);
       }
       if (param.kind === "choice") {
-        // A choice holds one of its values, each a name, and starts at its default.
+        // A choice holds one of its values, each a name or a number, as a member color 0 to 5 (F1987-6.99), and starts at its default.
         if (!Array.isArray(param.values) || param.values.length === 0) refuse(name, `the choice parameter ${param.name} has no values`);
-        for (const value of param.values) if (!/^[a-z][a-z0-9-]*$/.test(value)) refuse(name, `the choice parameter ${param.name} has the value ${value}`);
+        for (const value of param.values) if (!/^[a-z0-9][a-z0-9-]*$/.test(value)) refuse(name, `the choice parameter ${param.name} has the value ${value}`);
         if (!param.values.includes(param.default)) refuse(name, `the choice parameter ${param.name} defaults to ${param.default}, which is none of its values`);
       }
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
@@ -1288,7 +1288,10 @@ export function readSpec(spec, declaration) {
         onlyKeys(name, `${where} code`, over.code ?? {}, ["background"]);
         onlyKeys(name, `${where} link`, over.link ?? {}, ["color"]);
         for (const ink of [over.color, over.mention?.color, over.link?.color]) if (ink !== undefined) color(where, ink);
-        if (over.code?.background !== undefined && !tokens.has(over.code.background)) refuse(name, `${where} code background ${over.code.background} is no theme token`);
+        // The code background on a flag may be a theme token at an alpha step, as the code on the accent fill is acc-fg at alpha-2 (F1987-6.99).
+        const back = over.code?.background;
+        if (back !== null && typeof back === "object") color(`${where} code background`, back);
+        else if (back !== undefined && !tokens.has(back)) refuse(name, `${where} code background ${back} is no theme token`);
       }
     } else if (kind === "countdown") {
       // A countdown has the height of its bar, a chrome metric, one color, a token or a color parameter, and an opacity, a chrome number;
