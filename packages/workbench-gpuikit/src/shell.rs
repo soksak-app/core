@@ -75,7 +75,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_commands, view_exposure, view_runtime, window_ready, window_snapshot,
+    view_commands, view_exposure, view_host_calls, view_runtime, window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -2389,6 +2389,10 @@ pub struct Shell {
     /// view_follows holds the views that follow the settings of their plugin or the log levels
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     view_follows: view_runtime::Follows,
+    /// program_runs holds the surface and the id of each view call `runtime.program.run` whose host call `programRun` has not
+    /// answered, whose cancel the window passes to the host call `programCancel`
+    /// ([program runs](../../../docs/spec/native-surfaces.md#program-runs)).
+    program_runs: HashSet<(String, u64)>,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2483,6 +2487,7 @@ impl Shell {
             status_follows: HashMap::new(),
             view_scales: text_size::ViewScales::default(),
             view_follows: view_runtime::Follows::default(),
+            program_runs: HashSet::new(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -4528,12 +4533,16 @@ impl Shell {
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): a core command runs as the request `command.run`
     /// runs it and is answered after the next frame, `tab.params` changes the params of the tab of the view and writes the layout,
     /// and every other call is refused, as is a call that the kind of the surface of the view does not serve
-    /// ([not_served](view_calls::not_served)). A cancel ends nothing, because the window answers each call before it reads the next event.
+    /// ([not_served](view_calls::not_served)). A cancel of a call that runs a
+    /// program passes to `programCancel`, and a cancel of another call ends nothing.
     /// An event of another form shows its error.
     pub fn view_call(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let call = match view_calls::read(payload) {
             Ok(Incoming::Call(call)) => call,
-            Ok(Incoming::Cancel { .. }) => return,
+            Ok(Incoming::Cancel { surface, id }) => {
+                self.cancel_program(surface, id, cx);
+                return;
+            }
             Err(error) => {
                 self.model.fail("view call", error);
                 cx.notify();
@@ -4692,6 +4701,17 @@ impl Shell {
                 .view_text_size(&call, true)
                 .map(|_| Value::Null)
                 .map_err(view_calls::failed),
+            Route::HostCall => match view_host_calls::host_call(&call) {
+                Ok((name, argument)) => {
+                    self.view_host_call(call, name, argument, cx);
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            Route::CommandRun => match self.command_run(&call, cx) {
+                Ok(()) => return,
+                Err(error) => Err(view_calls::failed(error)),
+            },
             // The view reports the footer text of its tab, or removes it with null.
             Route::TabFooter => view_runtime::footer(&call.params)
                 .map(|footer| {
@@ -5512,6 +5532,136 @@ impl Shell {
                 cx,
             );
         }
+    }
+
+    /// view_host_call runs the host call name with argument that answers call, and answers the view with the reply of the host that
+    /// [view_host_calls::answered] checks. The host call runs outside the orders of the host calls of the window, because a program
+    /// or the clipboard of the system can take long to answer and the window answers the other calls of its views meanwhile.
+    fn view_host_call(
+        &mut self,
+        call: Call,
+        name: &'static str,
+        argument: Value,
+        cx: &mut Context<Self>,
+    ) {
+        let run = (call.surface.clone(), call.id);
+        if name == "programRun" {
+            self.program_runs.insert(run.clone());
+        }
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let reply = cx
+                .background_executor()
+                .spawn(async move { calls(name, argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.program_runs.remove(&run);
+                    let answer =
+                        view_host_calls::answered(&call, reply).map_err(view_calls::failed);
+                    shell.send_view_reply(&call, &answer, cx);
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // view of the call.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// cancel_program passes the cancel of the view call id of the view of surface to the host call `programCancel {surface, id}`
+    /// while that call runs a program, whose run the host then ends and answers; the cancel of another call ends nothing, because
+    /// its host call or its view answers it ([program runs](../../../docs/spec/native-surfaces.md#program-runs)). A failed cancel
+    /// shows its error.
+    fn cancel_program(&mut self, surface: String, id: u64, cx: &mut Context<Self>) {
+        if !self.program_runs.contains(&(surface.clone(), id)) {
+            return;
+        }
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let cancelled = cx
+                .background_executor()
+                .spawn(async move { calls("programCancel", json!({"surface": surface, "id": id})) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(error) = cancelled {
+                        shell.model.fail("program cancel", error);
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // run.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// command_run runs the view call `runtime.command.run {name, surface, params?}` of call: a command of the plugin of the view, or
+    /// a command that a plugin that the plugin treats as a dependency declares, runs on the named surface of its owner, whose view
+    /// receives it through `viewRequest` with the calling view as the caller; the window answers the call with the reply of that view
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A call of another form, a command of another plugin, an
+    /// undeclared command of a dependency and a surface that is not a surface of the owner are refused with the texts of the page.
+    fn command_run(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<(), String> {
+        let command = &call.command;
+        let fields = call
+            .params
+            .as_object()
+            .ok_or_else(|| format!("view call {command} requires an object"))?;
+        let name = fields
+            .get("name")
+            .and_then(Value::as_str)
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| format!("view call {command} requires a non-empty name"))?;
+        let owner = name.split_once('.').map_or(name, |(owner, _)| owner);
+        let other = owner != call.plugin
+            && !owner.is_empty()
+            && self.model.dependency_plugins(&call.plugin).contains(owner);
+        if owner != call.plugin && !other {
+            return Err(format!(
+                "view call {command} {name} is not a command of {}",
+                call.plugin
+            ));
+        }
+        let declared = || {
+            self.model
+                .plugins
+                .iter()
+                .find(|plugin| plugin.id == owner)
+                .and_then(|plugin| plugin.exposes.get("commands"))
+                .and_then(Value::as_array)
+                .is_some_and(|commands| commands.iter().any(|entry| entry["name"] == name))
+        };
+        if other && !declared() {
+            return Err(format!(
+                "view call {command} {name} is not a declared command"
+            ));
+        }
+        let surface = fields
+            .get("surface")
+            .and_then(Value::as_str)
+            .filter(|surface| !surface.is_empty())
+            .ok_or_else(|| format!("view call {command} requires a non-empty surface"))?;
+        if self.surface_plugin(surface).as_deref() != Some(owner) {
+            return Err(format!(
+                "view call {command} surface {surface} is not a surface of {owner}"
+            ));
+        }
+        let request = view_commands::Request {
+            command: name.to_string(),
+            // default: a command without params runs with null, as runtime.command sends it.
+            params: fields.get("params").cloned().unwrap_or(Value::Null),
+            caller: json!({"kind": "surface", "surface": call.surface}),
+            cids: call.cids.as_ref().map(|cids| json!(cids)),
+        };
+        let asked = call.clone();
+        let surface = surface.to_string();
+        self.request_view(
+            &surface,
+            request,
+            move |shell, answer, cx| shell.send_view_reply(&asked, &answer, cx),
+            cx,
+        );
+        Ok(())
     }
 
     /// follow_settings sends the event `settings` with the values of the settings of its plugin through `viewEvent` to each view that
