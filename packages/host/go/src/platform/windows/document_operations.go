@@ -6,7 +6,6 @@ package windows
 
 import (
 	"fmt"
-	"math"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -97,10 +96,13 @@ func (implementation) GoDocument(document unsafe.Pointer, action, offset int) bo
 	return ran
 }
 
-// putZoom sets the zoom factor of controller. The double goes by value; the call of the runtime also loads the integer arguments into
-// the floating point argument registers, so its bits reach the method.
+// putZoom sets the zoom factor of controller; the double goes by value in the convention of the architecture.
 func putZoom(controller uintptr, zoom float64) error {
-	if result := comCall(controller, controllerPutZoomFactor, uintptr(math.Float64bits(zoom))); failedResult(result) {
+	result, err := comCallDouble(controller, controllerPutZoomFactor, zoom)
+	if err != nil {
+		return err
+	}
+	if failedResult(result) {
 		return resultError("document zoom", result)
 	}
 	return nil

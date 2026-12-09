@@ -4,10 +4,13 @@ package windows
 
 import (
 	"fmt"
+	"math"
 	"runtime"
 	"sync"
 	"syscall"
 	"unsafe"
+
+	sys "golang.org/x/sys/windows"
 )
 
 // The vtable slots of the COM interfaces that this package calls (WebView2.h).
@@ -128,6 +131,68 @@ func comCallRect(object uintptr, slot int, value rect) uintptr {
 	}
 	copied := value
 	return comCall(object, slot, uintptr(unsafe.Pointer(&copied)))
+}
+
+// doubleArguments are the arguments that carry the bits of a double on architecture, and true when the call goes through the
+// trampoline. The call of the runtime loads the first four integer arguments of x64 into the floating point registers of the same
+// positions too (internal/runtime/syscall/windows/asm_windows_amd64.s), so the bits reach the double; x86 takes the double as two
+// words on the stack; arm64 takes it in d0, which the call of the runtime never loads (asm_windows_arm64.s).
+func doubleArguments(architecture string, bits uint64) ([]uintptr, bool) {
+	switch architecture {
+	case "386":
+		return []uintptr{uintptr(uint32(bits)), uintptr(uint32(bits >> 32))}, false
+	case "arm64":
+		return []uintptr{uintptr(bits)}, true
+	default:
+		return []uintptr{uintptr(bits)}, false
+	}
+}
+
+// doubleTrampoline is the arm64 code that moves the bits in x1 to d0 and branches to the method in x2, keeping the object in x0.
+func doubleTrampoline() []uint32 {
+	return []uint32{
+		0x9E670020, // fmov d0, x1
+		0xD61F0040, // br x2
+	}
+}
+
+var (
+	procFlushInstructionCache = sys.NewLazySystemDLL("kernel32.dll").NewProc("FlushInstructionCache")
+
+	// doubleTrampolineAddress is the executable copy of the trampoline, made once.
+	doubleTrampolineAddress = sync.OnceValues(func() (uintptr, error) {
+		code := doubleTrampoline()
+		size := uintptr(len(code)) * 4
+		address, err := sys.VirtualAlloc(0, size, sys.MEM_COMMIT|sys.MEM_RESERVE, sys.PAGE_READWRITE)
+		if err != nil {
+			return 0, fmt.Errorf("double trampoline: VirtualAlloc: %w", err)
+		}
+		copy(unsafe.Slice((*uint32)(unsafe.Pointer(address)), len(code)), code)
+		var previous uint32
+		if err := sys.VirtualProtect(address, size, sys.PAGE_EXECUTE_READ, &previous); err != nil {
+			return 0, fmt.Errorf("double trampoline: VirtualProtect: %w", err)
+		}
+		if ok, _, err := procFlushInstructionCache.Call(uintptr(sys.CurrentProcess()), address, size); ok == 0 {
+			return 0, fmt.Errorf("double trampoline: FlushInstructionCache: %w", err)
+		}
+		return address, nil
+	})
+)
+
+// comCallDouble calls the method in slot of object with one double argument.
+func comCallDouble(object uintptr, slot int, value float64) (uintptr, error) {
+	values, trampoline := doubleArguments(runtime.GOARCH, math.Float64bits(value))
+	if !trampoline {
+		return comCall(object, slot, values...), nil
+	}
+	address, err := doubleTrampolineAddress()
+	if err != nil {
+		return 0, err
+	}
+	method := readAddress(readAddress(object) + uintptr(slot)*unsafe.Sizeof(uintptr(0)))
+	// default: a COM method reports its failure in the HRESULT that it returns, which every caller checks, not through GetLastError.
+	result, _, _ := syscall.SyscallN(address, object, values[0], method)
+	return result, nil
 }
 
 // failedResult tells whether an HRESULT is a failure.
