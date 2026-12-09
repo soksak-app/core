@@ -868,6 +868,132 @@ mod background {
     }
 }
 
+#[cfg(feature = "diagnostics")]
+mod marker {
+    use ::windows::Win32::Foundation::RECT;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, GW_CHILD, GWL_EXSTYLE, GetClientRect, GetWindow, GetWindowLongPtrW,
+        WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
+    };
+    use ::windows::core::{PCWSTR, w};
+
+    use super::super::{close_document, document_viewport_marker, place_document};
+    use super::regions::{frame_in, hwnd, region};
+    use crate::platform::windows::surface::tests::TestSurface;
+    use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+    use crate::platform::{DocumentViewportMarker, Insets};
+
+    /// The marker windows of the document window of document.
+    fn markers(document: crate::platform::Handle) -> Vec<::windows::Win32::Foundation::HWND> {
+        let mut found = Vec::new();
+        let mut after = None;
+        while let Ok(marker) = unsafe {
+            FindWindowExW(
+                Some(hwnd(document)),
+                after,
+                w!("soksak-document-marker"),
+                PCWSTR::null(),
+            )
+        } {
+            found.push(marker);
+            after = Some(marker);
+        }
+        found
+    }
+
+    /// The client area of the document window of document.
+    fn client(document: crate::platform::Handle) -> RECT {
+        let mut area = RECT::default();
+        unsafe { GetClientRect(hwnd(document), &mut area) }.expect("the region has no area");
+        area
+    }
+
+    /// The marker of a region is one layered, click-through child above its web view over its client area, which follows its size,
+    /// and a stop destroys it.
+    // contract: platform.windows.document.viewport-marker-is-a-click-through-border
+    #[test]
+    fn the_viewport_marker_is_a_click_through_border_above_the_web_view() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        crate::platform::windows::surface::place_surface(surface.0, 0.0, 0.0, 200.0, 100.0)
+            .expect("the host was not placed");
+        let (document, _) = region(&surface, "marker");
+        place_document(document, Insets::default(), true).expect("the region was not placed");
+        let started = DocumentViewportMarker {
+            enabled: true,
+            color: [0, 255, 255],
+            border_width_pt: 2.0,
+        };
+        assert_eq!(document_viewport_marker(Some(document), true), Ok(started));
+        assert_eq!(document_viewport_marker(Some(document), true), Ok(started));
+        let found = markers(document);
+        assert_eq!(found.len(), 1, "a second start made another marker");
+        let marker = found[0];
+        let style = unsafe { GetWindowLongPtrW(marker, GWL_EXSTYLE) } as u32;
+        for (flag, name) in [
+            (WS_EX_LAYERED.0, "WS_EX_LAYERED"),
+            (WS_EX_TRANSPARENT.0, "WS_EX_TRANSPARENT"),
+            (WS_EX_NOACTIVATE.0, "WS_EX_NOACTIVATE"),
+        ] {
+            assert_ne!(style & flag, 0, "the marker lacks {name}");
+        }
+        assert_eq!(
+            unsafe { GetWindow(hwnd(document), GW_CHILD) }.ok(),
+            Some(marker),
+            "the marker is not the top child of its region"
+        );
+        assert_eq!(frame_in(marker, hwnd(document)), client(document));
+        place_document(
+            document,
+            Insets {
+                left: 10.0,
+                top: 10.0,
+                right: 20.0,
+                bottom: 20.0,
+            },
+            true,
+        )
+        .expect("the region was not placed again");
+        assert_eq!(
+            frame_in(marker, hwnd(document)),
+            client(document),
+            "the marker did not follow the size of its region"
+        );
+        let stopped = DocumentViewportMarker {
+            enabled: false,
+            ..started
+        };
+        assert_eq!(document_viewport_marker(Some(document), false), Ok(stopped));
+        assert!(markers(document).is_empty(), "a stop kept the marker");
+        assert_eq!(document_viewport_marker(Some(document), false), Ok(stopped));
+        close_document(document).expect("the region was not closed");
+    }
+
+    /// A stop without a region is answered, and a start without a region and a closed region are refused with the texts of Linux.
+    // contract: platform.windows.document.viewport-marker-is-a-click-through-border
+    #[test]
+    fn the_viewport_marker_refuses_a_start_without_a_region_and_a_closed_region() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (document, _) = region(&surface, "marker-closed");
+        close_document(document).expect("the region was not closed");
+        assert_eq!(
+            document_viewport_marker(None, false).map(|marker| marker.enabled),
+            Ok(false)
+        );
+        assert_eq!(
+            document_viewport_marker(None, true),
+            Err("document viewport marker failed: the document view is required to enable the viewport marker".to_string())
+        );
+        assert_eq!(
+            document_viewport_marker(Some(document), true),
+            Err("document viewport marker failed: the document view is closed".to_string())
+        );
+    }
+}
+
 mod channel {
     use serde_json::json;
 
