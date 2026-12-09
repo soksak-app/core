@@ -1012,6 +1012,27 @@ pub struct GroupChoices {
     pub choose: Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
 }
 
+/// choices_width returns the width of the Segmented of the choices offered as [Segmented] draws it in the text style of window: its border
+/// and its padding `set-seg-pad`, each segment with its text at `set-text-sm`, semibold for the chosen one, and `set-seg-b-pad` on each
+/// side, and `set-seg-pad` between the segments.
+fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels {
+    let d = declarations();
+    let size = d.length("set-text-sm");
+    let (pad, side) = (d.length("set-seg-pad"), d.length("set-seg-b-pad"));
+    let count = offered.choices.len() as f32;
+    let segments = offered.choices.iter().fold(px(0.), |sum, choice| {
+        let mut style = window.text_style();
+        if *choice == offered.choice {
+            style.font_weight = FontWeight::SEMIBOLD;
+        }
+        let run = style.to_run(choice.len());
+        let line = window.text_system().layout_line(choice, size, &[run], None);
+        // A text element lays out at the whole points above the width of its line.
+        sum + line.width.ceil() + side * 2.
+    });
+    look.palette.bw * 2. + pad * 2. + pad * (count - 1.) + segments
+}
+
 /// GroupHead is the header of a group card, a card head of the existing design ([headers](../../../docs/spec/groups.md#headers)): a
 /// band of width and height named `core.group.header` with the role `group`, in the head color of its colors with the line of the
 /// theme border width in the line color under it, its content the side padding pad inside the line and `card-head-gap` apart. In the
@@ -1125,11 +1146,20 @@ impl GroupHead {
             name += f64::from(f32::from(icon + gap)) - points("tab-pad-x");
         }
         let pad = f64::from(f32::from(self.pad));
+        // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
+        // elements that lead it do ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        let lead = match &self.choices {
+            Some(offered) => {
+                f64::from(f32::from(choices_width(&self.look, offered, window)))
+                    + points("card-head-gap")
+            }
+            None => 0.,
+        };
         HeadWidths {
             width: f64::from(f32::from(self.size.0)),
             padding_left: pad,
             padding_right: pad,
-            lead: 0.,
+            lead,
             overlays_width: 0.,
             gap: points("card-head-gap"),
             tools_width: tools_width(&self.look, &self.tools),
