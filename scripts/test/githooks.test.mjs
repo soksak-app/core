@@ -3,7 +3,7 @@
 // that form with an error that names the link before it runs pnpm.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -84,4 +84,25 @@ test("the pre-commit hook refuses a figurative verb of a Markdown file", { timeo
   const done = spawnSync("sh", [join(ROOT, ".githooks", "pre-commit")], { cwd: repository, encoding: "utf8" });
   assert.notEqual(done.status, 0, "the hook passes a figurative verb");
   assert.ok((done.stderr ?? "").includes("docs/a.md:1: figurative verb reaches; state the literal action"), done.stderr);
+});
+
+// The pre-commit hook runs the test inventory (#F2058), so a test file without its lane fails the commit that adds it. The
+// inventory reads the whole checkout and its scripts import the installed packages, so the test runs the hook of this working tree
+// in a worktree of HEAD with its own install, which pnpm links from its store without a download and without install scripts.
+test("the pre-commit hook refuses a test file without its lane in the test inventory", { timeout: 180_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  const repository = join(holder, "repository");
+  t.after(() => {
+    spawnSync("git", ["-C", ROOT, "worktree", "remove", "--force", repository], { encoding: "utf8" });
+    rmSync(holder, { recursive: true, force: true });
+  });
+  execFileSync("git", ["-C", ROOT, "worktree", "add", "-q", "--detach", repository, "HEAD"]);
+  execFileSync("pnpm", ["install", "--offline", "--frozen-lockfile", "--ignore-scripts"], { cwd: repository, stdio: "ignore" });
+  copyFileSync(join(ROOT, ".githooks", "pre-commit"), join(repository, ".githooks", "pre-commit"));
+  writeFileSync(join(repository, "scripts", "test", "laneless.test.mjs"), 'import test from "node:test";\ntest("x", () => {});\n');
+  execFileSync("git", ["-C", repository, "add", "scripts/test/laneless.test.mjs"]);
+  const done = spawnSync("sh", [join(ROOT, ".githooks", "pre-commit")], { cwd: repository, encoding: "utf8" });
+  assert.ok((done.stderr ?? "").includes("- scripts/test/laneless.test.mjs [js-ts]: test is not claimed by the test inventory"),
+    `the hook names no laneless test file, but answered ${JSON.stringify((done.stderr ?? "").slice(-2000))}`);
+  assert.notEqual(done.status, 0, "the hook passes a test file without its lane");
 });
