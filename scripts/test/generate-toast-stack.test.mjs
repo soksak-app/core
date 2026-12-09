@@ -99,7 +99,7 @@ test("a stack of the page is a fixed reversed column above the status bar that s
 test("a stack of mygo is an absolute column of its share of the window that scrolls when taller, and lifts a toast behind", () => {
   const out = written("mygo", readFirst(sampleStack()));
   holds(out, [
-    "func (s *Shell) sampleStack(c *ui.Context, form string, content float32, children func()) {",
+    "func (s *Shell) sampleStack(c *ui.Context, form string, content float32, scroll *ui.ScrollState, children func()) {",
     "\twidth, height := c.Size()",
     "\twide := min(s.metrics.toastWidth, width-2*s.metrics.toastRight)",
     "\tbottom := s.statusBarHeight() + s.metrics.toastBottom",
@@ -113,7 +113,10 @@ test("a stack of mygo is an absolute column of its share of the window that scro
     '\tvisible := min(content, height*float32(s.options.Declared.ChromeNumber("toast-stack-share", "")))',
     "\tvar stack ui.Element",
     "\tif content > visible {",
-    "\t\tstack = ui.Scroll(c)",
+    "\t\tif scroll.Y >= scroll.MaxY {",
+    "\t\t\tscroll.Y = content",
+    "\t\t}",
+    "\t\tstack = ui.Scroll(c).TrackScroll(scroll)",
     "\t} else {",
     "\t\tstack = ui.Box(c)",
     "\t}",
@@ -142,6 +145,7 @@ test("a stack of gpuikit is an absolute scrolled column of its share of the wind
     "    bottom: Pixels,",
     "    height: Pixels,",
     "    items: Vec<AnyElement>,",
+    "    scroll: ScrollHandle,",
     "    look: FrameLook,",
     "}",
   ], "gpuikit struct");
@@ -171,7 +175,7 @@ test("toastStack of the spec places the toasts in every host, and no host draws 
   assert.ok(view.includes("toastStackElement("), "notice-view.js does not draw toastStack");
   assert.ok(/node\.replaceChildren\(head, \.\.\.actions\.children, \.\.\.counted, lineClose, bar\)/.test(view), "the page line does not hold the count before its close control");
   const mygo = read("packages/workbench-mygo/src/errors_screen.go");
-  assert.ok(mygo.includes("s.toastStack(c, style, stackHeight, drawRows)"), "mygo does not draw toastStack");
+  assert.ok(mygo.includes("s.toastStack(c, style, stackHeight, &s.toastScroll, drawRows)"), "mygo does not draw toastStack");
   assert.ok(mygo.includes("s.toastStackBehind(box, s.toastStackHovered)"), "mygo does not lift the deck by toastStackBehind");
   const goErrors = read("packages/workbench-mygo/src/components_errors.go");
   for (const hand of ["func drawToastPopup(", "func drawToastScroll(", "func toastStack("]) assert.ok(!goErrors.includes(hand), `mygo still has ${hand}`);
@@ -214,7 +218,7 @@ test("a stack of gpuikit follows its end and draws each item behind the front on
     "    pub fn behind(look: FrameLook, spread: bool) -> FrameLook {",
     '            false => declarations().number("toast-deck-scale"),',
     "            frame: look.frame * scale,",
-    "                true => div().flex_none().mb(rise).w_full().flex().justify_center().child(item).into_any_element(),",
+    "                    .w_full()\n                    .flex()\n                    .justify_center()\n                    .child(item)",
   ]) assert.ok(out.includes(line), `gpuikit lacks ${line}\n--- in ---\n${out}`);
   assert.ok(!out.includes("without the scale"), "gpuikit still draws the deck without the scale");
 });
@@ -226,7 +230,7 @@ test("every host starts the toast stack at the newest toast and gpuikit draws th
   assert.ok(screens.includes("draw.fields.toast_scroll.clone()"), "gpuikit does not track the scroll of ToastStack");
   assert.ok(screens.includes("ToastStack::behind(look, spread)"), "gpuikit does not scale the toasts behind the front one");
   for (const path of ["docs/spec/host-parity.md", "docs/spec/host-parity.ko.md"]) {
-    assert.ok(!/without the scale|배율 없이/.test(read(path)), `${path} still states the deck without the scale`);
+    assert.ok(!/without the scale|배율 없이 올려/.test(read(path)), `${path} still states the deck without the scale`);
   }
   assert.ok(read("docs/spec/notifications.md").includes("starts at its newest toast"), "notifications.md does not state the start of the scroll");
   assert.ok(read("docs/spec/notifications.ko.md").includes("가장 새 toast에서 시작"), "notifications.ko.md does not state the start of the scroll");

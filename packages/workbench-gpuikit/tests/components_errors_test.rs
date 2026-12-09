@@ -5,7 +5,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    App, Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px,
+    App, Context, IntoElement, ParentElement, Render, ScrollHandle, Styled, TestAppContext, Window,
+    div, px,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
@@ -45,7 +46,15 @@ impl Render for Toasts {
         // status bar at 400 + toast-bottom, so they end at 400.
         let window = px(20.) + declarations().length("toast-right") + width;
         let bar = px(400.) + declarations().length("toast-bottom");
-        let stack = ToastStack::new("card", false, window, bar, px(800.), look.unframed());
+        let stack = ToastStack::new(
+            "card",
+            false,
+            window,
+            bar,
+            px(800.),
+            ScrollHandle::new(),
+            look.unframed(),
+        );
         Root::new(binder.clone()).child(
             div().relative().w(window).h(px(800.)).child(
                 [

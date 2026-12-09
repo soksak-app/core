@@ -568,6 +568,8 @@ type Shell struct {
 	background backgroundPrograms
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
+	// toastScroll keeps the offset of the toast stack that scrolls, which starts at the newest toast (toastStack).
+	toastScroll ui.ScrollState
 	// roles holds the last role status of each tab as the JSON value of the answer of the host, rolesReading the tabs whose first read
 	// waits for the host, and rolesMu guards both (roles_status.go).
 	rolesMu      sync.Mutex

@@ -61,9 +61,10 @@ func (s *Shell) toastCloseColor(hovered bool) ui.Color {
 // toastStack draws the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right
 // edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and
 // toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by
-// toast-deck-lift at the scale toast-deck-scale until spread spreads them; content is the height of its items, and children draws them from
-// the top, the newest last.
-func (s *Shell) toastStack(c *ui.Context, form string, content float32, children func()) {
+// toast-deck-lift at the scale toast-deck-scale until spread spreads them; content is the height of its items, scroll keeps the offset of
+// the stack that scrolls, which starts at the end, the newest item, and follows it while the person has not scrolled away (F1987-7.54), and
+// children draws them from the top, the newest last.
+func (s *Shell) toastStack(c *ui.Context, form string, content float32, scroll *ui.ScrollState, children func()) {
 	width, height := c.Size()
 	wide := min(s.metrics.toastWidth, width-2*s.metrics.toastRight)
 	bottom := s.statusBarHeight() + s.metrics.toastBottom
@@ -77,7 +78,10 @@ func (s *Shell) toastStack(c *ui.Context, form string, content float32, children
 	visible := min(content, height*float32(s.options.Declared.ChromeNumber("toast-stack-share", "")))
 	var stack ui.Element
 	if content > visible {
-		stack = ui.Scroll(c)
+		if scroll.Y >= scroll.MaxY {
+			scroll.Y = content
+		}
+		stack = ui.Scroll(c).TrackScroll(scroll)
 	} else {
 		stack = ui.Box(c)
 	}

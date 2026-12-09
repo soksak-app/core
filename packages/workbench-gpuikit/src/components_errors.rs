@@ -8,8 +8,9 @@ use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
     Animation, AnimationExt, AnyElement, App, ElementId, InteractiveElement, IntoElement,
-    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
-    Transformation, Window, base::Button, div, percentage, prelude::FluentBuilder, relative, svg,
+    ParentElement, Pixels, RenderOnce, Rgba, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window, base::Button, div, percentage,
+    prelude::FluentBuilder, relative, svg,
 };
 
 use crate::{
@@ -292,8 +293,8 @@ pub fn toast_close(
 /// ToastStack is the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right
 /// edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and
 /// toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by
-/// toast-deck-lift at the scale toast-deck-scale until spread spreads them; gpui gives no element a transform, so the items behind the
-/// front one rise without the scale. Its items are its children from the top, the newest last.
+/// toast-deck-lift at the scale toast-deck-scale until spread spreads them. Its items are its children from the top, the newest last;
+/// scroll keeps its offset, which starts at the newest item.
 #[derive(IntoElement)]
 pub struct ToastStack {
     form: SharedString,
@@ -302,18 +303,20 @@ pub struct ToastStack {
     bottom: Pixels,
     height: Pixels,
     items: Vec<AnyElement>,
+    scroll: ScrollHandle,
     look: FrameLook,
 }
 
 impl ToastStack {
     /// new returns the stack of the toasts above the status bar of the window, newest lowest, in the form form, in a window width wide and
-    /// height high whose status bar starts at bottom.
+    /// height high whose status bar starts at bottom, scrolled by scroll.
     pub fn new(
         form: impl Into<SharedString>,
         spread: bool,
         width: Pixels,
         bottom: Pixels,
         height: Pixels,
+        scroll: ScrollHandle,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -323,7 +326,21 @@ impl ToastStack {
             bottom,
             height,
             items: Vec::new(),
+            scroll,
             look: look.unframed(),
+        }
+    }
+
+    /// behind returns look scaled by toast-deck-scale for an item behind the front one of the deck, its lengths, paddings, texts and radii
+    /// by the frame factor, as gpui gives no element a transform, or look while spread spreads the deck.
+    pub fn behind(look: FrameLook, spread: bool) -> FrameLook {
+        let scale = match spread {
+            true => 1.,
+            false => declarations().number("toast-deck-scale"),
+        };
+        FrameLook {
+            frame: look.frame * scale,
+            ..look
         }
     }
 
@@ -355,12 +372,23 @@ impl RenderOnce for ToastStack {
         let mut items = Vec::with_capacity(count);
         for (at, item) in self.items.into_iter().enumerate() {
             items.push(match deck && at + 1 < count {
-                true => div().flex_none().mb(rise).child(item).into_any_element(),
+                true => div()
+                    .flex_none()
+                    .mb(rise)
+                    .w_full()
+                    .flex()
+                    .justify_center()
+                    .child(item)
+                    .into_any_element(),
                 false => item,
             });
         }
+        if self.scroll.offset().y <= -self.scroll.max_offset().y {
+            self.scroll.scroll_to_bottom();
+        }
         let stack = div()
             .id("toasts")
+            .track_scroll(&self.scroll)
             .absolute()
             .left(left - bleed)
             .bottom(self.height - self.bottom + above - bleed)

@@ -2195,8 +2195,8 @@ function goStack(component) {
   const { width, side, bottom, centerBottom, gap, lift, scale, share } = component.look;
   const number = (key) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(key)}, ""))`;
   return [
-    ...commentLines("//", `${component.name} draws ${component.summary}${stackWords(component)}; content is the height of its items, and ${children} draws them from the top, the newest last.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${form} string, content float32, ${children} func()) {`,
+    ...commentLines("//", `${component.name} draws ${component.summary}${stackWords(component)}; content is the height of its items, scroll keeps the offset of the stack that scrolls, which starts at the end, the newest item, and follows it while the person has not scrolled away (F1987-7.54), and ${children} draws them from the top, the newest last.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${form} string, content float32, scroll *ui.ScrollState, ${children} func()) {`,
     "\twidth, height := c.Size()",
     `\twide := min(${goLength(width)}, width-2*${goLength(side)})`,
     `\tbottom := s.statusBarHeight() + ${goLength(bottom)}`,
@@ -2210,7 +2210,10 @@ function goStack(component) {
     `\tvisible := min(content, height*${number(share)})`,
     "\tvar stack ui.Element",
     "\tif content > visible {",
-    "\t\tstack = ui.Scroll(c)",
+    "\t\tif scroll.Y >= scroll.MaxY {",
+    "\t\t\tscroll.Y = content",
+    "\t\t}",
+    "\t\tstack = ui.Scroll(c).TrackScroll(scroll)",
     "\t} else {",
     "\t\tstack = ui.Box(c)",
     "\t}",
@@ -2232,8 +2235,10 @@ function goStack(component) {
 /**
  * The component of a stack in gpuikit (F1987-7.53): a struct of its form, its spread, the width of the window, the top of its status bar,
  * the height of the window and its items, whose render draws an absolute column that scrolls, at most its share of the height of the
- * window high, widened and padded by the bleed so the scroll does not clip the shadows of its items. In the deck form each item behind the
- * last, the front one, rises by the lift, or spreads by the gap; gpui gives no element a transform, so it draws no scale.
+ * window high, widened and padded by the bleed so the scroll does not clip the shadows of its items, that starts at its end, the newest
+ * item, and follows it while the person has not scrolled away (F1987-7.54). In the deck form each item behind the last, the front one,
+ * rises by the lift, or spreads by the gap, centered in the width of the stack; gpui gives no element a transform, so the caller draws such
+ * an item by the look of behind, whose frame factor is times the scale.
  */
 function rustStackComponent(component) {
   const type = rustType(component.name);
@@ -2241,7 +2246,7 @@ function rustStackComponent(component) {
   const look = component.look;
   const length = (key) => `self.look.length(${JSON.stringify(look[key])})`;
   return [
-    ...rustDoc("", `${type} is ${component.summary}${stackWords(component)}; gpui gives no element a transform, so the items behind the front one rise without the scale. Its items are its children from the top, the newest last.`),
+    ...rustDoc("", `${type} is ${component.summary}${stackWords(component)}. Its items are its children from the top, the newest last; scroll keeps its offset, which starts at the newest item.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     `    ${form}: SharedString,`,
@@ -2250,12 +2255,13 @@ function rustStackComponent(component) {
     "    bottom: Pixels,",
     "    height: Pixels,",
     "    items: Vec<AnyElement>,",
+    "    scroll: ScrollHandle,",
     "    look: FrameLook,",
     "}",
     "",
     `impl ${type} {`,
-    ...rustDoc("    ", `new returns ${component.summary}, in the form ${form}, in a window width wide and height high whose status bar starts at bottom.`),
-    ...rustSignature([`${form}: impl Into<SharedString>`, `${spread}: bool`, "width: Pixels", "bottom: Pixels", "height: Pixels", "look: FrameLook"]),
+    ...rustDoc("    ", `new returns ${component.summary}, in the form ${form}, in a window width wide and height high whose status bar starts at bottom, scrolled by scroll.`),
+    ...rustSignature([`${form}: impl Into<SharedString>`, `${spread}: bool`, "width: Pixels", "bottom: Pixels", "height: Pixels", "scroll: ScrollHandle", "look: FrameLook"]),
     "        Self {",
     `            ${form}: ${form}.into(),`,
     `            ${spread},`,
@@ -2263,7 +2269,20 @@ function rustStackComponent(component) {
     "            bottom,",
     "            height,",
     "            items: Vec::new(),",
+    "            scroll,",
     `            ${rustLookValue(look)},`,
+    "        }",
+    "    }",
+    "",
+    ...rustDoc("    ", `behind returns look scaled by ${look.scale} for an item behind the front one of the deck, its lengths, paddings, texts and radii by the frame factor, as gpui gives no element a transform, or look while ${spread} spreads the deck.`),
+    `    pub fn behind(look: FrameLook, ${spread}: bool) -> FrameLook {`,
+    `        let scale = match ${spread} {`,
+    "            true => 1.,",
+    `            false => declarations().number(${JSON.stringify(look.scale)}),`,
+    "        };",
+    "        FrameLook {",
+    "            frame: look.frame * scale,",
+    "            ..look",
     "        }",
     "    }",
     "",
@@ -2295,12 +2314,23 @@ function rustStackComponent(component) {
     "        let mut items = Vec::with_capacity(count);",
     "        for (at, item) in self.items.into_iter().enumerate() {",
     "            items.push(match deck && at + 1 < count {",
-    "                true => div().flex_none().mb(rise).child(item).into_any_element(),",
+    "                true => div()",
+    "                    .flex_none()",
+    "                    .mb(rise)",
+    "                    .w_full()",
+    "                    .flex()",
+    "                    .justify_center()",
+    "                    .child(item)",
+    "                    .into_any_element(),",
     "                false => item,",
     "            });",
     "        }",
+    "        if self.scroll.offset().y <= -self.scroll.max_offset().y {",
+    "            self.scroll.scroll_to_bottom();",
+    "        }",
     "        let stack = div()",
     `            .id(${JSON.stringify(component.targets.page.class)})`,
+    "            .track_scroll(&self.scroll)",
     "            .absolute()",
     "            .left(left - bleed)",
     "            .bottom(self.height - self.bottom + above - bleed)",

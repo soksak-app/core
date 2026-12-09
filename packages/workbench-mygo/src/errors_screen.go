@@ -702,7 +702,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	}
 	// The stack is toastStack of the spec: it keeps toast-bottom, and the line toast-line-bottom, from the top of the status bar, and is at
 	// most toast-stack-share of the window high, scrolled when taller (docs/spec/notifications.md#toasts).
-	s.toastStack(c, style, stackHeight, drawRows)
+	s.toastStack(c, style, stackHeight, &s.toastScroll, drawRows)
 	s.toastStackHovered = stackHovered
 }
 
