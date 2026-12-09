@@ -422,6 +422,155 @@ static void *creationFails(char *cause) {
 // the channel script runs, so the page posts to it.
 static const char viewMessageName[] = "sok-view";
 
+// The first number of value that the JSON writer of JavaScriptCore writes as null, NaN, Infinity or -Infinity, as "<path> is
+// <number>" with its path from the root named path, or NULL when value holds none (docs/spec/native-surfaces.md#view-surfaces, view
+// channel item 8). The caller wrote value as JSON before, so value holds no cycle; the walk reads the items of an array and the
+// enumerable properties of another object, as the JSON writer does.
+static char *nonFiniteNumber(JSCValue *value, const char *path) {
+    if (jsc_value_is_number(value)) {
+        double number = jsc_value_to_double(value);
+        if (isnan(number)) return g_strdup_printf("%s is NaN", path);
+        if (isinf(number)) return g_strdup_printf("%s is %s", path, number > 0 ? "Infinity" : "-Infinity");
+        return NULL;
+    }
+    if (!jsc_value_is_object(value) || jsc_value_is_function(value)) return NULL;
+    char *found = NULL;
+    if (jsc_value_is_array(value)) {
+        JSCValue *length = jsc_value_object_get_property(value, "length");
+        // default: an array always has a numeric length; another value reads as no items.
+        guint count = jsc_value_is_number(length) ? (guint)jsc_value_to_double(length) : 0;
+        g_object_unref(length);
+        for (guint index = 0; index < count && !found; index++) {
+            JSCValue *item = jsc_value_object_get_property_at_index(value, index);
+            char *child = g_strdup_printf("%s[%u]", path, index);
+            found = nonFiniteNumber(item, child);
+            g_free(child);
+            g_object_unref(item);
+        }
+        return found;
+    }
+    char **names = jsc_value_object_enumerate_properties(value);
+    for (char **name = names; name && *name && !found; name++) {
+        JSCValue *item = jsc_value_object_get_property(value, *name);
+        char *child = g_strdup_printf("%s.%s", path, *name);
+        found = nonFiniteNumber(item, child);
+        g_free(child);
+        g_object_unref(item);
+    }
+    g_strfreev(names);
+    return found;
+}
+
+// Whether the member name of the object value is an integer of a JSON message, which *number receives: a number without a fraction
+// that a double holds exactly, as the ids of the view channel are. JavaScriptCore keeps a boolean apart from a number.
+static bool messageInteger(JSCValue *value, const char *name, double *number) {
+    JSCValue *member = jsc_value_object_get_property(value, name);
+    bool integer = jsc_value_is_number(member);
+    if (integer) {
+        *number = jsc_value_to_double(member);
+        integer = isfinite(*number) && *number == floor(*number) && fabs(*number) <= 9007199254740991.0;
+    }
+    g_object_unref(member);
+    return integer;
+}
+
+// Whether the member name of the object value is the number 1, or a string when string is true.
+static bool messageMember(JSCValue *value, const char *name, bool string) {
+    JSCValue *member = jsc_value_object_get_property(value, name);
+    bool matches = string ? jsc_value_is_string(member) : jsc_value_is_number(member) && jsc_value_to_double(member) == 1;
+    g_object_unref(member);
+    return matches;
+}
+
+// The JSON text of the node that builder built, which the caller releases with g_free; the builder is released.
+static char *builtText(JsonBuilder *builder) {
+    JsonNode *root = json_builder_get_root(builder);
+    char *text = json_to_string(root, FALSE);
+    json_node_unref(root);
+    g_object_unref(builder);
+    return text;
+}
+
+// The JSON text of {sok: 1, <idName>: id, error: {code, message}}, inside {"message": ...} when wrapped is true.
+static char *errorAnswer(const char *idName, double id, int code, const char *message, bool wrapped) {
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_object(builder);
+    if (wrapped) {
+        json_builder_set_member_name(builder, "message");
+        json_builder_begin_object(builder);
+    }
+    json_builder_set_member_name(builder, "sok");
+    json_builder_add_int_value(builder, 1);
+    json_builder_set_member_name(builder, idName);
+    json_builder_add_int_value(builder, (gint64)id);
+    json_builder_set_member_name(builder, "error");
+    json_builder_begin_object(builder);
+    json_builder_set_member_name(builder, "code");
+    json_builder_add_int_value(builder, code);
+    json_builder_set_member_name(builder, "message");
+    json_builder_add_string_value(builder, message);
+    json_builder_end_object(builder);
+    if (wrapped) json_builder_end_object(builder);
+    json_builder_end_object(builder);
+    return builtText(builder);
+}
+
+// The JSON text of {"error": reason}.
+static char *errorObject(const char *reason) {
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_object(builder);
+    json_builder_set_member_name(builder, "error");
+    json_builder_add_string_value(builder, reason);
+    json_builder_end_object(builder);
+    return builtText(builder);
+}
+
+// Writes the error of an answer of a refused call that the page world did not take; data is the description of the answer.
+static void refusedCallAnswered(GObject *source, GAsyncResult *result, gpointer data) {
+    GError *error = NULL;
+    JSCValue *value = webkit_web_view_call_async_javascript_function_finish(WEBKIT_WEB_VIEW(source), result, &error);
+    if (value) g_object_unref(value);
+    if (error) {
+        char *text = g_strdup_printf("%s was not posted: %s", (const char *)data, error->message);
+        sp_log_error("document view", text);
+        g_free(text);
+        g_error_free(error);
+    }
+    g_free(data);
+}
+
+// The text that the receiver of the view takes for a message that holds a number JSON writes as null, found, which names its path
+// (docs/spec/native-surfaces.md#view-surfaces, view channel item 8), as on darwin: a call request {sok: 1, id, command} is answered
+// in the page world as the host posts its messages, so the call ends; a reply {sok: 1, reply, ...} is passed on as the error of the
+// reply, so the request of the page ends, and its reason is written here, because the host receives no error for it; any other
+// message is {"error": reason}, where the reason names the view.
+static char *refusedViewMessage(sp_document_region *region, JSCValue *value, const char *found) {
+    char *reason = g_strdup_printf("the view channel message is not JSON: %s", found);
+    const char *address = webkit_web_view_get_uri(region->view);
+    // default: a view without a plugin or an address is named by what it has.
+    char *named = g_strdup_printf("view %s %s: %s", region->plugin ? region->plugin : "(no plugin)", address ? address : "(no address)",
+        reason);
+    bool envelope = jsc_value_is_object(value) && messageMember(value, "sok", false);
+    double call = 0, reply = 0;
+    bool isReply = envelope && messageInteger(value, "reply", &reply);
+    if (envelope && messageInteger(value, "id", &call) && messageMember(value, "command", true)) {
+        char *answer = errorAnswer("id", call, -32602, named, false);
+        GVariantDict arguments;
+        g_variant_dict_init(&arguments, NULL);
+        g_variant_dict_insert(&arguments, "text", "s", answer);
+        char *what = g_strdup_printf("view %s: the answer of refused call %.0f", region->plugin ? region->plugin : "(no plugin)", call);
+        webkit_web_view_call_async_javascript_function(region->view, "window.postMessage(JSON.parse(text), location.origin);", -1,
+            g_variant_dict_end(&arguments), NULL, NULL, NULL, refusedCallAnswered, what);
+        g_free(answer);
+    } else if (isReply) {
+        sp_log_error("document view", named);
+    }
+    char *text = isReply ? errorAnswer("reply", reply, -32000, reason, true) : errorObject(named);
+    g_free(named);
+    g_free(reason);
+    return text;
+}
+
 // A message of the sok-view handler of a view: the receiver takes {"message": <value>}, or {"error": <reason>} for a value that is not
 // JSON. A script message of WebKitGTK names no frame, so the view takes each message as a message of its main frame
 // (docs/spec/hosts.md#linux-state). A page names no cause for a file that failed to load, so a view.error report of such a file also
@@ -457,7 +606,13 @@ static void viewMessaged(WebKitUserContentManager *manager, WebKitJavascriptResu
     char *json = jsc_value_to_json(value, 0);
     JSCContext *context = jsc_value_get_context(value);
     if (jsc_context_get_exception(context)) jsc_context_clear_exception(context);
-    char *text = json ? g_strdup_printf("{\"message\":%s}", json) : g_strdup("{\"error\":\"the view channel message is not JSON\"}");
+    // The JSON writer of JavaScriptCore writes NaN, Infinity and -Infinity as null, so a text with null is read for such a number
+    // before the message passes on; a getter that the walk runs may throw, and the exception is not the page's.
+    char *found = json && strstr(json, "null") ? nonFiniteNumber(value, "message") : NULL;
+    if (jsc_context_get_exception(context)) jsc_context_clear_exception(context);
+    char *text = found ? refusedViewMessage(region, value, found)
+        : json ? g_strdup_printf("{\"message\":%s}", json) : g_strdup("{\"error\":\"the view channel message is not JSON\"}");
+    g_free(found);
     g_free(json);
     if (region->viewMessage) region->viewMessage(region->viewMessageContext, text);
     else sp_log_error("document view", "view channel message without a receiver");
