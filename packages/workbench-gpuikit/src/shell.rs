@@ -3832,6 +3832,17 @@ impl Shell {
                     self.model.fail("surface placement", refusal.clone());
                 }
                 self.model.memory_placing(&built.held);
+                // The views of the surfaces that the placement leaves out place nothing while it runs
+                // ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+                let leaving: Vec<String> = self
+                    .held
+                    .surfaces
+                    .iter()
+                    .filter_map(|placed| placed["id"].as_str())
+                    .filter(|id| !built.held.surfaces.iter().any(|kept| kept["id"] == *id))
+                    .map(str::to_string)
+                    .collect();
+                self.view_regions.placing(leaving);
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
                 reloads = built.reloads;
@@ -3887,6 +3898,12 @@ impl Shell {
                     }
                     shell.surfaces.placement_ended();
                     shell.last_placement = placed.clone();
+                    match (&placed, &held) {
+                        (Ok(()), Some(held)) => shell.view_regions.placed(true, |surface| {
+                            held.surfaces.iter().any(|kept| kept["id"] == surface)
+                        }),
+                        _ => shell.view_regions.placed(false, |_| true),
+                    }
                     match placed {
                         Ok(()) => {
                             if let Some(held) = held {
@@ -4819,6 +4836,11 @@ impl Shell {
                 view_regions::declaration(&self.held, &call.surface).map_err(view_calls::failed)
             }
             // The host places the snapshot in the order of the calls of the views, so the revisions arrive in their order.
+            // A view whose surface a placement leaves out or left out places nothing, because the host removes its composition
+            // with the place ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+            Route::CompositionPlace if self.view_regions.composition_paused(&call.surface) => {
+                Ok(Value::Null)
+            }
             Route::CompositionPlace => match self.view_regions.place(&call) {
                 Ok(place) => {
                     self.then_in_order(
@@ -4842,6 +4864,14 @@ impl Shell {
                 .map_err(view_calls::failed),
             // The host runs the operations of the regions in the order of the calls of the views.
             Route::Region => match view_regions::request(&call) {
+                // The host closed the regions of a surface that a placement it took left out, so a detach or an unsubscribe of its
+                // view closes nothing and answers null ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+                Ok(view_regions::Request { host, .. })
+                    if view_regions::CLOSERS.contains(&host)
+                        && self.view_regions.released(&call.surface) =>
+                {
+                    Ok(Value::Null)
+                }
                 Ok(view_regions::Request {
                     host,
                     argument,

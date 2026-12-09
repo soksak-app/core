@@ -21,13 +21,17 @@ use crate::{placement::Held, view_calls::Call};
 /// documents is the region record: by surface, the document regions whose attach answered, each with the generation of the view
 /// document that attached it. events holds `(surface, generation, event)` for each region event that a view document subscribed to,
 /// and ended the last ended generation of the view of each surface, so an attach that answers after the end of its view records
-/// nothing.
+/// nothing. leaving holds the surfaces that the running placement leaves out, and released the surfaces that a placement that the
+/// host took left out and that no later placement holds again
+/// ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
 #[derive(Debug, Default)]
 pub struct ViewRegions {
     revision: u64,
     documents: BTreeMap<String, BTreeMap<String, u64>>,
     events: BTreeSet<(String, u64, String)>,
     ended: BTreeMap<String, u64>,
+    leaving: BTreeSet<String>,
+    released: BTreeSet<String>,
 }
 
 /// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
@@ -39,6 +43,10 @@ pub const REGION_EVENTS: [&str; 5] = [
     "document-capture",
     "image-event",
 ];
+
+/// CLOSERS are the host calls that close a region or a subscription of a region, which a view sends for nothing after a placement
+/// that the host took left its surface out ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
+pub const CLOSERS: [&str; 3] = ["documentDetach", "documentUnsubscribe", "imageDetach"];
 
 /// Request is the host call of a region call: its name, its argument with the surface of the view and the named fields of the call
 /// only, and the name of the region.
@@ -245,24 +253,33 @@ impl ViewRegions {
         *ended = (*ended).max(generation);
     }
 
-    /// placing starts a placement that leaves out the surfaces leaving.
+    /// placing starts a placement that leaves out the surfaces leaving: the host removes their compositions during the place, so
+    /// their views place nothing until it ends ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
     pub fn placing(&mut self, leaving: impl IntoIterator<Item = String>) {
-        let _ = leaving;
+        self.leaving = leaving.into_iter().collect();
     }
 
     /// placed ends the placement that placing started: succeeded tells whether the host took it, and held whether it holds a surface.
+    /// A placement that the host took releases the surfaces that it left out, because the host closed their regions; a failed one
+    /// releases nothing, so their compositions resume; a surface that the placement holds again is no longer released.
     pub fn placed(&mut self, succeeded: bool, held: impl Fn(&str) -> bool) {
-        let _ = (succeeded, held);
+        let leaving = std::mem::take(&mut self.leaving);
+        if succeeded {
+            self.released.extend(leaving);
+            self.released.retain(|surface| !held(surface));
+        }
     }
 
-    /// composition_paused tells whether the composition of the view of surface sends no placement.
+    /// composition_paused tells whether the composition of the view of surface sends no placement: a running placement leaves
+    /// surface out or one that the host took released it.
     pub fn composition_paused(&self, surface: &str) -> bool {
-        surface.is_empty()
+        self.leaving.contains(surface) || self.released.contains(surface)
     }
 
-    /// released tells whether a placement that the host took left surface out.
+    /// released tells whether a placement that the host took left surface out, so the host closed its regions and a detach or an
+    /// unsubscribe of its view has nothing to close.
     pub fn released(&self, surface: &str) -> bool {
-        surface.is_empty()
+        self.released.contains(surface)
     }
 
     /// keep forgets the regions and the subscriptions of each surface that placed does not hold: the host closed its regions.
