@@ -108,7 +108,7 @@ test("the drop preview is the generated planeDropPreview plate in the three work
   // (docs/spec/groups.md#moving-and-dropping). The host repeats it over the surfaces as the shape drop.
   assert.equal(component.parts.kind, "plate");
   assert.equal(component.role, "group");
-  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: { border: "bw", radius: 0 } });
+  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: "square" });
   assert.equal(component.parts.shape, "drop");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
@@ -121,14 +121,14 @@ test("the drop preview is the generated planeDropPreview plate in the three work
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn drop_preview\(/);
 });
 
-test("a named plate needs its label and a seam look of the border width and no radius", async () => {
+test("a named plate needs its label and the square seam look", async () => {
   const { readSpec } = await import("../generate-components.mjs");
   const declaration = JSON.parse(read("packages/workbench/workbench.json"));
   const drop = card.components.find((item) => item.name === "planeDropPreview");
   const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...drop, ...change }] }, declaration), pattern);
   refused({ parts: { kind: "plate", shape: "drop" } }, /a named plate needs the text parameter of its label/);
   refused({ look: { ...drop.look, radius: "r-2" } }, /the look radius of a plate is r, the radius of a card/);
-  refused({ look: { ...drop.look, seam: { border: "drop-border", radius: 0 } } }, /the seam look of a plate is the border bw and the radius 0/);
+  refused({ look: { ...drop.look, seam: { border: "bw", radius: 0 } } }, /the seam look of a plate is square: the border width bw and no radius/);
   refused({ look: { ...drop.look, edge: undefined } }, /a plate of a border needs its edge color/);
 });
 
