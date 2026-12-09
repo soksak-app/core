@@ -10403,7 +10403,7 @@
       "name": "homePath",
       "family": "home",
       "summary": "the line that stands in for the rows when the query is a folder path: hint, path in mono, primary Open button",
-      "spec": null,
+      "spec": "homeEntry",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10414,39 +10414,23 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home-path"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-path__value"
+          "symbol": ".home-entry"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homePath"
+          "symbol": "homeEntryElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeNoRows"
+          "symbol": "homeEntry"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_path"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "empty_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_hint"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_mono"
+          "symbol": "HomeEntry"
         }
       ]
     },
@@ -10489,24 +10473,28 @@
       "name": "homeGitRow",
       "family": "home",
       "summary": "the line of a git address that matches no project: the address in mono and the primary clone button",
-      "spec": null,
+      "spec": "homeEntry",
       "design": [],
       "page": [
         {
+          "file": "packages/workbench/home.css",
+          "symbol": ".home-entry"
+        },
+        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeGitRow"
+          "symbol": "homeEntryElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeGitRow"
+          "symbol": "homeEntry"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_git_row"
+          "symbol": "HomeEntry"
         }
       ]
     },

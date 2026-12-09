@@ -95,21 +95,52 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 	}
 	if !strings.HasPrefix(query, "/") && !strings.HasPrefix(query, "~") {
 		if isGitAddress(query) {
-			s.drawHomeGitRow(c, query)
+			// The git address that matches no project, with the button that clones it (docs/spec/projects.md#project-folder).
+			s.homeEntry(c, func() {
+				s.homeEntryValue(c, query)
+				s.uiButton(c, s.binder.Press(c, "core.home.clone", "core.home.clone", query, map[string]any{"address": query}), "git 저장소 가져오기", true)
+			})
 			return
 		}
 		s.homeNoResults(c, "core.home.no-results", fmt.Sprintf("“%s”와 맞는 프로젝트가 없다.", query))
 		return
 	}
-	m := s.metrics
-	ui.Row(s.binder.Name(c, "core.home.path", "")).Role(ui.RoleGroup).FillWidth().Gap(m.homeEmptyGap).AlignItems(ui.Center).
-		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).
-		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
-		ui.Text(c, "이 경로를 프로젝트로 연다:").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.homeHintColor())
-		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.homeHintColor()).FillWidth()
-		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", query, map[string]any{"path": query}), "열기", true)
+	// The open button is the element core.home.path, as on the page and in gpuikit; the row is no element.
+	s.homeEntry(c, func() {
+		s.homeEntryHint(c, "이 경로를 프로젝트로 연다:")
+		s.homeEntryValue(c, query)
+		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", "", map[string]any{"path": query}), "열기", true)
 	})
 }
+
+// generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeEntry draws the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the
+// address and the button that opens or clones it: a row of no element name, and items draws its items.
+func (s *Shell) homeEntry(c *ui.Context, items func()) {
+	ui.Row(c).Padding(s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX, s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX).AlignItems(ui.Center).Gap(s.metrics.homeEmptyGap).Children(items)
+}
+
+// generated:end homeEntry
+
+// generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeEntryHint draws the hint of the row of a typed path, on one line, showing text in the color fg2. It is no element.
+func (s *Shell) homeEntryHint(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+}
+
+// generated:end homeEntryHint
+
+// generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeEntryValue draws the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
+// whole value stays readable, showing text in the color fg2. It is no element.
+func (s *Shell) homeEntryValue(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+}
+
+// generated:end homeEntryValue
 
 // generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -124,17 +155,6 @@ func (s *Shell) homeNoResults(c *ui.Context, name, text string) {
 }
 
 // generated:end homeNoResults
-
-// drawHomeGitRow draws the git address that matches no project, in mono, with the button that clones it (docs/spec/projects.md#project-folder).
-func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
-	m := s.metrics
-	ui.Row(c).Role(ui.RoleGroup).FillWidth().Gap(m.homeEmptyGap).AlignItems(ui.Center).
-		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).
-		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
-		ui.Text(c, address).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.homeHintColor()).FillWidth()
-		s.uiButton(c, s.binder.Press(c, "core.home.clone", "core.home.clone", address, map[string]any{"address": address}), "git 저장소 가져오기", true)
-	})
-}
 
 // generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -430,11 +450,6 @@ func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body func())
 			})
 		})
 	})
-}
-
-// homeHintColor is the colour of the text that asks for the path of the launcher row (docs/design/settings-projects-plugins.html, .ln-empty).
-func (s *Shell) homeHintColor() ui.Color {
-	return s.palette.Fg2
 }
 
 // drawnTextField gives a bare text input the look of .text-field: the border follows the pointer and the focus.

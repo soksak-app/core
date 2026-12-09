@@ -121,12 +121,33 @@ export function homeGroupTitleElement(doc, { text } = {}) {
 }
 // generated:end homeGroupTitle
 
-/** The path row of a search that is a folder path: the path and the open button that opens it as a project. */
-export function homePath(query, open) {
-  const path = element("div", "home-path");
-  path.append(element("span", "home-path__text", "이 경로를 프로젝트로 연다: "), element("code", "home-path__value", query), open);
-  return path;
+// generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it and returns root. */
+export function homeEntryElement(root) {
+  root.className = "home-entry";
+  return root;
 }
+// generated:end homeEntry
+
+// generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the hint of the row of a typed path, on one line in the document doc, showing text. */
+export function homeEntryHintElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-entry__hint";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeEntryHint
+
+// generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the whole value stays readable in the document doc, showing text. */
+export function homeEntryValueElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-entry__value";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeEntryValue
 
 // generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the line that stands in for the rows of a query that matches no project, which wraps in the document doc, showing text, exposed when name is a string. */
@@ -261,11 +282,4 @@ export function homeRowAction({ className, iconName, pressed = null, title, labe
   button.setAttribute("aria-label", label);
   bindCommand(button, command, params);
   return button;
-}
-
-/** The empty state of a git address typed into the search field: the address in mono and the button that clones it. */
-export function homeGitRow(address, button) {
-  const row = element("div", "home-git");
-  row.append(element("code", "home-git__address", address), button);
-  return row;
 }

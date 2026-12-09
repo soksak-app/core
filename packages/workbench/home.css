@@ -62,8 +62,15 @@ body[data-screen=home] #projectBar{display:none}
 .home-row__confirm{grid-column:1/-1;margin:0;color:var(--fg)}
 .home-row[data-confirm]{grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--no) var(--home-confirm-mix),transparent)}
 .home-row__buttons{display:flex;gap:var(--u-4)}
-.home-path{display:flex;align-items:center;flex-wrap:wrap;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
-.home-path__value{color:var(--fg);overflow-wrap:anywhere}
+/* generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-entry{display:flex;align-items:center;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x)}
+/* generated:end homeEntry */
+/* generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-entry__hint{font-size:var(--set-text);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--fg2)}
+/* generated:end homeEntryHint */
+/* generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-entry__value{font-family:var(--ui-mono-font);font-size:var(--set-text);line-height:var(--line-height);overflow-wrap:anywhere;color:var(--fg2)}
+/* generated:end homeEntryValue */
 /* generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-no-results{font-size:var(--set-text);line-height:var(--line-height);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2)}
 /* generated:end homeNoResults */

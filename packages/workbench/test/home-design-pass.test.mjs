@@ -26,7 +26,7 @@ const cases = [
   ["the selected row has the accent tint acc-soft of the design (.ln-row.hi)", ".home-row[data-selected=true]", "background:var(--acc-soft)"],
   ["the hover of an unselected row is bg4 of the design (.ln-row:hover:not(.hi))", ".home-row:not([data-selected=true]):hover", "background:var(--bg4)"],
   ["the no-result note is fg2 of the design (.ln-empty)", ".home-no-results", "color:var(--fg2)"],
-  ["the path row of a typed path is fg2 of the design (.ln-empty)", ".home-path", "color:var(--fg2)"],
+  ["the hint of the path row of a typed path is fg2 of the design (.ln-empty)", ".home-entry__hint", "color:var(--fg2)"],
 ];
 
 for (const [name, selector, declaration] of cases) {

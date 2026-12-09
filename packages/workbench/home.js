@@ -219,10 +219,14 @@ export function createHome(root) {
     if (!shown.length && query) {
       if (/^[/~]/.test(query)) {
         const open = parts.homeButton('열기', { tone: 'primary', expose: 'core.home.path', command: 'core.home.open-path', params: { path: query } });
-        wanted.push(parts.homePath(query, open));
+        const row = parts.homeEntryElement(document.createElement('div'));
+        row.append(parts.homeEntryHintElement(document, { text: '이 경로를 프로젝트로 연다:' }), parts.homeEntryValueElement(document, { text: query }), open);
+        wanted.push(row);
       } else if (isGitAddress(query)) {
         const clone = parts.homeButton('git 저장소 가져오기', { tone: 'primary sm', expose: 'core.home.clone', command: 'core.home.clone', params: { address: query } });
-        wanted.push(parts.homeGitRow(query, clone));
+        const row = parts.homeEntryElement(document.createElement('div'));
+        row.append(parts.homeEntryValueElement(document, { text: query }), clone);
+        wanted.push(row);
       } else {
         wanted.push(parts.homeNoResultsElement(document, { name: 'core.home.no-results', text: `“${query}”와 맞는 프로젝트가 없다.` }));
       }

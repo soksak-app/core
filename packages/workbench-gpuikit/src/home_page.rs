@@ -9,10 +9,10 @@ use crate::{
     components::{Icon, Logo},
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
-        HomeCloneProgress, HomeGroupTitle, HomeKeys, HomeList, HomeLook, HomeNoResults,
-        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row,
-        home_frame, home_git_row, home_key_bindings, home_keys, home_path, home_row, home_start,
-        is_git_address,
+        HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeGroupTitle, HomeKeys,
+        HomeList, HomeLook, HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch,
+        home_actions, home_confirm_row, home_frame, home_key_bindings, home_keys, home_row,
+        home_start, is_git_address,
     },
     declarations::declarations,
     platform::MAC_KEYS,
@@ -113,7 +113,11 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 "core.home.open-path",
                 json!({"path": query}),
             );
-            home_path(query, &look, open).into_any_element()
+            HomeEntry::new(look.frame)
+                .child(HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame))
+                .child(HomeEntryValue::new(query.to_string(), look.frame))
+                .child(open)
+                .into_any_element()
         } else if is_git_address(query) {
             let clone = primary(
                 "core.home.clone",
@@ -121,7 +125,10 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 "core.home.clone",
                 json!({"address": query}),
             );
-            home_git_row(query, &look, clone).into_any_element()
+            HomeEntry::new(look.frame)
+                .child(HomeEntryValue::new(query.to_string(), look.frame))
+                .child(clone)
+                .into_any_element()
         } else {
             HomeNoResults::new(format!("“{query}”와 맞는 프로젝트가 없다."), look.frame)
                 .named(binder, "core.home.no-results")

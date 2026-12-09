@@ -22,9 +22,9 @@ use soksak_workbench_gpuikit::{
     components::{FontStack, Look, Palette},
     components_controls::{Button, Variant},
     components_home::{
-        HomeKeys, HomeList, HomeLook, HomeNoResults, HomeProject, HomeRowPress, HomeRowState,
-        HomeSearch, home_frame, home_git_row, home_keys, home_path, home_row, is_git_address,
-        mark_color, mark_hue,
+        HomeEntry, HomeEntryHint, HomeEntryValue, HomeKeys, HomeList, HomeLook, HomeNoResults,
+        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_keys, home_row,
+        is_git_address, mark_color, mark_hue,
     },
     declarations::declarations,
 };
@@ -173,13 +173,16 @@ fn the_lines_that_stand_in_for_rows_record_their_names() {
                 HomeNoResults::new("“zeta”와 맞는 프로젝트가 없다.", look.frame)
                     .named(binder, "core.home.no-results"),
             )
-            .child(home_path(
-                "~/work",
-                &look,
-                Button::new(binder, "core.home.path", "열기", base_look())
-                    .variant(Variant::Primary)
-                    .on_press(open.clone()),
-            ))
+            .child(
+                HomeEntry::new(look.frame)
+                    .child(HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame))
+                    .child(HomeEntryValue::new("~/work", look.frame))
+                    .child(
+                        Button::new(binder, "core.home.path", "열기", base_look())
+                            .variant(Variant::Primary)
+                            .on_press(open.clone()),
+                    ),
+            )
             .into_any_element()
     });
     let none = find(&binder, "core.home.no-results", 0);
@@ -266,7 +269,11 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
                     ),
                 ]),
             )
-            .child(home_git_row("git@host:alpha.git", &look, div()))
+            .child(
+                HomeEntry::new(look.frame)
+                    .child(HomeEntryValue::new("git@host:alpha.git", look.frame))
+                    .child(div()),
+            )
             .child(home_keys(&look, &[("Enter", "open")]))
             .into_any_element()
     });

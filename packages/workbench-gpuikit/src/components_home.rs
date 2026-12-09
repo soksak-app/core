@@ -89,10 +89,6 @@ pub struct HomeLook {
     pub mark_lightness: f32,
     pub mark_fg: Hsla,
     pub mark_text: f32,
-    /// The lines that stand in for rows: their padding and gap (`home-empty-*`).
-    pub empty_pad_y: f32,
-    pub empty_pad_x: f32,
-    pub empty_gap: f32,
     /// The key hint line: the gap of its pairs, its padding, and the radius, padding and gap of a key (`home-foot-*`, `home-kbd-*`).
     pub foot_gap: f32,
     pub foot_pad_y: f32,
@@ -176,9 +172,6 @@ impl HomeLook {
             mark_lightness: declared.share("mark-lightness"),
             mark_fg: gpui_kit::rgba(declared.rgba("mark-fg")).into(),
             mark_text: length("set-text-sm"),
-            empty_pad_y: length("home-empty-pad-y"),
-            empty_pad_x: length("home-empty-pad-x"),
-            empty_gap: length("home-empty-gap"),
             foot_gap: length("home-foot-gap"),
             foot_pad_y: length("home-foot-pad-y"),
             foot_pad_x: length("home-foot-pad-x"),
@@ -602,40 +595,120 @@ impl RenderOnce for HomeNoResults {
 
 // generated:end homeNoResults
 
-/// empty_row is the frame of a line that stands in for the rows: its padding and gap, the small radius and the edge line.
-fn empty_row() -> gpui_kit::Div {
-    div().flex().flex_row().w_full().items_center()
+// generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeEntry is the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address
+/// and the button that opens or clones it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeEntry {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
 
-/// home_path draws the row that opens a typed path as a project: the hint, the path in the mono font and the open button, the
-/// primary Button control that records the element `core.home.path`
-/// ([project home](../../../docs/spec/projects.md#project-home)).
-pub fn home_path(path: &str, look: &HomeLook, button: impl IntoElement) -> impl IntoElement {
-    empty_row()
-        .gap(px(look.empty_gap))
-        .py(px(look.empty_pad_y))
-        .px(px(look.empty_pad_x))
-        .rounded(px(look.radius))
-        .border(px(look.border_width))
-        .border_color(look.edge)
-        .child(home_hint("이 경로를 프로젝트로 연다:", look))
-        .child(home_mono(path, look))
-        .child(button)
+impl HomeEntry {
+    /// new returns the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
 }
 
-/// home_git_row draws a git address that matches no project in the mono font, with the clone button, the primary Button control that
-/// records the element `core.home.clone` ([project folder](../../../docs/spec/projects.md#project-folder)).
-pub fn home_git_row(address: &str, look: &HomeLook, button: impl IntoElement) -> impl IntoElement {
-    empty_row()
-        .gap(px(look.empty_gap))
-        .py(px(look.empty_pad_y))
-        .px(px(look.empty_pad_x))
-        .rounded(px(look.radius))
-        .border(px(look.border_width))
-        .border_color(look.edge)
-        .child(home_mono(address, look))
-        .child(button)
+impl ParentElement for HomeEntry {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
 }
+
+impl RenderOnce for HomeEntry {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("home-empty-gap"))
+            .pt(declarations().length("home-empty-pad-y"))
+            .pr(declarations().length("home-empty-pad-x"))
+            .pb(declarations().length("home-empty-pad-y"))
+            .pl(declarations().length("home-empty-pad-x"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeEntry
+
+// generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeEntryHint is the hint of the row of a typed path, on one line, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct HomeEntryHint {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeEntryHint {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeEntryHint {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+// generated:end homeEntryHint
+
+// generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeEntryValue is the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
+/// whole value stays readable, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct HomeEntryValue {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeEntryValue {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeEntryValue {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+// generated:end homeEntryValue
 
 // generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -691,29 +764,6 @@ impl RenderOnce for HomeCloneProgress {
 }
 
 // generated:end homeCloneProgress
-
-/// home_hint draws the hint text of a line that stands in for the rows, in the second text color (`.ln-empty`).
-fn home_hint(text: &'static str, look: &HomeLook) -> impl IntoElement {
-    div()
-        .flex_shrink_0()
-        .text_size(px(look.text))
-        .line_height(px(look.text * look.line_height))
-        .text_color(look.fg2)
-        .child(text)
-}
-
-/// home_mono draws a path or an address in the mono font on one line that the room cuts.
-fn home_mono(text: &str, look: &HomeLook) -> impl IntoElement {
-    div()
-        .flex_grow_1()
-        .min_w_0()
-        .truncate()
-        .stack_font(&look.mono)
-        .text_size(px(look.text))
-        .line_height(px(look.text * look.line_height))
-        .text_color(look.fg2)
-        .child(SharedString::from(text.to_string()))
-}
 
 /// is_git_address tells whether a query is a git address: it starts with `https://`, `http://`, `ssh://` or `git@`, or it ends with
 /// `.git` ([project folder](../../../docs/spec/projects.md#project-folder)).
