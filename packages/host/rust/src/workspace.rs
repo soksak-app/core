@@ -485,12 +485,9 @@ fn whole_numbers(value: Value) -> Value {
 /// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
 pub fn stored_text(value: &impl serde::Serialize) -> Result<String, String> {
     // A number that JSON cannot carry is refused with its path before the file is written ([json_write](crate::json_write)).
-    if let Some(refusal) = crate::json_write::json_refusal(value) {
-        return Err(refusal);
-    }
-    let mut value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
+    let mut value = whole_numbers(crate::json_write::json_value(value)?);
     value.sort_all_objects();
-    serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+    String::from_utf8(crate::json_write::write_json_pretty(&value)?).map_err(|e| e.to_string())
 }
 
 /// Writes value to the stored file path, each whole number without a fraction part, as JSON.stringify writes it, so the file holds

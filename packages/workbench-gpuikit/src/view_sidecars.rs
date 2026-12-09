@@ -476,16 +476,18 @@ pub fn screen_event(
     if body["event"] != "session.screen" {
         return None;
     }
+    // The place of an error is the event under the name of core, with its session when the body names one.
+    let place_of = |session: &str| format!("core.session.screen {session}").trim_end().to_string();
     let Some(session) = body["session"]
         .as_str()
         .filter(|session| !session.is_empty())
     else {
         return Some(Err((
-            "core.session.screen".to_string(),
+            place_of(""),
             "invalid session.screen body: session".to_string(),
         )));
     };
-    let place = format!("core.session.screen {session}");
+    let place = place_of(session);
     Some(
         match model
             .sessions
