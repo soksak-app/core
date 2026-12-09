@@ -132,10 +132,6 @@ pub fn capture_document(
     missing("document capture")
 }
 
-pub fn restore_document(_document: Handle, _state: &str) -> Result<(), String> {
-    missing("document restore")
-}
-
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
     missing("native shapes")
 }

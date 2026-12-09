@@ -598,7 +598,7 @@ impl Platform for Windows {
         document::document_interaction_state(document)
     }
     fn restore_document(&self, document: Handle, state: &str) -> Result<(), String> {
-        unsupported::restore_document(document, state)
+        document::restore_document(document, state)
     }
     fn place_document(
         &self,

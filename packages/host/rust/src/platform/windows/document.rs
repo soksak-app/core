@@ -88,8 +88,9 @@ struct Region {
 }
 
 /// The state of a document region (docs/spec/native-surfaces.md#document-regions-on-windows): the fields of the state of the other
-/// systems, kept from the navigation events of its WebView2, the navigation id of the last started navigation, and the history that
-/// the host keeps because WebView2 exposes no back-forward list.
+/// systems, kept from the navigation events of its WebView2, the navigation id of the last started navigation, the history that the
+/// host keeps because WebView2 exposes no back-forward list, whether that history was restored, from which on it moves by host visits,
+/// and the entry of the visit that runs.
 pub(super) struct DocumentState {
     url: String,
     title: String,
@@ -102,9 +103,18 @@ pub(super) struct DocumentState {
     navigation: Option<u64>,
     entries: Vec<(String, String)>,
     index: i64,
+    restored: bool,
+    visiting: Option<usize>,
     scroll: (f64, f64),
     link: String,
 }
+
+/// The refusal of a restore into a region that has loaded or waits to load a document.
+pub(super) const RESTORE_LOADED: &str = "the document region has already loaded a document";
+/// The refusal of a restore of a value that is not base64.
+const RESTORE_NOT_BASE64: &str = "the interactionState is not base64";
+/// The refusal of a restore of a value whose history cannot be loaded.
+const RESTORE_REFUSED: &str = "the web view refused the interactionState";
 
 impl DocumentState {
     /// The state before the first load: nothing loaded and an empty history at index -1.
@@ -121,6 +131,8 @@ impl DocumentState {
             navigation: None,
             entries: Vec::new(),
             index: -1,
+            restored: false,
+            visiting: None,
             scroll: (0.0, 0.0),
             link: String::new(),
         }
@@ -199,6 +211,10 @@ impl DocumentState {
     /// The history changed to url with title, and whether the web view can go back and forward: a step back, a step forward, the
     /// current entry, or a new entry after the current one.
     pub(super) fn history(&mut self, url: &str, title: &str, back: bool, forward: bool) {
+        if self.restored {
+            self.visited(url, title);
+            return;
+        }
         self.can_go_back = back;
         self.can_go_forward = forward;
         let at = |index: i64| {
@@ -226,10 +242,86 @@ impl DocumentState {
         }
     }
 
+    /// The history event of url with title in a restored history, whose web view holds only the entries that it loaded itself: the
+    /// address of the visited entry makes it current, the address of the current entry keeps it, and any other address drops the
+    /// entries after the current one and appends itself; back and forward follow the kept entries.
+    fn visited(&mut self, url: &str, title: &str) {
+        let at = |entries: &[(String, String)], index: i64| {
+            usize::try_from(index)
+                .ok()
+                .and_then(|index| entries.get(index))
+                .is_some_and(|entry| entry.0 == url)
+        };
+        match self.visiting.take() {
+            Some(target) if at(&self.entries, target as i64) => self.index = target as i64,
+            _ if at(&self.entries, self.index) => {}
+            _ => {
+                // default: a restored history has a current entry, so the index is not -1.
+                let kept = usize::try_from(self.index + 1).unwrap_or(0);
+                self.entries.truncate(kept);
+                self.entries.push((url.to_string(), String::new()));
+                self.index = self.entries.len() as i64 - 1;
+            }
+        }
+        if let Some(entry) = usize::try_from(self.index)
+            .ok()
+            .and_then(|index| self.entries.get_mut(index))
+        {
+            title.clone_into(&mut entry.1);
+        }
+        self.moves();
+    }
+
+    /// Sets back and forward of a restored history from its kept entries.
+    fn moves(&mut self) {
+        self.can_go_back = self.index > 0;
+        self.can_go_forward = self.index + 1 < self.entries.len() as i64;
+    }
+
+    /// Restores the history of an interactionState into a state that has loaded nothing and returns the address of its current entry,
+    /// which the region loads; the refusal leaves the state as it was (docs/spec/native-surfaces.md#document-regions-on-windows).
+    pub(super) fn restore(&mut self, text: &str) -> Result<String, &'static str> {
+        if self.navigations > 0 || self.index >= 0 {
+            return Err(RESTORE_LOADED);
+        }
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(text)
+            .ok()
+            .filter(|bytes| !bytes.is_empty())
+            .ok_or(RESTORE_NOT_BASE64)?;
+        let (entries, index) = restored_history(&bytes).ok_or(RESTORE_REFUSED)?;
+        let url = entries[index].0.clone();
+        self.entries = entries;
+        self.index = index as i64;
+        self.restored = true;
+        self.visiting = Some(index);
+        self.moves();
+        Ok(url)
+    }
+
+    /// Marks the entry target of a restored history as the one that the next history event makes current, and returns its address.
+    pub(super) fn visit(&mut self, target: usize) -> Option<String> {
+        let url = self.entries.get(target)?.0.clone();
+        self.visiting = Some(target);
+        Some(url)
+    }
+
     /// The step that `go` runs for action (back 0, forward 1, reload 2, stop 3, entry 4) and offset, or none when the state does not
     /// allow it: back and forward as the web view can go, reload with an address, stop always, and an entry other than the current one
     /// inside the kept history.
     pub(super) fn step(&self, action: i32, offset: i32) -> Option<HistoryStep> {
+        if self.restored && matches!(action, 0 | 1 | 4) {
+            let target = match action {
+                0 => self.index - 1,
+                1 => self.index + 1,
+                _ if offset == 0 => return None,
+                _ => self.index + i64::from(offset),
+            };
+            return usize::try_from(target)
+                .ok()
+                .filter(|&target| target < self.entries.len())
+                .map(HistoryStep::Visit);
+        }
         match action {
             0 => self.can_go_back.then_some(HistoryStep::Back),
             1 => self.can_go_forward.then_some(HistoryStep::Forward),
@@ -287,6 +379,8 @@ pub(super) enum HistoryStep {
     Stop,
     /// The entry at the offset from the current one, which the script of [HistoryStep::script] loads.
     Entry(i32),
+    /// The entry at an index of a restored history, whose address the region navigates to.
+    Visit(usize),
 }
 
 impl HistoryStep {
@@ -297,6 +391,24 @@ impl HistoryStep {
             _ => String::new(),
         }
     }
+}
+
+/// The entries and the index of the JSON `{entries, index}` of an interactionState: at least one entry, each with an address that
+/// `load` takes and a title, and an index among them; none for another value.
+fn restored_history(bytes: &[u8]) -> Option<(Vec<(String, String)>, usize)> {
+    let value: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let entries = value
+        .get("entries")?
+        .as_array()?
+        .iter()
+        .map(|entry| {
+            let url = entry.get("url")?.as_str()?;
+            let title = entry.get("title")?.as_str()?;
+            loads(url).then(|| (url.to_string(), title.to_string()))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let index = usize::try_from(value.get("index")?.as_i64()?).ok()?;
+    (index < entries.len()).then_some((entries, index))
 }
 
 /// The zoom factor of a value: a finite positive number, none for another value.
@@ -749,13 +861,21 @@ fn scheme_of(url: &str) -> Option<String> {
     .then(|| scheme.to_ascii_lowercase())
 }
 
+/// Whether url is an http, https, file or soksak address, which a region loads.
+fn loads(url: &str) -> bool {
+    matches!(
+        scheme_of(url).as_deref(),
+        Some("http" | "https" | "file" | scheme::SCHEME)
+    )
+}
+
 /// Loads an http, https, file or soksak address in document and returns true; another scheme returns false.
 pub fn load_document(document: Handle, url: &str) -> Result<bool, String> {
     let region = region_of(document, "document navigation")?;
-    match scheme_of(url).as_deref() {
-        Some("http" | "https" | "file" | scheme::SCHEME) => navigate(&region, url).map(|()| true),
-        _ => Ok(false),
+    if !loads(url) {
+        return Ok(false);
     }
+    navigate(&region, url).map(|()| true)
 }
 
 /// Places document at its CSS pixel insets from the edges of the client area of its surface host, each edge rounded to the nearest
@@ -858,6 +978,12 @@ pub fn go_document(document: Handle, action: i32, offset: i32) -> Result<bool, S
             }));
             unsafe { core.ExecuteScript(&HSTRING::from(step.script()), &handler) }
         }
+        HistoryStep::Visit(target) => {
+            let Some(url) = region.state.borrow_mut().visit(target) else {
+                return Ok(false);
+            };
+            unsafe { core.Navigate(&HSTRING::from(url)) }
+        }
     };
     ran.map(|()| true).map_err(|e| error("document history", e))
 }
@@ -909,6 +1035,26 @@ pub fn set_document_appearance(document: Handle, dark: bool) -> Result<(), Strin
 pub fn document_interaction_state(document: Handle) -> Result<Option<String>, String> {
     let region = REGIONS.with(|regions| regions.borrow().get(&document).cloned());
     Ok(region.map(|region| region.state.borrow().interaction_state()))
+}
+
+/// Restores the interactionState into document, which has loaded nothing, reports the restored state and loads the address of its
+/// current entry, also when the controller arrives later; the error is the refusal of the restore
+/// (docs/spec/native-surfaces.md#document-regions-on-windows).
+pub fn restore_document(document: Handle, state: &str) -> Result<(), String> {
+    let Some(region) = REGIONS.with(|regions| regions.borrow().get(&document).cloned()) else {
+        return Err("the document region is closed".into());
+    };
+    if region.pending.borrow().is_some() {
+        return Err(RESTORE_LOADED.into());
+    }
+    let (url, restored) = {
+        let mut kept = region.state.borrow_mut();
+        let url = kept.restore(state).map_err(str::to_string)?;
+        (url, kept.json().to_string())
+    };
+    let changed = region.changed.clone();
+    changed(restored);
+    navigate(&region, &url)
 }
 
 /// Closes document: the destruction of its window closes its controller and forgets it.
