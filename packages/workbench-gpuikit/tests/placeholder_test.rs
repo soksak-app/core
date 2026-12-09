@@ -341,8 +341,14 @@ fn a_placeholder_whose_install_state_cannot_be_read_is_an_error() {
     );
     let shown = texts(cx);
     assert!(
-        shown.iter().any(|text| text == "열 수 없음") && !shown.iter().any(|text| text == line),
-        "the card shows the state label in place of the line: {shown:?}"
+        shown.iter().any(|text| text == "열 수 없음"),
+        "the card shows the state label: {shown:?}"
+    );
+    // The error display draws the line once; the card draws no line of its own.
+    assert_eq!(
+        shown.iter().filter(|text| *text == line).count(),
+        1,
+        "the line is drawn once, by the error display: {shown:?}"
     );
     assert!(
         window::named(&binder, "core.card.placeholder-action").is_empty(),
