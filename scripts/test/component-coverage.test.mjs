@@ -51,16 +51,16 @@ test("a part is from the spec only when every workbench draws it inside its gene
   }, read);
   assert.deepEqual(states, [
     { name: "chip", family: "controls", hosts: { page: "hand", mygo: "spec", gpuikit: "hand", plugin: "none" },
-      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], binding: false, fromSpec: false },
+      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], outside: [], binding: false, fromSpec: false },
     { name: "row", family: "settings", hosts: { page: "none", mygo: "hand", gpuikit: "none", plugin: "none" }, hand: [{ file: "a.go", symbol: "row", lines: 3 }],
-      binding: null, fromSpec: false },
+      outside: [], binding: null, fromSpec: false },
   ]);
   assert.deepEqual(families(states), [
-    { family: "controls", parts: 1, hand: 1, lines: 4 },
-    { family: "settings", parts: 1, hand: 1, lines: 3 },
+    { family: "controls", parts: 1, hand: 1, lines: 4, outside: 0 },
+    { family: "settings", parts: 1, hand: 1, lines: 3, outside: 0 },
   ]);
   // A definition that draws two parts of one family counts once.
-  assert.deepEqual(families([...states, { ...states[1], name: "row2" }])[1], { family: "settings", parts: 2, hand: 2, lines: 3 });
+  assert.deepEqual(families([...states, { ...states[1], name: "row2" }])[1], { family: "settings", parts: 2, hand: 2, lines: 3, outside: 0 });
   assert.throws(() => coverage({ parts: [{ name: "x", family: "f", spec: null, page: [], mygo: [{ file: "a.go", symbol: "gone" }], gpuikit: [] }] },
     read), /names gone in a\.go, which does not define it/);
 });

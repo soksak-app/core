@@ -123,7 +123,7 @@ target은 그리는 engine이다. core에는 셋이 있다: page(Wails v3, Tauri
   `@soksak/plugin-api/ui-elements`가 각 component의 element `sok-<name>`을 정의한다. 이 element는 kit의 stylesheet 하나를 adopt한 open shadow root에 page factory의 모양을 그린다. plugin의 CSS는 component의 모양을 바꾸지 않으므로 component는 모든 host에서 같게 보인다. plugin이 바꿀 수 있는 것은 shadow 경계를 넘는 테마 token, 곧 CSS custom property뿐이다.
 - element가 type을 실을 수 없는 framework에만 얇은 wrapper를 같은 spec에서 쓴다. 예를 들면 React의 props와 event type이다.
 
-plugin이 그리는 sidebar section은 plugin binding을 쓰고, core가 그리는 sidebar 틀은 core target이다. clubhouse plugin의 view가 그리는 묶음 `room`은 plugin target만 갖는다.
+plugin이 그리는 sidebar section은 plugin binding을 쓰고, core가 그리는 sidebar 틀은 core target이다. clubhouse plugin의 view가 그리는 묶음 `room`은 plugin target만 갖는다. 각 workbench는 clubhouse의 view를 web view surface로 보여 주므로 mygo와 gpuikit는 그 부품을 하나도 그리지 않는다. 그래서 inventory는 `room` 부품에 mygo나 gpuikit의 자리를 적지 않고, `scripts/component-coverage.mjs`는 그런 자리를 거부한다. `room` 부품은 page가 `components-room.js`와 `room.css`에 있는 그 component의 generated block 안에서 그리고(kit이 이 둘을 `ui-room.js`와 `ui-room-style.js`로 복사한다), clubhouse가 자기 자리에서 따로 그리지 않을 때 spec으로 쓰인 것이다. inventory는 clubhouse가 그 부품을 손으로 그리는 자리마다(clubhouse 저장소의 file과 그 안의 rule, class 또는 함수) `clubhouse` 아래에 적는다. coverage는 그 저장소를 읽을 수 없으므로 이 자리를 모두 손으로 그린 자리로 보고 그 묶음의 자리 수로 세며, clubhouse가 그리지 않는 묶음에 적힌 자리는 거부한다. clubhouse가 그 부품을 kit으로 그리면 그 자리는 inventory에서 빠진다.
 
 ### 값은 token이다
 
