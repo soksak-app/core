@@ -1172,3 +1172,16 @@ test("a disabled button of children shows the default cursor on every host", () 
   assert.match(block(text(".go")), /ui\.CursorDefault/);
   assert.match(block(text(".rs")), /cursor\(gpui_kit::CursorStyle::Arrow\)/);
 });
+
+// The hover color of an icon child follows the hover of the part under its state of a flag, as the hover of a text draws none while the
+// flag holds: the icon takes the hover color only while the flag is not set (F1987-7.98).
+test("an icon child takes the hover color only while no flag state holds", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [...chip.states.filter((state) => state.state !== "hover"), { state: "hover", look: { color: "fg" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  const rs = Object.entries(files).filter(([path]) => path.endsWith(".rs")).map(([, body]) => block(body)).join("\n");
+  assert.match(rs, /let hover = hovered && !self\.active;/);
+});
