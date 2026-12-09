@@ -298,7 +298,7 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
             .flatten()
             .map(|tab| {
                 json!({"tab": letter(file, &tab["tab"]), "active": tab["active"], "layer": tab["layer"],
-                    "visible": tab["visible"]})
+                    "visible": tab["visible"], "notice": tab_notice(&tab["notice"])})
             })
             .collect();
         cards.insert(id.into(), Value::Array(tabs));
@@ -316,7 +316,7 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
             tabs.iter()
                 .map(|tab| {
                     json!({"tab": letter(file, &tab["tab"]), "active": tab["active"], "layer": tab["layer"],
-                        "visible": tab["visible"]})
+                        "visible": tab["visible"], "notice": tab_notice(&tab["notice"])})
                 })
                 .collect(),
         ),
@@ -417,4 +417,12 @@ fn same(a: &Value, b: &Value) -> bool {
         }
         _ => a == b,
     }
+}
+
+/// tab_notice is the notice of a tab of core.grid as the cases compare it, {kind, title}, or null without one.
+fn tab_notice(notice: &Value) -> Value {
+    if notice.is_null() {
+        return Value::Null;
+    }
+    json!({"kind": notice["kind"], "title": notice["title"]})
 }
