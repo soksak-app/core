@@ -258,3 +258,22 @@ test("a handle needs the role button, its text and lead, the gestures press, dou
   refused({ look: { scale: "text-small-at-base", color: "fg2" } }, /the look of a handle needs scale, color, pad/);
   refused({ look: { ...name.look, pad: "u-4" } }, /the look pad u-4 is no chrome metric/);
 });
+
+test("the framed row of the tools of a head is the generated cardToolRow in the three workbenches, with its border on every host", async () => {
+  const { component, hosts } = await generatedPart("cardToolRow");
+  // The tools stand card-acts-gap apart inside the padding card-acts-pad and a border of the theme width in edge with the radius r-2, in a
+  // row that keeps its width at the end of the head (docs/spec/example-model.md#card-tools). The fit of a group header counts that border,
+  // so mygo draws it too.
+  const pad = "card-acts-pad";
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", padding: [pad, pad, pad, pad], radius: "r-2",
+    border: { sides: ["top", "right", "bottom", "left"], color: "edge" }, fixed: true, end: true });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\n\.chrome__acts\{margin-left:auto;display:flex/);
+  assert.match(read("packages/workbench/components-bars.js"), /cardToolRowElement\(doc\.createElement\("span"\)\)/);
+  assert.equal(read("packages/workbench-mygo/src/cards.go").match(/s\.cardToolRow\(c, func\(\) \{/g)?.length, 1);
+  assert.match(read("packages/workbench-mygo/src/group_cards.go"), /s\.cardToolRow\(c, func\(\) \{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) headToolsRow/);
+  const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(parts, /CardToolRow::new\(/);
+  assert.doesNotMatch(parts, /fn tool_row\(/);
+});
