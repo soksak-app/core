@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, PoisonError, mpsc};
 
 use serde_json::{Value, json};
 
+use crate::json_write::json_number;
 use crate::platform::LayoutRecord;
 use crate::surfaces::LayoutViewport;
 
@@ -40,37 +41,43 @@ pub fn stop_payload(
 /// Converts the placement transaction records into {ticket, begun, requested, presented, committed, commitPath,
 /// openAtCommit, flushed, displayed, refreshed, viewport}. A value that did not happen is null, and viewport, the size
 /// {width, height} of the window that the page made the layout at (viewports, by ticket), is null for a transaction that
-/// no preparation of the trace began.
-pub fn layout_trace(records: &[LayoutRecord], viewports: &HashMap<u64, LayoutViewport>) -> Value {
-    let stage = |value: f64| {
-        if value.is_nan() {
-            Value::Null
-        } else {
-            serde_json::json!(value)
-        }
-    };
-    Value::Array(
-        records
-            .iter()
-            .map(|record| {
-                serde_json::json!({
-                    "ticket": record.ticket,
-                    "begun": stage(record.begun),
-                    "requested": stage(record.requested),
-                    "presented": stage(record.presented),
-                    "committed": stage(record.committed),
-                    "commitPath": record.commit_path,
-                    "openAtCommit": stage(record.open_at_commit),
-                    "flushed": stage(record.flushed),
-                    "displayed": stage(record.displayed),
-                    "refreshed": stage(record.refreshed),
-                    "viewport": viewports.get(&record.ticket).map_or(Value::Null, |size| {
-                        serde_json::json!({"width": size.width, "height": size.height})
-                    }),
-                })
-            })
-            .collect(),
-    )
+/// no preparation of the trace began. A time or size that JSON cannot carry otherwise, Infinity or a NaN viewport, is refused with
+/// its path, `[<index>].<member>`.
+pub fn layout_trace(
+    records: &[LayoutRecord],
+    viewports: &HashMap<u64, LayoutViewport>,
+) -> Result<Value, String> {
+    let mut layouts = Vec::new();
+    for (index, record) in records.iter().enumerate() {
+        let stage = |member: &str, value: f64| {
+            if value.is_nan() {
+                Ok(Value::Null)
+            } else {
+                json_number(&format!("[{index}].{member}"), value)
+            }
+        };
+        let viewport = match viewports.get(&record.ticket) {
+            Some(size) => json!({
+                "width": json_number(&format!("[{index}].viewport.width"), size.width)?,
+                "height": json_number(&format!("[{index}].viewport.height"), size.height)?,
+            }),
+            None => Value::Null,
+        };
+        layouts.push(json!({
+            "ticket": record.ticket,
+            "begun": stage("begun", record.begun)?,
+            "requested": stage("requested", record.requested)?,
+            "presented": stage("presented", record.presented)?,
+            "committed": stage("committed", record.committed)?,
+            "commitPath": record.commit_path,
+            "openAtCommit": stage("openAtCommit", record.open_at_commit)?,
+            "flushed": stage("flushed", record.flushed)?,
+            "displayed": stage("displayed", record.displayed)?,
+            "refreshed": stage("refreshed", record.refreshed)?,
+            "viewport": viewport,
+        }));
+    }
+    Ok(Value::Array(layouts))
 }
 
 /// The recording target. When display is set, the windows of this application on the display that holds the window are

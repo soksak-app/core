@@ -1836,7 +1836,7 @@ fn stop_traced_layouts(
     let viewports = held_layout_viewports()
         .take()
         .ok_or_else(|| "the layout trace kept no viewports".to_string())?;
-    Ok(layout_trace(&records?, &viewports))
+    layout_trace(&records?, &viewports)
 }
 
 /// Starts the layout trace for run with start; it fails while another run holds the trace.
