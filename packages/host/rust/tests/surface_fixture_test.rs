@@ -53,7 +53,7 @@ fn layout_request(visible: bool) -> Result<soksak_host::surfaces::SyncRequest, S
         "overlays": [],
         "surfaces": [{
             "id": SURFACE, "x": 0.0, "y": 0.0, "w": 500.0, "h": 400.0,
-            "visible": visible, "dim": false, "plugin": "probe",
+            "visible": visible, "dim": false, "plugin": "probe", "layer": 10,
             "composition": probe_composition(),
             "start": {
                 "origin": { "directory": null },

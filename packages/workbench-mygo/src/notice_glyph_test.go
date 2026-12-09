@@ -1,8 +1,6 @@
 package workbench
 
 import (
-	"fmt"
-	"strings"
 	"testing"
 )
 
@@ -30,35 +28,6 @@ func TestNoticeTurnsOnlyTheProgressRingUnderAllowedMotion(t *testing.T) {
 	for _, kind := range []string{"info", "success", "warning", "error"} {
 		if noticeTurns(kind, false) {
 			t.Fatalf("the %s icon turns", kind)
-		}
-	}
-}
-
-// The notice icons stroke with the declared chrome metric icon-stroke, as the page workbench draws them (app.css of the page workbench,
-// .toast__mark svg and .notice-center__close svg): the paint follows the declared value, also a changed one.
-func TestNoticeIconsStrokeWithTheDeclaredIconStroke(t *testing.T) {
-	declared, err := ReadDeclarations()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stroke, ok := declared.Metric("icon-stroke")
-	if !ok {
-		t.Fatal("the chrome metric icon-stroke is not declared")
-	}
-	for _, c := range []struct {
-		declared *Declarations
-		want     string
-	}{
-		{declared, fmt.Sprintf(`stroke-width="%g"`, stroke)},
-		{declared.WithChrome("icon-stroke", "1.7"), `stroke-width="1.7"`},
-	} {
-		m, err := readMetrics(c.declared)
-		if err != nil {
-			t.Fatal(err)
-		}
-		s := &Shell{metrics: m}
-		if paint := s.noticeIconPaint(); !strings.Contains(paint, c.want) {
-			t.Fatalf("notice icon paint = %s; want %s", paint, c.want)
 		}
 	}
 }

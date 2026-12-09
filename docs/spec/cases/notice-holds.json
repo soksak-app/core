@@ -1,0 +1,53 @@
+{
+  "description": "The hold of the timers of a shown notice by the pointer and the keyboard focus on its drawn place (docs/spec/notifications.md#places), which each workbench runs through its drawn window: the timer of a toast or a status line stops while the pointer is over it or while the keyboard focus is in it, and runs on with its remaining time when both left. Each case runs its steps on a window whose card a holds a tab of a plugin: show adds an occurrence of kind and title from the source plugin (that plugin) or card a (the tab on the card a), pointer moves the pointer onto (on) or away from (off) the drawn place place of the notice that the step at showed, focus moves the keyboard focus into (in) the close control of that place or out of it (out), and advance lets that many milliseconds pass on the clock of the window, whose timers then run. The places are toast, the toast of the notice, and line, its status line. Then the toasts of core.toasts, the newest first, are the kind, the title, the count and the remaining milliseconds of each shown toast, and the lines are the card and the title of the notice that the status line of the card a shows.",
+  "cases": [
+    {
+      "name": "the pointer on a toast stops its timer",
+      "steps": [
+        {"show": {"kind": "info", "title": "sync done", "source": "plugin"}},
+        {"pointer": "on", "place": "toast", "at": 0},
+        {"advance": 5000},
+        {"pointer": "off", "place": "toast", "at": 0},
+        {"advance": 1000}
+      ],
+      "toasts": [{"kind": "info", "title": "sync done", "count": 1, "remaining": 3000}],
+      "lines": []
+    },
+    {
+      "name": "the keyboard focus in a toast stops its timer",
+      "steps": [
+        {"show": {"kind": "info", "title": "sync done", "source": "plugin"}},
+        {"focus": "in", "place": "toast", "at": 0},
+        {"advance": 5000},
+        {"focus": "out", "place": "toast", "at": 0},
+        {"advance": 1000}
+      ],
+      "toasts": [{"kind": "info", "title": "sync done", "count": 1, "remaining": 3000}],
+      "lines": []
+    },
+    {
+      "name": "the pointer on a status line stops its timer",
+      "steps": [
+        {"show": {"kind": "info", "title": "build done", "source": "card a"}},
+        {"pointer": "on", "place": "line", "at": 0},
+        {"advance": 7000},
+        {"pointer": "off", "place": "line", "at": 0},
+        {"advance": 5000}
+      ],
+      "toasts": [],
+      "lines": [{"card": "a", "title": "build done"}]
+    },
+    {
+      "name": "a status line runs on after the pointer left it",
+      "steps": [
+        {"show": {"kind": "info", "title": "build done", "source": "card a"}},
+        {"pointer": "on", "place": "line", "at": 0},
+        {"advance": 7000},
+        {"pointer": "off", "place": "line", "at": 0},
+        {"advance": 6000}
+      ],
+      "toasts": [],
+      "lines": []
+    }
+  ]
+}

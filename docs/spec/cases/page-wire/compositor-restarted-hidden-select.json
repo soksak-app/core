@@ -13,6 +13,7 @@
           "surfaces": [
             {
               "id": "hidden-surface",
+              "layer": 10,
               "dim": false,
               "plugin": "fullscreen-probe",
               "composition": {
@@ -102,6 +103,7 @@
           "surfaces": [
             {
               "id": "hidden-surface",
+              "layer": 10,
               "dim": false,
               "plugin": "fullscreen-probe",
               "composition": {

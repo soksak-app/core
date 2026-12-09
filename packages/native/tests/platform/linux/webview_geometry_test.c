@@ -119,6 +119,7 @@ int main(int argc, char **argv) {
     GtkWidget *main = GTK_WIDGET(window.webview);
 
     void *surface = main_sp_surface_create((uintptr_t)window.window);
+    main_sp_surface_set_layer(surface, 10);
     check(surface != NULL, "a window with a main web view creates a surface host", NULL);
     GtkWidget *region = putRegion(surface, red, 100, 60);
     main_webviewSetFrame(surface, 20.4, 30.6, 100, 60);
@@ -181,20 +182,50 @@ int main(int argc, char **argv) {
     main_webviewSetSurfaceAlpha(surface, 1);
     settle(window.window, 40, 50, red, "a host of alpha 1 draws again");
 
-    // A host made while a dialog host is in the container stands below it.
+    // The hosts stand in the order of their layers (docs/spec/native-surfaces.md#surface-host-container): a host made while a host of
+    // a higher layer is in the container stands below it, and a host that takes a higher layer stands above it.
     void *dialog = main_sp_surface_create((uintptr_t)window.window);
-    main_sp_surface_mark_dialog(dialog);
+    main_sp_surface_set_layer(dialog, 30);
     putRegion(dialog, blue, 60, 60);
     main_webviewSetFrame(dialog, 30, 40, 60, 60);
     main_webviewSetSurfaceHidden(dialog, false);
-    settle(window.window, 40, 50, blue, "the dialog host stands above the host made before it");
+    settle(window.window, 40, 50, blue, "the host of layer 30 stands above the host of layer 10 made before it");
     void *later = main_sp_surface_create((uintptr_t)window.window);
+    main_sp_surface_set_layer(later, 20);
     putRegion(later, green, 100, 100);
     main_webviewSetFrame(later, 0, 0, 100, 100);
     main_webviewSetSurfaceHidden(later, false);
     settle(window.window, 10, 10, green, "the later host shows");
-    check(mainWindowPixel(window.window, 40, 50) == blue, "a host made after the dialog host stands below it", NULL);
+    check(mainWindowPixel(window.window, 40, 50) == blue, "a host of layer 20 made after the host of layer 30 stands below it", NULL);
+    main_sp_surface_set_layer(later, 30);
+    settle(window.window, 40, 50, green, "a host that takes the layer 30 stands at the top of that layer");
     check(factSurfaces(window.window) == 3, "the facts list every surface host", NULL);
+
+    // A raise puts a host at the top of its layer (contract surface-host.a-raise-puts-a-host-at-the-top-of-its-layer), and a host of
+    // layer 20 cuts its corners and has a shadow host below it that takes no pointer
+    // (contract surface-host.a-layer-host-has-rounded-corners-and-a-shadow-host, docs/spec/native-surfaces.md#surface-host-container).
+    void *lower = main_sp_surface_create((uintptr_t)window.window);
+    main_sp_surface_set_layer(lower, 20);
+    putRegion(lower, red, 100, 80);
+    main_webviewSetFrame(lower, 150, 40, 100, 80);
+    main_webviewSetSurfaceHidden(lower, false);
+    void *upper = main_sp_surface_create((uintptr_t)window.window);
+    main_sp_surface_set_layer(upper, 20);
+    GtkWidget *upperRegion = putRegion(upper, blue, 100, 80);
+    main_webviewSetFrame(upper, 170, 60, 100, 80);
+    main_webviewSetSurfaceHidden(upper, false);
+    settle(window.window, 200, 90, blue, "the later layer host stands above the earlier one");
+    main_sp_surface_raise(lower);
+    settle(window.window, 200, 90, red, "a raised layer host stands at the top of its layer");
+    check(widgetAt(window.window, 200, 90) != upperRegion, "the raised host takes the pointer where it covers the other", NULL);
+    check(mainWindowPixel(window.window, 150, 40) != red, "the host of layer 20 cuts its corners", NULL);
+    check(mainWindowPixel(window.window, 220, 148) != page, "the shadow host draws the shadow below the layer host", NULL);
+    check(inWidget(widgetAt(window.window, 220, 148), main), "the shadow host takes no pointer", NULL);
+    main_webviewSetSurfaceHidden(lower, true);
+    main_webviewSetSurfaceHidden(upper, true);
+    settle(window.window, 220, 148, page, "the shadow host hides with its layer host");
+    main_sp_surface_close(lower);
+    main_sp_surface_close(upper);
 
     main_sp_surface_close(later);
     settle(window.window, 10, 10, page, "the close removes the host");

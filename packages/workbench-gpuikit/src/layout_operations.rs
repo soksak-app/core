@@ -31,15 +31,16 @@ pub const LAYOUT_COMMANDS: [&str; 6] = [
 const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
 
 /// CURRENT names the focused card, or the active tab of the focused card, in a layout operation.
-const CURRENT: &str = "current";
+pub(crate) const CURRENT: &str = "current";
 
 impl Model {
-    /// layout_command runs the command command of [LAYOUT_COMMANDS] with params on the shown space, whose plane the last frame drew
-    /// at the size plane, and returns its answer. A window that shows no project refuses it with `no project is shown`.
+    /// layout_command runs the command command of [LAYOUT_COMMANDS] with params for caller on the shown space, whose plane the last
+    /// frame drew at the size plane, and returns its answer. A window that shows no project refuses it with `no project is shown`.
     pub fn layout_command(
         &mut self,
         command: &str,
         params: &Value,
+        caller: &Value,
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
@@ -50,12 +51,27 @@ impl Model {
                 .ok_or_else(|| format!("{command}: the parameter tab is no text"))
         };
         match command {
-            "core.layout.open" => self.open_layout_tab(params, plane),
+            "core.layout.open" => self.open_layout_tab(params, caller, plane),
             "core.file.open" => self.open_file(params, plane),
             "core.layout.move" => self.move_layout_tab(tab()?, params, plane),
             "core.layout.select" => {
                 let tree = self.plane_tree(plane)?;
+                // A layer without a home has no card to select it in, so the select shows and raises it
+                // ([layers](../../../docs/spec/plugins.md#layers)).
+                if self.is_loose_layer(tab()?) {
+                    self.show_loose_layer(tab()?)?;
+                    return Ok(json!({"card": null, "tab": tab()?}));
+                }
                 let (card, tab) = self.layout_tab(&tree, tab()?)?;
+                // The select of the tab of a layer returns it into its card ([layers](../../../docs/spec/plugins.md#layers)).
+                if self.is_shown_layer(&tab) {
+                    return self.move_layer_tab(
+                        &tab,
+                        &card,
+                        &json!({"tab": tab, "card": card}),
+                        plane,
+                    );
+                }
                 self.show_layout_tab(&tree, &card, &tab)?;
                 Ok(json!({"card": card, "tab": tab}))
             }
@@ -65,6 +81,10 @@ impl Model {
                 // No tab of the window takes the id of a tab that the window closed, so a closed tab is in no layout.
                 if self.closed_tabs.contains(tab) {
                     return Ok(json!({"closed": true}));
+                }
+                // The close of a layer without a home is `core.layer.off` of it ([layers](../../../docs/spec/plugins.md#layers)).
+                if self.is_loose_layer(tab) {
+                    return self.close_tab(tab, binder, plane);
                 }
                 let (_, tab) = self.layout_tab(&tree, tab)?;
                 self.close_tab(&tab, binder, plane)
@@ -103,13 +123,30 @@ impl Model {
     /// target card, the card or with side its neighbour toward side, and answers `{card, tab}`; otherwise it adds such a tab to the
     /// card, or with side to the neighbour when neighbour is true and the card has one, or splits the card toward side with it by the
     /// rule of sizes. A path stands for the plugin that opens its extension with the params `{path}` in its normal form. With the
-    /// presentation `modal` it opens a modal whose place is the card, side and neighbour (Model::open_modal). A list of cards is
-    /// refused, since the gpuikit workbench runs no list.
-    fn open_layout_tab(
+    /// presentation `modal` it opens a modal whose place is the card, side and neighbour and whose opener is the surface of caller, or
+    /// `core` for a caller that is no surface (Model::open_modal). A list of cards is refused, since the gpuikit workbench runs no list.
+    pub(crate) fn open_layout_tab(
         &mut self,
         params: &Value,
+        caller: &Value,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
+        // A layer without a home has no card, so the declaration does not require card: the layer refuses card, path, side and
+        // neighbour, and every other presentation requires card and refuses frame and shown
+        // ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)).
+        let has = |keys: &[&str]| keys.iter().any(|key| params.get(*key).is_some());
+        if params["presentation"] == "layer" {
+            if has(&["card", "path", "side", "neighbour"]) {
+                return Err("invalid params for core.layout.open".to_string());
+            }
+            return self.open_loose_layer(params, plane);
+        }
+        if !has(&["card"]) {
+            return Err("command core.layout.open: parameter card is required".to_string());
+        }
+        if has(&["frame", "shown"]) {
+            return Err("invalid params for core.layout.open".to_string());
+        }
         let plugin = params.get("plugin").and_then(Value::as_str);
         let path = params.get("path").and_then(Value::as_str);
         let side = params.get("side").and_then(Value::as_str);
@@ -147,7 +184,17 @@ impl Model {
             // The card, the side and neighbour are the place of the modal, checked now as the open of a tab checks them.
             let place = json!({"card": card, "side": side, "neighbour": neighbour});
             // default: a modal opens only with plugin, which the checks above require, so the empty plugin is not reached.
-            return self.open_modal(plugin.unwrap_or_default(), params.get("params"), place);
+            // default: a caller that is no surface opens the modal as core.
+            let opener = caller["surface"]
+                .as_str()
+                .filter(|_| caller["kind"] == "surface")
+                .unwrap_or("core");
+            return self.open_modal(
+                plugin.unwrap_or_default(),
+                params.get("params"),
+                place,
+                opener,
+            );
         }
         let (plugin, tab_params) = match path {
             Some(path) => {
@@ -255,7 +302,7 @@ impl Model {
     /// or the card splits toward side into a new card that holds the tab, as a drop on that edge does; the only tab of a card moves its
     /// card, whose id stays, and a card that the tab leaves without tabs closes. The answer names the card that holds the tab, which is
     /// focused. A move that the layout refuses fails with `tab <id> cannot move to the <side> of <card>`.
-    fn move_layout_tab(
+    pub(crate) fn move_layout_tab(
         &mut self,
         tab: &str,
         params: &Value,
@@ -268,6 +315,9 @@ impl Model {
         let card = params["card"]
             .as_str()
             .ok_or_else(|| "core.layout.move: the parameter card is no text".to_string())?;
+        if self.is_shown_layer(tab) {
+            return self.move_layer_tab(tab, card, params, plane);
+        }
         let mut tree = self.plane_tree(plane)?;
         let (from, tab) = self.layout_tab(&tree, tab)?;
         let card = self.layout_card(&tree, card)?;

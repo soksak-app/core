@@ -6,7 +6,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{GW_HWNDNEXT, GetClassNameW, GetP
 
 use super::super::tests::{TestSurface, is_shown, main_window, rect, require_region, whole};
 use super::super::{
-    mark_dialog_surface, place_surface, set_surface_hidden_handle, set_surface_overlays,
+    place_surface, set_surface_hidden_handle, set_surface_layer, set_surface_overlays,
 };
 use crate::platform::DOMOverlay;
 use crate::platform::windows::window::tests::hold_desktop;
@@ -108,11 +108,11 @@ fn the_view_of_an_image_region_is_a_hidden_layered_window_directly_above_its_hos
         create_image(other.0, "", Box::new(|_| {}), None).is_err(),
         "a region without a name is accepted"
     );
-    mark_dialog_surface(surface.0).expect("the host was not raised");
+    set_surface_layer(surface.0, 30).expect("the host did not take its layer");
     assert_eq!(
         unsafe { GetWindow(view, GW_HWNDNEXT) }.ok(),
         Some(surface.window()),
-        "after the raise of the host the window below the view is not its host"
+        "after the layer of the host the window below the view is not its host"
     );
 }
 

@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { auditExemptions, reportGaps, repositoryExemptions } from './workbench-exemptions.mjs';
 import { nativeRouter } from './parity/facts.mjs';
 import { repositoryWorkbenches } from './workbench-implementations.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -882,7 +883,7 @@ export async function hostParityFailures() {
   return failures;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
+if (isProgram(import.meta.url)) {
   const failures = await hostParityFailures();
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   if (failures.length > 0) {

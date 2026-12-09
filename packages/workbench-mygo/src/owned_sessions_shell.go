@@ -138,7 +138,8 @@ func (s *Shell) ownedPorts() OwnedPorts {
 			}
 		},
 		Elsewhere: func(surface string) bool {
-			return serviceSurface(surface) && !strings.HasPrefix(surface, servicePrefix+s.options.Name+"/")
+			// Only an id that the window does not hold is read by its form (docs/spec/exposure.md#surface-ids).
+			return s.surfaceKind(surface) == "" && serviceSurface(surface) && !strings.HasPrefix(surface, servicePrefix+s.options.Name+"/")
 		},
 	}
 }
@@ -190,6 +191,24 @@ func (s *Shell) registerOwnedSessions() {
 				return
 			}
 			answer(map[string]string{"session": value.Session}, nil)
+		})
+	})
+	type secretsParam struct {
+		Session string          `json:"session"`
+		Secrets json.RawMessage `json:"secrets"`
+	}
+	s.registry.CommandLaterOnSurface("core.session.secrets", func(raw json.RawMessage, surface string, answer func(any, error)) {
+		value, err := params[secretsParam](raw)
+		if err != nil {
+			answer(nil, fmt.Errorf("core.session.secrets: %w", err))
+			return
+		}
+		s.addSessionSecrets(surface, value.Session, value.Secrets, func(err error) {
+			if err != nil {
+				answer(nil, err)
+				return
+			}
+			answer(map[string]any{}, nil)
 		})
 	})
 	type resizeParam struct {
@@ -434,7 +453,7 @@ func (s *Shell) layoutShownSessions() map[string]ShownTab {
 				s.fail(fmt.Errorf("space %s: %w", space.ID, err))
 				return shown
 			}
-			eachTab(cards, func(tab layout.Tab, _ bool) {
+			visit := func(tab layout.Tab, _ bool) {
 				session, err := sessionOfParams(tab.Rest["params"])
 				if err != nil {
 					s.fail(fmt.Errorf("tab %s: %w", tab.ID, err))
@@ -443,7 +462,10 @@ func (s *Shell) layoutShownSessions() map[string]ShownTab {
 				if session != "" {
 					shown[tab.ID] = ShownTab{Session: session, Title: tab.Title}
 				}
-			})
+			}
+			eachTab(cards, visit)
+			// The layers without a home are tabs of the space too (docs/spec/plugins.md#layers).
+			eachLooseTab(stored.Layers, visit)
 		}
 	}
 	return shown
@@ -462,4 +484,49 @@ func (s *Shell) layoutPluginOf(surface string) string {
 		}
 	}
 	return ""
+}
+
+// addSessionSecrets runs core.session.secrets for the caller surface: the consumer of secret settings adds them to the environment of a
+// deferred session that has not started, also of a session that another surface owns (docs/spec/plugins.md#owned-sessions). The refusals
+// come in the order of the form, the session and each setting, before any keychain read; the shell then reads each value itself, and a
+// setting without a stored value sends nothing. The variables go in one env message under the owner surface; no answer or error holds a
+// value.
+func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {
+	secrets, err := sessionSecrets(raw)
+	if err != nil {
+		answer(err)
+		return
+	}
+	if _, err := s.owned.unstarted(session); err != nil {
+		answer(err)
+		return
+	}
+	for _, secret := range secrets {
+		if err := s.secretConsumed(secret.Plugin, secret.Key, surface); err != nil {
+			answer(err)
+			return
+		}
+	}
+	env := make([]map[string]string, 0, len(secrets))
+	var next func(index int)
+	next = func(index int) {
+		if index == len(secrets) {
+			s.owned.addEnv(session, env, answer)
+			return
+		}
+		secret := secrets[index]
+		s.secretStored(secret.Plugin, secret.Key, func(value string, found bool, err error) {
+			if err != nil {
+				answer(err)
+				return
+			}
+			if !found {
+				answer(fmt.Errorf("secret %s.%s has no stored value for variable %s", secret.Plugin, secret.Key, secret.Name))
+				return
+			}
+			env = append(env, map[string]string{"name": secret.Name, "value": value})
+			next(index + 1)
+		})
+	}
+	next(0)
 }

@@ -64,16 +64,18 @@ func (s *Shell) askModified(card string, tab layout.Tab, words modifiedAnswers, 
 	if _, drawn := layer.drawn[layer.anchor]; !drawn {
 		layer.anchor = "core.card/" + card
 	}
+	// A layer without a home has no card, so its question opens at the plane (docs/spec/plugins.md#layers).
+	if card == "" {
+		layer.anchor = "core.plane"
+	}
 	// Closing the layer keeps the tab, as the keep answer does.
 	layer.dismiss = func() { answered(false) }
 }
 
-// tabErrorLimit is the longest text of a tab error in UTF-16 code units, which the page counts (docs/spec/plugins.md#tab-reports).
-const tabErrorLimit = 1024
-
 // saveRefusal is the shown text of a save that the surface refused and the detail that the log adds to it. The shown text names the
-// operation and keeps the cause within tabErrorLimit, cut by characters with an ellipsis; a cut cause is written in full as the detail.
-// Each control character of the cause is written as a space, as reportSaveError of packages/workbench/plane.js does.
+// operation and keeps the cause within the text limit of a notice, noticeTextLimit, cut by characters with an ellipsis; a cut cause is
+// written in full as the detail. Each control character of the cause is written as a space, as reportSaveError of
+// packages/workbench/plane.js does.
 func saveRefusal(save, cause string) (string, string) {
 	return tabRefusal("저장하지 못했습니다 · "+save+": ", cause)
 }
@@ -87,18 +89,20 @@ func tabRefusal(prefix, cause string) (string, string) {
 		}
 		return r
 	}, cause)
-	if shown := prefix + cause; utf16Length(shown) <= tabErrorLimit {
+	if shown := prefix + cause; scalarLength(shown) <= noticeTextLimit {
 		return shown, ""
 	}
-	const ellipsis = "…"
-	kept := ""
+	// The ellipsis takes one character of the limit; the cause keeps whole scalar values.
+	room := noticeTextLimit - scalarLength(prefix) - 1
+	var kept strings.Builder
 	for _, r := range cause {
-		if utf16Length(prefix+kept+string(r)+ellipsis) > tabErrorLimit {
+		if room <= 0 {
 			break
 		}
-		kept += string(r)
+		kept.WriteRune(r)
+		room--
 	}
-	return prefix + kept + ellipsis, "; full cause: " + cause
+	return prefix + kept.String() + "…", "; full cause: " + cause
 }
 
 // saveTab runs the save command of a surface. The answer is true when the command succeeds and the tab is no longer modified.
@@ -133,6 +137,11 @@ func (s *Shell) saveTab(tab, save string, answered func(settled bool)) {
 // askedCloseTab closes the tab id when it is not modified and asks about it otherwise. It tells whether the tab closed. While the
 // question about the tab is open, a close opens no other question.
 func (s *Shell) askedCloseTab(id string) (bool, error) {
+	// The close of the tab of a layer is core.layer.off of it, because the question of a close stands at a card, which a layer has not.
+	if s.layerOf(id) != nil {
+		_, err := s.offLayer(tabParam{id})
+		return err == nil, err
+	}
 	tab, err := s.tabOf(id)
 	if err != nil {
 		return false, err
@@ -191,8 +200,9 @@ func (s *Shell) askedCloseCard(id string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	// The close asks only about the tabs that the card draws, which close; its layers stay without a home (docs/spec/plugins.md#layers).
 	if data != nil {
-		for _, tab := range data.TabList() {
+		for _, tab := range data.DrawnTabs() {
 			if s.tabModified(tab.ID) {
 				s.askModified(id, tab, closeAnswers, func(settled bool) {
 					if !settled {
@@ -232,6 +242,12 @@ func (s *Shell) settleModified(words modifiedAnswers, done func(settled bool)) {
 				if s.tabModified(tab.ID) {
 					modified = append(modified, asked{card.ID, tab})
 				}
+			}
+		}
+		// A layer without a home has no card, so its question opens at the plane (docs/spec/plugins.md#layers).
+		for _, tab := range s.looseLayers {
+			if s.tabModified(tab.ID) {
+				modified = append(modified, asked{"", tab})
 			}
 		}
 	}

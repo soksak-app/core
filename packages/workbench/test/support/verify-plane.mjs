@@ -97,7 +97,7 @@ export async function openVerifyPlane() {
     mark({ id = "probe", plugin = "probe", dim = false, composition = { kind: "dom" } } = {}) {
       slot.dataset.nativeSurface = "view";
       slot.dataset.nativeSurfaceId = id;
-      slot.dataset.nativeLayer = "0";
+      slot.dataset.nativeLayer = "10";
       slot.dataset.nativePlugin = plugin;
       slot.dataset.nativeTitle = id;
       slot.dataset.nativeDim = String(dim);

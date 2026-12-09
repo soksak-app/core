@@ -411,8 +411,12 @@ impl Platform for Darwin {
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
         webview::create_surface(window)
     }
-    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        webview::mark_dialog_surface(surface);
+    fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String> {
+        webview::set_surface_layer(surface, layer);
+        Ok(())
+    }
+    fn raise_surface(&self, surface: Handle) -> Result<(), String> {
+        webview::raise_surface(surface);
         Ok(())
     }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
@@ -448,6 +452,10 @@ impl Platform for Darwin {
         overlays: &[WindowOverlay],
     ) -> Result<(), String> {
         webview::set_window_overlays(window, overlays);
+        Ok(())
+    }
+    fn set_window_dialog_background(&self, window: Handle, enabled: bool) -> Result<(), String> {
+        webview::set_window_dialog_background(window, enabled);
         Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {

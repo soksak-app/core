@@ -50,6 +50,7 @@
           "surfaces": [
             {
               "id": "probe",
+              "layer": 10,
               "dim": false,
               "plugin": "probe",
               "composition": {

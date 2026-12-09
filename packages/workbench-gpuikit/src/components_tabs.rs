@@ -29,7 +29,7 @@ pub enum TabKind {
 
 /// tab_colors returns the text color and the fill of a tab: a tab in front has the fg text on the tint of its project mixed at
 /// project-tab-mix, on acc-soft as a space tab, or on chip-on as a project tab; a tab behind has fg3 on nothing, or on fg mixed at
-/// chip-hover-mix while the pointer stands on it.
+/// the alpha step alpha-2 while the pointer stands on it.
 pub fn tab_colors(
     look: &FrameLook,
     kind: TabKind,
@@ -43,7 +43,7 @@ pub fn tab_colors(
         (true, Some(tint), _) => (p.fg, mix(tint, d.share("project-tab-mix"), transparent())),
         (true, None, TabKind::Space) => (p.fg, p.acc_soft),
         (true, None, TabKind::Project) => (p.fg, p.chip_on()),
-        (false, ..) if hover => (p.fg3, mix(p.fg, d.share("chip-hover-mix"), transparent())),
+        (false, ..) if hover => (p.fg3, mix(p.fg, d.number("alpha-2"), transparent())),
         (false, ..) => (p.fg3, transparent()),
     }
 }

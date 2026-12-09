@@ -1,0 +1,19 @@
+{
+  "description": "The alpha of the shadow that the shadow host of a layer host draws on Windows (docs/spec/native-surfaces.md#surface-host-container): the shadow 0 14px 40px rgba(20, 24, 40, 0.28) of a rounded rectangle of corner 10, inside a shadow host of width × height pixels at scale, which reaches 40 points to each side, 26 above and 54 below the host. Each case gives the alpha byte (0 through 255) of the pixel at x, y, top row first, that the Go and the Rust hosts both draw.",
+  "cases": [
+    {"name": "a host of 200 × 120 points at scale 1", "width": 280, "height": 200, "scale": 1, "pixels": [
+      {"x": 0, "y": 0, "alpha": 0}, {"x": 20, "y": 20, "alpha": 4}, {"x": 40, "y": 40, "alpha": 31}, {"x": 45, "y": 45, "alpha": 41},
+      {"x": 140, "y": 100, "alpha": 71}, {"x": 140, "y": 5, "alpha": 3}, {"x": 140, "y": 195, "alpha": 3}, {"x": 2, "y": 100, "alpha": 2},
+      {"x": 279, "y": 199, "alpha": 0}
+    ]},
+    {"name": "a host of 200 × 120 points at scale 2", "width": 560, "height": 400, "scale": 2, "pixels": [
+      {"x": 0, "y": 0, "alpha": 0}, {"x": 40, "y": 40, "alpha": 4}, {"x": 80, "y": 80, "alpha": 30}, {"x": 90, "y": 90, "alpha": 40},
+      {"x": 120, "y": 120, "alpha": 60}, {"x": 280, "y": 200, "alpha": 71}, {"x": 280, "y": 10, "alpha": 3}, {"x": 280, "y": 390, "alpha": 3},
+      {"x": 4, "y": 200, "alpha": 2}
+    ]},
+    {"name": "a host of 200 × 120 points at scale 1.25", "width": 350, "height": 250, "scale": 1.25, "pixels": [
+      {"x": 0, "y": 0, "alpha": 0}, {"x": 25, "y": 25, "alpha": 4}, {"x": 50, "y": 50, "alpha": 31}, {"x": 62, "y": 62, "alpha": 49},
+      {"x": 175, "y": 125, "alpha": 71}, {"x": 175, "y": 6, "alpha": 3}, {"x": 175, "y": 245, "alpha": 2}
+    ]}
+  ]
+}

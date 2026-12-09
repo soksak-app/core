@@ -392,8 +392,12 @@ impl Platform for Linux {
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
         webview::create_surface(window)
     }
-    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        webview::mark_dialog_surface(surface);
+    fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String> {
+        webview::set_surface_layer(surface, layer);
+        Ok(())
+    }
+    fn raise_surface(&self, surface: Handle) -> Result<(), String> {
+        webview::raise_surface(surface);
         Ok(())
     }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
@@ -461,6 +465,11 @@ impl Platform for Linux {
         overlays: &[WindowOverlay],
     ) -> Result<(), String> {
         webview::set_window_overlays(window, overlays)
+    }
+    fn set_window_dialog_background(&self, _window: Handle, _enabled: bool) -> Result<(), String> {
+        // The native filter of the drawing below the composition on Linux is an item of its own (docs/features.md F2101); the
+        // window stays unchanged, as a window with a main page does, whose page blurs itself.
+        Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         webview::file_drop(main, receive)

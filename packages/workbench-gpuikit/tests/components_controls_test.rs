@@ -18,9 +18,11 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
     components::{Look, Palette, mono_font, read_font_families},
     components_binder::Root,
+    components_cards::CardButton,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
-        Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
+        ControlsSelect, Number, Search, SelectOption, Slider, Text, Toggle, Tone, Variant,
+        button_look, choosing,
     },
     declarations::declarations,
 };
@@ -194,25 +196,41 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
     assert_eq!(facts(&buttons[3]), (Some("꺼짐".into()), Some(true)));
 }
 
-/// The workbench button has the measures of `.ui-button` of the page: its label at the control text size in a line of `line-height`,
-/// inside the padding `field-pad-y` and `space-3` and the border of the theme, so a key of buttons of one name runs its press, and a
-/// disabled one takes none.
+/// The workbench button, `CardButton` of the spec, has the measures of `.ui-button` of the page: its label at the control text size in
+/// a line of `line-height`, inside the padding `field-pad-y` and `u-6` and the border of the theme, so a key of buttons of one name
+/// runs its press, and a disabled one takes none.
 #[gpui_kit::test]
 fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppContext) {
     let (seen, make) = log();
     let presses = [make("add"), make("held")];
     let (binder, cx) = draw(app, move |binder| {
         vec![
-            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
-                .key("a")
-                .on_press(presses[0].clone())
-                .into_any_element(),
-            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
-                .key("b")
-                .disabled(true)
-                .title(Some("held"))
-                .on_press(presses[1].clone())
-                .into_any_element(),
+            CardButton::new(
+                binder,
+                "core.card.empty-add",
+                "탭 추가",
+                "a",
+                "",
+                "",
+                false,
+                false,
+                look().unframed(),
+            )
+            .on_press(presses[0].clone())
+            .into_any_element(),
+            CardButton::new(
+                binder,
+                "core.card.empty-add",
+                "탭 추가",
+                "b",
+                "held",
+                "",
+                true,
+                false,
+                look().unframed(),
+            )
+            .on_press(presses[1].clone())
+            .into_any_element(),
         ]
     });
     let buttons = named(&binder, "core.card.empty-add");
@@ -233,7 +251,7 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             .expect("the label of the button is drawn")
             .bounds()
     });
-    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("space-3")) + frame);
+    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("u-6")) + frame);
     for button in &buttons {
         let (w, h) = size_of(button);
         assert!(
@@ -369,16 +387,16 @@ fn a_segmented_is_a_radio_group_whose_segments_run_their_value(app: &mut TestApp
                 },
             ];
             vec![
-                Segmented::new(
+                ControlsSegmented::new(
                     binder,
                     "core.settings-tab.segmented",
                     "core.settings-tab.choice",
                     choices,
-                    "dark",
-                    look(),
+                    look().unframed(),
                 )
+                .now("dark")
                 .label("모드")
-                .on_choose(choose)
+                .on_choose(choosing(choose))
                 .into_any_element(),
             ]
         }
@@ -536,14 +554,14 @@ fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
             Caption::new("a help caption", look())
                 .help()
                 .into_any_element(),
-            Segmented::new(
+            ControlsSegmented::new(
                 binder,
                 "core.settings-tab.segmented",
                 "core.settings-tab.choice",
                 choices,
-                "dark",
-                look(),
+                look().unframed(),
             )
+            .now("dark")
             .into_any_element(),
             Chip::new(binder, "core.settings-tab.value-chip", "agent", look()).into_any_element(),
         ]
@@ -847,7 +865,7 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         d.number("set-unit-in-pad-start"),
         sheet("Number", "unit-padding-left")
     );
-    assert_eq!(d.number("space-2"), sheet("Number", "unit-padding-right"));
+    assert_eq!(d.number("u-4"), sheet("Number", "unit-padding-right"));
     assert_eq!(
         d.number("set-step-disabled-opacity"),
         sheet("Number", "step-disabled-opacity")
@@ -1055,16 +1073,18 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
             })
             .collect();
         vec![
-            Select::new(
+            ControlsSelect::new(
                 binder,
                 "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
                 options,
-                "always",
-                look(),
+                look().unframed(),
             )
-            .key("update")
+            .item("update")
+            .now("always")
             .label("업데이트")
-            .on_choose(choose.clone())
+            .on_choose(choosing(choose.clone()))
             .into_any_element(),
         ]
     });
@@ -1080,7 +1100,8 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(open.len(), 4);
     let options = &open[1..];
     assert!(options.iter().all(|option| option.role == Some("option")));
-    assert_eq!(facts(&options[0]), (Some("AUTO".into()), Some(false)));
+    // An option states no disabled fact, as the option of the page has no disabled state.
+    assert_eq!(facts(&options[0]), (Some("AUTO".into()), None));
     let trigger = open[0].bounds.unwrap();
     let first = options[0].bounds.unwrap();
     assert_eq!(first.size.height, declarations().length("field-h"));
@@ -1100,8 +1121,8 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(*chosen.borrow(), ["never", "auto"]);
     let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Select", "padding-left"));
-    assert_eq!(d.number("space-2"), sheet("Select", "padding-right"));
-    assert_eq!(d.number("space-2"), sheet("Select", "gap"));
+    assert_eq!(d.number("u-4"), sheet("Select", "padding-right"));
+    assert_eq!(d.number("u-4"), sheet("Select", "gap"));
 }
 
 /// The controls draw the values of code in the UI mono font of the declaration (ui-mono-font), where the settings of the page
@@ -1150,14 +1171,16 @@ fn the_values_of_code_take_the_ui_mono_font() {
             )
             .key("width")
             .into_any_element(),
-            Select::new(
+            ControlsSelect::new(
                 binder,
                 "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
                 vec![option("auto", Some("default")), option("never", None)],
-                "never",
-                look(),
+                look().unframed(),
             )
-            .key("update")
+            .item("update")
+            .now("never")
             .into_any_element(),
         ]
     });

@@ -1,53 +1,121 @@
-// The bar components of the web workbench (F1290-11): the status bar and its items. The drawing module statusbar.js composes them and
-// creates no element itself, so the items of a bar keep one structure in every screen that shows them.
+// The bar components of the web workbench (F1290-11): the status bar and its items. The status bar of the work screen and the status line
+// of the project home are the bars of statusBar in docs/spec/components/status.json (F1987-7.05), so the items of a bar keep one structure
+// in every screen that shows them.
 
-/** Sets the class of root to the status bar and returns root. */
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Sets the class of root to the status bar of a window and returns root. */
 export function statusBarElement(root) {
   root.className = "statusbar";
   return root;
 }
 
-/** Creates a text item of a status bar with the text text in the document doc, exposed as the element name when name is a string. */
-export function statusTextElement(doc, text = "", name = null) {
+/** Creates the status bar of the work screen as the element core.statusbar, its slots in the order of the spec, in root. values() gives its
+ * values {project, cards, theme, mode, settingsKey} when it draws, and bind(element, command, params) binds the command of a button.
+ * draw(visible) shows the bar and writes its texts, or hides it when visible is false.
+ */
+export function createWorkStatusBar(root, { values, bind }) {
+  const doc = root.ownerDocument;
+  statusBarElement(root);
+  const slots = [
+    statusButtonElement(doc, { name: "core.statusbar.home", label: "홈" }),
+    statusTextElement(doc, { name: "core.statusbar.project" }),
+    statusTextElement(doc, { name: "core.statusbar.cards" }),
+    statusTextElement(doc, { name: "core.statusbar.theme" }),
+    statusSpacerElement(doc),
+    statusTextElement(doc),
+  ];
+  bind(slots[0], "core.home.show", {});
+  root.append(...slots);
+  return {
+    draw(visible) {
+      root.hidden = !visible;
+      if (!visible) return;
+      const { project, cards, theme, mode, settingsKey } = values();
+      slots[1].textContent = `${project}`;
+      slots[1].hidden = !project;
+      slots[2].textContent = `카드 ${cards}`;
+      slots[3].textContent = `${theme} · ${mode}`;
+      slots[5].textContent = `${settingsKey} 설정`;
+      slots[5].hidden = !settingsKey;
+    },
+  };
+}
+
+/** Creates the status line of the project home as the element core.home.status, its slots in the order of the spec, in root. values() gives
+ * its values {projects, open, enabled, installed, pluginsRead, canReturn} when it draws, and bind(element, command, params) binds the
+ * command of a button. draw(visible) shows the bar and writes its texts, or hides it when visible is false.
+ */
+export function createHomeStatusBar(root, { values, bind }) {
+  const doc = root.ownerDocument;
+  statusBarElement(root);
+  const slots = [
+    statusTextElement(doc, { name: "core.home.status.projects" }),
+    statusTextElement(doc, { text: "·" }),
+    statusTextElement(doc, { name: "core.home.status.open" }),
+    statusTextElement(doc, { name: "core.home.status.plugins" }),
+    statusButtonElement(doc, { name: "core.home.status.back", label: "← 작업 화면으로" }),
+    statusSpacerElement(doc),
+    statusButtonElement(doc, { name: "core.home.status.new", label: "+ 새 창" }),
+  ];
+  bind(slots[4], "core.home.back", {});
+  bind(slots[6], "core.window.new", {});
+  root.append(...slots);
+  return {
+    draw(visible) {
+      root.hidden = !visible;
+      if (!visible) return;
+      const { projects, open, enabled, installed, pluginsRead, canReturn } = values();
+      slots[0].textContent = `프로젝트 ${projects}`;
+      slots[2].textContent = `열림 ${open}`;
+      slots[3].textContent = `플러그인 ${enabled}/${installed}`;
+      slots[3].hidden = !pluginsRead;
+      slots[4].hidden = !canReturn;
+    },
+  };
+}
+// generated:end statusBar
+
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates one text item of a status bar in one line of the size statusbar-text in the document doc, showing text, exposed when name is a string. */
+export function statusTextElement(doc, { name = null, text = "" } = {}) {
   const el = doc.createElement("span");
   el.className = "statusbar__item";
   if (name !== null) el.dataset.expose = name;
   el.textContent = text;
   return el;
 }
+// generated:end statusText
 
-/** Creates a button item of a status bar in the document doc with the text text, exposed as the element name and with the class extra added. */
-export function statusButtonElement(doc, text, name, extra = "") {
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates a button item of a status bar: its label in one line of the size statusbar-text in the document doc, showing label, exposed as the element name. */
+export function statusButtonElement(doc, { name, label } = {}) {
   const el = doc.createElement("button");
-  el.className = extra ? `statusbar__item ${extra}` : "statusbar__item";
+  el.className = "statusbar__item";
   el.type = "button";
   el.dataset.expose = name;
-  el.textContent = text;
+  el.textContent = label;
   return el;
 }
+// generated:end statusButton
 
-/** Creates the separator item of a status bar in the document doc that shows the text text. */
-export function statusSeparatorElement(doc, text) {
-  const el = doc.createElement("span");
-  el.className = "statusbar__sep";
-  el.textContent = text;
-  return el;
-}
-
-/** Creates the key hint at the right edge of the work screen status bar in the document doc, which shows the text text. */
-export function statusKeyElement(doc, text) {
-  const el = doc.createElement("span");
-  el.className = "statusbar__key";
-  el.textContent = text;
-  return el;
-}
-
-/** Creates the flexible space in the document doc that moves the items after it to the right edge of a status bar. */
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the flexible space that moves the items after it to the end of a status bar in the document doc. */
 export function statusSpacerElement(doc) {
   const el = doc.createElement("span");
   el.className = "statusbar__spacer";
   return el;
 }
+// generated:end statusSpacer
+
+// generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the round run-state dot of a member or a work item in the document doc, in the tone of state. */
+export function statusDotElement(doc, { state = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "status-dot";
+  if (state !== null) el.dataset.state = state;
+  return el;
+}
+// generated:end statusDot
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {

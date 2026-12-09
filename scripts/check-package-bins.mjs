@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProgram } from "./program.mjs";
 
 /** The bin targets of one package.json text, as repository paths. */
 export function binTargets(manifestPath, text) {
@@ -43,7 +44,7 @@ export function repositoryBins(root) {
   return entries;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const errors = auditBins(repositoryBins(root));
   if (errors.length > 0) {

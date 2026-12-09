@@ -4,6 +4,8 @@
 //! other entries newest first, and the center keeps its entries in `notices.json` of the application configuration directory through
 //! the host call `workspace` ([notice center](../../../docs/spec/notifications.md#notice-center)).
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use jiff::{SignedDuration, Timestamp, ZonedDateTime, civil::Date};
 use serde_json::{Map, Value, json};
 
@@ -14,14 +16,56 @@ use crate::{
     toasts::notice_line,
 };
 
+/// notice_key returns the key of a notice: its kind, its title with each run of the digits 0 to 9 as one run, and its card or its
+/// sidebar. The occurrences of one key are one entry, so a number that changes between occurrences makes no other entry
+/// ([notices](../../../docs/spec/notifications.md#notices)).
+pub fn notice_key(kind: &str, title: &str, source: &Value) -> String {
+    let mut title_key = String::with_capacity(title.len());
+    let mut in_run = false;
+    for character in title.chars() {
+        let digit = character.is_ascii_digit();
+        if !(digit && in_run) {
+            title_key.push(if digit { '0' } else { character });
+        }
+        in_run = digit;
+    }
+    // default: a source without a card or a sidebar text belongs to no card, as an app notice.
+    let text = |key: &str| source[key].as_str().unwrap_or_default().to_string();
+    let card = match source["kind"].as_str() {
+        Some("card") => format!("card:{}", text("card")),
+        Some("sidebar") => format!("sidebar:{}", text("sidebar")),
+        _ => String::new(),
+    };
+    format!("{kind}\u{0}{title_key}\u{0}{card}")
+}
+
+/// key returns the key of the notice of entry, or None for a progress notice, which merges with no other.
+fn key(entry: &Notice) -> Option<String> {
+    (entry.kind != "progress").then(|| notice_key(&entry.kind, &entry.title, &entry.source))
+}
+
+/// merge_stored merges the stored entry into same, an entry of its key: the counts add up, the newer of the two gives the title, the
+/// text, the source, the actions and the time, and the merged entry is read only when both were.
+fn merge_stored(same: &mut Notice, entry: Notice) {
+    same.count += entry.count;
+    same.read = same.read && entry.read;
+    if entry.instant() >= same.instant() {
+        same.title = entry.title;
+        same.text = entry.text;
+        same.source = entry.source;
+        same.actions = entry.actions;
+        same.at = entry.at;
+    }
+}
+
 /// KINDS are the kinds of a notice.
 pub const KINDS: [&str; 5] = ["success", "info", "warning", "error", "progress"];
 
-/// TITLE_MAX is the most characters of the title of a notice.
-const TITLE_MAX: usize = 120;
+/// TITLE_MAX is the most characters of the title of a notice ([notices](../../../docs/spec/notifications.md#notices)).
+pub const TITLE_MAX: usize = 120;
 
-/// TEXT_MAX is the most characters of the text of a notice.
-const TEXT_MAX: usize = 1024;
+/// TEXT_MAX is the most characters of the text of a notice ([notices](../../../docs/spec/notifications.md#notices)).
+pub const TEXT_MAX: usize = 1024;
 
 /// LABEL_MAX is the most characters of the label of an action.
 const LABEL_MAX: usize = 24;
@@ -270,6 +314,42 @@ pub struct Line {
     pub after: u64,
 }
 
+/// AppToast is a notice of no card that the window shows as a toast, such as a notice of a plugin: the id of its entry and the
+/// number of the errors that the window had shown when it arrived, which places it among the toasts
+/// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct AppToast {
+    pub id: String,
+    pub after: u64,
+}
+
+/// Timer is the timer of a shown notice: the time in milliseconds since the epoch from which it counts, the time at which the
+/// pointer or the keyboard focus stopped it while it holds the notice, and the drawn places that hold it, its toast or its status
+/// line ([NoticePlace]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Timer {
+    pub started: i64,
+    pub held: Option<i64>,
+    pub holders: BTreeSet<NoticePlace>,
+}
+
+/// NoticePlace is a drawn place of a shown notice that the pointer or the keyboard focus holds
+/// ([places](../../../docs/spec/notifications.md#places)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum NoticePlace {
+    Toast,
+    Line,
+}
+
+/// counted_title returns the title of a notice as the center, the toasts, the status lines and `core.notices` show it:
+/// `<title> ×<count>` once occurrences merged into it ([notices](../../../docs/spec/notifications.md#notices)).
+pub fn counted_title(title: &str, count: u64) -> String {
+    match count {
+        1 => title.to_string(),
+        count => format!("{title} ×{count}"),
+    }
+}
+
 /// CardNotice is a notice that a tab of a card gives: its card and its tab, its kind, its title, its text and its actions
 /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
 #[derive(Clone, Debug, PartialEq)]
@@ -283,8 +363,9 @@ pub struct CardNotice {
 }
 
 /// Notices is the notice center of a window: whether it is open, its filter, the entries in the order of their arrival, the id of
-/// the shown entry, the card notices that the status lines show in the order of their arrival, the state of its file and whether a
-/// change waits for its write.
+/// the shown entry, the card notices that the status lines show in the order of their arrival, the notices of no card that show as
+/// toasts in the order of their arrival, the start of the timer of each shown toast, the shown notices that show no toast, the state
+/// of its file and whether a change waits for its write.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notices {
     pub open: bool,
@@ -292,6 +373,13 @@ pub struct Notices {
     pub entries: Vec<Notice>,
     pub shown: Option<String>,
     pub lines: Vec<Line>,
+    pub apps: Vec<AppToast>,
+    /// timers holds the timer of each shown notice, which its toast and its status line count from
+    /// ([places](../../../docs/spec/notifications.md#places)).
+    pub timers: BTreeMap<String, Timer>,
+    /// untoasted holds the shown notices that show no toast, because their timer ended or because they appeared where no toast
+    /// appears, such as while the center was open; their status line, if any, stays.
+    pub untoasted: BTreeSet<String>,
     pub store: Store,
     pub unwritten: bool,
     /// prefix starts the id of each notice of the window, a random id drawn when the window starts, so a notice of this window takes
@@ -309,6 +397,9 @@ impl Notices {
             entries: Vec::new(),
             shown: None,
             lines: Vec::new(),
+            apps: Vec::new(),
+            timers: BTreeMap::new(),
+            untoasted: BTreeSet::new(),
             store: Store::Unread,
             unwritten: false,
             prefix,
@@ -338,14 +429,48 @@ impl Notices {
         self.changed();
     }
 
-    /// remove removes the entries that gone names, the status lines of their notices, and the mark of the shown entry when it is
-    /// removed.
+    /// occur gives the occurrence notice, whose id is not drawn yet, and returns the id of its entry. The entry of its key, shown or
+    /// not, takes the occurrence: its count grows, its title, its text, its source, its actions and its time take the new values, it
+    /// is unread and the newest entry, and an entry that shown does not name takes a new id, so a control drawn for its earlier showing
+    /// does not act on it. Otherwise the notice is a new entry with a new id ([notices](../../../docs/spec/notifications.md#notices)).
+    fn occur(&mut self, mut notice: Notice, shown: &[String]) -> String {
+        let at = key(&notice).and_then(|wanted| {
+            self.entries
+                .iter()
+                .position(|entry| key(entry).as_ref() == Some(&wanted))
+        });
+        let Some(at) = at else {
+            notice.id = self.next_id();
+            let id = notice.id.clone();
+            self.add(notice);
+            return id;
+        };
+        let mut entry = self.entries.remove(at);
+        if !shown.contains(&entry.id) {
+            entry.id = self.next_id();
+        }
+        entry.count += 1;
+        entry.title = notice.title;
+        entry.text = notice.text;
+        entry.source = notice.source;
+        entry.actions = notice.actions;
+        entry.at = notice.at;
+        entry.read = false;
+        let id = entry.id.clone();
+        self.add(entry);
+        id
+    }
+
+    /// remove removes the entries that gone names, the status lines and the toasts of their notices, and the mark of the shown entry
+    /// when it is removed.
     fn remove(&mut self, gone: impl Fn(&Notice) -> bool) {
         let before = self.entries.len();
         self.entries.retain(|entry| !gone(entry));
         let entries = &self.entries;
         self.lines
             .retain(|line| entries.iter().any(|entry| entry.id == line.id));
+        self.apps
+            .retain(|toast| entries.iter().any(|entry| entry.id == toast.id));
         if self
             .shown
             .as_ref()
@@ -405,9 +530,26 @@ impl Notices {
             Value::Null => Vec::new(),
             document => read_document(document).inspect_err(|_| self.store = Store::Refused)?,
         };
-        let given = std::mem::take(&mut self.entries);
+        let mut given = std::mem::take(&mut self.entries);
         self.unwritten = !given.is_empty();
-        self.entries = stored;
+        // A stored entry of a key that an earlier entry holds, stored or given by the window, merges into it, so the window writes the
+        // merged list ([notices](../../../docs/spec/notifications.md#notices)).
+        let mut kept: Vec<Notice> = Vec::new();
+        for entry in stored {
+            let wanted = key(&entry);
+            let same = kept
+                .iter_mut()
+                .chain(given.iter_mut())
+                .find(|earlier| wanted.is_some() && key(earlier) == wanted);
+            match same {
+                Some(same) => {
+                    merge_stored(same, entry);
+                    self.unwritten = true;
+                }
+                None => kept.push(entry),
+            }
+        }
+        self.entries = kept;
         self.entries.extend(given);
         self.store = Store::Read;
         self.expire(now);
@@ -560,7 +702,7 @@ impl Model {
     pub(crate) fn note_error(&mut self, text: &str) -> String {
         let (title, text) = notice_line(text);
         let notice = Notice {
-            id: self.notices.next_id(),
+            id: String::new(),
             kind: "error".to_string(),
             title,
             text,
@@ -571,15 +713,35 @@ impl Model {
             count: 1,
             read: false,
         };
-        let id = notice.id.clone();
-        self.notices.add(notice);
-        id
+        let shown = self.shown_notices();
+        self.notices.occur(notice, &shown)
+    }
+
+    /// shown_notices returns the ids of the notices that the window shows, as toasts of its errors or of the notices of no card, or on
+    /// the status lines of the cards.
+    fn shown_notices(&self) -> Vec<String> {
+        self.failures
+            .iter()
+            .map(|failure| failure.notice.clone())
+            .filter(|id| !self.notices.untoasted.contains(id))
+            .chain(self.notices.lines.iter().map(|line| line.id.clone()))
+            .chain(self.notices.apps.iter().map(|toast| toast.id.clone()))
+            .collect()
     }
 
     /// notices_status returns the value of `core.notices`.
     pub fn notices_status(&self) -> Value {
         let center = &self.notices;
-        let entries: Vec<Value> = center.ordered().into_iter().map(Notice::value).collect();
+        // Each entry reports its title with its count, as the center shows it ([notices](../../../docs/spec/notifications.md#notices)).
+        let entries: Vec<Value> = center
+            .ordered()
+            .into_iter()
+            .map(|entry| {
+                let mut value = entry.value();
+                value["title"] = json!(counted_title(&entry.title, entry.count));
+                value
+            })
+            .collect();
         json!({
             "open": center.open,
             "style": self.applied("noticeCenterStyle").0,
@@ -672,10 +834,12 @@ impl Model {
                 check_group(group).map_err(invalid)?;
                 let now = self.now();
                 self.notices.remove(|entry| entry.group(&now) == group);
+                self.forget_timers();
                 Ok(Value::Null)
             }
             "core.notices.clear-all" => {
                 self.notices.remove(|_| true);
+                self.forget_timers();
                 Ok(Value::Null)
             }
             "core.notices.show" => {
@@ -798,7 +962,7 @@ impl Model {
                 .map_err(invalid);
         }
         let notice = Notice {
-            id: self.notices.next_id(),
+            id: String::new(),
             kind,
             title,
             text,
@@ -809,9 +973,22 @@ impl Model {
             count: 1,
             read: false,
         };
-        self.record_occurrence(&format!("plugin {plugin}"), &notice);
-        let id = notice.id.clone();
-        self.notices.add(notice);
+        let shown = self.shown_notices();
+        let kind = notice.kind.clone();
+        let id = self.notices.occur(notice, &shown);
+        // A notice of the plugin shows as a toast, the newest, unless the center is open or the setting Quiet keeps every notice but an
+        // error from the toasts ([toasts](../../../docs/spec/notifications.md#toasts)).
+        self.notices.apps.retain(|toast| toast.id != id);
+        if self.wants_toast(&kind, None) {
+            self.notices.apps.push(AppToast {
+                id: id.clone(),
+                after: self.next_failure,
+            });
+            self.start_timer(&id);
+        }
+        if let Some(entry) = self.notices.entry(&id).cloned() {
+            self.record_occurrence(&format!("plugin {plugin}"), &entry);
+        }
         Ok(id)
     }
 
@@ -832,9 +1009,8 @@ impl Model {
     }
 
     /// give_card_notice shows notice on the status line of its card and keeps it in the center, and returns the id of its entry. An
-    /// occurrence with the kind and the title of a notice that the status line of the same card still shows merges into it: its count
-    /// grows, its `at`, its text, its source and its actions take the new values, its entry is unread again, and it becomes the newest
-    /// notice of the card. Each occurrence writes its log line. A card or a tab that no project of the window holds, and a field that
+    /// occurrence of the key of an entry of the same card, shown or not, merges into it: its count grows, its title, its `at`, its
+    /// text, its source and its actions take the new values, its entry is unread again, and it becomes the newest notice of the card. Each occurrence writes its log line. A card or a tab that no project of the window holds, and a field that
     /// `tab.notify` refuses, are refused ([notices](../../../docs/spec/notifications.md#notices),
     /// [card status line](../../../docs/spec/notifications.md#card-status-line)).
     pub fn give_card_notice(&mut self, notice: CardNotice) -> Result<String, String> {
@@ -853,53 +1029,46 @@ impl Model {
         let source = self.tab_source(&notice.card, &notice.tab)?;
         let at = self.stamp();
         let after = self.next_failure;
-        let center = &self.notices;
-        let merged = center.lines.iter().position(|line| {
-            line.card == notice.card
-                && center
-                    .entry(&line.id)
-                    .is_some_and(|entry| entry.kind == notice.kind && entry.title == notice.title)
-        });
-        let id = match merged {
+        // The entry of the key of the notice takes the occurrence, shown or not; its status line becomes the newest line of the card,
+        // and an entry that no line shows shows again on a new line ([notices](../../../docs/spec/notifications.md#notices)).
+        let shown = self.shown_notices();
+        let id = self.notices.occur(
+            Notice {
+                id: String::new(),
+                kind: notice.kind.clone(),
+                title: notice.title.clone(),
+                text: notice.text.clone(),
+                source,
+                actions: notice.actions.clone(),
+                progress: None,
+                at,
+                count: 1,
+                read: false,
+            },
+            &shown,
+        );
+        let line = match self.notices.lines.iter().position(|line| line.id == id) {
             Some(place) => {
                 let mut line = self.notices.lines.remove(place);
                 line.tab = notice.tab.clone();
                 line.after = after;
-                let id = line.id.clone();
-                self.notices.lines.push(line);
-                self.update_entry(&id, |entry| {
-                    entry.count += 1;
-                    entry.at = at;
-                    entry.text = notice.text.clone();
-                    entry.source = source;
-                    entry.actions = notice.actions.clone();
-                    entry.read = false;
-                });
-                id
+                line
             }
-            None => {
-                let id = self.notices.next_id();
-                self.notices.add(Notice {
-                    id: id.clone(),
-                    kind: notice.kind.clone(),
-                    title: notice.title.clone(),
-                    text: notice.text.clone(),
-                    source,
-                    actions: notice.actions.clone(),
-                    progress: None,
-                    at,
-                    count: 1,
-                    read: false,
-                });
-                self.notices.lines.push(Line {
-                    id: id.clone(),
-                    card: notice.card.clone(),
-                    tab: notice.tab.clone(),
-                    after,
-                });
-                id
-            }
+            None => Line {
+                id: id.clone(),
+                card: notice.card.clone(),
+                tab: notice.tab.clone(),
+                after,
+            },
         };
+        let new = !shown.contains(&id);
+        self.notices.lines.push(line);
+        // A new showing takes the toast that its place gives; a shown notice keeps its toast, or the lack of one, and its toast
+        // starts its time again ([toasts](../../../docs/spec/notifications.md#toasts)).
+        if new && !self.wants_toast(&notice.kind, Some(&notice.card)) {
+            self.notices.untoasted.insert(id.clone());
+        }
+        self.start_timer(&id);
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("card {}", notice.card), &entry);
         }
@@ -916,6 +1085,7 @@ impl Model {
             return false;
         }
         self.notices.mark_read(|entry| entry.id == id);
+        self.forget_timers();
         true
     }
 
@@ -936,12 +1106,24 @@ impl Model {
     /// close_notice runs `core.notices.close {id}`: it removes the notice from the toasts and the status lines and keeps its entry. An
     /// id that neither shows fails with `notice <id> is not shown`.
     pub(crate) fn close_notice(&mut self, id: &str) -> Result<(), String> {
-        let (failures, lines) = (self.failures.len(), self.notices.lines.len());
+        let shown = (
+            self.failures.len(),
+            self.notices.lines.len(),
+            self.notices.apps.len(),
+        );
         self.failures.retain(|failure| failure.notice != id);
         self.notices.lines.retain(|line| line.id != id);
-        if self.failures.len() == failures && self.notices.lines.len() == lines {
+        self.notices.apps.retain(|toast| toast.id != id);
+        if shown
+            == (
+                self.failures.len(),
+                self.notices.lines.len(),
+                self.notices.apps.len(),
+            )
+        {
             return Err(format!("notice {id} is not shown"));
         }
+        self.forget_timers();
         Ok(())
     }
 
@@ -959,8 +1141,11 @@ impl Model {
     /// notice_shown returns whether the window shows the notice id as a toast or on the status line of a card, which
     /// `core.notices.close` closes.
     pub fn notice_shown(&self, id: &str) -> bool {
-        self.failures.iter().any(|failure| failure.notice == id)
+        self.failures
+            .iter()
+            .any(|failure| failure.notice == id && !self.notices.untoasted.contains(id))
             || self.notices.lines.iter().any(|line| line.id == id)
+            || self.notices.apps.iter().any(|toast| toast.id == id)
     }
 
     /// notice_card returns the card of the card entry entry while that card exists: a press on the entry focuses it and the entry

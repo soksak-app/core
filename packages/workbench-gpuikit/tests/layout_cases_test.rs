@@ -689,6 +689,9 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
         ))),
         "zoneAt" => grid.zone_at(line_of(&arg(0)), line_of(&arg(1)), &arg(2)),
         "even" => grid.even().map(|_| None),
+        "weigh" => grid
+            .weigh(arg(0).as_object().unwrap_or(&Map::new()))
+            .map(|_| None),
         "arrange" => grid.arrange(&arg(0), &arg(1)).map(|done| Some(json!(done))),
         "setHeads" => grid
             .set_heads(arg(0).as_object().unwrap_or(&Map::new()))
@@ -709,6 +712,16 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
                 &id(0),
                 &plain(&arg(1)),
                 &grid::node_of(&arg(2))?,
+                init.get("box").and_then(Value::as_str).unwrap_or_default(),
+                init.get("data").cloned(),
+                init.get("head").and_then(Value::as_f64).unwrap_or(f64::NAN),
+            )
+            .map(|_| None)
+        }
+        "wrap" => {
+            let init = arg(1);
+            grid.wrap(
+                &id(0),
                 init.get("box").and_then(Value::as_str).unwrap_or_default(),
                 init.get("data").cloned(),
                 init.get("head").and_then(Value::as_f64).unwrap_or(f64::NAN),

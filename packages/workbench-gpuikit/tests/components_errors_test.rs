@@ -13,8 +13,7 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::{Bound, Root},
     components_errors::{
-        Align, toast_body, toast_box, toast_close, toast_more, toast_popup, toast_stack,
-        toast_title,
+        Align, ToastBody, ToastBox, ToastClose, ToastMore, ToastTitle, toast_popup, toast_stack,
     },
     declarations::declarations,
 };
@@ -50,28 +49,42 @@ impl Render for Toasts {
             toast_stack(
                 Align::End,
                 [
-                    toast_more(binder, &look, "+2", look.palette.muted, self.press("more"))
+                    ToastMore::new(binder, "core.toasts.more", "+2", "", look.unframed())
+                        .on_press(self.press("more"))
                         .into_any_element(),
-                    toast_box(
-                        &look,
-                        px(10.),
-                        width,
-                        vec![
-                            toast_body(
-                                div()
-                                    .child(toast_title(look.palette.no, "The save failed."))
-                                    .child(Bound::new(
-                                        binder.clone(),
-                                        "core.notices.action",
-                                        div().w_full().h(px(BODY)),
-                                    )),
-                            )
-                            .into_any_element(),
-                            toast_close(binder, &look, "e1", "Close", self.press("close"))
-                                .into_any_element(),
-                        ],
-                    )
-                    .into_any_element(),
+                    // The stack holds the box toast-width wide, as the toasts of the window hold it.
+                    div()
+                        .w(width)
+                        .flex()
+                        .flex_col()
+                        .child(
+                            ToastBox::new(look.unframed())
+                                .part(
+                                    ToastBody::new(look.unframed())
+                                        .part(ToastTitle::new(
+                                            "The save failed.",
+                                            look.palette.fg,
+                                            look.unframed(),
+                                        ))
+                                        .part(Bound::new(
+                                            binder.clone(),
+                                            "core.notices.action",
+                                            div().w_full().h(px(BODY)),
+                                        )),
+                                )
+                                .part(
+                                    ToastClose::new(
+                                        binder,
+                                        "core.notices.close",
+                                        "Close",
+                                        "settings-close",
+                                        "e1",
+                                        look.unframed(),
+                                    )
+                                    .on_press(self.press("close")),
+                                ),
+                        )
+                        .into_any_element(),
                 ],
             ),
         ))
@@ -107,7 +120,9 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
         declared.length("toast-gap").into(),
     );
     let width: f32 = declared.length("toast-width").into();
-    assert_eq!(body.origin.x, px(20. + pad_x));
+    // The box draws a line of the width bw of the palette on each side inside its width (toastBox of docs/spec/components/toast.json).
+    let bw: f32 = look().palette.bw.into();
+    assert_eq!(body.origin.x, px(20. + bw + pad_x));
     assert!(
         body.origin.y > px(100. + pad_top),
         "the title stands below the body"
@@ -116,7 +131,7 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
     // The close control ends at the right padding of the box, and the body takes the width that it leaves.
     assert_eq!(
         close_bounds.origin.x + close_bounds.size.width,
-        px(20. + width - pad_right)
+        px(20. + width - bw - pad_right)
     );
     assert_eq!(
         body.origin.x + body.size.width,
@@ -140,7 +155,7 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
     let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
     assert_eq!(
         facts("core.notices.close"),
-        (Some(String::new()), Some(false))
+        (Some("Close".into()), Some(false))
     );
     assert_eq!(facts("core.toasts.more"), (Some("+2".into()), Some(false)));
 }

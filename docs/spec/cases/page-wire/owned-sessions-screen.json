@@ -2,7 +2,7 @@
   "name": "owned-sessions-screen",
   "description": "The owner watches the screen of its owned session: refused watches send nothing, the first watch and the last stop send watch true and false, a session.screen of the owner notifies its watches, invalid, unknown and foreign events are logged, the connection notice registers again, an error reply rejects the watch, and session.ended ends the watch.",
   "replay": false,
-  "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers sidecarSessions and the owned session messages.",
+  "reason": "The host serves sidecarSessions, sidecarSend and sidecarListen only to a window, the producers without a window run only log and workspace, and the windowed producer installs no plugin and no sidecar, so no producer runs the owned session calls of this case (F795-10).",
   "steps": [
     {
       "call": {

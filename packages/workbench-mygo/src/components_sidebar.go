@@ -4,9 +4,7 @@
 package workbench
 
 import (
-	"fmt"
 	"slices"
-	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -151,20 +149,6 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 	ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(name).Children(children)
 }
 
-// sectionHeader draws the caption row of a section, the design text line .sb-sec: its margins around one line, with no band and
-// no rule, which holds children.
-func sectionHeader(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics, children func()) {
-	ui.Row(binder.Name(c, "core.sidebar.section.header", item)).Role(ui.RoleListItem).Label(name).Height(metrics.SectionCapH()).FillWidth().
-		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).
-		Padding(metrics.SectionCapTop, metrics.SectionHeadPad, metrics.SectionCapBottom, metrics.SectionHeadPad).Children(children)
-}
-
-// sectionTitle draws the name of a section in its header.
-func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics) {
-	ui.Text(binder.Name(c, "core.sidebar.section.name", item), name).Label(name).SingleLine().Ellipsis("…").FontSize(metrics.SectionCapText).
-		FixedLineHeight(metrics.sectionCapLineBox()).Font(metrics.SectionCapFont).FontWeight(metrics.SectionCapWeight).TextColor(metrics.SectionCapColor)
-}
-
 // seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
 func seatBox(c *ui.Context, place SidebarSeat, box layout.Rect, children func()) {
 	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H)).Children(children)
@@ -246,26 +230,81 @@ func setHeader(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Sideba
 		Children(children)
 }
 
-// headNumber draws the place of a sidebar in the set of the window, counted from 1, as the order badge of the design: the text in color
-// on the accent-soft box of the declared minimum size, padding and radius (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-func headNumber(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, color ui.Color) {
-	// The badge is a group in the element tree, which holds the place as its text; the head row is the one status of the head.
-	ui.Row(c).AlignItems(ui.Center).Role(ui.RoleGroup).
-		Background(metrics.OrderBg).Radius(metrics.OrderRadius).MinWidth(metrics.OrderMin).Height(metrics.OrderMin).Padding(0, metrics.OrderPad).Children(func() {
-		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.OrderText).FontWeight(metrics.OrderWeight).Font(metrics.OrderFont).TextColor(color)
+// generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHeadOrder draws the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
+// filled with acc-soft, showing text in the color fg. It is no element.
+func (s *Shell) sidebarHeadOrder(c *ui.Context, text string) {
+	height := s.metrics.orderBadgeMin
+	pad := [4]float32{0, s.step("u-2"), 0, s.step("u-2")}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.step("r-3")).Background(s.palette.AccSoft).Height(height).MinWidth(s.metrics.orderBadgeMin).Center().Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(height).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
 	})
 }
 
-// headTitle draws the title of a sidebar in its head at its text width. It shrinks with an ellipsis only when the head is too narrow,
-// and it does not grow, so the free space of the head stays for the spacer after the layout word.
-func headTitle(c *ui.Context, name string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(metrics.HeadText).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
+// generated:end sidebarHeadOrder
+
+// generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHeadTitle draws the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in
+// an ellipsis where the head cuts it, showing text in the color fg2. It is no element.
+func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg2)
 }
 
-// headBadge draws the badge that tells the kind of the sidebar's content in its head.
-func headBadge(c *ui.Context, badge string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, badge).SingleLine().FontSize(metrics.HeadDesc).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
+// generated:end sidebarHeadTitle
+
+// generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHeadLayout draws the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
+// the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
 }
+
+// generated:end sidebarHeadLayout
+
+// generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarNoSet draws the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen, showing
+// text in the color fg3. It is no element.
+func (s *Shell) sidebarNoSet(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")).Wrap().Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).TextColor(s.palette.Fg3)
+}
+
+// generated:end sidebarNoSet
+
+// generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSectionHeader draws the caption of a section in a list set, a list item named by its section: one line of its name between the
+// margins of the caption, with no band and no rule as the element name labelled by label of the item item: a row, and children draws its
+// items.
+func (s *Shell) sidebarSectionHeader(c *ui.Context, name, label, item string, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.step("u-3"), s.step("u-4"), s.step("u-1"), s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Children(children)
+}
+
+// sidebarSectionHeaderHeight is the height of the caption of a section in a list set, a list item named by its section: one line of its
+// name between the margins of the caption, with no band and no rule: the line of the text step caption between the top and the bottom side
+// of its padding, which a layout reads.
+func (s *Shell) sidebarSectionHeaderHeight() float32 {
+	return s.step("line-caption") + s.step("u-3") + s.step("u-1")
+}
+
+// generated:end sidebarSectionHeader
+
+// generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSectionName draws the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing
+// text in the color fg3. It is the element name.
+func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
+	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+}
+
+// generated:end sidebarSectionName
 
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
@@ -377,48 +416,26 @@ func (s *Shell) drawGripDots(box ui.Element, side layout.Side) {
 	})
 }
 
-// foldIcons holds the parsed icon of a fold control by its path and stroke.
+// foldIcons holds the parsed icon of a fold control by its SVG document.
 var foldIcons = map[string]*ui.SVG{}
 
-// foldIcon is the glyph of the path d at the icon stroke of the chrome, as the other buttons of a card have it.
-func foldIcon(d string, stroke float32) *ui.SVG {
-	key := fmt.Sprintf("%s %g", d, stroke)
-	icon, ok := foldIcons[key]
+// foldIcon is the parsed icon of the SVG document document of a fold control, parsed once.
+func foldIcon(document string) *ui.SVG {
+	icon, ok := foldIcons[document]
 	if !ok {
-		icon = ui.MustParseSVG([]byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"><path d="%s"/></svg>`, stroke, d)))
-		foldIcons[key] = icon
+		icon = ui.MustParseSVG([]byte(document))
+		foldIcons[document] = icon
 	}
 	return icon
 }
 
-// strokeIcon is the stroke icon of the shapes of body.
-func strokeIcon(body string) *ui.SVG {
-	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#888" ` +
-		`stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + body + `</svg>`))
-}
-
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {
-	// OrderMin, OrderPad and OrderRadius are the minimum box, the side padding and the corner radius of the order badge of a head, and
-	// OrderText its text size at the size setting. OrderWeight and OrderFont are its weight and its font stack, and OrderBg its background
+	// The title and the layout word of a head are the generated sidebarHeadTitle and sidebarHeadLayout
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	OrderMin, OrderPad, OrderRadius, OrderText float32
-	OrderWeight                                int
-	// HeadText and HeadDesc are the sizes of the name and of the layout word of a head; HeadWeight and HeadFont their weight and font stack;
-	// HeadNameColor and HeadDescColor their colors (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	HeadText, HeadDesc           float32
-	HeadWeight                   int
-	HeadFont                     string
-	HeadNameColor, HeadDescColor ui.Color
-	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
-	// SectionCapColor its color (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	SectionCapText float32
-	// SectionCapTop and SectionCapBottom are the margins of the caption above and below its line, and SectionCapLine the line
-	// height of its text as a share of its size (the design .sb-sec: margin 6px 0 2px in the body line height 1.5).
-	SectionCapTop, SectionCapBottom, SectionCapLine float32
-	SectionCapWeight                                int
-	SectionCapFont                                  string
-	SectionCapColor                                 ui.Color
+	// SectionCapH is the height of the caption of a section in a list set, the generated sidebarSectionHeaderHeight, which DrawSidebar
+	// sets and the layout of the set reads (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	SectionCapH float32
 	// SectionTabText is the label color of an unselected section tab (fg2).
 	SectionTabText ui.Color
 	// The tabs of a tabs set are chips in a row that wraps, the design .sb-tabs and .sb-tab (docs/design/settings-projects-plugins.html): TabText is the size of the
@@ -430,18 +447,12 @@ type SidebarMetrics struct {
 	TabRingW, TabRingMix float32
 	TabFont              string
 	TabBg                ui.Color
-	OrderFont            string
-	OrderBg              ui.Color
 	HeadH                float32
 	// SidebarHeadGap is the gap between the items of the head of a window sidebar, the design .sb-h metric sidebar-head-gap; the head is
 	// HeadH high, the head of a card (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SidebarHeadGap float32
 	FootH          float32
 	SectionMinH    float32
-	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
-	SectionHeadGap  float32
-	SectionHeadPad  float32
-	SectionHeadText float32
 	// SectionHeadWeight and SectionHeadFont are the weight and the font stack of the name of a section, which the page draws in the font of
 	// the system whatever font the settings choose.
 	SectionHeadWeight float32
@@ -465,9 +476,13 @@ type SidebarMetrics struct {
 	// FoldButton and FoldIcon are the sizes of the fold control of a status line and of its icon.
 	FoldButton float32
 	FoldIcon   float32
-	// IconStroke is the stroke of its icon, FoldRadiusRatio the share of the theme radius in its corners, and FoldHoverMix the share
-	// of the text color in its background under the pointer.
-	IconStroke, FoldRadiusRatio, FoldHoverMix float32
+	// FoldHoverMix is the share of the text color in its background under the pointer.
+	FoldHoverMix float32
+	// FoldRadius returns the radius of its corners at the theme radius, the radius step r-2.
+	FoldRadius func(radius float32) float32
+	// HideIcon is the SVG document of the icon of the hide button of a head: the design × (the declared icon card-close) at the named
+	// stroke icon on every side, as the head of packages/workbench/components-card.js draws it.
+	HideIcon string
 }
 
 // tabStripHeight is the height of the row of the chips of a tabs set of the width: the rows that the chips fill when they wrap at the
@@ -520,12 +535,10 @@ type ButtonLook struct {
 	Weight                                        float32
 }
 
-// sidebarColors sets the colors of metrics from the tokens of palette: the order badge acc-soft, the name and the layout word of a head
-// fg2 and fg3, the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
+// sidebarColors sets the colors of metrics from the tokens of palette: the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
 // the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
-	metrics.OrderBg, metrics.HeadNameColor, metrics.HeadDescColor = palette.AccSoft, palette.Fg2, palette.Fg3
-	metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4
+	metrics.SectionTabText, metrics.TabBg = palette.Fg2, palette.Bg4
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
 }
 

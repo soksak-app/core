@@ -10,16 +10,15 @@ import * as plane from "../plane.js";
 const measured = { width: 300, toolsWidth: 70, keptWidths: [20, 20], tabWidths: [80, 60], overlaysWidth: 0 };
 
 test("the fold edges follow the declared chrome metrics in a table", () => {
-  const base = { button: "card-button", gap: "card-head-gap", pad: "card-head-pad", tabGap: "card-tabs-gap", dot: "card-head-dot" };
-  // The lead is the accent dot, the head gap after it and the leading button, as cardHead draws them.
-  const lead = (change) => { const m = { ...CHROME, ...change }; return parseFloat(m[base.dot]) + parseFloat(m[base.gap]) + parseFloat(m[base.button]); };
+  const base = { button: "card-button", gap: "card-head-gap", pad: "card-head-pad", tabGap: "card-tabs-gap" };
+  // The lead is the accent dot of the step u-3 (6px), the head gap after it and the leading button, as cardHead draws them.
+  const lead = (change) => { const m = { ...CHROME, ...change }; return 6 + parseFloat(m[base.gap]) + parseFloat(m[base.button]); };
   // Each row changes one declared metric to 2x its declared value (or to 7px for the tab gap), and expects the edge it feeds.
   const rows = [
     { name: "the declared metrics", change: null },
     { name: "a wider button", change: { "card-button": "28px" }, edge: { lead: lead({ "card-button": "28px" }), moreWidth: 28 } },
     { name: "a wider head padding", change: { "card-head-pad": "9px" }, edge: { paddingLeft: 9, paddingRight: 9 } },
     { name: "a wider head gap", change: { "card-head-gap": "6px" }, edge: { gap: 6, lead: lead({ "card-head-gap": "6px" }), keptWidth: 40 + 2 * 6 } },
-    { name: "a wider accent dot", change: { "card-head-dot": "9px" }, edge: { lead: lead({ "card-head-dot": "9px" }) } },
     { name: "a wider tab gap", change: { "card-tabs-gap": "7px" }, edge: { tabGap: 7 } },
   ];
   const declared = {

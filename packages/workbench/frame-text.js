@@ -46,6 +46,14 @@ export function applyFrameText(factor) {
 export const drawnFrameText = () => drawn;
 
 /**
+ * Writes the drawn scale on el, a layer that reads the frame factor, so a copy of el that a menu modal draws keeps the factor of the
+ * frame. The writes of --frame-text stay in this file.
+ */
+export function carryFrameText(el) {
+  el.style.setProperty("--frame-text", String(drawn));
+}
+
+/**
  * Reads the document at factor with read and restores the drawn scale. It writes and restores inside the same task, so the document renders
  * nothing in between. It is used to measure the plane size that a new scale gives before the preparation.
  */

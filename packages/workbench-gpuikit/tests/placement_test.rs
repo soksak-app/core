@@ -2,11 +2,11 @@
 //! of each composition that the host does not hold and the start values of each view that it does not hold
 //! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), [native views](../../../docs/spec/hosts.md#native-views)).
 
-use gpui_kit::{point, px, size};
+use gpui_kit::{Size, point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     declarations::declarations,
-    placement::{Built, Held, build, services_pending},
+    placement::{Built, Held, build, layers_pending, services_pending},
     shell::{Model, Project},
     surfaces::{Placement, Shape, Slot},
 };
@@ -79,7 +79,7 @@ fn lines(surfaces: &[(&str, f32)]) -> Placement {
 }
 
 fn built(model: &Model, lines: &Placement, held: &Held) -> Built {
-    build(model, lines, held)
+    build(model, lines, held, &[])
         .expect("the placement")
         .expect("a placement that sends its request")
 }
@@ -115,7 +115,7 @@ fn the_first_placement_declares_the_compositions_and_sends_the_start_values() {
             "settled": true,
             "overlays": [],
             "surfaces": [{
-                "id": "a1", "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
+                "id": "a1", "layer": 10, "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
                 "plugin": "notes", "composition": composition, "programs": {},
                 "start": {
                     "params": null,
@@ -125,6 +125,7 @@ fn the_first_placement_declares_the_compositions_and_sends_the_start_values() {
                     "diagnostics": null,
                     "section": null,
                     "dialog": null,
+                    "icon": "<path d=\"M0 0h16v16H0z\"/>",
                     "process": "plugin",
                 },
             }],
@@ -211,7 +212,7 @@ fn a_later_placement_sends_no_start_values_and_no_declaration_that_the_host_hold
     assert_eq!(moved.request["surfaces"][0].get("start"), None);
     assert_eq!(moved.request["surfaces"][0]["x"], json!(10.));
     assert_eq!(
-        build(&model, &lines(&[("a1", 10.)]), &moved.held),
+        build(&model, &lines(&[("a1", 10.)]), &moved.held, &[]),
         Ok(None),
         "a request with the same layout and the same start values is not sent"
     );
@@ -315,11 +316,12 @@ fn a_window_places_one_service_of_each_plugin_with_service_in_a_seat_that_is_nev
     assert_eq!(
         service_entries(&placed),
         [json!({
-            "id": "service/main/relay", "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": "service/main/relay", "layer": 10, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": "relay", "composition": {"kind": "view", "page": "service.html"}, "programs": {},
             "start": {
                 "params": null, "origin": {"directory": null}, "project": {"id": "p", "root": "/projects/p"},
-                "declarations": 1, "diagnostics": null, "section": null, "dialog": null, "process": "plugin",
+                "declarations": 1, "diagnostics": null, "section": null, "dialog": null, "icon": null,
+                "process": "plugin",
             },
         })]
     );
@@ -556,9 +558,254 @@ fn the_overlay_of_a_refused_tab_stays_out_of_the_placement_without_a_second_refu
         build(
             &model,
             &lines(&[("overlay/b1/lens.gui", 600.)]),
-            &first.held
+            &first.held,
+            &[]
         ),
         Ok(None),
         "the overlay adds no surface and no refusal"
+    );
+}
+
+/// layer_model returns the window of model whose tab a1 of the card a, which selects a2, is the tab of a shown layer of the space s1
+/// at the default frame, with the mark of the layer on the tab at its place.
+fn layer_model() -> Model {
+    let mut model = model();
+    let card = &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]
+        ["data"];
+    card["tabs"][0]["layer"] =
+        json!({"frame": {"x": 80., "y": 80., "width": 640., "height": 420.}, "shown": true});
+    card["activeId"] = json!("a2");
+    model
+}
+
+/// layer_mark returns the mark of the layer of the tab a1 of layer_model.
+fn layer_mark(model: &mut Model) -> &mut Value {
+    &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]
+        ["tabs"][0]["layer"]
+}
+
+#[test]
+fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly() {
+    let mut model = layer_model();
+    let first = built(&model, &lines(&[("a2", 0.)]), &Held::default());
+    let seat = |placed: &Built| {
+        let entry = entry(placed, "a1");
+        (
+            entry["x"].clone(),
+            entry["y"].clone(),
+            entry["w"].clone(),
+            entry["h"].clone(),
+            entry["visible"].clone(),
+        )
+    };
+    assert_eq!(
+        seat(&first),
+        (
+            json!(80.),
+            json!(80.),
+            json!(640.),
+            json!(420.),
+            json!(true)
+        ),
+        "a shown layer stands at its frame"
+    );
+    // The host orders the surface hosts by the layer of their seats
+    // (docs/spec/native-surfaces.md#surface-host-container).
+    assert_eq!(
+        (
+            entry(&first, "a1")["layer"].clone(),
+            entry(&first, "a2")["layer"].clone()
+        ),
+        (json!(20), json!(10)),
+        "the surface of a layer has the layer 20 and the surface of a card 10"
+    );
+    assert_eq!(
+        entry(&first, "a1")["raise"],
+        json!(0),
+        "the surface of a layer that was never raised carries the raise 0"
+    );
+    assert_eq!(
+        entry(&first, "a1")["start"]["origin"],
+        json!({"directory": "/work"}),
+        "the view of a layer starts with the origin of its tab"
+    );
+    assert!(
+        first
+            .declares
+            .iter()
+            .any(|declare| declare["surface"] == "a1"),
+        "the view of the layer is declared"
+    );
+    assert!(
+        !layers_pending(&model, &first.held),
+        "the host holds the seat of the layer"
+    );
+    layer_mark(&mut model)["shown"] = json!(false);
+    assert!(
+        layers_pending(&model, &first.held),
+        "a hide changes the seat of the layer"
+    );
+    let hidden = built(&model, &lines(&[("a2", 0.)]), &first.held);
+    assert_eq!(
+        seat(&hidden),
+        (
+            json!(80.),
+            json!(80.),
+            json!(640.),
+            json!(420.),
+            json!(false)
+        ),
+        "a hidden layer keeps its view with a seat that is not visible"
+    );
+    layer_mark(&mut model)["frame"]["x"] = json!(300.);
+    assert!(
+        layers_pending(&model, &hidden.held),
+        "a place changes the seat of the layer"
+    );
+}
+
+#[test]
+fn the_layout_write_keeps_the_tab_of_a_layer_in_its_home_card() {
+    let model = layer_model();
+    let written = model.layout_write().expect("a layout write");
+    let card = &written["patch"]["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"];
+    let ids: Vec<&str> = card["tabs"]
+        .as_array()
+        .expect("the tabs of a")
+        .iter()
+        .filter_map(|tab| tab["id"].as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["a1", "a2"],
+        "the tab of the layer stays at its place in its home card"
+    );
+    assert_eq!(card["activeId"], "a2", "the card keeps its selected tab");
+    assert_eq!(
+        card["tabs"][0]["origin"],
+        json!({"directory": "/work"}),
+        "the stored tab keeps its origin"
+    );
+}
+
+/// parts returns the manifest of the plugin fixture-parts, which declares the sections marks, a fill section, and notes, of 80
+/// points, and no surface.
+fn parts() -> Value {
+    json!({"id": "fixture-parts", "name": "Parts", "sections": [
+        {"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "view", "page": "ui/marks.html"}, "height": "fill"},
+        {"id": "fixture-parts.notes", "name": "메모", "composition": {"kind": "view", "page": "ui/notes.html"}, "height": 80},
+    ]})
+}
+
+/// section_model returns the window of [model] with the plugin fixture-parts, whose card a shows the list set fixture-list of its
+/// sections on its left side.
+fn section_model() -> Model {
+    let mut model = model();
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let declared =
+        Model::declared("main", &environment, &[notes(), parts()]).expect("the declared model");
+    model.plugins = declared.plugins;
+    model.common.insert(
+        "sets".to_string(),
+        json!([{"id": "fixture-list", "title": "Fixture list", "layout": "list",
+            "sections": ["fixture-parts.marks", "fixture-parts.notes"]}]),
+    );
+    model.common.insert("links".to_string(), json!([]));
+    let root = &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"];
+    root["kids"][0]["node"]["data"]["sidebars"] = json!({"left": {"set": "fixture-list"}});
+    model
+}
+
+/// PLANE is the plane of the window of the section cases.
+const PLANE: Size<gpui_kit::Pixels> = Size {
+    width: px(1200.),
+    height: px(760.),
+};
+
+/// A section surface `<space>/<sidebar>/<section>` of a drawn sidebar is a surface of the shown space beside its tabs: its slot is
+/// placed with the composition of its section and the start values of a section view, and each section surface without a slot
+/// follows as invisible with a seat of no area, so every section surface has a seat in each placement
+/// ([section seats](../../../docs/spec/native-surfaces.md#section-seats), [sections](../../../docs/spec/plugins.md#sections)).
+#[test]
+fn a_section_surface_of_a_drawn_sidebar_is_placed_with_the_start_values_of_its_section() {
+    let model = section_model();
+    let sidebars = model
+        .drawn_sidebars(Some(PLANE))
+        .expect("the drawn sidebars");
+    let marks = "s1/a:left/fixture-parts.marks";
+    let notes = "s1/a:left/fixture-parts.notes";
+    let placed = build(
+        &model,
+        &lines(&[("a1", 300.), (marks, 0.)]),
+        &Held::default(),
+        &sidebars,
+    )
+    .expect("the placement of a section surface")
+    .expect("a placement that sends its request");
+    let marks_view = json!({"kind": "view", "page": "ui/marks.html"});
+    let notes_view = json!({"kind": "view", "page": "ui/notes.html"});
+    assert_eq!(
+        placed.declares,
+        vec![
+            json!({"surface": "a1", "plugin": "notes", "composition": {"kind": "view", "page": "index.html"}}),
+            json!({"surface": marks, "plugin": "fixture-parts", "composition": marks_view}),
+            json!({"surface": notes, "plugin": "fixture-parts", "composition": notes_view}),
+        ]
+    );
+    let entry = |id: &str| {
+        placed.request["surfaces"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|entry| entry["id"] == id)
+            .cloned()
+            .unwrap_or_else(|| panic!("no entry of {id} in {}", placed.request))
+    };
+    let start = |section: &str| {
+        json!({
+            "params": null,
+            "origin": {"directory": null},
+            "project": {"id": "p", "root": "/projects/p"},
+            "declarations": 1,
+            "diagnostics": null,
+            "section": {"id": section, "sidebar": "a:left", "card": "a"},
+            "dialog": null,
+            "process": "plugin",
+        })
+    };
+    assert_eq!(
+        entry(marks),
+        json!({
+            "id": marks, "layer": 10, "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
+            "plugin": "fixture-parts", "composition": marks_view, "programs": {},
+            "start": start("fixture-parts.marks"),
+        })
+    );
+    assert_eq!(
+        entry(notes),
+        json!({
+            "id": notes, "layer": 10, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "plugin": "fixture-parts", "composition": notes_view, "programs": {},
+            "start": start("fixture-parts.notes"),
+        }),
+        "a section surface without a slot keeps a seat of no area"
+    );
+    assert_eq!(
+        build(
+            &model,
+            &lines(&[("s1/a:right/fixture-parts.marks", 0.)]),
+            &Held::default(),
+            &sidebars
+        ),
+        Err(
+            "surface s1/a:right/fixture-parts.marks is no surface of the shown space of p"
+                .to_string()
+        ),
+        "a section of no drawn sidebar is no surface of the shown space"
+    );
+    assert_eq!(
+        build(&model, &lines(&[("zz", 0.)]), &Held::default(), &sidebars),
+        Err("surface zz is no surface of the shown space of p".to_string())
     );
 }

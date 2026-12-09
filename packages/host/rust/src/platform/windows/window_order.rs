@@ -60,7 +60,7 @@ pub(super) fn minimize(window: Handle, minimized: bool) -> Result<(), String> {
     }
     if let Some(command) = minimize_command(minimized, iconic) {
         // SAFETY: ShowWindow answers whether the window was visible before, not a failure.
-        let _ = unsafe { ShowWindow(handle, SHOW_WINDOW_CMD(command)) };
+        let _was_visible = unsafe { ShowWindow(handle, SHOW_WINDOW_CMD(command)) };
     }
     Ok(())
 }

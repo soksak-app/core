@@ -26,7 +26,7 @@
 
 import { host as bridge } from "@soksak/runtime";
 import { log, surfaces as host } from "./host.js";
-import { checkSidebarReferences, isAbsolutePath, isSettingAddress, isSettingFolder, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
+import { checkSidebarReferences, isAbsolutePath, isSettingAddress, isSettingFolder, scalarLength, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
 import { effectiveSettings } from "./settings-scope.js";
 import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
@@ -82,7 +82,7 @@ if (!defaultTheme) throw new Error(`the default theme ${declaration.settings.def
  *   fullRule         where the boundary line of the section that a card crosses is drawn. over = over the surface, under = under the card,
  *                    none = not drawn
  *   gap, radius, font, size
- *                    the distance (px) between two adjacent cards (0 = the cards share one line), the corner radius (px) of a card (--r-sm and --r-xs are
+ *                    the distance (px) between two adjacent cards (0 = the cards share one line), the corner radius (px) of a card (--r-sm and --r-2 are
  *                    derived from it), the font (an id of FONTS) and the font size (px). They start at the shape of the default theme, and
  *                    from then on the value the user specified is used. Choosing the theme again returns them to the values of that theme
  *   textSize         the scale of the text size applied to the frame chrome and every card: a value of TEXT_STEPS (docs/spec/text-size.md)
@@ -258,7 +258,7 @@ function validateValue(key, value) {
     throw new Error(`Invalid setting ${key}: integer value is outside its declared range`);
   }
   if (definition.type === "string" &&
-      (typeof value !== "string" || value.length === 0 || value.length > definition.maxLength)) {
+      (typeof value !== "string" || value.length === 0 || scalarLength(value) > definition.maxLength)) {
     throw new Error(`Invalid setting ${key}: string value must be non-empty and at most ${definition.maxLength} characters`);
   }
   if (definition.type === "address" && !isSettingAddress(value)) {
@@ -397,7 +397,7 @@ export function setPluginSettings(manifests, applicationValues = {}, categoryPlu
       }
       // docs/spec/settings.md#declarations: a Text of kind text states a non-empty default of at most maxLength characters; the same refusal as plugin-api.
       if (definition.type === "string" && !(Number.isInteger(definition.maxLength) && definition.maxLength > 0 &&
-          typeof definition.default === "string" && definition.default.length > 0 && definition.default.length <= definition.maxLength)) {
+          typeof definition.default === "string" && definition.default.length > 0 && scalarLength(definition.default) <= definition.maxLength)) {
         throw new Error(`plugin ${key}: string default and maxLength are invalid`);
       }
       pluginDefinitions.set(key, Object.freeze({ ...definition, local }));
@@ -823,9 +823,12 @@ export const themeName = () => settings.theme;
 /** The share of bg in the body of a group card for each level, the chrome value group-fill-fade (docs/spec/groups.md#drawing). */
 const GROUP_FILL_FADE = Number(CHROME["group-fill-fade"]);
 
-/** The colors of a group card whose members stand on level in the current theme, mode and gap (groupLook of group-look.js). */
-export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
-  { seam: settings.gap === 0, fade: GROUP_FILL_FADE });
+/**
+ * The colors of a group card whose members stand on level in the current theme, mode and gap, owned when a plugin owns it (groupLook of
+ * group-look.js).
+ */
+export const currentGroupLook = (level, owned = false) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
+  { seam: settings.gap === 0, fade: GROUP_FILL_FADE, owned });
 export const modeName = () => settings.mode;
 
 /**

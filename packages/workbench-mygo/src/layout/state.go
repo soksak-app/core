@@ -497,3 +497,46 @@ func sortedIDs(set map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
+
+// WithCardData returns a copy of the state in which the data of each card is what change returns for it; the state itself is not changed.
+// change receives the id and the data of each card in the order of the tree.
+func WithCardData(state State, change func(id string, data json.RawMessage) (json.RawMessage, error)) (State, error) {
+	var copyNode func(n *Node) (*Node, error)
+	copyNode = func(n *Node) (*Node, error) {
+		if n == nil {
+			return nil, nil
+		}
+		next := *n
+		switch {
+		case n.isCut():
+			next.Kids = make([]Kid, len(n.Kids))
+			for i, kid := range n.Kids {
+				inner, err := copyNode(kid.Node)
+				if err != nil {
+					return nil, err
+				}
+				next.Kids[i] = Kid{Share: kid.Share, Node: inner}
+			}
+		case n.isBox():
+			inner, err := copyNode(n.Inner)
+			if err != nil {
+				return nil, err
+			}
+			next.Inner = inner
+		default:
+			data, err := change(n.Card, n.Data)
+			if err != nil {
+				return nil, err
+			}
+			next.Data = data
+		}
+		return &next, nil
+	}
+	root, err := copyNode(state.Root)
+	if err != nil {
+		return State{}, err
+	}
+	out := state
+	out.Root = root
+	return out, nil
+}

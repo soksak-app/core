@@ -99,6 +99,14 @@ type activityLayout struct {
 	State struct {
 		Root activityNode `json:"root"`
 	} `json:"state"`
+	// Layers are the tabs of the layers of the space without a home, which no card holds (docs/spec/plugins.md#layers).
+	Layers []activityTabRecord `json:"layers"`
+}
+
+// activityTabRecord is a stored tab as the activities read it: its id and its plugin.
+type activityTabRecord struct {
+	ID     string `json:"id"`
+	Plugin string `json:"plugin"`
 }
 
 // activityNode is a node of the stored tree: a card with the tabs of its data, a cut with its kids, or the box of a group card around
@@ -107,10 +115,7 @@ type activityNode struct {
 	Card string `json:"card"`
 	// A window sidebar or a seat card has null data, so it holds no tabs.
 	Data *struct {
-		Tabs []struct {
-			ID     string `json:"id"`
-			Plugin string `json:"plugin"`
-		} `json:"tabs"`
+		Tabs []activityTabRecord `json:"tabs"`
 	} `json:"data"`
 	Kids []struct {
 		Node activityNode `json:"node"`
@@ -216,6 +221,14 @@ func WindowActivity(projects []ActivityProject, tabs map[string]string) (WindowA
 			for _, activity := range state.Cards {
 				state.Activity = HighestActivity(state.Activity, activity)
 			}
+			// A layer without a home is a tab of the space and no tab of a card, so it counts in the space only
+			// (docs/spec/plugins.md#layers).
+			for _, tab := range stored.Layers {
+				if activity := tabs[tab.ID]; activity != "" {
+					out.Tabs[tab.ID] = activity
+					state.Activity = HighestActivity(state.Activity, activity)
+				}
+			}
 			if state.Activity != "" {
 				spaces[space.ID] = state
 			}
@@ -274,6 +287,9 @@ type ProgramState struct {
 // programStates are the program states from the first to the last (docs/spec/program-state.md#value).
 var programStates = []string{"idle", "working", "blocked"}
 
+// programAppMax is the longest app of a program state value in characters, Unicode scalar values (docs/spec/program-state.md#value).
+const programAppMax = 64
+
 // TabProgram is the program state of the tab tab from the value that its surface reports for the program status status of plugin: an
 // object whose only members are state, one of the program states, pid, a positive integer or null, and app, a text of 1 to 64
 // characters or null, gives that state, pid and app, and null gives none. Another value gives an error with the text of docs/spec/program-state.md#value, where the JSON text of the value has
@@ -311,8 +327,8 @@ func ProgramValue(value any) (*ProgramState, string) {
 	if err != nil {
 		return nil, fmt.Sprintf("program value: %s", err)
 	}
-	return nil, fmt.Sprintf("program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
-		text, strings.Join(programStates, ", "))
+	return nil, fmt.Sprintf("program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to %d characters or null",
+		text, strings.Join(programStates, ", "), programAppMax)
 }
 
 // ActivityFollow follows the statuses that declare activity on the surface of each tab of the projects of a window by a watch of each
@@ -514,15 +530,22 @@ func (a *ActivityFollow) Sync() {
 				a.failed(fmt.Errorf("project %s space %s: %w", project.ID, space.ID, err))
 				return
 			}
+			want := func(tab activityTabRecord) {
+				names := a.statuses(tab.Plugin)
+				program := a.programStatus(tab.Plugin)
+				if len(names) > 0 || program != "" {
+					wanted[tab.ID] = &activityTab{plugin: tab.Plugin, names: names, program: program}
+				}
+			}
 			stored.State.Root.eachCard(func(card activityNode) {
 				for _, tab := range card.Data.Tabs {
-					names := a.statuses(tab.Plugin)
-					program := a.programStatus(tab.Plugin)
-					if len(names) > 0 || program != "" {
-						wanted[tab.ID] = &activityTab{plugin: tab.Plugin, names: names, program: program}
-					}
+					want(tab)
 				}
 			})
+			// The tabs of the layers without a home follow as the tabs of the cards do (docs/spec/plugins.md#layers).
+			for _, tab := range stored.Layers {
+				want(tab)
+			}
 		}
 	}
 	a.syncing = true
@@ -722,7 +745,7 @@ func programApp(object map[string]any) (*string, bool) {
 		return nil, true
 	}
 	text, isText := value.(string)
-	if !isText || utf8.RuneCountInString(text) < 1 || utf8.RuneCountInString(text) > 64 {
+	if !isText || utf8.RuneCountInString(text) < 1 || utf8.RuneCountInString(text) > programAppMax {
 		return nil, false
 	}
 	return &text, true
