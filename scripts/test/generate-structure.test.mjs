@@ -843,6 +843,30 @@ test("each host draws the opacity and the cursor not-allowed of a state of a but
     '                    .opacity(self.look.opacity("alpha-2"))', "                    .cursor_not_allowed()", "            })"].join("\n")), rendered);
 });
 
+// A disabled button draws no hover, as the design draws its hover by :hover:not(:disabled) (.c-btn, .c-step): the page writes the hover of
+// the part and of each modifier with :not(:disabled), mygo reads Hovered after it marks the element Disabled, which answers false for a
+// disabled element (ui/input.go:1528 of the mygo fork), and gpuikit gives a hover only while the flag is not set (F1987-6.15).
+test("a disabled button draws no hover in each host", () => {
+  const stepped = read({ name: "sampleStep", family: "settings", summary: "a sample step", element: "name", role: "button",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "disabled", kind: "flag" }, { name: "primary", kind: "flag" }],
+    parts: { kind: "button", text: "label" }, look: { wrap: "none", size: "size-lead", color: "fg2", padding: ["u-0", "u-6"] },
+    states: [{ state: "hover", look: { color: "fg", background: "bg4" } }, { state: "disabled", look: { opacity: "alpha-2", cursor: "not-allowed" } }],
+    modifiers: [{ modifier: "primary", look: { color: "fg" }, hover: { background: "rail" } }],
+    behaviors: ["press"], targets: { page: { class: "sample-step" } } });
+  const rules = css(stepped).split("\n");
+  for (const rule of ["button.sample-step:hover:not(:disabled){color:var(--fg);background:var(--bg4)}",
+    "button.sample-step.sample-step--primary:hover:not(:disabled){background:var(--rail)}"]) assert.ok(rules.includes(rule), `${rule}\n---\n${rules.join("\n")}`);
+  const drawn = go(stepped);
+  assert.ok(drawn.indexOf(".Disabled(disabled).DimDisabled(false)") < drawn.indexOf("\thovered := button.Hovered()") && drawn.includes("\thovered := button.Hovered()"), drawn);
+  const rendered = rust(stepped).split("\n");
+  for (const line of [
+    "            .when(!self.disabled, |button| {",
+    "                button.hover(move |style| style.text_color(fg).bg(hover_background))",
+    "            .when(self.primary && !self.disabled, |button| {",
+  ]) assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
+  assert.ok(!rendered.includes("            .hover(move |style| style.text_color(fg).bg(hover_background))"), rendered.join("\n"));
+});
+
 // The mono field of the design (settings.css .set-input--mono) draws the mono font of the chrome and its small text over the font and the
 // text of the field: a modifier of a field draws its font and its text size, and the input of gpuikit reads both from the text style of
 // its frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
