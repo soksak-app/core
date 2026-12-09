@@ -1,0 +1,102 @@
+// An item on a named text, and a named row of an item, a label and the role listitem or status (F1987-6.45,
+// docs/spec/host-parity.md#components-from-one-spec): the caption of a section is a list item of its section, named by the section,
+// whose name is a text of its own element of the same item, and the status line of a card sidebar is a status row of its sidebar.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
+import { readSpec } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+
+const readOne = (component) => readSpec({ components: [component] }, DECLARATION);
+const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
+
+/** A named text of the family sidebar that an item tells apart from the texts of its name. */
+const sampleName = (change = {}) => ({
+  name: "sampleName",
+  family: "sidebar",
+  summary: "a sample name of a section",
+  element: "name",
+  role: null,
+  params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "item", kind: "item" }],
+  parts: { kind: "text", text: "text" },
+  look: { size: "size-small", wrap: "ellipsis", color: "fg3" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-name" } },
+  ...change,
+});
+
+/** A named row of the family sidebar: its item, its label and its role. */
+const sampleRow = (role = "listitem", change = {}) => ({
+  name: "sampleRow",
+  family: "sidebar",
+  summary: "a sample caption of a section",
+  element: "name",
+  role,
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "item" }, { name: "children", kind: "children" }],
+  parts: { kind: "row", children: "children", label: "label" },
+  look: { align: "center", gap: "u-3" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-row" } },
+  ...change,
+});
+
+test("the reader takes an item on a named text, which mygo binds the text with and gpuikit keys the text by", () => {
+  const [component] = readOne(sampleName());
+  // The page tells the texts of one name apart by their order, as it tells the pressed elements of an item apart.
+  const page = writerOf("page", 0)(component);
+  assert.match(page, /export function sampleNameElement\(doc, \{ name, text \} = \{\}\)/);
+  assert.doesNotMatch(page, /item/);
+  const mygo = writerOf("mygo")(component);
+  assert.match(mygo, /func \(s \*Shell\) sampleName\(c \*ui\.Context, name, text, item string\)/);
+  assert.match(mygo, /ui\.Text\(s\.binder\.Name\(c, name, item\), text\)/);
+  const gpuikit = writerOf("gpuikit")(component);
+  assert.match(gpuikit, /item: SharedString,/);
+  assert.match(gpuikit, /ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\)/);
+  // An item still needs an element name: a text of no element name and an optional element name are refused.
+  assert.throws(() => readOne(sampleName({ element: null, params: [{ name: "text", kind: "text" }, { name: "item", kind: "item" }] })),
+    /an item needs an element name/);
+  assert.throws(() => readOne(sampleName({ params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" },
+    { name: "item", kind: "item" }] })), /an item needs an element name/);
+});
+
+test("a named row takes an item, a label and the role listitem or status, which each writer draws", () => {
+  for (const role of ["listitem", "status"]) {
+    const [component] = readOne(sampleRow(role));
+    // The page sets the role on the element of the row that its shell creates; the row takes its accessible name from its text.
+    assert.match(writerOf("page", 0)(component), new RegExp(`root\\.setAttribute\\("role", "${role}"\\);`));
+    const mygo = writerOf("mygo")(component);
+    assert.match(mygo, /func \(s \*Shell\) sampleRow\(c \*ui\.Context, name, label, item string, children func\(\)\)/);
+    assert.match(mygo, /ui\.Row\(s\.binder\.Name\(c, name, item\)\)/);
+    assert.match(mygo, new RegExp(`\\.Role\\(ui\\.Role${role === "listitem" ? "ListItem" : "Status"}\\)\\.Label\\(label\\)`));
+    const gpuikit = writerOf("gpuikit")(component);
+    assert.match(gpuikit, /label: SharedString,/);
+    assert.match(gpuikit, /item: SharedString,/);
+    assert.match(gpuikit, /ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\)/);
+    assert.match(gpuikit, new RegExp(`Bound::new\\(self\\.binder, self\\.name, row\\)\\s*\\.role\\("${role}"\\)\\s*\\.text\\(self\\.label\\)`));
+  }
+  // A row of the role group keeps its element name as its label and sets no role on the page.
+  const [group] = readOne(sampleRow("group", { params: [{ name: "name", kind: "element" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" } }));
+  assert.doesNotMatch(writerOf("page", 0)(group), /setAttribute/);
+  assert.match(writerOf("mygo")(group), /\.Role\(ui\.RoleGroup\)\.Label\(name\)/);
+});
+
+test("the roles listitem and status belong to a named row, and the label of a row is a text parameter", () => {
+  for (const [component, refusal] of [
+    [sampleRow("button"), /a row of an element needs the role group, listitem or status/],
+    [sampleName({ role: "status" }), /the role status needs a row of an element name/],
+    [sampleName({ role: "listitem" }), /the role listitem needs a row of an element name/],
+    [sampleRow("listitem", { parts: { kind: "row", children: "children", label: "missing" } }), /its row is labelled by missing, which is no text parameter/],
+    [sampleRow("listitem", { element: null, role: null, params: [{ name: "label", kind: "text" }, { name: "children", kind: "children" }] }),
+      /a row of no element name has no label/],
+  ]) {
+    assert.throws(() => readOne(component), refusal);
+  }
+});
