@@ -1,0 +1,732 @@
+package workbench
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// The shadow tree of a spec surface (docs/spec/spec-renderer.md). A spec surface is drawn by the workbench from the tree that its plugin
+// declares as data: the shadow tree resolves that spec against the surface state of the plugin UI protocol (docs/spec/plugin-ui.md),
+// applies the messages of the service once per frame with the reader of the protocol, windows every list, keeps the drafts of the text
+// widgets, and gives the dispatcher the resolved nodes that the generated components draw. No code of this file draws.
+
+// specCapNodes is the cap nodes and specCapWindowRows the cap windowRows of docs/spec/plugin-ui.json.
+const (
+	specCapNodes      = 5000
+	specCapWindowRows = 512
+)
+
+// SpecRow is a row of a list: its key and the value that the item:/ slots of the row read.
+type SpecRow struct {
+	Key   string `json:"key"`
+	Value any    `json:"value"`
+}
+
+// SpecWindow is the window of a list that core holds: the length of the whole list, the index of the first held row and the held rows.
+type SpecWindow struct {
+	Length int       `json:"length"`
+	From   int       `json:"from"`
+	Rows   []SpecRow `json:"rows"`
+}
+
+// SpecState is the surface state of the protocol.
+type SpecState struct {
+	Revision int64
+	State    map[string]any
+	Lists    map[string]SpecWindow
+	Inert    bool
+}
+
+// SpecReply is the reply of a message of the service.
+type SpecReply struct {
+	Outcome string `json:"outcome"`
+	Current int64  `json:"current"`
+}
+
+// SpecRefusal is a refusal of the reader: the reason under which core.ui.load counts it and its text.
+type SpecRefusal struct {
+	Reason, Text string
+}
+
+func (r *SpecRefusal) Error() string { return r.Text }
+
+// SpecApply is the reader of the protocol: it applies the message call with params to state and returns the next state and the reply,
+// or a refusal; it does not change state. The host gives the reader of the Go sok.
+type SpecApply func(state SpecState, call string, params json.RawMessage) (SpecState, SpecReply, error)
+
+// SpecCall is a command that an element of a spec surface runs, with its resolved params and the drawn revision.
+type SpecCall struct {
+	Command  string
+	Params   map[string]any
+	Revision int64
+}
+
+// SpecRowsRequest is the event ui.rows that asks the service for the rows of a window.
+type SpecRowsRequest struct {
+	Surface  string `json:"surface"`
+	List     string `json:"list"`
+	From     int    `json:"from"`
+	Count    int    `json:"count"`
+	Revision int64  `json:"revision"`
+}
+
+// SpecFrame is what a frame of a surface did: whether a message applied, whether a reply asked the service for the whole state, the
+// windows to ask for and the refusals.
+type SpecFrame struct {
+	Applied   bool
+	NeedState bool
+	Rows      []SpecRowsRequest
+	Refused   []string
+}
+
+// SpecDrawn is a resolved node: its kind, its place in the spec, its resolved props, its element name, the key of its row, its events,
+// its children, whether it is the empty row of a row not held, whether its surface is inert and the draft of its text widget.
+type SpecDrawn struct {
+	Kind     string
+	Path     string
+	Props    map[string]any
+	Expose   string
+	Item     string
+	Events   map[string]SpecCall
+	Children []SpecDrawn
+	Empty    bool
+	Inert    bool
+	Draft    string
+	commit   *specCommit
+}
+
+// specEmptyRow is the kind of the empty row that stands for a row of the window that core does not hold.
+const specEmptyRow = "ListEmptyRow"
+
+type specEvent struct {
+	Command string         `json:"command"`
+	Params  map[string]any `json:"params"`
+}
+
+type specCommit struct {
+	Command   string         `json:"command"`
+	ValueName string         `json:"valueName"`
+	On        []string       `json:"on"`
+	Params    map[string]any `json:"params"`
+}
+
+// specNode is a node of a surface spec.
+type specNode struct {
+	Kind     string              `json:"kind"`
+	ID       string              `json:"id"`
+	Props    map[string]any      `json:"props"`
+	Children []specNode          `json:"children"`
+	Item     *specNode           `json:"item"`
+	On       any                 `json:"on"`
+	Cases    map[string]specNode `json:"cases"`
+	Default  *specNode           `json:"default"`
+	When     map[string]any      `json:"when"`
+	Expose   string              `json:"expose"`
+	Press    *specEvent          `json:"press"`
+	Select   *specEvent          `json:"select"`
+	Commit   *specCommit         `json:"commit"`
+}
+
+// specMessage is a message of the service that waits for the next frame, with the function that answers its view call.
+type specMessage struct {
+	call   string
+	params json.RawMessage
+	answer func(SpecReply, error)
+}
+
+// specView is the visible rows of a list that the host reports.
+type specView struct{ first, visible int }
+
+// SpecSurface is the shadow tree of one mounted spec surface.
+type SpecSurface struct {
+	plugin, surface string
+	spec            specNode
+	apply           SpecApply
+	state           SpecState
+	pending         []specMessage
+	tree            []SpecDrawn
+	nodes           int
+	dirty           bool
+	builds          int
+	views           map[string]specView
+	asked           map[string]SpecRowsRequest
+	inFlight        map[string]bool
+	drafts          map[string]string
+	updates         int
+	applied         int
+	refused         map[string]int
+}
+
+// NewSpecSurface returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies.
+func NewSpecSurface(plugin, surface string, spec json.RawMessage, apply SpecApply) (*SpecSurface, error) {
+	var root specNode
+	if err := json.Unmarshal(spec, &root); err != nil {
+		return nil, fmt.Errorf("ui %s: spec: %w", surface, err)
+	}
+	return &SpecSurface{
+		plugin: plugin, surface: surface, spec: root, apply: apply,
+		state: SpecState{State: map[string]any{}, Lists: map[string]SpecWindow{}},
+		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
+		drafts: map[string]string{}, refused: map[string]int{},
+	}, nil
+}
+
+// Revision is the revision of the applied state.
+func (s *SpecSurface) Revision() int64 { return s.state.Revision }
+
+// Inert reports whether the service of the surface is not running.
+func (s *SpecSurface) Inert() bool { return s.state.Inert }
+
+// Offer holds a message of the service until the next frame; answer receives its reply then.
+func (s *SpecSurface) Offer(call string, params json.RawMessage, answer func(SpecReply, error)) {
+	s.pending = append(s.pending, specMessage{call: call, params: params, answer: answer})
+}
+
+// Frame applies the messages held since the last frame in their order, builds the tree once when one of them applied, refuses the frame
+// when its tree holds more nodes than the cap, answers each message and asks for the windows that the held rows do not cover.
+func (s *SpecSurface) Frame() SpecFrame {
+	var frame SpecFrame
+	if len(s.pending) > 0 {
+		before, appliedNow, inFlight := s.state, 0, s.inFlight
+		type answered struct {
+			message specMessage
+			reply   SpecReply
+			err     error
+		}
+		answers := make([]answered, 0, len(s.pending))
+		for _, message := range s.pending {
+			s.updates++
+			if message.call == "ui.rows.reply" && !s.requested(message.params) {
+				answers = append(answers, answered{message: message, reply: SpecReply{Outcome: "stale", Current: s.state.Revision}})
+				continue
+			}
+			next, reply, err := s.apply(s.state, message.call, message.params)
+			if err != nil {
+				reason := "shape"
+				if refusal, ok := err.(*SpecRefusal); ok {
+					reason = refusal.Reason
+				}
+				s.refused[reason]++
+				frame.Refused = append(frame.Refused, err.Error())
+				answers = append(answers, answered{message: message, err: err})
+				continue
+			}
+			switch reply.Outcome {
+			case "need-state":
+				frame.NeedState = true
+			case "applied":
+				s.state = next
+				appliedNow++
+				if message.call == "ui.state" {
+					s.inFlight = map[string]bool{}
+				} else if message.call == "ui.rows.reply" {
+					var rows struct{ List string }
+					_ = json.Unmarshal(message.params, &rows) // silent: the reader has read the same params.
+					delete(s.inFlight, rows.List)
+				}
+			}
+			answers = append(answers, answered{message: message, reply: reply})
+		}
+		s.pending = nil
+		if appliedNow > 0 {
+			tree, nodes := s.build()
+			if nodes > specCapNodes {
+				s.state, s.inFlight = before, inFlight
+				text := fmt.Sprintf("ui %s: %d nodes exceed the cap %d", s.surface, nodes, specCapNodes)
+				s.refused["nodes"]++
+				frame.Refused = append(frame.Refused, text)
+				for i := range answers {
+					answers[i].err = &SpecRefusal{Reason: "nodes", Text: text}
+				}
+			} else {
+				s.tree, s.nodes, s.dirty = tree, nodes, false
+				s.applied += appliedNow
+				frame.Applied = true
+			}
+		}
+		for _, answer := range answers {
+			if answer.message.answer != nil {
+				answer.message.answer(answer.reply, answer.err)
+			}
+		}
+	}
+	frame.Rows = s.ask()
+	return frame
+}
+
+// requested reports whether a rows reply has the range of the latest request of its list, or the shorter tail of that range at the end of
+// the list.
+func (s *SpecSurface) requested(params json.RawMessage) bool {
+	var reply struct {
+		List string            `json:"list"`
+		From int               `json:"from"`
+		Rows []json.RawMessage `json:"rows"`
+	}
+	if json.Unmarshal(params, &reply) != nil {
+		return true // the reader refuses the shape.
+	}
+	request, ok := s.asked[reply.List]
+	if !ok || reply.From != request.From {
+		return false
+	}
+	return len(reply.Rows) == request.Count || len(reply.Rows) < request.Count && reply.From+len(reply.Rows) == s.state.Lists[reply.List].Length
+}
+
+// View records the visible rows of list that the host draws: first is the index of the first visible row and visible their number.
+func (s *SpecSurface) View(list string, first, visible int) {
+	if s.views[list] != (specView{first, visible}) {
+		s.views[list] = specView{first, visible}
+		s.dirty = true
+	}
+}
+
+// window returns the range [from, end) of list that the renderer draws: the window around the visible rows when the host reported them,
+// else the held window.
+func (s *SpecSurface) window(list string) (int, int) {
+	held := s.state.Lists[list]
+	view, ok := s.views[list]
+	if !ok {
+		return held.From, held.From + min(len(held.Rows), specCapWindowRows)
+	}
+	first := min(max(view.first, 0), max(held.Length-view.visible, 0))
+	from := max(first-view.visible, 0)
+	end := min(first+2*view.visible, held.Length, from+specCapWindowRows)
+	return from, max(end, from)
+}
+
+// ask returns the requests of the windows that the held rows do not cover and that are not in flight.
+func (s *SpecSurface) ask() []SpecRowsRequest {
+	var requests []SpecRowsRequest
+	lists := make([]string, 0, len(s.views))
+	for list := range s.views {
+		lists = append(lists, list)
+	}
+	sort.Strings(lists)
+	for _, list := range lists {
+		if s.inFlight[list] || s.state.Revision == 0 {
+			continue
+		}
+		from, end := s.window(list)
+		held := s.state.Lists[list]
+		if end <= from || held.From <= from && end <= held.From+len(held.Rows) {
+			continue
+		}
+		request := SpecRowsRequest{Surface: s.surface, List: list, From: from, Count: end - from, Revision: s.state.Revision}
+		s.asked[list], s.inFlight[list] = request, true
+		requests = append(requests, request)
+	}
+	return requests
+}
+
+// Tree returns the drawn tree, built again when a view, a draft or the inert state changed it since the last build.
+func (s *SpecSurface) Tree() []SpecDrawn {
+	if s.dirty && s.state.Revision > 0 {
+		s.tree, s.nodes = s.build()
+		s.dirty = false
+	}
+	return s.tree
+}
+
+// build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
+func (s *SpecSurface) build() ([]SpecDrawn, int) {
+	s.builds++
+	nodes := 0
+	tree := s.resolve(s.spec, nil, "", "0", &nodes)
+	return tree, nodes
+}
+
+// resolve returns the drawn nodes of node: none when its when test fails or a Switch has no case, else one.
+func (s *SpecSurface) resolve(node specNode, row any, item, path string, nodes *int) []SpecDrawn {
+	if node.When != nil && !s.test(node.When, row) {
+		return nil
+	}
+	if node.Kind == "Switch" {
+		on := fmt.Sprint(s.value(node.On, row))
+		if chosen, ok := node.Cases[on]; ok {
+			return s.resolve(chosen, row, item, path+"/"+on, nodes)
+		}
+		if node.Default != nil {
+			return s.resolve(*node.Default, row, item, path+"/default", nodes)
+		}
+		return nil
+	}
+	*nodes++
+	drawn := SpecDrawn{Kind: node.Kind, Path: path, Props: map[string]any{}, Expose: node.Expose, Item: item, Inert: s.state.Inert}
+	var formats []string
+	for name, value := range node.Props {
+		object, _ := value.(map[string]any) // silent: a prop that is no object has no format.
+		if template, ok := object["format"].(string); ok {
+			formats = append(formats, name)
+			drawn.Props[name] = template
+			continue
+		}
+		drawn.Props[name] = s.value(value, row)
+	}
+	for _, name := range formats {
+		drawn.Props[name] = s.format(drawn.Props[name].(string), drawn.Props)
+	}
+	for name, event := range map[string]*specEvent{"press": node.Press, "select": node.Select} {
+		if event != nil {
+			if drawn.Events == nil {
+				drawn.Events = map[string]SpecCall{}
+			}
+			drawn.Events[name] = SpecCall{Command: event.Command, Params: s.params(event.Params, row), Revision: s.state.Revision}
+		}
+	}
+	if node.Commit != nil || node.Kind == "Field" || node.Kind == "TextArea" {
+		drawn.Draft = s.drafts[draftKey(node.Expose, item)]
+		if node.Commit != nil {
+			drawn.commit = &specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: s.params(node.Commit.Params, row)}
+		}
+	}
+	for i, child := range node.Children {
+		drawn.Children = append(drawn.Children, s.resolve(child, row, item, path+"/"+strconv.Itoa(i), nodes)...)
+	}
+	if node.Kind == "List" && node.ID != "" && node.Item != nil {
+		from, end := s.window(node.ID)
+		held := s.state.Lists[node.ID]
+		drawn.Props["length"], drawn.Props["from"] = held.Length, from
+		for index := from; index < end; index++ {
+			rowPath := path + "/" + strconv.Itoa(index)
+			if index < held.From || index >= held.From+len(held.Rows) {
+				*nodes++
+				drawn.Children = append(drawn.Children, SpecDrawn{Kind: specEmptyRow, Path: rowPath, Empty: true, Inert: s.state.Inert})
+				continue
+			}
+			held := held.Rows[index-held.From]
+			drawn.Children = append(drawn.Children, s.resolve(*node.Item, held.Value, held.Key, rowPath, nodes)...)
+		}
+	}
+	return []SpecDrawn{drawn}
+}
+
+// value resolves a slot: a pointer into the state, a pointer into the value of the row, a literal text or a literal.
+func (s *SpecSurface) value(value any, row any) any {
+	switch value := value.(type) {
+	case string:
+		if strings.HasPrefix(value, "item:/") {
+			return specPointer(row, strings.TrimPrefix(value, "item:"))
+		}
+		if strings.HasPrefix(value, "/") {
+			return specPointer(s.state.State, value)
+		}
+	case map[string]any:
+		if text, ok := value["text"].(string); ok && len(value) == 1 {
+			return text
+		}
+	}
+	return value
+}
+
+// params resolves each slot of the params of an event.
+func (s *SpecSurface) params(params map[string]any, row any) map[string]any {
+	resolved := make(map[string]any, len(params))
+	for name, value := range params {
+		resolved[name] = s.value(value, row)
+	}
+	return resolved
+}
+
+// format replaces each {name} of template with the resolved prop name.
+func (s *SpecSurface) format(template string, props map[string]any) string {
+	var text strings.Builder
+	for {
+		open := strings.IndexByte(template, '{')
+		closing := strings.IndexByte(template[max(open, 0):], '}')
+		if open < 0 || closing < 0 {
+			return text.String() + template
+		}
+		name := template[open+1 : open+closing]
+		text.WriteString(template[:open])
+		if value, ok := props[name]; ok && value != nil {
+			text.WriteString(fmt.Sprint(value))
+		}
+		template = template[open+closing+1:]
+	}
+}
+
+// test evaluates a when test: eq, ne and in compare the value of a slot with literals, empty holds for no value or an empty value, and
+// not negates a test.
+func (s *SpecSurface) test(test map[string]any, row any) bool {
+	for op, operand := range test {
+		switch op {
+		case "not":
+			inner, _ := operand.(map[string]any)
+			return !s.test(inner, row)
+		case "empty":
+			switch value := s.value(operand, row).(type) {
+			case nil:
+				return true
+			case string:
+				return value == ""
+			case []any:
+				return len(value) == 0
+			case map[string]any:
+				return len(value) == 0
+			}
+			return false
+		case "eq", "ne", "in":
+			pair, _ := operand.([]any)
+			if len(pair) != 2 {
+				return false
+			}
+			value := s.value(pair[0], row)
+			if op == "in" {
+				choices, _ := pair[1].([]any)
+				return slices.ContainsFunc(choices, func(choice any) bool { return fmt.Sprint(choice) == fmt.Sprint(value) })
+			}
+			return (fmt.Sprint(value) == fmt.Sprint(pair[1])) == (op == "eq")
+		}
+	}
+	return false
+}
+
+// specPointer returns the value at the JSON pointer pointer of value, or nil.
+func specPointer(value any, pointer string) any {
+	if pointer == "" {
+		return value
+	}
+	for _, token := range strings.Split(pointer[1:], "/") {
+		token = strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
+		switch container := value.(type) {
+		case map[string]any:
+			value = container[token]
+		case []any:
+			index, err := strconv.Atoi(token)
+			if err != nil || index < 0 || index >= len(container) {
+				return nil
+			}
+			value = container[index]
+		default:
+			return nil
+		}
+	}
+	return value
+}
+
+func draftKey(expose, item string) string { return expose + "\x00" + item }
+
+// SetDraft sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it.
+func (s *SpecSurface) SetDraft(expose, item, value string) {
+	s.drafts[draftKey(expose, item)] = value
+	s.dirty = true
+}
+
+// Draft is the draft of the text widget expose in the row item.
+func (s *SpecSurface) Draft(expose, item string) string { return s.drafts[draftKey(expose, item)] }
+
+// drawnOf returns the drawn node of the element expose in the row item.
+func (s *SpecSurface) drawnOf(expose, item string) *SpecDrawn {
+	var find func(nodes []SpecDrawn) *SpecDrawn
+	find = func(nodes []SpecDrawn) *SpecDrawn {
+		for i := range nodes {
+			if nodes[i].Expose == expose && nodes[i].Item == item {
+				return &nodes[i]
+			}
+			if found := find(nodes[i].Children); found != nil {
+				return found
+			}
+		}
+		return nil
+	}
+	return find(s.Tree())
+}
+
+// Commit returns the command that the text widget expose in the row item commits on trigger, enter or blur: none while the surface is
+// inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
+func (s *SpecSurface) Commit(expose, item, trigger string, composing bool) (SpecCall, bool) {
+	drawn := s.drawnOf(expose, item)
+	if s.state.Inert || drawn == nil || drawn.commit == nil || composing && trigger == "enter" || !slices.Contains(drawn.commit.On, trigger) {
+		return SpecCall{}, false
+	}
+	params := make(map[string]any, len(drawn.commit.Params)+1)
+	for name, value := range drawn.commit.Params {
+		params[name] = value
+	}
+	params[drawn.commit.ValueName] = s.Draft(expose, item)
+	return SpecCall{Command: drawn.commit.Command, Params: params, Revision: s.state.Revision}, true
+}
+
+// Press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
+func (s *SpecSurface) Press(expose, item, event string) (SpecCall, bool) {
+	drawn := s.drawnOf(expose, item)
+	if s.state.Inert || drawn == nil {
+		return SpecCall{}, false
+	}
+	call, ok := drawn.Events[event]
+	return call, ok
+}
+
+// ServiceEnded makes the tree inert, drawn as it is, and returns the place and the text of the error display.
+func (s *SpecSurface) ServiceEnded() (string, string) {
+	s.state.Inert, s.dirty = true, true
+	return "ui " + s.plugin, "the service of " + s.plugin + " ended; its screens wait for it to start again"
+}
+
+// Elements are the element names that the spec declares, sorted, which core registers for the surface.
+func (s *SpecSurface) Elements() []string {
+	names := map[string]bool{}
+	var walk func(node *specNode)
+	walk = func(node *specNode) {
+		if node == nil {
+			return
+		}
+		if node.Expose != "" {
+			names[node.Expose] = true
+		}
+		for i := range node.Children {
+			walk(&node.Children[i])
+		}
+		for _, chosen := range node.Cases {
+			walk(&chosen)
+		}
+		walk(node.Item)
+		walk(node.Default)
+	}
+	walk(&s.spec)
+	sorted := make([]string, 0, len(names))
+	for name := range names {
+		sorted = append(sorted, name)
+	}
+	sort.Strings(sorted)
+	return sorted
+}
+
+// SpecPluginLoad is the entry of a plugin in the status core.ui.load: its surfaces, the messages received and applied, the refusals by
+// reason, the nodes drawn and the bytes of its surface states.
+type SpecPluginLoad struct {
+	Plugin     string         `json:"plugin"`
+	Surfaces   int            `json:"surfaces"`
+	Updates    int            `json:"updates"`
+	Applied    int            `json:"applied"`
+	Refused    map[string]int `json:"refused"`
+	Nodes      int            `json:"nodes"`
+	StateBytes int            `json:"stateBytes"`
+}
+
+// SpecLoadOf returns the load of the plugins of surfaces, ordered by plugin.
+func SpecLoadOf(surfaces []*SpecSurface) []SpecPluginLoad {
+	byPlugin := map[string]*SpecPluginLoad{}
+	var plugins []string
+	for _, surface := range surfaces {
+		load, ok := byPlugin[surface.plugin]
+		if !ok {
+			load = &SpecPluginLoad{Plugin: surface.plugin, Refused: map[string]int{}}
+			byPlugin[surface.plugin] = load
+			plugins = append(plugins, surface.plugin)
+		}
+		load.Surfaces++
+		load.Updates += surface.updates
+		load.Applied += surface.applied
+		load.Nodes += surface.nodes
+		for reason, count := range surface.refused {
+			load.Refused[reason] += count
+		}
+	}
+	sort.Strings(plugins)
+	loads := make([]SpecPluginLoad, len(plugins))
+	for i, plugin := range plugins {
+		loads[i] = *byPlugin[plugin]
+	}
+	return loads
+}
+
+// SpecElements holds the element names of each mounted spec surface; an agent sees one group of elements per surface.
+type SpecElements struct {
+	bySurface map[string][]string
+}
+
+// Register registers names for surface when it mounts.
+func (e *SpecElements) Register(surface string, names []string) {
+	if e.bySurface == nil {
+		e.bySurface = map[string][]string{}
+	}
+	e.bySurface[surface] = slices.Clone(names)
+}
+
+// Unregister removes the names of surface when it unmounts.
+func (e *SpecElements) Unregister(surface string) { delete(e.bySurface, surface) }
+
+// Declares reports whether a mounted spec surface registered name.
+func (e *SpecElements) Declares(name string) bool {
+	for _, names := range e.bySurface {
+		if slices.Contains(names, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// Groups returns the element names of each surface.
+func (e *SpecElements) Groups() map[string][]string {
+	groups := make(map[string][]string, len(e.bySurface))
+	for surface, names := range e.bySurface {
+		groups[surface] = slices.Clone(names)
+	}
+	return groups
+}
+
+// SpecDrawer draws a resolved node with the generated component of its kind; children draws the children of the node.
+type SpecDrawer func(s *Shell, c *ui.Context, node SpecDrawn, children func())
+
+// SpecDispatcher draws each resolved node by its kind. The kinds come from its sources: the generated code of the app and, for a plugin
+// installed at run time, the plan interpreter. A kind of no source is a gap, reported once, and draws nothing.
+type SpecDispatcher struct {
+	host   string
+	report func(string)
+	kinds  map[string]SpecDrawer
+	gaps   map[string]bool
+}
+
+// NewSpecDispatcher returns the dispatcher of host with the kinds of sources; report receives the error of each gap.
+func NewSpecDispatcher(host string, report func(string), sources ...map[string]SpecDrawer) *SpecDispatcher {
+	kinds := map[string]SpecDrawer{}
+	for _, source := range sources {
+		for kind, draw := range source {
+			kinds[kind] = draw
+		}
+	}
+	return &SpecDispatcher{host: host, report: report, kinds: kinds, gaps: map[string]bool{}}
+}
+
+// drawerOf returns the drawer of kind, or records kind as a gap of surface.
+func (d *SpecDispatcher) drawerOf(surface, kind string) (SpecDrawer, bool) {
+	if draw, ok := d.kinds[kind]; ok {
+		return draw, true
+	}
+	if !d.gaps[kind] {
+		d.gaps[kind] = true
+		if d.report != nil {
+			d.report(fmt.Sprintf("ui %s: kind %s has no component in %s", surface, kind, d.host))
+		}
+	}
+	return nil, false
+}
+
+// Gaps are the kinds that no source drew, sorted.
+func (d *SpecDispatcher) Gaps() []string {
+	gaps := make([]string, 0, len(d.gaps))
+	for kind := range d.gaps {
+		gaps = append(gaps, kind)
+	}
+	sort.Strings(gaps)
+	return gaps
+}
+
+// Draw draws nodes of surface, each with the drawer of its kind and its children inside it.
+func (d *SpecDispatcher) Draw(s *Shell, c *ui.Context, surface string, nodes []SpecDrawn) {
+	for _, node := range nodes {
+		draw, ok := d.drawerOf(surface, node.Kind)
+		if !ok {
+			continue
+		}
+		children := node.Children
+		draw(s, c, node, func() { d.Draw(s, c, surface, children) })
+	}
+}
