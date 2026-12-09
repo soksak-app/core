@@ -311,3 +311,17 @@ test("the strip of the tabs of a card head is the generated cardTabStrip in the 
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /fn card_tabs\(/);
   assert.doesNotMatch(read("packages/workbench/components-card.js"), /function chromeTabs\(/);
 });
+
+test("the row of the space tabs is the generated spaceRow in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("spaceRow");
+  // A band of bg1 with the line under it, as high as a space tab and its padding and the line, which keeps that height, so the rename
+  // field stands in the padding and the plane does not move; it scales by the frame text factor (docs/spec/example-model.md).
+  assert.deepEqual(component.look.height, { space: "padding", metric: "space-tab-h", border: "bw" });
+  assert.equal(component.look.frame, true);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/components-shell.js"), /spaceRowElement\(part\("div", "spaceBar"/);
+  assert.match(read("packages/workbench-mygo/src/components_spaces.go"), /s\.spaceRow\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /SpaceRow::new\(draw\.frame\)/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/shell_text.go"), /func \(s \*Shell\) spaceRowHeight\(\)/);
+  assert.doesNotMatch(read("packages/workbench/app.css"), /:root\[data-frame-text\] \.tabs--space,/);
+});
