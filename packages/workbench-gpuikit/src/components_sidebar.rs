@@ -623,10 +623,12 @@ pub struct SidebarNotice {
 }
 
 /// sidebar_notice_line draws a notice in the status line of a sidebar: the mark and the title with the text in the warning color, the
-/// first action (element `core.notices.action`) and the close control (element `core.notices.close`).
+/// first action (element `core.notices.action`) and the close control (element `core.notices.close`). The line is the element
+/// `core.card.notice` keyed by item, the sidebar that it stands in, as the page keys it (F1987-15.11).
 pub fn sidebar_notice_line(
     binder: &Rc<Binder>,
     notice: &SidebarNotice,
+    item: impl Into<SharedString>,
     look: &SidebarLook,
 ) -> impl IntoElement {
     let mut label = notice.title.to_string();
@@ -634,6 +636,7 @@ pub fn sidebar_notice_line(
         label.push_str(" · ");
         label.push_str(&notice.text);
     }
+    let text = label.clone();
     let size = px(look.status_text);
     let action = notice.action.as_ref().map(|(text, press)| {
         Bound::new(
@@ -656,7 +659,7 @@ pub fn sidebar_notice_line(
         .disabled(false)
         .on_press(press.clone())
     });
-    div()
+    let line = div()
         .flex()
         .flex_row()
         .items_center()
@@ -693,7 +696,11 @@ pub fn sidebar_notice_line(
             .text("×")
             .disabled(false)
             .on_press(notice.close.clone()),
-        )
+        );
+    Bound::new(binder.clone(), "core.card.notice", line)
+        .item(item)
+        .role("status")
+        .text(text)
 }
 
 /// set_header draws the head row of a window sidebar, the design `.sb-h`, head-h high with no line below it (element

@@ -13,22 +13,25 @@ import (
 
 // sidebarNoticeLine draws the notice of a sidebar in its status line: the title and the text, the first action and the close control, as
 // the card notice line draws them (docs/spec/notifications.md#sidebar-notice).
-func sidebarNoticeLine(c *ui.Context, binder *Binder, notice *errorToast, metrics SidebarMetrics) {
+func sidebarNoticeLine(c *ui.Context, binder *Binder, sidebar string, notice *errorToast, metrics SidebarMetrics, gap float32) {
 	theme := c.Theme()
 	label := notice.title
 	if notice.text != "" {
 		label += " · " + notice.text
 	}
-	ui.Text(c, "●").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
-	ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
-	if len(notice.actions) > 0 && binder.Declares(notice.actions[0].Command) {
-		action := notice.actions[0]
-		binder.Press(c, "core.notices.action", action.Command, notice.id, action.Params).Role(ui.RoleButton).Children(func() {
-			ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
+	// The line is the element core.card.notice keyed by its sidebar, as the page keys it (F1987-15.11).
+	ui.Row(binder.Name(c, "core.card.notice", sidebar)).Grow(1).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(gap).Role(ui.RoleStatus).Label(label).Children(func() {
+		ui.Text(c, "●").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
+		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
+		if len(notice.actions) > 0 && binder.Declares(notice.actions[0].Command) {
+			action := notice.actions[0]
+			binder.Press(c, "core.notices.action", action.Command, notice.id, action.Params).Role(ui.RoleButton).Children(func() {
+				ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
+			})
+		}
+		binder.Press(c, "core.notices.close", "core.notices.close", notice.id, map[string]any{"id": notice.id}).Role(ui.RoleButton).Label("닫기").Children(func() {
+			ui.Text(c, "×").NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
 		})
-	}
-	binder.Press(c, "core.notices.close", "core.notices.close", notice.id, map[string]any{"id": notice.id}).Role(ui.RoleButton).Label("닫기").Children(func() {
-		ui.Text(c, "×").NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
 	})
 }
 
