@@ -1881,7 +1881,7 @@ function pageIconPartRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { size, color } = component.look;
   return [`${selector}{display:flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
-    `${selector} > svg{width:100%;height:100%}`].join("\n");
+    `${selector} > svg{width:var(--fill);height:var(--fill)}`].join("\n");
 }
 
 function pageSpaceFactory(component) {
@@ -3156,7 +3156,7 @@ function goRow(component) {
   }
   chain += framed.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
-    : `${component.name} draws ${component.summary} as the element ${component.element}, ${component.parts.label === undefined ? "which is also its label" : `labelled by ${component.parts.label}`}: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
+    : `${component.name} draws ${component.summary} as the element ${component.element}, ${component.parts.label === undefined ? "which is also its label" : `labelled by ${component.parts.label}`}: a row of the size width by height whose top line has the width ${look.borderTop?.width ?? "bw"}, and ${component.parts.children} draws its items.`;
   return [
     ...commentLines("//", comment),
     `func (s *Shell) ${component.name}(${goParams(params)}) {`,
@@ -4944,7 +4944,7 @@ function rustRow(component) {
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
-    : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
+    : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "bw")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
   return [
     ...rustDoc("", doc),
     "#[derive(IntoElement)]",

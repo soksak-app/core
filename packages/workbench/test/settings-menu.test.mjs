@@ -34,8 +34,8 @@ test("the menu has the width and the padding of the design and starts at the top
   assert.equal(style.justifyContent, "flex-start");
   const chrome = declaration.chrome;
   assert.deepEqual(
-    ["set-menu-w", "set-menu-pad-y", "set-menu-pad-x", "set-menu-gap", "set-menu-item-h", "set-menu-item-pad-start", "set-menu-icon", "set-search-icon-x", "set-search-pad-start", "set-search-pad-end"].map((name) => chrome[name]),
-    ["204px", "10px", "8px", "1px", "30px", "10px", "16px", "9px", "30px", "44px"],
+    ["set-menu-w", "set-menu-pad-y", "set-menu-pad-x", "set-menu-gap", "set-menu-item-h", "set-menu-item-pad-start", "set-menu-icon"].map((name) => chrome[name]),
+    ["204px", "10px", "8px", "1px", "30px", "10px", "16px"],
     "the menu tokens are not the lengths of the design",
   );
 });

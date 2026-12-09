@@ -14,7 +14,7 @@ import (
 )
 
 // A Search with a shortcut draws the key of the shortcuts.json entry whose command is its name in the key text of the platform, set-kbd-h
-// high at the end of the box of the search, its border and u-3 inside the edge, as the design draws ⌘F set-kbd-x from the edge of the
+// high at the end of the box of the search, its border and u-3 inside the edge, as the design draws ⌘F 6 from the edge of the
 // field (controlsSearchBox, F1987-7.87); a Search without a shortcut draws no hint (docs/spec/settings.md#controls).
 func TestADeclaredSearchDrawsTheKeyOfItsShortcut(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Search","label":"찾기","command":"core.settings-tab.find","shortcut":"core.home.search.focus"},`+

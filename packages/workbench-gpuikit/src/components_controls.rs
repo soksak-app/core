@@ -10,7 +10,7 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Axis, BoxShadow, Div, ElementId, Entity, FocusHandle, Focusable,
+    AnyElement, App, AppContext, Axis, BoxShadow, ElementId, Entity, FocusHandle, Focusable,
     FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseDownEvent, ParentElement,
     Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription,
     Window,
@@ -18,7 +18,7 @@ use gpui_kit::{
         Align, Button as ButtonBase, ElementExt, Placement, Positioner, Radio, RadioGroup,
         Select as SelectBase, Switch, TestTextExt,
         actions::{SelectDown, SelectUp},
-        input::{Escape as InputEscape, Input, InputEditorStyle, InputEvent, InputState},
+        input::{Escape as InputEscape, InputEvent, InputState},
         slider::{
             Slider as SliderBase, SliderEvent, SliderIndicator, SliderState, SliderThumb,
             SliderTrack,
@@ -974,46 +974,6 @@ impl RenderOnce for Chip {
     }
 }
 
-/// field_frame returns the box of a one-line field of the settings design (`.set-input`): the field height, the edge, which takes the
-/// rail and the ring chip-on while the field has the focus and the no color while its value is refused, and the input opacity while
-/// it is disabled.
-pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
-    let d = declarations();
-    let p = look.palette;
-    let (edge, ring) = match (invalid, focused) {
-        (true, true) => (
-            p.no,
-            Some(mix(p.no, d.share("set-err-ring-mix"), transparent())),
-        ),
-        (true, false) => (p.no, None),
-        (false, true) => (p.rail, Some(p.chip_on())),
-        (false, false) => (p.edge, None),
-    };
-    div()
-        .flex()
-        .items_center()
-        .w_full()
-        .min_w_0()
-        .h(d.length("field-h"))
-        .border(p.bw)
-        .border_color(edge)
-        .rounded(d.length("set-r"))
-        .bg(p.bg)
-        .text_color(p.fg)
-        .text_size(d.length("set-text"))
-        .when(!focused && !invalid && !disabled, |frame| {
-            frame.hover(move |style| {
-                style.border_color(mix(p.fg, d.share("set-hover-edge-mix"), p.edge))
-            })
-        })
-        .when_some(ring, |frame, ring| {
-            frame.shadow(vec![ring_shadow(ring, d.length("set-focus-ring"))])
-        })
-        .when(disabled, |frame| {
-            frame.opacity(d.number("set-input-disabled-opacity"))
-        })
-}
-
 /// ring_shadow returns the ring of a focused field: a shadow of the color color that spreads width around the box.
 fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
     BoxShadow {
@@ -1022,18 +982,6 @@ fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
         blur_radius: px(0.),
         spread_radius: width,
         inset: false,
-    }
-}
-
-/// editor_style returns the colors of the text of an input: the text in fg, the placeholder in muted and the caret in fg, as the
-/// browser draws the caret of an input in its text color.
-pub(crate) fn editor_style(look: &Look) -> InputEditorStyle {
-    let p = look.palette;
-    InputEditorStyle {
-        foreground: p.fg.into(),
-        muted_foreground: p.muted.into(),
-        caret: p.fg.into(),
-        ..InputEditorStyle::default()
     }
 }
 
@@ -3008,7 +2956,7 @@ impl RenderOnce for ControlsTextInput {
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsNumber is the box of a number stepper: − [number unit] + in one field-high frame: a row of its size in bg whose top line has the
-/// width , recorded as the element of its name with the role group. Its children are its items.
+/// width bw, recorded as the element of its name with the role group. Its children are its items.
 #[derive(IntoElement)]
 pub struct ControlsNumber {
     binder: Rc<Binder>,
@@ -3414,7 +3362,7 @@ impl RenderOnce for ControlsStepUnitText {
 // generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsSliderValueBox is the box of the value of a slider: the number and its unit in one field-high frame of the design width: a row
-/// of its size in bg whose top line has the width , recorded as the element of its name with the role group. Its children are its items.
+/// of its size in bg whose top line has the width bw, recorded as the element of its name with the role group. Its children are its items.
 #[derive(IntoElement)]
 pub struct ControlsSliderValueBox {
     binder: Rc<Binder>,
@@ -3657,7 +3605,7 @@ impl RenderOnce for ControlsSliderUnit {
 // generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsSearchBox is the box of a search field: the search icon, the field and the key hint in one field-high frame: a row of its size
-/// in bg whose top line has the width , recorded as the element of its name with the role group. Its children are its items.
+/// in bg whose top line has the width bw, recorded as the element of its name with the role group. Its children are its items.
 #[derive(IntoElement)]
 pub struct ControlsSearchBox {
     binder: Rc<Binder>,

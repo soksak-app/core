@@ -122,7 +122,9 @@ test("the stepper of a Number setting is the design box: − value unit +, bound
   const stepperOf = () => document.querySelector('[data-expose="core.settings-tab.stepper"][data-key="problemToastDismissSeconds"]');
   const box = stepperOf();
   assert.ok(box, "the delay has no stepper box");
-  const [down, input, unit, up] = box.children;
+  // The value field stands in the rules of the stepper (controlsStepRule, F1987-7.82).
+  const [down, rule, unit, up] = box.children;
+  const input = rule.querySelector("input");
   assert.deepEqual([down.dataset.expose, input.dataset.expose, unit.textContent, up.dataset.expose], ["core.settings-tab.step", "core.settings-tab.number-value", "초", "core.settings-tab.step"]);
   assert.equal(input.value, "5", "the box shows the stored seconds");
   assert.deepEqual([down.disabled, up.disabled], [false, false]);

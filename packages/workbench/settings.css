@@ -1262,7 +1262,7 @@ input.set-num-box:disabled{cursor:not-allowed}
 
 /* generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-search-icon{display:flex;flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--muted)}
-.set-search-icon > svg{width:100%;height:100%}
+.set-search-icon > svg{width:var(--fill);height:var(--fill)}
 /* generated:end controlsSearchIcon */
 
 /* generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */

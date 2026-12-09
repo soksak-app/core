@@ -363,7 +363,7 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name, labelled by label: a row
-// of the size width by height whose top line has the width undefined, and children draws its items.
+// of the size width by height whose top line has the width bw, and children draws its items.
 func (s *Shell) controlsNumber(c *ui.Context, name, item string, children func(), label string, disabled bool) {
 	row := ui.Row(s.binder.Name(c, name, item)).Shrink(0).Height(s.metrics.fieldH).Clip().AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
 	if row.FocusWithin() {
@@ -460,7 +460,7 @@ func (s *Shell) controlsStepUnitText(c *ui.Context, text string) {
 // generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsSliderValueBox draws the box of the value of a slider: the number and its unit in one field-high frame of the design width as the
-// element name, labelled by label: a row of the size width by height whose top line has the width undefined, and children draws its items.
+// element name, labelled by label: a row of the size width by height whose top line has the width bw, and children draws its items.
 func (s *Shell) controlsSliderValueBox(c *ui.Context, name, item string, children func(), label string, disabled bool) {
 	row := ui.Row(s.binder.Name(c, name, item)).Shrink(0).Height(s.metrics.fieldH).Padding(0, s.step("u-4"), 0, 0).Width(s.step("w-number-box")).AlignItems(ui.Center).Gap(s.step("u-1")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
 	if row.Hovered() && !disabled {
@@ -517,7 +517,7 @@ func (s *Shell) controlsSliderUnit(c *ui.Context, text string) {
 // generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsSearchBox draws the box of a search field: the search icon, the field and the key hint in one field-high frame as the element
-// name, labelled by label: a row of the size width by height whose top line has the width undefined, and children draws its items.
+// name, labelled by label: a row of the size width by height whose top line has the width bw, and children draws its items.
 func (s *Shell) controlsSearchBox(c *ui.Context, name, item string, children func(), label string) {
 	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Padding(0, s.step("u-3"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
 	if row.Hovered() {

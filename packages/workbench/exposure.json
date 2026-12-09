@@ -7415,6 +7415,10 @@
         "description": "The project home search field."
       },
       {
+        "name": "core.home.search-box",
+        "description": "The box of the project home search field, holding the search icon, the field and the key hint."
+      },
+      {
         "name": "core.home.import",
         "description": "The button of the project home that opens the form of a Git repository import (docs/spec/projects.md#project-home)."
       },

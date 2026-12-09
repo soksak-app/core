@@ -331,12 +331,12 @@ fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
     }
 }
 
-/// The search field of the home is the field of the design `.ln-search`: home-search-h high over the width of the column, and the key
-/// caption of core.home.search.focus in set-text-kbd that ends home-search-key-end before the end of the field at home-search-key-top
-/// ([project home](../../../docs/spec/projects.md#project-home)). An element request sets its text, and its one input stands between
-/// home-search-pad-start and home-search-pad-end.
+/// The search field of the home is the design `.ln-search` drawn from the spec: the box core.home.search-box, home-search-h high over
+/// the width of the column, holds the icon, the bare field core.home.search and the key hint of core.home.search.focus in set-text-kbd
+/// ([project home](../../../docs/spec/projects.md#project-home), F1987-7.88). An element request sets the text of the field, whose one
+/// input starts after the icon.
 #[gpui_kit::test]
-fn the_home_search_is_a_field_of_the_home_measures_with_its_key_caption(app: &mut TestAppContext) {
+fn the_home_search_is_the_generated_box_of_the_home_measures(app: &mut TestAppContext) {
     let (binder, input_states, cx) = window::draw(app, (1, 660.), |binder, inputs| {
         vec![
             HomeSearch::new(binder, &inputs[0], base_look())
@@ -344,59 +344,39 @@ fn the_home_search_is_a_field_of_the_home_measures_with_its_key_caption(app: &mu
                 .into_any_element(),
         ]
     });
+    let boxes = window::named(&binder, "core.home.search-box");
+    assert_eq!(boxes.len(), 1);
+    assert_eq!(boxes[0].role, Some("group"));
+    let frame = boxes[0].bounds.expect("the box in the layout");
+    let length = |name: &str| f32::from(declarations().length(name));
+    assert_eq!(frame.size, size(px(660.), px(length("home-search-h"))));
     let fields = window::named(&binder, "core.home.search");
     assert_eq!(fields.len(), 1);
     assert_eq!(fields[0].role, Some("textbox"));
     assert_eq!(fields[0].facts.disabled, Some(false));
-    let field = fields[0].bounds.expect("the field in the layout");
-    let length = |name: &str| f32::from(declarations().length(name));
-    assert_eq!(field.size, size(px(660.), px(length("home-search-h"))));
     let value = fields[0].value.clone().expect("the field takes a value");
     cx.update(|window, cx| value("~/code", window, cx));
     cx.run_until_parked();
-    let (inputs, texts) = cx.update(|window, cx| {
+    let inputs: Vec<_> = cx.update(|window, cx| {
         test_support::begin_frame(window);
         window.refresh();
         window.draw(cx).clear(cx);
-        let inputs: Vec<_> = test_support::snapshots(window)
+        test_support::snapshots(window)
             .into_iter()
             .filter(|snapshot| snapshot.path().last() == Some(&"input-state".into()))
             .map(|snapshot| snapshot.bounds())
-            .collect();
-        (inputs, test_support::texts(window))
+            .collect()
     });
     assert_eq!(text_of(cx, &input_states[0]), "~/code");
-    // The one input of the field stands inside its edge between the paddings of the home.
+    // The one input of the field starts after the edge, the start padding u-6, the icon and the gap u-6: 40 inside the edge, the
+    // text start of the design.
     assert_eq!(inputs.len(), 1, "the field holds one input: {inputs:?}");
     let edge = f32::from(Palette::declared("midnight", "dark").unwrap().bw);
+    let u6 = length("u-6");
     assert_eq!(
         inputs[0].origin.x,
-        field.origin.x + px(edge + length("home-search-pad-start"))
+        frame.origin.x + px(edge + u6 + length("home-search-icon") + u6)
     );
-    assert_eq!(
-        inputs[0].origin.x + inputs[0].size.width,
-        field.origin.x + field.size.width - px(edge + length("home-search-pad-end"))
-    );
-    let text = |text: &str| {
-        texts
-            .iter()
-            .find(|snapshot| snapshot.text() == text)
-            .unwrap_or_else(|| panic!("no text {text:?} in {texts:?}"))
-            .bounds()
-    };
-    let line = declarations().number("line-height");
-    let key = text("Ctrl+O");
-    let home = look();
-    assert_eq!(
-        key.origin.x + key.size.width,
-        field.origin.x + field.size.width - px(length("home-search-key-end"))
-    );
-    assert_eq!(
-        key.origin.y,
-        field.origin.y + px(length("home-search-key-top"))
-    );
-    // The layout rounds an edge to the pixel grid of the window.
-    assert!((f32::from(key.size.height) - home.kbd_text * line).abs() <= 0.5);
 }
 
 /// text_of returns the text of the input state state.

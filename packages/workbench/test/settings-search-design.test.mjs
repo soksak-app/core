@@ -33,7 +33,7 @@ test("the search icon is 9 px from the start and 16 px square in the muted color
   assert.equal(valueOf(".set-search-icon", "width"), "var(--set-menu-icon)");
   assert.equal(valueOf(".set-search-icon", "height"), "var(--set-menu-icon)");
   assert.equal(valueOf(".set-search-icon", "color"), "var(--muted)");
-  assert.deepEqual([workbench.chrome["set-menu-icon"], workbench.chrome["set-search-icon-x"], workbench.chrome["set-search-pad-start"]], ["16px", "9px", "30px"]);
+  assert.equal(workbench.chrome["set-menu-icon"], "16px");
 });
 
 test("the search box has the field height, the edge border, the bg surface and the text 6 px after the icon", () => {

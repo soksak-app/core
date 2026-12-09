@@ -10108,20 +10108,15 @@
       ]
     },
     {
-      "name": "homeSearch",
+      "name": "homeSearchBox",
       "family": "home",
-      "summary": "the launcher search field with the search icon at its start and the focus-key caption at its end",
-      "spec": null,
+      "summary": "The box of the launcher search: one home-search-h frame of the edge border and the radius home-search-r that holds the search icon, the field and the key hint, with the focus of the field",
+      "spec": "homeSearchBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 429,
           "selector": ".ln-search"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 430,
-          "selector": ".ln-search>.ico"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10137,11 +10132,6 @@
           "file": "docs/design/settings-projects-plugins.html",
           "line": 433,
           "selector": ".ln-search .c-kbd"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 266,
-          "selector": ".c-kbd"
         }
       ],
       "page": [
@@ -10150,40 +10140,90 @@
           "symbol": ".home__search"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__search-icon"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__search input"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__search-key"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".text-field"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeSearch"
+          "symbol": "homeSearchBoxElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeSearch"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawnTextField"
+          "symbol": "homeSearchBox"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "HomeSearch"
+          "symbol": "HomeSearchBox"
+        }
+      ]
+    },
+    {
+      "name": "homeSearchIcon",
+      "family": "home",
+      "summary": "The search icon at the start of the launcher search, home-search-icon square in the muted color",
+      "spec": "homeSearchIcon",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 430,
+          "selector": ".ln-search>.ico"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".home__search-icon"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeSearchIconElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeSearchIcon"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeSearchIcon"
+        }
+      ]
+    },
+    {
+      "name": "homeSearchField",
+      "family": "home",
+      "summary": "The text of the launcher search, bare in its box at home-search-text, with the muted placeholder",
+      "spec": "homeSearchField",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 431,
+          "selector": ".ln-search input"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": "input.home__search-input"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeSearchFieldElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeSearchField"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeSearchField"
         }
       ]
     },

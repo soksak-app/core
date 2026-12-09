@@ -23,17 +23,15 @@ func (s *Shell) drawHomeStart(c *ui.Context) {
 	})
 }
 
-// drawHomeSearch draws the search field, which takes the focus when the home is shown. Each change runs core.home.search.
+// drawHomeSearch draws the search field, which takes the focus when the home is shown. Each change runs core.home.search. The parts are the
+// components homeSearchBox, homeSearchIcon and homeSearchField of docs/spec/components/home.json and the key hint controlsSearchKey with
+// its text of docs/spec/components/controls.json; drawHomeSearch only composes them and runs the query (F1987-7.88).
 func (s *Shell) drawHomeSearch(c *ui.Context) {
 	query := s.home.query
-	m := s.metrics
-	// The field is the design's .ln-search input: 46 points high with the padding 0 70 0 40 and the radius 10, the search icon inside at
-	// its start and the shortcut inside at its end (home-search-*).
-	ui.Box(c).FillWidth().Children(func() {
+	s.homeSearchBox(c, "core.home.search-box", func() {
+		s.homeSearchIcon(c)
 		run := s.binder.Control(c, "core.home.search", "core.home.search", "")
-		field := s.drawnTextField(s.binder.Bound(ui.TextInputBase(c, &query), "core.home.search")).FillWidth().MinWidth(0).Height(m.homeSearchH).
-			Padding(0, m.homeSearchPadEnd, 0, m.homeSearchPadStart).Radius(m.homeSearchR).FontSize(m.homeSearchText).Label("프로젝트 찾기").
-			Placeholder("프로젝트 찾기 또는 폴더 경로 붙여넣기").OnTextKey(func(k ui.TextKey) bool {
+		field := s.homeSearchField(c, "core.home.search", &query, "프로젝트 찾기 또는 폴더 경로 붙여넣기", "프로젝트 찾기").OnTextKey(func(k ui.TextKey) bool {
 			// Cmd+Backspace asks the removal of the selected row in the field too, as the design's launcher input does, and the field
 			// keeps its text (docs/spec/projects.md#project-home). The window shortcut of the row does not run here, because the field edits with it.
 			if k.Key != ui.KeyBackspace || k.Mods&ui.Cmd == 0 {
@@ -47,14 +45,12 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 		if field.Changed() {
 			run(map[string]string{"query": query})
 		}
-		// The caption is the key of core.home.search.focus in the key text of the platform, and no caption while that key is empty
+		// The hint is the key of core.home.search.focus in the key text of the platform, and no hint while that key is empty
 		// (docs/spec/projects.md#project-home).
-		ui.Icon(c, s.designIcon("search")).Absolute().Left(m.homeSearchIconX).Top(m.homeSearchIconY).Size(m.space4, m.space4).TextColor(s.palette.Muted)
 		if key := s.hintKeys["core.home.search.focus"]; key != "" {
-			ui.Text(c, key).Absolute().Right(m.homeSearchKeyEnd).Top(m.homeSearchKeyTop).NoWrap().LineHeight(m.lineHeight).
-				FontSize(s.settingsText("set-text-kbd")).TextColor(s.palette.Muted)
+			s.controlsSearchKey(c, func() { s.controlsSearchKeyText(c, key) })
 		}
-	})
+	}, "프로젝트 찾기")
 }
 
 // drawHomeButtons draws the primary button core.home.add, the button core.home.open-folder and the button core.home.import (docs/spec/projects.md#project-home).
@@ -374,16 +370,40 @@ func (s *Shell) homeHintColor() ui.Color {
 	return s.palette.Fg2
 }
 
-// drawnTextField gives a bare text input the look of .text-field: the border follows the pointer and the focus.
-func (s *Shell) drawnTextField(field ui.Element) ui.Element {
-	m := s.metrics
-	edge := s.palette.Edge
-	switch {
-	case field.Focused():
-		edge = s.palette.Focus
-	case field.Hovered():
-		edge = s.palette.Rail
+// generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeSearchBox draws the box of the project home search: the search icon, the field and the key hint in one frame of the launcher as the
+// element name, labelled by label: a row of the size width by height whose top line has the width bw, and children draws its items.
+func (s *Shell) homeSearchBox(c *ui.Context, name string, children func(), label string) {
+	row := ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.homeSearchH).Padding(0, s.step("u-6"), 0, s.step("u-6")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-6")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.homeSearchR).Role(ui.RoleGroup).Label(label)
+	if row.FocusWithin() {
+		row.BorderColor(s.palette.Rail)
 	}
-	return field.Padding(m.fieldPadY, m.space2, m.fieldPadY, m.space2).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).
-		Background(s.palette.Bg).TextColor(s.palette.Fg).LineHeight(s.metrics.lineHeight).FontSize(s.textControl())
+	s.edgeFocus(row, row.FocusWithin(), s.metrics.homeSearchR, s.palette.AccSoft).Children(children)
 }
+
+// generated:end homeSearchBox
+
+// generated:begin homeSearchIcon by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeSearchIcon draws the search icon at the start of the project home search, and returns it.
+func (s *Shell) homeSearchIcon(c *ui.Context) ui.Element {
+	return ui.Icon(c, s.declaredIcon("search", "home")).Size(s.metrics.homeSearchIcon, s.metrics.homeSearchIcon).Shrink(0).TextColor(s.palette.Muted)
+}
+
+// generated:end homeSearchIcon
+
+// generated:begin homeSearchField by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeSearchField draws the text of the project home search, bare in its box between the icon and the key hint, a text input of now in the
+// color fg. It is the element name; the caller keeps now and reads the field that it returns.
+func (s *Shell) homeSearchField(c *ui.Context, name string, now *string, placeholder, label string) ui.Element {
+	field := s.binder.Bound(ui.TextInputBase(c, now), name)
+	if label != "" {
+		field.Label(label)
+	}
+	field.FillWidth().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.homeSearchText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Placeholder(placeholder).FocusRing(false)
+	return field
+}
+
+// generated:end homeSearchField
