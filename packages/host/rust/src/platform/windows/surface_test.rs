@@ -1254,3 +1254,43 @@ fn the_opacity_of_a_surface_host_is_its_layered_alpha() {
         "the host at the opacity 1 is a layered window"
     );
 }
+
+// contract: platform.windows.window.facts-list-the-surface-hosts
+#[test]
+fn the_facts_of_a_window_list_its_surface_hosts_from_the_bottom() {
+    use ::windows::Win32::Graphics::Gdi::MapWindowPoints;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let _view = view_of_window(&window);
+    let lower = TestSurface::new(&window);
+    let upper = TestSurface::new(&window);
+    place_surface(lower.0, 5.0, 6.0, 50.0, 40.0).expect("the lower host was not placed");
+    place_surface(upper.0, 10.0, 20.0, 30.0, 30.0).expect("the upper host was not placed");
+    set_surface_hidden_handle(upper.0, false).expect("the upper host was not shown");
+    let read = super::window::window_facts_begin(window.handle()).expect("the facts were not begun");
+    let facts = super::window::window_facts_finish(read).expect("the facts were not finished");
+    let surfaces = facts["nativeSurfaces"].as_array().expect("the facts list no surface hosts");
+    let views: Vec<u64> = surfaces.iter().filter_map(|surface| surface["view"].as_u64()).collect();
+    assert_eq!(views, vec![lower.0 as u64, upper.0 as u64], "the hosts are not listed from the bottom");
+    assert_eq!(surfaces[0]["hidden"], true);
+    assert_eq!(surfaces[1]["hidden"], false);
+    let scale = scale_of(window.0).expect("the window has no scale");
+    for (surface, listed) in [(&lower, &surfaces[0]), (&upper, &surfaces[1])] {
+        let frame = window_rect(surface.window()).expect("the host has no frame");
+        let mut corners = [
+            POINT { x: frame.left, y: frame.top },
+            POINT { x: frame.right, y: frame.bottom },
+        ];
+        let _mapped = unsafe { MapWindowPoints(None, Some(window.0), &mut corners) };
+        let expected = [
+            f64::from(corners[0].x) / scale,
+            f64::from(corners[0].y) / scale,
+            f64::from(corners[1].x - corners[0].x) / scale,
+            f64::from(corners[1].y - corners[0].y) / scale,
+        ];
+        for (key, value) in ["x", "y", "width", "height"].into_iter().zip(expected) {
+            let read = listed[key].as_f64().expect("the host has no frame value");
+            assert!((read - value).abs() < 0.01, "{key} of {listed} is not {value}");
+        }
+    }
+}
