@@ -98,11 +98,13 @@ test("a float taken through Finite::at in the member or in its let binding is no
   assert.deepEqual(floats({
     "packages/workbench-gpuikit/src/c.rs": [
       "struct Rect { x: f32, w: f32 }",
-      "fn a(rect: Rect, scale: f64) -> Result<Value, String> {",
+      "fn a(rect: Rect, scale: f64, x: f64) -> Result<Value, String> {",
       '    let w = Finite::at("rect.w", rect.w)?;',
       '    let s = scale * 2.0;',
       '    let a = json!({"x": Finite::at("rect.x", rect.x)?, "w": w});',
       '    let b = json!({"s": s});',
+      '    let v = json!({"x": Finite::at("v.x", rect.x)?});',
+      '    let c = json!({"v": v});',
       "}",
     ].join("\n"),
   }), ["packages/workbench-gpuikit/src/c.rs:6"]);
