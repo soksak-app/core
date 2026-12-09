@@ -1538,3 +1538,147 @@ fn a_file_open_needs_a_shown_project() {
         Err("this window shows no project".to_string())
     );
 }
+
+/// The view call `tab.params` of the view of a tab replaces the params of its tab: core.grid and the stored layout hold them,
+/// core.layout.open with them selects the tab, and null removes them; params that do not match `surface.params`, a member that it
+/// does not name, a value other than `{params}` and a tab outside the layout of the window are refused with the texts of
+/// [tab parameters](../../../docs/spec/plugins.md#pluginjson), and a tab whose id holds a `/` is a tab all the same; card_sidebars_test
+/// refuses a section. The page and mygo run the same case.
+// contract: tab-params.replaces-the-params-of-the-tab
+#[test]
+fn the_view_of_a_tab_replaces_the_params_of_its_tab() {
+    let mut app = TestAppContext::single();
+    app.update(gpui_kit::init);
+    let replies: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+    let calls: Calls = Arc::new({
+        let replies = replies.clone();
+        move |name, argument| match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "viewReply" => {
+                replies.lock().expect("the replies").push(argument.clone());
+                Ok(Value::Null)
+            }
+            _ => Ok(Value::Null),
+        }
+    });
+    let model = model(layout_of(
+        card_of(
+            "main",
+            vec![
+                tab_with("tab-aaaaa1", "notes", json!({"path": "a.md"})),
+                tab_with("tab-aaaaa2", "plain", Value::Null),
+                tab_with("tab/aaaa3", "notes", json!({"path": "c.md"})),
+            ],
+        ),
+        "main",
+        Some("main"),
+    ));
+    let binder = Rc::new(Binder::default());
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    let call = |cx: &mut VisualTestContext, surface: &str, params: Value| -> Value {
+        let plugin = if surface == "tab-aaaaa2" {
+            "plain"
+        } else {
+            "notes"
+        };
+        let payload = json!({"surface": surface, "plugin": plugin, "generation": 1, "id": 5, "command": "tab.params", "params": params});
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&payload, cx)));
+        redraw(cx);
+        replies
+            .lock()
+            .expect("the replies")
+            .last()
+            .cloned()
+            .unwrap_or_else(|| panic!("tab.params {params} of {surface} has no reply"))
+    };
+    let refused = |cx: &mut VisualTestContext, surface: &str, params: Value, text: &str| {
+        let reply = call(cx, surface, params.clone());
+        assert_eq!(
+            reply["error"]["message"],
+            json!(text),
+            "tab.params {params} of {surface} answered {reply}"
+        );
+    };
+    let reply = call(cx, "tab-aaaaa1", json!({"params": {"path": "b.md"}}));
+    assert_eq!(reply["result"], Value::Null, "{reply}");
+    assert!(reply.get("error").is_none(), "{reply}");
+    let grid = status(&shell, cx, "core.grid");
+    let shown = grid["cards"][0]["tabs"].clone();
+    assert_eq!(
+        (&shown[0]["tab"], &shown[0]["params"]),
+        (&json!("tab-aaaaa1"), &json!({"path": "b.md"})),
+        "core.grid: {grid}"
+    );
+    assert_eq!(
+        params_of(&layout(&shell, cx), "main", "tab-aaaaa1"),
+        json!({"path": "b.md"})
+    );
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layout.open",
+            json!({"card": "main", "plugin": "notes", "params": {"path": "b.md"}}),
+        ),
+        Ok(json!({"card": "main", "tab": "tab-aaaaa1"}))
+    );
+    assert_eq!(
+        tabs(&layout(&shell, cx), "main").len(),
+        3,
+        "the open of the replaced params added a tab"
+    );
+    // The kind of a surface comes from what the window holds, not from the form of its id: a tab whose id holds a `/` is a tab.
+    let reply = call(cx, "tab/aaaa3", json!({"params": {"path": "d.md"}}));
+    assert!(reply.get("error").is_none(), "{reply}");
+    assert_eq!(
+        params_of(&layout(&shell, cx), "main", "tab/aaaa3"),
+        json!({"path": "d.md"})
+    );
+    refused(
+        cx,
+        "tab-aaaaa1",
+        json!({"params": {"path": 5}}),
+        "params do not match notes surface.params",
+    );
+    refused(
+        cx,
+        "tab-aaaaa1",
+        json!({"params": {"other": "x"}}),
+        "params do not match notes surface.params: unknown parameter other",
+    );
+    refused(
+        cx,
+        "tab-aaaaa1",
+        json!({"tab": "x"}),
+        "view call tab.params takes only params",
+    );
+    refused(
+        cx,
+        "tab-aaaaa2",
+        json!({"params": {"path": "x"}}),
+        "plugin plain declares no tab params",
+    );
+    refused(
+        cx,
+        "tab-zzzzz9",
+        json!({"params": null}),
+        "tab tab-zzzzz9 is not in the layout of window main",
+    );
+    assert_eq!(
+        params_of(&layout(&shell, cx), "main", "tab-aaaaa1"),
+        json!({"path": "b.md"}),
+        "a refused call changed the params"
+    );
+    let reply = call(cx, "tab-aaaaa1", json!({"params": null}));
+    assert!(reply.get("error").is_none(), "{reply}");
+    assert_eq!(
+        params_of(&layout(&shell, cx), "main", "tab-aaaaa1"),
+        Value::Null,
+        "null removes the params"
+    );
+}

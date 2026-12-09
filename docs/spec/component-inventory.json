@@ -5438,7 +5438,7 @@
       "name": "controlsSegmented",
       "family": "controls",
       "summary": "Segmented control box: two or more segments side by side in one field-high box on the page color",
-      "spec": null,
+      "spec": "controlsSegmented",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5459,34 +5459,18 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formSegmented"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "segmented"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "choice"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "segmentBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSegment"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSegmented"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Segmented"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Choice"
+          "symbol": "ControlsSegmented"
         }
       ]
     },
@@ -5494,7 +5478,7 @@
       "name": "controlsSegmentedButton",
       "family": "controls",
       "summary": "One segment of a Segmented: label (optional icon) in fg2, the chosen one filled acc-soft with a rail inset ring and weight 600",
-      "spec": null,
+      "spec": "controlsSegmented",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5520,7 +5504,7 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-segmented__b"
+          "symbol": ".set-segmented__b[aria-checked=\"true\"]"
         },
         {
           "file": "packages/workbench/components-form.js",
@@ -5529,22 +5513,14 @@
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "segmentChoice"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSegmented"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Segmented"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "segment_ink"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "segment_fill"
+          "symbol": "ControlsSegmented"
         }
       ]
     },

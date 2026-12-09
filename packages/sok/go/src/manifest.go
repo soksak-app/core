@@ -1701,8 +1701,8 @@ func checkProgram(where string, raw any, manifest map[string]any) error {
 	return nil
 }
 
-// checkPresentations checks surface.presentations: a list of different presentations among tab and modal that holds tab,
-// because a surface is a tab surface first (docs/spec/plugins.md#presentations).
+// checkPresentations checks surface.presentations: a list of different presentations among tab, modal and layer that holds
+// tab, because a surface is a tab surface first (docs/spec/plugins.md#presentations).
 func checkPresentations(where string, raw any) error {
 	list, ok := raw.([]any)
 	if !ok {
@@ -1711,8 +1711,8 @@ func checkPresentations(where string, raw any) error {
 	seen := []string{}
 	for _, item := range list {
 		name, isText := item.(string)
-		if !isText || name != "tab" && name != "modal" {
-			return fmt.Errorf("%s: surface.presentations %s is not tab or modal", where, jsValueText(item))
+		if !isText || !slices.Contains([]string{"tab", "modal", "layer"}, name) {
+			return fmt.Errorf("%s: surface.presentations %s is not tab, modal or layer", where, jsValueText(item))
 		}
 		if slices.Contains(seen, name) {
 			return fmt.Errorf("%s: surface.presentations %s is repeated", where, name)
@@ -1918,7 +1918,7 @@ func checkSections(where, id string, sidecars []string, raw any) error {
 				return fmt.Errorf("%s: section %s %s is removed; a section takes composition and height", where, jsFieldText(section, "id"), field)
 			}
 		}
-		if err := only(where+" section", section, "id", "name", "composition", "height", "unload"); err != nil {
+		if err := only(where+" section", section, "id", "name", "composition", "height", "unload", "caption"); err != nil {
 			return err
 		}
 		sectionID, ok := section["id"].(string)
@@ -1947,6 +1947,12 @@ func checkSections(where, id string, sidecars []string, raw any) error {
 		count, isCount := integerValue(height)
 		if !(isKeyword && keyword == "fill") && (!isCount || count < 1) {
 			return fmt.Errorf("%s: section %s height must be \"fill\" or a positive integer", where, sectionID)
+		}
+		// default: caption is optional; a section without it has no caption row in a list set.
+		if raw, has := section["caption"]; has {
+			if _, ok := raw.(bool); !ok {
+				return fmt.Errorf("%s: section %s caption must be a boolean", where, sectionID)
+			}
 		}
 		// default: unload is optional; a section without it is never unloaded.
 		if raw, has := section["unload"]; has {
@@ -2618,8 +2624,8 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 	case "Badge":
 		if tone, has := item["tone"]; has {
 			// silent: a tone that is not text is none of the listed values, so it is refused.
-			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "acc" && t != "neutral" {
-				return at("tone must be ok, warn, acc or neutral")
+			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "err" && t != "acc" && t != "neutral" {
+				return at("tone must be ok, warn, err, acc or neutral")
 			}
 		}
 	}

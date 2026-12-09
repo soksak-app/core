@@ -308,6 +308,23 @@ export function groupNode(input, target, side, node, box, data) {
     return index.root;
 }
 /**
+ * The wrap (packages/soksak/docs/layout.md#add-and-remove): the stored tree with the box `box` and its `data` in the place of `target`,
+ * with its fraction, around `target` alone.
+ */
+export function wrapNode(input, target, box, data) {
+    if (input.taken(box))
+        throw new Error(`card ${box} is a member of the layout`);
+    const index = new Index(input.root, input);
+    const at = index.byId.get(target);
+    if (!at)
+        throw new Error(`card ${target} is not a member of the layout`);
+    const wrapped = { box, inner: at };
+    if (data !== undefined)
+        wrapped.data = data;
+    index.replace(at, wrapped);
+    return index.root;
+}
+/**
  * The inverse of the group split: the stored tree with the inner node of the box `id` in its place; a cut along the axis of the cut
  * that holds the box joins that cut with every kid drawn at the size it had.
  */
@@ -514,4 +531,54 @@ export function evenCuts(input) {
     };
     visit(input.root);
     return input.root;
+}
+/**
+ * WEIGH (packages/soksak/docs/layout.md#weights): the stored tree with the kids of one cut that hold the ids of `weights`, one id each,
+ * sharing the fractions they had in the ratio of their weights; every other kid keeps its fraction. Two or more ids, each with a finite
+ * weight above 0, are named; a kid that keeps its size takes no weight.
+ */
+export function weighNode(input, weights) {
+    const ids = Object.keys(weights).sort();
+    if (ids.length < 2)
+        throw new Error('soksak: weigh takes two or more ids');
+    for (const id of ids) {
+        const weight = weights[id];
+        if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0) {
+            const shown = typeof weight === 'number' ? String(weight) : JSON.stringify(weight);
+            throw new Error(`soksak: the weight of card ${id} is ${shown}; use a finite number above 0`);
+        }
+    }
+    const index = new Index(input.root, input);
+    const hits = ids.map((id) => {
+        const hit = index.byId.get(id);
+        if (!hit)
+            throw new Error(`card ${id} is not a member of the layout`);
+        return hit;
+    });
+    const refused = () => new Error(`cards ${ids.join(', ')} are not kids of one cut`);
+    const wanted = new Set(ids);
+    // The cut that holds every id is the lowest cut above the first whose members count all of them.
+    let holder = null;
+    for (let at = index.parent.get(hits[0]); at; at = index.parent.get(at)) {
+        if (members(at).filter((id) => wanted.has(id)).length === wanted.size) {
+            holder = at;
+            break;
+        }
+    }
+    if (!holder)
+        throw refused();
+    const cut = holder;
+    const kids = ids.map((id) => cut.kids.find((kid) => members(kid.node).includes(id)));
+    if (new Set(kids).size !== kids.length)
+        throw refused();
+    kids.forEach((kid, i) => {
+        if (input.keeps(kid.node, cut.cut))
+            throw new Error(`card ${ids[i]} keeps its size and takes no weight`);
+    });
+    const total = kids.reduce((a, kid) => a + kid.share, 0);
+    const sum = ids.reduce((a, id) => a + weights[id], 0);
+    kids.forEach((kid, i) => {
+        kid.share = (total * weights[ids[i]]) / sum;
+    });
+    return index.root;
 }

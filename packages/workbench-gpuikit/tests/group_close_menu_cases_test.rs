@@ -16,7 +16,7 @@ fn main() {
     let path = "group-close-menu.json";
     let lists = [List {
         name: "cases",
-        fields: &["group", "fullscreen", "returns"],
+        fields: &["group", "fullscreen", "owner", "returns"],
     }];
     let trials = match load(path, &lists, &[]) {
         Ok(file) => {
@@ -56,7 +56,17 @@ fn menu_of_the_case(case: &Case) -> Result<(), String> {
             ));
         }
     };
-    let actual = match group_close_menu(group, fullscreen) {
+    // default: a case without owner is a group of the person (docs/spec/groups.md#owned-groups).
+    let owner = match case.fields.get("owner") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(tab)) => Some(tab.as_str()),
+        Some(other) => {
+            return Err(format!(
+                "the owner of the case is {other}, not a text or null"
+            ));
+        }
+    };
+    let actual = match group_close_menu(group, fullscreen, owner) {
         Ok(items) => json!({"items": items
             .iter()
             .map(|item| json!({"key": item.key, "name": item.name, "icon": item.icon}))

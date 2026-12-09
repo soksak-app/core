@@ -334,12 +334,16 @@ type GroupCloseItem struct {
 }
 
 // GroupCloseMenu returns what core.group.menu opens for the group card id while the card fullscreen is fullscreen, "" while none is,
-// with the names of the card tools names: the items Close group and Ungroup, neither with an icon, or the refusal of the layout tools while
-// a card is fullscreen, because every item changes the layout (docs/spec/groups.md#headers), as groupCloseMenu of
-// packages/workbench/group-cards.js does.
-func GroupCloseMenu(names map[string]string, id, fullscreen string) GroupCloseMenuOf {
+// and whose owner tab is owner, "" for a group of the person, with the names of the card tools names: the items Close group and
+// Ungroup, neither with an icon, only Close group for an owned group, which closes its owner tab (docs/spec/groups.md#owned-groups), or
+// the refusal of the layout tools while a card is fullscreen, because every item changes the layout (docs/spec/groups.md#headers), as
+// groupCloseMenu of packages/workbench/group-cards.js does.
+func GroupCloseMenu(names map[string]string, id, fullscreen, owner string) GroupCloseMenuOf {
 	if fullscreen != "" {
 		return GroupCloseMenuOf{Refused: layoutHeld(id, fullscreen)}
+	}
+	if owner != "" {
+		return GroupCloseMenuOf{Items: []GroupCloseItem{{Key: "close", Name: names["group-close"]}}}
 	}
 	return GroupCloseMenuOf{Items: []GroupCloseItem{{Key: "close", Name: names["group-close"]}, {Key: "dissolve", Name: names["group-dissolve"]}}}
 }
@@ -355,7 +359,8 @@ func (s *Shell) openGroupMenu(id, anchor string) error {
 		return fmt.Errorf("card %s is not a group", id)
 	}
 	names := s.options.Declared.CardTools
-	menu := GroupCloseMenu(names, id, s.fullscreen)
+	owner := s.GroupOwner(id)
+	menu := GroupCloseMenu(names, id, s.fullscreen, owner)
 	if menu.Refused != "" {
 		return errors.New(menu.Refused)
 	}
@@ -373,6 +378,11 @@ func (s *Shell) openGroupMenu(id, anchor string) error {
 	layer, err := s.openPicker(names["group-menu"], items, func(key string) error {
 		if key == "dissolve" {
 			s.binder.run("core.group.dissolve", groupParam{Group: id})
+			return nil
+		}
+		// Close group of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
+		if owner != "" {
+			s.binder.run("core.tab.close", map[string]string{"tab": owner})
 			return nil
 		}
 		_, err := s.askedCloseCard(id)

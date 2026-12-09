@@ -34,6 +34,9 @@ const SESSION = "fixture-session";
 const EDITOR = "fixture-editor";
 const PLAIN = "fixture-plain";
 const WINDOW = "main";
+const SIDEBAR_SET = "fixture-set";
+const PARTS = "fixture-parts";
+const SECTIONS = ["fixture-parts.marks", "fixture-parts.notes"];
 const manifest = (id, surface) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" }, ...surface } });
 
@@ -41,13 +44,23 @@ const { installEnvironment } = await import("../environment.js");
 assert.deepEqual(installEnvironment({
   runtime: "runtime",
   workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: PLAIN, title: "t" }] } } },
-  sidebars: { sets: [], links: [] },
+  // The set that a card sidebar of a case shows (docs/spec/example-model.md#example-model).
+  sidebars: { sets: [{ id: SIDEBAR_SET, title: "Fixture", layout: "list", sections: [] },
+    // The sets of the section cases (docs/spec/plugins.md#sections).
+    { id: "fixture-list", title: "Fixture list", layout: "list", sections: SECTIONS },
+    { id: "fixture-tabs", title: "Fixture tabs", layout: "tabs", sections: SECTIONS }], links: [] },
 }, { plugins: [
   { id: SESSION, package: "@fixture/session", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(SESSION, {
     params: { type: "object", properties: { name: { type: "string" }, size: { type: "number" }, flags: { type: "object" } } } }) },
   { id: EDITOR, package: "@fixture/editor", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(EDITOR, {
     params: { type: "object", properties: { path: { type: "string" } } }, opens: { extensions: ["html"] } }) },
   { id: PLAIN, package: "@fixture/plain", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(PLAIN, {}) },
+  // The plugin of the sections of the section cases, which has no surface.
+  { id: PARTS, package: "@fixture/parts", version: "0.0.1", folder: "/installed/plugin", manifest: { id: PARTS, name: PARTS,
+    description: "검사용 section.", maker: "soksak fixtures", sections: [
+      { id: SECTIONS[0], name: "표시", height: "fill", caption: true, composition: { kind: "view", page: "ui/marks.html" } },
+      { id: SECTIONS[1], name: "메모", height: 80, composition: { kind: "view", page: "ui/notes.html" } },
+    ] } },
 ] }), [], "the fixture environment refused a plugin");
 const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
@@ -635,6 +648,7 @@ test("exposure.snapshot holds the layout of the description as a tree of splits 
       flags: { type: "object" } } }, opens: [] } },
     { plugin: EDITOR, name: EDITOR, description, surface: { params: { type: "object", properties: { path: { type: "string" } } }, opens: ["html"] } },
     { plugin: PLAIN, name: PLAIN, description, surface: { params: null, opens: [] } },
+    { plugin: PARTS, name: PARTS, description: "검사용 section.", surface: null },
   ]);
 });
 
@@ -875,6 +889,619 @@ test("a group whose tree is one card or whose name is not 1 to 40 characters is 
     await refuses(run("core.layout.apply", { tree }), reason);
     assert.deepEqual(layout(), before, reason);
   }
+});
+
+/** The frame of the content card or group card id in the layout of the description. */
+const frameOf = (id) => {
+  const { root, groups } = layout();
+  const group = groups.find(({ card }) => card === id);
+  if (group) return group.frame;
+  const walk = (node) => {
+    if (node.card === id && node.tabs) return node.frame;
+    for (const child of [...(node.children ?? []), ...(node.group ? [node.group.root] : [])]) {
+      const found = walk(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(root);
+};
+
+// contract: layout.apply.group-scope
+test("core.layout.apply with a group replaces only the members of that group card and keeps the rest of the plane", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  await run("core.group.create", { card: "b", side: "right", plugin: SESSION });
+  const [{ card: group, name }] = layout().groups;
+  const outside = frameOf("a");
+  const box = frameOf(group);
+  const tree = { direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(2)] };
+  const before = layout();
+  const plan = await run("core.layout.plan", { group, tree });
+  assert.deepEqual(layout(), before, "the plan changed the layout");
+  assert.deepEqual([plan.feasible, plan.reason, plan.group], [true, null, group]);
+  // The plane of a group is the rectangle of its group card, and its cards are those of the group, kept or new.
+  assert.deepEqual(plan.plane, { width: box.width, height: box.height });
+  assert.equal(plan.cards.length, 3);
+  assert.equal(plan.cards[0].card, "b");
+  assert.ok(plan.cards.every((card) => card.group === group), JSON.stringify(plan.cards.map((card) => card.group)));
+  // The tab that core.group.create opened is taken by the first entry {plugin}; the tab of card a is no tab of the group.
+  assert.deepEqual([plan.kept, plan.closed], [[], []]);
+  assert.equal(plan.cards.filter(({ tabs }) => tabs[0].tab !== null).length, 2);
+  const applied = await twice("core.layout.apply", { group, tree });
+  assert.equal(applied.group, group);
+  assert.deepEqual(applied.cards.map(({ frame }) => frame), plan.cards.map(({ frame }) => frame));
+  // Card a and the group card keep their frames; the group keeps its identifier and name and holds the three cards in one row.
+  assert.deepEqual(frameOf("a"), outside);
+  assert.deepEqual(frameOf(group), box);
+  const after = layout();
+  assert.deepEqual(after.groups.map(({ card, name: n, members }) => [card, n, members.length]), [[group, name, 3]]);
+  const widths = applied.cards.map(({ frame }) => frame.width);
+  assert.ok(widths.every((width) => Math.abs(width - widths[0]) < 1e-6), JSON.stringify(widths));
+  assert.equal(after.focused, "b");
+  // An apply of the answered tree changes nothing.
+  await twice("core.layout.apply", { group, tree: applied.tree });
+  assert.deepEqual(layout(), after);
+  // A tab outside the group card and a tree of one card are reasons of the plan, and the apply changes nothing.
+  for (const [asked, reason] of [
+    [{ direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa1" }] }, ...terminals(1)] }, `tab tab-aaaaa1 is not a tab of the group ${group}`],
+    [{ tabs: [{ tab: "tab-aaaaa2" }] }, "a group of the tree holds at least two cards"],
+  ]) {
+    const refused = await run("core.layout.plan", { group, tree: asked });
+    assert.deepEqual([refused.feasible, refused.reason], [false, reason]);
+    await refuses(run("core.layout.apply", { group, tree: asked }), reason);
+    assert.deepEqual(layout(), after, reason);
+  }
+  // A group that names no group card of the active space, and a group of another form, fail the request.
+  for (const [asked, error] of [
+    ["card-zzz", "group card-zzz is not a group card of the active space"],
+    ["a", "group a is not a group card of the active space"],
+    [{ card: "a" }, "group must be a group card identifier or {name, card}"],
+    [{ name: "Room", card: "a", owner: true }, "group has the unknown member owner"],
+    [{ name: "Room", card: group }, `card ${group} is a group card; a new group card takes the place of a content card`],
+  ]) {
+    await refuses(run("core.layout.plan", { group: asked, tree }), error);
+    await refuses(run("core.layout.apply", { group: asked, tree }), error);
+  }
+  await refuses(run("core.layout.plan", { group, count: 2, plugin: SESSION }), "core.layout.plan takes group with tree, not count");
+  assert.deepEqual(layout(), after);
+});
+
+// contract: layout.apply.group-create
+test("core.layout.apply with a new group {name, card} makes a group card in the place of the card and keeps the rest", { timeout: 5000 }, async () => {
+  const two = () => arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN), view("tab-aaaaa3", PLAIN)] } },
+  ] }, "a");
+  // A group card drawn in the place of card a or card b has the frame of the group card that core.group.create makes there, and the
+  // other card the frame that it has beside that group card: a group card draws its own frame, and the shares stay.
+  const groupFrames = async (cards, other) => {
+    two();
+    for (const card of cards) await run("core.group.create", { card, side: "bottom", plugin: SESSION });
+    return [...cards.map((card) => layout().groups.find(({ members }) => members.includes(card)).frame), frameOf(other)];
+  };
+  const [placeB, outside] = await groupFrames(["b"], "a");
+  const [bothA, bothB] = await groupFrames(["a", "b"], "a");
+  two();
+  const place = frameOf("b");
+  const tree = { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] };
+  const request = { group: { name: "Room", card: "b" }, tree };
+  const plan = await run("core.layout.plan", request);
+  assert.deepEqual([plan.feasible, plan.reason, plan.group], [true, null, null]);
+  assert.deepEqual(plan.plane, { width: place.width, height: place.height });
+  // The tab of card b that the tree does not name stays at the end of the first card; a new group card has no identifier in the plan.
+  assert.deepEqual(planned(plan.cards), [["b", ["tab-aaaaa2", "tab-aaaaa3"]], [null, [null]]]);
+  assert.deepEqual(plan.kept, ["tab-aaaaa3"]);
+  assert.deepEqual(plan.cards.map(({ group }) => group), [null, null]);
+  const applied = await twice("core.layout.apply", request);
+  const { groups } = layout();
+  assert.deepEqual(groups.map(({ name, members }) => [name, members.length]), [["Room", 2]]);
+  assert.equal(applied.group, groups[0].card);
+  assert.ok(applied.cards.every(({ group }) => group === groups[0].card));
+  // The group card takes the place of card b, and card a keeps its frame.
+  assert.deepEqual(frameOf(groups[0].card), placeB);
+  assert.deepEqual(frameOf("a"), outside);
+  // The request of the group by its identifier with the answered tree, which names the kept tab, answers the same group and cards.
+  const again = await run("core.layout.apply", { group: groups[0].card, tree: applied.tree });
+  assert.deepEqual(again, { ...applied, kept: [] });
+  // A tab outside the card is a reason of the plan, and a card that is not in the layout fails the request.
+  const foreign = { direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa1" }] }, ...terminals(1)] };
+  const refused = await run("core.layout.plan", { group: { name: "Other", card: "a" }, tree: { direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] } });
+  assert.deepEqual([refused.feasible, refused.reason], [false, "tab tab-aaaaa2 is not a tab of card a"]);
+  await refuses(run("core.layout.plan", { group: { name: "Other", card: "card-zzz" }, tree: foreign }), `card card-zzz is not in the layout of window ${WINDOW}`);
+  // A new group card in the place of the leader of the root level leads that level.
+  const leading = await run("core.layout.apply", { group: { name: "Left", card: "a" }, tree: foreign });
+  const left = layout().groups.find(({ name }) => name === "Left");
+  assert.deepEqual([left.card, left.leading, left.members.length], [leading.group, true, 2]);
+  assert.deepEqual(frameOf(left.card), bothA);
+  assert.deepEqual(frameOf(groups[0].card), bothB);
+});
+
+/** Runs a command whose caller is the view of the tab surface, as a view call of that tab does (docs/spec/exposure.md#the-caller-of-a-command). */
+async function asTab(surface, name, params) {
+  const answer = await registry.handle({ method: "command.run", params: { name, params, caller: { kind: "surface", surface } } });
+  if (answer.error) throw new Error(answer.error.message);
+  return answer.result;
+}
+/** The data of the box of the group card id in the stored tree of the shown space, or undefined when no box has that identifier. */
+const boxData = (id) => {
+  const find = (node) => {
+    if (node.box === id) return node.data;
+    if (node.box !== undefined) return find(node.inner);
+    return node.cut ? node.kids.map((kid) => find(kid.node)).find((data) => data !== undefined) : undefined;
+  };
+  return find(plane.currentGrid().toJSON().root);
+};
+/** Shows card a with the owner tab tab-aaaaa1 beside card b with tab-aaaaa2, and arranges card b as the group Room owned by tab-aaaaa1. */
+async function ownedRoom() {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const tree = { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] };
+  return { tree, applied: await asTab("tab-aaaaa1", "core.layout.apply", { group: { name: "Room", card: "b" }, tree, owner: true }) };
+}
+
+// contract: layout.apply.group-owner
+test("core.layout.apply with owner true records the calling tab as the owner of the group card, and only that caller may", { timeout: 5000 }, async () => {
+  const { tree, applied } = await ownedRoom();
+  const room = applied.group;
+  assert.deepEqual(boxData(room), { name: "Room", leader: boxData(room).leader, owner: "tab-aaaaa1" });
+  // The owner applies again, with or without owner, and keeps its record; the plan takes the member and changes nothing.
+  const again = await asTab("tab-aaaaa1", "core.layout.apply", { group: room, tree: applied.tree, owner: true });
+  assert.equal(again.group, room);
+  await asTab("tab-aaaaa1", "core.layout.apply", { group: room, tree: applied.tree });
+  assert.equal(boxData(room).owner, "tab-aaaaa1");
+  const before = plane.currentGrid().toJSON();
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", { group: room, tree: applied.tree, owner: true });
+  assert.equal(plan.feasible, true);
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  // The refusals of owned groups (docs/spec/groups.md#owned-groups), the same for the plan and the apply.
+  for (const [command, params, caller, error] of [
+    ["core.layout.plan", { group: room, tree: applied.tree, owner: "yes" }, "tab-aaaaa1", "owner must be true"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: false }, "tab-aaaaa1", "owner must be true"],
+    ["core.layout.apply", { tree, owner: true }, "tab-aaaaa1", "owner needs group"],
+    ["core.layout.plan", { tree, owner: true }, "tab-aaaaa1", "owner needs group"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: true }, "tab-zzzzz9", "owner needs a caller tab; tab-zzzzz9 is not a tab"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: true }, "tab-aaaaa2", "group " + room + " is owned by tab-aaaaa1"],
+    ["core.layout.plan", { group: room, tree: applied.tree, owner: true }, "tab-aaaaa2", "group " + room + " is owned by tab-aaaaa1"],
+  ]) {
+    await refuses(asTab(caller, command, params), error);
+    assert.deepEqual(plane.currentGrid().toJSON(), before, error);
+  }
+  // A caller that is no surface names its kind.
+  await refuses(run("core.layout.apply", { group: room, tree: applied.tree, owner: true }), "owner needs a caller tab; core is not a tab");
+  assert.equal(boxData(room).owner, "tab-aaaaa1");
+});
+
+// contract: layout.group-owner.release
+test("a group is released when its owner tab closes or a stored layout does not hold its owner, and keeps its name and leader", { timeout: 5000 }, async () => {
+  // The close of the owner tab releases the group: the box keeps name and leader and loses owner, tools, choices and choice.
+  const { applied } = await ownedRoom();
+  const room = applied.group;
+  const { leader } = boxData(room);
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.deepEqual(boxData(room), { name: "Room", leader });
+  // A stored layout whose owner is no tab of the layout opens with the group released (owner-absent), and so does a stored layout
+  // whose owner tab is of a plugin that the window has not loaded.
+  const stored = (owner, plugin) => {
+    const state = { root: { box: "grp-aaaaaa", data: { name: "Room", leader: "c", owner, tools: ["fullscreen"], choices: ["a", "b"], choice: "a" },
+      inner: { cut: "y", kids: [
+        { share: 0.5, node: { card: "c", data: { tabs: [view("tab-ccccc1", PLAIN)], activeId: "tab-ccccc1" } } },
+        { share: 0.5, node: { card: "d", data: { tabs: [view("tab-ddddd1", plugin)], activeId: "tab-ddddd1" } } },
+      ] } } };
+    plane.adopt({ focusedId: "c", named: 0, windowSidebars: {}, sidebars: {}, leader: "grp-aaaaaa", lastCard: 1, state }, "spc-aaaaaa");
+    return boxData("grp-aaaaaa");
+  };
+  assert.deepEqual(stored("tab-ddddd1", PLAIN), { name: "Room", leader: "c", owner: "tab-ddddd1", tools: ["fullscreen"], choices: ["a", "b"], choice: "a" });
+  assert.deepEqual(stored("tab-gone01", PLAIN), { name: "Room", leader: "c" });
+  assert.deepEqual(stored("tab-ddddd1", "fixture-gone"), { name: "Room", leader: "c" });
+  // The close menu of a released group lists 그룹 풀기 again.
+  const { applied: again } = await ownedRoom();
+  assert.equal(plane.groupOwner(again.group), "tab-aaaaa1");
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(plane.groupOwner(again.group), null);
+});
+
+/** The badge that core.grid reports on the content card id. */
+async function badgeOf(id) {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.id === id).badge;
+}
+
+// contract: layout.card-badge.owner
+test("the owner puts a badge on a member card, core.grid reports it, and only the owner may", { timeout: 5000 }, async () => {
+  const { applied } = await ownedRoom();
+  const [member] = applied.cards.map(({ card }) => card);
+  assert.equal(await badgeOf(member), null);
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: " 2/4 " });
+  assert.deepEqual(await badgeOf(member), { text: "2/4", tone: "acc" });
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: "확인 필요", tone: "warn" });
+  assert.deepEqual(await badgeOf(member), { text: "확인 필요", tone: "warn" });
+  // The refusals of owned groups, in their order (docs/spec/groups.md#owned-groups); none changes the badge.
+  for (const [caller, params, error] of [
+    ["tab-aaaaa1", { card: "card-zzz", text: "x" }, "no card card-zzz"],
+    ["tab-aaaaa1", { card: "a", text: "x" }, "card a is in no owned group"],
+    ["tab-aaaaa2", { card: member, text: "x" }, `card ${member} belongs to the group ${applied.group} of tab-aaaaa1; only its owner changes it`],
+    ["tab-aaaaa1", { card: member, text: "   " }, "badge text must be 1 to 12 characters"],
+    ["tab-aaaaa1", { card: member, text: "1234567890123" }, "badge text must be 1 to 12 characters"],
+    ["tab-aaaaa1", { card: member, text: 3 }, "badge text must be 1 to 12 characters"],
+    ["tab-aaaaa1", { card: member, text: "x", tone: "blue" }, "badge tone must be ok, warn, err, acc or neutral"],
+  ]) {
+    await refuses(asTab(caller, "core.card.badge", params), error);
+    assert.deepEqual(await badgeOf(member), { text: "확인 필요", tone: "warn" }, error);
+  }
+  // The head draws the badge at its end, after the tabs and before the tools.
+  const head = plane.currentGrid() && document.querySelector(`.card[data-card-id="${member}"] .chrome`);
+  const badge = head.querySelector(".chrome__badge");
+  assert.equal(badge?.textContent, "확인 필요");
+  assert.ok(badge.compareDocumentPosition(head.querySelector(".chrome__acts")) & 4, "the badge stands before the tools");
+  // null removes it, and the release of the group drops a badge that stands.
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: null });
+  assert.equal(await badgeOf(member), null);
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: "1/3" });
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(await badgeOf(member), null);
+});
+
+/** The group card that holds the content card that shows the tab id, as core.grid reports it, or null in the root level. */
+async function parentOfTab(id) {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.tabs.some((tab) => tab.tab === id)).parent;
+}
+
+/** The first tab of the tree of a plan answer when that tree is one card, or null for a split or no tree. */
+const oneCardFirst = (tree) => (tree && !tree.direction && tree.tabs ? tree.tabs[0].tab : null);
+
+// contract: layout.apply.owned-one-card
+test("an owned group holds one card, a group of the person keeps two or more", { timeout: 5000 }, async () => {
+  const room = (await ownedRoom()).applied.group;
+  const one = { group: room, tree: { tabs: [{ tab: "tab-aaaaa2" }] } };
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", one);
+  assert.equal(plan.feasible, true, plan.reason);
+  const applied = await asTab("tab-aaaaa1", "core.layout.apply", one);
+  assert.equal(oneCardFirst(applied.tree), "tab-aaaaa2", JSON.stringify(applied.tree));
+  const after = plane.currentGrid().toJSON();
+  assert.equal(boxData(room).owner, "tab-aaaaa1");
+  assert.equal(await parentOfTab("tab-aaaaa2"), room);
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  assert.deepEqual(grid.cards.filter((card) => card.parent === room).length, 1, "the group holds one card");
+  await asTab("tab-aaaaa1", "core.layout.apply", one);
+  assert.deepEqual(plane.currentGrid().toJSON(), after, "a repeat changed the layout");
+  // The release of the owner replaces the group of one member with its member.
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(boxData(room), undefined);
+  assert.equal(await parentOfTab("tab-aaaaa2"), null);
+  // A group of the person refuses a tree of one card.
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const before = plane.currentGrid().toJSON();
+  await refuses(asTab("tab-aaaaa1", "core.layout.apply", { group: { name: "Room", card: "b" }, tree: { tabs: [{ tab: "tab-aaaaa2" }] } }),
+    "a group of the tree holds at least two cards");
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+});
+
+// contract: layout.apply.owned-one-card.new-owner
+test("owner true on a group of the person takes a tree of one card and records the owner", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const made = await asTab("tab-aaaaa1", "core.layout.apply", { group: { name: "Room", card: "b" },
+    tree: { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] } });
+  const room = made.group;
+  assert.equal(boxData(room).owner, undefined);
+  const one = { group: room, tree: { tabs: [{ tab: "tab-aaaaa2" }] } };
+  // Without owner the group stays a group of the person, which keeps two or more.
+  const before = plane.currentGrid().toJSON();
+  await refuses(asTab("tab-aaaaa1", "core.layout.apply", one), "a group of the tree holds at least two cards");
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  // The plan with owner is feasible and records nothing.
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", { ...one, owner: true });
+  assert.equal(plan.feasible, true, plan.reason);
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  // The apply records the owner before the group of one member is judged, so the group card stays around its one card.
+  const applied = await asTab("tab-aaaaa1", "core.layout.apply", { ...one, owner: true });
+  assert.equal(applied.group, room);
+  assert.equal(oneCardFirst(applied.tree), "tab-aaaaa2", JSON.stringify(applied.tree));
+  assert.deepEqual(applied.cards.length, 1);
+  assert.deepEqual(boxData(room), { name: "Room", leader: boxData(room).leader, owner: "tab-aaaaa1" });
+  assert.equal(await parentOfTab("tab-aaaaa2"), room);
+});
+
+// contract: layout.apply.owned-one-card.new-group
+test("owner true makes a new group card of one card in the place of the card", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const one = { group: { name: "Room", card: "b" }, tree: { tabs: [{ tab: "tab-aaaaa2" }] } };
+  const before = plane.currentGrid().toJSON();
+  await refuses(asTab("tab-aaaaa1", "core.layout.apply", one), "a group of the tree holds at least two cards");
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", { ...one, owner: true });
+  assert.equal(plan.feasible, true, plan.reason);
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  const applied = await asTab("tab-aaaaa1", "core.layout.apply", { ...one, owner: true });
+  const room = applied.group;
+  assert.equal(typeof room, "string");
+  assert.equal(oneCardFirst(applied.tree), "tab-aaaaa2", JSON.stringify(applied.tree));
+  assert.deepEqual(boxData(room), { name: "Room", leader: boxData(room).leader, owner: "tab-aaaaa1" });
+  assert.equal(await parentOfTab("tab-aaaaa2"), room);
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  assert.equal(grid.cards.filter((card) => card.parent === room).length, 1, "the group holds one card");
+  // A repeat with the group card changes nothing.
+  const after = plane.currentGrid().toJSON();
+  await asTab("tab-aaaaa1", "core.layout.apply", { group: room, tree: applied.tree, owner: true });
+  assert.deepEqual(plane.currentGrid().toJSON(), after, "a repeat changed the layout");
+});
+
+/** The stored node of the root of the grid as docs/spec/cases/group-apply.json states it: each card and box by its id, each share rounded. */
+const appliedNode = (node) => {
+  if (node.cut) return { cut: node.cut, kids: node.kids.map((kid) => ({ share: Math.round(kid.share * 1e4) / 1e4, node: appliedNode(kid.node) })) };
+  if (node.box) return { box: node.box, inner: appliedNode(node.inner) };
+  return node.card;
+};
+
+// contract: layout.apply.group-by-the-library
+test("an apply with group stores the tree of the shared cases, built with the operations of the layout library", { timeout: 10000 }, async () => {
+  const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/group-apply.json", import.meta.url), "utf8"));
+  const TABS = { t1: "tab-aaaaa1", t2: "tab-aaaaa2", t3: "tab-aaaaa3" };
+  const entry = (node) => {
+    if (node.direction) return { ...node, children: node.children.map(entry) };
+    if (node.group) return { ...node, tree: entry(node.tree) };
+    const { tabs, ...rest } = node;
+    return { ...rest, tabs: tabs.map((tab) => (tab.new ? { plugin: SESSION } : { tab: TABS[tab.tab] })) };
+  };
+  const settings = await import("../settings.js");
+  for (const kase of cases) {
+    // A case with windowSidebars shows the window sidebars of those sides with the set of the fixture, as a person who turned them on.
+    const sides = kase.windowSidebars ?? [];
+    settings.beginSettings({ common: sides.length === 0 ? {} : { left: sides.includes("left"), right: sides.includes("right"),
+      links: sides.map((place) => ({ place, plugin: null, set: SIDEBAR_SET })) }, projects: [] }, null);
+    arrange({ cut: "x", kids: [
+      { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+      { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN), view("tab-aaaaa3", PLAIN)] } },
+    ] }, "a");
+    let group;
+    for (const [index, step] of kase.steps.entries()) {
+      const request = { ...step.apply, group: step.apply.group === "$group" ? group : step.apply.group, tree: entry(step.apply.tree) };
+      ({ group } = await run("core.layout.apply", request));
+      assert.deepEqual(appliedNode(plane.currentGrid().toJSON().root), step.stored, `${kase.name}: step ${index + 1}`);
+    }
+  }
+  // The later tests show no window sidebar.
+  settings.beginSettings({ common: {}, projects: [] }, null);
+});
+
+// contract: layout.group-owner.release-one-card
+test("a stored owned group of one card opens as its member when its owner is absent", { timeout: 5000 }, async () => {
+  const stored = (owner) => {
+    const state = { root: { cut: "x", kids: [
+      { share: 0.5, node: { card: "c", data: { tabs: [view("tab-ccccc1", PLAIN)], activeId: "tab-ccccc1" } } },
+      { share: 0.5, node: { box: "grp-aaaaaa", data: { name: "Room", leader: "d", owner },
+        inner: { card: "d", data: { tabs: [view("tab-ddddd1", PLAIN)], activeId: "tab-ddddd1" } } } },
+    ] } };
+    plane.adopt({ focusedId: "c", named: 0, windowSidebars: {}, sidebars: {}, leader: "c", lastCard: 1, state }, "spc-aaaaaa");
+    return boxData("grp-aaaaaa");
+  };
+  assert.deepEqual(stored("tab-ccccc1"), { name: "Room", leader: "d", owner: "tab-ccccc1" });
+  assert.equal(stored("tab-gone01"), undefined);
+  assert.equal(await parentOfTab("tab-ddddd1"), null);
+});
+
+/** The left sidebar of the card main as core.grid reports it. */
+async function leftSidebar() {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.id === "main").sidebars.left;
+}
+
+/** The sides of the card main as core.grid reports them. */
+async function mainSides() {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.id === "main").sidebars;
+}
+
+/** The stored sides of the card main. */
+const storedSides = () => plane.currentGrid().card("main").data.sidebars;
+
+// contract: layout.card-sidebar.set
+test("core.card.sidebar.set shows a side with a set, off and inherit take it away, and an unknown set is refused", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  const left = (await mainSides()).left;
+  assert.deepEqual([left.set, left.size, left.collapsed, left.requestedCollapsed], [SIDEBAR_SET, 190, false, false]);
+  assert.equal(storedSides().left.set, SIDEBAR_SET);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "off" });
+  assert.equal((await mainSides()).left, undefined);
+  assert.equal(storedSides().left.set, "off");
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "inherit" });
+  assert.equal((await mainSides()).left, undefined);
+  assert.equal(storedSides().left.set, undefined);
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.set", { card: "main", side: "left", set: "gone" }), "unknown sidebar set gone");
+  assert.equal(plane.storedLayoutText(), stored);
+});
+
+// contract: layout.card-sidebar.toggle
+test("core.card.sidebar.toggle folds an open side and opens a folded one and keeps its size", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  for (const folded of [true, false]) {
+    await run("core.card.sidebar.toggle", { card: "main", side: "left" });
+    const left = (await mainSides()).left;
+    assert.deepEqual([left.collapsed, left.requestedCollapsed, left.size], [folded, folded, 190], `folded ${folded}`);
+    assert.equal(storedSides().left.collapsed, folded);
+  }
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.toggle", { card: "main", side: "right" }), "card main has no right sidebar");
+  assert.equal(plane.storedLayoutText(), stored);
+});
+
+// contract: layout.card-sidebar.size
+test("core.card.sidebar.size stores the size with an open choice and refuses a size outside the bounds", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  await run("core.card.sidebar.toggle", { card: "main", side: "left" });
+  await run("core.card.sidebar.size", { card: "main", side: "left", size: 240 });
+  const left = (await mainSides()).left;
+  assert.deepEqual([left.size, left.collapsed], [240, false]);
+  assert.deepEqual([storedSides().left.size, storedSides().left.collapsed], [240, false]);
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.size", { card: "main", side: "left", size: 20 }), "sidebar size must be 120 to 480 points");
+  assert.equal(plane.storedLayoutText(), stored);
+});
+
+// contract: layout.card-sidebar.show
+test("core.card.sidebar.show sets the requested fold of a side and changes nothing when it already holds", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  assert.equal((await leftSidebar()).requestedCollapsed, false);
+  for (const shown of [false, true]) {
+    await run("core.card.sidebar.show", { card: "main", side: "left", shown });
+    assert.equal((await leftSidebar()).requestedCollapsed, !shown, `shown ${shown}`);
+    // The same state again changes neither the stored layout nor the state.
+    const stored = plane.storedLayoutText();
+    await run("core.card.sidebar.show", { card: "main", side: "left", shown });
+    assert.equal(plane.storedLayoutText(), stored, `a repeated shown ${shown} changed the stored layout`);
+    assert.equal((await leftSidebar()).requestedCollapsed, !shown, `a repeated shown ${shown}`);
+  }
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.show", { card: "main", side: "right", shown: true }), "card main has no right sidebar");
+  await refuses(run("core.card.sidebar.show", { card: "main", side: "left", shown: "yes" }), "shown must be true or false");
+  assert.equal(plane.storedLayoutText(), stored, "a refused show changed the stored layout");
+});
+
+// contract: layout.card-sidebar.sides-keep-their-order
+test("the sides of a card keep the order top, bottom, left, right whatever order they were shown in", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  for (const side of ["left", "right", "bottom", "top"]) await run("core.card.sidebar.set", { card: "main", side, set: SIDEBAR_SET });
+  const order = ["top", "bottom", "left", "right"];
+  const grips = [...document.querySelectorAll('[data-expose="core.card.sidebar.grip"]')].map((grip) => grip.dataset.sideOf);
+  assert.deepEqual(grips, order, "the grips in document order");
+  assert.deepEqual((await drawnSidebars()).map(({ sidebar }) => sidebar), order.map((side) => `main:${side}`), "core.sidebars");
+});
+
+// contract: layout.window-sidebar.reading-order
+test("the window sidebars stand in the reading order of their places, which sidebarOrder lays out", { timeout: 5000 }, async () => {
+  const settings = await import("../settings.js");
+  const sides = ["right", "left", "bottom", "top"];
+  settings.beginSettings({ common: { left: true, right: true, top: true, bottom: true, sidebarOrder: sides,
+    links: sides.map((place) => ({ place, plugin: null, set: SIDEBAR_SET })) }, projects: [] }, null);
+  try {
+    single([view("tab-aaaaa1", PLAIN)]);
+    // right and left span the plane, and bottom and top stand between them: the reading order by top, then left, of the places.
+    const order = ["left", "top", "right", "bottom"];
+    const heads = [...document.querySelectorAll('[data-expose="core.sidebar.head"]')].map((head) => head.closest("[data-card-id]")?.dataset.cardId);
+    assert.deepEqual(heads, order, "the heads in document order");
+    const reported = (await drawnSidebars()).filter(({ placement }) => placement === "window").map(({ sidebar }) => sidebar);
+    assert.deepEqual(reported, order, "core.sidebars");
+  } finally {
+    // The later tests show no window sidebar.
+    settings.beginSettings({ common: {}, projects: [] }, null);
+  }
+});
+
+/** The drawn sidebars as core.sidebars reports them. */
+async function drawnSidebars() {
+  return (await registry.handle({ id: 1, method: "status.get", params: { name: "core.sidebars" } })).result;
+}
+
+/** The members of a reported sidebar that every host reports alike: no rectangle and no mount progress of a section view. */
+const reportedSidebar = ({ rect, sections, ...sidebar }) => ({ ...sidebar,
+  sections: sections.map(({ id, name, surfaceId, surface, height }) => ({ id, name, surfaceId, surface, height })) });
+
+// contract: sidebars.card-sidebar.reports-its-sections
+test("core.sidebars reports the side of a card with its set and its sections", { timeout: 10000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-list" });
+  const section = (id, name, height) => ({ id, name, surfaceId: `spc-aaaaaa/main:left/${id}`, surface: "tab-aaaaa1", height });
+  const left = {
+    sidebar: "main:left", set: "fixture-list", layout: "list", orientation: "vertical", status: "왼쪽 사이드바 · Fixture list",
+    notice: null, tab: null, card: "main", surface: "tab-aaaaa1", placement: "card", plugin: null, side: null,
+    sections: [section(SECTIONS[0], "표시", "fill"), section(SECTIONS[1], "메모", 80)],
+  };
+  assert.deepEqual((await drawnSidebars()).map(reportedSidebar), [left]);
+  await run("core.card.sidebar.toggle", { card: "main", side: "left" });
+  assert.deepEqual((await drawnSidebars()).map(reportedSidebar), [left], "a folded side is reported");
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "off" });
+  assert.deepEqual(await drawnSidebars(), []);
+});
+
+// contract: sidebars.section-select.keeps-the-tab-of-the-sidebar
+test("core.sidebar.section.select shows one section of a tabs set and the space keeps it", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-tabs" });
+  assert.equal((await drawnSidebars())[0].tab, SECTIONS[0]);
+  await run("core.sidebar.section.select", { sidebar: "main:left", section: SECTIONS[1] });
+  assert.equal((await drawnSidebars())[0].tab, SECTIONS[1]);
+  assert.deepEqual(plane.capture().sidebars["main:left"], { tab: SECTIONS[1] });
+  const kept = JSON.stringify(plane.capture());
+  await refuses(run("core.sidebar.section.select", { sidebar: "main:right", section: SECTIONS[0] }), "no sidebar main:right is drawn");
+  await refuses(run("core.sidebar.section.select", { sidebar: "main:left", section: "fixture-parts.gone" }),
+    "sidebar main:left has no section fixture-parts.gone");
+  assert.equal(JSON.stringify(plane.capture()), kept, "a refused select changed the space");
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-list" });
+  const listed = JSON.stringify(plane.capture());
+  await refuses(run("core.sidebar.section.select", { sidebar: "main:left", section: SECTIONS[1] }),
+    "sidebar main:left does not use the tabs layout");
+  assert.equal(JSON.stringify(plane.capture()), listed, "a refused select changed the space");
+});
+
+// contract: layout.apply.weights
+test("a weight of a child of a split gives it that share of the split, and core.layout.balance makes the split even again", { timeout: 5000 }, async () => {
+  const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 1e-6, `${what}: ${actual}, not ${expected}`);
+  const weighed = (node, weight) => (weight === undefined ? node : { ...node, weight });
+  const room = (weights = []) => ({ group: { name: "Room", card: "main" }, tree: { direction: "row", children: [
+    weighed({ tabs: [{ tab: "tab-aaaaa1" }] }, weights[0]), weighed({ tabs: [{ plugin: SESSION }] }, weights[1]),
+  ] } });
+  single([view("tab-aaaaa1", PLAIN)]);
+  const even = await run("core.layout.plan", room());
+  const [roomWidth, workWidth] = even.cards.map(({ frame }) => frame.width);
+  near(roomWidth, workWidth, "the even row");
+  // The room card of the clubhouse is 660 points wide in its group card: the weights 660 and the rest of the row give it 660 points.
+  const shared = roomWidth + workWidth;
+  const request = room([660, shared - 660]);
+  const plan = await run("core.layout.plan", request);
+  assert.deepEqual([plan.feasible, plan.reason], [true, null]);
+  near(plan.cards[0].frame.width, 660, "the planned room card");
+  near(plan.cards[1].frame.width, shared - 660, "the planned work card");
+  // The tree of the plan keeps the weights, so the apply of that tree builds the same row.
+  assert.deepEqual(plan.tree.children.map(({ weight }) => weight), [660, shared - 660]);
+  const applied = await twice("core.layout.apply", request);
+  assert.deepEqual(applied.cards.map(({ frame }) => frame), plan.cards.map(({ frame }) => frame));
+  near(frameOf(applied.cards[0].card).width, 660, "the drawn room card");
+  // core.layout.balance gives every child of every cut an equal share, so it resets the weights.
+  await run("core.layout.balance", {});
+  near(frameOf(applied.cards[0].card).width, roomWidth, "the balanced room card");
+  near(frameOf(applied.cards[1].card).width, workWidth, "the balanced work card");
+  // Without group, the weights divide a split of the plane in the same way.
+  single([view("tab-aaaaa1", PLAIN)]);
+  const whole = await twice("core.layout.apply", { tree: { direction: "row", children: [
+    { tabs: [{ tab: "tab-aaaaa1" }], weight: 2 }, { tabs: [{ plugin: SESSION }], weight: 1 },
+  ] } });
+  const [two, one] = whole.cards.map(({ frame }) => frame.width);
+  near(two, 2 * one, "a row of the weights 2 and 1");
+  // A card below the minimum states the plane that its weights need: a card of the weight w of the weights W is drawn at w / W of
+  // what the row shares, so the plane at which it meets the minimum is the plane less W / w times what it lacks.
+  single([view("tab-aaaaa1", PLAIN)]);
+  const narrow = await run("core.layout.plan", room([1, 1000]));
+  assert.equal(narrow.feasible, false);
+  assert.match(narrow.reason, /^card 1 of the tree would be \d+ × \d+ points, below the minimum/);
+  const lacking = narrow.cards[0].frame.width - narrow.minimum.width;
+  assert.equal(narrow.needed.width, Math.ceil(Math.round((narrow.plane.width - 1001 * lacking) * 1e6) / 1e6));
+  // A weight that is no number above 0 is a reason of the plan, and the apply fails with it and changes nothing.
+  const before = layout();
+  for (const weight of [0, -1, "2", null]) {
+    const refused = await run("core.layout.plan", room([weight, 1]));
+    assert.deepEqual([refused.feasible, refused.reason], [false, "tree.children[0].weight must be a finite number above 0"]);
+    await refuses(run("core.layout.apply", room([weight, 1])), "tree.children[0].weight must be a finite number above 0");
+  }
+  assert.deepEqual(layout(), before);
 });
 
 // contract: exposure.keyboard.closing-the-focused-card-clears-the-ring

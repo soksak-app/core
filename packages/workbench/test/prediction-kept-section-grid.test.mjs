@@ -6,9 +6,9 @@ import { JSDOM } from "jsdom";
 
 test("a prediction names the grid of its layout for a kept section of a hidden window sidebar", async () => {
   const dom = new JSDOM(`<div id="plane"><div data-card-id="card">
-    <div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="10"></div>
   </div><div class="kept" hidden>
-    <div data-native-surface data-native-surface-id="kept" data-native-plugin="probe" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="kept" data-native-plugin="probe" data-native-layer="10"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -49,9 +49,9 @@ test("a prediction names the grid of its layout for a kept section of a hidden w
 
 test("a layout that shows a hidden window sidebar again is no prediction of its kept sections", async () => {
   const dom = new JSDOM(`<div id="plane"><div data-card-id="card">
-    <div data-native-surface data-native-surface-id="surface" data-native-plugin="returning" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="surface" data-native-plugin="returning" data-native-layer="10"></div>
   </div><div class="kept-sidebar" data-side-of="left" hidden>
-    <div data-native-surface data-native-surface-id="kept" data-native-plugin="returning" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="kept" data-native-plugin="returning" data-native-layer="10"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

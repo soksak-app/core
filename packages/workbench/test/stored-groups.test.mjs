@@ -33,7 +33,7 @@ test("the stored check reads the group cards from the boxes of the tree with the
     { message: "layout stores groups, the group list of the earlier form; the group cards are boxes of state" });
   const data = grouped();
   groupBox(data).data = { name: "그룹 1" };
-  assert.throws(() => checkStoredLayout(data), { message: 'layout stores the group card-4 with the data {"name":"그룹 1"}, which is not {name, leader}' });
+  assert.throws(() => checkStoredLayout(data), { message: 'layout stores the group card-4 with the data {"name":"그룹 1"}, which is not {name, leader, owner?, tools?, choices?, choice?}' });
   const named = grouped();
   groupBox(named).data.name = "";
   assert.throws(() => checkStoredLayout(named), { message: 'group card-4 stores the name "", which is not 1 to 40 characters' });

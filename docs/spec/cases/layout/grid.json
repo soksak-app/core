@@ -644,6 +644,22 @@
   {"call":"group","args":["b","right",{"card":"d"},{"box":"h","data":{"name":"그룹 2"},"head":32}],"throws":"card b would be 58x204, below its minimum 96x96"},
   {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"그룹 1"},"inner":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"b","fixed":false}}]}}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}}
  ]},
+ {"name":"a wrap puts a box with its head in the place of the card around that card alone and refuses an id that the layout holds","options":{"width":400,"height":600,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
+  {"call":"wrap","args":["a",{"box":"g","data":{"name":"방"},"head":32}]},
+  {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"방"},"inner":{"card":"a","fixed":false}}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"rects","returns":{"a":{"x":24,"y":0,"w":352,"h":292},"c":{"x":0,"y":340,"w":400,"h":260}}},
+  {"call":"headsAbove","args":["a"],"returns":32},
+  {"call":"wrap","args":["c",{"box":"a","head":32}],"throws":"card a is a member of the layout"},
+  {"call":"wrap","args":["g",{"box":"g","head":32}],"throws":"card g is a member of the layout"},
+  {"call":"wrap","args":["z",{"box":"h","head":32}],"throws":"card z is not a member of the layout"},
+  {"call":"wrap","args":["c",{"box":"","head":32}],"throws":"soksak: a wrap names no box"},
+  {"call":"wrap","args":["c",{"box":"h","head":-1}],"throws":"soksak: the head of \"h\" is -1"},
+  {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"방"},"inner":{"card":"a","fixed":false}}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}}
+ ]},
+ {"name":"a wrap whose head would draw its card below its minimum is refused with the card at its drawn size under the head","options":{"width":400,"height":300,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
+  {"call":"wrap","args":["a",{"box":"g","head":120}],"throws":"card a would be 352x66, below its minimum 96x96"},
+  {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}}
+ ]},
  {"name":"the heads above a card are the heads of the boxes that start on its top, the data of a box is set by its id, and an unwrap puts the inner node of a box in its place without its head","options":{"width":600,"height":400,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"그룹 1"},"inner":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"b"}}]}}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
   {"call":"setHeads","args":[{"g":32}]},
   {"call":"headsAbove","args":["a"],"returns":32},
@@ -726,6 +742,43 @@
   {"call":"rect","args":["c2"],"returns":{"x":24,"y":480,"w":464,"h":96}},
   {"call":"rect","args":["c4"],"returns":{"x":536,"y":312,"w":464,"h":288}}
  ]},
- {"name":"two nodes with one id are refused","state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"a"}}]}},"throws":"soksak: card a is stored twice","steps":[]}
+ {"name":"two nodes with one id are refused","state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"a"}}]}},"throws":"soksak: card a is stored twice","steps":[]},
+ {"name":"weigh gives the named kids of one cut fractions in the ratio of their weights out of the fractions they had, every other kid keeps its fraction, a repeat changes nothing and even makes the cut even again","options":{"width":1240,"height":600,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a"}},{"share":0.3333333333333333,"node":{"card":"b"}},{"share":0.3333333333333333,"node":{"card":"c"}}]}},"steps":[
+  {"call":"weigh","args":[{"b":1,"a":2}]},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.4444444444444444,"node":{"card":"a","fixed":false}},{"share":0.2222222222222222,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"rect","args":["a"],"returns":{"x":0,"y":0,"w":529.7777777777777,"h":600}},
+  {"call":"rect","args":["b"],"returns":{"x":553.7777777777777,"y":0,"w":264.88888888888886,"h":600}},
+  {"call":"rect","args":["c"],"returns":{"x":842.6666666666665,"y":0,"w":397.3333333333333,"h":600}},
+  {"call":"weigh","args":[{"b":1,"a":2}]},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.4444444444444444,"node":{"card":"a","fixed":false}},{"share":0.2222222222222222,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"even"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}}
+ ]},
+ {"name":"weigh names a kid by an id that it holds, so a weight of a card inside a cut across weighs that cut, and ids of one kid are refused","options":{"width":1240,"height":600,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"b"}},{"share":0.5,"node":{"card":"c"}}]}}]}},"steps":[
+  {"call":"weigh","args":[{"a":1,"c":3}]},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"card":"a","fixed":false}},{"share":0.75,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"b","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}]}}},
+  {"call":"weigh","args":[{"b":2,"c":1}]},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"card":"a","fixed":false}},{"share":0.75,"node":{"cut":"y","kids":[{"share":0.6666666666666666,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}]}}},
+  {"call":"weigh","args":[{"a":1,"b":1,"c":1}],"throws":"cards a, b, c are not kids of one cut"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"card":"a","fixed":false}},{"share":0.75,"node":{"cut":"y","kids":[{"share":0.6666666666666666,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}]}}}
+ ]},
+ {"name":"weigh refuses fewer than two ids, a weight that is no finite number above 0, an id that the layout does not hold, a result below a minimum and a kid that keeps its size, and changes nothing","options":{"width":1240,"height":600,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a"}},{"share":0.3333333333333333,"node":{"card":"b"}},{"share":0.3333333333333333,"node":{"card":"c"}}]}},"steps":[
+  {"call":"weigh","args":[{"a":1}],"throws":"soksak: weigh takes two or more ids"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"weigh","args":[{"a":0,"b":1}],"throws":"soksak: the weight of card a is 0; use a finite number above 0"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"weigh","args":[{"b":1,"a":-1}],"throws":"soksak: the weight of card a is -1; use a finite number above 0"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"weigh","args":[{"a":"2","b":1}],"throws":"soksak: the weight of card a is \"2\"; use a finite number above 0"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"weigh","args":[{"a":1,"b":null}],"throws":"soksak: the weight of card b is null; use a finite number above 0"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"weigh","args":[{"a":1,"z":1}],"throws":"card z is not a member of the layout"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"weigh","args":[{"a":1,"b":1000}],"throws":"card a would be 1x600, below its minimum 96x96"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.3333333333333333,"node":{"card":"a","fixed":false}},{"share":0.3333333333333333,"node":{"card":"b","fixed":false}},{"share":0.3333333333333333,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"setFixed","args":["b",true],"returns":true},
+  {"call":"weigh","args":[{"a":1,"b":2}],"throws":"card b keeps its size and takes no weight"}
+ ]}
 ]
 }

@@ -1975,7 +1975,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, Segmented, Select, Toggle,
+    Button, Chip, Choice, ControlsSegmented, Select, Toggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2036,14 +2036,16 @@ fn sheet_drawn() -> SheetDrawn {
                 true,
                 look,
             ))
-            .child(Segmented::new(
-                binder,
-                "core.settings-tab.segmented",
-                "core.settings-tab.layout",
-                vec![choice("turn"), choice("parallel")],
-                "turn",
-                look,
-            ))
+            .child(
+                ControlsSegmented::new(
+                    binder,
+                    "core.settings-tab.segmented",
+                    "core.settings-tab.layout",
+                    vec![choice("turn"), choice("parallel")],
+                    look.unframed(),
+                )
+                .now("turn"),
+            )
             .child(Select::new(
                 binder,
                 "core.settings-tab.choice",

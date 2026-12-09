@@ -275,9 +275,13 @@ export function drawSet(container, sidebar, set, context, footer = null) {
         bind(entry.tab, "core.sidebar.section.select", params);
         strip.append(entry.tab);
         element.append(entry.body);
-      } else {
+      } else if (section.caption) {
+        // A list section has a caption row only when its manifest declares caption (docs/spec/plugins.md#sections).
         entry.header = parts.setHeader(section.name);
+        element.dataset.caption = "";
         element.append(entry.header, entry.body);
+      } else {
+        element.append(entry.body);
       }
       record.entries.push(entry);
       container.append(element);

@@ -125,8 +125,10 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
             },
             [section_column(
                 binder,
+                "파일",
                 [section_header(
                     binder,
+                    "파일",
                     &look,
                     [section_title(binder, "파일", &look)],
                 )],
@@ -142,10 +144,20 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
     );
     let section = find(&binder, "core.sidebar.section", 0);
     assert_eq!(rect(&section).size.width, px(180.));
+    // A section is a group named by its section, and its caption row is a list item of the same name, as the page and mygo name
+    // them.
+    assert_eq!(
+        (section.role, section.facts.text.as_deref()),
+        (Some("group"), Some("파일"))
+    );
     let header = find(&binder, "core.sidebar.section.header", 0);
-    assert_eq!(header.role, Some("listitem"));
-    // The caption row is its line and its margins high: 6 + 10.5 x 1.5 + 2.
-    assert_eq!(section_cap_h(&crate::look()), 6. + 10.5 * 1.5 + 2.);
+    assert_eq!(
+        (header.role, header.facts.text.as_deref()),
+        (Some("listitem"), Some("파일"))
+    );
+    // The caption row is its line and its margins high: the line takes the whole points of 10.5 x 1.5, as a line box of the page
+    // does (docs/spec/settings.md), so 6 + 15 + 2.
+    assert_eq!(section_cap_h(&crate::look()), 6. + 15. + 2.);
     cx.assert_size(rect(&header).size.height, section_cap_h(&crate::look()));
     let name = find(&binder, "core.sidebar.section.name", 0);
     assert_eq!(rect(&name).origin.x, px(4. + 10.));
@@ -200,7 +212,6 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
             binder,
             "tabs",
             160.,
-            40.,
             &look,
             ["파일", "검색"]
                 .into_iter()
@@ -221,9 +232,10 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     });
     let strip = find(&binder, "core.sidebar.tabs", 0);
     assert_eq!(strip.role, Some("tablist"));
+    // The strip is as high as its rows of chips, one row here.
     assert_eq!(
         rect(&strip),
-        Bounds::new(point(px(0.), px(0.)), size(px(160.), px(40.)))
+        Bounds::new(point(px(0.), px(0.)), size(px(160.), px(15. + 2.)))
     );
     let first = rect(&find(&binder, "core.sidebar.section.tab", 0));
     let second = find(&binder, "core.sidebar.section.tab", 1);
@@ -238,8 +250,8 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
         first.origin.x + first.size.width + px(4.)
     );
     assert_eq!(rect(&second).origin.y, first.origin.y);
-    // A chip is its line and its vertical padding high.
-    cx.assert_size(first.size.height, 10.5 * 1.45 + 2.);
+    // A chip is its line, the whole points of 10.5 x 1.45, and its vertical padding high.
+    assert_eq!(first.size.height, px(15. + 2.));
     cx.press(&second);
     assert_eq!(presses.get(), 1);
 }

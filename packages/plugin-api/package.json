@@ -59,6 +59,7 @@
     "ui-elements.js",
     "ui-elements.d.ts",
     "modal-frame.js",
+    "layer-frame.js",
     "view-start.js",
     "view-modules.js",
     "log-batch.js",

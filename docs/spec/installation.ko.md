@@ -152,7 +152,7 @@ Core version과 플랫폼에 맞춰 plugin을 설치하면, `engines.soksak`이 
 
 ## 저장 데이터 형식
 
-계약의 저장 파일은 각자 표가 이름하는 member에 자기 형식을 싣는다. Reader는 자기 파일의 현재 번호만 받는다. Member가 다른 번호를 담고 있거나 member가 없는 파일은 `<file>: <name>: format must be <n>`으로 실패한다. 여기서 `<file>`은 파일의 경로, `<name>`은 표의 이름, `<n>`은 현재 번호다. 이때 파일은 바뀌지 않는다. 거부된 파일은 애플리케이션의 시작을 막지 않는다. 시작은 그 파일을 빼고 오류를 보인다. 예를 들어 거부된 `plugins/installed.json`은 plugin을 설치하지 않으며, 거부된 `projects.json`이나 `settings.json`은 workspace snapshot에서 보고된다([projects](projects.ko.md#설정)). 거부된 파일에 쓰는 모든 동작은 그 오류로 실패한다. 파싱되지 않는 파일은 그 파일을 밝히는 오류로 실패한다. 저장 파일의 형태를 바꾸는 release는 그 파일의 형식 번호를 올리고, 변경을 changelog에 기록한다. 0.0.x release version인 동안 그런 release는 마이그레이션을 싣지 않는다. 정의를 데이터로도 코드로도 싣지 않으며, 어떤 reader도 이전 형태를 변환하지 않는다. 폴더를 옮기거나 파일을 넘나드는 변경은 replacement change다. 그 release가 문서화하며, 재설치가 수행한다.
+계약의 저장 파일은 각자 표가 이름하는 member에 자기 형식을 싣는다. Reader는 자기 파일의 현재 번호만 받는다. Member가 다른 번호를 담고 있거나 member가 없는 파일은 `<file>: <name>: format must be <n>`으로 실패한다. 여기서 `<file>`은 파일의 경로, `<name>`은 표의 이름, `<n>`은 현재 번호다. 이때 파일은 바뀌지 않는다. 거부된 파일은 애플리케이션의 시작을 막지 않는다. 시작은 그 파일을 빼고 오류를 보인다. 예를 들어 거부된 `plugins/installed.json`은 plugin을 설치하지 않으며, 거부된 `projects.json`이나 `settings.json`은 workspace snapshot에서 보고된다([projects](projects.ko.md#설정)). 거부된 파일에 쓰는 모든 동작은 그 오류로 실패한다. 파싱되지 않는 파일은 그 파일을 밝히는 오류로 실패한다. 저장 파일의 형태를 바꾸는 release는 그 파일의 형식 번호를 올리고, 변경을 changelog에 기록한다. 0.0.x release version인 동안 그런 release는 마이그레이션을 싣지 않는다. 정의를 데이터로도 코드로도 싣지 않으며, 어떤 reader도 이전 형태를 변환하지 않는다. 유일한 예외는 `projects.json`의 형식 4다. 형식 5는 선택 member만 더하므로, reader는 형식 4 파일을 같은 member를 가진 형식 5로 읽고, 그 파일의 다음 쓰기가 형식 5를 저장한다. 읽기만으로는 파일이 바뀌지 않으며, `projects.json`의 다른 이전 형태는 위와 같이 거부된다. 폴더를 옮기거나 파일을 넘나드는 변경은 replacement change다. 그 release가 문서화하며, 재설치가 수행한다.
 
 계약의 저장 파일과 그 소유자, 형식 번호를 싣는 member, 파일 class는 다음과 같다.
 
@@ -176,7 +176,7 @@ Core version과 플랫폼에 맞춰 plugin을 설치하면, `engines.soksak`이 
 | `services/<name>/` | sidecar | sidecar가 정한다 | external |
 | 가져온 registry index | registry | 그 `format` | fetched |
 
-모든 reader는 각 계약 파일의 공유 reader 입구에서 파일을 읽을 때 member를 검사한다. 그래서 모든 process의 모든 reader는, 즉 시작 때와 그 뒤의 모든 읽기에서의 host, 그 파일을 읽는 모든 `sok` 입구는 현재가 아닌 형태를 거부한다. Reader는 없는 파일을 만들지 않는다. 없는 파일은 현재 형식의 빈 상태다. 각 writer는 현재 형태만 쓴다.
+모든 reader는 각 계약 파일의 공유 reader 입구에서 파일을 읽을 때 member를 검사한다. 그래서 모든 process의 모든 reader는, 즉 시작 때와 그 뒤의 모든 읽기에서의 host, 그 파일을 읽는 모든 `sok` 입구는 현재가 아닌 형태를 거부한다. Reader는 없는 파일을 만들지 않는다. 없는 파일은 현재 형식의 빈 상태다. 각 writer는 현재 형태만 쓰고, 정수는 JSON.stringify가 쓰는 대로 소수 부분 없이 `240.0`이 아니라 `240`으로 쓴다. 글 안의 `<`, `>`, `&`, U+2028, U+2029는 JSON.stringify처럼 그대로 쓰고 -0은 `0`으로 쓰며, 모든 object의 member를 host가 받은 값의 순서와 상관없이 이름의 code point 순서로 쓴다. 그래서 native workbench가 double을 넘겨도 모든 host가 같은 값에 같은 글을 쓴다.
 
 Plugin은 설정 폴더의 저장 파일을 소유하지 않는다. Plugin이 남기는 값은 `projects.json`의 key로, plugin 전용 key는 `plugin-data.json`의 key로 저장된다. 그 per-key 형식은 [프로젝트 데이터](plugins.ko.md#프로젝트-데이터) 검사가 읽는다. Plugin이 쓰는 탭 상태는 코어가 소유하는 `tab-state.json`에 산다. 형식은 plugin이 `surface.unload`에 선언한 대로다([메모리 절약](plugins.ko.md#메모리-절약)). Sidecar는 자기 `services/<name>/` 트리의 파일을 소유하며 그 형태를 스스로 정한다. 공개된 plugin과 settings section의 식별자는 한 번 공개되면 바꾸지 않는다. 이름을 바꾸면 저장된 참조가 해석되지 않는다.
 

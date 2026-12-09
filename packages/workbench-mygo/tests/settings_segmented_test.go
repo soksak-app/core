@@ -10,7 +10,7 @@ import (
 
 // A choice of two values is the Segmented of the design (.set-segmented, packages/workbench/settings.css): the box
 // core.settings-tab.segmented of the field height, set-seg-pad inside its border and between its segments, and each segment set-seg-b-pad
-// on each side of its label at set-text-sm, the chosen one in the weight 600, and as high as the box inside its padding
+// on each side of its label at set-text-sm, as the page and gpuikit draw it whatever the text size, the chosen one in the weight 600, and as high as the box inside its padding
 // (docs/spec/settings.md#controls).
 // The mode of the look page is a Select (settings_mode_select_test.go), so the metrics of a Segmented are checked on focusInd, the two-value
 // Segmented of the same page.
@@ -27,9 +27,7 @@ func TestAChoiceIsTheSegmentedOfTheDesign(t *testing.T) {
 		return value
 	}
 	fieldH, pad, side, textSm := metric("field-h"), metric("set-seg-pad"), metric("set-seg-b-pad"), metric("set-text-sm")
-	textBase := declared.ChromeNumber("text-base", "px")
 	f := opened(t)
-	size := f.settingValues()["size"].(float64)
 	border := float64(f.palette().BorderWidth)
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
 	f.settle()
@@ -64,7 +62,7 @@ func TestAChoiceIsTheSegmentedOfTheDesign(t *testing.T) {
 		}
 		var label float32
 		ui.NewTester(func(c *ui.Context) {
-			label, _ = c.MeasureText(0, ui.Span{Text: value.label, Font: declared.ChromeValue("ui-font"), Size: float32(size * textSm / textBase), Weight: weight})
+			label, _ = c.MeasureText(0, ui.Span{Text: value.label, Font: declared.ChromeValue("ui-font"), Size: float32(textSm), Weight: weight})
 		}, 400, 300).Frame()
 		near("the width of the segment "+value.id+" beyond its label", segment.Bounds.W-label, 2*side)
 		previous = segment.Bounds

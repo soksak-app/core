@@ -32,7 +32,7 @@ const installed = { plugins: [
 const { installEnvironment } = await import("../environment.js");
 const registry = await import("../registry.js");
 const { viewStartValues } = await import("../surface-modules.js");
-const { isDialogSurface, isSectionSurface } = await import("../exposure.js");
+const { isDialogSurface } = await import("../exposure.js");
 const { nameWindow } = await import("../window-name.js");
 nameWindow("main");
 
@@ -67,10 +67,8 @@ test("a dialog surface starts with its params, an origin without a directory, no
   assert.deepEqual(start.dialog, { name: "edit", opener: "tab-aaaaaa" });
 });
 
-test("the id of a dialog surface names a dialog, and a section id and a tab id do not", () => {
+test("the id of a dialog surface has the form of a dialog id, and a section id and a tab id of the generated form do not", () => {
   assert.equal(isDialogSurface("dialog/main/card/edit"), true);
-  assert.equal(isSectionSurface("dialog/main/card/edit"), false);
   assert.equal(isDialogSurface("spc-aaaaaa/left/side.list"), false);
-  assert.equal(isSectionSurface("spc-aaaaaa/left/side.list"), true);
   assert.equal(isDialogSurface("tab-aaaaaa"), false);
 });

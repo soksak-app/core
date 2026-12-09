@@ -56,7 +56,7 @@ await installCoreExposure({ home: { state: () => null }, renames: { state: () =>
   memorySaver: await pageMemorySaver() });
 plane.nameWindow("main");
 
-wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: [structuredClone(cases.project)] },
+wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 5, projects: [structuredClone(cases.project)] },
   open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
 // The projects switch the plane as the page connects them (index.html); the test keeps every surface module and waits for no presentation.
 projects.onSwitch({ check: checkStoredLayout, save: plane.capture, load: plane.adopt, update: plane.settle, retain: () => {},

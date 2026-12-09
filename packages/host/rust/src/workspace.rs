@@ -382,7 +382,7 @@ fn project_settings(path: &Path) -> Result<Map<String, Value>, String> {
 }
 
 /// The current format numbers of the stored files that the host writes (docs/spec/installation.md#stored-data-formats).
-pub(crate) const PROJECTS_FORMAT: u64 = 4;
+pub(crate) const PROJECTS_FORMAT: u64 = 5;
 pub(crate) const SETTINGS_FORMAT: u64 = 1;
 
 /// Writes the projects under the `projects` member with the format member of the current form.
@@ -433,10 +433,14 @@ fn read_projects_document(path: &Path) -> Result<Option<Map<String, Value>>, Str
     let Some(value) = read_stored_value(path)? else {
         return Ok(None);
     };
+    // Format 4 holds the members of format 5 without its optional members, so it reads as format 5 with the same members and the
+    // next write stores format 5: the single exception of the rule (docs/spec/installation.md#stored-data-formats).
     if let Some(document) = value.as_object()
-        && format_holds(document, PROJECTS_FORMAT)
+        && (format_holds(document, PROJECTS_FORMAT) || format_holds(document, PROJECTS_FORMAT - 1))
     {
-        return Ok(Some(document.clone()));
+        let mut document = document.clone();
+        document.insert("format".into(), Value::from(PROJECTS_FORMAT));
+        return Ok(Some(document));
     }
     let found = value.as_object().map_or(Value::Null, |document| {
         document.get("format").cloned().unwrap_or(Value::Null) // default: a format member that is absent is reported as null, as docs/spec/agent-roles.md#tab-role-state states.
@@ -447,11 +451,47 @@ fn read_projects_document(path: &Path) -> Result<Option<Map<String, Value>>, Str
     ))
 }
 
+/// whole_numbers returns value with each double that is a whole number of at most 2^53 as an integer, which serde_json writes
+/// without the fraction part that it writes for a double; -0 becomes 0, as JSON.stringify writes it.
+fn whole_numbers(value: Value) -> Value {
+    const EXACT: f64 = 9_007_199_254_740_992.0;
+    match value {
+        Value::Number(number) => match number.as_f64() {
+            Some(double) if number.is_f64() && double.fract() == 0.0 && double.abs() <= EXACT => {
+                Value::from(double as i64)
+            }
+            _ => Value::Number(number),
+        },
+        Value::Array(items) => Value::Array(items.into_iter().map(whole_numbers).collect()),
+        Value::Object(members) => Value::Object(
+            members
+                .into_iter()
+                .map(|(key, member)| (key, whole_numbers(member)))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
+/// stored_text returns the text of a stored file that holds value, without the line end that [write] adds: two spaces of indent,
+/// each whole number without a fraction part, as JSON.stringify writes it, and the members of every object in the order of their
+/// names, which the host sorts itself, because serde_json keeps the order of arrival in a build that enables `preserve_order`
+/// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
+pub fn stored_text(value: &impl serde::Serialize) -> Result<String, String> {
+    let mut value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
+    value.sort_all_objects();
+    serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+}
+
+/// Writes value to the stored file path, each whole number without a fraction part, as JSON.stringify writes it, so the file holds
+/// the text that the Go host writes for the same value also when a native workbench hands a double
+/// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
 pub(crate) fn write(path: &Path, value: &impl serde::Serialize) -> Result<(), String> {
     let dir = path.parent().ok_or("settings file has no parent")?;
     crate::platform::current()?.create_private_directories(dir)?;
+    let text = stored_text(value)?;
     let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut file, value).map_err(|e| e.to_string())?;
+    file.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
     file.write_all(b"\n").map_err(|e| e.to_string())?;
     file.as_file().sync_all().map_err(|e| e.to_string())?;
     soksak_sok::platform::persist_file(file, path).map_err(|e| e.to_string())?;
