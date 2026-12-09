@@ -1375,7 +1375,7 @@ mod scheme {
     use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
     /// Runs the messages of the test thread until ended holds or the test waited ten seconds, and tells whether ended holds.
-    fn run_until(ended: impl Fn() -> bool) -> bool {
+    pub(super) fn run_until(ended: impl Fn() -> bool) -> bool {
         let wait = Duration::from_secs(10);
         let start = Instant::now();
         while !ended() && start.elapsed() < wait {
@@ -1517,6 +1517,260 @@ mod scheme {
         assert!(
             run_until(served),
             "the page was not served: {:?}",
+            states.borrow()
+        );
+        close_document(document).expect("the region was not closed");
+    }
+}
+
+mod binary {
+    use super::super::binary::{
+        PUT_LIMIT, Request, STORE_LIMIT, Store, error_body, refusal, request, sender_origin,
+    };
+    use super::super::{
+        close_document, create_document, load_document, put_document_binary, take_document_binary,
+    };
+    use super::regions::{States, region};
+    use super::scheme::run_until;
+    use crate::platform::DocumentOptions;
+    use crate::platform::windows::surface::tests::TestSurface;
+    use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+
+    /// The store mints a 32-character lowercase hexadecimal id for each bytes, keeps their type, and releases an id at its take.
+    // contract: platform.windows.document.keeps-the-binary-store
+    #[test]
+    fn the_store_mints_an_id_and_releases_it_at_its_take() {
+        let mut store = Store::default();
+        let first = store.add(vec![1, 2, 3], "image/png");
+        let second = store.add(vec![4], "application/octet-stream");
+        for id in [&first, &second] {
+            assert_eq!(id.len(), 32, "{id}");
+            assert!(
+                id.bytes()
+                    .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')),
+                "{id}"
+            );
+        }
+        assert_ne!(first, second);
+        assert_eq!(store.total(), 4);
+        assert_eq!(
+            store.take(&first),
+            Some((vec![1, 2, 3], "image/png".to_string()))
+        );
+        assert_eq!(store.take(&first), None);
+        assert_eq!(store.total(), 1);
+    }
+
+    /// The bounds of Linux: no bytes, over 16 MiB, and a store that would hold over 64 MiB are refused with the texts and statuses
+    /// of Linux, named by the operation.
+    // contract: platform.windows.document.keeps-the-binary-store
+    #[test]
+    fn the_store_refuses_empty_oversized_and_overfull_bytes() {
+        assert_eq!(PUT_LIMIT, 16_777_216);
+        assert_eq!(STORE_LIMIT, 67_108_864);
+        assert_eq!(
+            refusal(0, 0, "upload"),
+            Some((400, "the upload holds no bytes".to_string()))
+        );
+        assert_eq!(
+            refusal(0, PUT_LIMIT + 1, "put"),
+            Some((
+                413,
+                "the put is over the limit of 16777216 bytes".to_string()
+            ))
+        );
+        assert_eq!(
+            refusal(STORE_LIMIT - 1, 2, "upload"),
+            Some((
+                413,
+                "the binary store of the page would hold 67108865 bytes, over the limit of 67108864 bytes"
+                    .to_string()
+            ))
+        );
+        assert_eq!(refusal(STORE_LIMIT - PUT_LIMIT, PUT_LIMIT, "put"), None);
+        assert_eq!(error_body("a \"b\""), r#"{"error":"a \"b\""}"#);
+    }
+
+    /// The sender is the Origin header, else the origin of the main document; a navigation has no sender.
+    // contract: platform.windows.document.keeps-the-binary-store
+    #[test]
+    fn the_sender_is_the_origin_header_or_else_the_main_document() {
+        assert_eq!(
+            sender_origin(
+                Some("https://example.com"),
+                "soksak://notes/index.html",
+                false
+            ),
+            Some("https://example.com".to_string())
+        );
+        assert_eq!(
+            sender_origin(None, "soksak://notes/index.html?a#b", false),
+            Some("soksak://notes".to_string())
+        );
+        assert_eq!(
+            sender_origin(None, "http://localhost:8080/a", false),
+            Some("http://localhost:8080".to_string())
+        );
+        assert_eq!(
+            sender_origin(None, "about:blank", false),
+            Some("null".to_string())
+        );
+        assert_eq!(
+            sender_origin(Some("soksak://notes"), "soksak://notes/index.html", true),
+            None
+        );
+    }
+
+    /// The binary path answers only a document of the plugin of the region: another host, a navigation and another sender are
+    /// refused with 403 before the method, a wrong method with 405; other paths are no binary path.
+    // contract: platform.windows.document.keeps-the-binary-store
+    #[test]
+    fn a_binary_request_is_answered_only_for_a_document_of_its_plugin() {
+        let owner = Some("soksak://notes");
+        assert_eq!(
+            request("notes", "soksak://notes/.binary", "POST", owner),
+            Some(Ok(Request::Upload))
+        );
+        assert_eq!(
+            request("notes", "soksak://notes/.binary/abc?x", "GET", owner),
+            Some(Ok(Request::Download("abc".to_string())))
+        );
+        assert_eq!(
+            request("notes", "soksak://notes/index.html", "GET", owner),
+            None
+        );
+        assert_eq!(
+            request("notes", "soksak://notes/.binaryx", "GET", owner),
+            None
+        );
+        assert_eq!(
+            request("notes", "soksak://other/.binary", "POST", owner),
+            Some(Err((
+                403,
+                "soksak://other/.binary is not a binary path of plugin notes".to_string()
+            )))
+        );
+        assert_eq!(
+            request("notes", "soksak://notes/.binary/abc", "GET", None),
+            Some(Err((
+                403,
+                "soksak://notes/.binary/abc is a navigation, not a request of a document of plugin notes"
+                    .to_string()
+            )))
+        );
+        assert_eq!(
+            request(
+                "notes",
+                "soksak://notes/.binary",
+                "PUT",
+                Some("https://example.com")
+            ),
+            Some(Err((
+                403,
+                "soksak://notes/.binary is sent by https://example.com, not by a document of plugin notes"
+                    .to_string()
+            )))
+        );
+        assert_eq!(
+            request("notes", "soksak://notes/.binary", "GET", owner),
+            Some(Err((
+                405,
+                "soksak://notes/.binary does not take GET".to_string()
+            )))
+        );
+        assert_eq!(
+            request("notes", "soksak://notes/.binary/abc", "POST", owner),
+            Some(Err((
+                405,
+                "soksak://notes/.binary/abc does not take POST".to_string()
+            )))
+        );
+    }
+
+    /// The native put and take of a region keep the bytes under a minted id once; a closed region refuses both with the texts of
+    /// Linux.
+    // contract: platform.windows.document.keeps-the-binary-store
+    #[test]
+    fn a_region_puts_and_takes_its_binaries() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (document, _) = region(&surface, "binary");
+        assert_eq!(
+            put_document_binary(document, &[], "text/plain"),
+            Err("the put holds no bytes".to_string())
+        );
+        let id = put_document_binary(document, b"abc", "text/plain").expect("the put");
+        assert_eq!(take_document_binary(document, &id), Ok(b"abc".to_vec()));
+        assert_eq!(
+            take_document_binary(document, &id),
+            Err("the binary id is not stored".to_string())
+        );
+        let kept = put_document_binary(document, b"d", "text/plain").expect("the put");
+        close_document(document).expect("the region was not closed");
+        assert_eq!(
+            take_document_binary(document, &kept),
+            Err("the document region is closed".to_string())
+        );
+        assert_eq!(
+            put_document_binary(document, b"d", "text/plain"),
+            Err("the document region is closed".to_string())
+        );
+    }
+
+    /// A page of the plugin uploads bytes with their type and downloads them once through the scheme.
+    // contract: platform.windows.document.keeps-the-binary-store
+    #[test]
+    fn a_page_of_the_plugin_uploads_and_downloads_its_bytes() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let root =
+            std::env::temp_dir().join(format!("soksak-document-binary-{}", std::process::id()));
+        let folder = root.join("plugin");
+        std::fs::create_dir_all(&folder).expect("the plugin folder");
+        std::fs::write(
+            folder.join("index.html"),
+            "<!doctype html><script>(async () => {\
+             const up = await fetch('/.binary', {method: 'POST', body: new Uint8Array([1, 2, 3]), \
+             headers: {'Content-Type': 'application/x-test'}}).then((r) => r.json());\
+             const down = await fetch('/.binary/' + up.id);\
+             const bytes = new Uint8Array(await down.arrayBuffer());\
+             const again = await fetch('/.binary/' + up.id);\
+             document.title = [up.length, down.headers.get('content-type'), bytes.join(','), again.status].join(' ');\
+             })()</script>",
+        )
+        .expect("the page");
+        let directory = root.join("store").to_string_lossy().into_owned();
+        let folder_text = folder.to_string_lossy().into_owned();
+        let states: States = Default::default();
+        let reported = states.clone();
+        let document = create_document(
+            surface.0,
+            DocumentOptions {
+                directory: &directory,
+                folder: &folder_text,
+                plugin: "test",
+                label: "test",
+                channel: None,
+                shares_process: false,
+            },
+            Box::new(move |state| reported.borrow_mut().push(state)),
+        )
+        .expect("the document region was not created");
+        assert_eq!(
+            load_document(document, "soksak://test/index.html"),
+            Ok(true)
+        );
+        let answered = || {
+            states.borrow().iter().any(|state| {
+                let state: serde_json::Value = serde_json::from_str(state).expect("the state");
+                state["title"] == "3 application/x-test 1,2,3 404"
+            })
+        };
+        assert!(
+            run_until(answered),
+            "the bytes did not pass: {:?}",
             states.borrow()
         );
         close_document(document).expect("the region was not closed");
