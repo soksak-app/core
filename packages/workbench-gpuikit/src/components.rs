@@ -259,6 +259,7 @@ pub fn accessible(
         "heading" => Role::Heading,
         "paragraph" => Role::Paragraph,
         "combobox" => Role::ComboBox,
+        "list" => Role::List,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)

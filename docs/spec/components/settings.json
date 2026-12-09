@@ -556,6 +556,51 @@
           "class": "set-plugin-row__lab"
         }
       }
+    },
+    {
+      "name": "settingsStatusList",
+      "family": "settings",
+      "summary": "the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-status-r",
+        "clip": true,
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-status"
+        }
+      }
     }
   ]
 }

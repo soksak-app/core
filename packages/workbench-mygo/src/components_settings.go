@@ -1817,11 +1817,9 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 		if len(row.controls) == 0 {
 			return
 		}
-		ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.statusR).Clip().Role(ui.RoleList).Label(row.name).Children(func() {
-			for index, control := range row.controls {
-				if index > 0 {
-					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
-				}
+		// The box is settingsStatusList of the spec, a list named by the item, which draws the rule line between two rows (F1987-8.83).
+		s.settingsStatusList(c, row.name, func() {
+			for _, control := range row.controls {
 				line := control.status
 				s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().AlignItems(ui.Center).Gap(pane.sliderGap).
 					Padding(pane.statusPadY, pane.statusPadX, pane.statusPadY, pane.statusPadX).Background(s.palette.Bg).Role(ui.RoleGroup).Label(control.Label).Children(func() {
@@ -2014,3 +2012,12 @@ func (s *Shell) settingsPluginLab(c *ui.Context, children func()) {
 }
 
 // generated:end settingsPluginLab
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsStatusList draws the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the
+// rule border and the set-status-r corner that clips them: a row of no element name, and children draws its items.
+func (s *Shell) settingsStatusList(c *ui.Context, label string, children func()) {
+	ui.Column(c).FillWidth().BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setStatusR).Clip().Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Role(ui.RoleList).Label(label).Children(children)
+}
+
+// generated:end settingsStatusList

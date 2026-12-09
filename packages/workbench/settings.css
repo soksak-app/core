@@ -1612,13 +1612,12 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   font-weight: 600;
 }
 
-/* .integ-list and .integ-row of the settings design. */
-.set-status {
-  width: var(--fill);
-  overflow: hidden;
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--set-status-r);
-}
+/* The box of the rows of a Status (.integ-list of the settings design) is settingsStatusList, which draws the rule line between two rows;
+   a row is .integ-row (docs/spec/settings.md#declarations). */
+/* generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-status{display:flex;flex-direction:column;width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-status-r);overflow:hidden}
+.set-status>*+*{border-top:var(--bw) solid var(--rule)}
+/* generated:end settingsStatusList */
 
 .set-status__row {
   display: grid;
@@ -1629,12 +1628,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   padding-right: var(--set-input-pad);
   padding-bottom: var(--set-status-pad-y);
   padding-left: var(--set-input-pad);
-  border-top: var(--bw) solid var(--rule);
   background: var(--bg);
-}
-
-.set-status__row:first-child {
-  border-top: 0;
 }
 
 .set-status__l {

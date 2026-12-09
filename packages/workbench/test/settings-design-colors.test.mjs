@@ -234,8 +234,9 @@ const RULES = [
   { css: ".set-theme__n", design: ".c-theme-n" },
   { css: '.set-theme[aria-checked="true"] .set-theme__n', design: ".c-theme.on .c-theme-n" },
   { css: ".set-status", design: ".integ-list" },
-  { css: ".set-status__row", design: ".integ-row" },
-  { css: ".set-status__row:first-child", design: ".integ-row:first-child" },
+  // The box settingsStatusList draws the line of .integ-row between two rows, which .integ-row:first-child takes off the first row.
+  { css: ".set-status>*+*", design: ".integ-row", only: ["border-top"] },
+  { css: ".set-status__row", design: ".integ-row", only: ["background"] },
   { css: ".set-status__p", design: ".integ-p" },
   { css: ".set-cat", design: ".bl-cat" },
   { css: ".set-cat:hover:not(:disabled)", design: ".bl-cat:hover:not(:disabled)" },

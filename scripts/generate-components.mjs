@@ -185,8 +185,10 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of grow takes the room that its container leaves, from no least size, as the main column and the pane of the settings tab do.
 // A row of wrap lays its items on lines that wrap, and a row of minHeight (a chrome metric) is at least that high, as the name line of a
 // plugin row is (F1987-8.82).
+// A row of clip cuts its items at its box and its corner, and a column of between draws a line of bw in that color between two items, in
+// the room between them, as the box of the rows of a Status does (F1987-8.83).
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
-  "fillHeight", "scroll", "grow", "wrap", "minHeight", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+  "fillHeight", "scroll", "grow", "wrap", "minHeight", "clip", "between", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -262,9 +264,10 @@ const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
-// A combobox is the box of a select (F1987-6.19).
+// A combobox is the box of a select (F1987-6.19). A list is a row of a label whose items are the rows of one list, as the box of the rows
+// of a Status is (F1987-8.83).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox"]);
+  "combobox", "list"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title", "bars"]);
@@ -502,8 +505,10 @@ export function readSpec(spec, declaration) {
       if (label !== undefined) {
         if (!bare) refuse(name, "a label names a row of no element name; a row of an element is named by its element");
         if (params.get(label)?.kind !== "text") refuse(name, `its label ${label} is no text parameter`);
-        if (component.role !== "group") refuse(name, "a row of a label needs the role group");
+        if (component.role !== "group" && component.role !== "list") refuse(name, "a row of a label needs the role group or list");
       }
+      // A list is named by its label, as the accessibility tree reads a list by its name.
+      if (component.role === "list" && label === undefined) refuse(name, "a list needs a label");
     } else if (kind === "dot") {
       // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
       // dots of the same name; a dot of no element has none of them (F1987-6.8).
@@ -580,7 +585,7 @@ export function readSpec(spec, declaration) {
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress"
-      && !(kind === "row" && component.role === "group" && component.parts.label !== undefined)) {
+      && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined)) {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
@@ -829,6 +834,12 @@ export function readSpec(spec, declaration) {
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
       if (value.wrap !== undefined && (value.wrap !== true || value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only");
       if (value.minHeight !== undefined) metric(name, "minHeight", value.minHeight);
+      if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
+      if (value.between !== undefined) {
+        if (value.direction !== "column" || value.scroll === true) refuse(name, "the look between is a line of a column that does not scroll");
+        if (value.gap !== undefined) refuse(name, "the look between draws its line in the room between two items and takes no gap");
+        color("the look between", value.between);
+      }
       if (value.grow === true && value.fixed === true) refuse(name, "a row of grow is not fixed");
       // The position of a column of scroll is one scroll parameter, which a column that does not scroll does not take.
       const scrolls = paramsOf(component, "scroll");
@@ -1897,11 +1908,11 @@ function pageRowFactory(component) {
   const { label } = component.parts;
   const options = [...(label === undefined ? [] : [`${label} = ""`]), ...flags.map((flag) => `${flag.name} = false`)];
   return [
-    `/** Sets the class of root to ${component.summary}${label === undefined ? "" : `, a group named ${label},`} and returns root. */`,
+    `/** Sets the class of root to ${component.summary}${label === undefined ? "" : `, a ${component.role} named ${label},`} and returns root. */`,
     `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
-    // A row of an empty label is no group, as a section of no title names no box.
-    ...(label === undefined ? [] : [`  if (${label} !== "") {`, '    root.setAttribute("role", "group");', `    root.setAttribute("aria-label", ${label});`, "  }"]),
+    // A row of an empty label is no group and no list, as a section of no title names no box.
+    ...(label === undefined ? [] : [`  if (${label} !== "") {`, `    root.setAttribute("role", ${JSON.stringify(component.role)});`, `    root.setAttribute("aria-label", ${label});`, "  }"]),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
@@ -2553,6 +2564,7 @@ function pageRules(component) {
     if (look.container === true) out.push("container-type:inline-size");
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
+    if (look.clip === true) out.push("overflow:hidden");
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -2565,7 +2577,9 @@ function pageRules(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
+    const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];
+    return [`${selector}{${out.join(";")}}`, ...between, ...frame, ...focus, ...states].join("\n");
   }
   return pageTextRules(component);
 }
@@ -3225,8 +3239,11 @@ function goRow(component) {
     if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
+  if (look.clip === true) chain += ".Clip()";
+  // mygo draws the line between two items in a gap as wide as the line, which the line covers.
+  if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
-  else if (component.parts.label !== undefined) chain += `.Role(ui.RoleGroup).Label(${component.parts.label})`;
+  else if (component.parts.label !== undefined) chain += `.Role(${component.role === "list" ? "ui.RoleList" : "ui.RoleGroup"}).Label(${component.parts.label})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -4870,6 +4887,7 @@ function rustRow(component) {
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
   if (look.radius !== undefined) calls.push(`.rounded(${rowLength(look.radius)})`);
+  if (look.clip === true) calls.push(".overflow_hidden()");
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
@@ -4884,7 +4902,11 @@ function rustRow(component) {
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
-  if (look.columns === undefined) calls.push(".children(self.children);");
+  // gpuikit draws the line between two items on the top of a cell around each item after the first, a column that stretches its item.
+  if (look.between !== undefined) {
+    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
+      `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
+  } else if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
     // of the scale is fixed and auto fits its content; an item after the last track takes the last track.

@@ -1701,13 +1701,19 @@ pub struct StatusLine {
     pub action: Option<(SharedString, Press)>,
 }
 
-/// status draws a Status, the design's .integ-list: one box with the rule edge and the set-status-r corner whose rows stand on the
-/// background color with a rule line between two rows. A row is the element core.settings-tab.status-row with the role status, padded
+/// status draws a Status, the design's .integ-list: settingsStatusList of the spec, a list named label with the rule edge and the
+/// set-status-r corner whose rows stand on the background color with a rule line between two rows (F1987-8.83). A row is the element
+/// core.settings-tab.status-row with the role status, padded
 /// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
 /// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path in the UI mono font at set-text-xs
 /// in the muted color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status
 /// without rows draws no box ([controls](../../../docs/spec/settings.md#controls)).
-pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl IntoElement {
+pub fn status(
+    binder: &Rc<Binder>,
+    look: &Look,
+    label: impl Into<SharedString>,
+    lines: Vec<StatusLine>,
+) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
     let empty = lines.is_empty();
@@ -1721,7 +1727,6 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
             .py(d.length("set-status-pad-y"))
             .px(d.length("set-input-pad"))
             .bg(p.bg)
-            .when(index > 0, |row| row.border_t(p.bw).border_color(p.rule))
             .child(
                 div()
                     .flex()
@@ -1764,17 +1769,7 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
         Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("status")
     });
     div().w_full().when(!empty, |list| {
-        list.child(
-            div()
-                .flex()
-                .flex_col()
-                .w_full()
-                .border(p.bw)
-                .border_color(p.rule)
-                .rounded(d.length("set-status-r"))
-                .overflow_hidden()
-                .children(rows),
-        )
+        list.child(SettingsStatusList::new(label, look.unframed()).children(rows))
     })
 }
 
@@ -1799,7 +1794,7 @@ pub struct SetupHandlers {
 /// setup_status_rows draws the rows of SetupStatus, the agent setup of the agent page, as rows of its section: first the wide row
 /// with the title Integration status and the summary badge, the small Button core.settings-tab.setup-check labeled Check again with the refresh icon and the small
 /// primary Button core.settings-tab.setup-install-all labeled Install all, disabled while no skill or mcp part needs an install; then the row of
-/// each part, core.settings-tab.setup, with its state badge over its file and its action, core.settings-tab.setup-change of the path
+/// each part, core.settings-tab.status-row, with its state badge over its file and its action, core.settings-tab.setup-change of the path
 /// part or core.settings-tab.setup-install of a skill or mcp part; or, without a part, the line that no part applies
 /// ([agents](../../../docs/spec/settings.md#agents)).
 pub fn setup_status_rows(
@@ -4497,3 +4492,73 @@ impl RenderOnce for SettingsPluginLab {
 }
 
 // generated:end settingsPluginLab
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsStatusList is the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the
+/// rule border and the set-status-r corner that clips them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsStatusList {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsStatusList {
+    /// new returns the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsStatusList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsStatusList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "list", self.label.clone())
+            .flex()
+            .flex_col()
+            .w_full()
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .rounded(d.length("set-status-r"))
+            .overflow_hidden()
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
+    }
+}
+
+// generated:end settingsStatusList

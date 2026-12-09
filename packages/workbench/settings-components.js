@@ -700,15 +700,29 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
   return grid;
 }
 
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them, a list named label, and returns root. */
+export function settingsStatusListElement(root, { label = "" } = {}) {
+  root.className = "set-status";
+  if (label !== "") {
+    root.setAttribute("role", "list");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsStatusList
+
 /**
- * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status). A row is
- * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}.
+ * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status), in a list
+ * named label. A row is {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}.
  */
-export function status({ rows, expose = "core.settings-tab.setup" }) {
-  const list = element("div", "set-status");
+export function status({ rows, label = "" }) {
+  // The box is settingsStatusList of the spec, a list named by the label of its item, which draws the line between two rows; each row is
+  // the element core.settings-tab.status-row (F1987-8.83).
+  const list = settingsStatusListElement(document.createElement("div"), { label });
   for (const part of rows) {
     const row = element("div", "set-status__row");
-    row.dataset.expose = expose;
+    row.dataset.expose = "core.settings-tab.status-row";
     row.dataset.key = part.key;
     const body = element("div", "");
     const path = element("div", "set-status__p", part.path);
