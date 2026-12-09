@@ -3,11 +3,15 @@
 //! the params of one call and returns the argument of its host call or its answer, and refuses params of another form with the text of
 //! the view surfaces; the shell makes the host call and answers the view.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
-use crate::{shell::Model, view_calls::Call};
+use crate::{
+    owned_sessions::{SessionSend, Taken},
+    shell::Model,
+    view_calls::Call,
+};
 
 /// text reads params, the params of the view call command, as a text.
 fn text<'a>(command: &str, params: &'a Value) -> Result<&'a str, String> {
@@ -235,16 +239,73 @@ impl Model {
 
 /// Follows holds what the views of the window follow beyond the statuses and the project data, each by the surface and the
 /// generation of its view: the ids of the failures of a sidecar session that a view follows with `runtime.sidecar.onFailure`.
+/// The screens hold the views that watch the screen of each owned session with `runtime.session.watch`, in the order of their
+/// watches, and registered the sessions whose screen notifications the sidecar sends
+/// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Follows {
     pub failures: HashSet<(String, u64, String)>,
+    pub screens: BTreeMap<String, Vec<(String, u64)>>,
+    pub registered: HashSet<String>,
 }
 
 impl Follows {
-    /// view_ended ends the follows of the view of surface whose generation ended, and of each earlier view of the surface.
-    pub fn view_ended(&mut self, surface: &str, generation: u64) {
+    /// view_ended ends the follows of the view of surface whose generation ended, and of each earlier view of the surface, and
+    /// returns the sessions whose last screen watch ended with it, whose registration the window ends.
+    pub fn view_ended(&mut self, surface: &str, generation: u64) -> Vec<String> {
         self.failures
             .retain(|(held, at, _)| held != surface || *at > generation);
+        let mut left = Vec::new();
+        for (session, watchers) in &mut self.screens {
+            watchers.retain(|(held, at)| held != surface || *at > generation);
+            if watchers.is_empty() && self.registered.contains(session) {
+                left.push(session.clone());
+            }
+        }
+        self.screens.retain(|_, watchers| !watchers.is_empty());
+        left
+    }
+
+    /// watch_screen adds the screen watch of the view of surface and generation on session, and returns whether the window
+    /// registers the screen notifications of the session at its sidecar, which it does while they are not registered.
+    pub fn watch_screen(&mut self, session: &str, surface: &str, generation: u64) -> bool {
+        let watchers = self.screens.entry(session.to_string()).or_default();
+        let watcher = (surface.to_string(), generation);
+        if !watchers.contains(&watcher) {
+            watchers.push(watcher);
+        }
+        !self.registered.contains(session)
+    }
+
+    /// unwatch_screen ends the screen watch of the view of surface and generation on session, and returns whether the window ends
+    /// the registration of the session, which it does after the last watch of a registered session. An unwatch of no watch changes
+    /// nothing.
+    pub fn unwatch_screen(&mut self, session: &str, surface: &str, generation: u64) -> bool {
+        let Some(watchers) = self.screens.get_mut(session) else {
+            return false;
+        };
+        let before = watchers.len();
+        watchers.retain(|(held, at)| held != surface || *at != generation);
+        if watchers.len() == before || !watchers.is_empty() {
+            return false;
+        }
+        self.screens.remove(session);
+        self.registered.contains(session)
+    }
+
+    /// screen_registered records whether the sidecar sends the screen notifications of session.
+    pub fn screen_registered(&mut self, session: &str, registered: bool) {
+        match registered {
+            true => self.registered.insert(session.to_string()),
+            false => self.registered.remove(session),
+        };
+    }
+
+    /// screen_watchers returns the surface and the generation of each view that watches the screen of session, in the order of their
+    /// watches.
+    pub fn screen_watchers(&self, session: &str) -> Vec<(String, u64)> {
+        // default: a session that no view watches has no watchers.
+        self.screens.get(session).cloned().unwrap_or_default()
     }
 
     /// failure_follower returns the generation of the view of surface that follows the failures of the sidecar session id, the last
@@ -261,3 +322,98 @@ impl Follows {
 /// SIDECAR_ORDER is the order of the sends of the views to their sidecars, which keeps the bodies of the window in the order of the
 /// calls and lets the other host calls of the views pass them.
 pub const SIDECAR_ORDER: &str = "view sidecars";
+
+/// files_watch reads the params of the view call `runtime.files.watch` `{paths, recursive?}` or `runtime.files.unwatch` `{watch}` of
+/// call and returns its host call with its argument for the view document of the call: `filesWatch {surface, generation, paths,
+/// recursive}`, whose absent recursive is false, or `filesUnwatch {surface, generation, watch}`. The host checks the paths, watches
+/// them and posts each change itself ([file watches](../../../docs/spec/native-surfaces.md#file-watches)).
+pub fn files_watch(call: &Call) -> Result<(&'static str, Value), String> {
+    let command = &call.command;
+    let fields = object(command, &call.params)?;
+    let mut request = json!({"surface": call.surface, "generation": call.generation});
+    if command == "runtime.files.unwatch" {
+        let watch = fields
+            .get("watch")
+            .and_then(Value::as_u64)
+            .filter(|watch| (1..1 << 53).contains(watch))
+            .ok_or_else(|| format!("view call {command} requires watch as a positive integer"))?;
+        request["watch"] = json!(watch);
+        return Ok(("filesUnwatch", request));
+    }
+    let paths = fields
+        .get("paths")
+        .and_then(Value::as_array)
+        .filter(|paths| !paths.is_empty() && paths.iter().all(Value::is_string))
+        .ok_or_else(|| {
+            format!("view call {command} requires paths as a non-empty array of texts")
+        })?;
+    let recursive = match fields.get("recursive") {
+        // default: a watch without recursive watches the paths themselves.
+        None => false,
+        Some(Value::Bool(recursive)) => *recursive,
+        Some(_) => return Err(format!("view call {command} requires recursive as a boolean")),
+    };
+    request["paths"] = json!(paths);
+    request["recursive"] = json!(recursive);
+    Ok(("filesWatch", request))
+}
+
+/// session_of reads the params `{session}` of the view call command, `runtime.session.watch` or `runtime.session.unwatch`, and
+/// returns the session.
+pub fn session_of(command: &str, params: &Value) -> Result<String, String> {
+    params["session"]
+        .as_str()
+        .filter(|session| !session.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| format!("view call {command} requires a non-empty session"))
+}
+
+/// screen_watched checks reply, the reply of the sidecar to the watch message of session, which names the session and whether the
+/// sidecar now sends its screen notifications, enabled.
+pub fn screen_watched(reply: &Value, session: &str, enabled: bool) -> Result<(), String> {
+    if reply["session"].as_str() != Some(session) {
+        return Err(format!(
+            "runtime.session.watch: the sidecar reply names no session {session}"
+        ));
+    }
+    if reply["watching"].as_bool() != Some(enabled) {
+        return Err(format!(
+            "runtime.session.watch: the sidecar reply names another watching for session {session}"
+        ));
+    }
+    Ok(())
+}
+
+impl Model {
+    /// screen_request returns the watch message `{operation: "watch", session, enabled}` of the screen notifications of session,
+    /// which the window sends to the sidecar of the session for its owner caller
+    /// ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)). A session that is not open and a
+    /// caller that does not own it are refused.
+    pub fn screen_request(
+        &self,
+        session: &str,
+        caller: &str,
+        enabled: bool,
+    ) -> Result<SessionSend, String> {
+        let current = self
+            .sessions
+            .open
+            .iter()
+            .find(|open| open.session == session)
+            .ok_or_else(|| format!("session {session} is not open"))?;
+        if current.owner != caller {
+            return Err(format!("session {session} is owned by {}", current.owner));
+        }
+        let body = json!({"operation": "watch", "session": session, "enabled": enabled});
+        Ok(SessionSend {
+            sidecar: current.sidecar.clone(),
+            owner: current.owner.clone(),
+            bodies: vec![(body, self.session_cid()?)],
+            listen: !self
+                .sessions
+                .listened
+                .contains(&(current.sidecar.clone(), current.owner.clone())),
+            taken: Taken::Written,
+        })
+    }
+}

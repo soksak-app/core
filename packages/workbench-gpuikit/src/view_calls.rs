@@ -119,6 +119,10 @@ pub enum Route {
     RuntimeSidecarSend,
     RuntimeSidecarOn,
     RuntimeSidecarOnFailure,
+    RuntimeSessionWatch,
+    RuntimeSessionUnwatch,
+    RuntimeFilesWatch,
+    RuntimeFilesUnwatch,
     Refused(String),
 }
 
@@ -146,6 +150,10 @@ pub fn route(command: &str) -> Route {
         "runtime.command.register" => Route::RuntimeCommandRegister,
         "runtime.status.watch" => Route::RuntimeStatusWatch,
         "runtime.status.unwatch" => Route::RuntimeStatusUnwatch,
+        "runtime.session.watch" => Route::RuntimeSessionWatch,
+        "runtime.session.unwatch" => Route::RuntimeSessionUnwatch,
+        "runtime.files.watch" => Route::RuntimeFilesWatch,
+        "runtime.files.unwatch" => Route::RuntimeFilesUnwatch,
         "runtime.data.get" => Route::RuntimeDataGet,
         "runtime.data.set" => Route::RuntimeDataSet,
         "runtime.data.replace" => Route::RuntimeDataReplace,
@@ -167,11 +175,7 @@ pub fn route(command: &str) -> Route {
         "page.done" => Route::PageDone,
         "tab.keep" => Route::TabKeep,
         "runtime.error" => Route::RuntimeError,
-        "runtime.session.watch"
-        | "runtime.session.unwatch"
-        | "runtime.files.watch"
-        | "runtime.files.unwatch"
-        | "runtime.command.run"
+        "runtime.command.run"
         | "runtime.program.run"
         | "runtime.dialog.open"
         | "runtime.dialog.close"

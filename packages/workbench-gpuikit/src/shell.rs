@@ -4477,9 +4477,164 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
+            Route::RuntimeSessionWatch | Route::RuntimeSessionUnwatch => {
+                match view_services::session_of(&call.command, &call.params) {
+                    Ok(session) => {
+                        self.screen_watch(call, session, cx);
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            Route::RuntimeFilesWatch | Route::RuntimeFilesUnwatch => {
+                match view_services::files_watch(&call) {
+                    Ok((name, request)) => {
+                        self.answer_by_host(call, Some(view_calls::ORDER), name, request, Ok, cx);
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// screen_watch answers the view call `runtime.session.watch` or `runtime.session.unwatch` of call on session, an owned session of
+    /// the surface of the view: the first watch of a session registers its screen notifications at its sidecar and answers when the
+    /// sidecar took it, the last unwatch ends the registration, and every other watch and unwatch answers at once
+    /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+    fn screen_watch(&mut self, call: Call, session: String, cx: &mut Context<Self>) {
+        let enabled = call.command == "runtime.session.watch";
+        if enabled && let Err(error) = self.model.screen_request(&session, &call.surface, true) {
+            self.send_view_reply(&call, &Err(view_calls::failed(error)), cx);
+            return;
+        }
+        let register = match enabled {
+            true => self
+                .follows
+                .watch_screen(&session, &call.surface, call.generation),
+            false => self
+                .follows
+                .unwatch_screen(&session, &call.surface, call.generation),
+        };
+        if !register {
+            self.send_view_reply(&call, &Ok(Value::Null), cx);
+            return;
+        }
+        let caller = call.surface.clone();
+        self.register_screen(session, enabled, caller, Some(call), cx);
+    }
+
+    /// register_screen sends the watch message of the screen notifications of session, enabled or not, for its owner caller in the
+    /// order of the session requests, and answers call, the view call that asked it, when the sidecar answers. A registration that
+    /// fails ends the watch of the view of call, and a failure without a call shows at `runtime.session.watch <session>`.
+    fn register_screen(
+        &mut self,
+        session: String,
+        enabled: bool,
+        caller: String,
+        call: Option<Call>,
+        cx: &mut Context<Self>,
+    ) {
+        let send = match self.model.screen_request(&session, &caller, enabled) {
+            Ok(send) => send,
+            Err(error) => {
+                if let Some(call) = call {
+                    self.follows
+                        .unwatch_screen(&session, &call.surface, call.generation);
+                    self.send_view_reply(&call, &Err(view_calls::failed(error)), cx);
+                }
+                // A session that ended took its registration with it, so an unregistration without a view answers nothing.
+                self.follows.screen_registered(&session, false);
+                return;
+            }
+        };
+        let work = send.clone();
+        self.then_in_order(
+            "sessions",
+            move |calls| work.send(calls),
+            move |shell, sent, cx| {
+                if sent.listened {
+                    shell
+                        .model
+                        .sessions
+                        .listened
+                        .insert((send.sidecar, send.owner));
+                }
+                let taken = sent
+                    .reply
+                    .and_then(|reply| view_services::screen_watched(&reply, &session, enabled));
+                match (&taken, &call) {
+                    (Ok(()), _) => shell.follows.screen_registered(&session, enabled),
+                    (Err(_), Some(call)) if enabled => {
+                        shell
+                            .follows
+                            .unwatch_screen(&session, &call.surface, call.generation);
+                    }
+                    _ => {}
+                }
+                match call {
+                    Some(call) => {
+                        let answer = taken.map(|()| Value::Null).map_err(view_calls::failed);
+                        shell.send_view_reply(&call, &answer, cx);
+                    }
+                    None => {
+                        if let Err(error) = taken {
+                            shell
+                                .model
+                                .fail(&format!("runtime.session.watch {session}"), error);
+                        }
+                    }
+                }
+                cx.notify();
+            },
+            cx,
+        );
+    }
+
+    /// screen_changed takes body, the event `session.screen` `{session}` of the owner surface owner, and sends the view event
+    /// `session.screen` `{session}` to each view that watches the screen of the session. An invalid, unknown or foreign event shows
+    /// its error and is sent to no view ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)).
+    fn screen_changed(&mut self, owner: &str, body: &Value, cx: &mut Context<Self>) {
+        let Some(session) = body["session"].as_str().filter(|session| !session.is_empty()) else {
+            self.model.fail(
+                "core.session.screen",
+                "invalid session.screen body: session".to_string(),
+            );
+            cx.notify();
+            return;
+        };
+        let place = format!("core.session.screen {session}");
+        let refusal = match self
+            .model
+            .sessions
+            .open
+            .iter()
+            .find(|open| open.session == session)
+        {
+            None => Some(format!("session {session} is not open")),
+            Some(open) if open.owner != owner => {
+                Some(format!("surface {owner} does not own session {session}"))
+            }
+            Some(_) => None,
+        };
+        if let Some(refusal) = refusal {
+            self.model.fail(&place, refusal);
+            cx.notify();
+            return;
+        }
+        for (surface, generation) in self.follows.screen_watchers(session) {
+            let event = json!({"surface": surface, "generation": generation, "event": "session.screen",
+                "data": {"session": session}});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
     }
 
     /// sidecar_failed takes payload, the value of the event `sidecar-failure` `{sidecar, surface, reason}`, a failure of the sidecar
@@ -5005,7 +5160,9 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
-        self.follows.view_ended(surface, generation);
+        for session in self.follows.view_ended(surface, generation) {
+            self.register_screen(session, false, surface.to_string(), None, cx);
+        }
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, cx);
         cx.notify();
@@ -5711,6 +5868,11 @@ impl Shell {
             cx.notify();
             return;
         };
+        if payload["body"]["event"] == "session.screen" {
+            let surface = surface.to_string();
+            self.screen_changed(&surface, &payload["body"], cx);
+            return;
+        }
         if self.model.session_message(surface, &payload["body"]) {
             cx.notify();
         }
