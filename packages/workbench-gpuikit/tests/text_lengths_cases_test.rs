@@ -1,6 +1,7 @@
-//! The length in characters of a tab report, of a notice, of a group, of a sidebar set and of a setting value counts Unicode
-//! scalar values ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices),
-//! [groups](../../../docs/spec/groups.md#commands), [controls](../../../docs/spec/settings.md#controls)): each limit and
+//! The length in characters of a tab report, of a notice, of a group, of a sidebar set, of a setting value and of an address counts
+//! Unicode scalar values ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices),
+//! [groups](../../../docs/spec/groups.md#commands), [controls](../../../docs/spec/settings.md#controls),
+//! [opening an address](../../../docs/spec/cli.md#opening-an-address)): each limit and
 //! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. The workbench serves no `tab.title` and no
 //! `tab.footer` yet, so those limits are checked as refused calls.
 
@@ -13,6 +14,7 @@ use soksak_workbench_gpuikit::{
     settings_sets::validate_sidebars,
     tab_errors,
     toasts::notice_line,
+    url_open,
     view_calls::{Route, route},
 };
 
@@ -57,13 +59,15 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
         "settings.value.text" => Some(value_accepted(Form::Text(40), text)),
         "settings.value.address" => Some(value_accepted(Form::Address, text)),
         "settings.value.folder" => Some(value_accepted(Form::Folder, text)),
+        // The address of `core.url.open`.
+        "url.open" => Some(url_open::check_url(text).is_ok()),
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }
 
 /// The limits that the workbench does not check: the host library holds the URL that the host opens and the URL of a deep
-/// link, and the workbench serves no `core.url.open`, so it checks no address of it.
-const OTHER_LIMITS: [&str; 3] = ["url.open", "url.link", "url.deep-link"];
+/// link.
+const OTHER_LIMITS: [&str; 2] = ["url.link", "url.deep-link"];
 
 /// value_accepted returns whether a plugin setting of form accepts text as its value.
 fn value_accepted(form: Form, text: &str) -> bool {

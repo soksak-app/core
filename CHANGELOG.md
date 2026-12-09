@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2068: The gpuikit workbench serves `core.url.open`: `sok open` and the link of a view open a web address in the web plugin of the window, as a modal or a tab that the target chooses, with the address and target rules and the refusals of page and mygo; a modal that a surface opens names that surface as its opener, as on page and mygo.
 - F2063: The `length` of the shown file in the status `core.debug` counts the characters of its text, Unicode scalar values, on the page, mygo and gpuikit, which counted UTF-16 units.
 - F2063: A Text field of the settings and of the view component kit holds its `maxLength` in characters, Unicode scalar values, instead of the UTF-16 count of the maxlength attribute, and cuts a text that an input method composes only when the composition ends, so a Hangul syllable is not broken.
 - F2063: The page counts the address of `core.url.open` and the Go host the URL that it opens for `runtime.links.open` in characters, Unicode scalar values, so an address of 8192 characters outside the basic plane is accepted as on the other hosts.

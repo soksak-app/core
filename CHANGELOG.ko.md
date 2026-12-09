@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2068: gpuikit workbench가 `core.url.open`을 제공한다. `sok open`과 view의 link가 web 주소를 window의 web plugin에서 target이 고르는 modal이나 tab으로 열고, page와 mygo의 주소와 target 규칙, 거절을 따른다. surface가 연 modal은 page와 mygo처럼 그 surface를 opener로 적는다.
 - F2063: status `core.debug`의 보이는 파일 `length`는 page, mygo, gpuikit에서 UTF-16 단위 대신 글의 글자, 곧 Unicode scalar 값을 센다.
 - F2063: 설정과 view component kit의 Text field는 `maxLength`를 maxlength 속성의 UTF-16 수 대신 글자, 곧 Unicode scalar 값으로 지키고, 입력기가 조합하는 글은 조합이 끝난 뒤에만 잘라 한글 음절이 깨지지 않는다.
 - F2063: page는 `core.url.open`의 주소를, Go host는 `runtime.links.open`으로 여는 URL을 글자, 곧 Unicode scalar 값으로 세므로, 기본 평면 밖의 글자 8192자의 주소를 다른 host처럼 받는다.

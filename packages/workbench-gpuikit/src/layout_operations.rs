@@ -31,15 +31,16 @@ pub const LAYOUT_COMMANDS: [&str; 6] = [
 const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
 
 /// CURRENT names the focused card, or the active tab of the focused card, in a layout operation.
-const CURRENT: &str = "current";
+pub(crate) const CURRENT: &str = "current";
 
 impl Model {
-    /// layout_command runs the command command of [LAYOUT_COMMANDS] with params on the shown space, whose plane the last frame drew
-    /// at the size plane, and returns its answer. A window that shows no project refuses it with `no project is shown`.
+    /// layout_command runs the command command of [LAYOUT_COMMANDS] with params for caller on the shown space, whose plane the last
+    /// frame drew at the size plane, and returns its answer. A window that shows no project refuses it with `no project is shown`.
     pub fn layout_command(
         &mut self,
         command: &str,
         params: &Value,
+        caller: &Value,
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
@@ -50,7 +51,7 @@ impl Model {
                 .ok_or_else(|| format!("{command}: the parameter tab is no text"))
         };
         match command {
-            "core.layout.open" => self.open_layout_tab(params, plane),
+            "core.layout.open" => self.open_layout_tab(params, caller, plane),
             "core.file.open" => self.open_file(params, plane),
             "core.layout.move" => self.move_layout_tab(tab()?, params, plane),
             "core.layout.select" => {
@@ -103,11 +104,12 @@ impl Model {
     /// target card, the card or with side its neighbour toward side, and answers `{card, tab}`; otherwise it adds such a tab to the
     /// card, or with side to the neighbour when neighbour is true and the card has one, or splits the card toward side with it by the
     /// rule of sizes. A path stands for the plugin that opens its extension with the params `{path}` in its normal form. With the
-    /// presentation `modal` it opens a modal whose place is the card, side and neighbour (Model::open_modal). A list of cards is
-    /// refused, since the gpuikit workbench runs no list.
-    fn open_layout_tab(
+    /// presentation `modal` it opens a modal whose place is the card, side and neighbour and whose opener is the surface of caller, or
+    /// `core` for a caller that is no surface (Model::open_modal). A list of cards is refused, since the gpuikit workbench runs no list.
+    pub(crate) fn open_layout_tab(
         &mut self,
         params: &Value,
+        caller: &Value,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
         let plugin = params.get("plugin").and_then(Value::as_str);
@@ -147,7 +149,17 @@ impl Model {
             // The card, the side and neighbour are the place of the modal, checked now as the open of a tab checks them.
             let place = json!({"card": card, "side": side, "neighbour": neighbour});
             // default: a modal opens only with plugin, which the checks above require, so the empty plugin is not reached.
-            return self.open_modal(plugin.unwrap_or_default(), params.get("params"), place);
+            // default: a caller that is no surface opens the modal as core.
+            let opener = caller["surface"]
+                .as_str()
+                .filter(|_| caller["kind"] == "surface")
+                .unwrap_or("core");
+            return self.open_modal(
+                plugin.unwrap_or_default(),
+                params.get("params"),
+                place,
+                opener,
+            );
         }
         let (plugin, tab_params) = match path {
             Some(path) => {

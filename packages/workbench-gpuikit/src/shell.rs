@@ -6594,9 +6594,13 @@ impl Shell {
             Checked::Card => self
                 .model
                 .card_command(command, params, &self.binder, self.plane),
-            Checked::Layout => self
+            Checked::Layout => {
+                self.model
+                    .layout_command(command, params, &self.caller, &self.binder, self.plane)
+            }
+            Checked::Url => self
                 .model
-                .layout_command(command, params, &self.binder, self.plane),
+                .url_command(command, params, &self.caller, self.plane),
             Checked::Move => self.model.move_command(command, params, self.plane),
             // A plan answers the frames of its cards in the window, so it reads the place of the plane that the last frame drew.
             Checked::Plan => self.model.plan_command(

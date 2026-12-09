@@ -16,6 +16,7 @@ use crate::{
     rename::RENAME_COMMANDS,
     sidebar_sections::SECTION_COMMANDS,
     text_size::TEXT_COMMANDS,
+    url_open::URL_COMMANDS,
 };
 
 /// named declares the enum kind of the commands of one part of the window and the table of their names, from which the enum maps a
@@ -205,10 +206,12 @@ pub enum Checked {
     AccountField,
     /// A command of [NOTICE_COMMANDS].
     Notice,
+    /// A command of [URL_COMMANDS].
+    Url,
 }
 
 /// TABLES are the tables of the modules whose function runs each command of its table, with the runner of their commands.
-const TABLES: [(&[&str], Runner); 13] = [
+const TABLES: [(&[&str], Runner); 14] = [
     (&CARD_COMMANDS, Runner::Checked(Checked::Card)),
     (&LAYOUT_COMMANDS, Runner::Checked(Checked::Layout)),
     (&MOVE_COMMANDS, Runner::Checked(Checked::Move)),
@@ -220,6 +223,7 @@ const TABLES: [(&[&str], Runner); 13] = [
     (&RENAME_COMMANDS, Runner::Checked(Checked::Rename)),
     (&FIELD_COMMANDS, Runner::Checked(Checked::AccountField)),
     (&NOTICE_COMMANDS, Runner::Checked(Checked::Notice)),
+    (&URL_COMMANDS, Runner::Checked(Checked::Url)),
     (&ACCOUNT_COMMANDS, Runner::Account),
     (&TEXT_COMMANDS, Runner::Text),
 ];

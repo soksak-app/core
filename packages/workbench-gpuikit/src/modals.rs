@@ -59,7 +59,8 @@ impl Model {
         }
     }
 
-    /// open_modal adds a modal of plugin with the checked params whose place is the card card, side and neighbour, and answers
+    /// open_modal adds a modal of plugin with the checked params whose place is the card card, side and neighbour and whose opener is
+    /// opener, the surface of the caller of the open or `core`, and answers
     /// `{card: null, tab}` with its surface id. A modal of the plugin with params equal as JSON values that is shown or waits is the
     /// answer again. A plugin that does not declare the presentation modal is refused.
     pub(crate) fn open_modal(
@@ -67,6 +68,7 @@ impl Model {
         plugin: &str,
         params: Option<&Value>,
         place: Value,
+        opener: &str,
     ) -> Result<Value, String> {
         let loaded = self.surface_plugin(plugin)?;
         if !loaded
@@ -97,8 +99,7 @@ impl Model {
             plugin: plugin.to_string(),
             params: wanted,
             place,
-            // The gpuikit workbench runs an open only for a request of the endpoint or a press, whose caller is no surface.
-            opener: "core".to_string(),
+            opener: opener.to_string(),
         });
         Ok(json!({"card": null, "tab": tab}))
     }
