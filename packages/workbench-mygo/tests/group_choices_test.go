@@ -291,9 +291,10 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 	}
 	// From a window in which the header holds the choices and its head buttons in one row to one in which it folds them, every head
 	// button stands after the choices and inside the header (docs/spec/groups.md#owned-groups).
-	// host-contract.md (layout.group-choice.fold) promises the fold only for a header that holds the name and the head buttons in one row
-	// but not the choices beside them, so the overlap is checked while the header is at least as wide as the choices, one head gap, the
-	// ⋯ button and the two paddings of the header; below that width the contract makes no promise and the loop stops.
+	// host-contract.md:2557 (layout.group-choice.fold) promises the fold only for a header that holds the name and the head buttons in one
+	// row but not the choices beside them. So the overlap is checked while the header is at least as wide as the choices with the head
+	// gap that leads the name, the head gap before ⋯, the ⋯ button and the two paddings of the header, as the fit counts them
+	// (docs/spec/groups.md#owned-groups); below that width the contract makes no promise and the loop stops.
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
@@ -306,7 +307,7 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 		f.tester.SetSize(int(width), 700)
 		f.settle()
 		header, choices := f.headerAndChoices(room)
-		if float64(header.W) < float64(choices.W)+gap+more+2*pad {
+		if float64(header.W) < float64(choices.W)+2*gap+more+2*pad {
 			break
 		}
 		out, stage := f.headerOverlaps(room)
