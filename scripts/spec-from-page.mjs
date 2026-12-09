@@ -465,7 +465,7 @@ const HOLDER_PROPERTIES = Object.freeze({
  * of the spec, whose mark is a condition of the holder (holderMark of the generator) and whose declarations are over-look fields, on a
  * text or a button part. Returns {entry?, todo}: the entry of the fields it converts and a todo of the rest.
  */
-function holderOf(rule, base, kind, components) {
+function holderOf(rule, base, kind, components, parts) {
   const conditional = (decls) => (decls.length === 0 ? []
     : [{ kind: "conditional", where: rule.where, what: decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" }]);
   if (/\(@media/.test(rule.where)) return { todo: conditional(rule.decls) };
@@ -479,15 +479,27 @@ function holderOf(rule, base, kind, components) {
   const match = new RegExp(`^\\.([\\w-]+)((?:\\[[^\\]]+\\]|:[\\w-]+|\\.[\\w-]+)*)( > | )\\.${escape(base)}$`).exec(selector);
   if (match === null) return { todo: conditional(rule.decls) };
   const [, holderClass, mark, combinator] = match;
-  const holder = components.find((each) => each.targets?.page?.class === holderClass);
-  if (holder === undefined) {
-    return { todo: [{ kind: "source", where: rule.where, what: `holder .${holderClass}`, why: `the holder .${holderClass} has no spec component yet; its rule waits for it` }] };
+  // A holder of the spec gives its conditions by its parameters; a holder drawn by hand that the inventory lists marks one by
+  // data-<flag>, which the draft reads from the mark, and names its page class (F1987-12.06).
+  const spec = components.find((each) => each.targets?.page?.class === holderClass);
+  const hand = spec === undefined ? parts.find((part) => baseClassOf(part) === holderClass) : undefined;
+  if (spec === undefined && hand === undefined) {
+    return { todo: [{ kind: "source", where: rule.where, what: `holder .${holderClass}`, why: `the holder .${holderClass} is no part of the inventory; its rule waits for it` }] };
   }
-  const conditions = [{}, ...holder.params.flatMap((param) => (param.kind === "flag" ? [{ flag: param.name }]
-    : param.kind === "choice" ? param.values.map((value) => ({ flag: param.name, value })) : []))];
   // The page writes a data value in double quotes, as holderMark does.
   const written = mark.replace(/=([^"\]]+)\]/g, '="$1"]');
-  const condition = conditions.find((each) => holderMark(holder, each.flag, each.value) === written);
+  const gestures = [{ flag: "hover" }, { flag: "focus" }];
+  let condition;
+  if (spec !== undefined) {
+    const conditions = [{}, ...gestures, ...spec.params.flatMap((param) => (param.kind === "flag" ? [{ flag: param.name }]
+      : param.kind === "choice" ? param.values.map((value) => ({ flag: param.name, value })) : []))];
+    condition = conditions.find((each) => holderMark(spec, each.flag, each.value) === written);
+  } else {
+    const data = /^\[data-([a-z][a-z0-9-]*)(?:="([\w-]+)")?\]$/.exec(written);
+    condition = written === "" ? {} : data !== null ? { flag: data[1], ...(data[2] === undefined ? {} : { value: data[2] }) }
+      : gestures.find((each) => holderMark({}, each.flag) === written);
+  }
+  const holder = spec ?? { name: hand.name };
   if (condition === undefined || !["text", "button"].includes(kind)) return { todo: conditional(rule.decls) };
   const look = {};
   const rest = [];
@@ -497,7 +509,7 @@ function holderOf(rule, base, kind, components) {
     else look[field[0]] = field[1];
   }
   if (Object.keys(look).length === 0) return { todo: conditional(rule.decls) };
-  return { entry: { holder: holder.name, ...condition, ...(combinator === " > " ? { direct: true } : {}), look }, todo: conditional(rest) };
+  return { entry: { holder: holder.name, ...(spec === undefined ? { page: holderClass } : {}), ...condition, ...(combinator === " > " ? { direct: true } : {}), look }, todo: conditional(rest) };
 }
 
 /** The base class of a part: the first page CSS symbol that is a plain class, else null. */
@@ -577,7 +589,7 @@ export function convertPart(name, read = readRepo) {
   for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule; the spec needs its flag and state" });
   const holders = [];
   for (const each of rules.conditional) {
-    const held = holderOf(each, base, kind, specComponents(read));
+    const held = holderOf(each, base, kind, specComponents(read), listing.parts);
     if (held.entry !== undefined) holders.push(held.entry);
     todo.push(...held.todo);
   }
@@ -641,7 +653,7 @@ export function convertPart(name, read = readRepo) {
   // The generator of this checkout reads the draft as it reads the spec; a refusal names the field it lacks.
   try {
     // The holders of the draft are components of the spec, read with it.
-    const holderSpecs = [...new Set(holders.map((entry) => entry.holder))].map((holder) => specComponents(read).find((each) => each.name === holder));
+    const holderSpecs = [...new Set(holders.map((entry) => entry.holder))].map((holder) => specComponents(read).find((each) => each.name === holder)).filter((each) => each !== undefined);
     readSpec({ components: [...holderSpecs, component] }, JSON.parse(read(DECLARATION)));
   } catch (error) {
     todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });

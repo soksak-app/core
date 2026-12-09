@@ -35,7 +35,7 @@ const FILES = {
     ".sample-head .sample-label{flex:1}",
     ".other-box .sample-label{color:var(--fg)}",
     ".other-box[data-kind=error] .sample-label{color:var(--no)}",
-    ".sample-head:hover > .sample-label{background:var(--bg)}",
+    ".sample-head:hover > .sample-label{color:var(--fg3)}",
     ".stray-box .sample-label{color:var(--fg)}",
     ".sample-label[data-on] .sample-inner{color:var(--fg)}",
     ".sample-label svg{width:var(--fill)}",
@@ -54,7 +54,7 @@ test("a rule of a holder of the spec in its condition becomes a holder entry of 
     { holder: "sampleHead", flag: "active", direct: true, look: { color: "fg", weight: "weight-strong" } },
     { holder: "otherBox", page: "other-box", look: { color: "fg" } },
     { holder: "otherBox", page: "other-box", flag: "kind", value: "error", look: { color: "no" } },
-    { holder: "sampleHead", flag: "hover", direct: true, look: { background: "bg" } },
+    { holder: "sampleHead", flag: "hover", direct: true, look: { color: "fg3" } },
   ]);
   assert.ok(!todo.some((item) => item.what === "readSpec"), JSON.stringify(todo));
   assert.ok(!todo.some((item) => item.kind === "conditional" && item.where.includes("[data-active]")), JSON.stringify(todo));
