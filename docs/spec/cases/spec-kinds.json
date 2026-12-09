@@ -104,11 +104,13 @@
       "state": {},
       "lists": { "members": { "length": 3, "from": 0, "rows": [{ "key": "a", "value": { "name": "Alice" } }, { "key": "b", "value": { "name": "albert" } }, { "key": "c", "value": { "name": "Bob" } }] } },
       "input": [
-        { "draft": "hi @al", "caret": 6, "open": ["a", "b"], "mark": "a" },
+        { "draft": "hi @al", "caret": 6, "open": ["a", "b"], "mark": "a", "drawn": [[{ "kind": "Text", "props": { "text": "Alice" } }], [{ "kind": "Text", "props": { "text": "albert" } }]] },
         { "draft": "hi @al", "caret": 6, "key": "ArrowDown", "open": ["a", "b"], "mark": "b" },
         { "draft": "hi @al", "caret": 6, "key": "Enter", "call": { "command": "room.mention", "params": { "name": "albert", "text": "hi @al", "caret": 6 } }, "answer": { "text": "hi @albert ", "caret": 11 }, "open": [] },
         { "draft": "hi @al", "caret": 6, "key": "Escape", "open": [] },
-        { "draft": "hi al", "caret": 5, "open": [] }
+        { "draft": "hi al", "caret": 5, "open": [] },
+        { "draft": "\ud83d\ude00 @Bo", "caret": 4, "open": ["c"] },
+        { "draft": "hi @b", "caret": 5, "pick": "c", "call": { "command": "room.mention", "params": { "name": "Bob", "text": "hi @b", "caret": 5 } }, "answer": { "text": "hi @Bob ", "caret": 8 }, "open": [] }
       ],
       "place": [
         { "caret": { "top": 300, "bottom": 316 }, "list": 120, "window": 600, "side": "above" },
