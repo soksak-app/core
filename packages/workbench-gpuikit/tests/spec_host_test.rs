@@ -416,3 +416,22 @@ fn the_text_widget_reports_set_the_draft_and_commit_it() {
         ""
     );
 }
+
+// A press of a spec element is a command request: its end records workbench.command with the name, the duration and the result, a
+// failure at the level warn with its error ([entrances](../../../docs/spec/logging.md#entrances)).
+#[test]
+fn a_spec_press_records_workbench_command() {
+    let ran = soksak_workbench_gpuikit::events::command_event("boxprobe.go", 12, None);
+    assert_eq!((ran.level, ran.event), ("debug", "workbench.command"));
+    assert_eq!(
+        ran.fields,
+        json!({"name": "boxprobe.go", "micros": 12, "ok": true})
+    );
+    let failed =
+        soksak_workbench_gpuikit::events::command_event("boxprobe.go", 3, Some("-32000: broken"));
+    assert_eq!(failed.level, "warn");
+    assert_eq!(
+        failed.fields,
+        json!({"name": "boxprobe.go", "micros": 3, "ok": false, "error": "-32000: broken"})
+    );
+}
