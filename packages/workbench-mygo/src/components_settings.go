@@ -41,6 +41,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawBrowseCard(c, row, pane)
 		return
 	}
+	if row.browseHead {
+		s.drawBrowseHead(c, row, pane)
+		return
+	}
 	if row.status {
 		s.drawStatusList(c, row, pane)
 		return
@@ -715,6 +719,66 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseCount draws the cell of the count line of Browse at the end of its line: a row of no element name, and count draws its
+// items.
+func (s *Shell) settingsBrowseCount(c *ui.Context, count func()) {
+	ui.Row(c).Margin(0, 0, 0, ui.Auto).Children(count)
+}
+
+// generated:end settingsBrowseCount
+
+// generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseSub draws the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps: a row
+// of no element name, and cells draws its items.
+func (s *Shell) settingsBrowseSub(c *ui.Context, cells func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.setBrowseSubGap).Wrap().Children(cells)
+}
+
+// generated:end settingsBrowseSub
+
+// generated:begin settingsBrowseSort by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseSort draws the cell of the select Sort of Browse, set-browse-sort-w wide: a row of no element name, and sort draws its
+// items.
+func (s *Shell) settingsBrowseSort(c *ui.Context, sort func()) {
+	ui.Column(c).Shrink(0).Width(s.metrics.setBrowseSortW).Children(sort)
+}
+
+// generated:end settingsBrowseSort
+
+// generated:begin settingsBrowseSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseSearch draws the cell of the search of Browse, which grows from set-browse-search-min: a row of no element name, and field
+// draws its items.
+func (s *Shell) settingsBrowseSearch(c *ui.Context, field func()) {
+	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Basis(s.metrics.setBrowseSearchMin).Children(field)
+}
+
+// generated:end settingsBrowseSearch
+
+// generated:begin settingsBrowseTop by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseTop draws the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps: a row of no
+// element name, and cells draws its items.
+func (s *Shell) settingsBrowseTop(c *ui.Context, cells func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.setBrowseTopGap).Wrap().Children(cells)
+}
+
+// generated:end settingsBrowseTop
+
+// generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseHead draws the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the
+// switch and the count, u-4 apart: a row of no element name, and lines draws its items.
+func (s *Shell) settingsBrowseHead(c *ui.Context, lines func()) {
+	ui.Column(c).Gap(s.step("u-4")).Children(lines)
+}
+
+// generated:end settingsBrowseHead
+
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsHeadScope draws the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
@@ -1047,6 +1111,30 @@ func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane setti
 			if hovered {
 				label.Underline()
 			}
+		})
+	})
+}
+
+// drawBrowseHead draws the head of Browse, settingsBrowseHead of the spec: the line of the search, which grows, and the select Sort, the
+// category chips, and the line of the maker, the switch and the count line at its end (docs/spec/settings.md#browse).
+func (s *Shell) drawBrowseHead(c *ui.Context, row settingsRow, pane settingsPane) {
+	search, order, category, makers, hide, count := row.controls[0], row.controls[1], row.controls[2], row.controls[3], row.controls[4], row.controls[5]
+	s.settingsBrowseHead(c, func() {
+		s.settingsBrowseTop(c, func() {
+			s.settingsBrowseSearch(c, func() {
+				s.drawControl(c, search, pane)
+			})
+			s.settingsBrowseSort(c, func() {
+				s.drawControl(c, order, pane)
+			})
+		})
+		s.drawControl(c, category, pane)
+		s.settingsBrowseSub(c, func() {
+			s.drawControl(c, makers, pane)
+			s.drawControl(c, hide, pane)
+			s.settingsBrowseCount(c, func() {
+				s.drawControl(c, count, pane)
+			})
 		})
 	})
 }

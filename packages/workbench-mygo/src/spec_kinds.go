@@ -286,6 +286,24 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsHeadScope"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsHeadScope(c, children)
 	}
+	kinds["settingsBrowseHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseHead(c, children)
+	}
+	kinds["settingsBrowseTop"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseTop(c, children)
+	}
+	kinds["settingsBrowseSearch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseSearch(c, children)
+	}
+	kinds["settingsBrowseSort"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseSort(c, children)
+	}
+	kinds["settingsBrowseSub"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseSub(c, children)
+	}
+	kinds["settingsBrowseCount"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseCount(c, children)
+	}
 	kinds["settingsPluginTool"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginTool(c, children)
 	}

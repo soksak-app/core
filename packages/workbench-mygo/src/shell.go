@@ -209,6 +209,9 @@ type metrics struct {
 	// Installed (set-tool-search-w); the card that opens Browse stands setBrowseCardMt under what is above it, and its dashed box holds its
 	// items setBrowseCardGap apart, padded by setBrowseCardPadY and setBrowseCardPadX, with the corner setBrowseCardR (set-browse-card-*).
 	setFootH, setToolSearchW, setBrowseCardMt, setBrowseCardGap, setBrowseCardPadY, setBrowseCardPadX, setBrowseCardR float32
+	// The head of Browse lays its lines setBrowseTopGap and setBrowseSubGap apart inside them; its search grows from setBrowseSearchMin and its
+	// select Sort is setBrowseSortW wide (set-browse-top-gap, set-browse-sub-gap, set-browse-search-min, set-browse-sort-w).
+	setBrowseTopGap, setBrowseSubGap, setBrowseSearchMin, setBrowseSortW float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
@@ -499,6 +502,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-browse-card-pad-y", &m.setBrowseCardPadY)
 	read("set-browse-card-pad-x", &m.setBrowseCardPadX)
 	read("set-browse-card-r", &m.setBrowseCardR)
+	read("set-browse-top-gap", &m.setBrowseTopGap)
+	read("set-browse-sub-gap", &m.setBrowseSubGap)
+	read("set-browse-search-min", &m.setBrowseSearchMin)
+	read("set-browse-sort-w", &m.setBrowseSortW)
 	read("set-control-w", &m.setControlW)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)

@@ -8628,7 +8628,7 @@
       "name": "settingsBrowseHead",
       "family": "settings",
       "summary": "the head of Browse: search + sort line, category chips line, maker segment + hide switch + count line",
-      "spec": null,
+      "spec": "settingsBrowseHead",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8657,35 +8657,95 @@
         },
         {
           "file": "packages/workbench/settings.css",
+          "symbol": ".set-browse-search"
+        },
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-browse-sort"
+        },
+        {
+          "file": "packages/workbench/settings.css",
           "symbol": ".set-browse-sub"
         },
         {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugBrowseHead"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-browse-count"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "controlLine"
+          "symbol": "settingsBrowseHeadElement"
         },
         {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "browseHead"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsBrowseTopElement"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsBrowseSearchElement"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsBrowseSortElement"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsBrowseSubElement"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsBrowseCountElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "browseHeadRows"
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsBrowseHead"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsBrowseTop"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsBrowseSearch"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsBrowseSort"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsBrowseSub"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsBrowseCount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "BrowseHead"
+          "symbol": "SettingsBrowseHead"
         },
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "browse_head"
+          "symbol": "SettingsBrowseTop"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsBrowseSearch"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsBrowseSort"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsBrowseSub"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsBrowseCount"
         }
       ]
     },

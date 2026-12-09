@@ -259,6 +259,9 @@ type settingsRow struct {
 	// browse says that the row is the browse card of the page nav:installed: its title, its text and its button in a dashed box
 	// (docs/spec/settings.md#installed).
 	browse bool
+	// browseHead says that the row is the head of Browse, settingsBrowseHead of the spec: its controls are the search, the sort, the
+	// category chips, the maker, the switch and the count line (docs/spec/settings.md#browse).
+	browseHead bool
 	// tool says that the row is the toolbar of the page nav:installed: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
 	tool bool
 	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).

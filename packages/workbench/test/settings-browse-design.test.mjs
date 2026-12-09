@@ -20,7 +20,7 @@ function declarationsOf(selector) {
 /** The declared value of a property in the rules of selector. */
 function valueOf(selector, property) {
   const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = declarationsOf(selector).match(new RegExp(`(?:^|[\\s;])${escaped}\\s*:\\s*([^;]+);`));
+  const match = declarationsOf(selector).match(new RegExp(`(?:^|[\\s;{])${escaped}\\s*:\\s*([^;}]+)(?:;|$)`));
   assert.ok(match, `${selector} does not declare ${property}`);
   return match[1].trim();
 }
@@ -33,7 +33,7 @@ test("the search line and the sub line of Browse have the gaps of the design, 8p
 });
 
 test("the select 정렬 of Browse has the design's fixed width of 150px", () => {
-  assert.equal(valueOf(".set-browse-top > .set-select-w", "width"), "var(--set-browse-sort-w)", "the sort select width is not its token");
+  assert.equal(valueOf(".set-browse-sort", "width"), "var(--set-browse-sort-w)", "the sort select width is not its token");
   assert.equal(findToken("set-browse-sort-w"), "150px", "the sort select width token is not 150px");
 });
 

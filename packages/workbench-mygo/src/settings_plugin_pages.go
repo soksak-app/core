@@ -601,7 +601,10 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 		// The count line of the design shows the rows that the filter keeps, not the rows of the first page (docs/spec/settings.md#browse).
 		count = fmt.Sprintf("%d개 / %d", len(matched), len(catalog))
 	}
-	return []settingsRow{{controls: []*SettingsControl{search, order}}, {controls: []*SettingsControl{category}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{hide}}, {description: count}}
+	// The head is one row of the lines of settingsBrowseHead of the spec: its controls are the search, the sort, the chips, the maker, the
+	// switch and the count line, in that order (docs/spec/settings.md#browse).
+	caption := b.add(SettingsControl{Label: count, kind: controlCaption})
+	return []settingsRow{{browseHead: true, controls: []*SettingsControl{search, order, category, makers, hide, caption}}}
 }
 
 // browseListRows are the rows of the BrowseRow item: the catalog rows that show, the line when no row matches, and the button of the next

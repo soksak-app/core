@@ -703,6 +703,177 @@
       }
     },
     {
+      "name": "settingsBrowseHead",
+      "family": "settings",
+      "summary": "the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "lines",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "lines"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-head"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseTop",
+      "family": "settings",
+      "summary": "the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "cells",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "cells"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-browse-top-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-top"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseSearch",
+      "family": "settings",
+      "summary": "the cell of the search of Browse, which grows from set-browse-search-min",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "field",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "field"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "basis": "set-browse-search-min"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-search"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseSort",
+      "family": "settings",
+      "summary": "the cell of the select Sort of Browse, set-browse-sort-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "sort",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "sort"
+      },
+      "look": {
+        "direction": "column",
+        "width": "set-browse-sort-w",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-sort"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseSub",
+      "family": "settings",
+      "summary": "the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "cells",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "cells"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-browse-sub-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-sub"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseCount",
+      "family": "settings",
+      "summary": "the cell of the count line of Browse at the end of its line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "count",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "count"
+      },
+      "look": {
+        "push": "end"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-count"
+        }
+      }
+    },
+    {
       "name": "settingsPluginTool",
       "family": "settings",
       "summary": "the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it",

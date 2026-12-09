@@ -524,11 +524,6 @@
 
 /* The plugin rows of Installed and Browse: the Mark of the plugin (.mark), the head with the name and the meta line, the
    actions at the end of the row, and the buttons that the rows and the filter segment draw (docs/spec/settings.md#plugins). */
-.set-browse-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--u-4);
-}
 .set-button--name {
   padding: 0;
   border: 0;
@@ -1694,36 +1689,6 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   white-space: nowrap;
 }
 
-/* The lines of Browse: the search with the select Sort, the category chips, and the segment of the maker with the switch and the count
-   (docs/spec/settings.md#browse). */
-.set-browse-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--set-browse-top-gap);
-}
-
-.set-browse-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--set-browse-sub-gap);
-}
-
-.set-browse-top > :first-child {
-  flex: 1 1 var(--set-browse-search-min);
-  min-width: 0;
-}
-
-.set-browse-top > .set-select-w {
-  width: var(--set-browse-sort-w);
-  flex: none;
-}
-
-.set-browse-sub > .set-caption {
-  margin-left: auto;
-}
-
 .set-cats {
   display: flex;
   flex-wrap: wrap;
@@ -1822,3 +1787,27 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-head__scope{display:flex;flex-direction:column;align-items:flex-start}
 /* generated:end settingsHeadScope */
+
+/* generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-head{display:flex;flex-direction:column;gap:var(--u-4)}
+/* generated:end settingsBrowseHead */
+
+/* generated:begin settingsBrowseTop by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--set-browse-top-gap)}
+/* generated:end settingsBrowseTop */
+
+/* generated:begin settingsBrowseSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-search{display:flex;flex-direction:column;flex:1 1 var(--set-browse-search-min);min-width:0}
+/* generated:end settingsBrowseSearch */
+
+/* generated:begin settingsBrowseSort by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-sort{display:flex;flex-direction:column;flex:0 0 auto;width:var(--set-browse-sort-w)}
+/* generated:end settingsBrowseSort */
+
+/* generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-sub{display:flex;flex-wrap:wrap;align-items:center;gap:var(--set-browse-sub-gap)}
+/* generated:end settingsBrowseSub */
+
+/* generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-count{display:flex;margin-inline-start:auto}
+/* generated:end settingsBrowseCount */

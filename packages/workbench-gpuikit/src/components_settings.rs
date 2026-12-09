@@ -987,6 +987,280 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseCount is the cell of the count line of Browse at the end of its line: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseCount {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseCount {
+    /// new returns the cell of the count line of Browse at the end of its line.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseCount {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseCount {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().ml_auto().children(self.children)
+    }
+}
+
+// generated:end settingsBrowseCount
+
+// generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseSub is the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseSub {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseSub {
+    /// new returns the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseSub {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseSub {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(d.length("set-browse-sub-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseSub
+
+// generated:begin settingsBrowseSort by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseSort is the cell of the select Sort of Browse, set-browse-sort-w wide: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseSort {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseSort {
+    /// new returns the cell of the select Sort of Browse, set-browse-sort-w wide.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseSort {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseSort {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(declarations().length("set-browse-sort-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseSort
+
+// generated:begin settingsBrowseSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseSearch is the cell of the search of Browse, which grows from set-browse-search-min: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseSearch {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseSearch {
+    /// new returns the cell of the search of Browse, which grows from set-browse-search-min.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseSearch {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseSearch {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .flex_basis(d.length("set-browse-search-min"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseSearch
+
+// generated:begin settingsBrowseTop by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseTop is the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseTop {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseTop {
+    /// new returns the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseTop {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseTop {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(d.length("set-browse-top-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseTop
+
+// generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseHead is the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch
+/// and the count, u-4 apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseHead {
+    /// new returns the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseHead
+
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsHeadScope is the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
@@ -4593,7 +4867,6 @@ pub fn browse_head(
     search: impl IntoElement,
     head: BrowseHead,
 ) -> impl IntoElement {
-    let d = chrome();
     let option = |value: &str, text: &str| controls::SelectOption {
         value: value.to_string().into(),
         text: text.to_string().into(),
@@ -4608,52 +4881,29 @@ pub fn browse_head(
         Some(matched) => format!("{matched}개 / {}", head.total),
         None => format!("{}개", head.total),
     };
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(d.length("u-4"))
+    SettingsBrowseHead::new(look.unframed())
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .w_full()
-                .gap(d.length("set-browse-top-gap"))
+            SettingsBrowseTop::new(look.unframed())
+                .child(SettingsBrowseSearch::new(look.unframed()).child(search))
                 .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_grow(1.)
-                        .flex_basis(d.length("set-browse-search-min"))
-                        .min_w(px(0.))
-                        .child(search),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w(d.length("set-browse-sort-w"))
-                        .flex_shrink_0()
-                        .child(
-                            controls::ControlsSelect::new(
-                                binder,
-                                "core.settings-tab.browse-sort",
-                                "core.settings-tab.browse-sort",
-                                "core.settings-tab.select-value",
-                                vec![
-                                    option("installs", "설치 많은 순"),
-                                    option("updated", "최근 업데이트 순"),
-                                    option("name", "이름 순"),
-                                ],
-                                look.unframed(),
-                            )
-                            .item("browse-sort")
-                            .now(head.sort)
-                            .label("정렬")
-                            .on_choose(controls::choosing(head.on_sort)),
-                        ),
+                    SettingsBrowseSort::new(look.unframed()).child(
+                        controls::ControlsSelect::new(
+                            binder,
+                            "core.settings-tab.browse-sort",
+                            "core.settings-tab.browse-sort",
+                            "core.settings-tab.select-value",
+                            vec![
+                                option("installs", "설치 많은 순"),
+                                option("updated", "최근 업데이트 순"),
+                                option("name", "이름 순"),
+                            ],
+                            look.unframed(),
+                        )
+                        .item("browse-sort")
+                        .now(head.sort)
+                        .label("정렬")
+                        .on_choose(controls::choosing(head.on_sort)),
+                    ),
                 ),
         )
         .child(browse_category(
@@ -4664,13 +4914,7 @@ pub fn browse_head(
             head.on_category,
         ))
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .w_full()
-                .gap(d.length("set-browse-sub-gap"))
+            SettingsBrowseSub::new(look.unframed())
                 .child(
                     controls::ControlsSegmented::new(
                         binder,
@@ -4699,8 +4943,10 @@ pub fn browse_head(
                     .key("hideInstalled")
                     .on_change(head.on_hide),
                 )
-                .child(div().flex_grow(1.).flex_basis(px(0.)))
-                .child(controls::Caption::new(count, *look)),
+                .child(
+                    SettingsBrowseCount::new(look.unframed())
+                        .child(controls::Caption::new(count, *look)),
+                ),
         )
 }
 

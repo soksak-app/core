@@ -263,12 +263,6 @@ export function chip({ text, remove = null, missing = null, key = null, expose =
  * An option is [value, label] or [value, label, hint]; its press runs command with the value as valueName.
  */
 /** A line of controls that the page places as one control, such as the search and the select Sort of Browse (docs/spec/settings.md#browse). */
-export function controlLine(nodes, className) {
-  const box = element("div", className);
-  box.append(...nodes);
-  return box;
-}
-
 /** The category chips of Browse: one radio button per choice with its count, the chip of the chosen choice is on, and a disabled choice
  * takes no press (docs/spec/settings.md#browse). An option is {value, text, count, disabled}; its press runs command with params(value). */
 export function categoryChips({ options, now, command, params = (value) => ({ category: value }), expose = "core.settings-tab.browse-category", label = null }) {
@@ -869,6 +863,54 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
   return el;
 }
 // generated:end settingsSectionNote
+
+// generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the cell of the count line of Browse at the end of its line and returns root. */
+export function settingsBrowseCountElement(root) {
+  root.className = "set-browse-count";
+  return root;
+}
+// generated:end settingsBrowseCount
+
+// generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps and returns root. */
+export function settingsBrowseSubElement(root) {
+  root.className = "set-browse-sub";
+  return root;
+}
+// generated:end settingsBrowseSub
+
+// generated:begin settingsBrowseSort by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the cell of the select Sort of Browse, set-browse-sort-w wide and returns root. */
+export function settingsBrowseSortElement(root) {
+  root.className = "set-browse-sort";
+  return root;
+}
+// generated:end settingsBrowseSort
+
+// generated:begin settingsBrowseSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the cell of the search of Browse, which grows from set-browse-search-min and returns root. */
+export function settingsBrowseSearchElement(root) {
+  root.className = "set-browse-search";
+  return root;
+}
+// generated:end settingsBrowseSearch
+
+// generated:begin settingsBrowseTop by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps and returns root. */
+export function settingsBrowseTopElement(root) {
+  root.className = "set-browse-top";
+  return root;
+}
+// generated:end settingsBrowseTop
+
+// generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart and returns root. */
+export function settingsBrowseHeadElement(root) {
+  root.className = "set-browse-head";
+  return root;
+}
+// generated:end settingsBrowseHead
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Sets the class of root to the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them and returns root. */

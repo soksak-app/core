@@ -6,7 +6,7 @@ import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { badge, button as componentButton, caption, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
 import { settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
-import { plugBrowseHead, plugCaption, plugChip, plugHead, plugLab, plugLead, plugName, plugRow, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugCaption, plugChip, plugHead, plugLab, plugLead, plugName, plugRow, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -21,7 +21,8 @@ import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { APP_UPDATE_PLACE, appUpdateError, heldError, heldPlace } from "./settings-error-places.js";
-import { categoryChips, controlLine, search as searchField, segmented, select } from "./settings-components.js";
+import { categoryChips, search as searchField, segmented, select, settingsBrowseCountElement, settingsBrowseHeadElement, settingsBrowseSearchElement,
+  settingsBrowseSortElement, settingsBrowseSubElement, settingsBrowseTopElement } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 import { dayLabel } from "./day-label.js";
 
@@ -423,9 +424,19 @@ function browseHead(all, matched, counts, command) {
   const switchEl = toggle({ key: "hideInstalled", now: hide, expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker, category }, valueName: "hideInstalled", label: "설치한 것 숨기기" });
   const filtered = query !== "" || hide || maker !== "all" || category !== "all";
   const count = caption(browseCountLine(matched.length, all.length, filtered));
-  const top = controlLine([search, order], "set-browse-top");
-  const sub = controlLine([makers, switchEl, count], "set-browse-sub");
-  return plugBrowseHead([row({ label: "", control: top, key: "browse-top" }), row({ label: "", control: chips, key: "browse-category" }), row({ label: "", control: sub, key: "browse-sub" })]);
+  // The lines of Browse: the search, which grows, with the select Sort; the category chips; and the segment of the maker with the switch
+  // and the count at the end of the line (docs/spec/settings.md#browse).
+  const top = settingsBrowseTopElement(document.createElement("div"));
+  top.append(settingsBrowseSearchElement(document.createElement("div")), settingsBrowseSortElement(document.createElement("div")));
+  top.children[0].append(search);
+  top.children[1].append(order);
+  const end = settingsBrowseCountElement(document.createElement("div"));
+  end.append(count);
+  const sub = settingsBrowseSubElement(document.createElement("div"));
+  sub.append(makers, switchEl, end);
+  const head = settingsBrowseHeadElement(document.createElement("div"));
+  head.append(row({ label: "", control: top, key: "browse-top" }), row({ label: "", control: chips, key: "browse-category" }), row({ label: "", control: sub, key: "browse-sub" }));
+  return head;
 }
 
 /** The description line of a plugin, a named element of the plugin pages (docs/spec/settings.md#plugin-page). */

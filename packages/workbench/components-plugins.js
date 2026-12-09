@@ -79,12 +79,6 @@ export function plugWarn(text) {
 }
 
 /** The head of Browse: the search, the switch that hides the installed plugins and the count (docs/spec/settings.md#plugins). */
-export function plugBrowseHead(children) {
-  const head = element("div", "set-browse-head");
-  head.append(...children);
-  return head;
-}
-
 /** One read-only chip of a plugin, such as a section name: the Chip of a section, in the text color of .c-chip (docs/spec/settings.md#plugin-page). */
 export function plugChip(text) {
   return element("span", "set-chip", text);
