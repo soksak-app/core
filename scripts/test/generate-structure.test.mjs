@@ -474,6 +474,18 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
     /the modifier sm draws a background or a border only on a button part/);
 });
 
+// A flag that names the state it sets is read by that state, so the reader judges a flag read by a state and a modifier by the name
+// of the state, not by the name of the flag.
+test("a flag that names the state it sets is read by that state, so a modifier of the flag is refused", () => {
+  const ACTIVE = { state: "active", look: { color: "fg" } };
+  refused(modified([{ modifier: "now", look: { color: "fg" } }], [{ name: "now", kind: "flag", state: "active" }], { states: [ACTIVE] }),
+    /the flag parameter now is read by both a state and a modifier/);
+  refused(modified([{ modifier: "active", look: { color: "fg" } }], [{ name: "now", kind: "flag", state: "active" }], { states: [ACTIVE] }),
+    /the modifier active names no flag and no choice parameter/);
+  const read1 = read(modified([{ modifier: "sm", look: { color: "fg" } }], [SMALL, { name: "now", kind: "flag", state: "active" }], { states: [ACTIVE] }));
+  assert.deepEqual(read1.modifiers.map((each) => each.modifier), ["sm"]);
+});
+
 test("the page marks the element by the class of a flag modifier and the data of a choice, and draws each modifier before the states", () => {
   const factory = page(both());
   assert.ok(factory.includes('export function sampleButtonElement(doc, label, name, sm, variant = "plain") {'), factory);
