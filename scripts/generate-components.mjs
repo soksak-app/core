@@ -2111,7 +2111,9 @@ function rustTextComponent(component) {
       "            );", "        }");
   }
   if (press) {
-    const id = `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
+    // An optional element name lives in named, so the id takes the name from there, or none for an item of no name.
+    if (element.optional) lines.push('        let name = self.named.as_ref().map_or("", |(_, name)| name.as_ref());');
+    const id = element.optional ? `format!("{name}/{}", self.${text.name}).into()` : `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
     const one = `        let id = ElementId::Name(${id});`;
     lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
       `        let focus = crate::components::part_focus_handle(id.clone(), ${disabled ? `!self.${flagName("disabled")}` : "true"}, window, cx);`,
