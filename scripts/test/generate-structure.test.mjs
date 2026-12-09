@@ -384,3 +384,48 @@ test("gpuikit draws the focus of the parts on a row of the look focusWithin whil
   assert.ok(within.includes(".when(within,|row|row.shadow(part_focus(&self.look)))"), within);
   assert.ok(!squeezed(rust(read(row({})))).includes("part_focus"), rust(read(row({}))));
 });
+
+// ---- the background and the border of a state ----------------------------------------------------------------------------------------
+
+// A state draws a background and a border color over the look, as the chip of the settings draws bg4 and line2 while it is on, an item of
+// a picker acc-soft while the keys hold it and the add button of the tabs its chip while the pointer is over it. A part with a state of a
+// border keeps a line as wide as bw in every state, transparent in the look, so the state does not move what is around it.
+const hovered = (look) => ({ ...flagged("active"), params: flagged("active").params.slice(0, 2), states: [{ state: "hover", look }] });
+
+test("a state takes a background and a border of a theme color, and the look of the part takes neither", () => {
+  assert.deepEqual(read(flagged("active", { color: "fg", background: "bg4", border: "line2" })).states[0].look, { color: "fg", background: "bg4", border: "line2" });
+  assert.equal(read(hovered({ background: { mix: "mix-2", of: "fg", with: "bg2" } })).states[0].state, "hover");
+  refused(flagged("active", { background: "nope" }), /the state active background color nope is no color parameter and no theme token/);
+  refused(flagged("highlighted", { border: "nope" }), /the state highlighted border color nope is no color parameter and no theme token/);
+  refused({ ...flagged("active"), look: { wrap: "none", color: "muted", background: "bg4" } }, /the look has the unknown field background/);
+});
+
+test("the page draws the background and the border of a state, and a part of a border state keeps a transparent line", () => {
+  const on = css(read(flagged("active", { color: "fg", background: "bg4", border: "line2" }))).split("\n");
+  assert.ok(on.includes("button.sample-button{flex:none;white-space:nowrap;border:var(--bw) solid transparent;background:none;padding:0;color:var(--muted);cursor:pointer}"), on.join("\n"));
+  assert.ok(on.includes("button.sample-button[data-active]{color:var(--fg);background:var(--bg4);border-color:var(--line2)}"), on.join("\n"));
+  const hover = css(read(hovered({ background: "bg4" }))).split("\n");
+  assert.ok(hover.includes("button.sample-button:hover{background:var(--bg4)}"), hover.join("\n"));
+  assert.ok(hover[0].includes("border:0;"), hover.join("\n"));
+});
+
+test("mygo draws the background and the border of a state on the pressed element from variables that the states set", () => {
+  const on = go(read(flagged("active", { color: "fg", background: "bg4", border: "line2" })));
+  assert.ok(on.includes("\tcolor, background, edge := s.palette.Muted, ui.Color{}, ui.Color{}\n\tif active {\n\t\tcolor, background, edge = s.palette.Fg, s.palette.Bg4, s.palette.Line2\n\t}\n"), on);
+  assert.ok(on.includes("\tbutton.Background(background).Border(s.palette.BorderWidth, edge)\n"), on);
+  const hover = go(read(hovered({ background: "bg4" })));
+  assert.ok(hover.includes("\tbackground := ui.Color{}\n"), hover);
+  assert.ok(hover.includes("\tif hovered {\n\t\tbackground = s.palette.Bg4\n\t}\n"), hover);
+  assert.ok(hover.includes("\tbutton.Background(background)\n"), hover);
+  assert.ok(hover.indexOf("\tbutton.Background(background)\n") > hover.indexOf("\tif hovered {"), hover);
+});
+
+test("gpuikit draws the background and the border of a state, and a part of a border state keeps a transparent line", () => {
+  const on = squeezed(rust(read(flagged("active", { color: "fg", background: "bg4", border: "line2" }))));
+  assert.ok(on.includes(".border(self.look.palette.bw).border_color(transparent())"), on);
+  assert.ok(on.includes(".when(self.active,|button|{button.text_color(self.look.palette.fg).bg(self.look.palette.bg4).border_color(self.look.palette.line2)})"), on);
+  const hover = squeezed(rust(read(hovered({ background: "bg4" }))));
+  assert.ok(hover.includes("lethover_background=self.look.palette.bg4;"), hover);
+  assert.ok(hover.includes(".hover(move|style|style.bg(hover_background))"), hover);
+  assert.ok(!hover.includes(".border("), hover);
+});
