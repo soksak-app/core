@@ -1823,7 +1823,7 @@ pub struct CardButton {
     fill: bool,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl CardButton {
@@ -1850,7 +1850,7 @@ impl CardButton {
             fill,
             look: look.unframed(),
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -1861,7 +1861,7 @@ impl CardButton {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1869,8 +1869,9 @@ impl CardButton {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.disabled || (self.press.is_none() && self.command.is_none());
+        control.command = self.commands.press().cloned();
+        control.disabled =
+            self.disabled || (self.press.is_none() && self.commands.press().is_none());
         vec![control]
     }
 }
@@ -1879,8 +1880,8 @@ impl CardButton {
     fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());

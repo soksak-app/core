@@ -25,6 +25,51 @@ impl Command {
     }
 }
 
+/// Gesture is a way a person acts on a part that runs a declared command: a press, a double press or a drag.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gesture {
+    Press,
+    DoublePress,
+    Drag,
+}
+
+impl Gesture {
+    /// name returns the name of the gesture in the components spec, the behavior that declares it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Gesture::Press => "press",
+            Gesture::DoublePress => "doublePress",
+            Gesture::Drag => "drag",
+        }
+    }
+}
+
+/// Gestures is the commands of a part as a list of named gestures, one command for each gesture that the part declares.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Gestures(Vec<(Gesture, Command)>);
+
+impl Gestures {
+    /// on returns the gestures with command for gesture, in place of the command that gesture had.
+    pub fn on(mut self, gesture: Gesture, command: Command) -> Self {
+        self.0.retain(|(held, _)| *held != gesture);
+        self.0.push((gesture, command));
+        self
+    }
+
+    /// get returns the command of gesture, or None while the part has none.
+    pub fn get(&self, gesture: Gesture) -> Option<&Command> {
+        self.0
+            .iter()
+            .find(|(held, _)| *held == gesture)
+            .map(|(_, command)| command)
+    }
+
+    /// press returns the command of the press, which the control of the part reports.
+    pub fn press(&self) -> Option<&Command> {
+        self.get(Gesture::Press)
+    }
+}
+
 /// Control is a control that a component of a settings page shows: the element name, its label, the command that it runs, whether
 /// it is disabled or primary, and the value and the options that it shows.
 #[derive(Clone, Debug, PartialEq)]

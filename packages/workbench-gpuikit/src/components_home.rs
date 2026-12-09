@@ -1259,7 +1259,7 @@ pub struct HomeRowPin {
     pressed: bool,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl HomeRowPin {
@@ -1281,7 +1281,7 @@ impl HomeRowPin {
             pressed,
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -1292,7 +1292,7 @@ impl HomeRowPin {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1300,8 +1300,8 @@ impl HomeRowPin {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -1310,8 +1310,8 @@ impl RenderOnce for HomeRowPin {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
@@ -1384,7 +1384,7 @@ pub struct HomeRowRemove {
     item: SharedString,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl HomeRowRemove {
@@ -1404,7 +1404,7 @@ impl HomeRowRemove {
             item: item.into(),
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -1415,7 +1415,7 @@ impl HomeRowRemove {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1423,8 +1423,8 @@ impl HomeRowRemove {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -1433,8 +1433,8 @@ impl RenderOnce for HomeRowRemove {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());

@@ -395,7 +395,7 @@ pub struct ChromeBrand {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ChromeBrand {
@@ -413,7 +413,7 @@ impl ChromeBrand {
             icon: icon.into(),
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -424,7 +424,7 @@ impl ChromeBrand {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -432,8 +432,8 @@ impl ChromeBrand {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -442,8 +442,8 @@ impl RenderOnce for ChromeBrand {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(self.name.clone());
@@ -500,7 +500,7 @@ pub struct ChromeAct {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ChromeAct {
@@ -518,7 +518,7 @@ impl ChromeAct {
             icon: icon.into(),
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -529,7 +529,7 @@ impl ChromeAct {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -537,8 +537,8 @@ impl ChromeAct {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -547,8 +547,8 @@ impl RenderOnce for ChromeAct {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(self.name.clone());
@@ -613,7 +613,7 @@ pub struct ChromeSwitch {
     pressed: bool,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ChromeSwitch {
@@ -633,7 +633,7 @@ impl ChromeSwitch {
             pressed,
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -644,7 +644,7 @@ impl ChromeSwitch {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -652,8 +652,8 @@ impl ChromeSwitch {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -662,8 +662,8 @@ impl RenderOnce for ChromeSwitch {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(self.name.clone());
@@ -776,7 +776,7 @@ pub struct ChromeBell {
     look: FrameLook,
     press: Option<Press>,
     count: Option<gpui_kit::AnyElement>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ChromeBell {
@@ -796,7 +796,7 @@ impl ChromeBell {
             pressed,
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
             count: None,
         }
     }
@@ -813,7 +813,7 @@ impl ChromeBell {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -821,8 +821,8 @@ impl ChromeBell {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -831,8 +831,8 @@ impl RenderOnce for ChromeBell {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(self.name.clone());
@@ -1010,7 +1010,7 @@ pub struct ChromeSettingsChipOpen {
     active: bool,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ChromeSettingsChipOpen {
@@ -1030,7 +1030,7 @@ impl ChromeSettingsChipOpen {
             active,
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -1041,7 +1041,7 @@ impl ChromeSettingsChipOpen {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1049,8 +1049,8 @@ impl ChromeSettingsChipOpen {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -1059,8 +1059,8 @@ impl ChromeSettingsChipOpen {
     fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
@@ -1139,7 +1139,7 @@ pub struct ChromeSettingsChipClose {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ChromeSettingsChipClose {
@@ -1157,7 +1157,7 @@ impl ChromeSettingsChipClose {
             icon: icon.into(),
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -1168,7 +1168,7 @@ impl ChromeSettingsChipClose {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1176,8 +1176,8 @@ impl ChromeSettingsChipClose {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -1186,8 +1186,8 @@ impl RenderOnce for ChromeSettingsChipClose {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(self.name.clone());
@@ -1249,7 +1249,7 @@ pub struct ChromeBarAdd {
     place: SharedString,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ChromeBarAdd {
@@ -1267,7 +1267,7 @@ impl ChromeBarAdd {
             place: place.into(),
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -1278,7 +1278,7 @@ impl ChromeBarAdd {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1286,8 +1286,8 @@ impl ChromeBarAdd {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -1296,8 +1296,8 @@ impl ChromeBarAdd {
     fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
@@ -1426,7 +1426,7 @@ pub struct PickerItem {
     depth: u32,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
     focus: Option<FocusHandle>,
 }
 
@@ -1458,7 +1458,7 @@ impl PickerItem {
             depth,
             look,
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
             focus: None,
         }
     }
@@ -1470,7 +1470,7 @@ impl PickerItem {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1478,8 +1478,8 @@ impl PickerItem {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 
@@ -1493,8 +1493,8 @@ impl PickerItem {
     fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
-                .command
-                .as_ref()
+                .commands
+                .press()
                 .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());

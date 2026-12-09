@@ -304,7 +304,11 @@ const hoverHolds = (component, hover) => overLooks(component)
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 // focus is a button whose keyboard focus its caller moves among the instances, as the keys move it through the items of the picker
 // (F1987-6.35).
-const BEHAVIORS = Object.freeze(["press", "focus"]);
+// doublePress and drag are gestures of a pressed part beside its press (F1987-8.30): a part runs a declared command for each gesture
+// that it declares, which gpuikit holds as one list of named gestures, crate::settings_controls::Gestures.
+const BEHAVIORS = Object.freeze(["press", "focus", "doublePress", "drag"]);
+// The gestures of a part: its behavior, the builder of gpuikit that sets its command and its variant of crate::settings_controls::Gesture.
+const GESTURES = Object.freeze([["press", "command", "Press"], ["doublePress", "double_command", "DoublePress"], ["drag", "drag_command", "Drag"]]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
@@ -1422,6 +1426,9 @@ export function readSpec(spec, declaration) {
     // The behavior focus moves the focus of the keys among the instances of an item, which the state highlighted draws (F1987-6.35).
     const focus = component.behaviors.includes("focus");
     if (focus && !component.behaviors.includes("press")) refuse(name, "the behavior focus needs press");
+    for (const gesture of ["doublePress", "drag"]) {
+      if (component.behaviors.includes(gesture) && !component.behaviors.includes("press")) refuse(name, `the gesture ${gesture} needs press`);
+    }
     if (focus && paramsOf(component, "item").length === 0) refuse(name, "the behavior focus needs an item parameter");
     if (focus && !component.states.some((state) => state.state === "highlighted")) refuse(name, "the behavior focus needs the flag highlighted");
     if (!focus && kind === "button" && component.states.some((state) => state.state === "highlighted")) refuse(name, "the state highlighted of a button needs the behavior focus");
@@ -6230,9 +6237,13 @@ function rustLetLines(name, value) {
  * element name, its label, its command and whether it is disabled, disabled too while it has neither a press nor a command. An item of
  * an optional element name and no name lists no control. disabled is the flag that disables the part, or undefined.
  */
-function rustCommandMethods({ name, label, disabled, named }) {
-  return ["", "    /// command makes the part run command, whose press the part makes from the command when it draws.",
-    "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {", "        self.command = Some(command);", "        self", "    }",
+function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"] }) {
+  const words = { press: "press", doublePress: "double press", drag: "drag" };
+  return [...GESTURES.filter(([gesture]) => behaviors.includes(gesture)).flatMap(([gesture, method, variant]) => ["",
+    gesture === "press" ? "    /// command makes the part run command, whose press the part makes from the command when it draws."
+      : `    /// ${method} makes a ${words[gesture]} of the part run command.`,
+    `    pub fn ${method}(mut self, command: crate::settings_controls::Command) -> Self {`,
+    `        self.commands = self.commands.on(crate::settings_controls::Gesture::${variant}, command);`, "        self", "    }"]),
     ...rustControlLines({ name, label, disabled, named, press: true })];
 }
 
@@ -6248,8 +6259,11 @@ function rustControlLines({ name, label, disabled, named, press = false }) {
   // The formatter keeps the let on one line while it fits, else breaks it after the equals sign, else after the open parenthesis.
   const lets = `        let ${local} = ${value};`.length <= 100 ? [`        let ${local} = ${value};`]
     : `            ${value};`.length <= 100 ? [`        let ${local} =`, `            ${value};`] : rustLetLines(local, value);
-  const off = `self.press.is_none() && self.command.is_none()`;
-  const states = press ? ["        control.command = self.command.clone();", `        control.disabled = ${disabled === undefined ? off : `self.${disabled} || (${off})`};`]
+  const off = `self.press.is_none() && self.commands.press().is_none()`;
+  const disabling = `${disabled === undefined ? off : `self.${disabled} || (${off})`};`;
+  // The formatter moves a value that does not fit after the equals sign to a line of its own.
+  const disables = `        control.disabled = ${disabling}`.length <= 100 ? [`        control.disabled = ${disabling}`] : ["        control.disabled =", `            ${disabling}`];
+  const states = press ? ["        control.command = self.commands.press().cloned();", ...disables]
     : disabled === undefined ? [] : [`        control.disabled = self.${disabled};`];
   return ["", "    /// controls returns the control that the part shows for the status walk of the settings tab.",
     "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {",
@@ -6264,9 +6278,9 @@ function rustControlLines({ name, label, disabled, named, press = false }) {
 function rustCommandPress(named) {
   return ["        if self.press.is_none() {",
     // The formatter breaks each chain one call a line, as it is wider than a chain of one line.
-    ...(named ? ["            let binder = self.named.as_ref().map(|(binder, _)| binder.clone());", "            let command = self.command.as_ref();",
+    ...(named ? ["            let binder = self.named.as_ref().map(|(binder, _)| binder.clone());", "            let command = self.commands.press();",
       "            self.press = binder", "                .zip(command)", "                .and_then(|(binder, command)| binder.press(command));"]
-      : ["            self.press = self", "                .command", "                .as_ref()", "                .and_then(|command| self.binder.press(command));"]),
+      : ["            self.press = self", "                .commands", "                .press()", "                .and_then(|command| self.binder.press(command));"]),
     "        }"];
 }
 
@@ -6302,14 +6316,14 @@ function rustIconComponent(component) {
     "    look: FrameLook,",
     "    press: Option<Press>,",
     ...(badge === undefined ? [] : [`    ${badge}: Option<gpui_kit::AnyElement>,`]),
-    "    command: Option<crate::settings_controls::Command>,",
+    "    commands: crate::settings_controls::Gestures,",
     "}",
     "",
     `impl ${type} {`,
     ...rustSignature(["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, ...texts.map((name) => `${name}: impl Into<SharedString>`),
       ...flags.map((name) => `${name}: bool`), "look: FrameLook"]),
     "        Self {",
-    ...["binder: binder.clone()", `${element.name}: ${element.name}.into()`, ...texts.map((name) => `${name}: ${name}.into()`), ...flags, "look", "press: None", "command: None", ...(badge === undefined ? [] : [`${badge}: None`])]
+    ...["binder: binder.clone()", `${element.name}: ${element.name}.into()`, ...texts.map((name) => `${name}: ${name}.into()`), ...flags, "look", "press: None", "commands: crate::settings_controls::Gestures::default()", ...(badge === undefined ? [] : [`${badge}: None`])]
       .map((value) => `            ${value},`),
     "        }",
     "    }",
@@ -6319,7 +6333,7 @@ function rustIconComponent(component) {
     "        self",
     "    }",
     ...(badge === undefined ? [] : ["", `    pub fn ${badge}(mut self, ${badge}: impl IntoElement) -> Self {`, `        self.${badge} = Some(${badge}.into_any_element());`, "        self", "    }"]),
-    ...rustCommandMethods({ name: element.name, label: text.name, disabled: off?.name, named: false }),
+    ...rustCommandMethods({ name: element.name, label: text.name, disabled: off?.name, named: false, behaviors: component.behaviors }),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -6717,7 +6731,7 @@ function rustTextComponent(component) {
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
     ...(press ? ["press: Option<Press>"] : []),
-    ...(commanded ? ["command: Option<crate::settings_controls::Command>"] : []),
+    ...(commanded ? ["commands: crate::settings_controls::Gestures"] : []),
     // A button of the behavior focus tracks the focus handle that its caller gives, which moves the focus of the keys (F1987-6.35).
     ...(focus ? ["focus: Option<FocusHandle>"] : []),
   ];
@@ -6742,7 +6756,7 @@ function rustTextComponent(component) {
     ...depths,
     rustLookValue(look),
     ...(press ? ["press: None"] : []),
-    ...(commanded ? ["command: None"] : []),
+    ...(commanded ? ["commands: crate::settings_controls::Gestures::default()"] : []),
     ...(focus ? ["focus: None"] : []),
   ];
   const exposed = bare ? "It is no element." : named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
@@ -6770,7 +6784,7 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
   }
-  if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
+  if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named, behaviors: component.behaviors }));
   else if (!bare) lines.push(...rustControlLines({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
   if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   lines.push("}", "", `impl RenderOnce for ${type} {`,
