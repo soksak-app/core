@@ -14,8 +14,8 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, TAB_LIST, card_body,
-        card_frame, card_place, card_status, card_status_row, dragged, group_card,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, TAB_LIST,
+        card_body, card_frame, card_place, card_status, card_status_row, dragged, group_card,
         group_focus_color, sided, stage,
     },
     components_chrome::ChromeBarAdd,
