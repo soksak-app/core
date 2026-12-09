@@ -35,7 +35,7 @@ test("the reader takes a paragraph of runs and refuses a part of no runs paramet
   for (const [component, refusal] of [
     [rich({ params: [{ name: "runs", kind: "text" }] }), /its paragraph draws runs, which is no runs parameter/],
     [rich({ element: "name", params: [{ name: "name", kind: "element" }, { name: "runs", kind: "runs" }] }), /a paragraph of runs has no element name/],
-    [rich({ look: { ...rich().look, mention: { color: "nope" } } }), /the look mention color nope is no theme token/],
+    [rich({ look: { ...rich().look, mention: { color: "nope" } } }), /the look mention color nope is no color parameter and no theme token/],
     [rich({ look: { ...rich().look, quote: {} } }), /unknown field quote/],
     [rich({ params: [{ name: "runs", kind: "runs" }, { name: "more", kind: "runs" }] }), /the runs parameter more is read by no paragraph/],
   ]) {

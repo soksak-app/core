@@ -1,0 +1,109 @@
+{
+  "description": "The text of runs (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a part rich draws one paragraph of the runs of a runs parameter, each {text, bold?, italic?, code?, mention?, href?} inline, with the looks of a mention, a code and a link run. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "richText",
+  "since": "F1987-6.95",
+  "cases": [
+    {
+      "name": "paragraph",
+      "part": {
+        "name": "sampleRich",
+        "family": "controls",
+        "summary": "a sample paragraph of runs",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "runs",
+            "kind": "runs"
+          }
+        ],
+        "parts": {
+          "kind": "rich",
+          "runs": "runs"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "fg",
+          "mention": {
+            "color": "rail",
+            "weight": "weight-strong"
+          },
+          "code": {
+            "background": "bg4",
+            "radius": "r-1"
+          },
+          "link": {
+            "color": "rail"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-rich"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "doc.createElement(\"p\")",
+          "span.textContent = run.text",
+          ".sample-rich-mention{color:var(--rail);font-weight:var(--weight-strong)}",
+          ".sample-rich-link{color:var(--rail);text-decoration:underline}"
+        ],
+        "mygo": [
+          "ui.RichText(c)",
+          "ui.Link(c, run.Text, run.Href)",
+          "ui.RichText(c, span)"
+        ],
+        "gpuikit": [
+          "StyledText::new(text).with_highlights(highlights)",
+          "InteractiveText::new(self.id, styled)",
+          "cx.open_url(&links[index].1)"
+        ]
+      }
+    },
+    {
+      "name": "refuses a mention color of no token",
+      "part": {
+        "name": "sampleRich",
+        "family": "controls",
+        "summary": "a sample paragraph of runs",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "runs",
+            "kind": "runs"
+          }
+        ],
+        "parts": {
+          "kind": "rich",
+          "runs": "runs"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "fg",
+          "mention": {
+            "color": "nope"
+          },
+          "code": {
+            "background": "bg4",
+            "radius": "r-1"
+          },
+          "link": {
+            "color": "rail"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-rich"
+          }
+        }
+      },
+      "refusal": "the look mention color nope is no color parameter and no theme token"
+    }
+  ]
+}

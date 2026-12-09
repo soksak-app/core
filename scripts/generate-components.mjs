@@ -124,7 +124,8 @@ export const paddedHeight = (look) => {
 // a range, its bounds or its step (F1987-6.10). A fraction is a share of 0 to 1, or null while the amount is not known, which a progress
 // bar fills (F1987-6.22).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "depth", "icon", "options", "value",
-  "number", "fraction", "item", "svg"]);
+  "number", "fraction", "item", "svg", "runs"]);
+// runs is a list of the runs of a paragraph, each {text, bold?, italic?, code?, mention?, href?} (F1987-6.95).
 // An svg is the SVG elements of a plugin in a box of 16 units, which no declared icon holds, as the icon of an item of the picker; a child of
 // the kind svg draws it, and an empty text draws an empty slot (F1987-6.35).
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
@@ -133,7 +134,7 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -234,6 +235,8 @@ const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
 // The look of a mark: the size and the named stroke of its icon and its color, a theme token, a color parameter or a tone (F1987-6.33).
 const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color"]);
+// The look of a paragraph of runs: its text scale and color, and the looks of a mention, a code and a link run (F1987-6.95).
+const RICH_LOOK_KEYS = Object.freeze(["scale", "color", "mention", "code", "link"]);
 // The look of a countdown: the height of its bar (a chrome metric), its color (a theme token or a color parameter) and its opacity (a
 // chrome number) (F1987-6.34).
 const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
@@ -499,12 +502,14 @@ export function readSpec(spec, declaration) {
     if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
     // A mark is no element: the element that holds it names it, as a toast names its kind by its role (F1987-6.33).
     if (kind === "mark" && component.element !== null) refuse(name, "a mark has no element name");
+    // A paragraph of runs is no element: the element that holds it names it, as a bubble holds its body (F1987-6.95).
+    if (kind === "rich" && component.element !== null) refuse(name, "a paragraph of runs has no element name");
     // A countdown is no element: it is the bar of the time left of the element that holds it (F1987-6.34).
     if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
     // A stack is no element: it places the toasts of the window above its status bar (F1987-7.53).
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
-      || kind === "countdown" || kind === "stack");
+      || kind === "countdown" || kind === "stack" || kind === "rich");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -642,6 +647,11 @@ export function readSpec(spec, declaration) {
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
       if (component.role !== null) refuse(name, "a mark has no role");
+    } else if (kind === "rich") {
+      // A paragraph draws the runs of a runs parameter inline (F1987-6.95).
+      onlyKeys(name, "the part", component.parts, ["kind", "runs"]);
+      if (params.get(component.parts.runs)?.kind !== "runs") refuse(name, `its paragraph draws ${component.parts.runs}, which is no runs parameter`);
+      if (component.role !== null) refuse(name, "a paragraph of runs has no role");
     } else if (kind === "countdown") {
       // A countdown shrinks from the share left of a fraction parameter to none over the milliseconds of a number parameter, and stands
       // while a flag parameter holds it (F1987-6.34).
@@ -1117,6 +1127,24 @@ export function readSpec(spec, declaration) {
       } else color("the look", ink);
       if (component.states.length > 0) refuse(name, "a mark has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
+    } else if (kind === "rich") {
+      // A paragraph of runs has a text scale and a color, and a mention its color and weight, a code its background and radius and a link
+      // its color, each a theme token or a step; it has no state and no modifier (F1987-6.95).
+      onlyKeys(name, "the look", component.look, RICH_LOOK_KEYS);
+      const { scale, color: ink, mention, code, link } = component.look;
+      if (!(String(scale).endsWith("-at-base") && Number(chrome[scale]) > 0)) refuse(name, `the look scale ${scale} is no chrome metric -at-base`);
+      color("the look", ink);
+      onlyKeys(name, "the look mention", mention ?? {}, ["color", "weight"]);
+      onlyKeys(name, "the look code", code ?? {}, ["background", "radius"]);
+      onlyKeys(name, "the look link", link ?? {}, ["color"]);
+      if (mention?.color === undefined || code?.background === undefined || link?.color === undefined) refuse(name, "the look needs the mention color, the code background and the link color");
+      color("the look mention", mention.color);
+      color("the look link", link.color);
+      if (!tokens.has(code.background)) refuse(name, `the look code background ${code.background} is no theme token`);
+      if (mention.weight !== undefined) metric(name, "weight", mention.weight, "the look mention");
+      if (code.radius !== undefined) metric(name, "radius", code.radius, "the look code");
+      if (component.states.length > 0) refuse(name, "a paragraph of runs has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a paragraph of runs has no modifier");
     } else if (kind === "countdown") {
       // A countdown has the height of its bar, a chrome metric, one color, a token or a color parameter, and an opacity, a chrome number;
       // it has no state (F1987-6.34).
@@ -1368,6 +1396,10 @@ export function readSpec(spec, declaration) {
         if (background !== undefined) color(`the item state ${state.state} background`, background);
         if (ring !== undefined) color(`the item state ${state.state} ring`, ring);
       }
+    }
+    // A runs parameter is read by the paragraph of runs (F1987-6.95).
+    for (const param of paramsOf(component, "runs")) {
+      if (!(kind === "rich" && component.parts.runs === param.name)) refuse(name, `the runs parameter ${param.name} is read by no paragraph`);
     }
     // A fraction is read by a progress bar.
     for (const param of paramsOf(component, "fraction")) {
@@ -1939,6 +1971,7 @@ function pageFactory(component) {
   if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.parts.kind === "range") return pageRangeFactory(component);
   if (component.parts.kind === "mark") return pageMarkFactory(component);
+  if (component.parts.kind === "rich") return pageRichFactory(component);
   if (component.parts.kind === "countdown") return pageCountdownFactory(component);
   if (component.parts.kind === "stack") return pageStackFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
@@ -2525,6 +2558,187 @@ function rustMark(component) {
   }
   lines.push("    }", "}");
   return lines.join("\n");
+}
+
+/** The classes of the runs of a paragraph on the page by the field of a run that sets each (F1987-6.95). */
+const RICH_RUN_CLASSES = Object.freeze([["bold", "b"], ["italic", "i"], ["code", "code"], ["mention", "mention"], ["href", "link"]]);
+
+/**
+ * The factory of a paragraph of runs on the page (F1987-6.95): a p of its class whose runs are a span, a code or, for a run of an address,
+ * an a, each of the classes of its fields, holding its text as text, never as markup.
+ */
+function pageRichFactory(component) {
+  const cls = component.targets.page.class;
+  const runs = component.parts.runs;
+  return [
+    `/** Creates ${component.summary} in the document doc: a paragraph of the runs of ${runs}, each a span, a code or a link of its text. */`,
+    `export function ${component.name}Element(doc, { ${runs} = [] } = {}) {`,
+    '  const el = doc.createElement("p");',
+    `  el.className = ${JSON.stringify(cls)};`,
+    `  for (const run of ${runs}) {`,
+    '    const span = doc.createElement(run.href ? "a" : run.code ? "code" : "span");',
+    ...RICH_RUN_CLASSES.map(([field, suffix]) => `    if (run.${field}) span.classList.add(${JSON.stringify(`${cls}-${suffix}`)});`),
+    "    if (run.href) span.href = run.href;",
+    "    span.textContent = run.text;",
+    "    el.append(span);",
+    "  }",
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a paragraph of runs on the page: its text, which keeps its line breaks and wraps anywhere, and the look of each kind of run. */
+function pageRichRules(component) {
+  const cls = component.targets.page.class;
+  const { scale, color, mention, code, link } = component.look;
+  return [
+    `.${cls}{margin:0;font-size:var(--text-${scaleStep(scale)});color:${pageColor(component, color)};white-space:pre-line;overflow-wrap:anywhere}`,
+    `.${cls}-b{font-weight:var(--weight-strong)}`,
+    `.${cls}-i{font-style:italic}`,
+    `.${cls}-code{font-family:var(--font-mono);background:${cssColor(code.background)}${code.radius === undefined ? "" : `;border-radius:${pageLength(code.radius)}`}}`,
+    `.${cls}-mention{color:${pageColor(component, mention.color)}${mention.weight === undefined ? "" : `;font-weight:${pageWeight(mention.weight)}`}}`,
+    `.${cls}-link{color:${pageColor(component, link.color)};text-decoration:underline}`,
+  ].join("\n");
+}
+
+/**
+ * The draw method of a paragraph of runs on the Shell of mygo (F1987-6.95): a ui.RichText of the text scale and color whose children are a
+ * ui.RichText of one ui.Span for each run, and a ui.Link for a run of an address, which continues the line and wraps with the paragraph.
+ * The run type of the component is generated with it.
+ */
+function goRich(component) {
+  const { scale, color, mention, code, link } = component.look;
+  const run = `${component.name}Run`;
+  const runs = component.parts.runs;
+  const size = `s.text${goName(scaleStep(scale), true)}()`;
+  return [
+    ...commentLines("//", `${run} is a run of ${component.summary}: its text, and whether it is bold, italic, code or a mention, or the address it links to.`),
+    `type ${run} struct {`,
+    "	Text    string",
+    "	Bold    bool",
+    "	Italic  bool",
+    "	Code    bool",
+    "	Mention bool",
+    "	Href    string",
+    "}",
+    "",
+    ...commentLines("//", `${component.name} draws ${component.summary}: the runs of ${runs} in one paragraph, and returns it.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${runs} []${run}) ui.Element {`,
+    `	return ui.RichText(c).Wrap().MinWidth(0).Shrink(1).FontSize(${size}).TextColor(${goColor(component, color)}).Children(func() {`,
+    `		for _, run := range ${runs} {`,
+    '			if run.Href != "" {',
+    `				ui.Link(c, run.Text, run.Href).TextColor(${goColor(component, link.color)})`,
+    "				continue",
+    "			}",
+    "			span := ui.Span{Text: run.Text, Italic: run.Italic}",
+    "			if run.Bold {",
+    '				span.Weight = s.weight("weight-strong")',
+    "			}",
+    "			if run.Code {",
+    '				span.Font = s.fontStack("mono-system")',
+    `				span.Background = ${goColor(component, code.background)}`,
+    ...(code.radius === undefined ? [] : [`				span.Radius = ${goLength(code.radius)}`]),
+    "			}",
+    "			if run.Mention {",
+    `				span.Color = ${goColor(component, mention.color)}`,
+    ...(mention.weight === undefined ? [] : [`				span.Weight = ${goWeight(mention.weight)}`]),
+    "			}",
+    "			ui.RichText(c, span)",
+    "		}",
+    "	})",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a paragraph of runs in gpuikit (F1987-6.95): the text of all runs in a StyledText whose highlights give each run its
+ * weight, style, font, background and color, in an InteractiveText whose press on a link run opens its address.
+ */
+function rustRich(component) {
+  const type = rustType(component.name);
+  const run = `${type}Run`;
+  const runs = component.parts.runs;
+  const { scale, color, mention, code, link } = component.look;
+  return [
+    ...rustDoc("", `${run} is a run of ${component.summary}: its text, and whether it is bold, italic, code or a mention, or the address it links to.`),
+    "#[derive(Clone, Default)]",
+    `pub struct ${run} {`,
+    "    pub text: SharedString,",
+    "    pub bold: bool,",
+    "    pub italic: bool,",
+    "    pub code: bool,",
+    "    pub mention: bool,",
+    "    pub href: Option<SharedString>,",
+    "}",
+    "",
+    ...rustDoc("", `${type} is ${component.summary}: the runs of ${runs} in one paragraph.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    id: ElementId,",
+    `    ${runs}: Vec<${run}>,`,
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    `    pub fn new(id: impl Into<ElementId>, ${runs}: Vec<${run}>, look: FrameLook) -> Self {`,
+    "        Self {",
+    "            id: id.into(),",
+    `            ${runs},`,
+    "            look,",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let mut text = String::new();",
+    "        let mut highlights = Vec::new();",
+    "        let mut links = Vec::new();",
+    `        for run in &self.${runs} {`,
+    "            let range = text.len()..text.len() + run.text.len();",
+    "            text.push_str(&run.text);",
+    "            let mut style = gpui_kit::HighlightStyle::default();",
+    "            if run.bold {",
+    '                style.font_weight = Some(self.look.weight("weight-strong"));',
+    "            }",
+    "            if run.italic {",
+    "                style.font_style = Some(gpui_kit::FontStyle::Italic);",
+    "            }",
+    "            if run.code {",
+    `                style.background_color = Some(${rustColor(component, code.background)}.into());`,
+    "            }",
+    "            if run.mention {",
+    `                style.color = Some(${rustColor(component, mention.color)}.into());`,
+    ...(mention.weight === undefined ? [] : [`                style.font_weight = Some(${rustWeight(mention.weight)});`]),
+    "            }",
+    "            if let Some(href) = &run.href {",
+    `                style.color = Some(${rustColor(component, link.color)}.into());`,
+    "                style.underline = Some(gpui_kit::UnderlineStyle {",
+    "                    thickness: gpui_kit::px(1.),",
+    "                    ..Default::default()",
+    "                });",
+    "                links.push((range.clone(), href.clone()));",
+    "            }",
+    "            highlights.push((range, style));",
+    "        }",
+    "        let ranges = links",
+    "            .iter()",
+    "            .map(|(range, _)| range.clone())",
+    "            .collect::<Vec<_>>();",
+    `        let styled = gpui_kit::StyledText::new(text).with_highlights(highlights);`,
+    "        div()",
+    "            .min_w_0()",
+    `            .text_size(self.look.text(${JSON.stringify(scale)}))`,
+    `            .text_color(${rustColor(component, color)})`,
+    "            .child(gpui_kit::InteractiveText::new(self.id, styled).on_click(",
+    "                ranges,",
+    "                move |index, _, cx| {",
+    "                    cx.open_url(&links[index].1);",
+    "                },",
+    "            ))",
+    "    }",
+    "}",
+  ].join("\n");
 }
 
 /** The space step of half of a space step u-k, the radius of the round ends of a progress bar u-k high. */
@@ -3524,6 +3738,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "range") return pageRangeRules(component);
   if (component.parts.kind === "mark") return pageMarkRules(component);
+  if (component.parts.kind === "rich") return pageRichRules(component);
   if (component.parts.kind === "countdown") return pageCountdownRules(component);
   if (component.parts.kind === "stack") return pageStackRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
@@ -4239,6 +4454,7 @@ function goMethod(component) {
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
   if (component.parts.kind === "mark") return goMark(component);
+  if (component.parts.kind === "rich") return goRich(component);
   if (component.parts.kind === "countdown") return goCountdown(component);
   if (component.parts.kind === "stack") return goStack(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
@@ -5947,6 +6163,7 @@ function rustComponent(component) {
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
   if (component.parts.kind === "mark") return rustMark(component);
+  if (component.parts.kind === "rich") return rustRich(component);
   if (component.parts.kind === "countdown") return rustCountdown(component);
   if (component.parts.kind === "stack") return rustStackComponent(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
