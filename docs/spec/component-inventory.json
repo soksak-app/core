@@ -8192,8 +8192,8 @@
     {
       "name": "settingsSearchHead",
       "family": "settings",
-      "summary": "the head of a search result: “<query>” 찾기, the count line, and the scope control or 전역 전용 badge",
-      "spec": null,
+      "summary": "the head of a search result: the page head settingsPageHead with the title “<query>” 찾기, the count line as its description, and the scope control or 전역 전용 badge",
+      "spec": "settingsPageHead",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8208,24 +8208,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "searchHead"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-head"
         },
         {
-          "file": "packages/workbench/settings-search.js",
-          "symbol": "searchPage"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPageHeadElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_search.go",
-          "symbol": "buildSearch"
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPageHead"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/settings_tab_view.rs",
-          "symbol": "search_column"
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPageHead"
         }
       ]
     },

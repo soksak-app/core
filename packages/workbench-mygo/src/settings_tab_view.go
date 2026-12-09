@@ -329,6 +329,9 @@ type settingsModel struct {
 	labels  map[string]string
 	shown   int
 	results *settingsResultsStatus
+	// searchTitle and searchLine are the title and the count line of the head of a search result, which the head draws in place of the
+	// title and the description of the page (docs/spec/settings.md#search).
+	searchTitle, searchLine string
 }
 
 // settingsTab is the state of the window of a shell. Its section, scope, search, plugin and edited set outlast a close.
@@ -594,6 +597,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	if w.find != "" {
 		match := s.matchSettings(store, w.find)
 		model.results = &settingsResultsStatus{Settings: match.keys(), Plugins: match.installed, Catalog: len(match.catalog)}
+		model.searchTitle, model.searchLine = fmt.Sprintf("“%s” 찾기", w.find), searchCountLine(match)
 		if err := s.buildSearch(b, w.find, match); err != nil {
 			return nil, err
 		}

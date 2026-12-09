@@ -118,13 +118,11 @@ export function value({ text, mono = false }) {
 }
 
 /**
- * The head of a search result: its title, its count line, and the scope segment or the badge that the caller passes
- * (docs/spec/settings.md#search).
+ * The head of a search result, the page head settingsPageHead of the spec: the title “<query>” 찾기, the count line as its description, and
+ * the scope segment or the badge that the caller passes (docs/spec/settings.md#search).
  */
 export function searchHead({ query, countLine, scope }) {
-  const head = element("div", "set-search__head");
-  head.append(element("h2", "set-search__title", `“${query}” 찾기`), caption(countLine), scope);
-  return head;
+  return pageHead({ title: `“${query}” 찾기`, description: countLine, scope });
 }
 
 /** The list of the SetupStatus: the rows of the setup parts and the actions below them (docs/spec/settings.md#agents). */

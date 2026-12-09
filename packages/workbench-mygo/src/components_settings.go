@@ -587,6 +587,10 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 			ui.Column(c).Shrink(0).Children(func() {
 				if model.pluginHead != nil {
 					s.drawPluginHead(c, model.pluginHead, pane)
+				} else if model.searchTitle != "" {
+					// The head of a search result names the query and the count line (docs/spec/settings.md#search).
+					s.settingsPageTitle(c, "core.settings-tab.title", model.searchTitle)
+					s.settingsPageDescription(c, "", model.searchLine)
 				} else {
 					s.drawSettingsTitle(c, pane)
 				}
