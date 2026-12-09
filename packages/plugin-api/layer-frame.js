@@ -53,7 +53,21 @@ const HEAD_STYLE = `
 .move { flex: 1 1 auto; align-self: stretch; cursor: move; touch-action: none; }
 .line { position: fixed; inset: 0; border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); pointer-events: none; }
 .edge { position: fixed; touch-action: none; }
-.toggle[aria-pressed="true"] { background: var(--chip-on, rgba(128, 128, 128, 0.2)); }
+/* The toggle of an overlay has the look of the toggle of a card head (docs/spec/plugins.md#tab-overlays): the frame of the workbench
+   button at the height of a card button, the border edge, the fill bg, the small text and the radius r-xs; a hover draws the border in
+   rail, and the shown state fills it with chip-on over bg and draws the border in rail. The selectors outweigh the ghost button that the
+   toggle is. */
+.head .toggle.set-btn {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: var(--card-button, 22px);
+  padding: 0 var(--space-2, 6px); border: var(--bw, 1px) solid var(--edge, rgba(128, 128, 128, 0.4)); border-radius: var(--r-xs, 4px);
+  background: var(--bg, Canvas); color: var(--fg, CanvasText); font-size: var(--text-small, 11px); white-space: nowrap;
+}
+.head .toggle.set-btn:hover { border-color: var(--rail, rgba(128, 128, 128, 0.7)); }
+.head .toggle.set-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--rail, rgba(128, 128, 128, 0.7)) var(--chip-on-mix, 20%), var(--bg, Canvas));
+  border-color: var(--rail, rgba(128, 128, 128, 0.7));
+}
+.head .toggle.set-btn:focus-visible { outline: var(--bw, 1px) solid var(--focus, Highlight); }
 .edge[data-edge="n"] { top: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
 .edge[data-edge="s"] { bottom: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
 .edge[data-edge="e"] { right: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
@@ -344,6 +358,7 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
           title: item.shown ? `${item.label} 닫고 탭 보기` : `${item.label} 보기`, command: "core.tab.overlay",
           params: { tab, overlay: item.overlay, shown: !item.shown }, expose: "core.tab.overlay" });
         button.classList.add("toggle");
+        button.setAttribute("aria-label", item.label);
         button.setAttribute("aria-pressed", String(item.shown === true));
         return button;
       }));
