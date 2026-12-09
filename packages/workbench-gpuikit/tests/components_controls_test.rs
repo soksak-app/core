@@ -207,6 +207,18 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
         vec![
             Bound::new(
                 binder.clone(),
+                "core.card.close",
+                div().flex().items_center().child(
+                    div()
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .text_size(look().text("text-control-at-base"))
+                        .child("탭 추가"),
+                ),
+            )
+            .into_any_element(),
+            Bound::new(
+                binder.clone(),
                 "core.card.fullscreen",
                 soksak_workbench_gpuikit::components::accessible(
                     div().id("control-plain"),
@@ -257,6 +269,13 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             .into_any_element(),
         ]
     });
+    eprintln!(
+        "DBG nopad {:?}",
+        named(&binder, "core.card.close")
+            .iter()
+            .map(size_of)
+            .collect::<Vec<_>>()
+    );
     eprintln!(
         "DBG control {:?}",
         named(&binder, "core.card.fullscreen")
