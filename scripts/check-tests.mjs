@@ -1375,7 +1375,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.65",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "const SHADOW_METRICS" },
+      { file: "scripts/generate-components.mjs", symbol: "const STEP_SHADOW_KEYS" },
     ],
     tests: [
       { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a shadow of steps and refuses one that is no step or no alpha" },

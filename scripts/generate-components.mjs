@@ -345,6 +345,8 @@ const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "maxHeight", "shadow", "gap", "edge"]);
 /** The chrome metrics of a declared shadow <name>: its offset below, its blur and its opacity of black (F1987-6.20). */
 const SHADOW_METRICS = Object.freeze(["y", "blur", "opacity"]);
+/** The fields of a shadow of steps: its offset below and its blur, steps u- of the scale, and its opacity of black, a chrome alpha (F1987-8.65). */
+const STEP_SHADOW_KEYS = Object.freeze(["y", "blur", "opacity"]);
 const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
@@ -1064,7 +1066,15 @@ export function readSpec(spec, declaration) {
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
       // The shadow names a declared shadow: its chrome lengths <shadow>-y and <shadow>-blur and its chrome ratio <shadow>-opacity, drawn
       // black at that opacity, as the list of a select casts it (F1987-6.20).
-      if (value.shadow !== undefined && (typeof value.shadow !== "string" || SHADOW_METRICS.some((suffix) => !Object.hasOwn(chrome, `${value.shadow}-${suffix}`)))) {
+      // A shadow of steps names its y and its blur by steps u- of the scale, which a row of the frame draws at the frame factor, and its
+      // opacity by a chrome alpha, as the picker layer casts it (F1987-8.65).
+      if (typeof value.shadow === "object" && value.shadow !== null && kind === "row") {
+        onlyKeys(name, "the look shadow", value.shadow, STEP_SHADOW_KEYS);
+        for (const key of ["y", "blur"]) {
+          if (!(steps.has(value.shadow[key]) && String(value.shadow[key]).startsWith("u-"))) refuse(name, `the look shadow ${key} ${value.shadow[key]} is no step u- of the scale`);
+        }
+        if (!(chromeRatio(value.shadow.opacity) && Number(chrome[value.shadow.opacity]) <= 1)) refuse(name, `the look shadow opacity ${value.shadow.opacity} is no chrome alpha`);
+      } else if (value.shadow !== undefined && (typeof value.shadow !== "string" || SHADOW_METRICS.some((suffix) => !Object.hasOwn(chrome, `${value.shadow}-${suffix}`)))) {
         refuse(name, `the look shadow ${value.shadow} names no declared shadow of the chrome metrics ${SHADOW_METRICS.map((suffix) => `${value.shadow}-${suffix}`).join(", ").replace(/, ([^,]+)$/, " and $1")}`);
       }
       if (value.wrap === true && (value.direction === "column" || value.columns !== undefined)) refuse(name, "a column does not wrap");
@@ -3510,7 +3520,8 @@ function pageRules(component) {
 const zooms = (component) => lookOf(component, "page").frame === true && component.targets.page.frame !== "carried";
 
 // The properties of a length or a text size that a part of a carried frame multiplies by --frame-text (F1987-6.31).
-const CARRIED_PROPERTIES = new Set(["gap", "padding", "padding-inline-start", "width", "min-width", "max-width", "height", "font-size", "border-radius"]);
+// A shadow carries the factor on its lengths and keeps its color (F1987-8.65).
+const CARRIED_PROPERTIES = new Set(["gap", "padding", "padding-inline-start", "width", "min-width", "max-width", "height", "font-size", "border-radius", "box-shadow"]);
 
 /** The values of a CSS value at its top level, apart at the spaces outside parentheses. */
 function cssValues(value) {
@@ -3535,7 +3546,7 @@ function carryFrame(rule) {
     const at = declaration.indexOf(":");
     const property = declaration.slice(0, at);
     if (!CARRIED_PROPERTIES.has(property)) return declaration;
-    const times = (value) => (value === "0" || value === "var(--fill)" ? value
+    const times = (value) => (value === "0" || value === "var(--fill)" || value.startsWith("rgb(") ? value
       : value.startsWith("calc(") ? `calc(${value.slice(4)} * var(--frame-text))` : `calc(${value} * var(--frame-text))`);
     return `${property}:${cssValues(declaration.slice(at + 1)).map(times).join(" ")}`;
   }).join(";")}}`);
@@ -3601,7 +3612,8 @@ function pageRulesOf(component) {
     if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
     // A layer dims what lies under it in black at its chrome alpha, unless the dialog document of the native modal dims the window.
     if (look.dim !== undefined && component.targets.page.dim !== "document") out.push(`background:rgb(0 0 0 / var(--${look.dim}))`);
-    if (look.shadow !== undefined) out.push(`box-shadow:0 var(--${look.shadow}-y) var(--${look.shadow}-blur) rgb(0 0 0 / var(--${look.shadow}-opacity))`);
+    if (typeof look.shadow === "object") out.push(`box-shadow:0 var(--${look.shadow.y}) var(--${look.shadow.blur}) rgb(0 0 0 / var(--${look.shadow.opacity}))`);
+    else if (look.shadow !== undefined) out.push(`box-shadow:0 var(--${look.shadow}-y) var(--${look.shadow}-blur) rgb(0 0 0 / var(--${look.shadow}-opacity))`);
     // The texts of a dialog card inherit its line height.
     if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
@@ -4350,7 +4362,9 @@ function goRow(component) {
   const radius = typeof look.radius === "object" ? `s.radiusRatio(${JSON.stringify(look.radius.ratio)})` : look.radius === undefined ? undefined : length(look.radius);
   if (radius !== undefined) chain += `.Radius(${radius})`;
   // The declared shadow, black at its opacity, as the list of a select casts it.
-  if (look.shadow !== undefined) {
+  if (typeof look.shadow === "object") {
+    chain += `.Shadow(0, ${length(look.shadow.y)}, ${length(look.shadow.blur)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.shadow.opacity)}, ""))))`;
+  } else if (look.shadow !== undefined) {
     chain += `.Shadow(0, ${length(`${look.shadow}-y`)}, ${length(`${look.shadow}-blur`)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(`${look.shadow}-opacity`)}, ""))))`;
   }
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
@@ -6270,7 +6284,12 @@ function rustRow(component) {
   // The texts of a dialog card inherit its line height.
   if (look.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.line)})))`);
   // The declared shadow: black at its opacity, its y below the row and blurred by its blur, as the list of a select casts it.
-  if (look.shadow !== undefined) {
+  // A shadow of steps reads its steps from the look, at the frame factor of a row of the frame (F1987-8.65).
+  if (typeof look.shadow === "object") {
+    calls.push(".shadow(vec![gpui_kit::BoxShadow {", `    color: gpui_kit::black().opacity(d.number(${JSON.stringify(look.shadow.opacity)})),`,
+      `    offset: gpui_kit::point(gpui_kit::px(0.), ${rowLength(look.shadow.y)}),`,
+      `    blur_radius: ${rowLength(look.shadow.blur)},`, "    spread_radius: gpui_kit::px(0.),", "    inset: false,", "}])");
+  } else if (look.shadow !== undefined) {
     calls.push(".shadow(vec![gpui_kit::BoxShadow {", `    color: gpui_kit::black().opacity(d.number(${JSON.stringify(`${look.shadow}-opacity`)})),`,
       `    offset: gpui_kit::point(gpui_kit::px(0.), d.length(${JSON.stringify(`${look.shadow}-y`)})),`,
       `    blur_radius: d.length(${JSON.stringify(`${look.shadow}-blur`)}),`, "    spread_radius: gpui_kit::px(0.),", "    inset: false,", "}])");
