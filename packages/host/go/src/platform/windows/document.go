@@ -472,12 +472,14 @@ func reportRegion(err error) {
 }
 
 // regionEnvironment is the WebView2 environment of one data store directory: environment is the ICoreWebView2Environment, 0 while its
-// creation runs, err the failure of the creation, and waiting the regions that wait for it. regionEnvironments holds them by directory
-// for the process, and the UI thread alone reads and writes them.
+// creation runs, err the failure of the creation, and waiting the regions that wait for it; ending tells that the end of the store of the
+// directory runs (EndDocumentStore). regionEnvironments holds them by directory until the end of their store, and the UI thread alone
+// reads and writes them.
 type regionEnvironment struct {
 	environment uintptr
 	err         error
 	waiting     []func(environment uintptr, err error)
+	ending      bool
 }
 
 var regionEnvironments = map[string]*regionEnvironment{}
@@ -510,6 +512,9 @@ func (c environmentCompletion) EnvironmentCompleted(result webviewloader.HRESULT
 // the UI thread.
 func withEnvironment(directory string, ready func(environment uintptr, err error)) error {
 	if entry := regionEnvironments[directory]; entry != nil {
+		if entry.ending {
+			return errors.New("the data store of the directory is ending")
+		}
 		if entry.environment != 0 || entry.err != nil {
 			ready(entry.environment, entry.err)
 			return nil
@@ -529,6 +534,182 @@ func withEnvironment(directory string, ready func(environment uintptr, err error
 		delete(regionEnvironments, directory)
 		return fmt.Errorf("the WebView2 environment of %s: %w", directory, err)
 	}
+	return nil
+}
+
+// AfterDocumentEnvironmentCreated calls done when WebView2 answered the creation of the environment of the data store of directory,
+// after the regions that waited for it asked it for their controllers, and at once when no creation of the directory runs. A test of
+// the end of a store waits for it to close a region whose controller WebView2 has not given. Call it on the UI thread, where done runs.
+func AfterDocumentEnvironmentCreated(directory string, done func()) {
+	if entry := regionEnvironments[directory]; entry != nil && !entry.ending && entry.environment == 0 && entry.err == nil {
+		entry.waiting = append(entry.waiting, func(uintptr, error) { done() })
+		return
+	}
+	done()
+}
+
+// webviewGetBrowserProcessID is the slot of ICoreWebView2::get_BrowserProcessId.
+const webviewGetBrowserProcessID = 37
+
+// storeEndWindow is the hidden window of the controllers that the ends of the stores create. The UI thread creates it at the first end
+// and keeps it for the process.
+var storeEndWindow = sync.OnceValues(func() (uintptr, error) {
+	return createWindow("soksak-store-end", procDefWindowProcW.Addr(), 0, 0)
+})
+
+// DocumentStoreIsOpen reports whether the platform holds the data store of the documents of directory, the WebView2 environment of
+// its regions, an ending store included. It runs on the UI thread through its queue, so call it on any thread but the UI thread.
+func DocumentStoreIsOpen(directory string) (bool, error) {
+	var open bool
+	err := onUIThreadAndWait(func() { open = regionEnvironments[directory] != nil })
+	return open, err
+}
+
+// storeEnd is the answer of the controller of the end of a store: a handle of the browser process of the store, 0 when the environment
+// was never created, and the failure of the controller.
+type storeEnd struct {
+	browser sys.Handle
+	err     error
+}
+
+// EndDocumentStore ends the data store of the documents of directory and returns when it ended. WebView2 writes the user data folder
+// from the browser process of the environment of the directory, which the creation of the environment starts and which the environment
+// names only through a web view (docs/spec/native-surfaces.md#document-regions-on-windows), so the end waits for an environment that is
+// being created, creates a controller of the environment, opens a handle of the browser process of its web view, closes the controller,
+// releases the environment, waits on the handle until the process ended and then removes the store, so a later region of the directory
+// creates a new environment. It refuses a directory that is not absolute, a directory without a store, a store that is already ending
+// and an open document of the directory. The wait blocks its thread while the UI thread runs the messages of the controller, so it
+// refuses to run on the UI thread; call it on any other thread.
+func EndDocumentStore(directory string) error {
+	if !filepath.IsAbs(directory) {
+		return fmt.Errorf("the data store directory %q is not absolute", directory)
+	}
+	if onUIThread() {
+		return errors.New("the end of a data store waits for its browser process and does not run on the UI thread")
+	}
+	answered := make(chan storeEnd, 1)
+	var refused error
+	if err := onUIThreadAndWait(func() { refused = startStoreEnd(directory, func(end storeEnd) { answered <- end }) }); err != nil {
+		return err
+	}
+	if refused != nil {
+		return refused
+	}
+	// WebView2 answers the creation of the environment and of the controller of the end on the UI thread, and the signal of the handle
+	// is the event of the end of the process, so neither wait has a bound of its own.
+	end := <-answered
+	ended := end.err
+	if end.browser != 0 {
+		if event, err := sys.WaitForSingleObject(end.browser, sys.INFINITE); err != nil {
+			ended = fmt.Errorf("the wait for the browser process of the data store %s: %w", directory, err)
+		} else if event != sys.WAIT_OBJECT_0 {
+			ended = fmt.Errorf("the wait for the browser process of the data store %s answered %#x", directory, event)
+		}
+		sys.CloseHandle(end.browser)
+	}
+	if err := onUIThreadAndWait(func() { delete(regionEnvironments, directory) }); err != nil {
+		return errors.Join(ended, err)
+	}
+	return ended
+}
+
+// startStoreEnd refuses the end of the store of directory or marks it ending and gives ended the answer of the controller of the end,
+// once the creation of the environment answered. It runs on the UI thread.
+func startStoreEnd(directory string, ended func(storeEnd)) error {
+	entry := regionEnvironments[directory]
+	switch {
+	case entry == nil:
+		return fmt.Errorf("no data store of the directory %s is open", directory)
+	case entry.ending:
+		return errors.New("the store of the directory is already ending")
+	}
+	documentRegions.Lock()
+	open := false
+	for _, region := range documentRegions.of {
+		open = open || region.options.Directory == directory
+	}
+	documentRegions.Unlock()
+	if open {
+		return errors.New("a document of the directory is open")
+	}
+	entry.ending = true
+	if entry.environment == 0 && entry.err == nil {
+		entry.waiting = append(entry.waiting, func(uintptr, error) { endStore(directory, entry, ended) })
+		return nil
+	}
+	endStore(directory, entry, ended)
+	return nil
+}
+
+// endStore creates the controller of the end of the store of directory in the hidden window of the ends, gives ended a handle of the
+// browser process of its web view, closes the controller and releases the environment. A store whose environment was not created has
+// no browser process. It runs on the UI thread.
+func endStore(directory string, entry *regionEnvironment, ended func(storeEnd)) {
+	if entry.environment == 0 {
+		ended(storeEnd{})
+		return
+	}
+	environment := entry.environment
+	finish := func(end storeEnd) {
+		comCall(environment, slotRelease)
+		entry.environment = 0
+		if end.err != nil {
+			end.err = fmt.Errorf("the controller of the end of the data store %s: %w", directory, end.err)
+		}
+		ended(end)
+	}
+	window, err := storeEndWindow()
+	if err != nil {
+		finish(storeEnd{err: fmt.Errorf("its window: %w", err)})
+		return
+	}
+	handler := newHandler(handlerVtables().valued, func(result, controller uintptr) {
+		if failedResult(result) || controller == 0 {
+			finish(storeEnd{err: resultError("CreateCoreWebView2Controller", result)})
+			return
+		}
+		browser, err := browserOf(controller)
+		if closed := comCall(controller, controllerClose); failedResult(closed) {
+			// A controller that did not close keeps the browser process running, so the end does not wait for it.
+			if browser != 0 {
+				sys.CloseHandle(browser)
+			}
+			browser, err = 0, errors.Join(err, resultError("Close", closed))
+		}
+		finish(storeEnd{browser: browser, err: err})
+	})
+	defer comCall(handler, slotRelease)
+	if result := comCall(environment, environmentCreateController, window, handler); failedResult(result) {
+		finish(storeEnd{err: resultError("CreateCoreWebView2Controller", result)})
+	}
+}
+
+// browserOf opens a handle of the browser process of the web view of controller while the web view runs in it, so the handle names
+// that process and no later one.
+func browserOf(controller uintptr) (sys.Handle, error) {
+	var core uintptr
+	if result := comCall(controller, controllerGetCoreWebView2, uintptr(unsafe.Pointer(&core))); failedResult(result) || core == 0 {
+		return 0, resultError("get_CoreWebView2", result)
+	}
+	defer comCall(core, slotRelease)
+	var id uint32
+	if result := comCall(core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&id))); failedResult(result) || id == 0 {
+		return 0, resultError("get_BrowserProcessId", result)
+	}
+	browser, err := sys.OpenProcess(sys.SYNCHRONIZE, false, id)
+	if err != nil {
+		return 0, fmt.Errorf("the browser process %d: %w", id, err)
+	}
+	return browser, nil
+}
+
+// onUIThreadAndWait runs task on the UI thread through its queue and returns when it returned.
+func onUIThreadAndWait(task func()) error {
+	done := make(chan struct{})
+	if err := post(func() { defer close(done); task() }); err != nil {
+		return err
+	}
+	<-done
 	return nil
 }
 
