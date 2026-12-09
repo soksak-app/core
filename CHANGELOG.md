@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09
+- F2048: `@soksak/plugin-api` exports the limits of the fields of a notice, `NOTICE_TITLE_LIMIT`, `NOTICE_TEXT_LIMIT` and `NOTICE_LABEL_LIMIT`, with `NOTICE_KINDS`; the page, mygo and gpuikit workbenches each state the title and text limits of a notice once and use them for the tab error and the cut of a refused save.
+
 ## 2026-12-08
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.
 - F1972: `core.session.open` takes the input `{steer, sendNow?}` that each agent CLI declares, `core.session.submit` is renamed `core.session.send`, which types the steer input after the paste, and the new `core.session.sendnow` types the sendNow input, so a program takes a line at once with its own key.
