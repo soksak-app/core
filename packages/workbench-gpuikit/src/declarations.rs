@@ -714,6 +714,11 @@ impl Declarations {
         self.icons.keys().map(String::as_str)
     }
 
+    /// themes returns the theme catalog of `workbench.json` in its order, which `core.themes` reports.
+    pub fn themes(&self) -> &[Value] {
+        &self.themes
+    }
+
     /// theme returns the declared theme name.
     fn theme(&self, name: &str) -> Result<&Value, String> {
         self.themes

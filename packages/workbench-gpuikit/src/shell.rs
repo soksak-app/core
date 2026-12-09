@@ -7826,6 +7826,10 @@ fn read_status(
         "core.toasts" => Some(Ok(model.toasts_status())),
         "core.notices" => Some(Ok(model.notices_status())),
         "core.home" => Some(Ok(model.home_status())),
+        "core.screen" => Some(Ok(model.screen_status())),
+        "core.themes" => Some(Ok(json!(declarations().themes()))),
+        "core.projects" => Some(Ok(model.projects_status())),
+        "core.project" => Some(Ok(model.project_status())),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
         )),
