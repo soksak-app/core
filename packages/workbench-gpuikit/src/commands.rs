@@ -65,6 +65,7 @@ named! {
         SetsRow = "core.settings.sets.row",
         SetsDelete = "core.settings.sets.delete",
         SettingsTabConfirm = "core.settings-tab.confirm",
+        SettingsTabUndo = "core.settings-tab.undo",
         SettingsChooseFolder = "core.settings.choose-folder",
         ServiceReload = "core.service.reload",
         TabReload = "core.tab.reload",
@@ -168,6 +169,8 @@ named! {
         SettingsTabEdit = "core.settings-tab.edit",
         SettingsTabFind = "core.settings-tab.find",
         SettingsTabFilter = "core.settings-tab.filter",
+        SettingsTabSearch = "core.settings-tab.search",
+        SettingsTabBrowse = "core.settings-tab.browse",
         NoticesToggle = "core.notices.toggle",
         NoticesClose = "core.notices.close",
         DebugClose = "core.debug.close",
@@ -247,13 +250,7 @@ pub const HOST_RUN: [&str; 1] = ["core.window.new"];
 
 /// NOT_RUN are the declared core commands that the page runs and the gpuikit window does not run yet, so that a request for one
 /// answers as not registered. Each is a gap of the window, which the features list tracks.
-pub const NOT_RUN: [&str; 5] = [
-    "core.grid.size",
-    "core.settings.link",
-    "core.settings-tab.search",
-    "core.settings-tab.browse",
-    "core.settings-tab.undo",
-];
+pub const NOT_RUN: [&str; 2] = ["core.grid.size", "core.settings.link"];
 
 /// runner returns the part of the window that runs the command name, or None for a command that the window does not run.
 pub fn runner(name: &str) -> Option<Runner> {

@@ -22,7 +22,8 @@ use crate::{
         PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch,
         account_list, account_new, contribution_line, field_error, foot, look_preview, main_column,
         menu, page_column, page_head, pane, plugin_list, result_row, scope_mark, secret_control,
-        section, set_editor, set_list, settings_row, settings_tab as tab, theme_swatches, wide_row,
+        section, set_editor, set_list, settings_row, settings_tab as tab, theme_swatches, toast,
+        wide_row,
     },
     contributions,
     declarations::declarations,
@@ -165,10 +166,22 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             &look,
             "icons/badge-ok.svg",
             "바꾼 값은 바로 저장된다",
-            None::<Caption>,
+            undo_toast(draw, &look),
         ),
     );
     tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
+}
+
+/// undo_toast returns the undo toast of the last change that the tab made, with the ghost sm button 되돌리기, the element
+/// core.settings-tab.undo, which runs `core.settings-tab.undo`, or None while the tab shows no toast
+/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+fn undo_toast(draw: &Draw, look: &SettingsPane) -> Option<impl IntoElement> {
+    let undo = draw.model.settings.undo.as_ref()?;
+    let button = Button::new(draw.binder, "core.settings-tab.undo", "되돌리기", draw.look)
+        .variant(Variant::Ghost)
+        .small()
+        .on_press(draw.press("core.settings-tab.undo", json!({})));
+    Some(toast(draw.binder, look, undo.text.clone(), button))
 }
 
 /// head_scope returns head with the scope control of page ([page head](../../../docs/spec/settings.md#page-head)): the badge
@@ -957,7 +970,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             look,
             "icons/badge-ok.svg",
             "바꾼 값은 바로 저장된다",
-            None::<Caption>,
+            undo_toast(draw, look),
         ),
     )
 }

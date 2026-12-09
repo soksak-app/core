@@ -254,12 +254,13 @@ impl Model {
         toasts.chain(lines.collect::<Vec<_>>()).collect()
     }
 
-    /// next_timer_end returns the milliseconds until the first toast or status line notice whose timer runs ends, or None while no
-    /// timer runs; the window runs a timer for it.
+    /// next_timer_end returns the milliseconds until the first toast or status line notice whose timer runs, or the undo toast of
+    /// the settings tab, ends, or None while no timer runs; the window runs a timer for it.
     pub fn next_timer_end(&self) -> Option<i64> {
         self.running()
             .into_iter()
             .map(|(_, _, remaining)| remaining)
+            .chain(self.undo_remaining())
             .min()
     }
 
@@ -268,6 +269,9 @@ impl Model {
     /// stays, and a status line notice leaves its line; each entry stays in the center
     /// ([places](../../../docs/spec/notifications.md#places)).
     pub fn end_timers(&mut self) -> bool {
+        // The undo toast of the settings tab leaves the tab when its time passed
+        // ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+        let undone = self.end_undo();
         let ended: Vec<(String, bool)> = self
             .running()
             .into_iter()
@@ -275,7 +279,7 @@ impl Model {
             .map(|(id, line, _)| (id, line))
             .collect();
         if ended.is_empty() {
-            return false;
+            return undone;
         }
         for (id, line) in ended {
             match line {

@@ -72,7 +72,7 @@ use crate::{
     secrets::{self, Secrets},
     session_recovery, settings_plugins,
     settings_plugins::{PluginPage, PluginSetting},
-    settings_sets, settings_tab_view, settings_values,
+    settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
@@ -131,6 +131,14 @@ pub struct SettingsTab {
     /// find is the text of the menu search as typed; a text that is not blank shows the search result
     /// ([search](../../../docs/spec/settings.md#search)).
     pub find: String,
+    /// query is the text of the installed-plugin search that `core.settings-tab.search` keeps
+    /// ([installed](../../../docs/spec/settings.md#installed)).
+    pub query: String,
+    /// browse is the state of Browse that `core.settings-tab.browse` keeps ([browse](../../../docs/spec/settings.md#browse)).
+    pub browse: settings_tab_state::Browse,
+    /// undo is the undo toast of the last change that the tab made, or None
+    /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+    pub undo: Option<settings_tab_state::Undo>,
 }
 
 /// Confirm is the open confirmation of the settings tab, the status `confirm` `{kind, id}`: the set whose row shows the confirmation
@@ -167,6 +175,9 @@ pub struct SettingChange {
     pub project: Option<String>,
     pub patch: Map<String, Value>,
     pub remove: Vec<String>,
+    /// quiet is true for the change of `core.settings-tab.undo`, which shows no undo toast of its own
+    /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+    pub quiet: bool,
 }
 
 impl SettingChange {
@@ -602,6 +613,9 @@ impl Model {
                 editing: None,
                 confirm: None,
                 find: String::new(),
+                query: String::new(),
+                browse: settings_tab_state::Browse::default(),
+                undo: None,
             },
             // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
             notices: Notices::new(issue_id("ntc-", &|_| false, Random(system_random))?),
@@ -1197,6 +1211,7 @@ impl Model {
             project,
             patch: checked,
             remove: Vec::new(),
+            quiet: false,
         };
         // The sets and the links are checked together, after the change, against the loaded plugins
         // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
@@ -1321,6 +1336,7 @@ impl Model {
             project,
             patch,
             remove: Vec::new(),
+            quiet: false,
         })
     }
 
@@ -1360,6 +1376,7 @@ impl Model {
                 ("diagnostics.log".to_string(), Value::Object(log)),
             ]),
             remove: Vec::new(),
+            quiet: false,
         })
     }
 
@@ -1403,6 +1420,7 @@ impl Model {
             project,
             patch: Map::new(),
             remove,
+            quiet: false,
         };
         // The sets and the links that remain after the removal are checked together against the loaded plugins, as a change checks
         // them ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
@@ -1422,6 +1440,9 @@ impl Model {
 
     /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.
     pub fn apply_setting(&mut self, change: SettingChange) -> Result<(), String> {
+        // A change that a command of the settings tab made while the tab is in front shows the undo toast of its old value
+        // ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+        let before = self.shown_before(&change);
         let settings = match &change.project {
             None => &mut self.common,
             Some(id) => {
@@ -1438,6 +1459,9 @@ impl Model {
             settings.remove(key);
         }
         self.show_missing();
+        if let Some(before) = before {
+            self.show_undo(before);
+        }
         Ok(())
     }
 
@@ -1931,6 +1955,8 @@ impl Model {
             ModelCommand::SettingsTabEdit => self.edit_set(params)?,
             ModelCommand::SettingsTabFind => self.settings.find = text("query")?,
             ModelCommand::SettingsTabFilter => self.filter_installed(params)?,
+            ModelCommand::SettingsTabSearch => self.settings_search(params)?,
+            ModelCommand::SettingsTabBrowse => self.settings_browse(params)?,
             ModelCommand::NoticesToggle => match self.notices.open {
                 true => self.notices.open = false,
                 false => self.open_center(),
@@ -4380,6 +4406,17 @@ impl Shell {
             cx.notify();
             return;
         }
+        // A search text or a choice of Browse of another form is invalid params of the request, as the page refuses it
+        // ([browse](../../../docs/spec/settings.md#browse)).
+        if let Err(message) = settings_tab_state::check_params(&command, &params) {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
         // A command of the notice center refuses its params with -32602, which the error text of a command cannot carry.
         if notices::NOTICE_COMMANDS.contains(&command.as_str()) {
             let answer = self.model.notice_command(&command, &params);
@@ -6312,6 +6349,14 @@ impl Shell {
                 }
                 None => Ok(()),
             },
+            // The undo removes the toast and runs the change of the toast with the old value through the same store, without a
+            // toast of its own; without a toast it changes nothing ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+            ShellCommand::SettingsTabUndo => {
+                if let Some(change) = self.model.take_undo()? {
+                    self.store_setting(command, change, cx);
+                }
+                Ok(())
+            }
             ShellCommand::SettingsChooseFolder => {
                 self.choose_folder(params, cx);
                 Ok(())
@@ -8140,6 +8185,8 @@ fn read_status(
         "core.roles" => Some(model.roles_status()),
         "core.setup" => Some(Ok(model.setup.status())),
         "core.settings.secret" => Some(Ok(model.secrets.status())),
+        "core.settings-tab" => Some(Ok(model.settings_tab_status(binder))),
+        "core.tab.memory" => Some(model.tab_memory_status()),
         "core.plugins" => Some(model.plugins_status()),
         "core.contributions" => Some(Ok(contributions::status(&model.contributions))),
         "core.debug" => Some(Ok(model.debug_status())),

@@ -74,6 +74,7 @@ pub mod session_recovery;
 pub mod settings_plugins;
 pub mod settings_search;
 pub mod settings_sets;
+pub mod settings_tab_state;
 pub mod settings_tab_view;
 pub mod settings_values;
 pub mod setup;

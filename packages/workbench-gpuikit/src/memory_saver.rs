@@ -167,6 +167,42 @@ impl Model {
             .collect())
     }
 
+    /// tab_memory_status returns the status `core.tab.memory`: the settings `memorySaver` and `memorySaverDelay`, the last memory
+    /// pressure report, and for each tab that a space of the projects of the window holds its plugin, its state and the reasons that
+    /// protect it ([tab memory](../../../docs/spec/exposure.md#tab-memory)). The gpuikit window takes no memory pressure report, keeps
+    /// no time at which a tab was hidden and runs no delay, so the level is `normal` and `hiddenAt`, `unloadAt` and `checkedAt` are
+    /// null; a read before the tab state store is open fails as the reasons of a tab fail.
+    pub fn tab_memory_status(&self) -> Result<Value, String> {
+        let tabs = self
+            .held_tabs()
+            .iter()
+            .filter_map(|held| {
+                held["id"]
+                    .as_str()
+                    .map(|id| (id.to_string(), held["plugin"].clone()))
+            })
+            .map(|(tab, plugin)| {
+                let reasons = self.memory_reasons(&tab)?;
+                Ok(json!({
+                    "tab": tab,
+                    "kind": "tab",
+                    "plugin": plugin,
+                    "state": self.tab_memory_state(&tab),
+                    "reasons": reasons,
+                    "hiddenAt": null,
+                    "unloadAt": null,
+                    "checkedAt": null,
+                }))
+            })
+            .collect::<Result<Vec<Value>, String>>()?;
+        Ok(json!({
+            "enabled": self.applied("memorySaver").0,
+            "delay": self.applied("memorySaverDelay").0,
+            "pressure": {"level": "normal", "seq": self.memory.seq},
+            "tabs": tabs,
+        }))
+    }
+
     /// tab_memory_state returns the state of the tab tab: `unloaded` from the mark of its unload, `restoring` from the placement that
     /// shows it again until the host took that placement, and `loaded` otherwise.
     pub fn tab_memory_state(&self, tab: &str) -> &'static str {

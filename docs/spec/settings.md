@@ -860,7 +860,7 @@ The settings tab keeps these rules, which apply to every page:
 | `find` | The text of the menu search; empty by default |
 | `query` | The text of the installed-plugin search; empty by default |
 | `filter` | The filter of 설치됨: `all`, `active`, `disabled`, `updates` or `problems` |
-| `browse` | `{query, hideInstalled, shown}` of 찾아보기: the search text, the switch, and the number of rows shown |
+| `browse` | `{query, hideInstalled, maker, category, sort, shown}` of 찾아보기: the search text, the switch, the maker, the category and the sort that its controls chose, and the number of rows shown |
 | `listed` | The plugin ids of the rows shown in order in 설치됨 or 찾아보기, or `[]` on other pages |
 | `actions` | The action buttons of the plugin rows and pages in document order as `{plugin, action, disabled}`. The position of an entry is the index of the element name `core.settings-tab.plugins.action` |
 | `plugin` | The plugin whose page is shown, or `null` |

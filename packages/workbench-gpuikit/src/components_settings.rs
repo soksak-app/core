@@ -946,6 +946,12 @@ pub fn pane(
             .child(content)
             .child(Scrollbar::vertical(&scroll.handle)),
     )
+    // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
+    // content is pulled past its start ([status](../../../docs/spec/settings.md#status)).
+    .report(
+        "scroll",
+        serde_json::json!(0. - f32::from(scroll.handle.offset().y)),
+    )
 }
 
 /// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on

@@ -861,7 +861,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 | `find` | 메뉴 검색의 글. 기본값은 빈 값 |
 | `query` | 설치된 플러그인 검색의 글. 기본값은 빈 값 |
 | `filter` | 설치됨의 필터: `all`, `active`, `disabled`, `updates`, `problems` |
-| `browse` | 찾아보기의 `{query, hideInstalled, shown}`: 검색 글, 스위치, 보이는 행 수 |
+| `browse` | 찾아보기의 `{query, hideInstalled, maker, category, sort, shown}`: 검색 글, 스위치, 그 control이 고른 만든 이, 분류, 정렬, 보이는 행 수 |
 | `listed` | 설치됨 또는 찾아보기에서 보이는 행의 플러그인 id를 순서대로. 다른 페이지에서는 `[]` |
 | `actions` | 플러그인 행과 페이지의 동작 버튼을 문서 순서대로 `{plugin, action, disabled}`로. 항목의 위치는 요소 이름 `core.settings-tab.plugins.action`의 인덱스다 |
 | `plugin` | 보이는 플러그인 페이지의 플러그인, 또는 `null` |
