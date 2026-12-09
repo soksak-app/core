@@ -178,8 +178,10 @@ fn the_toast_stack_stands_at_the_bottom_of_its_popup() {
         .and_then(|element| element.bounds)
         .expect("the body of the toast in the layout");
     let pad_bottom: f32 = declarations().length("toast-pad-bottom").into();
+    // The box draws its bottom line of the width bw inside its height, below the padding of the body (toastBox of the spec).
+    let bw: f32 = look().palette.bw.into();
     assert_eq!(
-        body.origin.y + body.size.height + px(pad_bottom),
+        body.origin.y + body.size.height + px(pad_bottom + bw),
         px(100. + 300.)
     );
 }
