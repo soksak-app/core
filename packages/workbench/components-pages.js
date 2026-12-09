@@ -25,7 +25,7 @@ export function themeGridOf(themes, { mode, now, scope }) {
 /** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). Its class is not set-folder,
  * the class of the folder caption of the page head (settingsHeadFolder), whose rule is the look of the caption. */
 export function folderBox(children) {
-  const wrap = element("div", "set-folder-control");
+  const wrap = element("div", "set-folder-box");
   wrap.append(...children);
   return wrap;
 }
