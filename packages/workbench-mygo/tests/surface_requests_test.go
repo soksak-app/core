@@ -31,6 +31,7 @@ type surfaceRequests struct {
 	forwards  []map[string]any
 	reply     func(request map[string]any) (any, error)
 	plugins   map[string]string
+	kinds     map[string]string
 	preferred []string
 	frames    map[string][2]float64
 	unloaded  map[string]bool
@@ -45,7 +46,7 @@ func newSurfaceRequests(t *testing.T) *surfaceRequests {
 		t.Fatal(err)
 	}
 	f := &surfaceRequests{registry: workbench.NewRegistry(declared), plugins: map[string]string{"tab-a": "textprobe", "tab-b": "textprobe", "tab-c": "boxprobe",
-		"space/left/fieldprobe": "textprobe"}, frames: map[string][2]float64{}, unloaded: map[string]bool{}}
+		"space/left/fieldprobe": "textprobe"}, kinds: map[string]string{"space/left/fieldprobe": "section"}, frames: map[string][2]float64{}, unloaded: map[string]bool{}}
 	f.relay = newRelay(t, f.registry)
 	f.reply = func(map[string]any) (any, error) { return map[string]any{"result": "done"}, nil }
 	if err := f.registry.Declare("textprobe", terminalExposes()); err != nil {
@@ -53,6 +54,7 @@ func newSurfaceRequests(t *testing.T) *surfaceRequests {
 	}
 	f.links = workbench.SurfaceLinks{
 		Plugin:       func(surface string) string { return f.plugins[surface] },
+		Kind:         f.kind,
 		Preferred:    func() []string { return f.preferred },
 		Unloaded:     func(surface string) bool { return f.unloaded[surface] },
 		BehindDialog: func(string) bool { return f.behind },
@@ -87,6 +89,17 @@ func newSurfaceRequests(t *testing.T) *surfaceRequests {
 	}
 	f.registry.Link(f.links)
 	return f
+}
+
+// kind is the kind of a surface: a surface that the window holds is a tab unless kinds names another kind.
+func (f *surfaceRequests) kind(surface string) string {
+	if kind, named := f.kinds[surface]; named {
+		return kind
+	}
+	if f.plugins[surface] != "" {
+		return "tab"
+	}
+	return ""
 }
 
 func (f *surfaceRequests) register(surface, kind, name string) {
@@ -533,6 +546,7 @@ func TestAViewRunsTheCommandsOfItsPlugin(t *testing.T) {
 func TestAViewOfAnotherPluginRunsACommandOnASectionOfTheOwner(t *testing.T) {
 	f := newSurfaceRequests(t)
 	f.plugins["space/right/listprobe"] = "textprobe"
+	f.kinds["space/right/listprobe"] = "section"
 	f.register("space/right/listprobe", "command", "textprobe.input")
 	f.register("space/left/fieldprobe", "command", "textprobe.input")
 	run := func(caller string) (any, error) {

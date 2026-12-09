@@ -90,6 +90,14 @@ impl SurfaceKind {
     }
 }
 
+impl Model {
+    /// surface_kind returns the kind of the surface id from what the window holds, not from the form of the id
+    /// ([surface ids](../../../docs/spec/exposure.md#surface-ids)).
+    pub fn surface_kind(&self, id: &str) -> SurfaceKind {
+        SurfaceKind::of(id)
+    }
+}
+
 /// service_id returns the id of the service surface of plugin in the window named window.
 pub fn service_id(window: &str, plugin: &str) -> String {
     format!("{SERVICE}{window}/{plugin}")

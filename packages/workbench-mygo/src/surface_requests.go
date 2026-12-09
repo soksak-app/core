@@ -19,6 +19,10 @@ type SurfaceLinks struct {
 	// surface that a frame left out is not held from that frame on, while its registrations stand until the host ends its view, so
 	// the choices that compare the plugin of a surface skip it (docs/spec/plugins.md#sections).
 	Plugin func(surface string) string
+	// Kind returns the kind of a surface as core.surfaces reports it, `tab`, `section`, `dialog`, `overlay` or `service`, from what
+	// the window holds of it and not from the form of its id, and an empty string for a surface that the window does not hold
+	// (docs/spec/exposure.md#surface-ids).
+	Kind func(surface string) string
 	// Preferred returns the order in which the surfaces answer a request that names none (docs/spec/exposure.md#choosing-a-surface).
 	Preferred func() []string
 	// Unloaded tells whether the memory saver released the tab of a surface.

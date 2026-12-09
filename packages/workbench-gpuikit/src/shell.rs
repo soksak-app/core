@@ -4249,7 +4249,9 @@ impl Shell {
                 return;
             }
         };
-        if let Some(refusal) = view_calls::not_served(&call.surface, &call.command) {
+        if let Some(refusal) =
+            view_calls::not_served(self.model.surface_kind(&call.surface), &call.command)
+        {
             self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
             return;
         }
@@ -4642,7 +4644,11 @@ impl Shell {
             .iter()
             .find(|plugin| plugin.id == call.plugin)
             .ok_or_else(|| format!("unknown plugin {}", call.plugin))?;
-        let registration = view_calls::registration(call, &placement::declarations_of(plugin)?)?;
+        let registration = view_calls::registration(
+            call,
+            self.model.surface_kind(&call.surface),
+            &placement::declarations_of(plugin)?,
+        )?;
         if self.model.registrations.contains(&registration) {
             self.send_view_reply(call, &Ok(Value::Null), cx);
             return Ok(());

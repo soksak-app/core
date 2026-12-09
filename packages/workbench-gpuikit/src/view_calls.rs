@@ -156,15 +156,15 @@ pub fn menu_point(params: &Value) -> Result<(f64, f64), String> {
     }
 }
 
-/// not_served returns the refusal of the view call command of the view of surface when the kind of the surface presents nothing:
+/// not_served returns the refusal of the view call command of a view whose surface has the kind kind when that kind presents nothing:
 /// a service refuses the calls that present, `tab.*`, `surface.menu` and `runtime.dialog.open`, with `view call <command> is not
 /// served to a service` ([services](../../../docs/spec/plugins.md#services)), a tab overlay refuses them with `view call <command> is
 /// not served to a tab overlay` ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)), and None for every other call.
-pub fn not_served(surface: &str, command: &str) -> Option<String> {
+pub fn not_served(kind: SurfaceKind, command: &str) -> Option<String> {
     let presents = command.starts_with("tab.")
         || command == "surface.menu"
         || command == "runtime.dialog.open";
-    match SurfaceKind::of(surface) {
+    match kind {
         SurfaceKind::Service if presents => {
             Some(format!("view call {command} is not served to a service"))
         }
@@ -330,11 +330,15 @@ pub fn native_on(params: &Value) -> Result<(), String> {
     }
 }
 
-/// registration reads the payload `{kind, name}` of `runtime.native.call {name: "registered"}` of call, a view whose start values
-/// declare declarations, and returns its registration ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view
+/// registration reads the payload `{kind, name}` of `runtime.native.call {name: "registered"}` of call, a view whose surface has the
+/// kind kind_of_surface and whose start values declare declarations, and returns its registration ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view
 /// exposure). A kind or a name that is no text, a kind other than status, command and element, an element of a service, a command
 /// other than a core document command and an entry that the declarations do not hold are refused.
-pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, String> {
+pub fn registration(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    declarations: &Value,
+) -> Result<Registration, String> {
     let payload = &call.params["payload"];
     let (Some(kind), Some(entry)) = (payload["kind"].as_str(), payload["name"].as_str()) else {
         return Err(format!(
@@ -344,7 +348,7 @@ pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, S
     let Some((_, declared)) = KINDS.iter().find(|(known, _)| *known == kind) else {
         return Err(format!("unknown exposure kind {kind}"));
     };
-    if kind == "element" && SurfaceKind::of(&call.surface) == SurfaceKind::Service {
+    if kind == "element" && kind_of_surface == SurfaceKind::Service {
         return Err(format!(
             "view call registered element {entry} is not served to a service"
         ));
