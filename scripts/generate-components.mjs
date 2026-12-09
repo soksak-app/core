@@ -10536,7 +10536,9 @@ function rustRow(component) {
   const list = rowChildren(component);
   // The view box of an svg child is the asset path of the shell, which gpuikit does not read, as a button of an svg child does not.
   const boxes = eachChild(list).filter((child) => child.kind === "svg" && child.box !== undefined).map((child) => child.box);
-  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (list !== undefined && !boxes.includes(param.name)) || (component.element !== null && param.into?.includes("title")))) || param.kind === "item"
+  // An optional text into title of a named row is its tooltip (F1987-25.32).
+  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (list !== undefined && !boxes.includes(param.name))
+    || (component.element !== null && param.into?.includes("title")))) || param.kind === "item"
     || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
   const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
   const slots = list === undefined ? [] : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");

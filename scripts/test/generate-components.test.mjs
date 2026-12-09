@@ -1610,6 +1610,94 @@ test("a row spans every column of its grid, on every host", () => {
   assert.throws(() => readSpec({ components: [bareRow({ span: 2 })] }, DECLARATION), /the look span 2 is not all/);
 });
 
+// A button whose caller passes a press may still name its command in the spec, so the element tree of gpuikit records it as mygo's
+// Press does, as the overlay toggle of a card head runs core.tab.overlay (F1987-25.14).
+test("a button of a spec command records the command on its bound element in gpuikit", () => {
+  const toggle = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
+  assert.equal(toggle.parts.command, "core.tab.overlay");
+  assert.match(rustTokens(writerOf("gpuikit")(toggle)), /Bound::new\(self\.binder,self\.name,button\)[^;]*\.command\("core\.tab\.overlay"\)/);
+  const bare = { ...toggle, parts: { ...toggle.parts, command: undefined } };
+  delete bare.parts.command;
+  assert.doesNotMatch(writerOf("gpuikit")(readSpec({ components: [bare] }, DECLARATION)[0]), /\.command\("/);
+  assert.throws(() => readSpec({ components: [{ ...toggle, parts: { ...toggle.parts, command: "Tab Overlay" } }] }, DECLARATION), /the command Tab Overlay is no command name/);
+});
+
+// A row may take its height from a length parameter that the caller measures, as the tab strip of a sidebar is as high as its wrapped
+// chips (tabStripHeight of components_sidebar.go). The page lays the wrap out itself, so its rule names no height (F1987-25.17).
+test("a row takes the height of a length parameter that its caller measures, in mygo and gpuikit", () => {
+  const strip = { ...bareRow({ height: "height" }), params: [{ name: "children", kind: "children" }, { name: "height", kind: "length" }] };
+  const [row] = readSpec({ components: [strip] }, DECLARATION);
+  assert.doesNotMatch(writerOf("page", 1)(row), /height/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /height float32/);
+  assert.match(go, /ui\.Row\(c\)[^\n]*\.Height\(height\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.h\(self\.height\)/);
+  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }, { name: "height", kind: "text" }] }] }, DECLARATION), /height/);
+});
+
+// A part of a disabled flag is disabled in the accessibility tree of gpuikit too, as the page's disabled and mygo's Disabled tell it
+// (aria_disabled of the gpui-pre fork, F1987-25.19).
+test("gpuikit marks a part of a disabled flag disabled in its accessibility tree", () => {
+  const button = repositorySpec().find((component) => component.name === "genericButton");
+  const flag = button.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === "disabled").name;
+  assert.match(rustTokens(writerOf("gpuikit")(button)), new RegExp(`\\.aria_disabled\\(self\\.${flag}\\)`));
+  const plain = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
+  assert.doesNotMatch(writerOf("gpuikit")(plain), /aria_disabled/);
+});
+
+// A row may draw a branch line before its items: from the line above the row down to its middle, turning toward the row, as the sub row
+// of a box draws it (.set-box > .set-row--indent::before of settings.css, drawBoxRow of mygo; F1987-25.21).
+test("a row draws a branch line before its items, on every host", () => {
+  const branch = { x: "set-row-sub-branch-x", width: "set-row-sub-branch-w", radius: "set-row-sub-branch-r", color: "edge" };
+  const [row] = readSpec({ components: [bareRow({ branch })] }, DECLARATION);
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
+  assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(s\.metrics\.setRowSubBranchX\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(s\.metrics\.setRowSubBranchW\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, s\.metrics\.setRowSubBranchR\)/);
+  const rust = rustTokens(writerOf("gpuikit")(row));
+  assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
+  assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, color: "nocolor" } })] }, DECLARATION), /nocolor/);
+});
+
+// A flag modifier of a row may fade it, strike its text through in a color and shorten its end padding, as a chip of a missing plugin
+// is faded and struck through and a removable chip ends closer to its remove button (.set-chip--missing, .set-chip--rm; F1987-25.24).
+test("a row modifier fades, strikes through and shortens the end padding, on every host", () => {
+  const chip = { ...bareRow({ border: { color: "rule", sides: ["top", "right", "bottom", "left"] }, padding: ["u-0", "u-4"] }),
+    params: [{ name: "children", kind: "children" }, { name: "missing", kind: "flag" }, { name: "removable", kind: "flag" }],
+    modifiers: [{ modifier: "missing", look: { dashed: true, opacity: "set-miss-opacity", strike: { alpha: "set-miss-line-mix", of: "fg" } } },
+      { modifier: "removable", look: { padEnd: "set-chip-rm-pad" } }] };
+  const [row] = readSpec({ components: [chip] }, DECLARATION);
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /\{border-style:dashed;opacity:var\(--set-miss-opacity\);text-decoration:line-through;text-decoration-color:[^;}]*var\(--fg\)[^;}]*\}/);
+  assert.match(rules, /\{padding-right:var\(--set-chip-rm-pad\)\}/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /if missing \{\n\t\trow\.BorderStyle\(ui\.BorderDashed\)\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("set-miss-opacity", ""\)\)\)\.Strikethrough\(\)\.DecorationColor\([^\n]*\)\n\t\}/);
+  assert.match(go, /if removable \{\n\t\trow\.PaddingEnd\(s\.metrics\.setChipRmPad\)\n\t\}/);
+  const rust = rustTokens(writerOf("gpuikit")(row));
+  assert.match(rust, /\.when\(self\.missing,\|row\|\{?row\.border_dashed\(\)\.opacity\(d\.number\("set-miss-opacity"\)\)\.line_through\(\)\.text_decoration_color\(crate::components::mix\(p\.fg,/);
+  assert.match(rust, /\.when\(self\.removable,\|row\|\{row\.pr\(self\.look\.length\("set-chip-rm-pad"\)\)\}\)/);
+  assert.throws(() => readSpec({ components: [{ ...chip, modifiers: [{ modifier: "missing", look: { opacity: "nowhere" } }] }] }, DECLARATION), /opacity nowhere/);
+});
+
+// A named row takes a title that may be absent, its tooltip while it is given, as a chip of a missing plugin names the plugin
+// (F1987-25.32); and a block of when that is wider than its line breaks as rustfmt breaks it.
+test("a named row shows its optional title as its tooltip on every host", () => {
+  const chip = { ...bareRow({ padding: ["u-0", "u-4"] }), element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
+      { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children", label: "label" } };
+  const [row] = readSpec({ components: [chip] }, DECLARATION);
+  assert.match(writerOf("page")(row), /\{ name, label = "", tip = "" \} = \{\}\) \{[^]*if \(tip !== ""\) root\.title = tip;/);
+  assert.match(writerOf("mygo")(row), /\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Tooltip\(tip\)/);
+  const rust = writerOf("gpuikit")(row);
+  assert.ok(rust.includes("tip: impl Into<SharedString>,"), rust);
+  assert.ok(rust.includes(".when(!self.tip.is_empty(), |row| {\n                row.tipped(self.tip.clone(), self.look.look())\n            })"), rust);
+  const unnamed = { ...bareRow(), params: [{ name: "tip", kind: "text", optional: true, into: ["title"] }, { name: "children", kind: "children" }] };
+  assert.throws(() => readSpec({ components: [unnamed] }, DECLARATION), /a parameter into title needs an element name/);
+});
+
 // A look may name the color none, the transparent color, as the ghost button of the component set draws no frame and no fill at rest
 // (.set-btn[data-variant="ghost"] of settings.css): the page writes transparent, mygo ui.Transparent and gpuikit transparent()
 // (F1987-7.90).
@@ -1865,92 +1953,4 @@ test("mygo closes the select list on Tab, not when the focus leaves the box", ()
   const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
   assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
   assert.doesNotMatch(block, /trigger\.Focused\(\)/);
-});
-
-// A button whose caller passes a press may still name its command in the spec, so the element tree of gpuikit records it as mygo's
-// Press does, as the overlay toggle of a card head runs core.tab.overlay (F1987-25.14).
-test("a button of a spec command records the command on its bound element in gpuikit", () => {
-  const toggle = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
-  assert.equal(toggle.parts.command, "core.tab.overlay");
-  assert.match(rustTokens(writerOf("gpuikit")(toggle)), /Bound::new\(self\.binder,self\.name,button\)[^;]*\.command\("core\.tab\.overlay"\)/);
-  const bare = { ...toggle, parts: { ...toggle.parts, command: undefined } };
-  delete bare.parts.command;
-  assert.doesNotMatch(writerOf("gpuikit")(readSpec({ components: [bare] }, DECLARATION)[0]), /\.command\("/);
-  assert.throws(() => readSpec({ components: [{ ...toggle, parts: { ...toggle.parts, command: "Tab Overlay" } }] }, DECLARATION), /the command Tab Overlay is no command name/);
-});
-
-// A row may take its height from a length parameter that the caller measures, as the tab strip of a sidebar is as high as its wrapped
-// chips (tabStripHeight of components_sidebar.go). The page lays the wrap out itself, so its rule names no height (F1987-25.17).
-test("a row takes the height of a length parameter that its caller measures, in mygo and gpuikit", () => {
-  const strip = { ...bareRow({ height: "height" }), params: [{ name: "children", kind: "children" }, { name: "height", kind: "length" }] };
-  const [row] = readSpec({ components: [strip] }, DECLARATION);
-  assert.doesNotMatch(writerOf("page", 1)(row), /height/);
-  const go = writerOf("mygo")(row);
-  assert.match(go, /height float32/);
-  assert.match(go, /ui\.Row\(c\)[^\n]*\.Height\(height\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.h\(self\.height\)/);
-  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }, { name: "height", kind: "text" }] }] }, DECLARATION), /height/);
-});
-
-// A part of a disabled flag is disabled in the accessibility tree of gpuikit too, as the page's disabled and mygo's Disabled tell it
-// (aria_disabled of the gpui-pre fork, F1987-25.19).
-test("gpuikit marks a part of a disabled flag disabled in its accessibility tree", () => {
-  const button = repositorySpec().find((component) => component.name === "genericButton");
-  const flag = button.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === "disabled").name;
-  assert.match(rustTokens(writerOf("gpuikit")(button)), new RegExp(`\\.aria_disabled\\(self\\.${flag}\\)`));
-  const plain = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
-  assert.doesNotMatch(writerOf("gpuikit")(plain), /aria_disabled/);
-});
-
-// A row may draw a branch line before its items: from the line above the row down to its middle, turning toward the row, as the sub row
-// of a box draws it (.set-box > .set-row--indent::before of settings.css, drawBoxRow of mygo; F1987-25.21).
-test("a row draws a branch line before its items, on every host", () => {
-  const branch = { x: "set-row-sub-branch-x", width: "set-row-sub-branch-w", radius: "set-row-sub-branch-r", color: "edge" };
-  const [row] = readSpec({ components: [bareRow({ branch })] }, DECLARATION);
-  const rules = writerOf("page", 1)(row);
-  assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
-  assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
-  const go = writerOf("mygo")(row);
-  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(s\.metrics\.setRowSubBranchX\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(s\.metrics\.setRowSubBranchW\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, s\.metrics\.setRowSubBranchR\)/);
-  const rust = rustTokens(writerOf("gpuikit")(row));
-  assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
-  assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);
-  assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, color: "nocolor" } })] }, DECLARATION), /nocolor/);
-});
-
-// A flag modifier of a row may fade it, strike its text through in a color and shorten its end padding, as a chip of a missing plugin
-// is faded and struck through and a removable chip ends closer to its remove button (.set-chip--missing, .set-chip--rm; F1987-25.24).
-test("a row modifier fades, strikes through and shortens the end padding, on every host", () => {
-  const chip = { ...bareRow({ border: { color: "rule", sides: ["top", "right", "bottom", "left"] }, padding: ["u-0", "u-4"] }),
-    params: [{ name: "children", kind: "children" }, { name: "missing", kind: "flag" }, { name: "removable", kind: "flag" }],
-    modifiers: [{ modifier: "missing", look: { dashed: true, opacity: "set-miss-opacity", strike: { alpha: "set-miss-line-mix", of: "fg" } } },
-      { modifier: "removable", look: { padEnd: "set-chip-rm-pad" } }] };
-  const [row] = readSpec({ components: [chip] }, DECLARATION);
-  const rules = writerOf("page", 1)(row);
-  assert.match(rules, /\{border-style:dashed;opacity:var\(--set-miss-opacity\);text-decoration:line-through;text-decoration-color:[^;}]*var\(--fg\)[^;}]*\}/);
-  assert.match(rules, /\{padding-right:var\(--set-chip-rm-pad\)\}/);
-  const go = writerOf("mygo")(row);
-  assert.match(go, /if missing \{\n\t\trow\.BorderStyle\(ui\.BorderDashed\)\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("set-miss-opacity", ""\)\)\)\.Strikethrough\(\)\.DecorationColor\([^\n]*\)\n\t\}/);
-  assert.match(go, /if removable \{\n\t\trow\.PaddingEnd\(s\.metrics\.setChipRmPad\)\n\t\}/);
-  const rust = rustTokens(writerOf("gpuikit")(row));
-  assert.match(rust, /\.when\(self\.missing,\|row\|\{?row\.border_dashed\(\)\.opacity\(d\.number\("set-miss-opacity"\)\)\.line_through\(\)\.text_decoration_color\(crate::components::mix\(p\.fg,/);
-  assert.match(rust, /\.when\(self\.removable,\|row\|\{row\.pr\(self\.look\.length\("set-chip-rm-pad"\)\)\}\)/);
-  assert.throws(() => readSpec({ components: [{ ...chip, modifiers: [{ modifier: "missing", look: { opacity: "nowhere" } }] }] }, DECLARATION), /opacity nowhere/);
-});
-
-// A named row takes a title that may be absent, its tooltip while it is given, as a chip of a missing plugin names the plugin
-// (F1987-25.32); and a block of when that is wider than its line breaks as rustfmt breaks it.
-test("a named row shows its optional title as its tooltip on every host", () => {
-  const chip = { ...bareRow({ padding: ["u-0", "u-4"] }), element: "name", role: "group",
-    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
-      { name: "children", kind: "children" }],
-    parts: { kind: "row", children: "children", label: "label" } };
-  const [row] = readSpec({ components: [chip] }, DECLARATION);
-  assert.match(writerOf("page")(row), /\{ name, label = "", tip = "" \} = \{\}\) \{[^]*if \(tip !== ""\) root\.title = tip;/);
-  assert.match(writerOf("mygo")(row), /\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Tooltip\(tip\)/);
-  const rust = writerOf("gpuikit")(row);
-  assert.ok(rust.includes("tip: impl Into<SharedString>,"), rust);
-  assert.ok(rust.includes(".when(!self.tip.is_empty(), |row| {\n                row.tipped(self.tip.clone(), self.look.look())\n            })"), rust);
-  const unnamed = { ...bareRow(), params: [{ name: "tip", kind: "text", optional: true, into: ["title"] }, { name: "children", kind: "children" }] };
-  assert.throws(() => readSpec({ components: [unnamed] }, DECLARATION), /a parameter into title needs an element name/);
 });
