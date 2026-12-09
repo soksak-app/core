@@ -208,3 +208,28 @@ func TestARectangleArgumentFollowsTheCallingConventionOfItsArchitecture(t *testi
 		t.Fatal("an architecture without a WebView2 runtime passes no RECT by value")
 	}
 }
+
+// A double argument follows the calling convention of the architecture: x64 takes it in the floating point register of its position,
+// which the runtime loads from the integer argument, x86 takes its two halves on the stack, and arm64 takes it in d0, which the runtime
+// never loads, so the call goes through a trampoline that moves the bits from x1 to d0 and branches to the method in x2.
+func TestADoubleArgumentFollowsTheCallingConventionOfItsArchitecture(t *testing.T) {
+	bits := math.Float64bits(1.25)
+	values, trampoline := doubleArguments("386", bits)
+	if trampoline || len(values) != 2 || uint32(values[0]) != uint32(bits) || uint32(values[1]) != uint32(bits>>32) {
+		t.Fatalf("386 passes the two halves, got %#x trampoline %v", values, trampoline)
+	}
+	if code := doubleTrampoline(); len(code) != 2 || code[0] != 0x9E670020 || code[1] != 0xD61F0040 {
+		t.Fatalf("the trampoline is fmov d0, x1; br x2, got %#x", code)
+	}
+	if unsafe.Sizeof(uintptr(0)) < 8 {
+		return
+	}
+	values, trampoline = doubleArguments("amd64", bits)
+	if trampoline || len(values) != 1 || uint64(values[0]) != bits {
+		t.Fatalf("amd64 passes the bits in one argument, got %#x trampoline %v", values, trampoline)
+	}
+	values, trampoline = doubleArguments("arm64", bits)
+	if !trampoline || len(values) != 1 || uint64(values[0]) != bits {
+		t.Fatalf("arm64 passes the bits through the trampoline, got %#x trampoline %v", values, trampoline)
+	}
+}
