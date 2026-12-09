@@ -153,7 +153,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     );
     // Each part states the text that it draws, none for an icon, and an act without a press does not act.
     for (name, text, disabled) in [
-        ("core.chrome.projects", "", false),
+        ("core.chrome.projects", "soksak", false),
         ("core.project-tab.add", "+", false),
         ("core.settings-tab.chip", "설정", false),
         ("core.settings-tab.close", "설정 탭 닫기", false),
