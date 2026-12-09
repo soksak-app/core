@@ -8021,7 +8021,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-5-1-11",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "button.Font(s.settingsFont()).FontSize(look.Text).FontWeight(int(look.Weight))" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "FontSize(textSize).FontWeight(int(s.options.Declared.ChromeNumber(\"set-btn-weight\", \"\")))" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_button_text_size_test.go", id: "TestTheSettingsTextsHaveTheDesignSizes" },

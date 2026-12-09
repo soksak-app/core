@@ -49,6 +49,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("controlsSearchField".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, window: &mut Window, cx: &mut App| crate::components_controls::ControlsSearchField::new(&binder, n.expose.clone(), &spec_input(&press, n, "placeholder", window, cx), look).key(spec_text(n, "key")).into_any_element()) as SpecDrawer });
     kinds.insert("controlsSearchKey".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSearchKey::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("controlsSearchKeyText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSearchKeyText::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("controlsButton".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsButton::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), spec_optional_text(n, "icon"), spec_flag(n, "iconOnly"), spec_flag(n, "disabled"), spec_flag(n, "selected"), spec_text_or(n, "variant", "secondary"), spec_text_or(n, "size", "md"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
     kinds.insert("debugCaption".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugCaption::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugNote".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugNote::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("debugPath".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugPath::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
@@ -242,6 +243,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("controlsSliderUnit", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("controlsSearchBox", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("controlsSearchKeyText", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("controlsButton", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("debugCaption", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugNote", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugPath", vec![SpecProp { name: "text", kind: "text", required: true }]);

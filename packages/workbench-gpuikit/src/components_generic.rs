@@ -92,10 +92,10 @@ impl GenericText {
             .text_ellipsis()
             .text_size(self.look.step("size-small"))
             .text_color(self.look.palette.fg)
-            .when(&*self.textSize == "caption", |text| {
+            .when(&*self.text_size == "caption", |text| {
                 text.text_size(self.look.step("size-caption"))
             })
-            .when(&*self.textWeight == "strong", |text| {
+            .when(&*self.text_weight == "strong", |text| {
                 text.font_weight(self.look.weight("weight-strong"))
             })
             .when(self.mono, |text| text.stack_font(&mono_stack))

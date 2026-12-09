@@ -673,3 +673,68 @@ func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
 }
 
 // generated:end controlsSearchKeyText
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsButton draws the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and
+// danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg. It presses the command command with params
+// under the element name name.
+func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, icon string, params any, iconOnly, disabled, selected bool, variant, size string) ui.Element {
+	color, background, edge, textSize, pad := s.palette.Fg, s.palette.Card, s.palette.Edge, s.metrics.setText, [4]float32{0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad}
+	if variant == "primary" {
+		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
+	}
+	if variant == "ghost" {
+		color, background, edge = s.palette.Fg2, ui.Transparent, ui.Transparent
+	}
+	if variant == "danger" {
+		color, edge = s.palette.No, mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix"))
+	}
+	if size == "sm" {
+		textSize, pad = s.metrics.setTextSm, [4]float32{0, s.metrics.setBtnSmPad, 0, s.metrics.setBtnSmPad}
+	}
+	if iconOnly {
+		pad = [4]float32{0, 0, 0, 0}
+	}
+	if selected {
+		background = s.alpha(s.palette.Fg, "alpha-2")
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
+	button.Height(s.metrics.fieldH)
+	if disabled {
+		button.Opacity(s.metrics.setDisabledOpacity).Cursor(ui.CursorDefault)
+	}
+	if size == "sm" {
+		button.Height(s.metrics.buttonSmH)
+	}
+	if iconOnly {
+		button.AspectRatio(1)
+	}
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html:176 .c-btn:hover:not(:disabled)).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+		if variant == "primary" {
+			background = s.palette.Rail
+		}
+		if variant == "ghost" {
+			color, background = s.palette.Fg, s.palette.Bg4
+		}
+		if variant == "danger" {
+			background = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
+		}
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		if icon != "" {
+			ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
+		}
+		if !iconOnly {
+			ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(textSize).FontWeight(int(s.options.Declared.ChromeNumber("set-btn-weight", ""))).TextColor(color)
+		}
+	})
+	return button
+}
+
+// generated:end controlsButton

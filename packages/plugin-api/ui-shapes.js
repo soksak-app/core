@@ -423,12 +423,13 @@ export function controlsNumberElement(root, { name, label = "", disabled = false
 
 // generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the − or + button of a number stepper, disabled at its bound in the document doc, showing label, exposed as the element name. */
-export function controlsStepButtonElement(doc, { name, label, disabled = false } = {}) {
+export function controlsStepButtonElement(doc, { name, label, item = "", disabled = false } = {}) {
   const el = doc.createElement("button");
   el.className = "set-step";
   el.type = "button";
   el.disabled = disabled;
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.textContent = label;
   return el;
 }
@@ -818,3 +819,29 @@ export function controlsBoxElement(root, { label = "" } = {}) {
   return root;
 }
 // generated:end controlsBox
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
+export function controlsButtonElement(doc, { name, label, item = "", icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-btn";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.variant = variant;
+  el.dataset.size = size;
+  el.classList.toggle("set-btn--iconOnly", iconOnly);
+  el.classList.toggle("set-btn--selected", selected);
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  if (icon) el.insertAdjacentHTML("beforeend", icon);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-btn__label";
+  labelEl.textContent = label;
+  if (!iconOnly) el.append(labelEl);
+  if (iconOnly) {
+    el.setAttribute("aria-label", label);
+    el.title = label;
+  }
+  return el;
+}
+// generated:end controlsButton

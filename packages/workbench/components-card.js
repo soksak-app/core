@@ -294,13 +294,14 @@ export function cardStatusTextElement(doc, { text = "" } = {}) {
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
-export function cardButtonElement(doc, { name, label, title = null, accessible = null, disabled = false, fill = false } = {}) {
+export function cardButtonElement(doc, { name, label, item = "", title = null, accessible = null, disabled = false, fill = false } = {}) {
   const el = doc.createElement("button");
   el.className = "ui-button";
   el.type = "button";
   el.disabled = disabled;
   el.classList.toggle("ui-button--fill", fill);
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   if (title !== null) el.title = title;
   if (accessible !== null) el.setAttribute("aria-label", accessible);
   const labelEl = doc.createElement("span");
@@ -432,11 +433,12 @@ export function cardToolRowElement(root) {
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */
-export function cardTabCloseElement(doc, { name, label = "✕", title = "닫기", accessible = "닫기" } = {}) {
+export function cardTabCloseElement(doc, { name, label = "✕", item = "", title = "닫기", accessible = "닫기" } = {}) {
   const el = doc.createElement("button");
   el.className = "tab__x";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.title = title;
   el.setAttribute("aria-label", accessible);
   const labelEl = doc.createElement("span");

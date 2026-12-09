@@ -12,9 +12,11 @@ const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
 const DESIGN = {
   "home-pad-top": "48px", "home-pad-x": "24px", "home-pad-bottom": "28px",
   "home-brand-gap": "10px", "home-brand-below": "6px", "home-brand-mark": "22px",
-  // The search box pads by u-6 at both ends, so its text starts 40 inside the edge as the design's input does, after the icon of 16
-  // (F1987-7.88).
+  // The search box holds the design's places, which no space step gives: the icon 13 inside its edge (.ln-search>.ico left 14 over the
+  // border of 1), the text 10 after the icon of 16, so 39 inside as the input's padding of 40, and the key text 17 from the outer end
+  // (.c-kbd right 12 with its border of 1 and padding of 4), so the box pads 11 at the end (F1987-7.88, F1987-7.89).
   "home-search-h": "46px", "home-search-r": "10px", "home-search-text": "15px", "home-search-icon": "16px",
+  "home-search-pad-start": "13px", "home-search-pad-end": "11px", "home-search-gap": "10px",
   "home-acts-gap": "6px", "home-acts-h": "32px", "home-list-r": "10px",
   "home-group-pad-top": "8px", "home-group-pad-x": "12px", "home-group-pad-bottom": "4px", "home-group-weight": "650",
   "home-row-pad-y": "7px", "home-name-text": "13px", "home-name-gap": "6px",
@@ -27,6 +29,9 @@ const DESIGN = {
 const REUSED = { "set-text": "12.5px", "set-text-help": "11.5px", "set-text-kbd": "10.5px", "set-text-xs": "11px", "mark": "28px", "pixel": "1px" };
 // The space steps of the scale that carry a design value (docs/spec/host-parity.md#the-scale).
 const STEPS = { "u-4": 8, "u-6": 12, "u-8": 16 };
+// The look of the search box names the metrics of the design's places, not the space steps beside them.
+const box = JSON.parse(readFileSync(new URL("../../../docs/spec/components/home.json", import.meta.url), "utf8")).components
+  .find((component) => component.name === "homeSearchBox").look;
 
 test("each design value of the project home is a metric of workbench.json", () => {
   for (const [name, value] of Object.entries(DESIGN)) assert.equal(chrome[name], value, `${name} carries the design value ${value}`);
@@ -38,4 +43,9 @@ test("each design value of the project home is a metric of workbench.json", () =
 test("home.css draws the sizes of the launcher through the metrics, and no pixel literal", () => {
   for (const name of [...Object.keys(DESIGN), ...Object.keys(REUSED), ...Object.keys(STEPS)]) assert.ok(css.includes(`var(--${name})`), `home.css uses --${name}`);
   assert.equal(css.match(/\d(?:\.\d+)?px\b/g), null, "home.css holds no pixel literal");
+});
+
+test("the search box pads and spaces by the design's places", () => {
+  assert.deepEqual(box.padding, ["u-0", "home-search-pad-end", "u-0", "home-search-pad-start"]);
+  assert.equal(box.gap, "home-search-gap");
 });

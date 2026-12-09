@@ -3081,7 +3081,11 @@ impl CardTabClose {
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let p = self.look.palette;
-        let hover_background = crate::components::mix(p.no, declarations().share("tab-x-hover-mix"), crate::components::transparent());
+        let hover_background = crate::components::mix(
+            p.no,
+            declarations().share("tab-x-hover-mix"),
+            crate::components::transparent(),
+        );
         let spoken = if self.accessible.is_empty() {
             self.label.clone()
         } else {

@@ -396,11 +396,12 @@ export function noticeClearAllButtonElement(doc, { name, text } = {}) {
 
 // generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear control of a group of the notice center, which runs core.notices.clear with its group in one line in the document doc, showing text, exposed as the element name. */
-export function noticeClearButtonElement(doc, { name, text } = {}) {
+export function noticeClearButtonElement(doc, { name, text, item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "notice-center__clear";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.textContent = text;
   return el;
 }
@@ -408,11 +409,12 @@ export function noticeClearButtonElement(doc, { name, text } = {}) {
 
 // generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the action of the status line of a card, in brackets, which runs its command in one line in the document doc, showing text, exposed as the element name. */
-export function noticeCardActionElement(doc, { name, text } = {}) {
+export function noticeCardActionElement(doc, { name, text, item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "notice-line__action";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.textContent = text;
   return el;
 }
@@ -442,11 +444,12 @@ export function noticeButton(document, className, label, name, command, params) 
 
 // generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates an action of a toast, whose press runs its command and closes the toast in the document doc, showing text, exposed as the element name. */
-export function toastActionElement(doc, { name, text } = {}) {
+export function toastActionElement(doc, { name, text, item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "toast__action";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.textContent = text;
   return el;
 }
@@ -454,7 +457,7 @@ export function toastActionElement(doc, { name, text } = {}) {
 
 // generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the close control of a toast, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
-export function toastCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+export function toastCloseElement(doc, { name, text, icon = "settings-close", item } = {}) {
   const el = doc.createElement("button");
   el.className = "toast__close";
   el.type = "button";
@@ -468,7 +471,7 @@ export function toastCloseElement(doc, { name, text, icon = "settings-close" } =
 
 // generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
-export function toastLineCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+export function toastLineCloseElement(doc, { name, text, icon = "settings-close", item } = {}) {
   const el = doc.createElement("button");
   el.className = "toast-line__close";
   el.type = "button";

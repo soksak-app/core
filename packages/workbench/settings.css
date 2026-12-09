@@ -1436,3 +1436,22 @@ input.set-search-input:focus{outline:none}
 /* generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-count{display:flex;margin-inline-start:auto}
 /* generated:end settingsBrowseCount */
+
+/* generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-btn{display:flex;align-items:center;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
+button.set-btn > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
+.set-btn__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-btn-weight);flex:none;white-space:nowrap}
+button.set-btn[data-variant="primary"]{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}
+button.set-btn[data-variant="ghost"]{color:var(--fg2);background:transparent;border-color:transparent}
+button.set-btn[data-variant="danger"]{color:var(--no);border-color:color-mix(in srgb, var(--no) var(--set-danger-edge-mix), var(--edge))}
+button.set-btn[data-size="sm"]{font-size:var(--set-text-sm);height:var(--button-sm-h);padding:0 var(--set-btn-sm-pad)}
+button.set-btn.set-btn--iconOnly{padding:0;aspect-ratio:1}
+button.set-btn.set-btn--selected{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}
+button.set-btn:hover:not(:disabled){background:var(--bg4)}
+button.set-btn:disabled{opacity:var(--set-disabled-opacity);cursor:default}
+button.set-btn[data-size="sm"] > .set-btn__label{font-size:var(--set-text-sm)}
+button.set-btn[data-variant="primary"]:hover:not(:disabled){background:var(--rail)}
+button.set-btn[data-variant="ghost"]:hover:not(:disabled){color:var(--fg);background:var(--bg4)}
+button.set-btn[data-variant="danger"]:hover:not(:disabled){background:color-mix(in srgb, var(--no) var(--set-danger-hover-mix), transparent)}
+button.set-btn:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsButton */
