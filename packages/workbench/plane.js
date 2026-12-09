@@ -2671,6 +2671,7 @@ export function openCardTools(id) {
     active: b.getAttribute("aria-pressed") === "true" }));
   // A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
   const owned = group && holder.dataset.choices === "menu" ? ownedGroup(id).owned : null;
+  // default: a header of no folded owned group lists no choices.
   const choiceItems = (owned?.choices ?? []).map((choice) => ({ key: `choice-${choice}`, name: choice, mark: "", svg: "",
     active: choice === owned.choice }));
   const items = [...choiceItems, ...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({

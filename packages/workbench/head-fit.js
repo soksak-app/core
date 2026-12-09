@@ -24,6 +24,7 @@ export function fitHead(head) {
   // The toggles stand with the lead and the head gap after them in every stage that holds them (docs/spec/plugins.md#tab-overlays).
   const toggles = head.overlaysWidth > 0 ? head.overlaysWidth + head.gap : 0;
   // The choices of an owned group stand after the name with the head gap, counted with the lead (docs/spec/groups.md#owned-groups).
+  // default: a head of no owned group measures no choices, so they take no width.
   const choices = (head.choicesWidth ?? 0) > 0 ? head.choicesWidth + head.gap : 0;
   const stage = foldStage(head, head.lead + choices + toggles);
   if ((toggles === 0 && choices === 0) || stage.fit !== "ham") return { ...stage, overlays: "bar", choices: "bar" };
