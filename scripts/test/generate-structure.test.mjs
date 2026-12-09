@@ -105,8 +105,8 @@ test("direction column stacks the items of a row, and the reader refuses another
 // auto fits its content, and w-<role> is the width of a role of the scale. A settings row is a label of fr and a control of w-control.
 test("columns takes the tracks fr, auto and the widths of the scale, and refuses another track and a column stack", () => {
   assert.deepEqual(read(row({ columns: ["fr", "w-control"] })).look.columns, ["fr", "w-control"]);
-  refused(row({ columns: ["u-4"] }), /the look columns track u-4 is not fr, auto or a width w- of the scale/);
-  refused(row({ columns: ["w-nothing"] }), /the look columns track w-nothing is not fr, auto or a width w- of the scale/);
+  refused(row({ columns: ["u-4"] }), /the look columns track u-4 is not fr, auto, a width w- of the scale or a chrome metric/);
+  refused(row({ columns: ["w-nothing"] }), /the look columns track w-nothing is not fr, auto, a width w- of the scale or a chrome metric/);
   refused(row({ columns: [] }), /the look columns holds no track/);
   refused(row({ columns: ["fr"], direction: "column" }), /the look has both columns and direction column/);
 });
@@ -776,9 +776,11 @@ test("a button part holds text children, each in its own look, and a look of the
   refused(withChildren([ENTRY_CHILDREN[0], { ...ENTRY_CHILDREN[1], place: "start" }]), /the child mark place start is not end/);
   refused(entry({ look: { padding: ["u-3"], size: "size-base" } }), /the look of a button of children has the field size/);
   refused(entry({ look: { padding: ["u-3"], gap: "picker-gap" } }), /the look gap picker-gap is no step u- of the scale/);
-  refused(entry({ states: [{ state: "active", look: { weight: 600 } }] }), /the state active of a button of children draws only color, background, border, opacity and cursor/);
+  // A state of a flag may draw the weight of the text children (F1987-7.38); only the hover underlines them.
+  refused(entry({ states: [{ state: "active", look: { underline: true } }] }), /the state active of a button of children draws only color, background, border, weight, opacity and cursor/);
   refused(entry({ params: [...entry().params.slice(0, 3), { name: "sm", kind: "flag" }], states: [], modifiers: [{ modifier: "sm", look: { size: "size-small" } }] }),
-    /the modifier sm of a button of children draws no size/);
+    // The size of a modifier reaches a text child of a size (F1987-7.100); these children name no size, so it has none to replace.
+    /the modifier sm size needs a size in the look/);
   refused(text({ color: "fg" }, { parts: { kind: "text", text: "text", children: ENTRY_CHILDREN } }), /the part has the unknown field children/);
 });
 
@@ -1029,12 +1031,14 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "            state.set_disabled(disabled, cx);",
     "        let p = self.look.palette;",
     "        let (hovered, on_hover) = crate::components::hovered(",
-    '            gpui_kit::ElementId::Name(format!("{}/hover", self.name).into()),',
+    '            gpui_kit::ElementId::Name(format!("{}/{}/hover", self.name, self.key).into()),',
     "            window,",
     "            cx,",
     "        let hover = hovered && !focused && !self.invalid && !self.disabled;",
     "        let field = div()",
-    "            .id(gpui_kit::ElementId::Name(self.name.clone()))",
+    "            .id(gpui_kit::ElementId::Name(",
+    '                format!("{}/{}", self.name, self.key).into(),',
+    "            ))",
     "            .flex()",
     "            .items_center()",
     '            .h(self.look.step("line-base") + self.look.step("u-2") * 2.)',
@@ -1052,12 +1056,13 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "                field.border_color(self.look.palette.no)",
     "            .when(focused, |field| field.shadow(ring))",
     "            .child(gpui_kit::base::input::Input::new(&self.state));",
-    "        Bound::new(self.binder, self.name, field)",
+    "        let bound = Bound::new(self.binder, self.name, field)",
     '            .role("textbox")',
     "            .focus(&focus)",
-    "            .disabled(self.disabled)",
+    "            .disabled(self.disabled);",
   ]) assert.ok(drawn.split("\n").includes(line), `${line}\n---\n${drawn}`);
-  assert.ok(!drawn.includes("hint") && !drawn.includes("value") && !drawn.includes(".hover("), drawn);
+  // The field binds the value handler of its caller on the Bound while it is not disabled, so only the hint and a style hover are absent.
+  assert.ok(!drawn.includes("hint") && !drawn.includes(".hover("), drawn);
   // The frame draws its border, its radius and its height once, from the look of the field, and no box of a text (F1987-9.02).
   for (const call of [".border(self.look.palette.bw)", '.rounded(self.look.step("r-2"))', ".h("]) assert.equal(drawn.split(call).length - 1, 1, `${call}\n---\n${drawn}`);
   assert.ok(!drawn.includes(".line_height("), drawn);
@@ -1116,8 +1121,7 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
   assert.ok(rendered.includes("            state.set_disabled(disabled, cx);\n            state.set_disabled_dim(false, cx);\n"), rendered);
   assert.ok(rendered.includes([
     "            .when(self.disabled, |field| {",
-    "                field",
-    '                    .opacity(self.look.opacity("alpha-5"))',
+    '                field.opacity(self.look.opacity("alpha-5"))',
     "            })",
   ].join("\n")), rendered);
   assert.ok(!rendered.includes("INPUT_DIM") && !rendered.includes("input_dim"), rendered);
@@ -1130,7 +1134,7 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
   assert.equal(read(field({ states: [{ state: "disabled", look: { opacity: "alpha-6" } }] })).states[0].look.opacity, "alpha-6");
   assert.equal(read(field({ states: [{ state: "disabled", look: { opacity: "alpha-3" } }] })).states[0].look.opacity, "alpha-3");
   refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { opacity: "alpha-5" } }] }),
-    /the state disabled draws an opacity only on a field, a range or a button part/);
+    /the state disabled draws an opacity only on a field, a range, a button part, a toggle or a disabled row/);
 });
 
 // A disabled field of the design shows the cursor not-allowed (settings.css .set-input:disabled). mygo sets the cursor of the element,
