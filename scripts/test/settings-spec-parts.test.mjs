@@ -166,3 +166,14 @@ test("the box of the status rows is the list settingsStatusList in mygo and gpui
   assert.match(handOf(RUST), /SettingsStatusList::new\(label, look\.unframed\(\)\)/);
   assert.ok(!handOf(RUST).includes('div().id("status-list")'), "gpuikit keeps a hand status list box");
 });
+
+test("the side list of a sidebar group is the list settingsSideList in mygo and gpuikit, named by its label, with no border", () => {
+  hosts("settingsSideList");
+  assert.match(handOf(GO), /s\.settingsSideList\(c, /);
+  assert.match(handOf(RUST), /SettingsSideList::new\(/);
+  assert.ok(!/Border\(s\.palette\.BorderWidth, s\.palette\.Line2\)\.Role\(ui\.RoleList\)/.test(blockOf(GO, "settingsSideList")), "the side list draws no line2 border");
+  assert.ok(!blockOf(GO, "settingsSideList").includes("Border("), "the side list of mygo draws no border");
+  assert.ok(!blockOf(RUST, "settingsSideList").includes("border"), "the side list of gpuikit draws no border");
+  assert.match(blockOf(GO, "settingsSideList"), /\.Role\(ui\.RoleList\)\.Label\(label\)/);
+  assert.match(blockOf(RUST, "settingsSideList"), /accessible\(.*"list", self\.label\.clone\(\)\)/s);
+});

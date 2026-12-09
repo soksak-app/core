@@ -147,3 +147,13 @@ test("the box of the status rows is the list settingsStatusList on the page", ()
   assert.equal(list.getAttribute("aria-label"), "상태");
   assert.match(read("packages/workbench/settings-components.js"), /settingsStatusListElement\(element\("div", ""\), \{ label \}\)/);
 });
+
+test("the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border", () => {
+  generated("settingsSideList", ".set-side-list");
+  const list = parts.settingsSideListElement(document.createElement("div"), { label: "사이드바" });
+  assert.equal(list.getAttribute("role"), "list");
+  assert.equal(list.getAttribute("aria-label"), "사이드바");
+  assert.equal(list.className, "set-side-list");
+  assert.ok(!/border/.test(blockOf(CSS, "settingsSideList")), "the side list draws no border");
+  assert.match(read("packages/workbench/settings-components.js"), /settingsSideListElement\(element\("ol", ""\), \{ label \}\)/);
+});
