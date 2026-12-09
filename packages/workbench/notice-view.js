@@ -216,9 +216,9 @@ export function mountNoticeView(document, store) {
     else delete counter.dataset.tone;
     const nodes = toasts.map((toast, index) => {
       const notice = store.notice(toast.id);
-      const node = toastNode(notice);
       // The listed toasts of the line form are drawn in the card form (docs/spec/notifications.md#toasts).
       const form = style === "line" && index > 0 ? "card" : style;
+      const node = toastNode(notice, form);
       fill(node, notice, toast, form, style === "line" && index === 0 && rest > 0 ? [counter] : []);
       return node;
     });

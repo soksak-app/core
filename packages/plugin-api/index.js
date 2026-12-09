@@ -3139,3 +3139,6 @@ export function createExpose(port, load) {
     },
   };
 }
+
+// The reader of the plugin UI protocol, which the workbench page applies through the import map entry of the package (docs/spec/plugin-ui.md).
+export { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "./ui-protocol.js";

@@ -119,7 +119,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 			s.drawMark(c, row.markID, row.markName)
 		}
 		if row.plugin == "" {
-			// The row 필요 shows its description, 없음, in its control area (docs/spec/settings.md#plugin-page).
+			// The row Requires shows its description, None, in its control area (docs/spec/settings.md#plugin-page).
 			description := row.description
 			if row.needs {
 				description = ""
@@ -159,8 +159,8 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				area.Wrap()
 			}
 			area.Children(func() {
-				// The row 필요 is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge,
-				// and a plugin without dependencies shows the name 없음 (docs/spec/settings.md#plugin-page).
+				// The row Requires is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge,
+				// and a plugin without dependencies shows the name None (docs/spec/settings.md#plugin-page).
 				if row.needs {
 					s.settingsPluginNeeds(c, func() {
 						if len(row.controls) == 0 {
@@ -726,8 +726,8 @@ func (s *Shell) settingsBrowseHead(c *ui.Context, lines func()) {
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsHeadScope draws the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
-// start with no space between them: a row of no element name, and parts draws its items.
+// settingsHeadScope draws the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked
+// at its start with no space between them: a row of no element name, and parts draws its items.
 func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
 	ui.Column(c).AlignItems(ui.Start).Children(parts)
 }
@@ -785,8 +785,8 @@ func (s *Shell) settingsBrowseText(c *ui.Context, items func()) {
 
 // generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginWarnText draws the text of the warning of the row 필요, at set-text-help in the warn color, which wraps, showing text in the
-// color warn. It is no element.
+// settingsPluginWarnText draws the text of the warning of the row Requires, at set-text-help in the warn color, which wraps, showing text
+// in the color warn. It is no element.
 func (s *Shell) settingsPluginWarnText(c *ui.Context, text string) {
 	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
 }
@@ -795,8 +795,8 @@ func (s *Shell) settingsPluginWarnText(c *ui.Context, text string) {
 
 // generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginWarnMark draws the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token, drawing
-// the declared icon icon in warn, and returns it.
+// settingsPluginWarnMark draws the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token,
+// drawing the declared icon icon in warn, and returns it.
 func (s *Shell) settingsPluginWarnMark(c *ui.Context, icon string) ui.Element {
 	color := s.palette.Warn
 	size := s.metrics.setMenuIcon
@@ -808,8 +808,8 @@ func (s *Shell) settingsPluginWarnMark(c *ui.Context, icon string) ui.Element {
 
 // generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginWarn draws the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line: a row of no
-// element name, and items draws its items.
+// settingsPluginWarn draws the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line: a row
+// of no element name, and items draws its items.
 func (s *Shell) settingsPluginWarn(c *ui.Context, items func()) {
 	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-2")).Children(items)
 }
@@ -931,8 +931,8 @@ func (s *Shell) settingsThemeGrid(c *ui.Context, swatches func()) {
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginRemoval draws the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons
-// 취소 and 제거, u-4 apart on one line: a row of no element name, and buttons draws its items.
+// settingsPluginRemoval draws the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the
+// buttons Cancel and Remove, u-4 apart on one line: a row of no element name, and buttons draws its items.
 func (s *Shell) settingsPluginRemoval(c *ui.Context, buttons func()) {
 	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-4")).Children(buttons)
 }
@@ -941,8 +941,8 @@ func (s *Shell) settingsPluginRemoval(c *ui.Context, buttons func()) {
 
 // generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginNeedName draws the name of a required plugin in the row 필요, or the text 없음, at set-text-sm, showing text in the color fg2.
-// It is no element.
+// settingsPluginNeedName draws the name of a required plugin in the row Requires, or the text None, at set-text-sm, showing text in the
+// color fg2. It is no element.
 func (s *Shell) settingsPluginNeedName(c *ui.Context, text string) {
 	ui.Text(c, text).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
@@ -951,8 +951,8 @@ func (s *Shell) settingsPluginNeedName(c *ui.Context, text string) {
 
 // generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginNeed draws one required plugin of the row 필요, its name and after it its badge u-2 apart on one line: a row of no element
-// name, and items draws its items.
+// settingsPluginNeed draws one required plugin of the row Requires, its name and after it its badge u-2 apart on one line: a row of no
+// element name, and items draws its items.
 func (s *Shell) settingsPluginNeed(c *ui.Context, items func()) {
 	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-2")).Children(items)
 }
@@ -961,8 +961,8 @@ func (s *Shell) settingsPluginNeed(c *ui.Context, items func()) {
 
 // generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginNeeds draws the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on
-// one line that wraps, or the name 없음 of a plugin without dependencies: a row of no element name, and needs draws its items.
+// settingsPluginNeeds draws the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4
+// apart on one line that wraps, or the name None of a plugin without dependencies: a row of no element name, and needs draws its items.
 func (s *Shell) settingsPluginNeeds(c *ui.Context, needs func()) {
 	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-4")).Children(needs)
 }

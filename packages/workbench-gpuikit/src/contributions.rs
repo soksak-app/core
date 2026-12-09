@@ -139,8 +139,8 @@ pub fn line(item: &Value) -> String {
     format!("{} 기여 {}: {state}", point(item), number(item))
 }
 
-/// summary returns the part of the resolved item in the meta line of the row 사용 of its plugin page, `<point> <n> · <state>`
-/// with the label of its state, or 오류 for an invalid item ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// summary returns the part of the resolved item in the meta line of the row Uses of its plugin page, `<point> <n> · <state>`
+/// with the label of its state, or Error for an invalid item ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn summary(item: &Value) -> String {
     let state = match item["state"].as_str() {
         Some("connected") => "연결됨",
