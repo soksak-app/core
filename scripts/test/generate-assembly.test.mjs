@@ -243,3 +243,31 @@ test("a framed row draws the focus of a field while an item holds the focus", ()
     && !native.includes("part_focus(&self.look)"), native);
   assert.throws(() => readSpec({ components: [box("sampleBad", { focusWithin: "ring" })] }, DECLARATION), /focusWithin/);
 });
+
+// The box of a stepper (.c-stepper of docs/design/settings-projects-plugins.html:225 and :231): a framed row of the field height that
+// keeps its size, clips its items to its radius and dims at an alpha step while its flag disabled is set (F1987-7.81).
+const stepperBox = () => part("sampleStepperBox", "row", { element: "name", role: "group",
+  params: [ELEMENT, { name: "children", kind: "children" }, { name: "disabled", kind: "flag" }], parts: { kind: "row", children: "children" },
+  look: { height: "field-h", fixed: true, clip: true, border: { sides: ALL, color: "edge" }, radius: "set-r", background: "bg", focusWithin: "field" },
+  states: [{ state: "disabled", look: { opacity: "alpha-5" } }] });
+
+test("a row of a stepper box draws its height, its clip and its disabled opacity in each host", () => {
+  const [row] = readSpec({ components: [stepperBox()] }, DECLARATION);
+  const rules = css(row);
+  assert.ok(rules[0].includes("height:var(--field-h)") && rules[0].includes("overflow:hidden"), rules.join("\n"));
+  assert.ok(rules.includes('.sample-stepper-box[aria-disabled="true"]{opacity:var(--alpha-5)}'), rules.join("\n"));
+  const factory = write("page", "js")(row);
+  assert.ok(factory.includes('root.setAttribute("aria-disabled", String(disabled));'), factory);
+  const drawn = go(row);
+  assert.ok(drawn.includes(".Height(s.metrics.fieldH)") && drawn.includes(".Clip()") && drawn.includes('\tif disabled {\n\t\trow.Opacity(s.step("alpha-5"))\n\t}'), drawn);
+  const native = rust(row);
+  assert.ok(native.includes('.h(d.length("field-h"))') && native.includes(".overflow_hidden()")
+    && native.includes('.when(self.disabled, |row| row.opacity(self.look.opacity("alpha-5")))'), native);
+  assert.throws(() => readSpec({ components: [{ ...stepperBox(), states: [{ state: "disabled", look: { color: "fg" } }] }] }, DECLARATION), /disabled/);
+});
+
+test("the plugin binding of a row takes its children as the children of its element, not as an attribute", () => {
+  const [row] = readSpec({ components: [{ ...stepperBox(), family: "controls" }] }, DECLARATION);
+  const element = TARGETS.find((each) => each.target === "plugin" && each.file("controls").endsWith("ui-elements.js")).write(row);
+  assert.ok(element.includes('static observedAttributes = ["name", "disabled"];'), element);
+});
