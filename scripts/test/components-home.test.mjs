@@ -558,3 +558,21 @@ test("the buttons of the launcher actions are the button homeActionButton of the
   assert.equal(read(MYGO).includes("func (s *Shell) uiIconButton("), false, "mygo keeps uiIconButton");
   assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeActionButton::new(")), "gpuikit draws the button of the spec");
 });
+
+// The control of a setup row (F1987-34.13): setupControl is the column of the family home that stacks the state badge over the file of
+// the part, set-caption-gap apart, and setupFile the file, muted at the small text and wrapping anywhere. The row around them is the row
+// of the settings tab. The page drew setupControl with two hand rules .set-setup, mygo and gpuikit a column of their own.
+test("the control of a setup row is the column setupControl of the badge and the file setupFile", () => {
+  const spec = repositorySpec();
+  assert.deepEqual(spec.find((component) => component.name === "setupControl")?.look,
+    { direction: "column", align: "start", gap: "set-caption-gap", padding: ["u-4", "u-0"], grow: true });
+  assert.deepEqual(spec.find((component) => component.name === "setupFile")?.look, { scale: "text-small-at-base", wrap: "anywhere", color: "muted" });
+  for (const name of ["setupControl", "setupFile"]) {
+    for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  }
+  assert.equal(read("packages/workbench/components-pages.js").includes("export function setupControl("), false, "the page keeps setupControl");
+  assert.equal(read("packages/workbench/settings.css").includes(".set-setup {"), false, "settings.css keeps the hand rule .set-setup");
+  assert.equal(read("packages/workbench/app.css").includes(".set-setup{"), false, "app.css keeps the hand rule .set-setup");
+  assert.match(read("packages/workbench-mygo/src/components_settings.go"), /s\.setupControl\(c, func\(\) \{/);
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/components_setup.rs")).includes(rustTokens("SetupControl::new(")), "gpuikit draws the column of the spec");
+});
