@@ -252,6 +252,7 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
         div()
             .w_full()
             .child(section(
+                binder,
                 &pane,
                 &title,
                 &description,
@@ -314,6 +315,7 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
         div()
             .w(px(600.))
             .child(section(
+                binder,
                 &pane,
                 "",
                 "",
@@ -361,7 +363,15 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
         });
         div()
             .w(px(600.))
-            .child(section(&pane, "", "", rows, Vec::<AnyElement>::new(), true))
+            .child(section(
+                binder,
+                &pane,
+                "",
+                "",
+                rows,
+                Vec::<AnyElement>::new(),
+                true,
+            ))
             .into_any_element()
     });
     let border: f32 = Palette::declared("midnight", "dark")
@@ -583,6 +593,39 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         "the side stands beside the title block"
     );
     assert_eq!(folder.origin.y, scope.origin.y + scope.size.height);
+}
+
+/// The title of a section is the heading of level 3 core.settings-tab.section-title of controlsSectionTitle, and its description stands
+/// under it (docs/spec/settings.md#controls, F1987-7.30).
+#[test]
+fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
+    let pane = pane();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(600.))
+            .child(section(
+                binder,
+                &pane,
+                "테마",
+                "보이는 값.",
+                [(false, div().h(px(20.)))],
+                Vec::<AnyElement>::new(),
+                true,
+            ))
+            .into_any_element()
+    });
+    let heading = element(&tree, "core.settings-tab.section-title");
+    assert_eq!(
+        (
+            heading.role,
+            heading.facts.level,
+            heading.facts.text.as_deref()
+        ),
+        (Some("heading"), Some(3), Some("테마"))
+    );
+    let title = bounds(&tree, "core.settings-tab.section-title");
+    let description = text(&texts, "보이는 값.").bounds();
+    assert_eq!(description.origin.y, title.origin.y + title.size.height);
 }
 
 /// The head of a core page draws its title and its description, and a narrow head puts its side below the title block
@@ -3038,6 +3081,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         }],
     );
     let rows = section(
+        binder,
         &pane,
         "",
         "",
