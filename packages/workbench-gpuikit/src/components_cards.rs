@@ -19,7 +19,7 @@ use crate::{
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, Tone, WorkbenchButton},
+    components_controls::{Badge, ControlsOverlayToggle, Tone, WorkbenchButton},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -628,23 +628,10 @@ fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
         .sum::<f64>()
 }
 
-/// overlay_tip returns the tooltip of the toggle of the overlay with the label label: Close `<label>` and show the tab while shown is true and
-/// Show `<label>` otherwise. The ⋯ menu of a head that folds the toggles lists each under it
-/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
-pub fn overlay_tip(label: &str, shown: bool) -> String {
-    match shown {
-        true => format!("{label} 닫고 탭 보기"),
-        false => format!("{label} 보기"),
-    }
-}
-
-/// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
-/// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-2, at the height
-/// `card-button`, with its label in fg at the small text size inside the padding `u-4` on each side. While its overlay is shown
-/// it is pressed and takes the fill rail mixed with bg at the mix step `mix-3` and the border rail. It runs `core.tab.overlay` with its
-/// press, its label is its accessible name, its Tooltip names what a press shows, the overlay while it is hidden and the tab while
-/// it is shown, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of the layout with its press
-/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+/// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head: the part `controlsOverlayToggle` of
+/// docs/spec/components/controls.json ([ControlsOverlayToggle]), keyed by `<tab id>/<overlay>` and pressed while its overlay is
+/// shown. It runs `core.tab.overlay` with its press, and its title names what a press shows. A toggle that the head folds into ⋯
+/// is recorded out of the layout with its press ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 #[derive(IntoElement)]
 pub struct OverlayToggle {
     binder: Rc<Binder>,
@@ -702,54 +689,25 @@ impl OverlayToggle {
 
 impl RenderOnce for OverlayToggle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let bound = if self.in_head {
-            let d = declarations();
-            let p = self.look.palette;
-            let size = self.look.text("text-small-at-base");
-            let (fill, border) = if self.shown {
-                (mix(p.rail, d.share("mix-3"), p.bg), p.rail)
-            } else {
-                (p.bg, p.edge)
-            };
-            let press = self.press.clone();
-            let tip = overlay_tip(&self.label, self.shown);
-            let button = ButtonBase::new(ElementId::Name(
-                format!("core.tab.overlay/{}", self.key).into(),
-            ))
-            .accessibility_label(self.label.clone())
-            .aria_toggled(if self.shown {
-                Toggled::True
-            } else {
-                Toggled::False
-            })
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .h(d.length("card-button"))
-            .px(d.length("u-4"))
-            .border(p.bw)
-            .border_color(border)
-            .hover(move |style| style.border_color(p.rail))
-            .rounded(radius_xs(&self.look))
-            .bg(fill)
-            .text_size(size)
-            .line_height(px(f32::from(size) * d.number("line-height-tight")))
-            .text_color(p.fg)
-            .whitespace_nowrap()
-            .tipped(tip, self.look)
-            .on_click(move |_, window, cx| press(window, cx))
-            .child(self.label.clone());
-            Bound::new(self.binder, "core.tab.overlay", button)
-        } else {
-            Bound::absent(self.binder, "core.tab.overlay")
-        };
-        bound
+        if self.in_head {
+            return ControlsOverlayToggle::new(
+                &self.binder,
+                "core.tab.overlay",
+                self.label,
+                self.key,
+                self.shown,
+                self.look.unframed(),
+            )
+            .on_press(self.press)
+            .into_any_element();
+        }
+        Bound::absent(self.binder, "core.tab.overlay")
             .role("button")
             .text(self.label)
             .disabled(false)
             .command("core.tab.overlay")
             .on_press(self.press)
+            .into_any_element()
     }
 }
 

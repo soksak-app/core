@@ -115,6 +115,40 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 
 // generated:end controlsLink
 
+// generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsOverlayToggle draws the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown,
+// showing label in the color fg. It presses the command command with params under the element name name.
+func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) {
+	background, edge := s.palette.Bg, s.palette.Edge
+	if pressed {
+		background, edge = s.mix(s.palette.Rail, "mix-3", s.palette.Bg), s.palette.Rail
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(controlsOverlayToggleTitle(label, pressed)).Cursor(ui.CursorPointer).Checked(pressed).AlignItems(ui.Center).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Height(s.metrics.cardButton)
+	// The hover draws the border in rail (packages/workbench/settings.css .set-overlay-toggle:hover (layers 21cd8797c6)).
+	hovered := button.Hovered()
+	if hovered {
+		edge = s.palette.Rail
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.textSmall()).TextColor(s.palette.Fg)
+	})
+}
+
+// controlsOverlayToggleTitle is the title of the toggle of a tab overlay in a card head and in the head of a layer, pressed while its
+// overlay is shown, its tooltip.
+func controlsOverlayToggleTitle(label string, pressed bool) string {
+	if pressed {
+		return label + " 닫고 탭 보기"
+	}
+	return label + " 보기"
+}
+
+// generated:end controlsOverlayToggle
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsValue draws a read-only value of a row, showing text in the color fg. It is the element name.

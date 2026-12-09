@@ -119,6 +119,25 @@ ELEMENTS.set("sok-controls-link", (Base) => class extends Base {
 });
 // generated:end controlsLink
 
+// generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-overlay-toggle>: the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown. */
+ELEMENTS.set("sok-controls-overlay-toggle", (Base) => class extends Base {
+  static observedAttributes = ["name", "label", "pressed"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get pressed() { return this.hasAttribute("pressed"); }
+  set pressed(value) { this.toggleAttribute("pressed", Boolean(value)); }
+  draw(doc) {
+    const el = shapes.formOverlayToggle(doc, { label: this.label, pressed: this.pressed });
+    if (this.name !== null) el.dataset.expose = this.name;
+    return this.pressOn(el);
+  }
+});
+// generated:end controlsOverlayToggle
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-value>: a read-only value of a row. */
 ELEMENTS.set("sok-controls-value", (Base) => class extends Base {

@@ -431,14 +431,6 @@ func (s *Shell) drawAbsentOverlayToggles(c *ui.Context, tab layout.Tab, overlays
 	}
 }
 
-// overlayToggleTitle is the tooltip of the toggle of overlay, which the ⋯ menu also shows for a folded toggle.
-func overlayToggleTitle(overlay tabOverlayStatus) string {
-	if overlay.Shown {
-		return overlay.Label + " 닫고 탭 보기"
-	}
-	return overlay.Label + " 보기"
-}
-
 func (s *Shell) drawOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tabOverlayStatus) {
 	if len(overlays) == 0 {
 		return
@@ -446,9 +438,9 @@ func (s *Shell) drawOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tab
 	s.overlayToggleRow(c, func() {
 		for _, overlay := range overlays {
 			shown := !overlay.Shown
-			button := s.binder.Press(c, "core.tab.overlay", "core.tab.overlay", tab.ID+"/"+overlay.Overlay,
-				tabOverlayParam{Tab: tab.ID, Overlay: overlay.Overlay, Shown: &shown})
-			s.overlayToggle(c, button, overlay.Label, overlayToggleTitle(overlay), overlay.Shown, s.overlayToggleWidth(c, overlay))
+			// The toggle is controlsOverlayToggle of docs/spec/components/controls.json, whose title the ⋯ menu also shows.
+			s.controlsOverlayToggle(c, "core.tab.overlay", "core.tab.overlay", overlay.Label, tab.ID+"/"+overlay.Overlay,
+				tabOverlayParam{Tab: tab.ID, Overlay: overlay.Overlay, Shown: &shown}, overlay.Shown)
 		}
 	})
 }

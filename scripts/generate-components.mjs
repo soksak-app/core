@@ -109,7 +109,7 @@ export const paddingSides = (padding) => {
 // a range, its bounds or its step (F1987-6.10). A fraction is a share of 0 to 1, or null while the amount is not known, which a progress
 // bar fills (F1987-6.22).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "depth", "icon", "options", "value",
-  "number", "fraction"]);
+  "number", "fraction", "item"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
 // text that the person types, of the type text or number, whose value the caller keeps (F1987 kinds). A range is a number between two
 // bounds that the person drags on a track, whose value the caller keeps (F1987-6.10).
@@ -251,7 +251,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
   "combobox"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets"]);
+  "targets", "title"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -323,7 +323,7 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
-        : param.kind === "depth" ? ["name", "kind"]
+        : param.kind === "depth" || param.kind === "item" ? ["name", "kind"]
         : param.kind === "number" || param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
@@ -386,6 +386,12 @@ export function readSpec(spec, declaration) {
       }
       params.set(param.name, param);
     }
+    // An item tells apart the pressed elements of one name in a window, as <tab id>/<overlay> tells apart the toggles of the tab
+    // overlays: mygo binds the element with it and gpuikit keys the element by it; the page and a plugin tell them apart by their params.
+    const items = paramsOf(component, "item");
+    if (items.length > 1) refuse(name, "only one parameter is an item");
+    if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")
+      || component.parts.kind !== "button" || component.parts.icon !== undefined)) refuse(name, "an item needs an element name and a press");
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
     for (const place of INTOS) {
@@ -498,6 +504,29 @@ export function readSpec(spec, declaration) {
       refuse(name, `a parameter into ${href !== undefined ? "href" : "title"} needs an element name`);
     }
     if (title !== undefined && component.look.wrap === "elide-start") refuse(name, "a text cut at its start has its text as its title");
+    // A title of the component is the tooltip of a pressed element, a template whose {<param>} names a text parameter that is always
+    // given; one state of a flag may hold its own title, which the element shows while its flag is set, as the toggle of a tab overlay
+    // shows "<label> 닫고 탭 보기" while it is pressed.
+    if (component.title !== undefined) {
+      if (typeof component.title !== "string" || component.title === "") refuse(name, "the title is no text");
+      if (title !== undefined) refuse(name, "a title stands with no parameter into title");
+      if (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")) {
+        refuse(name, "a title needs an element name and a press");
+      }
+    }
+    const titled = component.states.filter((state) => state.title !== undefined);
+    for (const state of titled) {
+      if (!Object.hasOwn(FLAG_STATES, state.state)) refuse(name, `the state ${state.state} holds a title, which only a state of a flag holds`);
+      if (component.title === undefined) refuse(name, `the title of the state ${state.state} needs the title of the component`);
+      if (typeof state.title !== "string" || state.title === "") refuse(name, `the title of the state ${state.state} is no text`);
+    }
+    if (titled.length > 1) refuse(name, "only one state holds a title");
+    for (const template of [component.title, ...titled.map((state) => state.title)].filter((value) => value !== undefined)) {
+      for (const [, named] of template.matchAll(/\{([^}]*)\}/g)) {
+        const param = params.get(named);
+        if (param?.kind !== "text" || param.optional || param.into !== undefined) refuse(name, `the title names ${named}, which is no text parameter`);
+      }
+    }
     if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
     if (kind === "field" && component.role !== "textbox") refuse(name, "a field part needs the role textbox");
     if (component.role === "textbox" && kind !== "field") refuse(name, "the role textbox needs a field part");
@@ -857,6 +886,11 @@ export function readSpec(spec, declaration) {
         }
       }
       if (value.edge !== undefined && value.edge !== true) refuse(name, "the look edge is not true");
+      // The box at rest may be filled and framed, as the toggle of a tab overlay is filled bg and framed edge; its border is drawn on the
+      // edge of the width bw.
+      if (value.background !== undefined) color("the look background", value.background);
+      if (value.border !== undefined) color("the look border", value.border);
+      if (value.border !== undefined && value.edge !== true) refuse(name, "the look border needs the edge");
       for (const child of childrenOf(component)) {
         // An icon child draws the declared icon of an icon parameter at a size and a named stroke, in the color of the button.
         if (child.kind === "icon") {
@@ -926,7 +960,7 @@ export function readSpec(spec, declaration) {
       if ((kind !== "dot" && kind !== "text") || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
     }
     for (const state of component.states) {
-      onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
+      onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "title", "design"]);
       if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !["color", "background", "border"].includes(key))) {
         refuse(name, `the state ${state.state} of a button of children draws only color, background and border`);
       }
@@ -1094,7 +1128,7 @@ const childClass = (component, child) => `${component.targets.page.class}__${chi
 const childrenOf = (component) => (component.parts.kind === "button" ? component.parts.children : undefined);
 
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "radius", "height", "edge", ...WIDTH_KEYS]);
+const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -1477,9 +1511,11 @@ function pageTextFactory(component, kit = false) {
   const exposed = element === undefined ? "" : `, exposed ${element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`}`;
   const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind));
   const lines = kit ? [
+    ...(component.title === undefined ? [] : [...pageTitleFunction(component), ""]),
     `/** Creates ${component.summary} in the document doc, showing ${text.name}; the kit binds its element name and its command. */`,
     `export function ${component.targets.page.kit}(doc, { ${options.map(arg).join(", ")} }) {`,
   ] : [
+    ...(component.title === undefined ? [] : [...pageTitleFunction(component), ""]),
     `/** Creates ${component.summary} in the document doc, showing ${text.name}${toneWords(component)}${exposed}. */`,
     `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
   ];
@@ -1500,6 +1536,9 @@ function pageTextFactory(component, kit = false) {
   }
   // A text into href is the address of the anchor, and a text into title the title of the element.
   for (const place of INTOS) if (intoOf(component, place) !== undefined) lines.push(`  el.${place} = ${intoOf(component, place).name};`);
+  // A title of the component is the result of its title function, which follows the flag of a state of its own title.
+  const title = titleOf(component);
+  if (title !== undefined) lines.push(`  el.title = ${component.name}Title(${[...title.texts, ...(title.flag === undefined ? [] : [title.flag])].join(", ")});`);
   if (component.look.wrap === "elide-start") {
     // A text cut at its start runs left to right in a run of its own inside the box that runs right to left, so the box cuts the start
     // of the text and keeps its order; the whole text is the title (F1987-6.7).
@@ -1603,6 +1642,30 @@ function pageColor(component, value) {
 }
 
 /** The lines that mark the element of a factory: each state of a flag, then the class of a flag modifier and the data of a choice. */
+/**
+ * The title of a component: its template, and the state of a flag that holds its own template with the flag that sets the state; the
+ * texts are the text parameters that the templates name, in the order of the parameters (docs/spec/host-parity.md#components-from-one-spec).
+ */
+function titleOf(component) {
+  if (component.title === undefined) return undefined;
+  const state = component.states.find((each) => each.title !== undefined);
+  const named = new Set([component.title, state?.title ?? ""].flatMap((template) => [...template.matchAll(/\{([^}]*)\}/g)].map((match) => match[1])));
+  return { base: component.title, state: state?.title, flag: state === undefined ? undefined : flagOf(component, state.state).name,
+    texts: component.params.filter((param) => named.has(param.name)).map((param) => param.name) };
+}
+
+/** The pieces of a title template: a text between its names, then a name, in order. */
+const titlePieces = (template) => template.split(/\{([^}]*)\}/).map((piece, index) => ({ name: index % 2 === 1, piece })).filter((each) => each.name || each.piece !== "");
+
+/** The function <name>Title of the page that gives the title of the element, which a menu of a folded head also shows. */
+function pageTitleFunction(component) {
+  const title = titleOf(component);
+  const literal = (template) => `\`${titlePieces(template).map(({ name, piece }) => (name ? `\${${piece}}` : piece.replace(/[`\\$]/g, "\\$&"))).join("")}\``;
+  const value = title.state === undefined ? literal(title.base) : `${title.flag} ? ${literal(title.state)} : ${literal(title.base)}`;
+  return [`/** The title of ${component.summary}, its tooltip. */`, `export function ${component.name}Title(${[...title.texts, ...(title.flag === undefined ? [] : [title.flag])].join(", ")}) {`,
+    `  return ${value};`, "}"];
+}
+
 function pageMarks(component) {
   const lines = flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name)}`);
   // A flag of a modifier marks the element by the class <class>--<flag>, and a choice by its data attribute.
@@ -1862,7 +1925,12 @@ function pageTextRules(component) {
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border") || component.look.edge === true;
   // A button part keeps the padding of its look; a part of a height of a modifier counts its border and its padding in the height.
-  if (component.parts.kind === "button") declarations.push(edged ? "border:var(--bw) solid transparent" : "border:0", "background:none", ...(component.look.padding === undefined ? ["padding:0"] : []));
+  // A button of children may fill and frame its box at rest, as the toggle of a tab overlay does.
+  const rest = children === undefined ? {} : component.look;
+  if (component.parts.kind === "button") {
+    declarations.push(edged ? `border:var(--bw) solid ${rest.border === undefined ? "transparent" : cssColor(rest.border)}` : "border:0",
+      `background:${rest.background === undefined ? "none" : cssColor(rest.background)}`, ...(component.look.padding === undefined ? ["padding:0"] : []));
+  }
   // A button part takes the corner of its look, a radius step or a chrome metric.
   if (component.parts.kind === "button" && component.look.radius !== undefined) declarations.push(`border-radius:${pageLength(component.look.radius)}`);
   // The height of a button of children counts its border and its padding, as the height of a modifier does.
@@ -2287,7 +2355,16 @@ function goMethod(component) {
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
-  return goTextMethod(component);
+  return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
+}
+
+/** The function <name>Title of mygo that gives the title of the element, which a menu of a folded head also shows. */
+function goTitleFunction(component) {
+  const title = titleOf(component);
+  const value = (template) => titlePieces(template).map(({ name, piece }) => (name ? piece : JSON.stringify(piece))).join(" + ");
+  const args = [...(title.texts.length === 0 ? [] : [`${title.texts.join(", ")} string`]), ...(title.flag === undefined ? [] : [`${title.flag} bool`])];
+  return [...commentLines("//", `${component.name}Title is the title of ${component.summary}, its tooltip.`), `func ${component.name}Title(${args.join(", ")}) string {`,
+    ...(title.state === undefined ? [] : [`\tif ${title.flag} {`, `\t\treturn ${value(title.state)}`, "\t}"]), `\treturn ${value(title.base)}`, "}"].join("\n");
 }
 
 /**
@@ -2396,10 +2473,15 @@ function goTextMethod(component) {
   // A link presses core.url.open with its address, the text into href, and a title is the tooltip of the element.
   const href = intoOf(component, "href");
   const title = intoOf(component, "title");
-  const tip = title === undefined ? "" : `.Tooltip(${title.name})`;
+  // A title of the component is the result of its title function, which follows the flag of a state of its own title.
+  const titled = titleOf(component);
+  const tip = title !== undefined ? `.Tooltip(${title.name})`
+    : titled === undefined ? "" : `.Tooltip(${component.name}Title(${[...titled.texts, ...(titled.flag === undefined ? [] : [titled.flag])].join(", ")}))`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
-    ...component.params.filter((param) => ["text", "tone", "icon"].includes(param.kind)).map((param) => param.name)];
+    ...component.params.filter((param) => ["text", "tone", "icon", "item"].includes(param.kind)).map((param) => param.name)];
+  // An item binds the pressed element apart from the other elements of its name.
+  const item = paramsOf(component, "item")[0];
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
@@ -2441,10 +2523,12 @@ function goTextMethod(component) {
     weightValue = "weight";
   }
   // The background and the border of the states start transparent, and the pressed element draws them after the hover sets its own.
-  const filled = drawsOver(component, "background");
+  // A button of children may fill and frame its box at rest, which the variables then start with.
+  const rest = childrenOf(component) === undefined ? {} : look;
+  const filled = drawsOver(component, "background") || rest.background !== undefined;
   const edged = drawsOver(component, "border") || look.edge === true;
-  if (filled) declared.push("background"), bases.push("ui.Color{}");
-  if (edged) declared.push("edge"), bases.push("ui.Color{}");
+  if (filled) declared.push("background"), bases.push(rest.background === undefined ? "ui.Color{}" : goColor(component, rest.background));
+  if (edged) declared.push("edge"), bases.push(rest.border === undefined ? "ui.Color{}" : goColor(component, rest.border));
   // The text size and the padding of a modifier replace those of the look, so the label reads them from the variables size and pad.
   const pads = (padding) => `[4]float32{${paddingSides(padding).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")}}`;
   const sized = modifies(component, "size");
@@ -2493,7 +2577,7 @@ function goTextMethod(component) {
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
     // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
     const centered = boxed(component) ? ".AlignItems(ui.Center).Justify(ui.Center)" : "";
-    const pressing = href === undefined ? 'command, "", params' : `"core.url.open", "", map[string]any{"url": ${href.name}}`;
+    const pressing = href === undefined ? `command, ${item === undefined ? '""' : item.name}, params` : `"core.url.open", "", map[string]any{"url": ${href.name}}`;
     // A button of children draws their row on the pressed element: its center alignment, its gap and its structure fields.
     const children = childrenOf(component);
     const row = children === undefined ? ""
@@ -2690,6 +2774,10 @@ function rustSignature(args) {
 function rustCallLines(call, indent) {
   const line = `${indent}${call}`;
   const mixed = /^\.(\w+)\(self\.look\.(mix|alpha)\((.*)\)\)$/.exec(call);
+  // The formatter breaks a chain of an argument that is wider than the 60 columns of a chain before each of its calls.
+  if (line.length <= 100 && mixed !== null && `self.look.${mixed[2]}(${mixed[3]})`.length > 60) {
+    return [`${indent}.${mixed[1]}(self`, `${indent}    .look`, `${indent}    .${mixed[2]}(${mixed[3]}))`];
+  }
   if (line.length <= 100 || mixed === null) return [line];
   return [`${indent}.${mixed[1]}(self.look.${mixed[2]}(`, ...mixed[3].split(", ").map((arg) => `${indent}    ${arg},`), `${indent}))`];
 }
@@ -3271,7 +3359,17 @@ function rustComponent(component) {
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
-  return rustTextComponent(component);
+  return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
+}
+
+/** The function <name>_title of gpuikit that gives the title of the element, which a menu of a folded head also shows. */
+function rustTitleFunction(component) {
+  const title = titleOf(component);
+  const value = (template) => `format!(${JSON.stringify(titlePieces(template).map(({ name, piece }) => (name ? `{${piece}}` : piece.replace(/[{}]/g, "$&$&"))).join(""))})`;
+  const args = [...title.texts.map((text) => `${rustSnake(text)}: &str`), ...(title.flag === undefined ? [] : [`${rustSnake(title.flag)}: bool`])];
+  return [...rustDoc("", `The title of ${component.summary}, its tooltip.`), `pub fn ${rustSnake(component.name)}_title(${args.join(", ")}) -> String {`,
+    ...(title.state === undefined ? [`    ${value(title.base)}`]
+      : [`    if ${rustSnake(title.flag)} {`, `        ${value(title.state)}`, "    } else {", `        ${value(title.base)}`, "    }"]), "}"].join("\n");
 }
 
 /**
@@ -3584,7 +3682,9 @@ function rustTextComponent(component) {
   const text = component.params.find((param) => param.name === component.parts.text);
   const press = component.behaviors.includes("press");
   // A tone is a string of the caller, as a text is, and an icon of an icon child is a name, kept as a text is, in the order of the spec.
-  const texts = component.params.filter((param) => ["text", "tone", "icon"].includes(param.kind)).map((param) => param.name);
+  // An item is a string of the caller too, which keys the element apart from the other elements of its name.
+  const texts = component.params.filter((param) => ["text", "tone", "icon", "item"].includes(param.kind)).map((param) => param.name);
+  const item = paramsOf(component, "item")[0];
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
@@ -3671,7 +3771,8 @@ function rustTextComponent(component) {
   if (press) {
     // An optional element name lives in named, so the id takes the name from there, or none for an item of no name.
     if (element.optional) lines.push('        let name = self.named.as_ref().map_or("", |(_, name)| name.as_ref());');
-    const id = element.optional ? `format!("{name}/{}", self.${text.name}).into()` : `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
+    const key = (item ?? text).name;
+    const id = element.optional ? `format!("{name}/{}", self.${key}).into()` : `format!("{}/{}", self.${element.name}, self.${key}).into()`;
     const one = `        let id = ElementId::Name(${id});`;
     lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
       `        let focus = crate::components::part_focus_handle(id.clone(), ${disabled ? `!self.${flagName("disabled")}` : "true"}, window, cx);`,
@@ -3728,6 +3829,15 @@ function rustTextComponent(component) {
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
   else if (title !== undefined && !accessible) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
   if (title !== undefined) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);
+  // A title of the component is the result of its title function, which follows the flag of a state of its own title.
+  const titled = titleOf(component);
+  if (titled !== undefined) {
+    const args = [...titled.texts.map((text) => `&self.${rustSnake(text)}`), ...(titled.flag === undefined ? [] : [`self.${rustSnake(titled.flag)}`])];
+    const tip = `${rustSnake(component.name)}_title(${args.join(", ")})`;
+    const one = `            .tipped(${tip}, self.look.look())`;
+    // The formatter puts the arguments of a call one a line when they are wider than the 60 columns of the arguments of a call.
+    lines.push(...(one.length <= 100 && `${tip}, self.look.look()`.length <= 60 ? [one] : ["            .tipped(", `                ${tip},`, "                self.look.look(),", "            )"]));
+  }
   // A button of children lays them in a row at its center, its gap apart.
   if (childrenOf(component) !== undefined) {
     lines.push("            .flex()", "            .items_center()", ...(look.gap === undefined ? [] : [`            .gap(self.look.step(${JSON.stringify(look.gap)}))`]));
@@ -3742,7 +3852,12 @@ function rustTextComponent(component) {
   else if (height !== undefined) {
     lines.push(`            .h(self.look.step(${JSON.stringify(`line-${height.text}`)})${height.space === "u-0" ? "" : ` + self.look.step(${JSON.stringify(height.space)}) * 2.`})`);
   }
-  if (drawsOver(component, "border") || look.edge === true) lines.push("            .border(self.look.palette.bw)", "            .border_color(crate::components::transparent())");
+  // A button of children may fill and frame its box at rest, as the toggle of a tab overlay does.
+  const rest = childrenOf(component) === undefined ? {} : look;
+  if (drawsOver(component, "border") || look.edge === true) {
+    lines.push("            .border(self.look.palette.bw)", `            .border_color(${rest.border === undefined ? "crate::components::transparent()" : rustColor(component, rest.border)})`);
+  }
+  if (rest.background !== undefined) lines.push(`            .bg(${rustColor(component, rest.background)})`);
   // A chosen modifier gives the part the hover of the part with its own colors after it, as the hover of a part is one style.
   const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
     ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];

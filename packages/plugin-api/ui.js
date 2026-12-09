@@ -198,7 +198,7 @@ export function createUi({ root, binder, report }) {
     requireText("OverlayToggle", "label", label);
     requireBoolean("OverlayToggle", "shown", shown);
     requireParams("OverlayToggle", params);
-    return bind("OverlayToggle", formOverlayToggle(doc, { label, shown }), command, { ...params, [valueName]: !shown }, expose);
+    return bind("OverlayToggle", formOverlayToggle(doc, { label, pressed: shown }), command, { ...params, [valueName]: !shown }, expose);
   }
 
   /** Toggle: the switch, whose press runs command with params and the other state as valueName. */

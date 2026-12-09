@@ -145,18 +145,26 @@ export function formLink(doc, { text, url }) {
 }
 // generated:end controlsLink
 
-/**
- * OverlayToggle: the toggle of a tab overlay of a card head (docs/spec/plugins.md#tab-overlays), a button whose text and accessible name
- * are the label, pressed while the overlay is shown, with the tooltip that names what a press shows.
- */
-export function formOverlayToggle(doc, { label, shown }) {
-  const el = part(doc, "button", "set-overlay-toggle", label);
+// generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** The title of the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown, its tooltip. */
+export function controlsOverlayToggleTitle(label, pressed) {
+  return pressed ? `${label} 닫고 탭 보기` : `${label} 보기`;
+}
+
+/** Creates the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown in the document doc, showing label; the kit binds its element name and its command. */
+export function formOverlayToggle(doc, { label, pressed = false }) {
+  const el = doc.createElement("button");
+  el.className = "set-overlay-toggle";
   el.type = "button";
-  el.title = shown ? `${label} 닫고 탭 보기` : `${label} 보기`;
-  el.setAttribute("aria-label", label);
-  el.setAttribute("aria-pressed", String(shown));
+  el.setAttribute("aria-pressed", String(pressed));
+  el.title = controlsOverlayToggleTitle(label, pressed);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-overlay-toggle__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
   return el;
 }
+// generated:end controlsOverlayToggle
 
 /** Toggle: the switch of the design, a button with the role switch whose aria-checked holds its state. */
 export function formToggle(doc, { now, label, disabled = false }) {
