@@ -950,6 +950,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-10.00",
+    implementation: [
+      { file: "packages/workbench/notice-view.js", symbol: "export function cardNoticeLine(document, store, notice, tabName = null) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "a row takes an item, a background of a tone of no default fill and the role alert for one value of that tone in every host" },
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the status line of a card notice is noticeCardLine of the spec in every host, and no host draws it by hand" },
+    ],
+    expected: "The status line of a card notice is noticeCardLine of the spec in every host: keyed by its card, tinted by the light tone of its kind, the role alert for an error and status otherwise.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-9.00",
     implementation: [
       { file: "packages/workbench/notice-view.js", symbol: "export function cardNoticeLine(document, store, notice, tabName = null) {" },

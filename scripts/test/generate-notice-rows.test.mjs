@@ -277,3 +277,64 @@ test("the parts of the status line of a card notice are components of the spec i
   const rustHand = read("packages/workbench-gpuikit/src/components_notice.rs");
   for (const hand of ["pub fn notice_action(", "pub fn notice_button_look(", "pub fn notice_icon("]) assert.ok(!rustHand.includes(hand), `gpuikit keeps ${hand}`);
 });
+
+// F1987-10.00: the status line of a card notice is noticeCardLine of the spec in every host: a row of the element core.card.notice keyed
+// by its card, whose background is the light tone of its kind (warn for a warning, no for an error, at notice-tone-mix; none otherwise)
+// and whose role is alert for an error and status for the other kinds. The page tinted a warning with no and keyed no card, mygo and
+// gpuikit gave an error the role status, and gpuikit keyed no card.
+const sampleLine = (fields = {}) => ({
+  name: "sampleLine",
+  family: "notice",
+  summary: "a sample status line",
+  element: "name",
+  role: "status",
+  params: [{ name: "name", kind: "element" }, { name: "card", kind: "item" }, { name: "label", kind: "text" },
+    { name: "kind", kind: "tone", tones: { warning: { alpha: "notice-tone-mix", of: "warn" }, error: { alpha: "notice-tone-mix", of: "no" } }, default: null },
+    { name: "items", kind: "children" }],
+  parts: { kind: "row", children: "items", label: "label", alert: "error" },
+  look: { height: "notice-line-h", padX: "notice-line-gap", gap: "notice-line-gap", align: "center", background: "kind" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-line" } },
+  ...fields,
+});
+
+test("a row takes an item, a background of a tone of no default fill and the role alert for one value of that tone in every host", () => {
+  const component = readOne(sampleLine());
+  assert.equal(typeof component, "object", component);
+  assert.match(String(readOne(sampleLine({ parts: { kind: "row", children: "items", label: "label", alert: "fatal" } }))),
+    /the alert fatal is no value of the tone kind/);
+  const factory = written("page", component, 0);
+  assert.ok(factory.includes('root.setAttribute("role", kind === "error" ? "alert" : "status");'), factory);
+  assert.ok(factory.includes("if (kind !== null) root.dataset.kind = kind;"), factory);
+  const css = written("page", component, 1);
+  assert.ok(!/\.sample-line\{[^}]*background/.test(css), css);
+  assert.ok(css.includes('.sample-line[data-kind="warning"]{background:color-mix(in srgb, var(--warn) var(--notice-tone-mix), transparent)}'), css);
+  assert.ok(css.includes('.sample-line[data-kind="error"]{background:color-mix(in srgb, var(--no) var(--notice-tone-mix), transparent)}'), css);
+  const go = written("mygo", component);
+  assert.ok(go.includes("s.binder.Name(c, name, card)"), go);
+  assert.ok(go.includes('case "warning":') && go.includes("faded(s.palette.Warn, s.chromePercent(\"notice-tone-mix\"))"), go);
+  assert.ok(go.includes('if kind == "error" {') && go.includes("row.Role(ui.RoleAlert)"), go);
+  const rust = written("gpuikit", component);
+  assert.ok(rust.includes('ElementId::Name(format!("{}/{}", self.name, self.card).into())'), rust);
+  assert.ok(rust.includes('let role = if self.kind == "error" { "alert" } else { "status" };'), rust);
+  assert.ok(rust.includes(".role(role)"), rust);
+  assert.ok(rust.includes('"warning" => Some(') && rust.includes(".when_some(fill, |row, fill| row.bg(fill))"), rust);
+});
+
+test("the status line of a card notice is noticeCardLine of the spec in every host, and no host draws it by hand", () => {
+  const line = JSON.parse(read("docs/spec/components/notice.json")).components.find((each) => each.name === "noticeCardLine");
+  assert.ok(line, "notice.json has no noticeCardLine");
+  assert.equal(line.parts.alert, "error");
+  const tone = line.params.find((param) => param.name === line.look.background);
+  assert.deepEqual(tone.tones.warning, { alpha: "notice-tone-mix", of: "warn" });
+  assert.deepEqual(tone.tones.error, { alpha: "notice-tone-mix", of: "no" });
+  assert.ok(line.params.some((param) => param.kind === "item"), "noticeCardLine keys no card");
+  assert.ok(!read("packages/workbench/components-notice.js").includes("export function noticeLine("), "the page keeps noticeLine");
+  assert.ok(!read("packages/workbench/app.css").includes(".notice-line { display: flex"), "app.css draws .notice-line by hand");
+  assert.ok(read("packages/workbench/notice-view.js").includes("noticeCardLineElement("), "the page does not draw noticeCardLine");
+  assert.ok(read("packages/workbench-mygo/src/notice_center_draw.go").includes("s.noticeCardLine(c,"), "mygo does not draw noticeCardLine");
+  assert.ok(!read("packages/workbench-mygo/src/components_notice.go").includes("func noticeCardLine("), "mygo keeps its hand noticeCardLine");
+  assert.ok(read("packages/workbench-gpuikit/src/cards.rs").includes("NoticeCardLine::new("), "gpuikit does not draw NoticeCardLine");
+  assert.ok(!read("packages/workbench-gpuikit/src/components_notice.rs").includes("pub fn notice_card_line("), "gpuikit keeps notice_card_line");
+});
