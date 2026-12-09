@@ -159,3 +159,9 @@ test("a stack and a countdown of the toasts are no spec kinds", () => {
     assert.ok(!page.includes(`  ${JSON.stringify(name)}: `), name);
   }
 });
+
+// The drawers of gpuikit build the elements of the generated components, so their file is a component file of the set, which no page
+// rule reads (docs/spec/hosts.md#gpuikit-component-set, F1987-37.27).
+test("the gpuikit drawers are a component file of the set", () => {
+  assert.equal(SPEC_KIND_FILES.gpuikit, "packages/workbench-gpuikit/src/components_spec_kinds.rs");
+});
