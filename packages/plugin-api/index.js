@@ -2048,10 +2048,13 @@ const SCHEMA_TYPES = {
   null: (v) => v === null,
 };
 
-/** Validates one schema. The allowed keywords are type, properties, required, items, enum and secret (docs/spec/exposure.md#entry-fields). */
+/**
+ * Validates one schema. The allowed keywords are type, properties, required, items, enum, minimum, maximum and secret
+ * (docs/spec/exposure.md#entry-fields).
+ */
 function checkSchema(where, schema) {
   if (!isObject(schema)) throw new Error(`${where}: schema must be an object`);
-  only(where, schema, ["type", "properties", "required", "items", "enum", "secret"]);
+  only(where, schema, ["type", "properties", "required", "items", "enum", "minimum", "maximum", "secret"]);
   if (schema.secret !== undefined && typeof schema.secret !== "boolean") throw new Error(`${where}: secret must be a boolean`);
   if (schema.type !== undefined) {
     const types = [].concat(schema.type);
@@ -2071,6 +2074,12 @@ function checkSchema(where, schema) {
   if (schema.items !== undefined) checkSchema(`${where}[]`, schema.items);
   if (schema.enum !== undefined && (!Array.isArray(schema.enum) || schema.enum.length === 0)) {
     throw new Error(`${where}: enum must be a non-empty array`);
+  }
+  for (const bound of ["minimum", "maximum"]) {
+    if (schema[bound] !== undefined && !SCHEMA_TYPES.number(schema[bound])) throw new Error(`${where}: ${bound} must be a number`);
+  }
+  if (schema.minimum !== undefined && schema.maximum !== undefined && schema.minimum > schema.maximum) {
+    throw new Error(`${where}: minimum must not be greater than maximum`);
   }
 }
 
@@ -2103,6 +2112,9 @@ export function checkTabParams(plugin, declaration, params) {
 export function matchesSchema(schema, value) {
   if (schema.enum !== undefined && !schema.enum.some((item) => sameJson(item, value))) return false;
   if (schema.type !== undefined && ![].concat(schema.type).some((type) => SCHEMA_TYPES[type](value))) return false;
+  // The range limits a number only; a value of another kind is not limited by it.
+  if (typeof value === "number" && ((schema.minimum !== undefined && value < schema.minimum)
+    || (schema.maximum !== undefined && value > schema.maximum))) return false;
   if (schema.required !== undefined && isObject(value) && schema.required.some((key) => !Object.hasOwn(value, key))) return false;
   if (schema.properties !== undefined && isObject(value)) {
     for (const [key, sub] of Object.entries(schema.properties)) {
