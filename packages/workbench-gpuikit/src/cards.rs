@@ -1486,9 +1486,10 @@ fn card(
         // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
         // activity.
         .unwrap_or_default();
-    // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+    // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
     let tab_keys: Vec<String> = card_data::tabs_of(data)
         .iter()
+        // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
         .map(|tab| tab["id"].as_str().unwrap_or_default().to_string())
         .collect();
     // owned-held: a tab of a card of an owned group shows its close button only when it is closable
@@ -1502,7 +1503,7 @@ fn card(
         .unwrap_or(false);
     // The tab row draws the tabs of the card without the tabs of its layers ([layers](../../../docs/spec/plugins.md#layers)).
     let tabs = card_data::drawn_tabs(data).into_iter().map(|tab| {
-        // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+        // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
         let closes = tab_close_shown(owned, tab["closable"] == true);
         let activity = activities
