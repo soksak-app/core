@@ -229,8 +229,14 @@ func (f *tabShell) headerOverlaps(id string) ([]string, any) {
 			choices = node.Bounds
 		}
 	}
-	if header.W == 0 || choices.W == 0 {
-		f.t.Fatalf("the header %v of %s draws the choices %v", header, id, choices)
+	if header.W == 0 {
+		f.t.Fatalf("%s draws no header", id)
+	}
+	// A header too narrow for the grab width of the name and ⋯ beside the choices folds them into the ⋯ menu, so its buttons need only
+	// stay inside the header (docs/spec/groups.md#owned-groups).
+	folded := choices.W == 0
+	if folded {
+		choices = ui.Rect{X: header.X, Y: header.Y}
 	}
 	var out []string
 	var walk func(nodes []ui.ElementNode)
@@ -256,8 +262,14 @@ func (f *tabShell) headerOverlaps(id string) ([]string, any) {
 	// card, the bar stage draws the buttons in a row without it (docs/spec/groups.md#owned-groups).
 	for _, node := range exposedNodesOf(tree, "core.card.tools") {
 		if node.Key.(workbench.Exposed).Item == id && node.Bounds.W > 0 {
+			if folded {
+				return out, "folded"
+			}
 			return out, "menu"
 		}
+	}
+	if folded {
+		f.t.Fatalf("the header %v of %s folds its choices without the ⋯ button", header, id)
 	}
 	return out, "bar"
 }
@@ -277,7 +289,7 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 		t.Fatal(err)
 	}
 	// From a window in which the header holds the choices and its head buttons in one row to one in which it folds them, every head
-	// button stands after the choices and inside the header (docs/spec/groups.md#owned-groups).
+	// button stands after the choices and inside the header, and a header too narrow for them folds them into ⋯ (docs/spec/groups.md#owned-groups).
 	stages := map[any]bool{}
 	for width := float32(1400); width >= 500; width -= 10 {
 		f.tester.SetSize(int(width), 700)
@@ -288,7 +300,7 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 			t.Fatalf("at the window width %v the header in the stage %v draws %v", width, stage, out)
 		}
 	}
-	if !stages["bar"] || !stages["menu"] {
-		t.Fatalf("the widths reach the stages %v, not bar and menu", stages)
+	if !stages["bar"] || !stages["menu"] || !stages["folded"] {
+		t.Fatalf("the widths reach the stages %v, not bar, menu and folded", stages)
 	}
 }
