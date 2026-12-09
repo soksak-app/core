@@ -950,6 +950,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.59",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/toasts.rs", symbol: "pub fn sync_toast_deadlines(&mut self, now: Instant) {" },
+    ],
+    tests: [
+      { file: "scripts/test/gpuikit-settings-undo.test.mjs", id: "the gpuikit undo toast runs on the deadlines of the toasts and core.settings-tab reports it" },
+      { file: "packages/workbench-gpuikit/tests/settings_undo_test.rs", id: "the_undo_toast_runs_on_the_deadline_of_the_toasts_and_stands_while_held" },
+      { file: "packages/workbench-gpuikit/tests/settings_undo_test.rs", id: "a_new_undo_toast_starts_its_own_deadline" },
+      { file: "packages/workbench-gpuikit/tests/settings_undo_test.rs", id: "the_settings_tab_status_reports_the_undo_toast" },
+    ],
+    expected: "The gpuikit undo toast keeps one deadline among the toasts, held by the pointer and the focus, and core.settings-tab reports it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.58",
     implementation: [
       { file: "packages/workbench-gpuikit/src/settings_undo.rs", symbol: "pub fn undo_of(&self, command: &str, params: &Value, serial: u64) -> Option<Undo> {" },

@@ -24,3 +24,16 @@ test("gpuikit keeps the undo toast of the open settings tab, runs core.settings-
   assert.ok(!/"바꾼 값은 바로 저장된다",\s*None::<Caption>/.test(view), "the foot of gpuikit never holds the undo toast");
   assert.ok(view.includes("ToastUndo::new("), "the foot of gpuikit does not draw ToastUndo");
 });
+
+// F1987-7.59: the undo toast keeps no timer of its own; it runs on the deadlines of the toasts (drive_toasts), which stand while the
+// pointer is on it or the focus is in it (hold_toasts), and core.settings-tab reports it as undo {key, label, old, new}.
+test("the gpuikit undo toast runs on the deadlines of the toasts and core.settings-tab reports it", () => {
+  const shell = read(`${GPUIKIT}shell.rs`);
+  assert.ok(!shell.includes("undo_expiry"), "the shell keeps a timer of its own for the undo toast");
+  assert.ok(!shell.includes("settings_undo::DELAY"), "the shell times the undo toast apart from the toasts");
+  assert.ok(shell.includes('"core.settings-tab" => Some(Ok(model.settings_tab_status()))'), "gpuikit reports no core.settings-tab");
+  const toasts = read(`${GPUIKIT}toasts.rs`);
+  assert.ok(toasts.includes("settings_undo::toast_id("), "the deadlines of the toasts do not hold the undo toast");
+  const view = read(`${GPUIKIT}settings_tab_view.rs`);
+  assert.ok(view.includes("point_toast("), "the undo toast does not hold its deadline under the pointer");
+});
