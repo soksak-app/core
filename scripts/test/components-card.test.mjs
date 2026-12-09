@@ -114,11 +114,11 @@ test("a window sidebar of no set shows the generated sidebarNoSet in the three w
 test("the caption of a section is the generated sidebarSectionHeader, whose height the layout of each workbench reads", async () => {
   const { component, hosts } = await generatedPart("sidebar", "sidebarSectionHeader");
   // The design .sb-sec stands 6 below the section above and 2 above its body around one line: the padding u-3 and u-1. The 10 px side of
-  // the design .sb is no step, so it takes u-4, as sidebarNoSet does. The line of the design body 1.5 at 10.5 px rounds up to the unit as
-  // line-caption, 16 at the base size, so the caption is 24 high in every workbench. It is a list item named by its section, the role
+  // the design .sb is no step, so it takes u-4, as sidebarNoSet does. The line of the design body is 1.5 of the text, the loose line
+  // line-loose-caption, which follows the text size exactly: 15.75 at the base size, so the caption is 23.75 high in every workbench. It is a list item named by its section, the role
   // that mygo and gpuikit gave it and the page now gives it too (docs/spec/external-sidebars.md#sidebar-head-and-edge).
   assert.deepEqual(component.look, { align: "center", gap: "u-3", fixed: true, width: "fill", padding: ["u-3", "u-4", "u-1", "u-4"],
-    height: { text: "caption", space: "padding" } });
+    height: { line: "line-loose-caption", space: "padding" } });
   assert.equal(component.role, "listitem");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   // The layout of the set of each workbench reads the generated height of the caption and holds no number of its own.
@@ -131,9 +131,9 @@ test("the caption of a section is the generated sidebarSectionHeader, whose heig
 
 test("the name of a section in its caption is the generated sidebarSectionName in the three workbenches", async () => {
   const { component, hosts } = await generatedPart("sidebar", "sidebarSectionName");
-  // The design .sb-sec is 600 10.5 px mono in fg3: the caption step, the strong weight and the line of caption; a long name ends in an
+  // The design .sb-sec is 600 10.5 px mono in fg3: the caption step, the strong weight and the loose line of caption; a long name ends in an
   // ellipsis. It is the element core.sidebar.section.name of the item <side>/<section>.
-  assert.deepEqual(component.look, { size: "size-caption", line: "line-caption", mono: true, weight: "weight-strong", wrap: "ellipsis", color: "fg3" });
+  assert.deepEqual(component.look, { size: "size-caption", line: "line-loose-caption", mono: true, weight: "weight-strong", wrap: "ellipsis", color: "fg3" });
   assert.equal(component.element, "name");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });

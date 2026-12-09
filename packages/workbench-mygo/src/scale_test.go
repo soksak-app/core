@@ -18,6 +18,8 @@ func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
 		"r-0": 10, "r-1": 8, "r-2": 6, "r-3": 4, "r-4": 2,
 		"size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
 		"line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
+		"line-loose-caption": 15.75, "line-loose-small": 16.5, "line-loose-control": 18, "line-loose-base": 19.5, "line-loose-lead": 21,
+		"line-loose-title": 22.5, "line-loose-heading": 26.25,
 		"mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
 		"alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7,
 		"weight-regular": 400, "weight-strong": 600,
@@ -36,7 +38,7 @@ func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
 		}
 	}
 	at16 := declared.Scale.Steps(16, 4)
-	for name, value := range map[string]float64{"size-caption": 12.5, "line-caption": 20, "size-heading": 22, "line-heading": 32, "r-1": 2, "r-2": 0, "u-4": 8} {
+	for name, value := range map[string]float64{"size-caption": 12.5, "line-caption": 20, "size-heading": 22, "line-heading": 32, "line-loose-caption": 18.75, "line-loose-heading": 33, "r-1": 2, "r-2": 0, "u-4": 8} {
 		if at16[name] != value {
 			t.Errorf("at size 16 and radius 4, %s = %v; want %v", name, at16[name], value)
 		}

@@ -48,6 +48,13 @@ test("a row of the height of its padding gives that height to a layout of each h
   // A side of u-0 adds nothing.
   const [flush] = readOne(sampleCaption({ padding: ["u-0", "u-4"] }));
   assert.match(writerOf("page", 1)(flush), /--sample-caption-height:calc\(var\(--line-caption\)\)/);
+  // The line may be a line step of its own, the loose line of a text step, in place of the line of the text step.
+  const [loose] = readOne(sampleCaption({ height: { line: "line-loose-caption", space: "padding" } }));
+  assert.match(writerOf("page", 1)(loose), /--sample-caption-height:calc\(var\(--line-loose-caption\) \+ var\(--u-3\) \+ var\(--u-1\)\)/);
+  assert.match(writerOf("mygo")(loose), /return s\.step\("line-loose-caption"\) \+ s\.step\("u-3"\) \+ s\.step\("u-1"\)/);
+  assert.match(writerOf("gpuikit")(loose), /look\.step\("line-loose-caption"\) \+ look\.step\("u-3"\) \+ look\.step\("u-1"\)/);
+  assert.throws(() => readOne(sampleCaption({ height: { line: "size-caption", space: "padding" } })), /line size-caption is no step line- of the scale/);
+  assert.throws(() => readOne(sampleCaption({ height: { text: "caption", line: "line-loose-caption", space: "padding" } })), /either a text or a line/);
 });
 
 test("a row of the width fill fills the width of its container in each host", () => {

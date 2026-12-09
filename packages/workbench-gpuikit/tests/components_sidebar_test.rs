@@ -168,9 +168,10 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
         (header.role, header.facts.text.as_deref()),
         (Some("listitem"), Some("파일"))
     );
-    // The caption row is the generated sidebarSectionHeader: the padding u-3 above, the line line-caption and the padding u-1 below,
-    // 6 + 16 + 2 at the base size, which the layout of the set reads as section_cap_h.
-    assert_eq!(crate::look().section_cap_h, 6. + 16. + 2.);
+    // The caption row is the generated sidebarSectionHeader: the padding u-3 above, the loose line line-loose-caption (size-caption
+    // times 1.5, not rounded) and the padding u-1 below, 6 + 15.75 + 2 at the base size, which the layout of the set reads as
+    // section_cap_h.
+    assert_eq!(crate::look().section_cap_h, 6. + 15.75 + 2.);
     cx.assert_size(rect(&header).size.height, crate::look().section_cap_h);
     let name = find(&binder, "core.sidebar.section.name", 0);
     assert_eq!(rect(&name).origin.x, px(4. + 8.));
