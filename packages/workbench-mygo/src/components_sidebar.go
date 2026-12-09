@@ -256,7 +256,7 @@ func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-// sidebarHeadLayout draws the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line, showing text in
+// sidebarHeadLayout draws the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
 // the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
 func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 	at := c
