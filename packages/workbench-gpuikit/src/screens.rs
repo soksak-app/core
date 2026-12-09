@@ -221,6 +221,7 @@ pub fn error_toasts(
         let mut parts = toasts
             .first()
             .map(|toast| parts(toast, true))
+            // default: no toast draws no parts.
             .unwrap_or_default();
         if rest > 0 {
             parts.push(more(rest.to_string(), "error"));

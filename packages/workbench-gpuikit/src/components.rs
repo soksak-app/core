@@ -372,6 +372,7 @@ pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
         let (_, steps) = cache.as_ref().expect("the steps were computed above");
         *steps
             .get(name)
+            // default: none is substituted; a scale step the scale lacks panics by name.
             .unwrap_or_else(|| panic!("the scale has no step {name}"))
     })
 }
@@ -471,6 +472,7 @@ pub fn reduce_motion(window: &Window, cx: &App) -> bool {
     let id = window.window_handle().window_id();
     cx.try_global::<MotionOverrides>()
         .and_then(|overrides| overrides.0.get(&id).copied())
+        // default: a window without its own motion override follows the application.
         .unwrap_or_else(|| cx.reduce_motion())
 }
 

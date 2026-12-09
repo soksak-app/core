@@ -396,6 +396,7 @@ impl Model {
         let name = self.point_name(provider, params)?;
         // default: a point, a plugin or an index that is absent or of another form names no connected item.
         let point = params["point"].as_str().unwrap_or_default();
+        // default: a point or plugin that is no text names no connected item.
         let plugin = params["plugin"].as_str().unwrap_or_default();
         let index = &params["index"];
         let item = self

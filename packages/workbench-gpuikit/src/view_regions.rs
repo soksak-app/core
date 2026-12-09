@@ -222,6 +222,7 @@ impl ViewRegions {
         self.documents
             .get(surface)
             .map(|documents| documents.keys().cloned().collect())
+            // default: a surface with no document regions has none.
             .unwrap_or_default()
     }
 

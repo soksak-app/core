@@ -106,6 +106,7 @@ impl Model {
                 .entry(&id)
                 // default: tab_fields gives a card source its label as text; the empty label is not reached.
                 .and_then(|entry| entry.source["label"].as_str().map(str::to_string))
+                // default: tab_fields gives a card source its label, so the empty label is not reached.
                 .unwrap_or_default(),
         };
         self.system_notice(tab, &label, (&told.0, &told.1), system);

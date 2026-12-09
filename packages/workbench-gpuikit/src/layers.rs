@@ -180,7 +180,9 @@ impl Model {
     ) -> Result<Value, String> {
         let frame = frame.map(Frame::read).transpose()?;
         if let Ok(layer) = self.shown_layer(tab) {
+            // default: an update without a frame keeps the frame of the layer.
             let frame = frame.unwrap_or(layer.frame);
+            // default: an update without shown keeps the shown state of the layer.
             let mark = Layer::mark(frame, shown.unwrap_or(layer.shown));
             let home = match home {
                 Some(home) => {
@@ -239,6 +241,7 @@ impl Model {
             .as_array_mut()
             .and_then(|tabs| tabs.iter_mut().find(|held| held["id"] == tab.as_str()))
         {
+            // default: a layer mark without shown is shown, as a tab opens on a layer.
             held["layer"] = Layer::mark(frame, shown.unwrap_or(true));
         }
         if home != card {
@@ -714,6 +717,7 @@ impl Model {
         project
             .active_space()
             .map(|space| space_layers(&project.id, space))
+            // default: no active space has no layers.
             .unwrap_or_default()
     }
 

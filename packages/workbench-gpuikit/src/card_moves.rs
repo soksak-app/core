@@ -246,6 +246,7 @@ impl Model {
                 let index = held
                     .iter()
                     .position(|held| held["id"] == tab.as_str())
+                    // default: the card holds the moved tab, so the tab has a place in it.
                     .unwrap_or_default();
                 return Ok(json!({"tab": tab, "card": from, "zone": "strip", "index": index}));
             }
@@ -392,6 +393,7 @@ impl Model {
             let index = held
                 .iter()
                 .position(|held| held["id"] == tab)
+                // default: the holder card holds the tab, so the tab has a place in it.
                 .unwrap_or_default();
             return Ok(json!({"tab": tab, "card": holder, "zone": "strip", "index": index}));
         }

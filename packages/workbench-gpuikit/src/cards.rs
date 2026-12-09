@@ -1570,6 +1570,7 @@ fn card(
             // ([example model](../../../docs/spec/example-model.md#example-model)).
             let text = [
                 status_text(draw.model, data),
+                // default: a card with no folded sides has no folded text.
                 sides.fold.clone().unwrap_or_default(),
             ]
             .into_iter()
@@ -1719,6 +1720,7 @@ fn card(
                 "core.card.empty-add",
                 state.action,
                 id.to_string(),
+                // default: a card button without a title has an empty label.
                 state.title.unwrap_or_default(),
                 "",
                 !state.enabled,

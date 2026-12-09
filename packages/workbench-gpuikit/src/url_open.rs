@@ -44,6 +44,7 @@ pub fn check_url(address: &str) -> Result<(), String> {
     let host = address[scheme.len()..]
         .split(['/', '?', '#'])
         .next()
+        // default: split yields a first part, empty for an address without a host.
         .unwrap_or_default();
     if host.is_empty() {
         return refused();
@@ -121,6 +122,7 @@ pub fn parse_target(text: &str) -> Result<Value, String> {
         // A modal without tab= becomes a tab right of the card of its caller.
         None => Ok(json!({
             "where": "modal",
+            // default: a modal without tab= takes the modal place.
             "place": tab.unwrap_or_else(modal),
             "plugin": plugin,
         })),

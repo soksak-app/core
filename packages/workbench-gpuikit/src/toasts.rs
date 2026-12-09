@@ -57,6 +57,7 @@ impl Deadline {
     pub fn remaining(&self, now: Instant) -> u64 {
         match self.started {
             Some(at) => self.span.saturating_sub(
+                // default: an elapsed time too large for u64 saturates at its maximum.
                 u64::try_from(now.duration_since(at).as_millis()).unwrap_or(u64::MAX),
             ),
             None => self.span,
@@ -314,6 +315,7 @@ impl Model {
             .timers
             .remove(id)
             .map(|timer| timer.holders)
+            // default: a toast with no timer has no holders.
             .unwrap_or_default();
         let timer = Timer {
             started: now,
@@ -351,6 +353,7 @@ impl Model {
         self.notices
             .timers
             .get(id)
+            // default: a timer that is not held runs until now.
             .map_or(0, |timer| timer.held.unwrap_or(now) - timer.started)
     }
 
@@ -450,6 +453,7 @@ impl Model {
             .entries
             .iter()
             .position(|entry| entry.id == id)
+            // default: an id that is not listed counts as the last position.
             .unwrap_or(self.notices.entries.len())
     }
 

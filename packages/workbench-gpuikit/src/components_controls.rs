@@ -2571,6 +2571,7 @@ impl RenderOnce for ControlsSelect {
             move |open, _, cx| {
                 state.update(cx, |state, cx| {
                     state.open = open;
+                    // default: the list highlights its first option when none is checked.
                     state.at = checked.unwrap_or_default();
                     cx.notify();
                 })

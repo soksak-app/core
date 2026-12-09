@@ -260,6 +260,7 @@ impl RenderOnce for HeadButton {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             // default: a button without its own tooltip shows its title.
             .tipped(
+                // default: a button without its own tooltip shows its title.
                 self.tip.clone().unwrap_or_else(|| self.title.clone()),
                 self.look,
             )
@@ -1776,6 +1777,7 @@ impl RenderOnce for CardTab {
             .on_hover(on_hover)
             // default: a tab without its own tooltip shows its title.
             .tipped(
+                // default: a tab without its own tooltip shows its title.
                 self.tip.clone().unwrap_or_else(|| self.title.clone()),
                 self.look,
             )

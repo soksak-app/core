@@ -669,6 +669,7 @@ impl Model {
         let words = |item: &Value| {
             (
                 item["label"].as_str().unwrap_or_default().to_string(),
+                // default: a setting without a unit shows no unit.
                 item["unit"].as_str().unwrap_or_default().to_string(),
             )
         };
