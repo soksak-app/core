@@ -469,3 +469,30 @@ fn installed_draws_the_core_update_the_outdated_sidecars_and_the_held_operation(
     );
     assert!(end[0].press.is_some());
 }
+
+/// While the tab stands behind the project home, `shown` of `browse` counts the rows that Browse shows when the tab comes to the
+/// front, as it does in front ([status](../../../docs/spec/settings.md#status)).
+#[test]
+fn the_shown_rows_of_browse_are_reported_while_the_tab_is_behind() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open(&mut app);
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "browse"}),
+    );
+    let front = status(&shell, &binder, cx)["browse"]["shown"].clone();
+    assert_eq!(
+        front,
+        json!(named(&binder, "core.settings-tab.browse-row").len())
+    );
+    assert_ne!(front, json!(0), "Browse shows rows in front");
+    perform(&shell, cx, "core.projects.browse", json!({}));
+    assert!(named(&binder, "core.settings-tab.browse-row").is_empty());
+    assert_eq!(
+        status(&shell, &binder, cx)["browse"]["shown"],
+        front,
+        "the tab behind reports the rows of its state"
+    );
+}
