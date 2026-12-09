@@ -117,8 +117,8 @@ impl HomeRowMissing {
     }
 }
 
-impl RenderOnce for HomeRowMissing {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl HomeRowMissing {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.step("size-caption"))
             .line_height(self.look.step("line-caption"))
@@ -130,6 +130,13 @@ impl RenderOnce for HomeRowMissing {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for HomeRowMissing {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }`;
   assert.equal(rustTokens(blockOf(GPUIKIT, "homeRowMissing")), rustTokens(want));
