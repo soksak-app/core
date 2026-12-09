@@ -525,11 +525,13 @@ func tabMenuItems(reasons []string) []pickerItem {
 
 // openTabMenu opens at x and y the context menu of a tab.
 func (s *Shell) openTabMenu(id string, x, y float64) error {
+	// A tab that the window does not hold is invalid params, as the other commands of the tab memory refuse it
+	// (docs/spec/exposure.md#tab-memory).
 	if s.tabs == nil {
-		return fmt.Errorf("unknown tab %s", id)
+		return Refuse(InvalidParams, "unknown tab %s", strconv.Quote(id))
 	}
 	if err := s.tabs.saver.Tab(id); err != nil {
-		return err
+		return Refuse(InvalidParams, "%s", err)
 	}
 	reasons, err := s.tabs.saver.Reasons(id)
 	if err != nil {
