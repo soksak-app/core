@@ -1029,7 +1029,9 @@
       },
       "look": {
         "columns": [
-          "fill:theme-swatch-min-w"
+          {
+            "fill": "theme-swatch-min-w"
+          }
         ],
         "gap": "theme-grid-gap",
         "width": "fill",

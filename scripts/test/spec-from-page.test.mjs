@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertPart, matchRate } from "../spec-from-page.mjs";
+import { convertPart, matchRate, missingOf } from "../spec-from-page.mjs";
 
 // The page as it drew the five parts by hand, before the generator wrote them (integrate/batch-2-F1987 at 8f202e6289): the converter reads
 // hand code, and the truth is the spec that was written from it.
@@ -92,4 +92,27 @@ test("the draft of a part of min-width 0 shrinks in width, and a row of grow tak
   assert.equal(main.component.look.grow, true);
   assert.equal(main.component.look.shrink, undefined);
   assert.deepEqual(generatorTodo(main.todo, "shrink below its content"), []);
+});
+
+// The converter reads the placement of a part into the look keys of the generator: place and stage from position and its offsets,
+// level from z-index by the level of that number, and the tracks of a grid (F1987-14.07).
+test("the draft places a part over its parent, stacks it by its named layer and lays its grid tracks", () => {
+  const look = (name) => convertPart(name).component.look;
+  // The todo of the part itself; an inner part keeps its own todo, as the edges of a sidebar placed by the side they stand on.
+  const missing = (name) => missingOf(convertPart(name).todo.filter((item) => item.part === undefined));
+  const placement = /look field for (position|z-index|inset|top|right|bottom|left|grid-template-columns)$|a grid of named tracks/;
+  assert.deepEqual([look("closedHint").place, look("closedHint").level], [{ anchor: "bottom-right", x: "u-8", y: "u-8" }, "rail"]);
+  assert.deepEqual([look("sidebarEdge").place, look("sidebarEdge").level], [{ anchor: "fill" }, "grip"]);
+  // A cover of the window at a chrome z-index is the dialog layer of the integration, no place and no level (F1987-8.64).
+  assert.deepEqual([look("debugScrim").place, look("debugScrim").level, look("debugScrim").layer], [undefined, undefined, "dialog-layer-z"]);
+  assert.equal(look("cardBody").stage, true);
+  assert.deepEqual(look("settingsSetEditor").columns, ["set-label-w", "fr"]);
+  assert.deepEqual(look("debugFileActions").columns, ["dbg-act-w", "dbg-act-w", "dbg-act-w"]);
+  assert.deepEqual(look("settingsThemeGrid").columns, [{ fill: "theme-swatch-min-w" }]);
+  for (const name of ["closedHint", "sidebarEdge", "debugScrim", "cardBody", "settingsSetEditor", "debugFileActions", "settingsThemeGrid"]) {
+    assert.deepEqual(missing(name).filter((item) => placement.test(item)), [], name);
+  }
+  // A placement the model does not hold stays in the todo: a sticky part. (The picker layer, which its caller places by inline offsets,
+  // is drawn from its spec in the integration, so its page rule holds no position to convert.)
+  assert.ok(missing("debugBar").includes("look field for position"));
 });

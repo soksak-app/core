@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
-import { DECLARATION, FAMILIES, holderMark, readSpec, specFile } from "./generate-components.mjs";
+import { DECLARATION, FAMILIES, holderMark, LAYERS, readSpec, specFile } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const readRepo = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -286,6 +286,18 @@ function lookOf(decls, kind, where, consumed = {}) {
       case "box-sizing":
         if (value !== "border-box") unconverted(property, value);
         break;
+      // The placement and the grid tracks are read together after the loop (placementOf, tracksOf).
+      case "position":
+      case "top":
+      case "right":
+      case "bottom":
+      case "left":
+      case "inset":
+      case "transform":
+      case "z-index":
+      case "grid-template-columns":
+      case "grid-template-rows":
+        break;
       case "cursor":
       case "user-select":
         todo.push({ kind: "gesture", where, what: `${property}: ${value}`, why: "the pointer look of a gesture, which the page code binds" });
@@ -305,7 +317,111 @@ function lookOf(decls, kind, where, consumed = {}) {
   }
   // A row of grow has the least size zero in both axes already, so its shrink adds nothing.
   if (shrinks.size > 0 && look.grow !== true) look.shrink = shrinks.size === 2 ? "both" : [...shrinks][0];
+  placementOf(values, look, unconverted);
+  for (const [property, key] of [["grid-template-columns", "columns"], ["grid-template-rows", "rows"]]) {
+    if (values[property] === undefined) continue;
+    const tracks = tracksOf(values[property]);
+    if (tracks === null) unconverted(property, values[property]);
+    else look[key] = tracks;
+  }
   return { look, todo };
+}
+
+/** The level of LAYERS of each z-index of the page. */
+const LEVELS = new Map(Object.entries(LAYERS).map(([name, level]) => [String(level), name]));
+const PLACING = Object.freeze(["position", "top", "right", "bottom", "left", "inset", "transform"]);
+
+/**
+ * The placement of a part into look (F1987-14.08): position relative without offsets is stage; absolute or fixed (over the window) at
+ * offsets of tokens or 0 is place at the anchor that the offsets name, a side at 50% moved back by half of the own size is the middle of
+ * that axis, and inset is fill; z-index is the level of LAYERS of its number. A placement the model does not hold, a part that the caller places by
+ * inline offsets, an offset of a calc or a sticky part, goes to the todo with each of its properties.
+ */
+function placementOf(values, look, unconverted) {
+  const present = PLACING.filter((property) => values[property] !== undefined);
+  const fail = () => present.forEach((property) => unconverted(property, values[property]));
+  const position = values.position;
+  // A dialog layer covers the window at a chrome z-index, fixed at inset 0 as the generator writes look.layer (F1987-8.64); it is no
+  // place and no level of LAYERS.
+  const layer = values["z-index"] === undefined ? null : token(values["z-index"]);
+  if (layer !== null && position === "fixed" && values.inset === "0" && present.every((property) => ["position", "inset", "z-index"].includes(property))) {
+    look.layer = layer;
+    return;
+  }
+  if (values["z-index"] !== undefined) {
+    if (LEVELS.has(values["z-index"])) look.level = LEVELS.get(values["z-index"]);
+    else unconverted("z-index", values["z-index"]);
+  }
+  if (present.length === 0) return;
+  if (position === "relative") {
+    if (present.length === 1) look.stage = true;
+    else fail();
+    return;
+  }
+  if (position !== "absolute" && position !== "fixed") return fail();
+  const offset = (value) => (value === "0" ? undefined : token(value) ?? null);
+  const place = {};
+  if (values.inset !== undefined) {
+    if (present.some((property) => !["position", "inset"].includes(property))) return fail();
+    const sides = values.inset.split(/\s+/);
+    if (sides.length > 2) return fail();
+    const [y, x = y] = sides.map(offset);
+    if (x === null || y === null) return fail();
+    Object.assign(place, { anchor: "fill" }, x === undefined ? {} : { x }, y === undefined ? {} : { y });
+  } else {
+    const translate = (values.transform ?? "").replace(/\s+/g, "");
+    const middle = { x: values.left === "50%" && /^translate(X\(-50%\)|\(-50%,-50%\))$/.test(translate), y: values.top === "50%" && /^translate(Y\(-50%\)|\(-50%,-50%\))$/.test(translate) };
+    if (values.transform !== undefined && !middle.x && !middle.y) return fail();
+    const side = (axis, start, end) => {
+      if (middle[axis]) return { name: null };
+      if (values[start] !== undefined && values[end] !== undefined) return undefined;
+      if (values[start] !== undefined) return { name: start, value: offset(values[start]) };
+      if (values[end] !== undefined) return { name: end, value: offset(values[end]) };
+      return undefined;
+    };
+    const y = side("y", "top", "bottom");
+    const x = side("x", "left", "right");
+    if (x === undefined || y === undefined || x.value === null || y.value === null) return fail();
+    place.anchor = y.name === null && x.name === null ? "center" : [y.name, x.name].filter((name) => name !== null).join("-");
+    if (x.value !== undefined) place.x = x.value;
+    if (y.value !== undefined) place.y = y.value;
+  }
+  if (position === "fixed") place.over = "window";
+  look.place = place;
+}
+
+/**
+ * The tracks of a grid template, or null: minmax(0, 1fr) and 1fr are fr, auto is auto, a custom property is its metric, repeat(n, t) is
+ * n tracks t, and repeat(auto-fill, minmax(m, 1fr)) is the one fill track of least width m.
+ */
+function tracksOf(template) {
+  const text = template.replace(/\s+/g, " ").replace(/([(,])\s+/g, "$1").replace(/\s+([),])/g, "$1").trim();
+  const fill = /^repeat\(auto-fill,minmax\(var\(--([a-z0-9-]+)\),1fr\)\)$/.exec(text);
+  if (fill) return [{ fill: fill[1] }];
+  const items = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at <= text.length; at += 1) {
+    const ch = text[at];
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth -= 1;
+    else if ((ch === " " || ch === undefined) && depth === 0) items.push(text.slice(start, at)), (start = at + 1);
+  }
+  const tracks = [];
+  for (const item of items.filter((each) => each !== "")) {
+    const repeat = /^repeat\((\d+),(.+)\)$/.exec(item);
+    const one = (value) => (value === "1fr" || value === "minmax(0,1fr)" ? "fr" : value === "auto" ? "auto" : token(value));
+    if (repeat) {
+      const track = one(repeat[2]);
+      if (track === null) return null;
+      tracks.push(...Array.from({ length: Number(repeat[1]) }, () => track));
+    } else {
+      const track = one(item);
+      if (track === null) return null;
+      tracks.push(track);
+    }
+  }
+  return tracks.length === 0 ? null : tracks;
 }
 
 // ---- page code ------------------------------------------------------------------------------------------------------------------------
@@ -617,7 +733,7 @@ export function convertPart(name, read = readRepo) {
   todo.push(...lookTodo);
   // A column of a block element: the rows of a box that sets no display stand one under the other.
   if (kind === "row" && (ownValues.display === undefined || ownValues.display === "block")) look.direction = "column";
-  if (kind === "row" && ownValues.display === "grid") todo.push({ kind: "generator", where, what: `display: grid; grid-template-columns: ${ownValues["grid-template-columns"] ?? ""}`, why: "a grid of named tracks" });
+  if (kind === "row" && ownValues.display === "grid" && look.columns === undefined) todo.push({ kind: "generator", where, what: `display: grid; grid-template-columns: ${ownValues["grid-template-columns"] ?? ""}`, why: "a grid of named tracks" });
   if (kind === "row" && ownValues.width === "var(--fill)") look.width = "fill";
 
   // The line between two items: the child rows draw a top border that the first one drops.

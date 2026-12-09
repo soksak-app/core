@@ -115,12 +115,12 @@ test("the writers lay the items of a row in the tracks of its columns", () => {
   const grid = row({ columns: ["fr", "w-control", "auto"], align: "center", gap: "u-8" });
   assert.match(css(grid), /^\.sample-row\{display:grid;grid-template-columns:minmax\(0,1fr\) var\(--w-control\) auto;align-items:center;gap:var\(--u-8\)\}$/);
   assert.match(go(grid), /ui\.Grid\(s\.binder\.Name\(c, name, ""\)\)\.ColumnTracks\(ui\.Fr\(1\), ui\.Fixed\(s\.step\("w-control"\)\), ui\.FitContent\(\)\)/);
-  // gpuikit lays one item in each track of a flex row: fr grows and shrinks to no width, a width is fixed and auto fits its content.
+  // gpuikit lays the items in the track list of a grid of gpui-pre: fr is minmax(0, 1fr), a width its length and auto auto (F1987-14.18).
   const drawn = rust(grid);
-  assert.match(drawn, /0 => div\(\)\.flex_1\(\)\.min_w_0\(\),/);
-  assert.match(drawn, /1 => div\(\)\.flex_none\(\)\.w\(self\.look\.step\("w-control"\)\),/);
-  assert.match(drawn, /_ => div\(\)\.flex_none\(\),/);
-  assert.match(drawn, /\.children\(self\.children\.into_iter\(\)\.enumerate\(\)\.map\(/);
+  assert.match(drawn, /gpui_kit::GridTrack::minmax\(zero, gpui_kit::TrackSize::Fr\(1\.\)\)/);
+  assert.match(drawn, /gpui_kit::GridTrack::length\(self\.look\.step\("w-control"\)\)/);
+  assert.match(drawn, /gpui_kit::GridTrack::auto\(\)/);
+  assert.match(drawn, /\.grid\(\)[\s\S]*\.grid_template_cols\(cols\)[\s\S]*\.children\(self\.children\)/);
 });
 
 test("a track that is no width of the scale and no chrome metric is outside the scale", () => {

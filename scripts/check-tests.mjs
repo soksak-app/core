@@ -161,6 +161,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("card and sidebar parts of the component inventory", "declaration", ["docs/spec/component-inventory.json"], ["scripts/test/components-card.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("gpuikit layer order", "js-ts", ["scripts/check-layer-order.mjs"], ["scripts/test/check-layer-order.test.mjs"]),
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs", "scripts/rust-syntax/src/parity.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs", "scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("parity check", "js-ts", ["scripts/check-parity.mjs", "scripts/parity/facts-js.mjs", "scripts/parity/facts.mjs"], ["scripts/test/check-parity.test.mjs", "scripts/test/parity-readers.test.mjs"], { sharedTests: true }),
@@ -921,7 +922,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/generate-row-metric-track.test.mjs", id: "the reader takes a column track of a chrome metric, and refuses a track of no metric" },
-      { file: "scripts/test/generate-row-metric-track.test.mjs", id: "every host draws the track of the metric: the grid track on the page, Fixed in mygo, a fixed cell in gpuikit" },
+      { file: "scripts/test/generate-row-metric-track.test.mjs", id: "every host draws the track of the metric: the grid track on the page, Fixed in mygo, a length track of the grid in gpuikit" },
     ],
     expected: "A column track of a row may be a chrome metric, in the page, mygo and gpuikit alike.",
     levels: ["unit"],

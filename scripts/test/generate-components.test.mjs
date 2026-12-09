@@ -910,7 +910,11 @@ test("every gpuikit component that the writer writes is in the form of rustfmt, 
   const bar = scaleBar();
   const { borderTop, ...plainLook } = bar.look;
   const unsized = { ...bar, name: "plainBar", params: bar.params.filter((param) => !["size", "length"].includes(param.kind)), look: plainLook };
-  const components = [...repositorySpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION)];
+  // Grids of every track kind, among them a track of a long metric name that rustfmt breaks over lines (F1987-14.17).
+  const grids = [{ columns: ["set-label-w", "fr", "auto", "w-picker"] }, { columns: [{ fill: "theme-swatch-min-w" }], gap: "u-2" },
+    { columns: ["fr"], rows: [{ shrink: "head-h" }, "fr", { shrink: "theme-swatch-min-w" }, "auto"] }, { columns: [{ shrink: "set-label-w" }] }]
+    .map((look, at) => ({ ...bareRow(look), name: `sampleGrid${at}` }));
+  const components = [...repositorySpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK), ...grids] }, DECLARATION)];
   const changed = [];
   for (const component of components) {
     const file = join(holder, `${component.name}.rs`);
@@ -1371,4 +1375,151 @@ test("every named gpuikit text part lists the control of its name and its text",
         let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
         vec![control]
     }`));
+});
+
+// A part placed over its parent at an anchor of its box, with offsets of the scale or chrome metrics, means one placement on every host
+// (F1987-14.00); the model is in the comment of PLACE_ANCHORS of the generator.
+test("a row of place stands over its parent at its anchor and offsets, and a row of stage anchors its placed items, on every host", () => {
+  const [corner] = readSpec({ components: [bareRow({ place: { anchor: "top-right", x: "toast-right", y: "u-2" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(corner), /^\.sample-tools\{display:flex;position:absolute;top:var\(--u-2\);right:var\(--toast-right\)\}$/m);
+  assert.match(writerOf("mygo")(corner), /ui\.Row\(c\)\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.Right\(s\.metrics\.toastRight\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(corner)), /div\(\)\.flex\(\)\.absolute\(\)\.top\(self\.look\.step\("u-2"\)\)\.right\(d\.length\("toast-right"\)\)/);
+  // Over the window, the page places the part fixed; mygo and gpuikit place it over the window root that the caller draws it in.
+  const [fixed] = readSpec({ components: [bareRow({ place: { anchor: "bottom-left", over: "window" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(fixed), /position:fixed;bottom:0;left:0/);
+  assert.match(writerOf("mygo")(fixed), /\.Absolute\(\)\.Bottom\(0\)\.Left\(0\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(fixed)), /\.absolute\(\)\.bottom_0\(\)\.left_0\(\)/);
+  const [fill] = readSpec({ components: [bareRow({ place: { anchor: "fill" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(fill), /position:absolute;inset:0/);
+  assert.match(writerOf("mygo")(fill), /\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(fill)), /\.absolute\(\)\.inset_0\(\)/);
+  // A middle anchor centers the part on its middle axis: by half its own size on the page and in mygo, in a full cell in gpuikit.
+  const [middle] = readSpec({ components: [bareRow({ place: { anchor: "top", y: "u-2" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(middle), /position:absolute;top:var\(--u-2\);left:50%;transform:translateX\(-50%\)/);
+  assert.match(writerOf("mygo")(middle), /\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.LeftPercent\(50\)\.TranslatePercent\(-50, 0\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(middle)),
+    /letplaced=div\(\)\.flex\(\)\.children\(self\.children\);div\(\)\.absolute\(\)\.inset_0\(\)\.flex\(\)\.justify_center\(\)\.items_start\(\)\.pt\(self\.look\.step\("u-2"\)\)\.child\(placed\)/);
+  const [stage] = readSpec({ components: [bareRow({ stage: true })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(stage), /^\.sample-tools\{display:flex;position:relative\}$/m);
+  assert.doesNotMatch(writerOf("mygo")(stage), /Absolute|Relative/);
+  assert.doesNotMatch(writerOf("gpuikit")(stage), /absolute|relative/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "middle" } })] }, DECLARATION), /the look place anchor middle is not/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "top", x: "u-2" } })] }, DECLARATION), /the look place anchor top takes no x/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "top-left", over: "card" } })] }, DECLARATION), /the look place over card/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "top-left", y: "u-9x" } })] }, DECLARATION), /y/);
+  assert.throws(() => readSpec({ components: [bareRow({ stage: 1 })] }, DECLARATION), /the look stage is not true/);
+  assert.throws(() => readSpec({ components: [bareRow({ stage: true, place: { anchor: "fill" } })] }, DECLARATION), /both place and stage/);
+});
+
+// The order of a placed part over its siblings and the window is a named level, one number of LAYERS on every host (F1987-14.02).
+test("a row of level stands in its named level over its siblings and the window, on every host", () => {
+  const [rail] = readSpec({ components: [bareRow({ place: { anchor: "fill" }, level: "rail" })] }, DECLARATION);
+  assert.equal(generator.LAYERS.rail, 3);
+  assert.deepEqual(Object.keys(generator.LAYERS), ["base", "raised", "grip", "rail", "divider", "drop", "popup", "focus", "toast", "notice", "modal"]);
+  assert.match(writerOf("page", 1)(rail), /^\.sample-tools\{display:flex;position:absolute;inset:0;z-index:3\}$/m);
+  assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
+  // GPUI has no z-index: a level inside the parent stays there in the order its holder gives (F1987-14.10).
+  assert.match(rustTokens(writerOf("gpuikit")(rail)), /div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)/);
+  const [modal] = readSpec({ components: [bareRow({ place: { anchor: "center", over: "window" }, level: "modal" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(modal), /position:fixed;top:50%;left:50%;transform:translate\(-50%,-50%\);z-index:200/);
+  assert.match(writerOf("mygo")(modal), /\.TranslatePercent\(-50, -50\)\.ZIndex\(200\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(modal)),
+    /letlayered=div\(\)\.absolute\(\)\.inset_0\(\)\.flex\(\)\.justify_center\(\)\.items_center\(\)\.child\(placed\);gpui_kit::deferred\(layered\)\.with_priority\(200\)/);
+  const [base] = readSpec({ components: [bareRow({ stage: true, level: "base" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(base), /^\.sample-tools\{display:flex;position:relative;z-index:0\}$/m);
+  assert.match(writerOf("mygo")(base), /\.ZIndex\(0\)/);
+  assert.doesNotMatch(writerOf("gpuikit")(base), /deferred/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "fill" }, level: "top" })] }, DECLARATION), /the look level top is not one of base/);
+  assert.throws(() => readSpec({ components: [bareRow({ level: "rail" })] }, DECLARATION), /the look level needs place or stage/);
+});
+
+// A grid track may be a chrome metric, a track of a least width that repeats as often as the room holds it, and a row track of a grid of
+// one column (F1987-14.04).
+test("a grid takes tracks of chrome metrics, a repeated track of a least width and row tracks, on every host", () => {
+  const [label] = readSpec({ components: [bareRow({ columns: ["set-label-w", "fr"] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(label), /^\.sample-tools\{display:grid;grid-template-columns:var\(--set-label-w\) minmax\(0,1fr\)\}$/m);
+  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\), ui\.Fr\(1\)\)/);
+  // gpuikit lays a grid of the tracks of gpui-pre (fork integrate, GridTrack), each track as the page sizes it (F1987-14.17).
+  assert.match(rustTokens(writerOf("gpuikit")(label)),
+    /letzero=gpui_kit::TrackSize::Length\(gpui_kit::px\(0\.\)\.into\(\)\);letcols=\[gpui_kit::GridTrack::length\(d\.length\("set-label-w"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.children\(self\.children\)/);
+  const [swatches] = readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }], gap: "u-2" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(swatches), /display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
+  assert.match(writerOf("mygo")(swatches), /\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);
+  // gpuikit repeats a track of the least width and a share of the rest as often as the room holds it in AutoFillGrid: one rule, a track
+  // list that repeats is an AutoFillGrid and a list of explicit tracks a grid of gpui-pre.
+  const fillRust = rustTokens(writerOf("gpuikit")(swatches));
+  assert.match(fillRust, /div\(\)\.flex\(\)\.child\(crate::components::AutoFillGrid::new\(self\.children,d\.length\("theme-swatch-min-w"\),self\.look\.step\("u-2"\),?\)\)/);
+  assert.doesNotMatch(fillRust, /grid_template_cols|flex_wrap/);
+  const [frame] = readSpec({ components: [bareRow({ columns: ["fr"], rows: ["head-h", "fr", "foot-h"] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(frame), /display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:var\(--head-h\) minmax\(0,1fr\) var\(--foot-h\)/);
+  assert.match(writerOf("mygo")(frame), /\.ColumnTracks\(ui\.Fr\(1\)\)\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\)/);
+  // gpuikit lays the row tracks as the grid template rows.
+  const rust = rustTokens(writerOf("gpuikit")(frame));
+  assert.match(rust, /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];letrows=\[gpui_kit::GridTrack::length\(d\.length\("head-h"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::length\(d\.length\("foot-h"\)\)\];/);
+  assert.match(rust, /div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.grid_template_rows\(rows\)\.children\(self\.children\)/);
+  assert.doesNotMatch(rust, /flex_col|match at/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }, "fr"] })] }, DECLARATION), /the look columns fill is the one track/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ fill: "nowhere-w" }] })] }, DECLARATION), /nowhere-w/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: ["nowhere-w"] })] }, DECLARATION), /the look columns track nowhere-w/);
+  assert.throws(() => readSpec({ components: [bareRow({ rows: ["fr"] })] }, DECLARATION), /the look rows needs columns of one track/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr", "auto"], rows: ["fr"] })] }, DECLARATION), /the look rows needs columns of one track/);
+});
+
+// A track of a metric that shrinks, minmax(0, metric): the metric where there is room, less down to nothing where there is not, columns and
+// rows alike (F1987-14.13).
+test("a grid takes tracks of a metric that shrink to nothing, on every host", () => {
+  const [frame] = readSpec({ components: [bareRow({ columns: ["fr"], rows: [{ shrink: "head-h" }, "fr", { shrink: "foot-h" }] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(frame), /grid-template-rows:minmax\(0,var\(--head-h\)\) minmax\(0,1fr\) minmax\(0,var\(--foot-h\)\)/);
+  assert.match(writerOf("mygo")(frame), /\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\)\.Shrink\(\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\.Shrink\(\)\)/);
+  // gpuikit sizes the track minmax(0, metric), so the grid shares the short room as the page and mygo do (F1987-14.17).
+  assert.match(rustTokens(writerOf("gpuikit")(frame)),
+    /letrows=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("head-h"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("foot-h"\)\.into\(\)\)\)\];/);
+  const [label] = readSpec({ components: [bareRow({ columns: [{ shrink: "set-label-w" }, "fr"] })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(label), /grid-template-columns:minmax\(0,var\(--set-label-w\)\) minmax\(0,1fr\)/);
+  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\)\.Shrink\(\), ui\.Fr\(1\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(label)), /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("set-label-w"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "nowhere-w" }] })] }, DECLARATION), /the look columns track shrink nowhere-w is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "w-1" }] })] }, DECLARATION), /the look columns track shrink w-1 is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr"], rows: [{ shrink: "head-h", fill: "x" }] })] }, DECLARATION), /the look rows track/);
+});
+
+// gpuikit floats only the levels over the window (drop and above) by deferred; a level inside its parent stays in the parent, under its
+// clip, and its holder adds the siblings in the order of LEVEL, as mygo orders siblings by ZIndex inside their parent (F1987-14.09).
+test("gpuikit floats only the window levels, and a level inside the parent keeps its clip and names its order", () => {
+  const [rail] = readSpec({ components: [bareRow({ place: { anchor: "fill" }, level: "rail" })] }, DECLARATION);
+  const low = rustTokens(writerOf("gpuikit")(rail));
+  assert.doesNotMatch(low, /deferred/);
+  assert.match(low, /pubconstLEVEL:u8=3;/);
+  assert.match(low, /div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)/);
+  const [drop] = readSpec({ components: [bareRow({ place: { anchor: "fill" }, level: "drop" })] }, DECLARATION);
+  const high = rustTokens(writerOf("gpuikit")(drop));
+  assert.match(high, /gpui_kit::deferred\(layered\)\.with_priority\(40\)/);
+  assert.match(high, /pubconstLEVEL:u8=40;/);
+  assert.match(writerOf("mygo")(rail), /\.ZIndex\(3\)/);
+});
+
+// A text, a button and a button of an icon take place, stage and layer as a row does (F1987-14.11).
+const placedNote = (look) => ({ name: "sampleNote", family: "menu", summary: "a sample note", element: null, role: null,
+  params: [{ name: "text", kind: "text" }], parts: { kind: "text", text: "text" }, look: { color: "muted", ...look }, states: [], behaviors: [],
+  targets: { page: { class: "sample-note" } } });
+
+test("a text and a button of an icon stand placed and layered as a row does, on every host", () => {
+  const [note] = readSpec({ components: [placedNote({ place: { anchor: "bottom-right", x: "u-2", y: "u-2" }, level: "rail" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(note), /^\.sample-note\{[^}]*position:absolute;bottom:var\(--u-2\);right:var\(--u-2\);z-index:3\}$/m);
+  assert.match(writerOf("mygo")(note), /ui\.Text\(c, text\)[^\n]*\.Absolute\(\)\.Bottom\(s\.step\("u-2"\)\)\.Right\(s\.step\("u-2"\)\)\.ZIndex\(3\)/);
+  const rust = rustTokens(writerOf("gpuikit")(note));
+  assert.match(rust, /div\(\)\.absolute\(\)\.bottom\(self\.look\.step\("u-2"\)\)\.right\(self\.look\.step\("u-2"\)\)/);
+  assert.match(rust, /pubconstLEVEL:u8=3;/);
+  assert.doesNotMatch(rust, /deferred/);
+  const [staged] = readSpec({ components: [placedNote({ stage: true })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(staged), /^\.sample-note\{[^}]*position:relative\}$/m);
+  const brand = repositorySpec().find((component) => component.name === "chromeBrand");
+  const [popup] = readSpec({ components: [{ ...brand, look: { ...brand.look, place: { anchor: "top-right" }, level: "popup" } }] }, DECLARATION);
+  assert.match(writerOf("page", 1)(popup), /position:absolute;top:0;right:0;z-index:41/);
+  assert.match(writerOf("mygo")(popup), /\n\tbutton\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.ZIndex\(41\)\n/);
+  const icon = rustTokens(writerOf("gpuikit")(popup));
+  assert.match(icon, /letbutton=crate::components::accessible\(div\(\)\.id\(id\),"button",self\.label\.clone\(\)\)\.absolute\(\)\.top_0\(\)\.right_0\(\)/);
+  assert.match(icon, /gpui_kit::deferred\(layered\)\.with_priority\(41\)/);
+  assert.throws(() => readSpec({ components: [placedNote({ level: "rail" })] }, DECLARATION), /the look level needs place or stage/);
+  assert.throws(() => readSpec({ components: [placedNote({ place: { anchor: "middle" } })] }, DECLARATION), /the look place anchor middle/);
 });

@@ -96,14 +96,49 @@ const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
 // (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
-const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "border", "radius"]);
+// A track may also be a chrome metric, a fixed length, and {fill: <metric>}, the one track of a grid that repeats a track of that least
+// width as often as the room holds it and shares the rest (repeat(auto-fill, minmax(m, 1fr))); rows are the row tracks of a grid of one
+// column (F1987-14.05). {shrink: <metric>}, a track of columns or rows, is the metric where there is room and less, down to nothing, where
+// there is not (minmax(0, metric)): the page writes minmax and mygo ui.Fixed(m).Shrink() (F1987-14.14). gpuikit lays every grid with the
+// track lists of the gpui-pre fork (grid_template_cols and grid_template_rows), each track sized as the page sizes it (F1987-14.18).
+const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "rows", "border", "radius"]);
 
 // The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
 const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
+// A placed part stands over the box of its parent, out of the flow of the parent, at one of the nine points of a box in the order of
+// mygo ui.Anchor, or covers the parent (fill) (F1987-14.01). x is its offset from the left or right side its anchor names and y from the
+// top or bottom side; a middle anchor centers the part on its middle axis and takes no offset there, and fill insets the part by x on
+// the left and the right and by y on the top and the bottom. over window places it over the window: the page fixes it, mygo and gpuikit
+// place it over the root of the window that the caller draws it in. A row of stage anchors its placed items on its box: the page makes it
+// positioned, and mygo and gpuikit place an absolute part over its direct parent in any case. The placement means the same box on each
+// host because each places against the direct parent (mygo Absolute: the padding box of the parent; GPUI: the parent of taffy).
+export const PLACE_ANCHORS = Object.freeze(["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right", "fill"]);
+const PLACE_KEYS = Object.freeze(["anchor", "x", "y", "over"]);
+const PLACEMENT_KEYS = Object.freeze(["place", "stage", "level"]);
+const PLACE_OVERS = Object.freeze(["parent", "window"]);
+/** The side of the x axis (left, right or null for the middle) and of the y axis (top, bottom or null) that anchor names. */
+const anchorSides = (anchor) => {
+  if (anchor === "fill") return { x: "both", y: "both" };
+  const at = PLACE_ANCHORS.indexOf(anchor);
+  return { x: ["left", null, "right"][at % 3], y: ["top", null, "bottom"][Math.floor(at / 3)] };
+};
+
+// The order of a placed or staged part over its siblings and the window is a named level, from the base of the flow to a modal over the
+// window, and each host draws the number of its level (F1987-14.03): the page its z-index, mygo its ZIndex, and gpuikit, which has no
+// z-index, a level above base as a deferred element of that priority, which paints after the tree in the order of the priorities. The
+// numbers are those of app.css, so a part the converter reads from the page keeps its order there.
+export const LAYERS = Object.freeze({ base: 0, raised: 1, grip: 2, rail: 3, divider: 4, drop: 40, popup: 41, focus: 80, toast: 190, notice: 191, modal: 200 });
+
+/** Whether track is a track {shrink: <metric>} of a chrome metric that shrinks to nothing. */
+const isShrinkTrack = (track) => track !== null && typeof track === "object" && Object.hasOwn(track, "shrink");
+// A fill track {fill: <chrome metric>} repeats as many columns of that least width as fit and shares the rest (repeat(auto-fill) of the
+// page), as the theme swatches take as many columns as the pane holds (F1987-8.10); it is the one track of its grid.
+const isFillTrack = (track) => track !== null && typeof track === "object" && Object.hasOwn(track, "fill");
+/** The least width of the fill track of a look, the one track that repeats, or undefined for a list of explicit tracks. */
+const fillTrackOf = (look) => look.columns?.find(isFillTrack)?.fill;
 /** Whether track is a track of a grid of the scale steps steps. */
-// A track may also be a chrome metric, as the action columns of a debug file row are dbg-act-w wide (F1987-8.44).
 const isTrack = (steps, track, chrome = {}) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"))
-  || Object.hasOwn(chrome, track);
+  || (typeof track === "string" && !steps.has(track) && Object.hasOwn(chrome, track));
 
 /** The four sides of a padding of one to four steps, top, right, bottom and left, as the CSS shorthand reads them. */
 export const paddingSides = (padding) => {
@@ -281,7 +316,7 @@ const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
-  "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", ...DIALOG_ROW_KEYS]);
+  "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -1410,6 +1445,38 @@ export function readSpec(spec, declaration) {
         } else refuse(name, `a select has the state ${state.state}`);
       }
     };
+    // The placement of a part, place, stage and level, which a row, a text and a button take (F1987-14.12).
+    const placement = (value) => {
+    if (value.stage !== undefined && value.stage !== true) refuse(name, "the look stage is not true");
+    if (value.place !== undefined) {
+      const place = value.place;
+      onlyKeys(name, "the look place", place, PLACE_KEYS);
+      if (!PLACE_ANCHORS.includes(place.anchor)) refuse(name, `the look place anchor ${place.anchor} is not one of ${PLACE_ANCHORS.join(", ")}`);
+      if (place.over !== undefined && !PLACE_OVERS.includes(place.over)) refuse(name, `the look place over ${place.over} is not parent or window`);
+      const sides = anchorSides(place.anchor);
+      for (const axis of ["x", "y"]) {
+        if (place[axis] === undefined) continue;
+        if (sides[axis] === null) refuse(name, `the look place anchor ${place.anchor} takes no ${axis}`);
+        const offset = place[axis];
+        if (typeof offset !== "string" || !((steps.has(offset) && offset.startsWith("u-")) || Object.hasOwn(chrome, offset))) {
+          refuse(name, `the look place ${axis} ${offset} is no step u- of the scale and no chrome metric`);
+        }
+      }
+      if (value.stage !== undefined) refuse(name, "the look has both place and stage: a placed part anchors its placed items already");
+    }
+    if (value.level !== undefined) {
+      if (!Object.hasOwn(LAYERS, value.level)) refuse(name, `the look level ${value.level} is not one of ${Object.keys(LAYERS).join(", ")}`);
+      if (value.place === undefined && value.stage === undefined) refuse(name, "the look level needs place or stage, as only a placed or staged part has an order");
+    }
+    };
+    let placed;
+    if (!["row", "radios"].includes(kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined)) {
+      if (kind !== "text" && kind !== "button") refuse(name, `a part of the kind ${kind} takes no place, stage or level`);
+      placement(component.look);
+      placed = component.look;
+      const { place, stage, level, ...rest } = component.look;
+      component = { ...component, look: rest };
+    }
     if (kind === "row" || kind === "radios") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
@@ -1429,18 +1496,37 @@ export function readSpec(spec, declaration) {
         if (value.columns !== undefined || value.direction !== undefined) refuse(name, "the look wrap is a row of no columns and no direction");
         if (paramsOf(component, "flag").length > 0 || paramsOf(component, "depth").length > 0) refuse(name, "a row of the look wrap has no flag and no depth");
       }
+      // A shrinking track holds one chrome metric and nothing else.
+      const shrinkTrack = (key, track) => {
+        if (Object.keys(track).length !== 1) refuse(name, `the look ${key} track ${JSON.stringify(track)} holds more than shrink`);
+        if (typeof track.shrink !== "string" || steps.has(track.shrink) || !Object.hasOwn(chrome, track.shrink)) {
+          refuse(name, `the look ${key} track shrink ${track.shrink} is no chrome metric`);
+        }
+      };
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
-        // A track fill:<chrome metric> repeats as many columns of that least width as fit and shares the rest, as the theme swatches
-        // take as many columns as the pane holds (F1987-8.10).
-        for (const track of value.columns) {
-          const fill = typeof track === "string" && track.startsWith("fill:") ? track.slice("fill:".length) : undefined;
-          if (fill === undefined ? !isTrack(steps, track, chrome) : !Object.hasOwn(chrome, fill)) {
-            refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale, a chrome metric or fill:<chrome metric>`);
+        const fill = value.columns.find((track) => track !== null && typeof track === "object" && !isShrinkTrack(track));
+        if (fill !== undefined) {
+          if (value.columns.length > 1) refuse(name, "the look columns fill is the one track of its grid");
+          onlyKeys(name, "the look columns fill", fill, ["fill"]);
+          if (typeof fill.fill !== "string" || !Object.hasOwn(chrome, fill.fill)) refuse(name, `the look columns fill ${fill.fill} is no chrome metric`);
+        } else {
+          for (const track of value.columns) {
+            if (isShrinkTrack(track)) shrinkTrack("columns", track);
+            else if (!isTrack(steps, track, chrome)) refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale or a chrome metric`);
           }
-          if (fill !== undefined && value.columns.length > 1) refuse(name, "an auto-fill track is the only track of its row");
         }
         if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
+      }
+      if (value.rows !== undefined) {
+        if (value.columns?.length !== 1 || typeof value.columns[0] !== "string") refuse(name, "the look rows needs columns of one track");
+        if (!Array.isArray(value.rows) || value.rows.length === 0) refuse(name, "the look rows holds no track");
+        for (const track of value.rows) {
+          if (isShrinkTrack(track)) shrinkTrack("rows", track);
+          else if (!(track === "fr" || track === "auto" || (typeof track === "string" && !steps.has(track) && Object.hasOwn(chrome, track)))) {
+            refuse(name, `the look rows track ${track} is not fr, auto or a chrome metric`);
+          }
+        }
       }
       if (value.border !== undefined) {
         onlyKeys(name, "the look border", value.border, ["sides", "color", "style"]);
@@ -1522,6 +1608,7 @@ export function readSpec(spec, declaration) {
       // A row of push end takes the free room of its parent before it, as the overlay toggles sit at the end of a card head
       // (F1987-8.24).
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
+      placement(value);
       // The shadow names a declared shadow: its chrome lengths <shadow>-y and <shadow>-blur and its chrome ratio <shadow>-opacity, drawn
       // black at that opacity, as the list of a select casts it (F1987-6.20).
       // A shadow of steps names its y and its blur by steps u- of the scale, which a row of the frame draws at the frame factor, and its
@@ -2419,7 +2506,7 @@ export function readSpec(spec, declaration) {
     if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
-    return component;
+    return placed === undefined ? component : { ...component, look: placed };
   }), tokens);
 }
 
@@ -5944,6 +6031,9 @@ function overlayPlace(overlay) {
   return { edge, outside: overlay.over === "outside", along };
 }
 
+/** Whether a part other than a row is placed, staged or layered (F1987-14.12). */
+const placedPart = (component) => !["row", "radios"].includes(component.parts.kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
+
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
   const rules = pageRulesOf(component);
@@ -5989,8 +6079,21 @@ function carryFrame(rule) {
   }).join(";")}}`);
 }
 
-/** The rules of a component on the page, before a carried frame multiplies their lengths. */
+/** The rules of a component on the page with the placement of a placed part, before a carried frame multiplies their lengths. */
 function pageRulesOf(component) {
+  const rules = pagePartRules(component);
+  if (!placedPart(component)) return rules;
+  // A placed text or button takes the declarations of its placement on the rule of its class.
+  const look = component.look;
+  const decls = [...pagePlace(look), ...(look.level === undefined ? [] : [`z-index:${LAYERS[look.level]}`])];
+  const cls = component.targets.page.class;
+  const head = new RegExp(`^((?:button)?\\.${cls.replace(/-/g, "\\-")})\\{([^\\n]*)\\}$`, "m");
+  if (!head.test(rules)) return [`.${cls}{${decls.join(";")}}`, rules].filter((text) => text !== "").join("\n");
+  return rules.replace(head, (_, selector, body) => `${selector}{${body === "" ? "" : `${body};`}${decls.join(";")}}`);
+}
+
+/** The rules of a component on the page by its part. */
+function pagePartRules(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "select") return pageSelectRules(component);
@@ -6017,11 +6120,12 @@ function pageRulesOf(component) {
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
-    const track = (value) => (value.startsWith("fill:") ? `repeat(auto-fill,minmax(var(--${value.slice("fill:".length)}),1fr))`
+    const track = (value) => (isShrinkTrack(value) ? `minmax(0,var(--${value.shrink}))` : typeof value === "object" ? `repeat(auto-fill,minmax(var(--${value.fill}),1fr))`
       : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     // A layer covers the window over every other layer of the page at its chrome z-index (F1987-8.64).
     if (look.layer !== undefined) out.push("position:fixed", "inset:0", `z-index:var(--${look.layer})`);
+    if (look.rows !== undefined) out.push(`grid-template-rows:${look.rows.map(track).join(" ")}`);
     if (look.direction === "column") out.push("flex-direction:column");
     // A list resets the margin, the indent and the marks of an ol or a ul that the page gives it (F1987-17.04).
     if (component.role === "list") out.push("margin:0", ...(look.padding === undefined ? ["padding:0"] : []), "list-style:none");
@@ -6036,6 +6140,8 @@ function pageRulesOf(component) {
     if (look.push === "end") out.push("margin-inline-start:auto");
     if (look.wrap !== undefined) out.push("flex-wrap:wrap");
     if (look.clip === true) out.push("position:relative", "overflow:hidden");
+    out.push(...pagePlace(look));
+    if (look.level !== undefined) out.push(`z-index:${LAYERS[look.level]}`);
     if (component.targets.page.scroll === true) out.push("overflow-y:auto", "scrollbar-width:thin");
     // A sticky row stays at the top of its scrolling pane, above the rows that scroll under it (F1987-7.16).
     if (look.sticky === true) out.push("position:sticky", "top:0", "z-index:1");
@@ -6143,6 +6249,28 @@ function pageRulesOf(component) {
     return [...root, `${selector}{${out.join(";")}}`, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified].join("\n");
   }
   return pageTextRules(component);
+}
+
+/** The declarations that place a row of place or stage on the page (PLACE_ANCHORS). */
+function pagePlace(look) {
+  if (look.stage === true) return ["position:relative"];
+  const place = look.place;
+  if (place === undefined) return [];
+  const out = [`position:${place.over === "window" ? "fixed" : "absolute"}`];
+  const offset = (value) => (value === undefined || value === "u-0" ? "0" : `var(--${value})`);
+  const sides = anchorSides(place.anchor);
+  if (place.anchor === "fill") {
+    out.push(place.x === undefined && place.y === undefined ? "inset:0" : `inset:${offset(place.y)} ${offset(place.x)}`);
+    return out;
+  }
+  if (sides.y !== null) out.push(`${sides.y}:${offset(place.y)}`);
+  else out.push("top:50%");
+  if (sides.x !== null) out.push(`${sides.x}:${offset(place.x)}`);
+  else out.push("left:50%");
+  if (sides.x === null && sides.y === null) out.push("transform:translate(-50%,-50%)");
+  else if (sides.x === null) out.push("transform:translateX(-50%)");
+  else if (sides.y === null) out.push("transform:translateY(-50%)");
+  return out;
 }
 
 /**
@@ -6917,6 +7045,25 @@ function goSuggest(component) {
 
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
+  const text = goMethodOf(component);
+  if (!placedPart(component)) return text;
+  // A placed text or button takes the calls of its placement on its element: a statement on the element it names, else the end of the
+  // chain of its text.
+  const look = component.look;
+  const calls = goPlace(look, (value) => goLength(value)) + (look.level === undefined ? "" : `.ZIndex(${LAYERS[look.level]})`);
+  if (calls === "") return text;
+  const lines = text.split("\n");
+  const named = lines.findIndex((line) => /^\t\w+ := /.test(line));
+  if (named >= 0) lines.splice(named + 1, 0, `\t${/^\t(\w+) := /.exec(lines[named])[1]}${calls}`);
+  else {
+    const chain = lines.findIndex((line) => line.startsWith("\tui.Text("));
+    if (chain < 0) throw new Error(`${component.name}: mygo finds no element to place`);
+    lines[chain] += calls;
+  }
+  return lines.join("\n");
+}
+
+function goMethodOf(component) {
   unwritten(component, "mygo");
   if (component.parts.kind === "select") return goSelect(component);
   if (component.parts.kind === "radios") return goRadios(component);
@@ -6988,9 +7135,10 @@ function goRow(component) {
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
   // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
   if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
-  const track = (value) => (value.startsWith("fill:") ? `ui.Fr(1).Min(${length(value.slice("fill:".length))}).AutoFill()`
+  const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : isFillTrack(value) ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
     : value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
+  if (look.rows !== undefined) chain += `.RowTracks(${look.rows.map(track).join(", ")})`;
   // A column of scroll keeps its position in its scroll parameter across frames.
   for (const param of paramsOf(component, "scroll")) chain += `.TrackScroll(${param.name})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
@@ -7064,6 +7212,8 @@ function goRow(component) {
   }
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
   if (look.clip === true) chain += ".Clip()";
+  chain += goPlace(look, length);
+  if (look.level !== undefined) chain += `.ZIndex(${LAYERS[look.level]})`;
   // mygo draws the line between two items in a gap as wide as the line, which the line covers.
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
   // The texts of a dialog card inherit its line height.
@@ -7178,6 +7328,24 @@ function goRow(component) {
     ...height,
     ...blur,
   ].join("\n") + goBars(component);
+}
+
+/**
+ * The calls that place a row of place in mygo (PLACE_ANCHORS): Absolute places it over the padding box of its parent, and a middle anchor
+ * centers it by half of its own size, as the page does. A row of stage needs no call, as mygo places an absolute part over its parent.
+ */
+function goPlace(look, length) {
+  const place = look.place;
+  if (place === undefined) return "";
+  const offset = (value) => (value === undefined || value === "u-0" ? "0" : length(value));
+  const sides = anchorSides(place.anchor);
+  if (place.anchor === "fill") return `.Absolute().Top(${offset(place.y)}).Right(${offset(place.x)}).Bottom(${offset(place.y)}).Left(${offset(place.x)})`;
+  const call = (side) => side[0].toUpperCase() + side.slice(1);
+  let chain = ".Absolute()";
+  chain += sides.y === null ? ".TopPercent(50)" : `.${call(sides.y)}(${offset(place.y)})`;
+  chain += sides.x === null ? ".LeftPercent(50)" : `.${call(sides.x)}(${offset(place.x)})`;
+  if (sides.x === null || sides.y === null) chain += `.TranslatePercent(${sides.x === null ? -50 : 0}, ${sides.y === null ? -50 : 0})`;
+  return chain;
 }
 
 /**
@@ -9154,20 +9322,41 @@ function rustSuggest(component) {
   ].join("\n");
 }
 
-/** The component of gpuikit, by its part. */
+/** The component of gpuikit, by its part, with its placement and its mark of the top layer when its look has them. */
 function rustComponent(component) {
-  return component.topItem === true ? rustTopItem(component, rustComponentOf(component)) : rustComponentOf(component);
+  return rustPlacedTop(component, rustComponentOf(component));
 }
 
 /**
- * The component of gpuikit of an object of the top layer (topItem) from block, its component of gpuikit: it keeps the slots of the window
- * and its item id, which top sets, and its render draws the block of the component inside crate::top_layer::TopShape, which records
- * the bounds of the box with the radius of its look as the item of the top layer while it has slots ([top layer]
- * (docs/spec/native-surfaces.md#top-layer)). Without top it records nothing, as a part that stays in the base layer.
+ * The component of gpuikit of block, the component of its part, placed and marked (F1987-14.12, F1987-8.64): one pass over the block
+ * of every part. A placed text or button takes its own calls on the div it draws, a middle anchor its cell and a window level its
+ * deferred element around the value of its render, and LEVEL names its order among its siblings; a row draws its placement itself.
+ * An object of the top layer (topItem) then keeps the slots of the window and its item id, which top sets, and its render draws the
+ * block inside crate::top_layer::TopShape, which records the bounds of the box with the radius of its look as the item of the top layer
+ * while it has slots ([top layer](docs/spec/native-surfaces.md#top-layer)). Without top it records nothing, as a part that stays in
+ * the base layer.
  */
-function rustTopItem(component, block) {
+function rustPlacedTop(component, part) {
   const type = rustType(component.name);
   const look = component.look;
+  let block = part;
+  if (placedPart(component)) {
+    // A row draws its placement itself (rustRow), so only a text or a button is placed here.
+    const { own, outer } = rustPlace(look, (value) => rustLength(value, (name) => `declarations().length(${JSON.stringify(name)})`));
+    let lines = block.split("\n");
+    const div = lines.findIndex((line) => /^ {8}(let \w+ = )?(div\(\)|crate::components::accessible\(div\(\)\.id\(id\), .*\))$/.test(line));
+    if (own.length > 0) {
+      if (div < 0) throw new Error(`${component.name}: gpuikit finds no div to place`);
+      lines.splice(div + 1, 0, ...own.map((call) => `            ${call}`));
+    }
+    const impl = lines.indexOf(`impl ${rustType(component.name)} {`);
+    if (impl >= 0) lines.splice(impl + 1, 0, ...rustLayerConst(look));
+    const render = lines.findIndex((line) => line.startsWith("    fn render("));
+    const close = lines.findIndex((line, at) => at > render && line === "    }");
+    lines = [...lines.slice(0, render + 1), ...rustLayer(look, rustOuter(outer, lines.slice(render + 1, close))), ...lines.slice(close)];
+    block = lines.join("\n");
+  }
+  if (component.topItem !== true) return block;
   const fail = (what) => refuse(component.name, `the gpuikit block of the top item has no ${what}`);
   const struct = `pub struct ${type} {\n`;
   const structAt = block.indexOf(struct);
@@ -9210,7 +9399,6 @@ function rustTopItem(component, block) {
   ].join("\n");
 }
 
-/** The component of gpuikit, by its part, of no mark of the top layer. */
 function rustComponentOf(component) {
   unwritten(component, "gpuikit");
   if (component.parts.kind === "select") return rustSelect(component);
@@ -9525,8 +9713,11 @@ function rustRow(component) {
   // A row that a modifier scrolls on y is stateful by an id, which the scroll of gpui needs: its element name, else its kind.
   const modified = rowModifiers(component);
   const scrolled = modified.some((each) => each.look.scroll === "y") && !focused;
+  // One rule lays the columns of a row: a list of explicit tracks is a grid of the track lists of gpui-pre (rustGridTracks), and a fill
+  // track, which repeats, is an AutoFillGrid in a flex row, which takes its count of columns from its width (F1987-14.18, F1987-8.10).
+  const grid = look.columns !== undefined && fillTrackOf(look) === undefined;
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []),
-    ...(scrolled ? [bare ? `.id(${JSON.stringify(component.name)})` : `.id(${rowId})`] : []), ".flex()"];
+    ...(scrolled ? [bare ? `.id(${JSON.stringify(component.name)})` : `.id(${rowId})`] : []), grid ? ".grid()" : ".flex()"];
   // A layer fills its holder, which the Dialog of gpui_base places over the window and in which it keeps the focus and Escape; gpui
   // orders it by the priority of the Dialog, so it writes no z-index (F1987-8.64).
   // A cover writes no blur: gpui-pre draws no filter of an element (its scene has no blur primitive), so the gpuikit host blurs the
@@ -9576,7 +9767,7 @@ function rustRow(component) {
   else if (look.maxHeight !== undefined) calls.push(`.max_h(${rowLength(look.maxHeight)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   // The gap of a row of an auto-fill track is the gap of its AutoFillGrid.
-  if (look.gap !== undefined && !look.columns?.[0]?.startsWith("fill:")) calls.push(`.gap(${rowLength(look.gap)})`);
+  if (look.gap !== undefined && fillTrackOf(look) === undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it (the whole height of the
   // holder) with the inset as its padding toward the edge; a div of no handler lets the pointer through (F1987-6.90).
   if (look.overlay !== undefined) {
@@ -9588,6 +9779,8 @@ function rustRow(component) {
   }
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
   calls.push(...rustStructure(look, undefined, depths[0]), ...rustSelf(look));
+  const tracks = grid ? rustGridTracks(look, rowLength) : [];
+  if (grid) calls.push(".grid_template_cols(cols)", ...(look.rows === undefined ? [] : [".grid_template_rows(rows)"]));
   // A row of the height of its padding has the height that its function gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   const heightFn = `${rustSnake(component.name)}_height`;
@@ -9609,6 +9802,10 @@ function rustRow(component) {
   // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
   if (typeof look.radius === "object") calls.push(`.rounded(self.look.radius_ratio(${JSON.stringify(look.radius.ratio)}))`);
   else if (look.radius !== undefined) calls.push(`.rounded(${isStep(look.radius) ? `self.look.step(${JSON.stringify(look.radius)})` : rowLength(look.radius)})`);
+  // A placed row stands over its parent: a corner or fill places the div itself, and a middle anchor stands in a cell over the whole
+  // parent that centers it on its middle axis, as GPUI has no translation by a share of the own size (PLACE_ANCHORS).
+  const { own: placing, outer } = rustPlace(look, rowLength);
+  calls.push(...placing);
   // The texts of a dialog card inherit its line height.
   if (look.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.line)})))`);
   // The declared shadow: black at its opacity, its y below the row and blurred by its blur, as the list of a select casts it.
@@ -9697,7 +9894,7 @@ function rustRow(component) {
       "            });", "        },", "        |_, _, _, _| {},", "    )", "    .absolute()", "    .size_full(),", ")");
   }
   // gpuikit lays a grid of one auto-fill track with AutoFillGrid, which takes its count of columns from its width.
-  const fill = look.columns?.[0]?.startsWith("fill:") ? look.columns[0].slice("fill:".length) : undefined;
+  const fill = fillTrackOf(look);
   // Each item of a row that wraps at a basis is a div that starts at the basis and grows into the rest of its line (F1987-7.15).
   if (look.wrap?.basis !== undefined) {
     calls.push(".children(self.children.into_iter().map(|child| {", "    div()", "        .flex_basis(basis)", "        .flex_grow()", "        .flex_shrink()",
@@ -9710,21 +9907,16 @@ function rustRow(component) {
     // gpuikit draws the line between two items on the top of a cell around each item after the first, a column that stretches its item.
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
       `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
-  } else if (look.columns === undefined) calls.push(".children(self.children);");
-  else {
-    // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
-    // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
-    const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()"
-      : isStep(value) ? `div().flex_none().w(self.look.step(${JSON.stringify(value)}))`
-        : `div().flex_none().w(declarations().length(${JSON.stringify(value)}))`);
-    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
-      ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
-      `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
-  }
+  } else calls.push(".children(self.children);");
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && bareLabel === null) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
     : `${type} is ${component.summary}: a row${hasSize ? " of its size" : ""}${look.background === undefined ? "" : ` in ${colorWords(look.background)}`}${look.borderTop === undefined ? "" : ` whose top line has the width ${rustSnake(look.borderTop.width)}`}, recorded as the element of its name${item === undefined ? "" : " keyed by its item"} with the role ${component.role}${label === undefined ? "" : ` and the label ${label}`}. Its children are its items.`;
+  // The lines of a bare row whose chain is short but for the AutoFillGrid that ends it on lines of its own, as rustfmt writes them.
+  const fillAt = calls.indexOf(".child(crate::components::AutoFillGrid::new(");
+  const overflowHead = `div()${calls.slice(0, fillAt).join("")}.child(crate::components::AutoFillGrid::new(`;
+  const overflowLast = bare && fillAt >= 0 && overflowHead.length <= 60 && calls.slice(0, fillAt).every((call) => !call.includes("\n"))
+    ? [`        ${overflowHead}`, ...calls.slice(fillAt + 1, -1).map((call) => `        ${call}`), `        ${calls.at(-1)}`] : null;
   // The render of the row; a row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read,
   // and its new takes the look of the callers by the name _look, so every row is made alike and each caller passes its look
   // (F1987-8.64). The basis of a row that wraps at a basis reads the look in the render too (F1987-7.15).
@@ -9747,21 +9939,24 @@ function rustRow(component) {
         `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/hover", self.${element}${item === undefined ? "" : `, self.${rustSnake(item)}`}).into()),`,
         "            window,", "            cx,", "        );", hoverOff === undefined ? "        let hover = hovered;" : `        let hover = hovered && !self.${rustSnake(hoverOff)};`]),
       // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-      ...(calls.some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
+      ...([...calls, ...outer, ...tracks].some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
       ...(calls.some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
       ...(look.wrap?.basis === undefined ? [] : [`        let basis = ${rowLength(look.wrap.basis)};`]),
+      ...tracks,
       // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
-      ...(bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
+      ...rustLayer(look, rustOuter(outer, bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
         ...rustAccessibleLines(component, "row", `self.${bareLabel}.clone()`, calls.map((call) => `            ${call}`))
           .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
         : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
           ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
           `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
         : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
+          // rustfmt keeps a short chain on the line of its last call when only that call breaks, as the AutoFillGrid of a bare row.
+          : overflowLast !== null ? overflowLast
           : ["        div()", ...calls.map((call) => `            ${call}`)])
         : [...(focused ? [] : [`        let id = ${rowId};`]),
           ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
-          ...rustBoundRow(component, element, label)]),
+          ...rustBoundRow(component, element, label)])),
   ];
   const keepsLook = render.some((line) => line.includes("self.look")) || padded !== undefined;
   const kept = (list) => (keepsLook ? list : list.filter((entry) => !entry.startsWith("look:") && entry !== rustLookValue(look)));
@@ -9775,6 +9970,7 @@ function rustRow(component) {
     "}",
     "",
     `impl ${type} {`,
+    ...rustLayerConst(look),
     bare ? `    /// new returns ${component.summary}.` : `    /// new returns ${component.summary} of the element name ${element}.`,
     ...rustSignature(lookArgs),
     "        Self {",
@@ -9809,6 +10005,118 @@ function rustRow(component) {
       `    ${padded.map((step) => `look.step(${JSON.stringify(step)})`).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
+}
+
+/** A call of head on args in the form of rustfmt at indent: on one line while its arguments take at most 60 columns and the line fits. */
+function rustCall(head, args, indent, end, broken = false) {
+  const pad = " ".repeat(indent);
+  const line = `${head}(${args.join(", ")})`;
+  if (!broken && args.join(", ").length <= 60 && indent + line.length + end.length <= 100) return [`${pad}${line}${end}`];
+  return [`${pad}${head}(`, ...args.map((arg) => `${pad}    ${arg},`), `${pad})${end}`];
+}
+
+/**
+ * The lines that bind the track lists of a grid row in gpuikit, cols and rows, which the row gives to grid_template_cols and
+ * grid_template_rows of gpui-pre (fork min-0-max/gpui-pre, integrate: GridTrack, TrackSize, TrackSizing of style.rs) (F1987-14.18). Each
+ * track is sized as the page sizes it: fr is minmax(0, 1fr), {shrink: m} minmax(0, m), auto auto, and a metric or a width of the scale
+ * its length; so the grid shares a short room as the page and mygo do. A fill track repeats and is drawn by AutoFillGrid, never here
+ * (rustRow). A track that takes a value is bound to a name first, so each line keeps the form of rustfmt.
+ */
+function rustGridTracks(look, length) {
+  const size = (value) => `gpui_kit::TrackSize::Length(${length(value)}.into())`;
+  const all = [...look.columns, ...(look.rows ?? [])];
+  const lines = [];
+  if (all.some((value) => value === "fr" || isShrinkTrack(value))) lines.push("        let zero = gpui_kit::TrackSize::Length(gpui_kit::px(0.).into());");
+  const track = (value, indent, end, broken) => (isShrinkTrack(value) ? rustCall("gpui_kit::GridTrack::minmax", ["zero", size(value.shrink)], indent, end, broken)
+    : value === "fr" ? rustCall("gpui_kit::GridTrack::minmax", ["zero", "gpui_kit::TrackSize::Fr(1.)"], indent, end, broken)
+    : value === "auto" ? [`${" ".repeat(indent)}gpui_kit::GridTrack::auto()${end}`]
+    : rustCall("gpui_kit::GridTrack::length", [length(value)], indent, end, broken));
+  // rustfmt keeps an array on one line while its items take at most 60 columns and the line fits, and else gives each item its lines.
+  const list = (name, values) => {
+    const items = values.map((value) => track(value, 0, ""));
+    const flat = items.every((item) => item.length === 1) ? items.map(([item]) => item).join(", ") : null;
+    if (flat !== null && flat.length <= 60 && `        let ${name} = [${flat}];`.length <= 100) return [`        let ${name} = [${flat}];`];
+    // rustfmt lays the lines of the one item of a list that does not fit from the bracket, as it does the last argument of a call.
+    if (values.length === 1 && track(values[0], 8, "", true).length > 1) {
+      const lines = track(values[0], 8, "", true);
+      return [`        let ${name} = [${lines[0].trim()}`, ...lines.slice(1, -1), `${lines.at(-1)}];`];
+    }
+    return [`        let ${name} = [`, ...values.flatMap((value) => track(value, 12, ",")), "        ];"];
+  };
+  return [...lines, ...list("cols", look.columns), ...(look.rows === undefined ? [] : list("rows", look.rows))];
+}
+
+/**
+ * The calls of a placed row in gpuikit (PLACE_ANCHORS): own goes on the div of the row, and outer on a cell over the whole parent that
+ * holds a row of a middle anchor, as GPUI places by insets and does not translate by a share of the own size.
+ */
+function rustPlace(look, length) {
+  const place = look.place;
+  if (place === undefined) return { own: [], outer: [] };
+  const sides = anchorSides(place.anchor);
+  const zero = (value) => value === undefined || value === "u-0";
+  const inset = (side, value) => (zero(value) ? `.${side}_0()` : `.${side}(${length(value)})`);
+  if (place.anchor === "fill") {
+    if (zero(place.x) && zero(place.y)) return { own: [".absolute()", ".inset_0()"], outer: [] };
+    return { own: [".absolute()", inset("top", place.y), inset("right", place.x), inset("bottom", place.y), inset("left", place.x)], outer: [] };
+  }
+  if (sides.x !== null && sides.y !== null) return { own: [".absolute()", inset(sides.y, place.y), inset(sides.x, place.x)], outer: [] };
+  // The cell lays the row in a flex row: its main axis is x, its cross axis y, and the padding of the cell is the offset of the side.
+  const axis = (side, start, end) => (side === null ? "center" : side === start ? "start" : "end");
+  const pad = { top: "pt", bottom: "pb", left: "pl", right: "pr" };
+  const outer = [".absolute()", ".inset_0()", ".flex()", `.justify_${axis(sides.x, "left", "right")}()`, `.items_${axis(sides.y, "top", "bottom")}()`];
+  if (sides.y !== null && !zero(place.y)) outer.push(`.${pad[sides.y]}(${length(place.y)})`);
+  if (sides.x !== null && !zero(place.x)) outer.push(`.${pad[sides.x]}(${length(place.x)})`);
+  return { own: [], outer };
+}
+
+/**
+ * The lines of the render of a row whose value, the expression after its last statement, is bound to name by a let, as the formatter
+ * writes it: the first line of the value after the let, its further lines as they are, and the statement end on its last line.
+ */
+function rustBind(name, lines) {
+  const last = lines.findLastIndex((line) => line.endsWith(";"));
+  const value = lines.slice(last + 1);
+  // The formatter joins a chain of at most 60 columns on the line of the let while the line fits in 100.
+  const joined = value.map((line) => line.trim()).join("");
+  if (value.slice(1).every((line) => /^ {12}\./.test(line)) && joined.length <= 60 && `        let ${name} = ${joined};`.length <= 100) {
+    return [...lines.slice(0, last + 1), `        let ${name} = ${joined};`];
+  }
+  return [...lines.slice(0, last + 1), `        let ${name} = ${value[0].trim()}`, ...value.slice(1)].map((line, at, all) => (at === all.length - 1 ? `${line};` : line));
+}
+
+/**
+ * The lines of the render of a row whose value stands in a div of the calls outer: the value is bound to placed, which the div holds as
+ * its child, so the formatter keeps each chain as it is. No outer call leaves the lines as they are.
+ */
+function rustOuter(outer, lines) {
+  if (outer.length === 0) return lines;
+  const calls = [...outer, ".child(placed)"];
+  // The formatter keeps a chain of 60 columns on one line, and else puts each call on a line of its own.
+  const chain = calls.join("").length <= 60 ? [`        div()${calls.join("")}`] : ["        div()", ...calls.map((call) => `            ${call}`)];
+  return [...rustBind("placed", lines), ...chain];
+}
+
+/**
+ * The lines of the constant LEVEL of a part of a level of LAYERS: GPUI paints the children of a div in their order, so the holder adds
+ * the siblings in the order of their LEVEL, as the page and mygo order them by their z-index inside the parent (F1987-14.10).
+ */
+function rustLayerConst(look) {
+  if (look.level === undefined) return [];
+  return ["    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.",
+    `    pub const LEVEL: u8 = ${LAYERS[look.level]};`, ""];
+}
+
+/**
+ * The lines of the render of a row of a layer above base, whose value is bound to layered and stands in a deferred element of the
+ * priority of its level (LAYERS).
+ */
+function rustLayer(look, lines) {
+  const level = look.level === undefined ? 0 : LAYERS[look.level];
+  // A level inside the parent stays in the parent, under its clip, as mygo keeps a ZIndex among the siblings inside their parent; only a
+  // level over the window floats (F1987-14.10).
+  if (level < LAYERS.drop) return lines;
+  return [...rustBind("layered", lines), `        gpui_kit::deferred(layered).with_priority(${level})`];
 }
 
 /**

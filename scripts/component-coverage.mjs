@@ -201,10 +201,14 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
     // A row is a chrome metric high, and a progress bar a space step (F1987-6.22).
     const barHeight = component.parts?.kind === "progress" && steps.has(look.height) && String(look.height).startsWith("u-");
     if (typeof look.height === "string" && !chrome.has(look.height) && !barHeight) findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
-    // A track of a grid is fr, auto, a width of the scale or a chrome metric.
-    for (const track of look.columns ?? []) {
-      if (track !== "fr" && track !== "auto" && !width(track)) {
-        findings.push(`${component.family} ${component.name}: ${place} columns ${track}`);
+    // A track of a grid is fr, auto, a width of the scale or a chrome metric, or a track object of one chrome metric: {fill} repeats as
+    // many columns of that least width as fit and {shrink} shrinks from that width to none (F1987-14.14); rows hold the same tracks.
+    const track = (value) => (value !== null && typeof value === "object"
+      ? Object.keys(value).length === 1 && ["fill", "shrink"].some((key) => chrome.has(value[key]))
+      : value === "fr" || value === "auto" || width(value));
+    for (const field of ["columns", "rows"]) {
+      for (const each of look[field] ?? []) {
+        if (!track(each)) findings.push(`${component.family} ${component.name}: ${place} ${field} ${typeof each === "object" ? JSON.stringify(each) : each}`);
       }
     }
     // A padding of four sides holds space steps or chrome metrics, and u-0 for no space.
