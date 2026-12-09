@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use super::{json_value, write_json, write_json_string};
+use super::{json_number, json_value, write_json, write_json_string};
 
 #[derive(Serialize)]
 struct Rect {
@@ -71,4 +71,18 @@ fn a_json_write_of_finite_numbers_is_the_text_of_serde_json() {
         write_json(&serde_json::json!({"a": [1, 2.5, null, "x"]})),
         Ok(br#"{"a":[1,2.5,null,"x"]}"#.to_vec())
     );
+}
+
+#[test]
+fn a_json_number_refuses_a_number_json_cannot_carry_with_its_path() {
+    assert_eq!(
+        json_number("document.x", f64::NAN),
+        Err("document.x is NaN, which JSON cannot carry".to_string())
+    );
+    assert_eq!(
+        json_number("y", f32::NEG_INFINITY),
+        Err("y is -Infinity, which JSON cannot carry".to_string())
+    );
+    assert_eq!(json_number("x", 1.5f32), Ok(serde_json::json!(1.5)));
+    assert_eq!(json_number("x", 2.0), Ok(serde_json::json!(2.0)));
 }
