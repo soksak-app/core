@@ -140,7 +140,7 @@ const RULES = [
   { css: ".set-plugin-row:first-child", design: ".c-row:first-child" },
   { css: ".mark", why: "the design fills .p-ic with a hue of the id in an inline style and draws its letter in #fff; the Mark takes both from its declared metrics (docs/spec/projects.md#mark)" },
   { css: ".set-plugin-meta", design: ".pl-meta" },
-  { css: ".set-needs", design: ".pl-v" },
+  { css: ".set-need__name", design: ".pl-v" },
   { css: ".set-preview", design: ".c-pv" },
   { css: ".set-preview__card", design: ".card" },
   { css: ".set-preview__head", design: ".card-h" },

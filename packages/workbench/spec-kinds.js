@@ -11,7 +11,7 @@ import { noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement
 import { chromeActElement, chromeBarAddElement, chromeBellCountElement, chromeBellElement, chromeBrandElement, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, chromeSwitchElement, chromeToolSeparatorElement, chromeToolsElement, pickerGroupElement, pickerItemElement } from "./components-shell.js";
 import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarNoSetElement, sidebarSectionHeaderElement, sidebarSectionNameElement, sidebarStatusElement } from "./components-sidebar.js";
 import { designIcon } from "./icons.js";
-import { settingsAccountListElement, settingsMenuDotElement, settingsMenuLabelElement, settingsPageDescriptionElement, settingsPageTitleElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsSectionNoteElement, settingsSetListElement, settingsSetNewElement } from "./settings-components.js";
+import { settingsAccountListElement, settingsMenuDotElement, settingsMenuLabelElement, settingsPageDescriptionElement, settingsPageTitleElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsSectionNoteElement, settingsSetListElement, settingsSetNewElement } from "./settings-components.js";
 import { specChoices, specChosen, specCount, specDepth, specFlag, specFraction, specName, specNow, specOption, specOwn, specParent, specRadios, specRoot, specSelectBox, specSlot, specText, specTextOr } from "./spec-surface.js";
 
 /**
@@ -95,6 +95,9 @@ export const generatedSpecKinds = () => ({
   "settingsPluginActions": (doc, n, children, ctx) => specParent(settingsPluginActionsElement(specRoot(doc, n)), children),
   "settingsSetList": (doc, n, children, ctx) => specParent(settingsSetListElement(specRoot(doc, n)), children),
   "settingsSetNew": (doc, n, children, ctx) => specParent(settingsSetNewElement(specRoot(doc, n)), children),
+  "settingsPluginNeeds": (doc, n, children, ctx) => specParent(settingsPluginNeedsElement(specRoot(doc, n)), children),
+  "settingsPluginNeed": (doc, n, children, ctx) => specParent(settingsPluginNeedElement(specRoot(doc, n)), children),
+  "settingsPluginNeedName": (doc, n, children, ctx) => settingsPluginNeedNameElement(doc, { text: specText(n, "text") }),
   "sidebarHeadOrder": (doc, n, children, ctx) => sidebarHeadOrderElement(doc, { text: specText(n, "text") }),
   "sidebarHeadTitle": (doc, n, children, ctx) => sidebarHeadTitleElement(doc, { text: specText(n, "text") }),
   "sidebarHeadLayout": (doc, n, children, ctx) => sidebarHeadLayoutElement(doc, { name: specOwn(n), text: specText(n, "text") }),

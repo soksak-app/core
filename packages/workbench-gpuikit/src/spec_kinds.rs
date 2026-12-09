@@ -88,6 +88,9 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsPluginActions".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginActions::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsSetList".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetList::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsSetNew".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetNew::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("settingsPluginNeeds".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeeds::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("settingsPluginNeed".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeed::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("settingsPluginNeedName".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeedName::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("sidebarHeadOrder".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarHeadOrder::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("sidebarHeadTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarHeadTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("sidebarHeadLayout".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarHeadLayout::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
@@ -176,6 +179,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsMenuDot", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsSectionNote", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginMeta", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsPluginNeedName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("sidebarSectionHeader", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("sidebarStatus", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("statusBar", vec![SpecProp { name: "size", kind: "size", required: true }]);

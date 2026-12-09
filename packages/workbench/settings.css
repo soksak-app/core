@@ -667,21 +667,6 @@
 .set-plugin-meta{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--set-plugin-meta-gap) 0 0 0;margin:0;color:var(--muted)}
 /* generated:end settingsPluginMeta */
 
-/* The dependencies of the row requires (.pl-v): each name with its badge, in fg2. */
-.set-needs {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--u-4);
-  color: var(--fg2);
-  font-size: var(--set-text-sm);
-}
-
-.set-need {
-  display: inline-flex;
-  align-items: center;
-  column-gap: var(--u-2);
-}
-
 /* generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-group__note{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:var(--set-desc-after-gap) 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
 /* generated:end settingsSectionNote */
@@ -1829,3 +1814,15 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set-cat[data-on="true"] .set-cat__n {
   color: var(--fg2);
 }
+
+/* generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-needs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4)}
+/* generated:end settingsPluginNeeds */
+
+/* generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-need{display:flex;align-items:center;gap:var(--u-2)}
+/* generated:end settingsPluginNeed */
+
+/* generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-need__name{font-size:var(--set-text-sm);margin:0;color:var(--fg2)}
+/* generated:end settingsPluginNeedName */

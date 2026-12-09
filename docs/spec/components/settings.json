@@ -363,6 +363,91 @@
           "class": "sets__new"
         }
       }
+    },
+    {
+      "name": "settingsPluginNeeds",
+      "family": "settings",
+      "summary": "the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "needs",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "needs"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-needs"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginNeed",
+      "family": "settings",
+      "summary": "one required plugin of the row 필요, its name and after it its badge u-2 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-need"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginNeedName",
+      "family": "settings",
+      "summary": "the name of a required plugin in the row 필요, or the text 없음, at set-text-sm",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-need__name"
+        }
+      }
     }
   ]
 }

@@ -15,9 +15,9 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_settings::{
         BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
-        PreviewTone, SettingsPane, foot, key_line, look_preview, main_column, menu, page_head,
-        pane as settings_pane, plugin_need, plugin_needs, section, settings_row, settings_tab,
-        toast, wide_row,
+        PreviewTone, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName, SettingsPluginNeeds,
+        foot, key_line, look_preview, main_column, menu, page_head, pane as settings_pane, section,
+        settings_row, settings_tab, toast, wide_row,
     },
     declarations::declarations,
 };
@@ -3417,8 +3417,8 @@ fn the_description_of_a_row_stands_under_its_name() {
     assert_eq!(description.origin.x, name.origin.x);
 }
 
-/// The row 필요 of the page before installation is one line of the required plugins, the .pl-v of the design (`pluginPreviewC`): each
-/// name has its badge after it, and the next plugin stands after that badge on the same line, not under it
+/// The row 필요 of the page before installation is the line SettingsPluginNeeds of the required plugins, the .pl-v of the design
+/// (`pluginPreviewC`): each name has its badge after it, and the next plugin stands after that badge on the same line, not under it
 /// (docs/spec/settings.md#plugin-page).
 #[test]
 fn the_required_plugins_of_the_row_needs_stand_on_one_line() {
@@ -3426,21 +3426,19 @@ fn the_required_plugins_of_the_row_needs_stand_on_one_line() {
     let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
         div()
             .w(px(600.))
-            .child(plugin_needs(
-                &pane,
-                vec![
-                    plugin_need(
-                        &pane,
-                        "고스트".into(),
-                        Some(div().w(px(40.)).h(px(16.)).into_any_element()),
+            .child(
+                SettingsPluginNeeds::new(pane.parts)
+                    .part(
+                        SettingsPluginNeed::new(pane.parts)
+                            .part(SettingsPluginNeedName::new("고스트", pane.parts))
+                            .part(div().w(px(40.)).h(px(16.))),
+                    )
+                    .part(
+                        SettingsPluginNeed::new(pane.parts)
+                            .part(SettingsPluginNeedName::new("터미널", pane.parts))
+                            .part(div().w(px(40.)).h(px(16.))),
                     ),
-                    plugin_need(
-                        &pane,
-                        "터미널".into(),
-                        Some(div().w(px(40.)).h(px(16.)).into_any_element()),
-                    ),
-                ],
-            ))
+            )
             .into_any_element()
     });
     let first = text(&texts, "고스트").bounds();

@@ -38,7 +38,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawWideRow(c, row, pane)
 		return
 	}
-	if len(row.controls) > 0 && row.controls[0].kind == controlCaption {
+	if len(row.controls) > 0 && row.controls[0].kind == controlCaption && !row.needs {
 		// A row with a caption is a column: the caption line, then its buttons in a wrapping line (docs/spec/settings.md#plugins).
 		ui.Column(c).FillWidth().Gap(pane.nameGap).Children(func() {
 			s.drawControl(c, row.controls[0], pane)
@@ -90,7 +90,12 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 			s.drawMark(c, row.markID, row.markName)
 		}
 		if row.plugin == "" {
-			s.drawLabelArea(c, row.name, row.description, pane)
+			// The row 필요 shows its description, 없음, in its control area (docs/spec/settings.md#plugin-page).
+			description := row.description
+			if row.needs {
+				description = ""
+			}
+			s.drawLabelArea(c, row.name, description, pane)
 		}
 		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A
 		// disabled row takes no press in its control area. The reset marks of the project scope wrap inside it, so each mark stays inside
@@ -113,6 +118,24 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				area.Wrap()
 			}
 			area.Children(func() {
+				// The row 필요 is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge,
+				// and a plugin without dependencies shows the name 없음 (docs/spec/settings.md#plugin-page).
+				if row.needs {
+					s.settingsPluginNeeds(c, func() {
+						if len(row.controls) == 0 {
+							s.settingsPluginNeedName(c, row.description)
+							return
+						}
+						for i := 0; i+1 < len(row.controls); i += 2 {
+							name, badge := row.controls[i], row.controls[i+1]
+							s.settingsPluginNeed(c, func() {
+								s.settingsPluginNeedName(c, name.Label)
+								s.drawControl(c, badge, pane)
+							})
+						}
+					})
+					return
+				}
 				for _, control := range row.controls {
 					s.drawControl(c, control, pane)
 				}
@@ -267,14 +290,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			})
 			return
 		}
-		// A caption is 11.5 points in the foreground 3 color, the .c-desc of the design (set-text-help); the name of a required plugin is
-		// set-text-sm in fg2, the .pl-v of the design (.set-needs).
-		size, color := pane.helpSize, s.palette.Fg3
-		if control.requiredName {
-			size, color = s.settingsText("set-text-sm"), s.palette.Fg2
-		}
+		// A caption is 11.5 points in the foreground 3 color, the .c-desc of the design (set-text-help).
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
+			line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
 			if control.nameLine {
 				line.FontWeight(600)
 			}
@@ -654,6 +672,36 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginNeedName draws the name of a required plugin in the row 필요, or the text 없음, at set-text-sm, showing text in the color fg2.
+// It is no element.
+func (s *Shell) settingsPluginNeedName(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsPluginNeedName
+
+// generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginNeed draws one required plugin of the row 필요, its name and after it its badge u-2 apart on one line: a row of no element
+// name, and items draws its items.
+func (s *Shell) settingsPluginNeed(c *ui.Context, items func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-2")).Children(items)
+}
+
+// generated:end settingsPluginNeed
+
+// generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginNeeds draws the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on
+// one line that wraps, or the name 없음 of a plugin without dependencies: a row of no element name, and needs draws its items.
+func (s *Shell) settingsPluginNeeds(c *ui.Context, needs func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-4")).Wrap().Children(needs)
+}
+
+// generated:end settingsPluginNeeds
 
 // generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

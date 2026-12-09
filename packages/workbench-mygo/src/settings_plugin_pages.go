@@ -770,7 +770,7 @@ func registryMaker(row PluginRow) string {
 // Present when installed or Installed together when it installs with the plugin, and None when it has none (docs/spec/settings.md#plugin-page).
 func (s *Shell) requiredRow(b *settingsBuilder, item PluginRow, rows []PluginRow) settingsRow {
 	if len(item.Dependencies) == 0 {
-		return settingsRow{name: "필요", description: "없음"}
+		return settingsRow{name: "필요", description: "없음", needs: true}
 	}
 	missing := make(map[string]bool, len(item.Needs))
 	for _, id := range item.Needs {
@@ -778,14 +778,14 @@ func (s *Shell) requiredRow(b *settingsBuilder, item PluginRow, rows []PluginRow
 	}
 	var controls []*SettingsControl
 	for _, id := range item.Dependencies {
-		controls = append(controls, b.add(SettingsControl{Label: nameOfRow(rows, id), kind: controlCaption, requiredName: true}))
+		controls = append(controls, b.add(SettingsControl{Label: nameOfRow(rows, id), kind: controlCaption}))
 		if missing[id] {
 			controls = append(controls, pluginBadge(b, "함께 설치됨", "warn"))
 		} else {
 			controls = append(controls, pluginBadge(b, "있음", "ok"))
 		}
 	}
-	return settingsRow{name: "필요", controls: controls}
+	return settingsRow{name: "필요", controls: controls, needs: true}
 }
 
 // registryUpdated is the relative day of the update date of the registry entry, or a dash when the index lists none

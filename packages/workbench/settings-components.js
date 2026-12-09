@@ -864,6 +864,32 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
 }
 // generated:end settingsSectionNote
 
+// generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a required plugin in the row 필요, or the text 없음, at set-text-sm in the document doc, showing text. */
+export function settingsPluginNeedNameElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-need__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPluginNeedName
+
+// generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one required plugin of the row 필요, its name and after it its badge u-2 apart on one line and returns root. */
+export function settingsPluginNeedElement(root) {
+  root.className = "set-need";
+  return root;
+}
+// generated:end settingsPluginNeed
+
+// generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies and returns root. */
+export function settingsPluginNeedsElement(root) {
+  root.className = "set-needs";
+  return root;
+}
+// generated:end settingsPluginNeeds
+
 // generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Sets the class of root to the line of the button New set under the set cards, which keeps the button at its own width at the start of the line and returns root. */
 export function settingsSetNewElement(root) {

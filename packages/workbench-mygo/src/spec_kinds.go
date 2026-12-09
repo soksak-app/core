@@ -232,6 +232,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsSetNew"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetNew(c, children)
 	}
+	kinds["settingsPluginNeeds"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginNeeds(c, children)
+	}
+	kinds["settingsPluginNeed"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginNeed(c, children)
+	}
+	kinds["settingsPluginNeedName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginNeedName(c, specText(n, "text"))
+	}
 	kinds["sidebarHeadOrder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHeadOrder(c, specText(n, "text"))
 	}
@@ -367,6 +376,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsMenuDot"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsSectionNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}

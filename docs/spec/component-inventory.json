@@ -8971,7 +8971,7 @@
       "name": "settingsPluginNeeds",
       "family": "settings",
       "summary": "the requires line of a plugin page: each required plugin name with its 있음 / 함께 설치됨 badge",
-      "spec": null,
+      "spec": "settingsPluginNeeds",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8985,29 +8985,92 @@
           "symbol": ".set-needs"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-need"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugNeeds"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugNeed"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginNeedsElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "requiredRow"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "symbol": "settingsPluginNeeds"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginNeeds"
+        }
+      ]
+    },
+    {
+      "name": "settingsPluginNeed",
+      "family": "settings",
+      "summary": "one required plugin of the row 필요: its name and its badge",
+      "spec": "settingsPluginNeed",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 104,
+          "selector": ".pl-v"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-need"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginNeedElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginNeed"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginNeed"
+        }
+      ]
+    },
+    {
+      "name": "settingsPluginNeedName",
+      "family": "settings",
+      "summary": "the name of a required plugin in the row 필요, or 없음",
+      "spec": "settingsPluginNeedName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 104,
+          "selector": ".pl-v"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-need__name"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginNeedNameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginNeedName"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginNeedName"
+        }
+      ]
     },
     {
       "name": "settingsPluginRemoval",

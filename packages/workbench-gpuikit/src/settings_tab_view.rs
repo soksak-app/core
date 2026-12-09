@@ -20,13 +20,13 @@ use crate::{
     components_settings::{
         Account, BackLink, BrowseCategory, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount,
         OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
-        ScopeMark, SetCard, SetEditor, SettingsPane, SettingsSectionNote, SetupHandlers,
-        ThemeSwatch, account_list, account_new, browse_card, browse_head, browse_more,
-        contribution_line, field_error, find_card, foot, key_line, list_section, look_preview,
-        main_column, menu, order_row, page_column, page_head, pane, plugin_list, plugin_need,
-        plugin_needs, plugin_row, plugin_tool, result_row, scope_mark, secret_control, section,
-        set_editor, set_list, settings_row, settings_tab as tab, setup_status_rows, side_list,
-        theme_swatches, toast, value_chips, wide_row,
+        ScopeMark, SetCard, SetEditor, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName,
+        SettingsPluginNeeds, SettingsSectionNote, SetupHandlers, ThemeSwatch, account_list,
+        account_new, browse_card, browse_head, browse_more, contribution_line, field_error,
+        find_card, foot, key_line, list_section, look_preview, main_column, menu, order_row,
+        page_column, page_head, pane, plugin_list, plugin_row, plugin_tool, result_row, scope_mark,
+        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
+        setup_status_rows, side_list, theme_swatches, toast, value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -2672,37 +2672,32 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
         ));
     }
     // The row 필요 is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
-    let needs: Vec<gpui_kit::AnyElement> = match &page.needs {
-        Some(needs) => needs
-            .iter()
-            .map(|(name, badge)| {
+    // The row 필요 is the line SettingsPluginNeeds of the spec: each required plugin is SettingsPluginNeed, its name and its badge, and a
+    // plugin without dependencies shows the name 없음.
+    let needs = match &page.needs {
+        Some(needs) => needs.iter().fold(
+            SettingsPluginNeeds::new(look.parts),
+            |line, (name, badge)| {
                 let named = match badge.as_str() {
                     "있음" => Tone::Ok,
                     _ => Tone::Warn,
                 };
-                plugin_need(
-                    look,
-                    name.clone().into(),
-                    Some(
-                        Badge::new(badge.clone(), named, draw.look)
-                            .named(draw.binder, "core.settings-tab.badge")
-                            .into_any_element(),
-                    ),
+                line.part(
+                    SettingsPluginNeed::new(look.parts)
+                        .part(SettingsPluginNeedName::new(name.clone(), look.parts))
+                        .part(
+                            Badge::new(badge.clone(), named, draw.look)
+                                .named(draw.binder, "core.settings-tab.badge"),
+                        ),
                 )
-            })
-            .collect(),
-        None => vec![plugin_need(look, "없음".into(), None)],
+            },
+        ),
+        None => SettingsPluginNeeds::new(look.parts)
+            .part(SettingsPluginNeedName::new("없음", look.parts)),
     };
     rows.push((
         false,
-        settings_row(
-            look,
-            "필요",
-            "",
-            plugin_needs(look, needs),
-            Vec::<Caption>::new(),
-        )
-        .into_any_element(),
+        settings_row(look, "필요", "", needs, Vec::<Caption>::new()).into_any_element(),
     ));
     for (label, shown) in page.info.iter().skip(4) {
         rows.push((

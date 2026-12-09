@@ -4,8 +4,8 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
-import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugHead, plugLab, plugLead, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugHead, plugLab, plugLead, plugWarn, plugName, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -518,7 +518,14 @@ function previewSection(item, lines) {
   });
   // default: a plugin that the registry index does not list is named by its key, and one without a selected version shows no version.
   const meta = [item.package ?? item.id, item.latest === null ? null : `v${item.latest}`].filter(Boolean).join(" · ");
-  const required = plugNeeds(needs.length === 0 ? ["없음"] : needs.map((need) => plugNeed(need.name, need.installed ? badge({ text: "있음", tone: "ok" }) : badge({ text: "함께 설치됨", tone: "warn" }))));
+  // The row 필요 is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge, and a
+  // plugin without dependencies shows the name 없음 (docs/spec/settings.md#plugin-page).
+  const required = settingsPluginNeedsElement(document.createElement("div"));
+  required.append(...(needs.length === 0 ? [settingsPluginNeedNameElement(document, { text: "없음" })] : needs.map((need) => {
+    const line = settingsPluginNeedElement(document.createElement("div"));
+    line.append(settingsPluginNeedNameElement(document, { text: need.name }), need.installed ? badge({ text: "있음", tone: "ok" }) : badge({ text: "함께 설치됨", tone: "warn" }));
+    return line;
+  })));
   // default: a registry entry without a category, maker or update date shows a dash (docs/spec/settings.md#plugin-page).
   const categories = (item.categories ?? []).map(categoryLabel).join(", ") || "—";
   const maker = item.maker ? (item.maker === "soksak" ? "soksak (공식)" : item.maker) : "—";

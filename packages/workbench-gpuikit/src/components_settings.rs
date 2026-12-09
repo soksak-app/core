@@ -962,6 +962,134 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginNeedName is the name of a required plugin in the row 필요, or the text 없음, at set-text-sm, showing text in the color fg2. It
+/// is no element.
+#[derive(IntoElement)]
+pub struct SettingsPluginNeedName {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginNeedName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginNeedName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text-sm"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginNeedName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginNeedName
+
+// generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginNeed is one required plugin of the row 필요, its name and after it its badge u-2 apart on one line: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginNeed {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginNeed {
+    /// new returns one required plugin of the row 필요, its name and after it its badge u-2 apart on one line.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginNeed {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginNeed {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginNeed
+
+// generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginNeeds is the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on
+/// one line that wraps, or the name 없음 of a plugin without dependencies: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginNeeds {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginNeeds {
+    /// new returns the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginNeeds {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginNeeds {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginNeeds
+
 // generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsSetNew is the line of the button New set under the set cards, which keeps the button at its own width at the start of the line:
@@ -4462,38 +4590,6 @@ impl gpui_kit::Element for SwatchGrid {
             swatch.paint(window, cx);
         }
     }
-}
-
-/// plugin_needs draws the value of the row 필요 of the page before installation, the .pl-v of the design (`pluginPreviewC`) and the
-/// .set-needs of the page: one line at set-text-sm in fg2 that wraps, with each required plugin u-4 apart, or the text 없음
-/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-pub fn plugin_needs(pane: &SettingsPane, needs: Vec<AnyElement>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap_x(pane.space2)
-        .text_size(pane.text_sm)
-        .text_color(pane.fg2)
-        .children(needs)
-}
-
-/// plugin_need draws one required plugin of the row 필요, the .set-need of the page: its name and after it its badge, u-2 apart on
-/// one line; a need without a badge is the text 없음 of a plugin without dependencies.
-pub fn plugin_need(
-    pane: &SettingsPane,
-    name: SharedString,
-    badge: Option<AnyElement>,
-) -> AnyElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap_x(pane.space1)
-        .child(div().child(name.clone()).test_text(name))
-        .children(badge)
-        .into_any_element()
 }
 
 /// page_column draws the sections of a page in the pane, one under the other across its width.

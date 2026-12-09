@@ -178,8 +178,6 @@ type SettingsControl struct {
 	helpText bool
 	// nameLine says that a caption stands in the name line of a set card, where the name at weight 600 gives the caption its weight.
 	nameLine bool
-	// requiredName says that a caption is the name of a plugin that a plugin page requires, drawn at set-text-sm in fg2 (.pl-v of the design).
-	requiredName bool
 	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
 	// (docs/spec/settings.md#plugin-page).
 	accountKind bool
@@ -221,6 +219,10 @@ type settingsRow struct {
 	operation string
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// needs says that the row is the row 필요 of a plugin page before installation: its controls are pairs of the name of a required
+	// plugin and its badge, drawn as the line settingsPluginNeeds of the spec, and a row without controls shows its description there
+	// (docs/spec/settings.md#plugin-page).
+	needs bool
 	// setNew says that the row is the line of the button New set under the set cards, settingsSetNew of the spec
 	// (docs/spec/settings.md#sidebar-sets).
 	setNew bool

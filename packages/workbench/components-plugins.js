@@ -120,20 +120,6 @@ export function plugChip(text) {
   return element("span", "set-chip", text);
 }
 
-/** The line of the plugins that a plugin before installation requires (docs/spec/settings.md#plugin-page). */
-export function plugNeeds(children) {
-  const needs = element("span", "set-needs");
-  needs.append(...children);
-  return needs;
-}
-
-/** One required plugin, named with its badge (docs/spec/settings.md#plugin-page). */
-export function plugNeed(name, badge) {
-  const el = element("span", "set-need", name);
-  el.append(badge);
-  return el;
-}
-
 /** One account of a plugin, with its expose name and its account id (docs/spec/settings.md#plugin-page). */
 export function plugAccount({ id, children }) {
   const el = element("div", "set-account");
