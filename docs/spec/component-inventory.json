@@ -2098,9 +2098,9 @@
     },
     {
       "name": "toastUndo",
-      "family": "toast",
+      "family": "controls",
       "summary": "undo toast of the settings tab foot: text and ghost sm button 되돌리기",
-      "spec": null,
+      "spec": "toastUndo",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2120,35 +2120,35 @@
         },
         {
           "file": "packages/workbench/components-form.js",
+          "symbol": "toastUndoElement"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
           "symbol": "formToast"
         },
         {
           "file": "packages/workbench/settings-components.js",
           "symbol": "toast"
-        },
-        {
-          "file": "packages/workbench/settings-toast.js",
-          "symbol": "undoElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndo"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndo"
         }
       ]
     },
     {
       "name": "toastUndoText",
-      "family": "toast",
+      "family": "controls",
       "summary": "text of the undo toast",
-      "spec": null,
+      "spec": "toastUndoText",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2160,18 +2160,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-toast__text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "toastUndoTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndoText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndoText"
         }
       ]
     },

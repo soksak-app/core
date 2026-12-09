@@ -23,6 +23,8 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("controlsSelect".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_controls::ControlsSelect::new(&binder, n.expose.clone(), spec_name(n, "option"), spec_name(n, "current"), spec_select_options(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).disabled(spec_flag(n, "disabled")).on_choose(spec_choose(&press, n)).into_any_element() }) as SpecDrawer });
     kinds.insert("controlsSectionTitle".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSectionTitle::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("controlsSectionDescription".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSectionDescription::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("toastUndo".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ToastUndo::new(&binder, n.expose.clone(), spec_text(n, "text"), look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("toastUndoText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ToastUndoText::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugCaption".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugCaption::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugNote".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugNote::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("debugPath".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugPath::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
@@ -128,6 +130,8 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("controlsSelect", vec![SpecProp { name: "options", kind: "options", required: true }]);
     props.insert("controlsSectionTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("controlsSectionDescription", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("toastUndo", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("toastUndoText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugCaption", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugNote", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugPath", vec![SpecProp { name: "text", kind: "text", required: true }]);

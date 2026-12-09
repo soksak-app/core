@@ -147,7 +147,9 @@ const RULES = [
   { css: ".set-preview__body", design: ".card-b" },
   { css: ".set-foot", design: ".c-foot" },
   { css: ".set-foot__ok", design: ".c-foot .ico" },
-  { css: ".set-toast", design: ".c-toast" },
+  // toastUndo of the spec draws the box of the toast, and toastUndoText its text in the text color of .c-toast (F1987-9.22).
+  { css: ".set-toast", design: ".c-toast", only: ["background", "border"] },
+  { css: ".set-toast__text", design: ".c-toast", only: ["color"] },
   { css: ".set-dot", design: ".c-dot" },
   { css: ".set-count", design: ".c-desc" },
   { css: ".set-value", why: "the design draws no read-only value of a setting row; the Value is the text color of docs/spec/settings.md#controls" },

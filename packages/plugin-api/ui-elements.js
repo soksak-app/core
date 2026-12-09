@@ -306,6 +306,36 @@ ELEMENTS.set("sok-controls-section-description", (Base) => class extends Base {
 });
 // generated:end controlsSectionDescription
 
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo>: the undo toast of the foot of a settings tab: its text and its undo button. */
+ELEMENTS.set("sok-toast-undo", (Base) => class extends Base {
+  static observedAttributes = ["name", "text"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    const root = shapes.toastUndoElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo-text>: the text of the undo toast, on one line that ends in an ellipsis. */
+ELEMENTS.set("sok-toast-undo-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.toastUndoTextElement(doc, { text: this.text });
+  }
+});
+// generated:end toastUndoText
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

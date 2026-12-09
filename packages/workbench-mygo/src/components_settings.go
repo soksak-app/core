@@ -571,13 +571,14 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 // the ghost sm button core.settings-tab.undo, which runs the command core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane settingsPane) {
 	text := toast.text
-	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
-	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0).Height(pane.toastH).
-		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.toastR).Background(s.palette.Bg4)
-	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
-		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
-		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
-			kind: controlButton, small: true, variant: "ghost"}, pane)
+	// toastUndo and toastUndoText of the spec draw the row, a status with the text as its label, and its text (F1987-9.22); the place of
+	// the foot shrinks to the room that the line of saving leaves, as a flex item of the page does.
+	ui.Row(c).Shrink(1).MinWidth(0).Children(func() {
+		s.toastUndo(c, "core.settings-tab.toast", text, func() {
+			s.toastUndoText(c, text)
+			s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+				kind: controlButton, small: true, variant: "ghost"}, pane)
+		})
 	})
 }
 
