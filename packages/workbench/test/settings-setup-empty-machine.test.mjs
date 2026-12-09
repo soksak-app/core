@@ -25,7 +25,7 @@ test("the agent page reads the empty list of setup parts and keeps core.setup em
 });
 
 test("the agent page draws no setup row and shows no error for an empty list of parts", async () => {
-  const rows = ctx.document.querySelectorAll('[data-expose="core.settings-tab.setup"]');
+  const rows = ctx.document.querySelectorAll('[data-expose="core.settings-tab.status-row"]');
   assert.equal(rows.length, 0, "no setup row is drawn for a machine without agent folders");
   assert.deepEqual(shown, [], "an empty list of parts shows no error");
   await wire.finish();

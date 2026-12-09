@@ -151,6 +151,35 @@
       }
     },
     {
+      "name": "settingsMenuCount",
+      "family": "settings",
+      "summary": "the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-count"
+        }
+      }
+    },
+    {
       "name": "settingsSectionNote",
       "family": "settings",
       "summary": "the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps within the reading width",
@@ -183,6 +212,511 @@
       "targets": {
         "page": {
           "class": "set-group__note"
+        }
+      }
+    },
+    {
+      "name": "settingsBackLink",
+      "family": "settings",
+      "summary": "the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent, underlined under the pointer (.vs-link, .bl-back)",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "settings-left"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text-sm",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "set-back-pad-y",
+          "u-0"
+        ],
+        "gap": "u-4",
+        "color": "rail",
+        "after": "set-back-space"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "underline": true
+          },
+          "design": "docs/design/settings-projects-plugins.html:386 .vs-link:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-back"
+        }
+      }
+    },
+    {
+      "name": "settingsMenu",
+      "family": "settings",
+      "summary": "the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one column that scrolls",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "set-menu-gap",
+        "padding": [
+          "set-menu-pad-y",
+          "set-menu-pad-x"
+        ],
+        "width": "set-menu-w",
+        "fixed": true,
+        "fillHeight": true,
+        "scroll": true,
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "rule"
+        },
+        "background": "card"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-menu"
+        }
+      }
+    },
+    {
+      "name": "settingsMenuItem",
+      "family": "settings",
+      "summary": "one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in fg under the pointer and bold in fg on acc-soft while it is the shown page",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        },
+        {
+          "name": "end",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text",
+              "wrap": "none"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "end"
+          }
+        ]
+      },
+      "look": {
+        "height": "set-menu-item-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-menu-item-pad-start"
+        ],
+        "gap": "u-4",
+        "radius": "set-r",
+        "color": "fg2",
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:300 .c-nav-i:hover"
+        },
+        {
+          "state": "selected",
+          "look": {
+            "color": "fg",
+            "background": "acc-soft",
+            "weight": "weight-strong"
+          },
+          "design": "docs/design/settings-projects-plugins.html:301 .c-nav-i.on"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-menu-item"
+        }
+      }
+    },
+    {
+      "name": "settingsMain",
+      "family": "settings",
+      "summary": "the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "fillHeight": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-main"
+        }
+      }
+    },
+    {
+      "name": "settingsBody",
+      "family": "settings",
+      "summary": "the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the room between the head and the foot and scrolls them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "position",
+          "kind": "scroll"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "scroll": true,
+        "padding": [
+          "u-8",
+          "set-pad-x",
+          "set-pane-pad-b"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-pane"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginHead",
+      "family": "settings",
+      "summary": "the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__head"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginLab",
+      "family": "settings",
+      "summary": "the name line of a plugin row (.c-lab): the name and the badges on lines that wrap",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-lab-gap",
+        "wrap": true,
+        "minHeight": "set-plugin-lab-min-h"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__lab"
+        }
+      }
+    },
+    {
+      "name": "settingsStatusList",
+      "family": "settings",
+      "summary": "the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-status-r",
+        "clip": true,
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-status"
+        }
+      }
+    },
+    {
+      "name": "settingsFold",
+      "family": "settings",
+      "summary": "the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "chevron",
+          "kind": "icon",
+          "default": "chevron-right"
+        },
+        {
+          "name": "expanded",
+          "kind": "flag"
+        },
+        {
+          "name": "summary",
+          "kind": "text"
+        },
+        {
+          "name": "end",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "chevron",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "icon",
+              "color": "muted",
+              "turn": {
+                "state": "expanded",
+                "angle": 90,
+                "duration": "set-toggle-transition"
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text-sm",
+              "weight": "set-grp-t-weight",
+              "wrap": "ellipsis"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "end",
+            "look": {
+              "gap": "u-4",
+              "fixed": true
+            },
+            "lead": {
+              "text": "summary",
+              "unless": "expanded",
+              "look": {
+                "font": "ui-font",
+                "size": "set-text-help",
+                "weight": "weight-regular",
+                "color": "muted",
+                "wrap": "none"
+              }
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-grp-indent"
+        ],
+        "gap": "u-2",
+        "radius": "set-r",
+        "color": "fg",
+        "width": "fill"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "canvas/Components.dc.html:173 .set-fold:hover"
+        },
+        {
+          "state": "expanded",
+          "look": {},
+          "design": "canvas/Components.dc.html:190 .set-fold[aria-expanded=\"true\"] > svg"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-fold"
         }
       }
     }

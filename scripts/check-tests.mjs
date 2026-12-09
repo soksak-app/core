@@ -735,7 +735,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.68",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function pageStructure(look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\") {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\", row = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustStructure(" },
     ],
     tests: [
@@ -788,9 +788,9 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.75",
     implementation: [
-      { file: "packages/workbench/settings-components.js", symbol: 'list.setAttribute("role", "list");' },
-      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: 'crate::components::accessible(div().id("status-list"), "list", label)' },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "Role(ui.RoleList).Label(row.name)" },
+      { file: "packages/workbench/settings-components.js", symbol: 'settingsStatusListElement(document.createElement("div"), { label })' },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "SettingsStatusList::new(label, look.unframed())" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsStatusList(c, row.name, func() {" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-components.test.mjs", id: "Status is a list named by the label of its item" },
@@ -1936,7 +1936,7 @@ const FEATURE_LINKS = [
   {
     id: "F1966",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.controlsBox(c, label, func() {" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "border = mixed(s.palette.Fg, s.palette.Line2, pane.hoverEdgeMix)" },
     ],
     tests: [
@@ -2445,7 +2445,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1668",
-    implementation: [{file: "packages/workbench-mygo/src/components_settings.go", symbol: "box.Role(ui.RoleGroup).Label(group.name + \" 카드\")"}],
+    implementation: [{file: "packages/workbench-mygo/src/components_settings.go", symbol: "label = group.name + \" 카드\""}],
     tests: [{file: "packages/workbench-mygo/tests/settings_section_test.go", id: "TestTheSectionDescriptionIsElevenPointFiveHighAndSitsBetweenTitleAndCard"}],
     expected: "The section drawing tests read the title and the description inside the group of their section, so the heading of the page is not read.",
     levels: ["unit"],
@@ -7059,7 +7059,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1259-5-3-12",
-    implementation: [{ file: "packages/workbench/settings.css", symbol: ".set-back {" }],
+    implementation: [{ file: "packages/workbench/settings.css", symbol: "button.set-back{" }],
     tests: [{ file: "packages/workbench/test/workbench-declaration.test.mjs", id: "every chrome metric is a CSS value that a stylesheet or a module of the workbench reads, and every metric that a stylesheet reads is declared" }],
     expected: "The web back link reads its accent from the declared rail token.",
     levels: ["unit"],

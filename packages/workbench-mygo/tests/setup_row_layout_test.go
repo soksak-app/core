@@ -30,11 +30,11 @@ func TestTheSetupRowKeepsItsStateInTheControlColumn(t *testing.T) {
 	f.tester.SetSize(1200, 3200)
 	f.settle()
 	nodes := f.tester.ElementTree()
-	keys := f.modal().keys("core.settings-tab.setup")
+	keys := f.modal().keys("core.settings-tab.status-row")
 	if len(keys) == 0 {
 		t.Fatal("the agent group has no setup row")
 	}
-	row, ok := exposedNode(nodes, "core.settings-tab.setup", keys[0])
+	row, ok := exposedNode(nodes, "core.settings-tab.status-row", keys[0])
 	if !ok {
 		t.Fatalf("no setup row %q", keys[0])
 	}

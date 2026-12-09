@@ -175,7 +175,7 @@ fn the_row_of_a_part_holds_its_control_area_at_the_control_width() {
             ))
             .into_any_element()
     });
-    let row = find(&binder, "core.settings-tab.setup", 0);
+    let row = find(&binder, "core.settings-tab.status-row", 0);
     assert_eq!(row.role, None);
     assert_eq!(rect(&row).size.width, px(500.));
     assert!(

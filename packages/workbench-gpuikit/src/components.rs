@@ -11,12 +11,15 @@ use std::{
 
 use gpui_kit::{
     App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
-    FontWeight, Global, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, Role,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window, WindowId,
+    FontWeight, Global, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
+    RenderOnce, Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled,
+    Transformation, Window, WindowId,
     base::{
         ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
     },
-    img, point, px, svg,
+    img, point,
+    prelude::FluentBuilder,
+    px, radians, svg,
 };
 use serde_json::Value;
 use svgtypes::FontFamily;
@@ -264,6 +267,7 @@ pub fn accessible(
         "heading" => Role::Heading,
         "paragraph" => Role::Paragraph,
         "combobox" => Role::ComboBox,
+        "list" => Role::List,
         "listitem" => Role::ListItem,
         "status" => Role::Status,
         _ => Role::Unknown,
@@ -1035,6 +1039,8 @@ pub struct Icon {
     size: Pixels,
     color: Rgba,
     path: SharedString,
+    hover: Option<(SharedString, Rgba)>,
+    turn: f32,
 }
 
 impl Icon {
@@ -1047,7 +1053,23 @@ impl Icon {
             name,
             size,
             color,
+            hover: None,
+            turn: 0.,
         }
+    }
+
+    /// turned turns the icon by degrees around its center while on is set, as the chevron of a fold head turns while its box shows
+    /// ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+    pub fn turned(mut self, on: bool, degrees: f32) -> Self {
+        self.turn = if on { degrees } else { 0. };
+        self
+    }
+
+    /// group_hover colors the icon color while the pointer is over the element of the group group, as the hover of a part colors its
+    /// label; no color keeps the color of the icon.
+    pub fn group_hover(mut self, group: impl Into<SharedString>, color: Option<Rgba>) -> Self {
+        self.hover = color.map(|color| (group.into(), color));
+        self
     }
 
     /// drawn draws the icon at the named stroke stroke of `iconStrokes` in place of the stroke of the design icons.
@@ -1077,6 +1099,12 @@ impl RenderOnce for Icon {
             .flex_none()
             .size(self.size)
             .text_color(self.color)
+            .when_some(self.hover, |icon, (group, color)| {
+                icon.group_hover(group, move |style| style.text_color(color))
+            })
+            .when(self.turn != 0., |icon| {
+                icon.with_transformation(Transformation::rotate(radians(self.turn.to_radians())))
+            })
     }
 }
 

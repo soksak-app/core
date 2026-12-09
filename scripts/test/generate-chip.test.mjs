@@ -113,11 +113,11 @@ test("a button of children takes an icon child, a height and an edge, and refuse
   assert.throws(() => read(withChildren([{ ...icon, icon: "label" }, label])), /its icon child draws label, which is no icon parameter/);
   assert.throws(() => read(withChildren([{ ...icon, look: { size: "act-icon", stroke: "1.5" } }, label])), /the icon child icon stroke 1.5 is no named stroke of iconStrokes/);
   assert.throws(() => read(withChildren([{ ...icon, look: { stroke: "act" } }, label])), /the icon child icon needs a size/);
-  assert.throws(() => read(withChildren([{ ...icon, look: { ...icon.look, color: "fg" } }, label])), /the icon child icon has the unknown field color/);
+  assert.throws(() => read(withChildren([{ ...icon, look: { ...icon.look, shade: "fg" } }, label])), /the icon child icon has the unknown field shade/);
   assert.throws(() => read(chip({}, { edge: false })), /the look edge is not true/);
   assert.throws(() => read(chip({}, { height: "u-4" })), /the look height u-4 is no chrome metric/);
-  // gpuikit gives the icon its color when it renders, so a hover that draws a color draws none over the icon there.
-  assert.throws(() => read(chip({ states: [{ state: "hover", look: { color: "fg" } }] })), /an icon child takes no hover color/);
+  // gpuikit colors the icon by the hover of the group of the part, so the hover of the part may draw a color over the icon (F1987-7.38).
+  assert.doesNotThrow(() => read(chip({ states: [{ state: "active", look: { background: "bg4", border: "line2" } }, { state: "hover", look: { color: "fg" } }] })));
 });
 
 test("the page draws the icon of a child into the button before its label and the height and the edge of the look", () => {

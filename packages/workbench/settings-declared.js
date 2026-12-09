@@ -186,7 +186,7 @@ function setupRow(part, { install, change }) {
   }
   const control = setupControl([state, set.caption(part.file)]);
   const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
-  el.dataset.expose = "core.settings-tab.setup";
+  el.dataset.expose = "core.settings-tab.status-row";
   return el;
 }
 
@@ -273,7 +273,7 @@ const COMPONENTS = {
       // default: a source whose status is not loaded yet has no rows.
       const rows = (sourceOf(item) ?? []).map((row) => pluginStatusRow(item.source, row, command));
       // A Status without rows draws no list: the bordered box of the design holds rows, and an empty box is a line the design does not show.
-      return { control: rows.length === 0 ? null : set.status({ rows, label: item.label, expose: "core.settings-tab.status-row" }), wide: true };
+      return { control: rows.length === 0 ? null : set.status({ rows, label: item.label }), wide: true };
     }
     // The parts of the value of core.setup; a source that gives null has no parts.
     // default: a source whose status is not loaded yet has no parts.

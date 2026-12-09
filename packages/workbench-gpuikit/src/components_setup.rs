@@ -169,7 +169,7 @@ pub fn setup_status(parts: &[SetupPart]) -> Result<SetupStatus, String> {
     })
 }
 
-/// setup_row draws the row of a part (element `core.settings-tab.setup`): the label area, then the control area, which starts at the
+/// setup_row draws the row of a part (element `core.settings-tab.status-row`): the label area, then the control area, which starts at the
 /// same x as the controls of every row and holds the state badge over the file and the action button. The label area, the badge
 /// and the button are the components of the settings pane that the caller gives.
 pub fn setup_row(
@@ -182,7 +182,7 @@ pub fn setup_row(
 ) -> impl IntoElement {
     Bound::new(
         binder.clone(),
-        "core.settings-tab.setup",
+        "core.settings-tab.status-row",
         div()
             .flex()
             .flex_row()

@@ -54,9 +54,9 @@ export function formSurface(doc, children) {
   return el;
 }
 
-/** The box of the rows of a Section, .set-box. */
-export function formBox(doc, children) {
-  const box = part(doc, "div", "set-box");
+/** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
+export function formBox(doc, children, label = "") {
+  const box = controlsBoxElement(part(doc, "div", ""), { label });
   box.append(...children);
   return box;
 }
@@ -87,7 +87,7 @@ export function formSection(doc, { label = null, titleName = null, description =
       end.append(summary);
     }
     end.append(...fold.end);
-    head.append(part(doc, "span", "set-fold__title", label), end);
+    head.append(part(doc, "span", "set-fold__label", label), end);
     title.append(head);
     el.append(title);
   } else if (label !== null && label !== "") el.append(controlsSectionTitleElement(doc, { name: titleName, text: label }));
@@ -95,7 +95,8 @@ export function formSection(doc, { label = null, titleName = null, description =
   if (description !== null && description !== "") el.append(controlsSectionDescriptionElement(doc, { text: description }));
   el.append(...before);
   if (box !== null) {
-    const holder = formBox(doc, box);
+    // The box is a group named after its section, as each workbench names it.
+    const holder = formBox(doc, box, label === null || label === "" ? "" : `${label} 카드`);
     if (fold !== null) holder.id = fold.id;
     el.append(holder);
   }
@@ -270,8 +271,10 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   if (wide) el.classList.add("set-row--wide");
   if (indent) el.classList.add("set-row--indent");
   const head = part(doc, "div", "set-row__label");
-  head.append(part(doc, "span", "set-row__name", label), ...badges);
-  if (description) head.append(typeof description === "string" ? part(doc, "p", "set-caption set-caption--help", description) : description);
+  // The name line is the text controlsRowName of the spec.
+  head.append(controlsRowNameElement(doc, { text: label }), ...badges);
+  // A text description is the paragraph controlsRowDescription of the spec; an element stands as it is.
+  if (description) head.append(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
   if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);
   else {
@@ -578,3 +581,34 @@ export function controlsSectionDescriptionElement(doc, { text } = {}) {
   return el;
 }
 // generated:end controlsSectionDescription
+
+// generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the name line of a Row of the component set at the top of its label, one line of the row label of the design (.c-lab) that ends in an ellipsis in the document doc, showing text. */
+export function controlsRowNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-row__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsRowName
+
+// generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column in the document doc, showing text. */
+export function controlsRowDescriptionElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-row__desc";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsRowDescription
+// generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card fill, which its rows lay out by, a group named label, and returns root. */
+export function controlsBoxElement(root, { label = "" } = {}) {
+  root.className = "set-box";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end controlsBox

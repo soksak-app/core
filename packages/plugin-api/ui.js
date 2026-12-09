@@ -335,7 +335,7 @@ export function createUi({ root, binder, report }) {
       requireNodeOrNull("Section", "fold.summary", summary);
       const count = folds.has(doc) ? folds.get(doc) + 1 : 1;
       folds.set(doc, count);
-      shapeFold = { folded: fold.folded, chevron: icon("chevron-right"), end, summary, id: `sok-ui-fold-${count}` };
+      shapeFold = { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `sok-ui-fold-${count}` };
     }
     const { el, head } = formSection(doc, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
     // The press runs the command with the other state of the section as it stands at the press, so a section folded by setFolded stays right.

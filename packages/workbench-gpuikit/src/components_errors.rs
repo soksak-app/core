@@ -135,6 +135,7 @@ impl RenderOnce for ToastLine {
             .gap(d.length("toast-gap"))
             .pr(declarations().length("toast-pad-right"))
             .pl(declarations().length("toast-pad-x"))
+            .h(d.length("toast-line-h"))
             .bg(p.fg)
             .border_t(p.bw)
             .border_r(p.bw)
@@ -159,17 +160,15 @@ impl RenderOnce for ToastLine {
 
 /// ToastBody is the body of a toast, which grows: its head, its text and the row of its actions: a row of no element name. Its children are
 /// its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct ToastBody {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastBody {
     /// new returns the body of a toast, which grows: its head, its text and the row of its actions.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -193,8 +192,10 @@ impl RenderOnce for ToastBody {
         div()
             .flex()
             .flex_col()
-            .flex_1()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
             .min_w_0()
+            .min_h_0()
             .children(self.children)
     }
 }
@@ -204,17 +205,15 @@ impl RenderOnce for ToastBody {
 // generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
 /// ToastActionRow is the row of the actions of a toast, below its text: a row of no element name. Its children are its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct ToastActionRow {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastActionRow {
     /// new returns the row of the actions of a toast, below its text.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -413,17 +412,15 @@ impl RenderOnce for ToastStack {
 
 /// ToastHead is the head of a toast: the mark of its kind and its title, at the first line of the title: a row of no element name. Its
 /// children are its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct ToastHead {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastHead {
     /// new returns the head of a toast: the mark of its kind and its title, at the first line of the title.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
