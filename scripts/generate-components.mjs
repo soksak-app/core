@@ -3144,7 +3144,7 @@ function pageRulesOf(component) {
     const shown = reveal === undefined ? []
       : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
-    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line}))`)).join(" + ")})}`];
+    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), 1px)`)).join(" + ")})}`];
     return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown].join("\n");
   }
   return pageTextRules(component);
@@ -3338,7 +3338,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.line !== undefined) {
     // The line of a scale multiplies the text size of the shell at that step.
     const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : length(look.size));
-    chain += `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))`;
+    // A chrome line other than line-height is a line of whole points (the caption line of the design), rounded up (lineUp).
+    chain += look.line === "line-height" ? `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))` : `.FixedLineHeight(s.lineUp(${base}, s.metrics.${goName(look.line)}))`;
   }
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
@@ -3867,7 +3868,7 @@ function goRow(component) {
   const height = padded === undefined ? [] : ["",
     ...commentLines("//", `${component.name}Height is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
     `func (s *Shell) ${component.name}Height() float32 {`,
-    `	return ${padded.map((term) => (typeof term === "string" ? length(term) : `${goScale(term.scale)} * s.metrics.${goName(term.line)}`)).join(" + ")}`,
+    `	return ${padded.map((term) => (typeof term === "string" ? length(term) : `s.lineUp(${goScale(term.scale)}, s.metrics.${goName(term.line)})`)).join(" + ")}`,
     "}"];
   return [
     ...commentLines("//", comment),
@@ -4438,7 +4439,7 @@ function rustLook(component, look, indent) {
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
     // A chrome number of the line is that number times the size (line_of); the line-height of the page is line(), as before.
-    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : `.line_height(self.look.line_of(${size}, ${JSON.stringify(look.line)}))`);
+    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : `.line_height(self.look.line_up(${size}, ${JSON.stringify(look.line)}))`);
   }
   if (look.weight !== undefined) {
     calls.push(`.font_weight(${rustWeight(look.weight)})`);
@@ -5716,7 +5717,7 @@ function rustRow(component) {
       ...rustDoc("", `${heightFn} is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
       `pub fn ${heightFn}(look: &FrameLook) -> Pixels {`,
       ...(look.frame === true ? [] : ["    let look = look.unframed();"]),
-      `    ${padded.map((term) => (typeof term === "string" ? (isStep(term) ? `look.step(${JSON.stringify(term)})` : `declarations().length(${JSON.stringify(term)})`) : `look.line_of(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
+      `    ${padded.map((term) => (typeof term === "string" ? (isStep(term) ? `look.step(${JSON.stringify(term)})` : `declarations().length(${JSON.stringify(term)})`) : `look.line_up(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
 }

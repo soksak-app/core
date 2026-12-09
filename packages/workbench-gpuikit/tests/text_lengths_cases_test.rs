@@ -84,6 +84,8 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
         "program.app" => {
             Some(program_value(&json!({"state": "idle", "pid": null, "app": text})).is_ok())
         }
+        // The host library checks the title and the body of a notification request (host-rust replays them).
+        "notifications.request.title" | "notifications.request.body" => None,
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }

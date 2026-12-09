@@ -133,6 +133,9 @@ func (s *Shell) textAt(atBase float32) float32 {
 	return float32(s.settings.Value("size").(float64)) * atBase / s.metrics.textBase
 }
 
+// lineUp is the line of a text of size size with the chrome number line, rounded up to whole points, as the caption line of the design is.
+func (s *Shell) lineUp(size, line float32) float32 { return float32(math.Ceil(float64(size * line))) }
+
 // textCaption is the size of a caption at the size setting.
 func (s *Shell) textCaption() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.textCaptionAtBase / s.metrics.textBase

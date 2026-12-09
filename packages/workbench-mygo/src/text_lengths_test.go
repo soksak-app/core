@@ -178,6 +178,9 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 	case "tab.state.label":
 		// The host checks the label of a tab state entry that it stores.
 		return nil
+	case "notifications.request.title", "notifications.request.body":
+		// The host library checks the title and the body of a notification request (host-go replays them).
+		return nil
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)
 	return nil
