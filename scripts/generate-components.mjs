@@ -5282,11 +5282,13 @@ function rustTextComponent(component) {
     // A pressed part with a hover color reads its pointer with hovered, the hover of the part (F1987-7.92), so its icon takes the hover color.
     const iconHover = press && hoverColor !== undefined;
     if (iconHover) lines.push("        let (hovered, on_hover) = crate::components::hovered(", `            ElementId::Name(format!("{}/hover", self.${element.name}).into()),`, "            window,", "            cx,", "        );");
+    // The hover of the icon holds while no focus and no state of a flag holds, as the hover of a text does (hoverHolds, F1987-7.98).
+    if (iconHover) lines.push(`        let hover = ${["hovered", ...hoverHolds(component, hover).map((each) => (each.rust.includes(" == ") ? each.rust.replace(" == ", " != ") : `!${each.rust}`))].join(" && ")};`);
     if (colored.length === 0 && !iconHover) lines.push(`        let color = ${rustColor(component, look.color ?? "fg")};`);
     else {
       lines.push(`        let mut color = ${rustColor(component, look.color ?? "fg")};`);
       for (const each of colored) lines.push(`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }");
-      if (iconHover) lines.push("        if hovered {", `            color = ${rustColor(component, hoverColor)};`, "        }");
+      if (iconHover) lines.push("        if hover {", `            color = ${rustColor(component, hoverColor)};`, "        }");
     }
   }
   // A part of a role is accessible of its id, as GPUI gives a role only to an element of an id: a press part of its press id, whether it
