@@ -5,6 +5,7 @@
 
 use gpui_kit::{Pixels, Size};
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::json_number;
 
 use crate::{
     layout::{groups::WindowSides, window_sidebars::SIDES},
@@ -79,10 +80,7 @@ impl Model {
             inputs.insert(key.to_string(), self.applied(key).0);
         }
         inputs.insert("layout".into(), self.shown_layout_mut()?.clone());
-        inputs.insert(
-            "plane".into(),
-            json!([f32::from(plane.width), f32::from(plane.height)]),
-        );
+        inputs.insert("plane".into(), plane_inputs(plane)?);
         Ok(Value::Object(inputs))
     }
 
@@ -201,4 +199,13 @@ impl Model {
             }),
         })
     }
+}
+
+/// plane_inputs returns the plane of an arrangement as its inputs carry it, `[width, height]`, or the refusal of a size that JSON
+/// cannot carry with its path, `plane[0]` or `plane[1]`.
+pub fn plane_inputs(plane: Size<Pixels>) -> Result<Value, String> {
+    Ok(json!([
+        json_number("plane[0]", f32::from(plane.width))?,
+        json_number("plane[1]", f32::from(plane.height))?,
+    ]))
 }

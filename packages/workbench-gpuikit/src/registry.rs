@@ -5,9 +5,10 @@
 
 use std::{collections::BTreeMap, rc::Rc};
 
-use gpui_kit::{App, Window};
+use gpui_kit::{App, Bounds, Pixels, Window};
 use serde_json::{Map, Value, json};
 use soksak_host::command_params::command_params_refusal;
+use soksak_sok::json_write::json_number;
 
 use crate::{
     binder::{Binder, Element},
@@ -51,6 +52,20 @@ fn refuse(code: i32, message: String) -> Refusal {
 /// answer answers the element request method with params from the element tree of binder: `element.rect` answers the rectangle
 /// of the element, and `element.act` performs the action of the request on it, as pointer or key input performs it, and answers
 /// null. The checks run in the order of the page.
+/// rect_reply returns the reply of element.rect for an element of the bounds and the role: its rectangle in window points, zoom 1
+/// and a document origin of zero. A number that JSON cannot carry is refused with its member, `x`, `y`, `width` or `height`.
+pub fn rect_reply(bounds: Bounds<Pixels>, role: Option<&str>) -> Result<Value, String> {
+    Ok(json!({
+        "x": json_number("x", f32::from(bounds.origin.x))?,
+        "y": json_number("y", f32::from(bounds.origin.y))?,
+        "width": json_number("width", f32::from(bounds.size.width))?,
+        "height": json_number("height", f32::from(bounds.size.height))?,
+        "zoom": 1,
+        "role": role,
+        "document": {"x": 0, "y": 0},
+    }))
+}
+
 pub fn answer(
     binder: &Binder,
     method: &str,
@@ -86,15 +101,7 @@ pub fn answer(
     if method == "element.rect" {
         // default: an element that was not laid out has an empty rectangle.
         let bounds = element.bounds.unwrap_or_default();
-        return Ok(json!({
-            "x": f32::from(bounds.origin.x),
-            "y": f32::from(bounds.origin.y),
-            "width": f32::from(bounds.size.width),
-            "height": f32::from(bounds.size.height),
-            "zoom": 1,
-            "role": element.role,
-            "document": {"x": 0, "y": 0},
-        }));
+        return rect_reply(bounds, element.role).map_err(|error| refuse(FAILED, error));
     }
     act(name, element, fields, window, cx)?;
     Ok(Value::Null)

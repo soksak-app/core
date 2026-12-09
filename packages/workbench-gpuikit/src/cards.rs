@@ -5,6 +5,7 @@
 
 use gpui_kit::{Bounds, IntoElement, Pixels, Point, Size, px};
 use serde_json::{Value, json};
+use soksak_sok::json_write::json_number;
 
 use crate::{
     binder::Binder,
@@ -441,14 +442,16 @@ pub fn space_tree(
 }
 
 /// layout_tree returns the group tree of the stored layout of a space on a plane of the size plane, with the gap setting gap and the
-/// minimum card width of the declaration.
+/// minimum card width of the declaration. A gap or plane that JSON cannot carry is refused with its path in the options, `gap`,
+/// `width` or `height`.
 pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<GroupTree, String> {
     let d = declarations();
     GroupTree::read(
         layout,
         &json!({
-            "gap": gap, "minWidth": d.card_minimum_width()?,
-            "width": f32::from(plane.width), "height": f32::from(plane.height),
+            "gap": json_number("gap", gap)?, "minWidth": d.card_minimum_width()?,
+            "width": json_number("width", f32::from(plane.width))?,
+            "height": json_number("height", f32::from(plane.height))?,
         }),
         GroupOptions {
             head: f64::from(f32::from(d.length("head-h"))),
