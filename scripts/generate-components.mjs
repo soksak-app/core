@@ -1222,6 +1222,11 @@ function goTextMethod(component) {
   }
   const labelLook = { ...look, ...(padded ? { padding: undefined } : {}) };
   const padding = padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : "";
+  // The body of a press part: its label, or a ui.Text of each child of a button of children in its own look and the color of the button
+  // when it names none; a child at the end takes the free space before it.
+  const bodyLines = () => (childrenOf(component) === undefined ? [`\t\t${textLine("c")}`] : childrenOf(component).map((child) => `\t\tui.Text(c, ${child.text})`
+    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, undefined, framed)}`
+    + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`));
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}`;
@@ -1236,7 +1241,11 @@ function goTextMethod(component) {
     // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
     const centered = boxed(component) ? ".AlignItems(ui.Center).Justify(ui.Center)" : "";
     const pressing = href === undefined ? 'command, "", nil' : `"core.url.open", "", map[string]any{"url": ${href.name}}`;
-    lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}`);
+    // A button of children draws their row on the pressed element: its center alignment, its gap and its structure fields.
+    const children = childrenOf(component);
+    const row = children === undefined ? ""
+      : `.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(look, framed, depths[0])}`;
+    lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
     lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), 0)`);
     // The box of each modifier: its height, its width and a square box, which takes its height as its width.
@@ -1252,7 +1261,7 @@ function goTextMethod(component) {
     const boxLine = box.length > 0 ? [`\t${local}${box.join("")}`] : [];
     const hovers = modifierHovers(component);
     if (hover === undefined && hovers.length === 0) {
-      lines.push(...boxLine, `\t${local}.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
+      lines.push(...boxLine, `\t${local}.Children(func() {`, ...bodyLines(), "\t})");
     } else {
       if (hover !== undefined) lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
       lines.push(`\thovered := ${local}.Hovered()`);
@@ -1270,7 +1279,7 @@ function goTextMethod(component) {
       if (inside.length > 0) lines.push("\tif hovered {", ...inside, "\t}");
       lines.push(...boxLine, `\t${local}.Children(func() {`);
       if (hover?.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
-      else lines.push(`\t\t${textLine("c")}`);
+      else lines.push(...bodyLines());
       lines.push("\t})");
     }
   } else {
