@@ -236,7 +236,7 @@ const flagStates = (component) => component.states.filter((state) => Object.hasO
  */
 function overLooks(component) {
   const page = component.targets.page.class;
-  const modifiers = (component.modifiers ?? []).map((modifier) => ({ look: modifier.look, hover: modifier.hover,
+  const modifiers = (component.modifiers ?? []).map((modifier) => ({ look: modifier.look, hover: modifier.hover, held: modifier.held,
     // The Rust name of a modifier, the prefix of the values of its hover.
     id: rustSnake(modifier.modifier) + (modifier.value === undefined ? "" : `_${rustField(modifier.value)}`),
     ...(modifier.value === undefined
@@ -270,7 +270,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
   "combobox", "list"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars"]);
+  "targets", "title", "bars", "holders"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -288,6 +288,53 @@ const FONT_KEYS = Object.freeze(["font", "mono"]);
 const BOX_SIZE_KEYS = Object.freeze(["height", "padding", "width", "square"]);
 /** The fields that a modifier draws over the hover of the part while the caller chooses it. */
 const HOVER_KEYS = Object.freeze(["color", "background", "border"]);
+
+/**
+ * The components with each holder rule as a flag and a modifier of it (F1987-12): a holder entry {holder, flag?, value?, direct?, look}
+ * of a held part becomes the flag in<holder><flag><value> in lower case, held: the selector of the holder in its condition before the
+ * part on the page. The page reads the condition from its context and takes no such option; mygo and gpuikit take the flag, which the
+ * holder sets while it holds the part in the condition.
+ */
+function holdersOf(components) {
+  const byName = new Map(components.map((component) => [component.name, component]));
+  return components.map((component) => {
+    if (component.holders === undefined) return component;
+    const { name } = component;
+    if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
+    if (!["text", "button"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text or a button part");
+    if (["controls", "room"].includes(component.family)) refuse(name, "a holder rule draws no part of a kit family");
+    const params = [...component.params];
+    const modifiers = [...(component.modifiers ?? [])];
+    for (const entry of component.holders) {
+      onlyKeys(name, "a holder rule", entry, ["holder", "flag", "value", "direct", "look"]);
+      const holder = byName.get(entry.holder);
+      if (holder === undefined) refuse(name, `the holder ${entry.holder} is no component of the spec`);
+      const where = `the holder ${entry.holder}`;
+      if (typeof holder.targets?.page?.class !== "string") refuse(name, `${where} has no page class`);
+      if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
+      if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
+      if (Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
+      let mark = "";
+      if (entry.flag !== undefined) {
+        const param = holder.params.find((each) => each.name === entry.flag && (each.kind === "flag" || each.kind === "choice"));
+        if (param === undefined) refuse(name, `${where} has no flag or choice ${entry.flag}`);
+        if (param.kind === "choice") {
+          if (!param.values.includes(entry.value)) refuse(name, `${where} has no value ${entry.value} of the choice ${entry.flag}`);
+          mark = `[data-${entry.flag}=${JSON.stringify(entry.value)}]`;
+        } else {
+          if (entry.value !== undefined) refuse(name, `${where} flag ${entry.flag} takes no value`);
+          const state = holder.states.find((each) => (param.state ?? param.name) === each.state && Object.hasOwn(FLAG_STATES, each.state));
+          mark = state !== undefined ? FLAG_STATES[state.state].selector : `.${holder.targets.page.class}--${entry.flag}`;
+        }
+      } else if (entry.value !== undefined) refuse(name, `${where} value needs a flag`);
+      const flag = `in${entry.holder}${entry.flag ?? ""}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (params.some((param) => param.name === flag)) refuse(name, `${where} gives the flag ${flag}, which the part already has`);
+      params.push({ name: flag, kind: "flag", held: true });
+      modifiers.push({ modifier: flag, look: entry.look, held: `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}` });
+    }
+    return { ...component, params, modifiers };
+  });
+}
 
 /** Fails with the component and what is wrong. */
 const refuse = (component, text) => {
@@ -329,7 +376,8 @@ export function readSpec(spec, declaration) {
   };
   const seen = new Set();
   const kits = new Set();
-  return readBars(spec.components.map((component) => {
+  const held = holdersOf(spec.components);
+  return readBars(held.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -345,7 +393,7 @@ export function readSpec(spec, declaration) {
         : param.kind === "depth" || param.kind === "item" || param.kind === "scroll" ? ["name", "kind"]
         : param.kind === "number" || param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
-      onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
+      onlyKeys(name, `the parameter ${param.name}`, param, param.held === true ? [...paramKeys, "held"] : paramKeys);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
         refuse(name, `the flag parameter ${param.name} names the state ${param.state}, which no flag sets`);
       }
@@ -1160,7 +1208,7 @@ export function readSpec(spec, declaration) {
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
-      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
+      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design", ...(modifier.held === undefined ? [] : ["held"])]);
       // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
       for (const key of ["size", "weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -2155,7 +2203,7 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags, its choices and
  * its depth in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => ["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "children"].includes(param.kind));
+const pageOptions = (component) => component.params.filter((param) => param.held !== true && ["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "children"].includes(param.kind));
 
 /**
  * The factory of a text or a button on the page: doc and one object of its options (pageOptions), all of which may be absent; or, for
@@ -2359,7 +2407,8 @@ function pageTitleFunction(component) {
 function pageMarks(component) {
   const lines = flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name)}`);
   // A flag of a modifier marks the element by the class <class>--<flag>, and a choice by its data attribute.
-  for (const param of component.params.filter((each) => (component.modifiers ?? []).some((modifier) => modifier.modifier === each.name))) {
+  // A flag of a holder rule is the context of the part on the page, which marks nothing (F1987-12).
+  for (const param of component.params.filter((each) => each.held !== true && (component.modifiers ?? []).some((modifier) => modifier.modifier === each.name))) {
     lines.push(param.kind === "flag" ? `  el.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${param.name}`)}, ${param.name});`
       : `  el.dataset.${param.name} = ${param.name};`);
   }
@@ -2707,7 +2756,8 @@ function pageTextRules(component) {
   };
   // The rule of the class of a flag modifier of a text is that class alone, as .set-value--mono, which draws over the rule of the text,
   // whose selector is its class alone, by its place after it; a button names its tag, and a choice is a data attribute of the class.
-  const marked = (each) => (component.parts.kind !== "button" && each.page.startsWith(".") ? each.page : `${selector}${each.page}`);
+  const marked = (each) => (each.held !== undefined ? `${each.held} ${selector}`
+    : component.parts.kind !== "button" && each.page.startsWith(".") ? each.page : `${selector}${each.page}`);
   for (const each of overLooks(component).filter((each) => each.state === undefined)) {
     rules.push(`${marked(each)}{${[over(each.look), ...sizes(each.look)].filter((part) => part !== "").join(";")}}`);
   }
