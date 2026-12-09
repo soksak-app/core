@@ -1417,9 +1417,6 @@
     "notice-act-top": "5px",
     "notice-meta-top": "4px",
     "notice-remove-shown-opacity": "1",
-    "notice-prog-radius": "2px",
-    "notice-prog-h": "4px",
-    "notice-prog-width": "100%",
     "notice-foot-pad": "8px 14px",
     "notice-empty-pad": "40px 20px"
   },

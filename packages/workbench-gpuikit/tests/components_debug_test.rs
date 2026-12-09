@@ -519,7 +519,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
     );
 }
 
-/// The progress of a save of the logs folder is the bar core.debug.progress with the role progressbar, notice-prog-h high, which takes
+/// The progress of a save of the logs folder is the bar core.debug.progress with the role progressbar, u-2 high, which takes
 /// the room of its row up to the text of the written and listed megabytes, u-4 after it; the accessibility tree reports the bar as
 /// a progress indicator (docs/spec/debug.md, docs/spec/hosts.md#gpuikit-component-set).
 #[test]
@@ -540,7 +540,7 @@ fn the_progress_of_a_save_is_a_progress_bar_beside_its_megabytes() {
             let bar = drawn.element("core.debug.progress");
             assert_eq!(bar.role, Some("progressbar"));
             let place = bar.bounds.expect("the bar in the layout");
-            assert_eq!(place.size.height, metric("notice-prog-h"));
+            assert_eq!(place.size.height, metric("u-2"));
             assert_eq!(place.origin.x, px(0.));
             let text = drawn.text("1.0 / 4.0 MB");
             assert_eq!(

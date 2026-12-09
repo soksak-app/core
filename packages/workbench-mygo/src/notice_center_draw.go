@@ -255,17 +255,7 @@ func sourceChip(source NoticeSource) string {
 
 // drawNoticeProgress draws the bar of a progress entry; a progress that is not known yet draws an empty bar.
 func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
-	bar := noticeProgressBar(c, s)
-	fraction := float32(0)
-	if toast.progress != nil {
-		fraction = float32(min(max(*toast.progress, 0), 1))
-	}
-	bar.Children(func() {
-		if fraction > 0 {
-			noticeProgressFill(c, s, fraction)
-		}
-		noticeProgressRest(c, fraction)
-	})
+	s.noticeProgressBar(c, toast.progress)
 }
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.

@@ -295,12 +295,23 @@ export function noticeEntryTextElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeEntryText
 
-/** The progress bar of a progress entry of the notice center. */
-export function noticeCenterProgress(document) {
-  const node = document.createElement("progress");
-  node.className = "notice-center__progress";
-  return node;
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the progress bar of a progress entry in the document doc, filled by the share fraction of 0 to 1, or empty while fraction is null. */
+export function noticeProgressBarElement(doc, fraction) {
+  const el = doc.createElement("div");
+  el.className = "notice-center__progress";
+  el.setAttribute("role", "progressbar");
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", "1");
+  const share = fraction === null ? 0 : Math.min(Math.max(fraction, 0), 1);
+  if (fraction !== null) el.setAttribute("aria-valuenow", String(share));
+  const fill = doc.createElement("span");
+  fill.className = "notice-center__progress-fill";
+  fill.style.width = `${share * 100}%`;
+  el.append(fill);
+  return el;
 }
+// generated:end noticeProgressBar
 
 /** The meta line of an entry of the notice center: its source chip. */
 export function noticeCenterMeta(document) {

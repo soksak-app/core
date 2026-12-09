@@ -1008,11 +1008,17 @@
       ]
     },
     {
-      "name": "noticeProgress",
+      "name": "noticeProgressBar",
       "family": "notice",
       "summary": "progress bar of a progress entry",
-      "spec": null,
-      "design": [],
+      "spec": "noticeProgressBar",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 392,
+          "selector": ".vs-prog"
+        }
+      ],
       "page": [
         {
           "file": "packages/workbench/app.css",
@@ -1020,27 +1026,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterProgress"
+          "symbol": "noticeProgressBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
           "symbol": "noticeProgressBar"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeProgressFill"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeProgress"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_progress"
+          "symbol": "NoticeProgressBar"
         }
       ]
     },

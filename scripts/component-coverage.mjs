@@ -156,7 +156,9 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
     for (const field of Object.keys(STEP_FIELDS)) {
       if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
     }
-    if (typeof look.height === "string" && !chrome.has(look.height)) findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
+    // A row is a chrome metric high, and a progress bar a space step (F1987-6.10).
+    const barHeight = component.parts?.kind === "progress" && steps.has(look.height) && String(look.height).startsWith("u-");
+    if (typeof look.height === "string" && !chrome.has(look.height) && !barHeight) findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
     // A track of a grid is fr, auto, a width of the scale or a chrome metric.
     for (const track of look.columns ?? []) {
       if (track !== "fr" && track !== "auto" && !width(track)) {

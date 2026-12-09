@@ -567,6 +567,8 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", component.look, PROGRESS_LOOK_KEYS);
       const { height, track, fill } = component.look;
       if (!(steps.has(height) && /^u-\d+$/.test(height))) refuse(name, `the look height ${height} is no step u- of the scale`);
+      // The ends are round at half the height, the space step of half of it.
+      if (!steps.has(halfStep(height))) refuse(name, `the look height ${height} has no step u- of half of it`);
       for (const [key, token] of [["track", track], ["fill", fill]]) if (!tokens.has(token)) refuse(name, `the look ${key} ${token} is no theme token`);
       if (component.states.length > 0) refuse(name, "a progress bar has no state");
     } else if (component.parts.icon !== undefined) {
@@ -826,17 +828,127 @@ function pageDotRules(component) {
   return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
 }
 
-/** The factory of a progress bar on the page (F1987-6.10); its writers come with the Green of F1987-6.10. */
-const pageProgressFactory = () => "";
+/** The space step of half of a space step u-k, the radius of the round ends of a progress bar u-k high. */
+const halfStep = (step) => `u-${Number(step.slice(2)) / 2}`;
 
-/** The rules of a progress bar on the page. */
-const pageProgressRules = () => "";
+/** The words of the fill of a progress bar in a comment, with the word of the language for no value. */
+const shareWords = (component, none) => {
+  const { fraction } = component.parts;
+  return `, filled by the share ${fraction} of 0 to 1, or empty while ${fraction} is ${none}`;
+};
 
-/** The draw method of a progress bar on the Shell of mygo. */
-const goProgress = () => "";
+/**
+ * The factory of a progress bar on the page (F1987-6.10): a div of its class of the role progressbar with the range 0 to 1 and the share as
+ * its value, around a span of the fill at the width of the share; a fraction null leaves the fill empty and sets no value.
+ */
+function pageProgressFactory(component) {
+  const { fraction } = component.parts;
+  const page = component.targets.page.class;
+  return [
+    `/** Creates ${component.summary} in the document doc${shareWords(component, "null")}. */`,
+    `export function ${component.name}Element(doc, ${fraction}) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(page)};`,
+    '  el.setAttribute("role", "progressbar");',
+    '  el.setAttribute("aria-valuemin", "0");',
+    '  el.setAttribute("aria-valuemax", "1");',
+    `  const share = ${fraction} === null ? 0 : Math.min(Math.max(${fraction}, 0), 1);`,
+    `  if (${fraction} !== null) el.setAttribute("aria-valuenow", String(share));`,
+    '  const fill = doc.createElement("span");',
+    `  fill.className = ${JSON.stringify(`${page}-fill`)};`,
+    "  fill.style.width = `${share * 100}%`;",
+    "  el.append(fill);",
+    "  return el;",
+    "}",
+  ].join("\n");
+}
 
-/** The component of a progress bar in gpuikit. */
-const rustProgress = () => "";
+/**
+ * The rules of a progress bar on the page: the track of its height with ends round at the step of half of it, a flex box whose fill
+ * stretches to its height.
+ */
+function pageProgressRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { height, track, fill } = component.look;
+  return [
+    `${selector}{display:flex;height:${pageLength(height)};border-radius:${pageLength(halfStep(height))};background:${cssColor(track)}}`,
+    `${selector}-fill{border-radius:inherit;background:${cssColor(fill)}}`,
+  ].join("\n");
+}
+
+/**
+ * The draw method of a progress bar on the Shell of mygo: a row of RoleProgress with the range 0 to 1 and the share, around a box of the
+ * fill that grows by the share and a rest that grows by the remainder; a fraction nil sets no range and draws the empty track.
+ */
+function goProgress(component) {
+  const { fraction } = component.parts;
+  const { height, track, fill } = component.look;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}${shareWords(component, "nil")}, and returns it.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${fraction} *float64) ui.Element {`,
+    `\theight, radius := ${goLength(height)}, ${goLength(halfStep(height))}`,
+    `\tbar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(${goColor(component, track)}).Role(ui.RoleProgress)`,
+    "\tshare := float32(0)",
+    `\tif ${fraction} != nil {`,
+    `\t\tshare = float32(min(max(*${fraction}, 0), 1))`,
+    "\t\tbar = bar.Range(0, 1, float64(share))",
+    "\t}",
+    "\treturn bar.Children(func() {",
+    "\t\tif share > 0 {",
+    `\t\t\tui.Box(c).Grow(share).Height(height).Radius(radius).Background(${goColor(component, fill)})`,
+    "\t\t}",
+    "\t\tui.Box(c).Grow(1 - share)",
+    "\t})",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a progress bar in gpuikit: a struct of the fraction and the frame look that renders a div of the id of the name of the
+ * component, one bar in its holder, given the role ProgressIndicator and the share by progressbar of components.rs, around a div of the
+ * fill at the relative width of the share.
+ */
+function rustProgress(component) {
+  const type = rustType(component.name);
+  const { fraction } = component.parts;
+  const { height, track, fill } = component.look;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}${shareWords(component, "None")}.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    `    ${fraction}: Option<f32>,`,
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    `    pub fn new(${fraction}: Option<f32>, look: FrameLook) -> Self {`,
+    `        Self { ${fraction}, look }`,
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    `        let (height, radius) = (${[height, halfStep(height)].map((step) => rustLength(step, (name) => `self.look.length(${JSON.stringify(name)})`)).join(", ")});`,
+    `        let share = self.${fraction}.map(|share| share.clamp(0., 1.));`,
+    `        let id = ElementId::Name(${JSON.stringify(component.name)}.into());`,
+    "        crate::components::progressbar(div().id(id), share)",
+    "            .w_full()",
+    "            .h(height)",
+    "            .flex()",
+    "            .flex_row()",
+    "            .rounded(radius)",
+    `            .bg(${rustColor(component, track)})`,
+    "            .child(",
+    "                div()",
+    "                    .w(relative(share.unwrap_or(0.)))",
+    "                    .h_full()",
+    "                    .rounded(radius)",
+    `                    .bg(${rustColor(component, fill)}),`,
+    "            )",
+    "    }",
+    "}",
+  ].join("\n");
+}
 
 /** The factory of a space on the page: an empty span of its class. */
 function pageSpaceFactory(component) {

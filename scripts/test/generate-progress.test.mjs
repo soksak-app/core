@@ -35,6 +35,7 @@ test("the reader takes a progress bar of a height step, a track and a fill token
   const text = { name: "label", kind: "text" };
   for (const [component, refusal] of [
     [sampleBar({ look: { height: "notice-prog-h", track: "line2", fill: "rail" } }), /the look height notice-prog-h is no step u- of the scale/],
+    [sampleBar({ look: { height: "u-3", track: "line2", fill: "rail" } }), /the look height u-3 has no step u- of half of it/],
     [sampleBar({ look: { height: "u-2", track: "lines", fill: "rail" } }), /the look track lines is no theme token/],
     [sampleBar({ look: { height: "u-2", track: "line2", fill: "rails" } }), /the look fill rails is no theme token/],
     [sampleBar({ look: { height: "u-2", track: "line2", fill: "rail", radius: "r-4" } }), /the look has the unknown field radius/],
@@ -55,7 +56,8 @@ test("the reader takes a progress bar of a height step, a track and a fill token
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 
 // The page draws a div of the role progressbar with its range and the share as its value, around a span of the fill at the width of the
-// share; a fraction null leaves the fill empty and sets no value.
+// share, which the flex box stretches to its height; a fraction null leaves the fill empty and sets no value. The ends are round at the
+// step of half the height, so no rule holds a literal (packages/workbench/test/workbench-declaration.test.mjs).
 test("a progress bar of the page is a div of the role progressbar around the span of its fill", () => {
   const [component] = readSpec({ components: [sampleBar()] }, DECLARATION);
   assert.equal(writerOf("page", 0)(component), [
@@ -76,8 +78,8 @@ test("a progress bar of the page is a div of the role progressbar around the spa
     "}",
   ].join("\n"));
   assert.equal(writerOf("page", 1)(component), [
-    ".sample-bar{display:block;height:var(--u-2);border-radius:calc(var(--u-2) / 2);background:var(--line2)}",
-    ".sample-bar-fill{display:block;height:100%;border-radius:inherit;background:var(--rail)}",
+    ".sample-bar{display:flex;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}",
+    ".sample-bar-fill{border-radius:inherit;background:var(--rail)}",
   ].join("\n"));
 });
 
@@ -87,8 +89,8 @@ test("a progress bar of mygo is a row of RoleProgress whose fill grows by the sh
   assert.equal(writerOf("mygo")(component), [
     "// sampleBar draws a sample progress bar, filled by the share fraction of 0 to 1, or empty while fraction is nil, and returns it.",
     "func (s *Shell) sampleBar(c *ui.Context, fraction *float64) ui.Element {",
-    '\theight := s.step("u-2")',
-    "\tbar := ui.Row(c).FillWidth().Height(height).Radius(height / 2).Background(s.palette.Line2).Role(ui.RoleProgress)",
+    '\theight, radius := s.step("u-2"), s.step("u-1")',
+    "\tbar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)",
     "\tshare := float32(0)",
     "\tif fraction != nil {",
     "\t\tshare = float32(min(max(*fraction, 0), 1))",
@@ -96,7 +98,7 @@ test("a progress bar of mygo is a row of RoleProgress whose fill grows by the sh
     "\t}",
     "\treturn bar.Children(func() {",
     "\t\tif share > 0 {",
-    "\t\t\tui.Box(c).Grow(share).Height(height).Radius(height / 2).Background(s.palette.Rail)",
+    "\t\t\tui.Box(c).Grow(share).Height(height).Radius(radius).Background(s.palette.Rail)",
     "\t\t}",
     "\t\tui.Box(c).Grow(1 - share)",
     "\t})",
@@ -124,7 +126,7 @@ test("a progress bar of gpuikit is a div of ProgressIndicator around the div of 
     "",
     "impl RenderOnce for SampleBar {",
     "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
-    '        let height = self.look.step("u-2");',
+    '        let (height, radius) = (self.look.step("u-2"), self.look.step("u-1"));',
     "        let share = self.fraction.map(|share| share.clamp(0., 1.));",
     '        let id = ElementId::Name("sampleBar".into());',
     "        crate::components::progressbar(div().id(id), share)",
@@ -132,13 +134,13 @@ test("a progress bar of gpuikit is a div of ProgressIndicator around the div of 
     "            .h(height)",
     "            .flex()",
     "            .flex_row()",
-    "            .rounded(height / 2.)",
+    "            .rounded(radius)",
     "            .bg(self.look.palette.line2)",
     "            .child(",
     "                div()",
     "                    .w(relative(share.unwrap_or(0.)))",
     "                    .h_full()",
-    "                    .rounded(height / 2.)",
+    "                    .rounded(radius)",
     "                    .bg(self.look.palette.rail),",
     "            )",
     "    }",

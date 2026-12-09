@@ -277,22 +277,27 @@ func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color u
 	return ui.Icon(c, s.noticeGlyph(kind)).Size(size, size).Shrink(0).TextColor(color)
 }
 
-// noticeProgressBar draws the track of the bar of a progress entry.
-func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
-	m := s.metrics
-	return ui.Row(c).FillWidth().Height(m.noticeProgH).Background(s.palette.Edge).Radius(m.noticeProgRadius)
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeProgressBar draws the progress bar of a progress entry, filled by the share fraction of 0 to 1, or empty while fraction is nil, and
+// returns it.
+func (s *Shell) noticeProgressBar(c *ui.Context, fraction *float64) ui.Element {
+	height, radius := s.step("u-2"), s.step("u-1")
+	bar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
+	share := float32(0)
+	if fraction != nil {
+		share = float32(min(max(*fraction, 0), 1))
+		bar = bar.Range(0, 1, float64(share))
+	}
+	return bar.Children(func() {
+		if share > 0 {
+			ui.Box(c).Grow(share).Height(height).Radius(radius).Background(s.palette.Rail)
+		}
+		ui.Box(c).Grow(1 - share)
+	})
 }
 
-// noticeProgressFill draws the done part of the bar of a progress entry.
-func noticeProgressFill(c *ui.Context, s *Shell, fraction float32) {
-	m := s.metrics
-	ui.Box(c).Grow(fraction).Height(m.noticeProgH).Background(s.palette.Focus).Radius(m.noticeProgRadius)
-}
-
-// noticeProgressRest draws the part of the bar of a progress entry that is not done.
-func noticeProgressRest(c *ui.Context, fraction float32) {
-	ui.Box(c).Grow(1 - fraction)
-}
+// generated:end noticeProgressBar
 
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.
