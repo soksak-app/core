@@ -166,8 +166,10 @@ export const paddingSides = (padding) => {
 export const paddedHeight = (look) => {
   if (look.height?.space !== "padding") return undefined;
   const [top, , bottom] = paddingSides(look.padding);
-  // The line is the line of the text step, or a line step that the height names, as the loose line of a caption (F1987-6.48).
-  return [look.height.line ?? `line-${look.height.text}`, ...[top, bottom].filter((side) => side !== "u-0")];
+  // The line is the line of the text step, or a line step that the height names, as the loose line of a caption (F1987-6.48), or a
+  // chrome metric of the height of a child, and a border line adds its width, as .tabs--space of app.css (F1987-25.08).
+  return [look.height.metric ?? look.height.line ?? `line-${look.height.text}`, ...[top, bottom].filter((side) => side !== "u-0"),
+    ...(look.height.border === undefined ? [] : [look.height.border])];
 };
 
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
@@ -1601,14 +1603,24 @@ export function readSpec(spec, declaration) {
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height?.space === "padding") {
         // The line is the line of a text step, or a line step of its own, as the loose line line-loose-<text> (F1987-6.48).
-        onlyKeys(name, "the look height", value.height, ["text", "line", "space"]);
-        if ((value.height.text === undefined) === (value.height.line === undefined)) refuse(name, "the look height of the padding names either a text or a line");
-        if (value.height.line !== undefined) {
+        onlyKeys(name, "the look height", value.height, ["text", "line", "metric", "border", "space"]);
+        if (["text", "line", "metric"].filter((key) => value.height[key] !== undefined).length !== 1) refuse(name, "the look height of the padding names either a text, a line or a metric");
+        // A metric is the chrome height of a child, and border bw the line width of the theme of the row (F1987-25.08).
+        for (const key of ["metric", "border"]) {
+          const named = value.height[key];
+          if (key === "border" && named !== undefined && named !== "bw") refuse(name, `the look height border ${named} is not bw, the line width of the theme`);
+          if (key === "metric" && named !== undefined && (typeof named !== "string" || steps.has(named) || !Object.hasOwn(chrome, named))) refuse(name, `the look height metric ${named} is no chrome metric`);
+        }
+        if (value.height.metric !== undefined) {
+          if (paddingSides(value.padding ?? []).some((side) => side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side))) {
+            refuse(name, "the look height of the padding needs a padding of steps u- of the scale or chrome metrics");
+          }
+        } else if (value.height.line !== undefined) {
           if (!(steps.has(value.height.line) && value.height.line.startsWith("line-"))) refuse(name, `the look height line ${value.height.line} is no step line- of the scale`);
         } else if (!steps.has(`line-${value.height.text}`)) refuse(name, `the look height text ${value.height.text} is no text step of the scale`);
         if (kind !== "row") refuse(name, "the look height of the padding needs a row");
         if (value.padding === undefined) refuse(name, "the look height of the padding needs a padding");
-        if (paddingSides(value.padding).some((side) => side !== "u-0" && !(steps.has(side) && side.startsWith("u-")))) {
+        if (value.height.metric === undefined && paddingSides(value.padding).some((side) => side !== "u-0" && !(steps.has(side) && side.startsWith("u-")))) {
           refuse(name, "the look height of the padding needs a padding of steps u- of the scale");
         }
       } else if (value.height !== undefined) textHeight(value.height);
@@ -7365,9 +7377,9 @@ function goRow(component) {
     : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${component.parts.children} draws its items.`)
     + (placed ? " It returns the row, which its caller places." : "");
   const height = padded === undefined ? [] : ["",
-    ...commentLines("//", `${component.name}Height is the height of ${component.summary}: ${look.height.line === undefined ? `the line of the text step ${look.height.text}` : `the line ${look.height.line}`} between the top and the bottom side of its padding, which a layout reads.`),
+    ...commentLines("//", `${component.name}Height is the height of ${component.summary}: ${look.height.metric !== undefined ? `the chrome height ${look.height.metric}` : look.height.line === undefined ? `the line of the text step ${look.height.text}` : `the line ${look.height.line}`}${look.height.border === undefined ? "" : ` and the line ${look.height.border}`} between the top and the bottom side of its padding, which a layout reads.`),
     `func (s *Shell) ${component.name}Height() float32 {`,
-    `	return ${padded.map((step) => length(step)).join(" + ")}`,
+    `	return ${padded.map((step) => (step === "bw" ? "s.palette.BorderWidth" : length(step))).join(" + ")}`,
     "}"];
   // The blur of a cover is drawn on the root of the window, which the cover does not reach, so the shell reads it (F1987-8.70).
   const blur = look.blur === undefined ? [] : ["",
@@ -10055,10 +10067,10 @@ function rustRow(component) {
     "}",
     // The height of a row of the height of its padding at the look of the row: the look of the frame, or that look at the frame factor 1.
     ...(padded === undefined ? [] : ["",
-      ...rustDoc("", `${heightFn} is the height of ${component.summary}: ${look.height.line === undefined ? `the line of the text step ${look.height.text}` : `the line ${look.height.line}`} between the top and the bottom side of its padding, which a layout reads.`),
+      ...rustDoc("", `${heightFn} is the height of ${component.summary}: ${look.height.metric !== undefined ? `the chrome height ${look.height.metric}` : look.height.line === undefined ? `the line of the text step ${look.height.text}` : `the line ${look.height.line}`}${look.height.border === undefined ? "" : ` and the line ${look.height.border}`} between the top and the bottom side of its padding, which a layout reads.`),
       `pub fn ${heightFn}(look: &FrameLook) -> Pixels {`,
       ...(look.frame === true ? [] : ["    let look = look.unframed();"]),
-      `    ${padded.map((step) => `look.step(${JSON.stringify(step)})`).join(" + ")}`,
+      `    ${padded.map((step) => (step === "bw" ? "look.palette.bw" : `look.${isStep(step) ? "step" : "length"}(${JSON.stringify(step)})`)).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
 }
