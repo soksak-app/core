@@ -1540,3 +1540,27 @@ test("a factory in a page file of the files map takes the markup of its icons fr
   assert.match(kinds, /import \{ toastMarkElement \} from "\.\/components-form\.js";/);
   assert.match(kinds, /iconMarkup: designIcon\(/);
 });
+
+// A tab is selected by aria-selected on every host, as the tab pattern of WAI-ARIA names it and as the option of a select hears it
+// (docs/spec/host-parity.md); data-on stays the mark of a selected menu item (docs/spec/settings.md#menu). A missing tab names a set that
+// is gone, which the page marks by data-missing (F1987-25.05).
+test("a tab marks selected by aria-selected and missing by data-missing, on every host", () => {
+  const item = repositorySpec().find((component) => component.name === "settingsMenuItem");
+  const tab = { ...item, name: "sampleTab", role: "tab", targets: { page: { class: "sample-tab" } },
+    params: [...item.params, { name: "missing", kind: "flag" }], states: [...item.states, { state: "missing", look: { color: "muted" } }] };
+  const [drawn] = readSpec({ components: [tab] }, DECLARATION);
+  const factory = writerOf("page")(drawn);
+  assert.match(factory, /el\.setAttribute\("role", "tab"\);/);
+  assert.match(factory, /el\.setAttribute\("aria-selected", String\(selected\)\);/);
+  assert.match(factory, /el\.toggleAttribute\("data-missing", missing\);/);
+  const rules = writerOf("page", 1)(drawn);
+  assert.match(rules, /\.sample-tab\[aria-selected="true"\]\{/);
+  assert.match(rules, /\.sample-tab\[data-missing\]\{color:var\(--muted\)\}/);
+  assert.doesNotMatch(rules, /data-on/);
+  const go = writerOf("mygo")(drawn);
+  assert.match(go, /\.Role\(ui\.RoleTab\)/);
+  assert.match(go, /\.AccessSelected\(selected\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(drawn)), /\.aria_selected\(self\.selected\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components.rs"), /"tab" => Role::Tab,/);
+  assert.match(writerOf("page")(readSpec({ components: [item] }, DECLARATION)[0]), /el\.dataset\.on = String\(selected\);/);
+});
