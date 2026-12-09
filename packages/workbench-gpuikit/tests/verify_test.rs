@@ -314,3 +314,91 @@ fn the_status_lists_the_rows_the_failures_and_the_skipped_checks_apart() {
         )
     );
 }
+
+/// read_tree returns the group tree of the stored root on a plane of 800 by 600 with the gap 8.
+fn read_tree(root: Value, leader: &str, last: u64) -> GroupTree {
+    GroupTree::read(
+        &json!({"state": {"root": root}, "leader": leader, "lastCard": last}),
+        &json!({"gap": 8, "minWidth": 100, "width": 800, "height": 600}),
+        GroupOptions {
+            head: 28.,
+            seam: false,
+        },
+    )
+    .expect("the layout")
+}
+
+/// A group card g of a and b stands beside c above d: the bottoms of a and b end on the line above d inside the frame of g, and the
+/// bottom of c ends on it outside any frame, one gap lower. V1 compares the edges only within the cards of the same frames on that
+/// side ([drawn rectangles](../../../docs/spec/groups.md#drawn-rectangles)), so the plane passes.
+// contract: verify.shared-boundary-parts-by-frames-and-heads
+#[test]
+fn the_shared_boundary_check_parts_the_edges_of_a_line_by_the_frames() {
+    let tree = read_tree(
+        json!({"cut": "y", "kids": [
+            {"share": 0.5, "node": {"cut": "x", "kids": [
+                {"share": 0.5, "node": {"box": "g", "data": {"name": "그룹 1", "leader": "a"}, "inner": {"cut": "x", "kids": [
+                    {"share": 0.5, "node": card("a", false)},
+                    {"share": 0.5, "node": card("b", false)},
+                ]}}},
+                {"share": 0.5, "node": card("c", false)},
+            ]}},
+            {"share": 0.5, "node": card("d", false)},
+        ]}),
+        "g",
+        4,
+    );
+    let rows = verify::verify(&input(&tree, &one_tab, None, None)).expect("the rows");
+    let found = row(&rows, "V1 ");
+    assert!(found.ok && !found.skipped, "{found:?}");
+}
+
+/// The host fits the rectangle that the request carried inward to the device pixels of the scale that seated it, so V7b compares the
+/// applied rectangle with that fit and not with the nearest device pixels
+/// ([native surfaces](../../../docs/spec/native-surfaces.md)).
+// contract: verify.applied-is-the-request-fitted-inward
+#[test]
+fn the_applied_check_compares_the_request_fitted_inward() {
+    let tree = tree(false);
+    let mut seated = record(&tree, 1);
+    seated.surfaces.truncate(1);
+    seated.surfaces[0].declared = Rect {
+        x: 10.25,
+        y: 45.25,
+        w: 380.,
+        h: 200.,
+    };
+    seated.surfaces[0].applied = Rect {
+        x: 10.5,
+        y: 45.5,
+        w: 379.5,
+        h: 199.5,
+    };
+    let rows = verify::verify(&input(&tree, &one_tab, None, Some(&seated))).expect("the rows");
+    let found = row(&rows, "V7b ");
+    assert!(found.ok, "{found:?}");
+    seated.surfaces[0].applied = Rect {
+        x: 10.5,
+        y: 45.5,
+        w: 380.,
+        h: 200.,
+    };
+    let rows = verify::verify(&input(&tree, &one_tab, None, Some(&seated))).expect("the rows");
+    let found = row(&rows, "V7b ");
+    assert!(!found.ok, "{found:?}");
+}
+
+/// The one empty card of a space is the empty card that the layout cannot close, so T5 passes it
+/// ([empty card](../../../docs/spec/example-model.md#empty-card)).
+// contract: verify.empty-card-counts-only-a-closable-card
+#[test]
+fn the_empty_card_check_accepts_the_empty_card_that_the_layout_cannot_close() {
+    let (pair, single) = (tree(false), read_tree(card("a", true), "a", 1));
+    let none = |_: &str| 0;
+    let mut plane = input(&pair, &none, None, None);
+    plane.tree = &single;
+    plane.cards = rects(&single);
+    let rows = verify::verify(&plane).expect("the rows");
+    let found = row(&rows, "T5 ");
+    assert!(found.ok && !found.skipped, "{found:?}");
+}

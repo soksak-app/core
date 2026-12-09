@@ -97,6 +97,7 @@ test("a failed V7b names the surface and its declared and applied rectangles", {
   await wire.finish();
 });
 
+// contract: verify.applied-is-the-request-fitted-inward
 test("V7b compares the applied rectangle with the declared rectangle fitted inward to the device pixels", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-ahead-v7b-fitted");
   wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 1, x: 209, y: 39, w: 2323, h: 580 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });

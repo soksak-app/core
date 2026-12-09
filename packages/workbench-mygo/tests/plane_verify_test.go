@@ -851,3 +851,55 @@ func TestAFailedVerificationIsRecordedOnce(t *testing.T) {
 		t.Fatalf("the records are %+v, want %+v", got, want)
 	}
 }
+
+// A verification whose line is the last line that the workbench wrote writes no record, also after layout runs between the two: the
+// workbench keeps its last line for its life (docs/spec/surface-composition.md#failure-behavior).
+// contract: verify.same-line-across-runs-is-recorded-once
+func TestTheSameVerificationLineAcrossLayoutRunsIsRecordedOnce(t *testing.T) {
+	f, stored := placingShell(t)
+	resized(f, 1000)
+	stored.refusal = errors.New("the host refused")
+	resized(f, 900)
+	first := status[workbench.VerifyStatus](t, f, "core.verify")
+	resized(f, 1000)
+	resized(f, 900)
+	second := status[workbench.VerifyStatus](t, f, "core.verify")
+	if fmt.Sprint(failedRows(first)) != fmt.Sprint(failedRows(second)) || len(failedRows(first)) == 0 {
+		t.Fatalf("the failed rows differ across the runs: %+v and %+v", first, second)
+	}
+	var got []shownRecord
+	for _, record := range f.shownRecords() {
+		if record.where == "verify" {
+			got = append(got, record)
+		}
+	}
+	if len(got) != 1 {
+		t.Fatalf("the records of the same line across runs are %+v", got)
+	}
+}
+
+// T5 counts an empty card only when the layout can close it: the last content card that the last tab left stays as the empty card
+// of the model and passes (docs/spec/example-model.md#empty-card, docs/spec/surface-composition.md#failure-behavior).
+// contract: verify.empty-card-counts-only-a-closable-card
+func TestT5AcceptsTheEmptyCardThatTheLayoutCannotClose(t *testing.T) {
+	f, _ := placingShell(t)
+	resized(f, 1000)
+	next := func() string {
+		for _, card := range f.tabbedCards() {
+			if tabs := f.tabsOf(card); len(tabs) > 0 {
+				return tabs[0].(map[string]any)["id"].(string)
+			}
+		}
+		return ""
+	}
+	for tab := next(); tab != ""; tab = next() {
+		f.run("core.tab.close", map[string]string{"tab": tab})
+	}
+	if cards := f.tabbedCards(); len(cards) != 1 {
+		t.Fatalf("the cards after the close of every tab are %v", cards)
+	}
+	verify := status[workbench.VerifyStatus](t, f, "core.verify")
+	if row := verifyRow(t, verify, "T5 "); !row.OK {
+		t.Fatalf("T5 of the empty card that the layout cannot close is %+v", row)
+	}
+}

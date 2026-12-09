@@ -463,6 +463,75 @@ fn a_failed_verification_is_recorded_once() {
     );
 }
 
+/// A verification whose line is the last line that the workbench wrote writes no record, also after layout runs between the two: the
+/// workbench keeps its last line for its life
+/// ([failure behavior](../../../docs/spec/surface-composition.md#failure-behavior)).
+// contract: verify.same-line-across-runs-is-recorded-once
+#[test]
+fn the_same_verification_line_across_layout_runs_is_recorded_once() {
+    let mut app = TestAppContext::single();
+    app.update(gpui_kit::init);
+    let logs = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let logged = logs.clone();
+    let calls: Calls = Arc::new(move |name, argument| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        "syncSurfaces" => Err("the host refused the placement".into()),
+        "log" => {
+            logged
+                .lock()
+                .expect("the logs")
+                .push(argument["request"].clone());
+            Ok(Value::Null)
+        }
+        _ => Ok(Value::Null),
+    });
+    let binder = Rc::new(Binder::default());
+    let (shell, cx) = app
+        .add_window_view(move |window, cx| Shell::new(binder, model(Some("p")), calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    let first = status(&shell, cx, "core.verify").expect("the verification");
+    cx.simulate_resize(size(px(1100.), px(800.)));
+    redraw(cx);
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    let second = status(&shell, cx, "core.verify").expect("the verification after the runs");
+    redraw(cx);
+    let failed = |verify: &Value| -> Vec<Value> {
+        verify["rows"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| row["ok"] != true)
+            .cloned()
+            .collect()
+    };
+    assert_eq!(failed(&first), failed(&second), "{first} {second}");
+    assert_ne!(first["failed"], json!(0), "{first}");
+    let mut records: Vec<Value> = logs
+        .lock()
+        .expect("the logs")
+        .iter()
+        .flat_map(|request| request["events"].as_array().cloned().into_iter().flatten())
+        .filter(|event| event["event"] == "workbench.record.error")
+        .map(|event| event["fields"].clone())
+        .collect();
+    cx.update(|_, cx| {
+        records.extend(
+            shell
+                .read(cx)
+                .model()
+                .events
+                .iter()
+                .filter(|event| event.event == "workbench.record.error")
+                .map(|event| event.fields.clone()),
+        )
+    });
+    records.retain(|fields| fields["where"] == "verify");
+    assert_eq!(records.len(), 1, "{records:?}");
+}
+
 /// The project home draws no plane, so `core.verify` holds no row of a plane there.
 #[test]
 fn the_verification_status_of_the_home_holds_no_row_of_a_plane() {

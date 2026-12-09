@@ -442,3 +442,59 @@ func TestV7bNamesASurfaceThatTheHostDidNotSeat(t *testing.T) {
 		t.Fatalf("V7b of a surface without a seat: %+v", v7b)
 	}
 }
+
+// A group card g of a and b stands beside c above d: the bottoms of a and b end on the line above d inside the frame of g, and the
+// bottom of c ends on it outside any frame, one gap lower. V1 compares the edges only within the cards of the same frames on that side
+// (docs/spec/groups.md#drawn-rectangles, docs/spec/surface-composition.md#failure-behavior), so the plane passes.
+// contract: verify.shared-boundary-parts-by-frames-and-heads
+func TestV1PartsTheEdgesOfOneLineByTheFramesOfTheGroupCards(t *testing.T) {
+	var state layout.State
+	text := `{"root":{"cut":"y","kids":[
+		{"share":0.5,"node":{"cut":"x","kids":[
+			{"share":0.5,"node":{"box":"g","data":{},"inner":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a","data":{}}},{"share":0.5,"node":{"card":"b","data":{}}}]}}},
+			{"share":0.5,"node":{"card":"c","data":{}}}]}},
+		{"share":0.5,"node":{"card":"d","data":{}}}]}}`
+	if err := json.Unmarshal([]byte(text), &state); err != nil {
+		t.Fatal(err)
+	}
+	grid, err := layout.New(&state, layout.Options{Gap: number64(12), Width: number64(1000), Height: number64(600), MinWidth: number64(10), MinHeight: number64(10)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := healthy(t)
+	in.Grid = grid
+	in.Cards = grid.Rects()
+	rows, err := workbench.Verify(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v1 := row(t, rows, "V1"); v1.Skipped || !v1.OK {
+		t.Fatalf("V1 of cards that end on one line inside and outside a frame: %+v", v1)
+	}
+}
+
+// The host fits the rectangle that the request carried inward to the device pixels of the scale that seated it, so V7b compares
+// the applied rectangle with that fit and not with the nearest device pixels (docs/spec/native-surfaces.md).
+// contract: verify.applied-is-the-request-fitted-inward
+func TestV7bComparesTheAppliedRectangleWithTheRequestFittedInward(t *testing.T) {
+	in := healthy(t)
+	surface := workbench.VerifySurface{ID: "tab-1", Declared: layout.Rect{X: 10.25, Y: 45.25, W: 380, H: 200},
+		Applied: layout.Rect{X: 10.5, Y: 45.5, W: 379.5, H: 199.5}, Visible: true, Scale: 2}
+	in.Seated = &workbench.VerifyRecord{Seq: 4, Surfaces: []workbench.VerifySurface{surface}, Settled: true}
+	rows, err := workbench.Verify(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v7b := row(t, rows, "V7b"); !v7b.OK {
+		t.Fatalf("V7b of a request applied inward: %+v", v7b)
+	}
+	surface.Applied = layout.Rect{X: 10.5, Y: 45.5, W: 380, H: 200}
+	in.Seated = &workbench.VerifyRecord{Seq: 5, Surfaces: []workbench.VerifySurface{surface}, Settled: true}
+	rows, err = workbench.Verify(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v7b := row(t, rows, "V7b"); v7b.OK {
+		t.Fatalf("V7b of a request applied at the nearest device pixels: %+v", v7b)
+	}
+}
