@@ -9,6 +9,7 @@ import * as groupCards from "../group-cards.js";
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/group-close-menu.json", import.meta.url), "utf8")).cases;
 
 for (const kase of cases) {
+  // contract: group.close-menu.cases-give-the-menu
   test(`group close menu: ${kase.name}`, { timeout: 5000 }, () => {
     assert.equal(typeof groupCards.groupCloseMenu, "function", "group-cards.js exports groupCloseMenu");
     assert.deepEqual(groupCards.groupCloseMenu(kase.group, kase.fullscreen, kase.owner ?? null), kase.returns);

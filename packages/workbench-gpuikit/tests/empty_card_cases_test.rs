@@ -44,6 +44,7 @@ fn main() {
 
 /// body_of_the_case compares the body of a card with the number of tabs and the fullscreen state of the card of case with the body
 /// that the case returns.
+// contract: card.empty.cases-give-the-body
 fn body_of_the_case(case: &Case) -> Result<(), String> {
     let card = &case.fields["card"];
     let tabs = card["tabs"]

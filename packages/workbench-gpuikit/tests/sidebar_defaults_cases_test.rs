@@ -6,6 +6,7 @@
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::shell::Model;
 
+// contract: sidebar.defaults.cases-give-the-effective-lists
 #[test]
 fn each_shared_sidebar_defaults_case_gives_its_effective_lists() {
     let text = std::fs::read_to_string(concat!(

@@ -55,6 +55,7 @@ fn flag(fields: &Value, key: &str) -> Result<bool, String> {
 }
 
 /// run_case compares the row or the close button of the holds of case with what the case returns.
+// contract: card.tools.cases-give-the-tools-and-the-tab-closes
 fn run_case(case: &Case) -> Result<(), String> {
     let fields = Value::Object(case.fields.clone());
     let actual = match case.list.as_str() {

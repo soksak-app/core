@@ -8,6 +8,7 @@ import { emptyCardBody } from "../card-tools.js";
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/empty-card.json", import.meta.url), "utf8")).cases;
 
 for (const kase of cases) {
+  // contract: card.empty.cases-give-the-body
   test(`empty card: ${kase.name}`, { timeout: 5000 }, () => {
     assert.deepEqual(emptyCardBody(kase.card), kase.returns);
   });

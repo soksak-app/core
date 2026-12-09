@@ -9,6 +9,7 @@ import { normalizeSidebarDefaults } from "@soksak/plugin-api";
 const file = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/sidebar-defaults.json", import.meta.url), "utf8"));
 
 for (const kase of file.cases) {
+  // contract: sidebar.defaults.cases-give-the-effective-lists
   test(`sidebar defaults: ${kase.name}`, () => {
     const environment = Object.hasOwn(kase, "sidebars") ? { sidebars: structuredClone(kase.sidebars) } : {};
     assert.deepEqual(normalizeSidebarDefaults(environment, structuredClone(file.plugins)), { sets: kase.sets, links: kase.links });

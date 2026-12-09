@@ -72,6 +72,7 @@ plane.nameWindow("main");
 // The shared cases of the program state reports, which the Go workbench meets too.
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/session-program.json", import.meta.url), "utf8")).cases;
 
+// contract: session.program.cases-apply-the-reports
 test("session.program applies the shared cases: it refuses an invalid state, an unknown session and another owner's session, and publishes each accepted change", async () => {
   await startOwnedSessions();
   assert.deepEqual(ownedSessionsState(), [

@@ -335,6 +335,7 @@ func TestRefusedProgressReportPublishesNothing(t *testing.T) {
 
 // The shared cases of the program state reports (docs/spec/cases/session-program.json), which packages/workbench meets in the page-wire
 // case owned-sessions-program too: the reports apply in order to ses-keep of tab-aaaaa1 and ses-other of tab-bbbbb1.
+// contract: session.program.cases-apply-the-reports
 func TestSessionProgramMeetsTheSharedCases(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "session-program.json"))
 	if err != nil {

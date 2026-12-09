@@ -60,6 +60,7 @@ fn opened(session: &str, owner: &str) -> OwnedSession {
 
 /// checked applies the reports of file up to the case at index to a window whose session ses-keep is owned by tab-aaaaa1 and whose
 /// session ses-other is owned by tab-bbbbb1, and compares what the report of the case did with the case.
+// contract: session.program.cases-apply-the-reports
 fn checked(file: &CaseFile, index: usize) -> Result<(), String> {
     let environment =
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});

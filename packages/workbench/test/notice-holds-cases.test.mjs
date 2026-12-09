@@ -17,6 +17,7 @@ registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", imp
 const file = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/notice-holds.json", import.meta.url), "utf8"));
 
 for (const each of file.cases) {
+  // contract: notice.holds.cases-hold-the-timers
   test(each.name, () => {
     const dom = new JSDOM("<body></body>");
     const { document } = dom.window;

@@ -43,6 +43,7 @@ fn main() {
 
 /// menu_of_the_case compares the close menu of the group of case while the card fullscreen of case is fullscreen with the menu that
 /// the case returns.
+// contract: group.close-menu.cases-give-the-menu
 fn menu_of_the_case(case: &Case) -> Result<(), String> {
     let group = case.fields["group"]
         .as_str()

@@ -22,6 +22,7 @@ import (
 // emptyLine is the line of the empty state, which cardTools of workbench.json declares as empty.
 const emptyLine = "열린 탭이 없습니다."
 
+// contract: card.empty.cases-give-the-body
 func TestEmptyCardCases(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "empty-card.json"))
 	if err != nil {

@@ -149,6 +149,7 @@ fn place(binder: &Binder, id: &str, place: &str) -> Option<gpui_kit::Point<gpui_
 }
 
 #[gpui_kit::test]
+// contract: notice.holds.cases-hold-the-timers
 fn each_notice_hold_case_holds_its_timers(app: &mut TestAppContext) {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),

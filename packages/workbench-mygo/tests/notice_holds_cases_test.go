@@ -47,6 +47,7 @@ type holdLine struct {
 	Title string `json:"title"`
 }
 
+// contract: notice.holds.cases-hold-the-timers
 func TestEachNoticeHoldCaseHoldsItsTimers(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "notice-holds.json"))
 	if err != nil {
