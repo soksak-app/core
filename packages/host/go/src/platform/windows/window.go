@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -974,9 +975,10 @@ func windowText(window uintptr) string {
 
 // WindowHit answers the hit of the point (x, y) in points of the client area of window as {view, main, identifier, hit}: hit is the
 // class and the frame of the deepest shown child window that holds the point, or of window itself where none does; view is the
-// document region whose window is the hit window or one of its parent windows, 0 for none; main is whether the point hits window
-// itself in a window without a main web view, where the framework draws the workbench
-// (docs/spec/native-surfaces.md#document-regions-on-windows). Call it on the UI thread.
+// document region whose window is the hit window or one of its parent windows, 0 for none; main is whether the point is on the
+// workbench: it hits window itself in a window without a main web view, where the framework draws the workbench, and the main web view
+// holds it in a window with one (mainWebviewHolds) (docs/spec/native-surfaces.md#document-regions-on-windows). Call it on the UI
+// thread.
 func (implementation) WindowHit(window platform.Window, x, y float64) (string, error) {
 	top := uintptr(window)
 	// default: IsWindow answers only the flag, refused below when false.
@@ -1019,10 +1021,11 @@ func (implementation) WindowHit(window platform.Window, x, y float64) (string, e
 	}
 	// The chain of the hit is the leaf and its parent windows up to window; the first of them that is a document region is the view.
 	var view uintptr
+	var chain []uintptr
 	for current := leaf; current != 0; {
-		if _, err := regionOf(current, "window hit testing"); err == nil {
+		chain = append(chain, current)
+		if _, err := regionOf(current, "window hit testing"); err == nil && view == 0 {
 			view = current
-			break
 		}
 		if current == top {
 			break
@@ -1031,10 +1034,13 @@ func (implementation) WindowHit(window platform.Window, x, y float64) (string, e
 		parent, _, _ := procGetParent.Call(current)
 		current = parent
 	}
-	_, mainErr := mainWebviewOf(window)
+	main := leaf == top
+	if webview, err := mainWebviewOf(window); err == nil {
+		main = webview.holds(at, chain)
+	}
 	text, err := json.Marshal(map[string]any{
 		"view":       uint64(view),
-		"main":       leaf == top && mainErr != nil,
+		"main":       main,
 		"identifier": windowText(leaf),
 		"hit": map[string]any{"class": sys.UTF16ToString(class[:length]), "frame": map[string]float64{
 			"x": float64(frame.left) / scale, "y": float64(frame.top) / scale,
@@ -1045,4 +1051,57 @@ func (implementation) WindowHit(window platform.Window, x, y float64) (string, e
 		return "", err
 	}
 	return string(text), nil
+}
+
+// mainWebviewHolds tells whether a main web view holds a point whose hit has chain, the hit window and its parent windows: its
+// controller is visible, at, the point in the client area of parent, the parent window of the controller, lies in its bounds, the chain
+// holds parent, and no window of the chain below parent is a window of the host, whose classes start with soksak-, such as the native
+// view, a surface host, a document region or the window buttons. WebView2 names no window of its content, so the bounds and the parent
+// window are what the host reads (docs/spec/native-surfaces.md#document-regions-on-windows).
+func mainWebviewHolds(visible bool, bounds rect, at point, parent uintptr, chain []uintptr, classOf func(uintptr) string) bool {
+	if !visible || at.x < bounds.left || at.x >= bounds.right || at.y < bounds.top || at.y >= bounds.bottom {
+		return false
+	}
+	for _, window := range chain {
+		if window == parent {
+			return true
+		}
+		if strings.HasPrefix(classOf(window), "soksak-") {
+			return false
+		}
+	}
+	return false
+}
+
+// holds tells whether the main web view v holds the point at on the screen whose hit has chain (mainWebviewHolds). A web view without
+// a controller, or whose controller answers none of its facts, holds no point.
+func (v *nativeWebview) holds(at point, chain []uintptr) bool {
+	if v.controller == 0 {
+		return false
+	}
+	var parent uintptr
+	var visible int32
+	if result := comCall(v.controller, controllerGetParentWin, uintptr(unsafe.Pointer(&parent))); failedResult(result) {
+		return false
+	}
+	if result := comCall(v.controller, controllerGetIsVisible, uintptr(unsafe.Pointer(&visible))); failedResult(result) {
+		return false
+	}
+	bounds, err := v.bounds()
+	if err != nil {
+		return false
+	}
+	local := at
+	if converted, _, _ := procScreenToClient.Call(parent, uintptr(unsafe.Pointer(&local))); converted == 0 {
+		return false
+	}
+	return mainWebviewHolds(visible != 0, bounds, local, parent, chain, windowClass)
+}
+
+// windowClass returns the class name of window, empty when it cannot be read.
+func windowClass(window uintptr) string {
+	class := make([]uint16, 256)
+	// default: GetClassNameW answers 0 for a window whose class cannot be read, which is the empty name.
+	length, _, _ := procGetClassNameW.Call(window, uintptr(unsafe.Pointer(&class[0])), uintptr(len(class)))
+	return sys.UTF16ToString(class[:length])
 }
