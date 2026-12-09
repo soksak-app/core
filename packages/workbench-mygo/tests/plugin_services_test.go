@@ -411,15 +411,15 @@ func TestASystemNoticeOfTheVisibleTabPostsNothing(t *testing.T) {
 	}
 }
 
-// A system notice of a tab out of view is posted with the title and the text of the notice, once, and is removed when its tab
-// is shown (docs/spec/plugins.md#tab-reports).
+// A system notice of a tab out of view is posted with the text of the notice as its body, once, and is removed when its tab is
+// shown (docs/spec/plugins.md#tab-reports). The host refuses a line break, so the title and the text are not joined.
 func TestASystemNoticeIsPostedAndLeavesWhenItsTabIsShown(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := otherCard(t, f, stored)
 	notice := map[string]any{"kind": "info", "title": "build", "text": "the build ended", "system": true}
 	viewCall(t, f, stored, surface, "tab.notify", notice)
 	posted := hostCalls(stored, "notify")
-	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"`+surface+`"`) || !strings.Contains(posted[0], `"body":"build\nthe build ended"`) {
+	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"`+surface+`"`) || !strings.Contains(posted[0], `"body":"the build ended"`) {
 		t.Fatalf("the host took %v", posted)
 	}
 	viewCall(t, f, stored, surface, "tab.notify", notice)
@@ -500,6 +500,32 @@ func TestATabProgressNoticeTakesItsProgressAndEnds(t *testing.T) {
 	}
 	if notice := cardNotice(t, f, surface); notice == nil || notice["kind"] != "success" || notice["title"] != "copied" {
 		t.Fatalf("the card reports the notice %v, want the success copied", notice)
+	}
+}
+
+// core.notices.add {plugin} with system keeps its notice under the plugin while no surface of the plugin is visible: the notification
+// has the plugin name as its title and the text as its body, a visible surface of the plugin removes it, and its activation selects
+// no tab (docs/spec/notifications.md#plugin-notices).
+func TestAPluginSystemNoticeIsPostedUnderItsPlugin(t *testing.T) {
+	f, stored := surfaceShell(t)
+	if err := f.finish("core.notices.add", map[string]any{"plugin": "boxprobe", "kind": "info", "title": "sync", "text": "the sync ended", "system": true}); err != nil {
+		t.Fatalf("core.notices.add with plugin and system: %v", err)
+	}
+	posted := hostCalls(stored, "notify")
+	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"boxprobe"`) || !strings.Contains(posted[0], `"title":"브라우저"`) ||
+		!strings.Contains(posted[0], `"body":"the sync ended"`) {
+		t.Fatalf("the host took %v", posted)
+	}
+	f.shell.Event("notification-activated", []any{map[string]any{"surface": "boxprobe"}})
+	f.settle()
+	if status := notifications(t, f); status["error"] != nil {
+		t.Fatalf("the activation of a plugin notification failed: %v", status)
+	}
+	f.run("core.card.split", map[string]string{"card": f.tabbedCards()[0], "side": "right", "plugin": "boxprobe"})
+	f.run("core.card.focus", map[string]string{"card": f.tabbedCards()[1]})
+	f.settle()
+	if got := hostCalls(stored, "notificationRemove"); len(got) != 1 || !strings.Contains(got[0], `"surface":"boxprobe"`) {
+		t.Fatalf("the host removed %v", got)
 	}
 }
 

@@ -56,7 +56,7 @@ import { clearVisibleNotices, missingOriginRecords, onTabReports, recordOrigin, 
 import { cardNoticeLine } from "./notice-view.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import { registry } from "./exposure.js";
-import { configureSystemNotifications } from "./system-notifications.js";
+import { configureSystemNotifications, systemNotifications } from "./system-notifications.js";
 import { tabStateStore } from "./projects.js";
 import { parseUrlTarget, urlRefusal } from "./url-open.js";
 import { active as activeProject, all as allProjects, initialProjectContextFailed, initialProjectContextReady, local as localProjects, storedTabTaken, waitForInitialProjectContext } from "./projects.js";
@@ -416,6 +416,7 @@ function updateCard(el, card, rect) {
     const hidden = !tabCloseShown({ owned: owned !== null, closable: stored?.closable === true });
     if (close && close.hidden !== hidden) close.hidden = hidden;
   }
+  paintTabTips(chrome, card);
 
   if (!acts) {
     acts = createCardTools(card.id);
@@ -2256,6 +2257,7 @@ const redrawTabReports = () => {
       name.textContent = data.name;
       name.parentElement.dataset.tabState = data.tabState;
     }
+    paintTabTips(chrome, card);
     const statusText = el.querySelector(":scope > .status .status__text");
     // default: a card not drawn yet has no folded-side text.
     if (statusText && !isPlace(card.id)) paintFoot(statusText, card, cardStatusText(card, tabsOf(card), cardFolds.get(card.id) ?? null));
@@ -2263,13 +2265,36 @@ const redrawTabReports = () => {
   }
 };
 onTabReports(redrawTabReports);
+// A change of the permission changes the denied line of the tooltips.
+systemNotifications.onChange(redrawTabReports);
 
-// The title of a system notification is the tab name, and a pressed notification selects that tab through a declared command.
+/**
+ * Sets the tooltips of the tabs of the head chrome of card and of its tab list button: while the permission is denied, the tooltip of a
+ * tab that keeps a system notice and of the button end with the denied line (docs/spec/plugins.md#tab-reports).
+ */
+function paintTabTips(chrome, card) {
+  const tabs = tabsOf(card);
+  for (const button of chrome.querySelectorAll(".tab[data-tab-id]")) {
+    const t = tabs.find((item) => item.id === button.dataset.tabId);
+    if (!t) continue;
+    const tip = systemNotifications.tipOf(t.id, tabName(t));
+    if (button.title !== tip) button.title = tip;
+  }
+  const ham = chrome.querySelector(".chrome__ham");
+  // default: a head without its tab list button has no tooltip to set.
+  if (!ham) return;
+  const tip = systemNotifications.listTip(tabs.map((t) => t.id), "탭 목록");
+  if (ham.title !== tip) ham.title = tip;
+}
+
+// The title of a system notification is the tab name, null for a key that no tab holds, and a pressed notification selects that tab
+// through a declared command.
 configureSystemNotifications({
   tabName: (id) => {
     const card = grid?.card(cardOfTab(id)?.id);
     const t = card ? tabsOf(card).find((item) => item.id === id) : null;
-    return t ? tabName(t) : id;
+    // default: a key that no tab holds is the key of a plugin notice, which the notifications name by the plugin.
+    return t ? tabName(t) : null;
   },
   select: (id) => run("core.tab.select", { tab: id }),
 });

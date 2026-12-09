@@ -108,11 +108,14 @@ func (s *Shell) noticeAdd(raw json.RawMessage) (any, error) {
 		if err != nil {
 			return nil, Refuse(InvalidParams, "%s", err)
 		}
-		if fields.System != nil && *fields.System {
-			return nil, Refuse(InvalidParams, "core.notices.add with plugin takes no system flag; a page of the plugin posts system notices")
-		}
 		source = NoticeSource{Kind: "plugin", Plugin: name}
-		return s.addNotice(fields, source)
+		id, err := s.addNotice(fields, source)
+		if err != nil {
+			return nil, err
+		}
+		// A system notice of the plugin is kept under the plugin id (docs/spec/notifications.md#plugin-notices).
+		s.keepPluginNotice(name, fields)
+		return id, nil
 	}
 	card := rawText(cardRaw)
 	target, ok := s.planes.Card(card)

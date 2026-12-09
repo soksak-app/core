@@ -12,8 +12,9 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
-        card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
+        NativeView, OverlayToggle, SideColumn, TAB_LIST, card_body, card_frame, card_place,
+        card_status, card_status_row, dragged, group_card, group_focus_color, sided, stage,
+        status_note,
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
@@ -642,7 +643,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             .iter()
             .filter_map(|tab| {
                 let tab_id = tab["id"].as_str()?;
-                let mut entry = card_data::tab_description(&data, tab_id, None)?;
+                let mut entry = card_data::tab_description(&data, tab_id, model.tab_label(tab_id))?;
                 let program = model
                     .program(tab_id)
                     .map_or(Value::Null, ProgramState::value);
@@ -652,8 +653,18 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                     .map(TabOverlayState::value)
                     .collect::<Vec<_>>();
                 for (key, value) in [
-                    ("label", Value::Null),
-                    ("footer", Value::Null),
+                    (
+                        "label",
+                        model
+                            .tab_label(tab_id)
+                            .map_or(Value::Null, |title| json!(title)),
+                    ),
+                    (
+                        "footer",
+                        model
+                            .tab_footer(tab_id)
+                            .map_or(Value::Null, |text| json!(text)),
+                    ),
                     ("modified", json!(model.modified.contains(tab_id))),
                     (
                         "error",
@@ -680,7 +691,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                 Value::Null,
                 json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
             ),
-            None => (json!(status_text(&data)), Value::Null),
+            None => (json!(status_text(model, &data)), Value::Null),
         };
         cards.push(json!({
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
@@ -780,11 +791,17 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     notice_hold(key, true, holder, line)
 }
 
-/// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.
-fn status_text(data: &Value) -> String {
+/// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
+/// without one ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+fn status_text(model: &Model, data: &Value) -> String {
     card_data::active_tab(data)
-        .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
-        // default: a card without an active tab names no plugin.
+        .and_then(|tab| {
+            tab["id"]
+                .as_str()
+                .and_then(|tab| model.tab_footer(tab))
+                .map(str::to_string)
+        })
+        // default: a card without an active tab, or whose active tab reported no footer, shows the empty text.
         .unwrap_or_default()
 }
 
@@ -1365,6 +1382,11 @@ fn card(
         .and_then(|space| in_owned_group(&space["layout"]["state"]["root"], id, false))
         // default: a card that the stored tree does not hold is a card of the person.
         .unwrap_or(false);
+    // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+    let tab_keys: Vec<String> = card_data::tabs_of(data)
+        .iter()
+        .map(|tab| tab["id"].as_str().unwrap_or_default().to_string())
+        .collect();
     let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
         // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
@@ -1373,16 +1395,20 @@ fn card(
             .get(&key)
             .and_then(Value::as_str)
             .map(str::to_string);
-        let chip = CardTab::new(
-            draw.binder,
-            key.clone(),
-            card_data::tab_name(&tab, None, draw.model.modified.contains(&key)),
-            draw.look,
-        )
-        .on(key == active_id)
-        .focused(focused == Some(id))
-        .activity(activity)
-        .on_press(draw.press("core.tab.select", json!({"tab": key})));
+        let name = card_data::tab_name(
+            &tab,
+            draw.model.tab_label(&key),
+            draw.model.modified.contains(&key),
+        );
+        // While the permission is denied, the tooltip of a tab with a kept system notice ends with the denied line
+        // ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+        let tip = draw.model.tab_tip(&key, &name);
+        let chip = CardTab::new(draw.binder, key.clone(), name, draw.look)
+            .tip(tip)
+            .on(key == active_id)
+            .focused(focused == Some(id))
+            .activity(activity)
+            .on_press(draw.press("core.tab.select", json!({"tab": key})));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),
             false => chip,
@@ -1429,7 +1455,7 @@ fn card(
             // ([example model](../../../docs/spec/example-model.md#example-model)).
             let text = match &sides.fold {
                 Some(fold) => fold.clone(),
-                None => status_text(data),
+                None => status_text(draw.model, data),
             };
             card_status(draw.binder, &draw.look, text, p.muted, failed).into_any_element()
         }
@@ -1567,6 +1593,7 @@ fn card(
                         },
                     )
                     .tabs(tabs)
+                    .tab_list_tip(draw.model.tab_list_tip(&tab_keys, TAB_LIST))
                     .overlays(overlays)
                     .tools(tools)
                     .fullscreen(fullscreen)

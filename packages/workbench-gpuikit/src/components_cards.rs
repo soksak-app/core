@@ -130,6 +130,7 @@ pub struct HeadButton {
     key: SharedString,
     icon: &'static str,
     title: SharedString,
+    tip: Option<SharedString>,
     enabled: bool,
     pressed: Option<bool>,
     shown: bool,
@@ -156,6 +157,7 @@ impl HeadButton {
             key: key.into(),
             icon,
             title: title.into(),
+            tip: None,
             enabled: true,
             pressed: None,
             shown: true,
@@ -184,6 +186,12 @@ impl HeadButton {
                 tool.press,
             )
         }
+    }
+
+    /// tip gives the button the tooltip tip in place of its title, which stays its accessible name.
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
+        self
     }
 
     /// filled draws the icon of the button filled without a stroke, as the tool menu button `.chrome__more` draws `card-more`.
@@ -248,7 +256,11 @@ impl RenderOnce for HeadButton {
             .on_hover(on_hover)
             // A press on a head button is the press of that button and starts no drag of the header that holds it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .tipped(self.title.clone(), self.look)
+            // default: a button without its own tooltip shows its title.
+            .tipped(
+                self.tip.clone().unwrap_or_else(|| self.title.clone()),
+                self.look,
+            )
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
@@ -304,6 +316,7 @@ pub struct CardHead {
     fullscreen: bool,
     badge: Option<(SharedString, Tone)>,
     sides: Vec<(SharedString, HeadTool)>,
+    tab_list_tip: SharedString,
 }
 
 impl CardHead {
@@ -330,7 +343,14 @@ impl CardHead {
             fullscreen: false,
             badge: None,
             sides: Vec::new(),
+            tab_list_tip: TAB_LIST.into(),
         }
+    }
+
+    /// tab_list_tip gives ≡ the tooltip tip in place of its label.
+    pub fn tab_list_tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tab_list_tip = tip.into();
+        self
     }
 
     /// sides sets the sidebar controls of the card, `core.card.sidebar.fold`, each with its key `<card>:<side>`: one for each side
@@ -478,6 +498,7 @@ impl RenderOnce for CardHead {
                     TAB_LIST,
                     self.presses.tab_list,
                 )
+                .tip(self.tab_list_tip.clone())
                 .shown(!self.fullscreen),
             )
             .child(card_tabs(tabs))
@@ -510,7 +531,7 @@ impl RenderOnce for CardHead {
 const SPACE_APPS: &str = "스페이스 앱";
 
 /// The title of ≡ of a card head.
-const TAB_LIST: &str = "탭 목록";
+pub const TAB_LIST: &str = "탭 목록";
 
 /// The title of ⋯ of a card head, which is also the title of its menu.
 pub const CARD_TOOLS: &str = "카드 도구";
@@ -1498,6 +1519,7 @@ pub struct CardTab {
     binder: Rc<Binder>,
     key: SharedString,
     title: SharedString,
+    tip: Option<SharedString>,
     activity: Option<SharedString>,
     on: bool,
     focused: bool,
@@ -1520,6 +1542,7 @@ impl CardTab {
             binder: binder.clone(),
             key: key.into(),
             title: title.into(),
+            tip: None,
             activity: None,
             on: false,
             focused: false,
@@ -1560,6 +1583,12 @@ impl CardTab {
     /// None.
     pub fn activity(mut self, activity: Option<impl Into<SharedString>>) -> Self {
         self.activity = activity.map(Into::into);
+        self
+    }
+
+    /// tip gives the tab the tooltip tip in place of its title.
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
         self
     }
 
@@ -1673,7 +1702,11 @@ impl RenderOnce for CardTab {
                 tab.bg(mix(p.fg, d.share("chip-sel-mix"), transparent()))
             })
             .on_hover(on_hover)
-            .tipped(self.title.clone(), self.look)
+            // default: a tab without its own tooltip shows its title.
+            .tipped(
+                self.tip.clone().unwrap_or_else(|| self.title.clone()),
+                self.look,
+            )
             .when_some(press, |tab, press| {
                 tab.on_click(move |_, window, cx| press(window, cx))
             })

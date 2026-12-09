@@ -95,6 +95,34 @@ impl TabStates {
             .is_some_and(|entry| entry["kept"] == Value::Bool(true)))
     }
 
+    /// label returns the field `label` of the entry of key, the last title that the tab reported, or None for a key without one and
+    /// for a store that is not open ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub fn label(&self, key: &str) -> Option<&str> {
+        self.entries.as_ref()?.get(key)?.get("label")?.as_str()
+    }
+
+    /// set_label sets the field `label` of the entry of key to label, removes it for None, keeps the other fields of the entry and
+    /// marks the entry for its write; it refuses a write before the store is open.
+    pub fn set_label(&mut self, key: &str, label: Option<&str>) -> Result<(), String> {
+        let entries = self
+            .entries
+            .as_mut()
+            .ok_or("the tab state store is not open")?;
+        let entry = entries
+            .entry(key.to_string())
+            .or_insert_with(|| Value::Object(Map::new()));
+        match label {
+            Some(label) => entry["label"] = json!(label),
+            None => {
+                if let Some(fields) = entry.as_object_mut() {
+                    fields.remove("label");
+                }
+            }
+        }
+        self.pending.insert(key.to_string());
+        Ok(())
+    }
+
     /// has_pending returns whether an entry changed since its last write.
     pub fn has_pending(&self) -> bool {
         !self.pending.is_empty()

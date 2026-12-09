@@ -63,6 +63,27 @@ test("an activated notification selects its tab, and a failed post becomes the s
   assert.deepEqual(selected, ["tab-a"]);
 });
 
+test("a plugin notification is named by its plugin and its activation selects no tab", async () => {
+  const calls = [];
+  const selected = [];
+  const notifications = createSystemNotifications({
+    post: async (request) => { calls.push(["post", request]); },
+    remove: async (request) => { calls.push(["remove", request]); },
+    notices: () => [["tab-a", "done"], ["probe", "synced"]],
+    tabName: (key) => (key === "tab-a" ? "name of tab-a" : null),
+    pluginName: (key) => (key === "probe" ? "Probe" : null),
+    select: async (tab) => { selected.push(tab); },
+  });
+  notifications.sync();
+  assert.deepEqual(calls, [
+    ["post", { surface: "tab-a", title: "name of tab-a", body: "done" }],
+    ["post", { surface: "probe", title: "Probe", body: "synced" }],
+  ]);
+  await notifications.activated({ surface: "probe" });
+  await notifications.activated({ surface: "tab-a" });
+  assert.deepEqual(selected, ["tab-a"], "no tab holds the notification of a plugin");
+});
+
 test("while permission is denied a notice tooltip ends with the denied line", () => {
   const { notifications } = fixture();
   assert.equal(notifications.tooltip("done"), "done");
@@ -109,4 +130,15 @@ test("an accepted system notice that a later tab notice of the tab replaces is r
     ["remove", { surface: "tab-replaced" }],
   ]);
   assert.deepEqual(notifications.state().posted, [], "the notification that the tab notice replaced is still posted");
+});
+
+test("while permission is denied the tooltips of a tab with a kept notice and of its tab list button end with the denied line", () => {
+  const { notifications, set } = fixture();
+  set([["tab-a", "done"]]);
+  notifications.setState({ authorization: "denied", error: null });
+  const tips = () => [notifications.tipOf("tab-a", "build"), notifications.tipOf("tab-b", "shell"),
+    notifications.listTip(["tab-b", "tab-a"], "탭 목록"), notifications.listTip(["tab-b"], "탭 목록")];
+  assert.deepEqual(tips(), [`build\n${DENIED_LINE}`, "shell", `탭 목록\n${DENIED_LINE}`, "탭 목록"]);
+  notifications.setState({ authorization: "authorized", error: null });
+  assert.deepEqual(tips(), ["build", "shell", "탭 목록", "탭 목록"], "the tooltips name the tab alone while the permission is not denied");
 });

@@ -4,8 +4,7 @@
 //! [owned groups](../../../docs/spec/groups.md#owned-groups), [accounts](../../../docs/spec/plugins.md#accounts),
 //! [controls](../../../docs/spec/settings.md#controls),
 //! [opening an address](../../../docs/spec/cli.md#opening-an-address)): each limit and
-//! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. The workbench serves no `tab.title` and no
-//! `tab.footer` yet, so those limits are checked as refused calls.
+//! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench.
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
@@ -18,10 +17,9 @@ use soksak_workbench_gpuikit::{
     program_state::program_value,
     settings_plugins::{Form, PluginSetting},
     settings_sets::validate_sidebars,
-    tab_errors,
+    tab_errors, tab_texts,
     toasts::notice_line,
     url_open,
-    view_calls::{Route, route},
 };
 
 fn cases() -> Value {
@@ -45,44 +43,40 @@ fn stored(name: &str, text: &str) -> Value {
     entry
 }
 
-/// accepted returns whether the check of the limit name accepts text, or None for a call that the workbench does not serve.
-fn accepted(name: &str, text: &str) -> Option<bool> {
+/// accepted returns whether the check of the limit name accepts text.
+fn accepted(name: &str, text: &str) -> bool {
     match name {
-        "tab.title" | "tab.footer" => None,
-        "tab.error" => Some(tab_errors::reported(&json!(text)).is_ok()),
+        "tab.title" | "tab.footer" => tab_texts::reported(name, &json!(text)).is_ok(),
+        "tab.error" => tab_errors::reported(&json!(text)).is_ok(),
         "notice.title" | "notice.text" | "notice.action.label" => {
-            Some(Notice::read(&stored(name, text)).is_ok())
+            Notice::read(&stored(name, text)).is_ok()
         }
         // The name that `core.group.rename` and a group of `core.layout.plan` take, and the request of `core.group.create`.
-        "group.name" => Some(group_name(text).is_ok()),
-        "group.request" => Some(group_request(Some(&json!(text))).is_some_and(|read| read.is_ok())),
+        "group.name" => group_name(text).is_ok(),
+        "group.request" => group_request(Some(&json!(text))).is_some_and(|read| read.is_ok()),
         // A name of the choices of a stored owned group, which the reading of the stored layout checks, and the text of
         // `core.card.badge`.
-        "group.choices" => Some(choices_read(text)),
-        "card.badge" => Some(badge_text(&json!(text)).is_ok()),
+        "group.choices" => choices_read(text),
+        "card.badge" => badge_text(&json!(text)).is_ok(),
         // The source of a login and the label of a usage line that the status program of an account prints.
-        "account.source" => Some(status_read(
-            json!({"login": true, "source": text, "until": null, "usage": []}),
-        )),
-        "account.usage.label" => Some(status_read(
-            json!({"login": null, "source": null, "until": null,
-            "usage": [{"label": text, "used": 0, "resets": null}]}),
-        )),
+        "account.source" => {
+            status_read(json!({"login": true, "source": text, "until": null, "usage": []}))
+        }
+        "account.usage.label" => status_read(json!({"login": null, "source": null, "until": null,
+            "usage": [{"label": text, "used": 0, "resets": null}]})),
         // The title of a sidebar set, which the check of the sets reads after `core.settings.sets.update` changes it.
         "settings.set.title" => {
             let sets = json!([{"id": "set-1", "title": text, "sections": [], "layout": "list"}]);
-            Some(validate_sidebars(&sets, &json!([]), "lengths", None).is_ok())
+            validate_sidebars(&sets, &json!([]), "lengths", None).is_ok()
         }
         // The value of a Text setting of a declared maxLength of 40, of an address and of a Folder setting.
-        "settings.value.text" => Some(value_accepted(Form::Text(40), text)),
-        "settings.value.address" => Some(value_accepted(Form::Address, text)),
-        "settings.value.folder" => Some(value_accepted(Form::Folder, text)),
+        "settings.value.text" => value_accepted(Form::Text(40), text),
+        "settings.value.address" => value_accepted(Form::Address, text),
+        "settings.value.folder" => value_accepted(Form::Folder, text),
         // The address of `core.url.open`.
-        "url.open" => Some(url_open::check_url(text).is_ok()),
+        "url.open" => url_open::check_url(text).is_ok(),
         // The app of a program state value.
-        "program.app" => {
-            Some(program_value(&json!({"state": "idle", "pid": null, "app": text})).is_ok())
-        }
+        "program.app" => program_value(&json!({"state": "idle", "pid": null, "app": text})).is_ok(),
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }
@@ -164,30 +158,20 @@ fn each_limit_of_a_tab_report_and_of_a_notice_counts_unicode_scalar_values() {
                 character.repeat(count - prefix.chars().count())
             )
         };
-        if accepted(name, "a").is_none() {
-            assert!(
-                matches!(route(name), Route::Refused(_)),
-                "{name} is served without a check of its length"
-            );
-            continue;
-        }
         for character in ["a", wide] {
-            assert_eq!(
+            assert!(
                 accepted(name, &text_of(character, max)),
-                Some(true),
                 "{name} refuses {max} of {character}"
             );
-            assert_eq!(
-                accepted(name, &text_of(character, max + 1)),
-                Some(false),
+            assert!(
+                !accepted(name, &text_of(character, max + 1)),
                 "{name} accepts {} of {character}",
                 max + 1
             );
         }
         if min > 0 {
-            assert_eq!(
-                accepted(name, &"a".repeat(min - 1)),
-                Some(false),
+            assert!(
+                !accepted(name, &"a".repeat(min - 1)),
                 "{name} accepts {} characters",
                 min - 1
             );
