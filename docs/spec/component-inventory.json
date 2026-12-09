@@ -5257,10 +5257,6 @@
           "symbol": ".set-btn"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--sm"
-        },
-        {
           "file": "packages/workbench/components-form.js",
           "symbol": "formButton"
         },
@@ -5323,7 +5319,7 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--icon"
+          "symbol": "button.set-btn.set-btn--iconOnly"
         },
         {
           "file": "packages/workbench/components-form.js",

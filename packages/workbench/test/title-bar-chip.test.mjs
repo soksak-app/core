@@ -38,8 +38,8 @@ test("the inactive settings chip is the design .tchip: the ink fg2, a transparen
 // before the end of the group, the icon settings-close, and the chip and the close control stand with no gap between them (.tgroup).
 test("the close control of the settings chip is the design square with the close icon, right after the chip", async () => {
   assertDeclarations("button.settings-chip__close", [
-    "width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px)",
-    "height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px)",
+    "width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), var(--pixel))",
+    "height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), var(--pixel))",
     "border-radius:var(--set-r-in)",
     "color:var(--fg3)",
     "padding:0",

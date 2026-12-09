@@ -74,7 +74,7 @@ pub struct SidebarLook {
     pub section_head_weight: f32,
     /// section_tab_text is the label color of an unselected chip.
     pub section_tab_text: Hsla,
-    /// The sidebar notice in the status line of a card sidebar: its gap (`sidebar-status-gap`), the width of the top line and its text
+    /// The sidebar notice in the status line of a card sidebar: its gap (the step `u-3`, as the generated sidebarStatus), the width of the top line and its text
     /// size; the status line itself is the generated sidebarStatus.
     pub status_gap: f32,
     pub border_width: f32,
@@ -128,7 +128,7 @@ impl SidebarLook {
             tab_pad_x: length("sidebar-tab-pad-x"),
             tab_radius: length("sidebar-tab-r"),
             tab_bg: palette.bg4.into(),
-            tab_gap: length("u-2"),
+            tab_gap: f32::from(look.step("u-2")),
             tabs_mb: length("sidebar-tabs-mb"),
             tab_miss_opacity: declared.number("sidebar-tab-miss-opacity"),
             tab_ring_w: length("set-tab-ring-w"),
@@ -138,7 +138,7 @@ impl SidebarLook {
             section_head_line: declared.number("line-height"),
             section_head_weight: declared.number("section-head-weight"),
             section_tab_text: palette.fg2.into(),
-            status_gap: length("sidebar-status-gap"),
+            status_gap: f32::from(look.step("u-3")),
             border_width: f32::from(palette.bw),
             status_text: text("text-caption-at-base"),
             fold_button: length("fold-button"),

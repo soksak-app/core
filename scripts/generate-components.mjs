@@ -5731,7 +5731,7 @@ function pageStackRules(component) {
   const v = (key) => `var(--${component.look[key]})`;
   const bleed = v("bleed");
   return [
-    `${selector}{position:fixed;bottom:calc(var(--statusbar-h) + ${v("bottom")} - ${bleed});right:calc(${v("side")} - ${bleed});z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:${v("gap")};width:calc(${v("width")} + 2 * ${bleed});max-width:calc(var(--fill) - 2 * ${v("side")} + 2 * ${bleed});max-height:calc(100vh * ${v("share")} + 2 * ${bleed});padding:${bleed};overflow-y:auto;pointer-events:none}`,
+    `${selector}{position:fixed;bottom:calc(var(--statusbar-h) + ${v("bottom")} - ${bleed});right:calc(${v("side")} - ${bleed});z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:${v("gap")};width:calc(${v("width")} + ${bleed} + ${bleed});max-width:calc(var(--fill) - ${v("side")} - ${v("side")} + ${bleed} + ${bleed});max-height:calc(var(--viewport-h) * ${v("share")} + ${bleed} + ${bleed});padding:${bleed};overflow-y:auto;pointer-events:none}`,
     `${selector}[data-form="${center}"]{bottom:calc(var(--statusbar-h) + ${v("centerBottom")} - ${bleed});right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}`,
     `${selector} > *{flex:none;pointer-events:auto}`,
     ...(component.targets.page.stretch === undefined ? [] : [`${selector} > .${component.targets.page.stretch}{align-self:stretch}`]),
@@ -6468,7 +6468,7 @@ function pageFieldRules(component) {
     rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`
       + "line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}");
     if (several.maxRows !== undefined) {
-      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--${several.padding}) * 2 + var(--bw) * 2)}`);
+      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * var(--line-box) + var(--${several.padding}) + var(--${several.padding}) + var(--bw) + var(--bw))}`);
     }
   }
   const overs = overLooks(component);
@@ -6499,8 +6499,8 @@ function pageIconRules(component) {
   // A mode color is the chrome value of the dark mode, and a rule of the light mode gives the other one (F1987-6.24).
   const mode = color?.mode;
   // A square icon box is the size of its text step and the space step taken twice on the whole pixel, a half up (iconBoxOf of scale.js).
-  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `round(nearest, var(--size-${icon.square.text}), 1px)`
-    : `round(nearest, calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space})), 1px)`;
+  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `round(nearest, var(--size-${icon.square.text}), var(--pixel))`
+    : `round(nearest, calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space})), var(--pixel))`;
   const box = side !== undefined ? [`width:${side}`, `height:${side}`] : icon.width === undefined ? [] : [`width:${pageLength(icon.width)}`, `height:${pageLength(icon.height)}`];
   const base = ["display:inline-flex", "align-items:center", "justify-content:center", "flex:none", ...box, "padding:0", "border:0",
     ...(radius === undefined ? [] : [`border-radius:var(--${radius})`]), "background:none",
@@ -6743,9 +6743,9 @@ function pagePartRules(component) {
     // A row of reveal that leaves takes no place until it shows (F1987-25.12).
     if (reveal !== undefined) out.push(reveal.leave === true ? "display:none" : "opacity:0");
     const shown = reveal === undefined ? []
-      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:1"}}`];
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
-    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), 1px)`)).join(" + ")})}`];
+    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
       scroll: { y: "overflow-y:auto;min-height:0" }, flow: { wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };

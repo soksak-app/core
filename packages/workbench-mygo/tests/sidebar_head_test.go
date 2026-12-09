@@ -247,9 +247,6 @@ func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 	if size, ok := declared.Metric("sidebar-head-at-base"); !ok || size != 11 {
 		t.Fatalf("the chrome metric sidebar-head-at-base is %v (declared %v), want 11", size, ok)
 	}
-	if weight, ok := declared.Metric("sidebar-head-weight"); !ok || weight != 600 {
-		t.Fatalf("the chrome metric sidebar-head-weight is %v (declared %v), want 600", weight, ok)
-	}
 	if font := declared.ChromeValue("sidebar-head-font"); font != "mono-system" {
 		t.Fatalf("the head font is %q, want the font id mono-system", font)
 	}
@@ -268,7 +265,7 @@ func TestTheSectionCaptionDeclaresItsFont(t *testing.T) {
 }
 
 // setNameWidth is the width of the text of a set name in the head of a window sidebar, measured with the size, weight and font
-// that the head draws it with: the settings size scaled from sidebar-head-at-base, sidebar-head-weight and sidebar-head-font.
+// that the head draws it with: the settings size scaled from sidebar-head-at-base, weight-strong and sidebar-head-font.
 func setNameWidth(t *testing.T, f *shellFixture, name string) float32 {
 	t.Helper()
 	declared, err := workbench.Declared()
@@ -283,10 +280,8 @@ func setNameWidth(t *testing.T, f *shellFixture, name string) float32 {
 	if !ok {
 		t.Fatal("the chrome metric text-base is not declared")
 	}
-	weight, ok := declared.Metric("sidebar-head-weight")
-	if !ok {
-		t.Fatal("the chrome metric sidebar-head-weight is not declared")
-	}
+	// The weight of the generated sidebarHeadTitle is the step weight-strong of the scale.
+	weight := declared.Scale.Steps(base, 10)["weight-strong"]
 	catalog, err := workbench.ReadSettingsCatalog()
 	if err != nil {
 		t.Fatal(err)

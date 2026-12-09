@@ -203,7 +203,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		m.TabFont = stack
 	}
 	m.SectionHeadFont = declared.ChromeValue("ui-font")
-	read("sidebar-status-gap", &m.StatusGap)
 	read("card-head-gap", &m.CardHeadGap)
 	read("card-head-pad", &m.CardHeadPad)
 	read("u-4", &m.StatusPad)

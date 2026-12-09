@@ -107,7 +107,7 @@ test("a TextArea is at least one row high and grows to its maxRows on every writ
   assert.doesNotMatch(page, /at least 2 rows/);
   assert.match(page, /if \(!Number\.isInteger\(rows\) \|\| rows < 1\) throw/);
   assert.match(page, /if \(maxRows !== null\) el\.style\.setProperty\("--rows-most", String\(Math\.max\(maxRows, rows\)\)\);/);
-  assert.match(css, /textarea\.spec-textarea\[style\*="--rows-most"\]\{max-height:calc\(var\(--rows-most\) \* 1lh \+ var\(--u-3\) \* 2 \+ var\(--bw\) \* 2\)\}/);
+  assert.match(css, /textarea\.spec-textarea\[style\*="--rows-most"\]\{max-height:calc\(var\(--rows-most\) \* var\(--line-box\) \+ var\(--u-3\) \+ var\(--u-3\) \+ var\(--bw\) \+ var\(--bw\)\)\}/);
   assert.match(go, /\tif rows >= 1 \{\n\t\tbase = ui\.TextAreaBase\n\t\}/);
   assert.match(go, /\tif rows >= 1 \{\n\t\tfield\.Lines\(rows, max\(rows, maxRows\)\)\n\t\}/);
   assert.match(files[SPEC_KIND_FILES.page], /"TextArea": [^\n]*maxRows: specCount\(n, "maxRows"\)/);
