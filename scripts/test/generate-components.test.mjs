@@ -1128,6 +1128,7 @@ test("a disabled button of children dims and shows not-allowed on every host", (
   const menu = JSON.parse(read("docs/spec/components/menu.json"));
   const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
   chip.states = [...chip.states.filter((state) => state.state !== "disabled"), { state: "disabled", look: { opacity: "set-disabled-opacity", cursor: "not-allowed" } }];
+  chip.params = [...chip.params, { name: "disabled", kind: "flag" }];
   const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
   const { files } = componentOutputs([component]);
   const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");

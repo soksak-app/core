@@ -1092,7 +1092,7 @@ export function readSpec(spec, declaration) {
     }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "title", "design"]);
-      if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !["color", "background", "border"].includes(key))) {
+      if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !(["color", "background", "border", "opacity", "cursor"].includes(key)))) {
         refuse(name, `the state ${state.state} of a button of children draws only color, background and border`);
       }
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
@@ -1115,7 +1115,7 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, rest);
       // A state of a field, a range or a button part may draw it at an alpha step, as a disabled field is drawn at half its opacity.
       if (opacity !== undefined) {
-        if (!(steps.has(opacity) && opacity.startsWith("alpha-"))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
+        if (!(steps.has(opacity) && opacity.startsWith("alpha-")) && !(kind === "button" && /^\d*\.?\d+$/.test(chrome[opacity] ?? ""))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale nor a chrome ratio of a button`);
         if (!["field", "range", "button"].includes(kind) && !rowDim) refuse(name, `the state ${state.state} draws an opacity only on a field, a range, a button part or a disabled row`);
       }
       // A state of a field, a range or a button part may show the cursor not-allowed, as a disabled field of the design does.
