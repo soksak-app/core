@@ -209,7 +209,7 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // A row of reveal keeps its place at no opacity and shows while a flag of its own is set or the pointer is over the row of its group
 // (F1987-6.67).
 // A row of wrap starts a new line of its items when they do not fit (F1987-6.70).
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "end", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -976,6 +976,10 @@ export function readSpec(spec, declaration) {
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
       if (value.grow === true && value.fixed === true) refuse(name, "the look has both grow and fixed");
+      // A row of end true takes the free room of its parent before it, as the overlay toggles sit at the end of a card head
+      // (F1987-8.24).
+      if (value.end !== undefined && value.end !== true) refuse(name, "the look end is not true");
+      if (value.end === true && value.grow === true) refuse(name, "the look has both end and grow");
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
       // The shadow names a declared shadow: its chrome lengths <shadow>-y and <shadow>-blur and its chrome ratio <shadow>-opacity, drawn
       // black at that opacity, as the list of a select casts it (F1987-6.20).
@@ -3433,6 +3437,7 @@ function pageRulesOf(component) {
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push("flex:1 1 0", "min-width:0");
+    if (look.end === true) out.push("margin-left:auto");
     if (look.clip === true) out.push("position:relative", "overflow:hidden");
     const padded = paddedHeight(look);
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
@@ -4156,6 +4161,8 @@ function goRow(component) {
   else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
+  // A row at the end takes the free room of its parent before it (margin-left:auto of the page).
+  if (look.end === true) chain += ".Margin(0, 0, 0, ui.Auto)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
   if (look.grow === true) chain += ".Grow(1).Shrink(1).MinWidth(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
@@ -5979,6 +5986,7 @@ function rustRow(component) {
   if (look.align === "start") calls.push(".items_start()");
   if (look.align === "end") calls.push(".items_end()");
   if (look.fixed === true) calls.push(".flex_none()");
+  if (look.end === true) calls.push(".ml_auto()");
   // A row that grows takes the room that its siblings leave, down to no width; a row that clips holds an absolute part in its box.
   if (look.grow === true) calls.push(".flex_1()", ".min_w_0()");
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");

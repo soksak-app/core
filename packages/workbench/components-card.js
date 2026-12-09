@@ -326,7 +326,7 @@ export function cardToolPairElement(root, { label } = {}) {
 // generated:end cardToolPair
 
 // generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
-/** Sets the class of root to the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and returns root. */
+/** Sets the class of root to the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it and returns root. */
 export function cardOverlayRowElement(root) {
   root.className = "chrome__overlays";
   return root;

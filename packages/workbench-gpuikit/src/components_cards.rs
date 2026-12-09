@@ -2323,8 +2323,8 @@ impl RenderOnce for CardToolPair {
 
 // generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// CardOverlayRow is the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width:
-/// a row of no element name. Its children are its items.
+/// CardOverlayRow is the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width
+/// and takes the free room of the head before it: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct CardOverlayRow {
     look: FrameLook,
@@ -2332,7 +2332,7 @@ pub struct CardOverlayRow {
 }
 
 impl CardOverlayRow {
-    /// new returns the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width.
+    /// new returns the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -2361,6 +2361,7 @@ impl RenderOnce for CardOverlayRow {
             .flex()
             .items_center()
             .flex_none()
+            .ml_auto()
             .gap(d.length("card-acts-gap"))
             .children(self.children)
     }

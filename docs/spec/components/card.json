@@ -215,7 +215,7 @@
     {
       "name": "cardOverlayRow",
       "family": "card",
-      "summary": "the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width",
+      "summary": "the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it",
       "element": null,
       "role": null,
       "params": [
@@ -231,7 +231,8 @@
       "look": {
         "align": "center",
         "gap": "card-acts-gap",
-        "fixed": true
+        "fixed": true,
+        "end": true
       },
       "states": [],
       "behaviors": [],

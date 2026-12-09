@@ -526,9 +526,9 @@ func (s *Shell) cardToolPair(c *ui.Context, label string, children func()) {
 // generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardOverlayRow draws the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its
-// width: a row of no element name, and children draws its items.
+// width and takes the free room of the head before it: a row of no element name, and children draws its items.
 func (s *Shell) cardOverlayRow(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).Children(children)
+	ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).Children(children)
 }
 
 // generated:end cardOverlayRow
