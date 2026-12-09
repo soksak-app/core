@@ -599,6 +599,18 @@ func (s *Shell) specDeclares(name string) bool {
 // registerSpecCommands registers core.ui.field.set, which sets the draft of a drawn text field of a mounted spec surface as typing does
 // and commits nothing (docs/spec/spec-renderer.md#local-input).
 func (s *Shell) registerSpecCommands() {
+	// core.ui.load is the load of the plugins of the mounted spec surfaces, each process the service of its plugin; the watchers read it
+	// after each frame (docs/spec/plugin-ui.md#load).
+	s.registry.Status("core.ui.load", func() any {
+		var surfaces []*SpecSurface
+		if s.spec != nil {
+			for _, surface := range s.spec.surfaces {
+				surfaces = append(surfaces, surface)
+			}
+		}
+		process := func(surface *SpecSurface) string { return s.serviceID(surface.plugin) }
+		return map[string]any{"plugins": SpecLoadOf(surfaces, process, specMonotonic())}
+	})
 	s.registry.Command("core.ui.field.set", func(raw json.RawMessage) (any, error) {
 		var params struct {
 			Surface string `json:"surface"`

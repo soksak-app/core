@@ -1,13 +1,16 @@
 package workbench
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -189,6 +192,13 @@ type SpecSurface struct {
 	updates  int
 	applied  int
 	refused  map[string]int
+	// clock reads the time in milliseconds; received and appliedAt hold the times of the messages received and applied in the last
+	// second, applies and layouts the times of the last 256 applies and builds (docs/spec/plugin-ui.md#load).
+	clock     func() float64
+	received  []float64
+	appliedAt []float64
+	applies   []specSample
+	layouts   []specSample
 	// texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
 	texts map[string]string
 	// problems are the errors of drawing, each reported once.
@@ -225,7 +235,7 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 		return nil, err
 	}
 	return &SpecSurface{
-		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(),
+		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(), clock: specMonotonic,
 		views: map[string]specView{}, scrolled: map[string]SpecScrolled{}, scrolls: map[string]string{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
 		drafts: map[string]*string{}, suggests: map[string]*specSuggestState{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
@@ -234,6 +244,9 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 // SetMaxBytes sets the cap of bytes of the state of the surface, the maxBytes of its ui.surfaces declaration; 0 keeps the cap stateBytes
 // (docs/spec/plugin-ui.md#caps).
 func (s *SpecSurface) SetMaxBytes(maxBytes int) { s.maxBytes = maxBytes }
+
+// SetClock gives the surface the clock of its load, in milliseconds.
+func (s *SpecSurface) SetClock(clock func() float64) { s.clock = clock }
 
 // SetEvents gives the surface the receiver of its events.
 func (s *SpecSurface) SetEvents(events SpecEvents) { s.events = events }
@@ -268,6 +281,7 @@ func (s *SpecSurface) Inert() bool { return s.state.Inert }
 // Offer holds a message of the service until the next frame; answer receives its reply then.
 func (s *SpecSurface) Offer(call string, params json.RawMessage, answer func(SpecReply, error)) {
 	s.pending = append(s.pending, specMessage{call: call, params: params, answer: answer})
+	s.received = specLastSecond(append(s.received, s.clock()), s.clock())
 }
 
 // Frame applies the messages held since the last frame in their order, builds the tree once when one of them applied, refuses the frame
@@ -290,7 +304,11 @@ func (s *SpecSurface) Frame() SpecFrame {
 				answers = append(answers, answered{message: message, reply: SpecReply{Outcome: "stale", Current: s.state.Revision}})
 				continue
 			}
+			started := s.clock()
 			reply, undo, err := s.applyMessage(message)
+			if err == nil && reply.Outcome == "applied" {
+				s.applies = specLast256(append(s.applies, specSample{at: started, ms: s.clock() - started}))
+			}
 			if err != nil {
 				reason := "shape"
 				if refusal, ok := err.(*sok.UIRefusal); ok {
@@ -341,6 +359,11 @@ func (s *SpecSurface) Frame() SpecFrame {
 			} else {
 				s.tree, s.nodes, s.dirty = tree, nodes, false
 				s.applied += appliedNow
+				now := s.clock()
+				for range appliedNow {
+					s.appliedAt = append(s.appliedAt, now)
+				}
+				s.appliedAt = specLastSecond(s.appliedAt, now)
 				frame.Applied = true
 				s.drawnRevision = s.state.Revision
 				for _, answer := range answers {
@@ -502,6 +525,7 @@ func (s *SpecSurface) Tree() []SpecDrawn {
 
 // build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
 func (s *SpecSurface) build() ([]SpecDrawn, int) {
+	defer s.timeLayout(s.clock())
 	s.builds++
 	s.unfit = ""
 	nodes := 0
@@ -1232,43 +1256,159 @@ func (s *SpecSurface) Elements() []string {
 	return sorted
 }
 
-// SpecPluginLoad is the entry of a plugin in the status core.ui.load: its surfaces, the messages received and applied, the refusals by
-// reason, the nodes drawn and the bytes of its surface states.
+// SpecPluginLoad is the entry of a plugin in the status core.ui.load (docs/spec/plugin-ui.md#load): the load of each service process
+// with the surfaces that it serves, the number of its mounted surfaces, the messages received and applied in the last second, the
+// refusals since start by reason, the nodes drawn, the bytes of its surface states, and the times of the last 256 applies and layouts.
 type SpecPluginLoad struct {
-	Plugin     string         `json:"plugin"`
-	Surfaces   int            `json:"surfaces"`
-	Updates    int            `json:"updates"`
-	Applied    int            `json:"applied"`
-	Refused    map[string]int `json:"refused"`
-	Nodes      int            `json:"nodes"`
-	StateBytes int            `json:"stateBytes"`
+	Plugin           string            `json:"plugin"`
+	Processes        []SpecProcessLoad `json:"processes"`
+	Surfaces         int               `json:"surfaces"`
+	UpdatesPerSecond int               `json:"updatesPerSecond"`
+	AppliedPerSecond int               `json:"appliedPerSecond"`
+	Refused          map[string]int    `json:"refused"`
+	Nodes            int               `json:"nodes"`
+	StateBytes       int               `json:"stateBytes"`
+	ApplyMs          SpecTimes         `json:"applyMs"`
+	LayoutMs         SpecLayoutTimes   `json:"layoutMs"`
 }
 
-// SpecLoadOf returns the load of the plugins of surfaces, ordered by plugin.
-func SpecLoadOf(surfaces []*SpecSurface) []SpecPluginLoad {
-	byPlugin := map[string]*SpecPluginLoad{}
-	var plugins []string
-	for _, surface := range surfaces {
-		load, ok := byPlugin[surface.plugin]
-		if !ok {
-			load = &SpecPluginLoad{Plugin: surface.plugin, Refused: map[string]int{}}
-			byPlugin[surface.plugin] = load
-			plugins = append(plugins, surface.plugin)
+// SpecProcessLoad is the load of one service process of a plugin: the surfaces that it serves, sorted, and their messages received
+// and applied in the last second.
+type SpecProcessLoad struct {
+	Surfaces         []string `json:"surfaces"`
+	UpdatesPerSecond int      `json:"updatesPerSecond"`
+	AppliedPerSecond int      `json:"appliedPerSecond"`
+}
+
+// SpecTimes are the nearest-rank p50 and p95 and the max of samples in milliseconds; SpecLayoutTimes has no max.
+type SpecTimes struct {
+	P50 float64 `json:"p50"`
+	P95 float64 `json:"p95"`
+	Max float64 `json:"max"`
+}
+
+type SpecLayoutTimes struct {
+	P50 float64 `json:"p50"`
+	P95 float64 `json:"p95"`
+}
+
+// specSample is one apply or layout: its start and its duration, in milliseconds.
+type specSample struct{ at, ms float64 }
+
+// specStart is the origin of specMonotonic, the default clock of a surface in milliseconds.
+var specStart = time.Now()
+
+func specMonotonic() float64 { return float64(time.Since(specStart).Microseconds()) / 1000 }
+
+// specLastSecond keeps the times of times within the second before now.
+func specLastSecond(times []float64, now float64) []float64 {
+	return slices.DeleteFunc(times, func(at float64) bool { return at <= now-1000 })
+}
+
+// specLast256 keeps the last 256 samples.
+func specLast256(samples []specSample) []specSample {
+	if len(samples) > 256 {
+		return slices.Clone(samples[len(samples)-256:])
+	}
+	return samples
+}
+
+// specCountSince counts the times of times after now less a second.
+func specCountSince(times []float64, now float64) int {
+	count := 0
+	for _, at := range times {
+		if at > now-1000 {
+			count++
 		}
+	}
+	return count
+}
+
+// timeLayout records a build that started at started.
+func (s *SpecSurface) timeLayout(started float64) {
+	s.layouts = specLast256(append(s.layouts, specSample{at: started, ms: s.clock() - started}))
+}
+
+// specTimesOf returns the times of the last 256 of samples in their order: the nearest-rank p50 and p95 and the max; zero without one.
+func specTimesOf(samples []float64) SpecTimes {
+	if len(samples) > 256 {
+		samples = samples[len(samples)-256:]
+	}
+	if len(samples) == 0 {
+		return SpecTimes{}
+	}
+	sorted := slices.Clone(samples)
+	slices.Sort(sorted)
+	rank := func(p float64) float64 { return sorted[int(math.Ceil(p*float64(len(sorted))))-1] }
+	return SpecTimes{P50: rank(0.5), P95: rank(0.95), Max: sorted[len(sorted)-1]}
+}
+
+// specMergedMs returns the durations of the samples of every list in the order of their starts.
+func specMergedMs(lists ...[]specSample) []float64 {
+	var all []specSample
+	for _, list := range lists {
+		all = append(all, list...)
+	}
+	slices.SortStableFunc(all, func(a, b specSample) int { return cmp.Compare(a.at, b.at) })
+	ms := make([]float64, len(all))
+	for i, sample := range all {
+		ms[i] = sample.ms
+	}
+	return ms
+}
+
+// SpecLoadOf returns the load of the plugins of surfaces at now, ordered by plugin, with the processes of each plugin by processOf,
+// ordered by their key.
+func SpecLoadOf(surfaces []*SpecSurface, processOf func(*SpecSurface) string, now float64) []SpecPluginLoad {
+	type gathered struct {
+		load             SpecPluginLoad
+		processes        map[string]*SpecProcessLoad
+		applies, layouts [][]specSample
+	}
+	byPlugin := map[string]*gathered{}
+	for _, surface := range surfaces {
+		entry, ok := byPlugin[surface.plugin]
+		if !ok {
+			entry = &gathered{load: SpecPluginLoad{Plugin: surface.plugin, Refused: map[string]int{}}, processes: map[string]*SpecProcessLoad{}}
+			byPlugin[surface.plugin] = entry
+		}
+		updates, applied := specCountSince(surface.received, now), specCountSince(surface.appliedAt, now)
+		load := &entry.load
 		load.Surfaces++
-		load.Updates += surface.updates
-		load.Applied += surface.applied
+		load.UpdatesPerSecond += updates
+		load.AppliedPerSecond += applied
 		load.Nodes += surface.nodes
 		load.StateBytes += sok.UISurfaceBytes(surface.state)
 		for reason, count := range surface.refused {
 			load.Refused[reason] += count
 		}
+		key := processOf(surface)
+		process, ok := entry.processes[key]
+		if !ok {
+			process = &SpecProcessLoad{Surfaces: []string{}}
+			entry.processes[key] = process
+		}
+		process.Surfaces = append(process.Surfaces, surface.surface)
+		process.UpdatesPerSecond += updates
+		process.AppliedPerSecond += applied
+		entry.applies = append(entry.applies, surface.applies)
+		entry.layouts = append(entry.layouts, surface.layouts)
 	}
-	sort.Strings(plugins)
-	loads := make([]SpecPluginLoad, len(plugins))
-	for i, plugin := range plugins {
-		loads[i] = *byPlugin[plugin]
+	loads := make([]SpecPluginLoad, 0, len(byPlugin))
+	for _, entry := range byPlugin {
+		keys := slices.Sorted(maps.Keys(entry.processes))
+		entry.load.Processes = make([]SpecProcessLoad, len(keys))
+		for i, key := range keys {
+			process := *entry.processes[key]
+			slices.Sort(process.Surfaces)
+			entry.load.Processes[i] = process
+		}
+		entry.load.ApplyMs = specTimesOf(specMergedMs(entry.applies...))
+		layout := specTimesOf(specMergedMs(entry.layouts...))
+		entry.load.LayoutMs = SpecLayoutTimes{P50: layout.P50, P95: layout.P95}
+		loads = append(loads, entry.load)
 	}
+	slices.SortFunc(loads, func(a, b SpecPluginLoad) int { return strings.Compare(a.Plugin, b.Plugin) })
 	return loads
 }
 
