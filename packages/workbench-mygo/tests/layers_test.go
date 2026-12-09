@@ -362,7 +362,8 @@ func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T)
 	if f.statusOf("core.drag") != "null" || len(f.layers()) != 0 {
 		t.Fatalf("after the drop core.drag is %s and the layers %v", f.statusOf("core.drag"), f.layers())
 	}
-	if ids := tabIDs(f.storedMain()); len(ids) != 2 || ids[1] != "tab-aaaaaa" {
+	// The drop is core.layout.move {tab, card}, and main holds the tab: it selects the tab and moves it nowhere (docs/spec/cli.md, core.layout.move).
+	if ids := tabIDs(f.storedMain()); len(ids) != 2 || ids[0] != "tab-aaaaaa" || ids[1] != "tab-bbbbbb" {
 		t.Fatalf("the card main holds %v", ids)
 	}
 }

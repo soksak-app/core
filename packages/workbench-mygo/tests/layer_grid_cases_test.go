@@ -298,7 +298,8 @@ func TestLayerGridCases(t *testing.T) {
 					if data == nil || slices.Contains(sides, card) {
 						return
 					}
-					var entry layerStored
+					// A card without tabs stores the empty list, as the case writes it.
+					entry := layerStored{Tabs: []layerStoredTab{}}
 					if active, ok := data["activeId"].(string); ok {
 						letter := letterOf(active)
 						entry.Active = &letter
@@ -319,7 +320,7 @@ func TestLayerGridCases(t *testing.T) {
 			}
 			visit(layout.State.Root)
 			if !reflect.DeepEqual(cards, kase.Stored) {
-				t.Fatalf("the cards of the stored layout are %+v, want %+v", cards, kase.Stored)
+				t.Fatalf("the cards of the stored layout are %s, want %s", mustJSON(t, cards), mustJSON(t, kase.Stored))
 			}
 			// A stored layout without layers without a home does not store the member layers.
 			storedLayers := []layerStoredTab{}
