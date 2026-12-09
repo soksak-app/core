@@ -394,6 +394,23 @@
       "states": [],
       "behaviors": ["press"],
       "targets": { "page": { "class": "notice-center__clear-all" } }
+    },
+    {
+      "name": "noticeClearButton",
+      "family": "notice",
+      "summary": "the clear control of a group of the notice center, which runs core.notices.clear with its group in one line",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "text", "kind": "text" },
+        { "name": "item", "kind": "item" }
+      ],
+      "parts": { "kind": "button", "text": "text" },
+      "look": { "scale": "text-caption-at-base", "weight": "notice-title-weight", "wrap": "none", "color": "fg3" },
+      "states": [],
+      "behaviors": ["press"],
+      "targets": { "page": { "class": "notice-center__clear" } }
     }
   ]
 }

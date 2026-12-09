@@ -136,10 +136,9 @@ pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
     })
 }
 
-/// NoticeButton is a text button of the center: the clear button of a group or the action of an entry.
+/// NoticeButton is a text button of the center: the action of an entry or the action of the status line of a card.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum NoticeButton {
-    Clear,
     Action,
     /// The action of the status line of a card, which keeps its look until the line moves to the page.
     LineAction,
@@ -156,18 +155,11 @@ pub struct NoticeButtonLook {
 }
 
 /// notice_button_look returns the look of the text button button of the center in look, the text buttons of the page without a frame,
-/// a fill or a hover: the clear button of a group in fg3 at the caption size and weight 650 of its label (`.notice-center__label
-/// button`), and an action in focus at the small size and weight 600 (`.toast__action`).
+/// a fill or a hover: an action in focus at the small size and weight 600 (`.toast__action`).
 pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {
     let p = &look.palette;
     let caption = look.text("text-caption-at-base");
     match button {
-        NoticeButton::Clear => NoticeButtonLook {
-            size: caption,
-            weight: Some(650.),
-            color: p.fg3,
-            hover: None,
-        },
         NoticeButton::LineAction => NoticeButtonLook {
             size: caption,
             weight: None,
@@ -951,6 +943,109 @@ impl RenderOnce for NoticeClearAllButton {
 }
 
 // generated:end noticeClearAllButton
+
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeClearButton is the clear control of a group of the notice center, which runs core.notices.clear with its group in one line,
+/// showing text in the color fg3. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeClearButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl NoticeClearButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl NoticeClearButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .text_color(self.look.palette.fg3)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for NoticeClearButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeClearButton
 
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.

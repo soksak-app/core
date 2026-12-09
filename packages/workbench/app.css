@@ -839,7 +839,10 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__group-name{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end noticeGroupName */
-.notice-center__label button { border: 0; background: none; color: var(--fg3); font: inherit; cursor: pointer; padding: 0; }
+/* generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+button.notice-center__clear{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}
+button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end noticeClearButton */
 .notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
 /* The entry that core.notices.show marked as the shown entry (docs/spec/notifications.md#commands-and-statuses). */
 .notice-center__entry[data-shown="true"] { background: var(--bg); }

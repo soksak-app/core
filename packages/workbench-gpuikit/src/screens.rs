@@ -30,7 +30,7 @@ use crate::{
         toast_close,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeClearAllButton, NoticeEntryText,
+        FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEntryText,
         NoticeEntryTitle, NoticeFootText, NoticeGroupName, NoticeHeading, NoticeProgressBar,
         NoticeQuietLabel, NoticeSource, NoticeTime, NoticeUnreadDot, Section, notice_action,
         notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
@@ -400,15 +400,14 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                     [
                         NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
                         notice_spacer().into_any_element(),
-                        notice_text_button(
+                        NoticeClearButton::new(
                             draw.binder,
-                            &draw.look,
-                            NoticeButton::Clear,
                             "core.notices.clear",
-                            json!({"group": named}),
                             "지우기",
-                            draw.press("core.notices.clear", json!({"group": named})),
+                            named.clone(),
+                            draw.frame,
                         )
+                        .on_press(draw.press("core.notices.clear", json!({"group": named})))
                         .into_any_element(),
                     ],
                 )

@@ -141,9 +141,7 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 				s.noticeGroupName(c, "", groupLabel(group))
 				noticeSpacer(c)
 				if group != "progress" {
-					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
-					// .notice-center__label button: fg3 in the caption size and weight 650 of the label.
-					noticeTextButton(c, clear, "지우기", s.textCaption(), 650, s.palette.Fg3)
+					s.noticeClearButton(c, "core.notices.clear", "core.notices.clear", "지우기", group, map[string]any{"group": group})
 				}
 			})
 			for _, toast := range groups[group] {

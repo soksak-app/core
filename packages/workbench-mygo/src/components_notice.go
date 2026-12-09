@@ -207,6 +207,21 @@ func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, 
 
 // generated:end noticeClearAllButton
 
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeClearButton draws the clear control of a group of the notice center, which runs core.notices.clear with its group in one line,
+// showing text in the color fg3. It presses the command command with params under the element name name.
+func (s *Shell) noticeClearButton(c *ui.Context, name, command, text, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
+	})
+	return button
+}
+
+// generated:end noticeClearButton
+
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeEmptyText draws the text of the empty state of the notice center in one line, showing text in the color muted. A nonempty name
