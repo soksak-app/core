@@ -26,7 +26,7 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     cards,
     commands::ModelCommand,
-    notices::{CardNotice, Clock, SideNotice},
+    notices::{CardNotice, Clock, NoticePlace, SideNotice},
     registry::{Changed, INVALID_PARAMS},
     shell::{Model, Project, Shell},
 };
@@ -1066,4 +1066,60 @@ fn a_sidebar_notice_shows_on_the_status_line_of_its_sidebar_until_it_is_closed()
     assert_eq!(shown(&model, "a:left"), None);
     assert!(shown(&model, "a:right").is_some());
     assert_eq!(entries(&model).len(), 3, "a closed notice keeps its entry");
+}
+
+/// later returns the time 7 seconds after [NOW], past the time that a `success` or `info` status line shows.
+fn later() -> ZonedDateTime {
+    now()
+        .checked_add(jiff::SignedDuration::from_millis(7000))
+        .expect("the later time")
+}
+
+#[test]
+fn a_card_sidebar_notice_is_a_toast_that_goes_to_its_card_and_a_window_sidebar_notice_is_none() {
+    // A warning of a card sidebar whose card lacks the focus is a toast with the action 카드로 가기, which runs core.card.focus of its
+    // card, as page and mygo give it; the notice of a window sidebar is never a toast
+    // (docs/spec/notifications.md#sidebar-notice, F1987-15.14).
+    let mut model = model();
+    let card = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "warning", "gone"))
+        .expect("the notice");
+    let window = model
+        .give_sidebar_notice(side_notice("left", None, "warning", "far"))
+        .expect("the notice of a window sidebar");
+    let toasts = model.toasts();
+    let toast = toasts
+        .iter()
+        .find(|toast| toast.id == card)
+        .expect("the toast of the card sidebar");
+    assert_eq!(toast.card.as_deref(), Some("a"));
+    assert!(!toasts.iter().any(|toast| toast.id == window));
+}
+
+#[test]
+fn an_info_sidebar_notice_leaves_its_line_after_its_time_unless_a_place_holds_it() {
+    // The status line of a sidebar runs the timer of a card status line: `success` and `info` leave after LINE_MS, and the pointer or
+    // the focus on the line holds it (docs/spec/notifications.md#places, F1987-15.14).
+    let mut model = model();
+    let info = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "info", "synced"))
+        .expect("the info");
+    let held = model
+        .give_sidebar_notice(side_notice("a:right", Some("a"), "info", "held"))
+        .expect("the held info");
+    let warning = model
+        .give_sidebar_notice(side_notice("b:left", Some("b"), "warning", "gone"))
+        .expect("the warning");
+    model.hold_notice(&held, NoticePlace::Line, true);
+    model.clock = Clock(later);
+    assert!(model.end_timers(), "the info line ended");
+    let shown =
+        |model: &Model, sidebar: &str| model.sidebar_line(sidebar).map(|entry| entry.id.clone());
+    assert_eq!(shown(&model, "a:left"), None, "{info} left its line");
+    assert_eq!(shown(&model, "a:right"), Some(held), "a held line stays");
+    assert_eq!(
+        shown(&model, "b:left"),
+        Some(warning),
+        "a warning waits for the person"
+    );
 }

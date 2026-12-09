@@ -912,3 +912,56 @@ fn a_placement_carries_the_top_layer_of_its_frame_and_leaves_it_out_without_an_i
         "a request of a frame without an item has no member topLayer"
     );
 }
+
+/// The missing plugin of a section of a card sidebar is a warning notice of that sidebar, as page and mygo show it: the title names the
+/// plugin, the text counts its sections, and a redraw keeps one notice, which a set without the section withdraws
+/// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins), F1987-15.14).
+#[test]
+fn the_missing_plugin_of_a_card_sidebar_section_is_a_warning_of_that_sidebar() {
+    let mut model = section_model();
+    model.common.insert(
+        "sets".to_string(),
+        json!([{"id": "fixture-list", "title": "Fixture list", "layout": "list",
+            "sections": ["fixture-parts.marks", "ghost.files", "ghost.logs"]}]),
+    );
+    assert!(model.show_missing_sidebar_notices(Some(PLANE)));
+    let entry = model
+        .sidebar_line("a:left")
+        .cloned()
+        .expect("the warning of ghost");
+    assert_eq!(
+        (
+            entry.kind.as_str(),
+            entry.title.as_str(),
+            entry.text.as_str()
+        ),
+        (
+            "warning",
+            "ghost",
+            "플러그인이 없어 섹션 2개를 못 보여 준다."
+        )
+    );
+    assert_eq!(
+        entry.source,
+        json!({"kind": "sidebar", "sidebar": "a:left", "card": "a", "plugin": "ghost"})
+    );
+    assert!(
+        !model.show_missing_sidebar_notices(Some(PLANE)),
+        "a redraw keeps its notice"
+    );
+    assert_eq!(
+        model.sidebar_line("a:left").map(|shown| shown.count),
+        Some(1)
+    );
+    model.common.insert(
+        "sets".to_string(),
+        json!([{"id": "fixture-list", "title": "Fixture list", "layout": "list",
+            "sections": ["fixture-parts.marks"]}]),
+    );
+    assert!(model.show_missing_sidebar_notices(Some(PLANE)));
+    assert_eq!(
+        model.sidebar_line("a:left"),
+        None,
+        "the warning is withdrawn"
+    );
+}

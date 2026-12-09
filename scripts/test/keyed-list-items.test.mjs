@@ -195,3 +195,26 @@ test("the sidebar status row is a status and its notice line is an alert for an 
   assert.match(rsLine, /\.role\(if notice\.kind\.as_ref\(\) == "error" \{\s*"alert"\s*\} else \{\s*"status"\s*\}\)/);
   assert.match(block(rsSource, "sidebarStatus"), /\.role\("status"\)/);
 });
+
+test("gpuikit gives, times, toasts and holds sidebar notices as page and mygo do", () => {
+  // Producer: the missing plugins of a sidebar give warning notices of that sidebar (sidebar-sections.js reconcileMissing,
+  // sidebar_missing.go reconcile), and the window reconciles them after each frame.
+  assert.match(page("sidebar-sections.js"), /source: \{ kind: "sidebar", sidebar, card, plugin: group\.id \}/);
+  assert.match(mygo("sidebar_missing.go"), /NoticeSource\{Kind: "sidebar", Card: card, Sidebar: sidebar, Plugin: line\.Plugin\}/);
+  const missing = gpuikit("sidebar_missing.rs");
+  assert.match(missing, /pub fn show_missing_sidebar_notices\(/);
+  assert.match(missing, /give_sidebar_notice\(SideNotice \{/);
+  assert.match(missing, /플러그인이 없어 섹션 \{count\}개를 못 보여 준다\./);
+  assert.match(missing, /플러그인이 꺼져 있어 섹션 \{count\}개를 못 보여 준다\./);
+  assert.match(missing, /플러그인을 불러오지 못해 섹션 \{count\}개를 못 보여 준다\./);
+  assert.match(gpuikit("shell.rs"), /self\.model\.show_missing_sidebar_notices\(self\.plane\)/);
+  // Timers: the sidebar lines run in the card line timers.
+  const toasts = gpuikit("toasts.rs");
+  assert.match(toasts, /self\.notices\.sidebar_lines\.iter\(\)\.filter_map\(\|line\| \{/);
+  assert.match(toasts, /self\.notices\.sidebar_lines\.retain\(\|shown\| shown\.id != id\)/);
+  // Toast: a card sidebar's toast carries its card, which gives it 카드로 가기 (core.card.focus).
+  assert.match(toasts, /card: line\.card\.clone\(\),\n\s*\};\n\s*\(line\.after, 1, self\.arrival\(&line\.id\), toast\)/);
+  // Hold: the sidebar notice line is held by line_holder, and the shell tracks the pointer and focus of each sidebar line.
+  assert.match(gpuikit("cards.rs"), /draw\.line_holder\(&entry\.id\)[\s\S]{0,200}sidebar_notice_line\(/);
+  assert.match(gpuikit("shell.rs"), /\.chain\(self\.model\.notices\.sidebar_lines\.iter\(\)\.map\(\|line\| line\.id\.clone\(\)\)\)/);
+});
