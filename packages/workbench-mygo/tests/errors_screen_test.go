@@ -58,7 +58,8 @@ func TestWithdrawingATabRemovesOnlyTheErrorsThatNameIt(t *testing.T) {
 	errors.Show("restored tab tab-ab", "session s-2 is not open", "")
 	errors.Show("workbench", "layout failed", "")
 	errors.WithdrawTab("tab-a")
-	if got, want := errors.Toasts(), []string{"session s-2 is not open", "layout failed"}; !slices.Equal(got, want) {
+	// The occurrence of the closed tab that merged into the s-2 notice stays in its count (docs/spec/notifications.md#notices).
+	if got, want := errors.Toasts(), []string{"session s-2 is not open ×2", "layout failed"}; !slices.Equal(got, want) {
 		t.Fatalf("toasts after the tab closed are %q, want %q", got, want)
 	}
 }
