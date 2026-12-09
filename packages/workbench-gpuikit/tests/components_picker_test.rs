@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
-    components::{Look, Palette},
+    components::{FrameLook, Palette},
     components_binder::Root,
     components_picker::{
         PickerItem, PickerPlace, picker_group, picker_head, picker_item, picker_layer,
@@ -19,10 +19,11 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
 };
 
-fn look() -> Look {
-    Look {
+fn look() -> FrameLook {
+    FrameLook {
         palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
+        frame: 1.,
     }
 }
 
@@ -66,7 +67,7 @@ impl Render for Picker {
                 anchor: anchor(),
                 start: true,
             },
-            picker_size(false, px(600.)),
+            picker_size(&look, false, px(600.)),
             Rc::new(move |_, _| log.borrow_mut().push("close".to_string())),
             Vec::new(),
             div()
@@ -127,11 +128,9 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
         .bounds
         .expect("the group icon has no bounds");
     let border: f32 = look().palette.bw.into();
-    let (outer, pad): (f32, f32) = (
-        declarations().length("picker-outer-pad").into(),
-        declarations().length("picker-pad").into(),
-    );
-    let gap: f32 = declarations().length("picker-anchor-gap").into();
+    // The padding of the layer is the step u-2, the padding of a heading u-4 and the anchor gap u-3, at the frame factor 1.
+    let steps = declarations().scale_steps(13., 10.);
+    let (outer, pad, gap) = (steps["u-2"], steps["u-4"], steps["u-3"]);
     assert_eq!(group.origin.x, px(40. + border + outer + pad));
     assert!(
         group.origin.y > px(50. + gap + border + outer),
