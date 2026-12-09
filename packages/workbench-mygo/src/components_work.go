@@ -42,6 +42,16 @@ func (s *Shell) drawSettingsTabPlace(c *ui.Context, width, height float32) {
 	ui.Box(c).Size(width, height)
 }
 
+// generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// workEmptyState draws the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view
+// when the body is too low: a row of no element name, and children draws its items. It returns the row, which its caller places.
+func (s *Shell) workEmptyState(c *ui.Context, children func()) ui.Element {
+	return ui.Column(c).Reverse().Wrap().AlignContent(ui.Start).Justify(ui.Center).Gap(s.metrics.placeholderGap).TextColor(s.palette.Muted).Clip().Children(children)
+}
+
+// generated:end workEmptyState
+
 // drawEmptyState draws the empty state in the body of the empty card id (docs/spec/example-model.md#empty-card): the line above the button
 // that adds a tab, in the look of the placeholder. The column stacks its children from the bottom and wraps, and the button comes first, so the line
 // stands above the button while both fit and a body too low for both wraps the line into a second column outside the body, which clips it,
@@ -49,8 +59,7 @@ func (s *Shell) drawSettingsTabPlace(c *ui.Context, width, height float32) {
 // body; the label of the button stays on one line.
 func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 	state := EmptyCardBody(s.options.Declared.CardTools, 0, s.fullscreen == id)
-	gap := float32(s.options.Declared.ChromeNumber("placeholder-gap", "px")) + s.textBody()
-	ui.Column(c).Fill().Reverse().Wrap().Justify(ui.Center).AlignContent(ui.Start).Gap(gap).Clip().Children(func() {
+	s.workEmptyState(c, func() {
 		ui.Row(c).FillWidth().Shrink(0).Justify(ui.Center).Children(func() {
 			// default: an enabled button has no tooltip (title empty), because its label names the action.
 			title := ""
@@ -61,8 +70,8 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 			s.anchored("core.card.empty-add/"+id, button)
 		})
 		ui.Text(c, state.Line).FillWidth().Shrink(0).PaddingX(s.metrics.space3).TextAlign(ui.Center).LineHeight(s.metrics.lineHeight).
-			FontSize(s.textBody()).TextColor(s.palette.Muted)
-	})
+			Margin(0, 0, s.textBody(), 0).FontSize(s.textBody()).TextColor(s.palette.Muted)
+	}).Fill()
 }
 
 // generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block

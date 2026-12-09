@@ -420,24 +420,24 @@
       "name": "workEmptyState",
       "family": "status",
       "summary": "the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low",
-      "spec": null,
+      "spec": "workEmptyState",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "emptyCardFrame"
+          "symbol": "workEmptyStateElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_work.go",
-          "symbol": "drawEmptyState"
+          "symbol": "workEmptyState"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_work.rs",
-          "symbol": "empty_state"
+          "symbol": "WorkEmptyState"
         }
       ]
     },

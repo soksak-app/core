@@ -257,19 +257,26 @@ export function placeholderLine() {
  * button. The line wraps inside the width of the body; the label of the button stays on one line.
  */
 
+// generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Sets the class of root to the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low and returns root. */
+export function workEmptyStateElement(root) {
+  root.className = "work-empty";
+  return root;
+}
+// generated:end workEmptyState
+
 /** The frame of the empty state, placed over the slot, with its line and its button. */
 export function emptyCardFrame(line, label) {
-  const el = element("div");
+  const el = workEmptyStateElement(element("div"));
   el.dataset.emptyCard = "";
-  el.style.cssText = "position:absolute;inset:0;display:flex;flex-flow:column-reverse wrap;justify-content:center;align-content:flex-start;"
-    + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
+  el.style.cssText = "position:absolute;inset:0";
   const action = element("div");
   action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
   const button = cardButtonElement(document, { name: "core.card.empty-add", label });
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
-  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--u-6);text-align:center";
+  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0 0 1em;padding:0 var(--u-6);text-align:center";
   el.append(action, text);
   return el;
 }

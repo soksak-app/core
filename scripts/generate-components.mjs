@@ -329,7 +329,7 @@ const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "blur", "dim", "maxHeig
 const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
-const ROW_LOOK_KEYS = Object.freeze(["span", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
+const ROW_LOOK_KEYS = Object.freeze(["span", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -1660,7 +1660,8 @@ export function readSpec(spec, declaration) {
         refuse(name, `the look shadow ${value.shadow} names no declared shadow of the chrome metrics ${SHADOW_METRICS.map((suffix) => `${value.shadow}-${suffix}`).join(", ").replace(/, ([^,]+)$/, " and $1")}`);
       }
       if (value.justify !== undefined && value.justify !== "between" && value.justify !== "center") refuse(name, `the look justify ${value.justify} is not between or center`);
-      if (value.wrap === true && (value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only: a column does not wrap");
+      if (value.wrap === true && (value.direction === "column" && value.reverse !== true || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only: a column does not wrap");
+      if (value.reverse !== undefined && (value.reverse !== true || value.direction !== "column")) refuse(name, "the look reverse is true on a column only");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
       // The color of a row is a theme token only: its items inherit it in each host, which a mix or a parameter of the row would not give.
@@ -6198,7 +6199,8 @@ function pagePartRules(component) {
     // A layer covers the window over every other layer of the page at its chrome z-index (F1987-8.64).
     if (look.layer !== undefined) out.push("position:fixed", "inset:0", `z-index:var(--${look.layer})`);
     if (look.rows !== undefined) out.push(`grid-template-rows:${look.rows.map(track).join(" ")}`);
-    if (look.direction === "column") out.push("flex-direction:column");
+    if (look.direction === "column") out.push(look.reverse === true ? "flex-direction:column-reverse" : "flex-direction:column");
+    if (look.reverse === true) out.push("align-content:flex-start");
     // A list resets the margin, the indent and the marks of an ol or a ul that the page gives it (F1987-17.04).
     if (component.role === "list") out.push("margin:0", ...(look.padding === undefined ? ["padding:0"] : []), "list-style:none");
     if (look.align === "center") out.push("align-items:center");
@@ -7237,7 +7239,8 @@ function goRow(component) {
   if (look.push === "end") chain += ".Margin(0, 0, 0, ui.Auto)";
   if (look.fillHeight === true) chain += ".FillHeight()";
   // mygo stretches the lines of a row of wrap to its height, as WebKit does (align-content: normal), so its items stand in the middle.
-  if (look.wrap !== undefined) chain += ".Wrap().AlignContent(ui.Stretch)";
+  if (look.reverse === true) chain += ".Reverse()";
+  if (look.wrap !== undefined) chain += look.reverse === true ? ".Wrap().AlignContent(ui.Start)" : ".Wrap().AlignContent(ui.Stretch)";
   if (look.sticky === true) chain += ".Sticky().Top(0)";
   // A height of the line of a text step and twice a space step; a size parameter or the padding gives it instead (F1987-7.81).
   if (paramsOf(component, "size").length === 0 && look.height !== undefined && typeof look.height !== "string" && look.height.space !== "padding") {
@@ -9802,7 +9805,7 @@ function rustRow(component) {
   // drawing of the window natively while the dialog state is open (setDialogBackground, docs/spec/host-contract.md) (F1987-8.70).
   // A cover has no Dialog: it places itself over the window and occludes what lies under it, so it takes every pointer (F1987-8.69).
   if (look.layer !== undefined) calls.push(...(look.cover === true ? [".absolute()", ".top_0()", ".left_0()", ".size_full()", ".occlude()"] : [".size_full()"]));
-  if (look.direction === "column") calls.push(".flex_col()");
+  if (look.direction === "column") calls.push(look.reverse === true ? ".flex_col_reverse()" : ".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "start") calls.push(".items_start()");
   if (look.align === "end") calls.push(".items_end()");

@@ -386,6 +386,45 @@
           "class": "work-placeholder"
         }
       }
+    },
+    {
+      "name": "workEmptyState",
+      "family": "status",
+      "summary": "the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "placed": true
+      },
+      "look": {
+        "direction": "column",
+        "reverse": true,
+        "wrap": true,
+        "justify": "center",
+        "clip": true,
+        "gap": "placeholder-gap",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "files": {
+        "page": "components-card.js",
+        "mygo": "components_work.go",
+        "gpuikit": "components_work.rs"
+      },
+      "targets": {
+        "page": {
+          "class": "work-empty"
+        }
+      }
     }
   ]
 }

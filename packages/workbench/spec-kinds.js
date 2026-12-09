@@ -2,7 +2,7 @@
 
 import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
-import { cardButtonElement, cardHeadDotElement, cardOverlayRowElement, cardStatusTextElement, cardToolPairElement, cardToolRowElement, workPlaceholderElement } from "./components-card.js";
+import { cardButtonElement, cardHeadDotElement, cardOverlayRowElement, cardStatusTextElement, cardToolPairElement, cardToolRowElement, workEmptyStateElement, workPlaceholderElement } from "./components-card.js";
 import { debugActionsElement, debugBarElement, debugCaptionElement, debugCardElement, debugChoiceRowElement, debugFileActionsElement, debugFileRowElement, debugFileSpaceElement, debugFileTextElement, debugFilterRowElement, debugHeadElement, debugNoteElement, debugPathElement, debugRowsElement, debugSaveRowElement, debugScrimElement, debugTimelineRowElement, debugTitleElement } from "./components-debug.js";
 import { controlsBoxElement, controlsNumberElement, controlsRowDescriptionElement, controlsRowNameElement, controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, controlsSectionDescriptionElement, controlsSectionTitleElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement, controlsStepUnitTextElement, controlsStepValueElement, formCaption, formField, formLink, formOverlayToggle, formPath, formSegmented, formSelect, formValue, toastUndoElement, toastUndoTextElement } from "./components-form.js";
 import { genericAvatarElement, genericButtonElement, genericCardElement, genericChoiceGroupElement, genericColumnElement, genericDividerElement, genericElapsedTextElement, genericListElement, genericListRowElement, genericRichTextElement, genericRowElement, genericSelectElement, genericSuggestElement, genericTextAreaElement, genericTextElement } from "./components-generic.js";
@@ -201,6 +201,7 @@ export const generatedSpecKinds = () => ({
   "statusSpacer": (doc, n, children, ctx) => statusSpacerElement(doc),
   "statusDot": (doc, n, children, ctx) => statusDotElement(doc, { state: specNow(n, "state") }),
   "workPlaceholder": (doc, n, children, ctx) => specParent(workPlaceholderElement(specRoot(doc, n)), children),
+  "workEmptyState": (doc, n, children, ctx) => specParent(workEmptyStateElement(specRoot(doc, n)), children),
   "toastBox": (doc, n, children, ctx) => specParent(toastBoxElement(specRoot(doc, n)), children),
   "toastLine": (doc, n, children, ctx) => specParent(toastLineElement(specRoot(doc, n)), children),
   "toastBody": (doc, n, children, ctx) => specParent(toastBodyElement(specRoot(doc, n)), children),

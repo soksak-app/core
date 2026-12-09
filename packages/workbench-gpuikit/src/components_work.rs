@@ -168,8 +168,8 @@ pub fn placeholder(
 ) -> impl IntoElement {
     let declared = declarations();
     let line: SharedString = line.into();
-    // The line keeps the margin of one line under it that the page paragraph has, so the gap placeholder-gap of the generated row stands
-    // beside it as the page gap does (F1987-26.00).
+    // The row of the generated WorkPlaceholder is centered in the room by this wrapper; the line keeps the margin of one line under it,
+    // so placeholder-gap and that margin stand between the line and the button as the page does (F1987-26.02).
     let mut row = WorkPlaceholder::new(look.unframed()).part(
         div()
             .text_size(px(look.size))
@@ -181,8 +181,66 @@ pub fn placeholder(
     if let Some(button) = button {
         row = row.part(button);
     }
-    row
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .child(row)
 }
+
+// generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// WorkEmptyState is the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view
+/// when the body is too low: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkEmptyState {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkEmptyState {
+    /// new returns the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for WorkEmptyState {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkEmptyState {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col_reverse()
+            .justify_center()
+            .relative()
+            .overflow_hidden()
+            .flex_wrap()
+            .gap(d.length("placeholder-gap"))
+            .text_color(p.muted)
+            .children(self.children)
+    }
+}
+
+// generated:end workEmptyState
 
 /// empty_state draws the empty state over the body of an empty card ([empty card](../../../docs/spec/example-model.md#empty-card)):
 /// the line above the button, in the look of the placeholder: the line in the body text size, the line height `line-height` and
@@ -197,36 +255,37 @@ pub fn empty_state(
 ) -> impl IntoElement {
     let declared = declarations();
     let line: SharedString = line.into();
+    // The row of the generated WorkEmptyState fills the body through this wrapper and centers it; the line keeps the margin of one line
+    // above the button, so placeholder-gap and that margin stand between them as the page does (F1987-26.03).
     div()
         .absolute()
         .top_0()
         .left_0()
         .size_full()
         .flex()
-        .flex_col_reverse()
-        .flex_wrap()
+        .flex_col()
         .justify_center()
-        .content_start()
-        .overflow_hidden()
-        .gap(declared.length("placeholder-gap") + px(look.size))
         .child(
-            div()
-                .flex_none()
-                .w_full()
-                .flex()
-                .justify_center()
-                .child(button),
-        )
-        .child(
-            div()
-                .flex_none()
-                .w_full()
-                .px(declared.length("u-6"))
-                .text_center()
-                .text_size(px(look.size))
-                .line_height(relative(declared.number("line-height")))
-                .text_color(look.palette.muted)
-                .child(line.clone())
-                .test_text(line),
+            WorkEmptyState::new(look.unframed())
+                .part(
+                    div()
+                        .flex_none()
+                        .w_full()
+                        .flex()
+                        .justify_center()
+                        .child(button),
+                )
+                .part(
+                    div()
+                        .flex_none()
+                        .w_full()
+                        .px(declared.length("u-6"))
+                        .text_center()
+                        .text_size(px(look.size))
+                        .line_height(relative(declared.number("line-height")))
+                        .mb(px(look.size))
+                        .child(line.clone())
+                        .test_text(line),
+                ),
         )
 }
