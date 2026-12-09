@@ -1,6 +1,7 @@
 //! The region of the top layer of a GPUI window on Linux ([top layer](../../../../../../docs/spec/native-surfaces.md#top-layer)).
 
-use super::region;
+use super::{follows, region};
+use soksak_host::framework::WindowEvent;
 use soksak_host::surfaces::Rect;
 use soksak_host::top_layer::{TopLayerItem, hit};
 
@@ -17,7 +18,7 @@ fn item(x: f64, y: f64, w: f64, h: f64, radius: f64) -> TopLayerItem {
 #[test]
 fn a_square_item_is_one_rectangle() {
     assert_eq!(
-        region(&[item(2., 3., 10., 4., 0.)], 2.),
+        region(&[item(2., 3., 10., 4., 0.)], 2., 0.),
         vec![[4, 6, 20, 8]]
     );
 }
@@ -28,7 +29,7 @@ fn a_square_item_is_one_rectangle() {
 #[test]
 fn a_round_item_is_its_rows() {
     assert_eq!(
-        region(&[item(0., 0., 8., 8., 4.)], 1.),
+        region(&[item(0., 0., 8., 8., 4.)], 1., 0.),
         vec![
             [2, 0, 4, 1],
             [1, 1, 6, 1],
@@ -51,7 +52,7 @@ fn the_region_holds_the_points_of_the_hit() {
             1.5,
         ),
     ] {
-        let rects = region(&items, scale);
+        let rects = region(&items, scale, 0.);
         for py in 0..40 {
             for px in 0..60 {
                 let (x, y) = ((px as f64 + 0.5) / scale, (py as f64 + 0.5) / scale);
@@ -66,4 +67,24 @@ fn the_region_holds_the_points_of_the_hit() {
             }
         }
     }
+}
+
+// The layer covers the whole GPUI window, menu bar included, so the region of an item lies the top inset of the composition lower.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn the_region_lies_below_the_inset() {
+    assert_eq!(
+        region(&[item(2., 3., 10., 4., 0.)], 2., 30.),
+        vec![[4, 66, 20, 8]]
+    );
+}
+
+// A move or a resize of the GPUI window places the layer again; a change of focus does not.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_move_or_a_resize_places_the_layer_again() {
+    assert!(follows(&WindowEvent::Moved));
+    assert!(follows(&WindowEvent::Resized));
+    assert!(!follows(&WindowEvent::Focused(true)));
+    assert!(!follows(&WindowEvent::Destroyed));
 }
