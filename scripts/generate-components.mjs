@@ -890,6 +890,8 @@ export function readSpec(spec, declaration) {
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
+      // No writer draws a modifier of a row, so a row takes none rather than lose it (F1987-6.94).
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a row has no modifier");
     } else if (kind === "list") {
       // A list draws no look of its own: its rows draw theirs.
       onlyKeys(name, "the look", component.look, []);

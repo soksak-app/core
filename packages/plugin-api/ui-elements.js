@@ -195,6 +195,95 @@ ELEMENTS.set("sok-room-state-dot", (Base) => class extends Base {
   }
 });
 // generated:end roomStateDot
+// generated:begin roomBubble by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-bubble>: a line of a member in the conversation: the sender, the body and the meta line in a column at most the bubble ratio of the lines wide, at the start. */
+ELEMENTS.set("sok-room-bubble", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = room.roomBubbleElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end roomBubble
+
+// generated:begin roomOwnerBubble by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-owner-bubble>: a line of the owner in the conversation: the sender, the body and the meta line in a column at most the bubble ratio of the lines wide, at the end. */
+ELEMENTS.set("sok-room-owner-bubble", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = room.roomOwnerBubbleElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end roomOwnerBubble
+
+// generated:begin roomMention by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-mention>: an @name inside a bubble body, in the rail color, and in the text color of the owner bubble that holds it. */
+ELEMENTS.set("sok-room-mention", (Base) => class extends Base {
+  static observedAttributes = ["text", "owner"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get owner() { return this.hasAttribute("owner"); }
+  set owner(value) { this.toggleAttribute("owner", Boolean(value)); }
+  draw(doc) {
+    return room.roomMentionElement(doc, { text: this.text, owner: this.owner });
+  }
+});
+// generated:end roomMention
+
+// generated:begin roomHead by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-head>: the head band of the room view: the group name, the summary Badges, then resume and stop at the end; below the room head width it stacks them. */
+ELEMENTS.set("sok-room-head", (Base) => class extends Base {
+  static observedAttributes = ["name"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  draw(doc) {
+    const root = room.roomHeadElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end roomHead
+
+// generated:begin roomUnseenPill by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-unseen-pill>: the row of the pill over the bottom of the lines that counts the lines unseen while the person reads above. */
+ELEMENTS.set("sok-room-unseen-pill", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = room.roomUnseenPillElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end roomUnseenPill
+
+// generated:begin roomComposer by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-composer>: the multi-line input of the room composer, which lists the names to mention above itself while the person types @. */
+ELEMENTS.set("sok-room-composer", (Base) => class extends Base {
+  static observedAttributes = ["name", "value", "hint", "people", "person"];
+  static required = ["name", "person"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get value() { return this.getAttribute("value") ?? ""; }
+  set value(value) { this.setAttribute("value", value); }
+  get hint() { return this.getAttribute("hint") ?? ""; }
+  set hint(value) { this.setAttribute("hint", value); }
+  get people() { return JSON.parse(this.getAttribute("people") ?? "[]"); }
+  set people(value) { this.setAttribute("people", JSON.stringify(value)); }
+  get person() { return this.getAttribute("person"); }
+  set person(value) { if (value === null) this.removeAttribute("person"); else this.setAttribute("person", value); }
+  draw(doc) {
+    return room.roomComposerElement(doc, { name: this.name, value: this.value, hint: this.hint, person: this.person });
+  }
+});
+// generated:end roomComposer
 
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {

@@ -145,13 +145,17 @@ test("the state dot of a member is a dot u-3: work rail, wait warn, idle edge, n
   assert.equal(dot.targets.page.class, "room-dot");
 });
 
-test("the bubble is a column at most the bubble ratio wide, at the start and at the end for the owner (F1987-6.94)", () => {
-  const bubble = byName("roomBubble");
-  assert.equal(bubble.parts.kind, "row");
-  assert.deepEqual(bubble.look.maxWidth, { ratio: "ratio-bubble" });
-  assert.equal(bubble.look.direction, "column");
-  assert.equal(bubble.look.alignSelf, "start");
-  assert.deepEqual(bubble.modifiers, [{ modifier: "owner", look: { alignSelf: "end" } }]);
+test("the bubble is a column at most the bubble ratio wide at the start, the owner bubble at the end (F1987-6.94)", () => {
+  for (const [name, side] of [["roomBubble", "start"], ["roomOwnerBubble", "end"]]) {
+    const bubble = byName(name);
+    assert.equal(bubble.parts.kind, "row");
+    assert.deepEqual(bubble.look.maxWidth, { ratio: "ratio-bubble" });
+    assert.equal(bubble.look.direction, "column");
+    assert.equal(bubble.look.alignSelf, side);
+  }
+  // No writer draws a modifier of a row, so the reader refuses one.
+  assert.throws(() => one({ ...byName("roomBubble"), params: [{ name: "owner", kind: "flag" }, { name: "items", kind: "children" }],
+    modifiers: [{ modifier: "owner", look: { alignSelf: "end" } }] }), /a row has no modifier/);
 });
 
 test("the mention is rail and strong, and takes the text color of an owner bubble by the context flag owner (F1987-6.94)", () => {

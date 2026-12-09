@@ -8,3 +8,38 @@
 .room-dot[data-state="idle"]{background:var(--edge)}
 .room-dot[data-state="none"]{background:none;box-shadow:inset 0 0 0 var(--bw) var(--muted)}
 /* generated:end roomStateDot */
+/* generated:begin roomBubble by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block */
+.room-bubble{display:flex;flex-direction:column;max-width:calc(var(--ratio-bubble) * 100%);align-self:flex-start}
+/* generated:end roomBubble */
+
+/* generated:begin roomOwnerBubble by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block */
+.room-owner-bubble{display:flex;flex-direction:column;max-width:calc(var(--ratio-bubble) * 100%);align-self:flex-end}
+/* generated:end roomOwnerBubble */
+
+/* generated:begin roomMention by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block */
+.room-mention{font-weight:var(--weight-strong);color:var(--rail)}
+.room-mention--owner{color:var(--acc-fg)}
+/* generated:end roomMention */
+
+/* generated:begin roomHead by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block */
+.room-head{display:flex;align-items:center;gap:var(--u-4);padding:var(--u-4) var(--u-6)}
+:has(> .room-head){container-type:inline-size}
+@container (width < 360px){.room-head{flex-direction:column;gap:var(--u-3)}}
+/* generated:end roomHead */
+
+/* generated:begin roomUnseenPill by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block */
+.room-pill{display:flex;position:absolute;left:var(--u-4);right:var(--u-4);bottom:var(--u-4);justify-content:center;pointer-events:none;z-index:1}
+:where(:has(> .room-pill)){position:relative}
+.room-pill > *{pointer-events:auto}
+/* generated:end roomUnseenPill */
+
+/* generated:begin roomComposer by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block */
+textarea.room-composer{box-sizing:border-box;font-size:var(--size-base);padding-block:0;resize:none;overflow-y:auto;max-height:calc(6lh + var(--bw) + var(--bw));color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
+textarea.room-composer::placeholder{color:var(--muted)}
+textarea.room-composer:focus{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+:where(:has(> .room-composer)){position:relative}
+.room-composer-sug{position:absolute;left:0;bottom:calc(100% + var(--u-2));z-index:1;box-sizing:border-box;max-height:var(--u-32);overflow-y:auto;padding:var(--u-2);background:var(--card);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
+.room-composer-sug--below{top:calc(100% + var(--u-2));bottom:auto}
+.room-composer-opt{display:flex;align-items:center;box-sizing:border-box;height:var(--u-12);padding:0 var(--u-4);border-radius:var(--r-1);color:var(--fg);white-space:nowrap;cursor:pointer}
+.room-composer-opt--hi{background:var(--bg4)}
+/* generated:end roomComposer */

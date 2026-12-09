@@ -77,6 +77,7 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("w-side-name", 56.),
         ("bp-row-narrow", 480.),
         ("bp-row-stack", 320.),
+        ("bp-room-head", 360.),
         ("ratio-row-label", 0.45),
         ("ratio-bubble", 0.88),
     ];

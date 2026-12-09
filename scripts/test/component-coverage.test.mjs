@@ -159,6 +159,12 @@ test("a named ratio of a step of its kind or of a chrome metric is on the scale,
   ]);
 });
 
+test("a ratio width of the scale is on the scale, and a ratio width that the scale does not declare is a finding", () => {
+  const on = { name: "sampleBubble", family: "room", parts: { kind: "row" }, states: [], look: { maxWidth: { ratio: "ratio-bubble" } } };
+  const off = { ...on, name: "sampleWide", look: { maxWidth: { ratio: "ratio-huge" } } };
+  assert.deepEqual(coverageModule.outsideScale([on, off]).length, 1);
+});
+
 test("every value of the spec files is a step of the scale", async () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
   const { repositorySpec } = await import("../generate-components.mjs");
