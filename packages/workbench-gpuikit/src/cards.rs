@@ -280,7 +280,14 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             }
             // The rail outline joins the focused card with the window sidebars that its plugin overrides, over the cards
             // ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)).
-            if let Some(path) = rail_outline(&tree, focused, fullscreen, &sidebars, gap, &p, seam) {
+            // The plane reports the outline that it draws, which the status core.rail reads (railStatus of mygo).
+            let rail_drawn = rail_outline(&tree, focused, fullscreen, &sidebars, gap, &p, seam);
+            let groups = rail_drawn
+                .as_ref()
+                .map_or_else(Vec::new, |(_, group)| vec![group.clone()]);
+            draw.binder
+                .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
+            if let Some((path, _)) = rail_drawn {
                 parts.push(
                     gpui_kit::div()
                         .absolute()
@@ -641,7 +648,8 @@ pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<Grou
 
 /// rail_outline returns the path text of the rail outline in plane points: the outline of the focused card and the window sidebars
 /// whose set the plugin of its active tab overrides, each grown by half the gap and drawn half the line width inside, with the radius of
-/// a card grown by the same, or None while no card is focused, a card is fullscreen or no sidebar is overridden, as railGroups of mygo.
+/// a card grown by the same, with its group as the status `core.rail` reports it: the outline, its `card`, its `sidebars` and the
+/// `rects` that it joins, or None while no card is focused, a card is fullscreen or no sidebar is overridden, as railGroups of mygo.
 fn rail_outline(
     tree: &GroupTree,
     focused: Option<&str>,
@@ -650,7 +658,7 @@ fn rail_outline(
     gap: f32,
     p: &crate::components::Palette,
     seam: bool,
-) -> Option<String> {
+) -> Option<(String, Value)> {
     let focused = focused.filter(|_| fullscreen.is_none())?;
     let sides: Vec<&str> = sidebars
         .iter()
@@ -685,8 +693,20 @@ fn rail_outline(
             inset,
         },
     );
-    Some(shape.path)
+    let group = json!({
+        "path": shape.path,
+        "loops": shape.loops.iter().map(|corners| corners.iter().map(|at| json!({"x": at.x, "y": at.y})).collect::<Vec<_>>()).collect::<Vec<_>>(),
+        "corners": shape.corners,
+        "sharp": shape.sharp,
+        "card": focused,
+        "sidebars": sides,
+        "rects": rects.iter().map(|rect| json!({"x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h})).collect::<Vec<_>>(),
+    });
+    Some((shape.path, group))
 }
+
+/// The name under which the plane reports the rail outline that the last frame drew.
+const RAIL_REPORT: &str = "core.rail";
 
 /// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
 fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
@@ -744,8 +764,8 @@ fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pix
 /// `groups`, which join a content card with the fixed window sidebars that its plugin overrides
 /// ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)), and `focusMark`,
 /// the rectangle of the focus mark of the focused content card in plane points that the last frame drew, or null without one
-/// ([focus](../../../docs/spec/groups.md#focus)). The plane draws the rail outline of [rail_outline], which this status does not
-/// report yet: the path is empty and the list of the groups is empty.
+/// ([focus](../../../docs/spec/groups.md#focus)). The path and the groups are those of the rail outline that the last frame drew
+/// ([rail_outline]): the paths of the groups joined by a space, and no group while the last frame drew none.
 pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let grid = grid(model, binder, plane)?;
     let Some(cards) = grid["cards"].as_array() else {
@@ -759,7 +779,17 @@ pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         .find(|mark| !mark.is_null())
         // default: no tab of the card reports a mark.
         .unwrap_or(Value::Null);
-    Ok(json!({"path": "", "groups": [], "focusMark": mark}))
+    let groups = binder
+        .reported(RAIL_REPORT, "")
+        .and_then(|report| report["groups"].as_array().cloned())
+        // default: a frame that drew no plane reported no rail.
+        .unwrap_or_default();
+    let path = groups
+        .iter()
+        .filter_map(|group| group["path"].as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    Ok(json!({"path": path, "groups": groups, "focusMark": mark}))
 }
 
 /// grid returns the value of the status `core.grid` of the window that shows model and whose elements record into binder, with
