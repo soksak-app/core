@@ -843,6 +843,32 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.20",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const SHADOW_METRICS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "a mix of a chrome share is drawn as the share of the metric on every host" },
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader refuses a select whose parts, looks or states are not those of a select" },
+    ],
+    expected: "The list of a select names a declared shadow of three chrome metrics, and a mix of a chrome share is drawn as that share on every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.21",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageSelectFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageSelectRules(component) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-select.test.mjs", id: "a now that is no value and an empty list are reported once, and the box is disabled and shows no text" },
+      { file: "packages/plugin-api/test/ui-select.test.mjs", id: "the keys open the list, move the highlight round, choose a new value only, and Escape and Tab close it" },
+      { file: "packages/plugin-api/test/ui-select.test.mjs", id: "the rules draw the box, its states, the list with its shadow, the option, its check, its hint and its highlight from the spec" },
+    ],
+    expected: "The page draws a select from the spec, with its list, keys and placement, and reports the values that no option holds instead of throwing.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },

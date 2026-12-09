@@ -926,12 +926,13 @@ export function readSpec(spec, declaration) {
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
-      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : [])];
+      // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
+      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
         if (!["controls", "room"].includes(component.family)) refuse(name, `the kit factory ${value.kit} is of a family that a plugin draws, controls or room`);
-        if (kind !== "text" && kind !== "button" && kind !== "radios") refuse(name, "a kit factory draws a text, a button or radios");
+        if (!["text", "button", "radios", "select"].includes(kind)) refuse(name, "a kit factory draws a text, a button, radios or a select");
         if (kits.has(value.kit)) refuse(name, `the kit factory ${value.kit} is named twice`);
         kits.add(value.kit);
       }
@@ -940,6 +941,9 @@ export function readSpec(spec, declaration) {
       if (value.inherits !== undefined && typeof value.reason !== "string") refuse(name, `the target ${target} inherits without a reason`);
     }
     if (typeof component.targets?.page?.class !== "string") refuse(name, "names no class of the page");
+    if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
+      refuse(name, "a select names the classes of its list and its option on the page, list and item");
+    }
     return component;
   });
 }
@@ -959,14 +963,18 @@ function lookOf(component, target) {
 
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
-/** The writers of a select are the next steps of F1987-6.19; until they are written, a select of the spec stops the generation by name. */
+/** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
+const SELECT_WRITERS = Object.freeze(["page"]);
 function unwritten(component, host) {
-  if (component.parts.kind === "select") throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
+  if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
+    throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
+  }
 }
 
 /** The factory of a component on the page, by its part. */
 function pageFactory(component) {
   unwritten(component, "page");
+  if (component.parts.kind === "select") return pageSelectFactory(component);
   if (component.parts.kind === "radios") return pageRadiosFactory(component);
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
@@ -1087,6 +1095,200 @@ function pageRadiosRules(component) {
   const marks = { hover: ":hover:not(:disabled)", checked: '[aria-checked="true"]', disabled: ":disabled" };
   return [`.${component.targets.page.class}{${box.join(";")}}`, `${button}{${text.join(";")}}`,
     ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`)].join("\n");
+}
+
+/**
+ * The factory of a select on the page (F1987-6.21): the box, a button of the role combobox in a wrap that also holds its list, shows the
+ * text of the chosen choice and the chevron; a press, Down and Up open the list of an option per choice under the box, or over it while
+ * no room of edge is below, with the chosen option checked and highlighted. Down and Up move the highlight round, Enter and Space choose,
+ * Escape and Tab close, the pointer highlights and a press chooses, and a press outside closes. A choice closes the list, gives the focus
+ * back to the box and calls choose(value, box) when the value differs from now. A now that is no value and an empty list are reported
+ * once, and the box is then disabled and shows no text. The kit form takes option(item, value), which completes each drawn option, and
+ * the element form exposes the box and each option under their element names. Both return {wrap, box, shown}.
+ */
+function pageSelectFactory(component) {
+  const { options, now, item, chevron } = component.parts;
+  const { class: boxClass, list: listClass, item: itemClass, kit } = component.targets.page;
+  const element = kit === undefined ? component.params.find((param) => param.name === component.element) : undefined;
+  const choice = kit === undefined ? component.params.find((param) => param.name === item.element) : undefined;
+  const label = component.params.find((param) => param.kind === "text");
+  const disabled = flagOf(component, "disabled");
+  const args = [...(kit === undefined ? [element.name, choice.name] : []), ...(label === undefined ? [] : [label.name]), options, now,
+    ...(disabled === undefined ? [] : [`${disabled.name} = false`]), "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
+  const { gap, edge } = component.parts.list.look;
+  const lines = [
+    ...commentLines("/**", `Creates ${component.summary} in the document doc: the box of the chosen choice {value, text, hint?} of ${options} and the list of every choice. chevron and check are the markup of the declared icons ${chevron.icon} and ${item.check.icon} at the strokes ${chevron.stroke} and ${item.check.stroke}, gap and edge the numbers of ${gap} and ${edge}; choose(value, box) runs on a choice of a new value, and report takes the words of an error. Returns {wrap, box, shown}.`).map((line, at) => (at === 0 ? line : line.replace(/^\/\*\*/, " *"))),
+    " */",
+    `export function ${kit ?? `${component.name}Element`}(doc, { ${args.join(", ")} }) {`,
+    `  // A ${now} that is no value of the choices and an empty list are reported once, and the box is then disabled and shows no text.`,
+    `  const known = ${options}.some((choice) => choice.value === ${now});`,
+    `  const error = ${options}.length === 0 ? ${JSON.stringify(RADIOS_EMPTY(component))}`,
+    `    : ${now} !== undefined && !known ? \`${RADIOS_NOW(component)}\${${now}}${RADIOS_NOW_END}\` : null;`,
+    "  if (error !== null) report(error);",
+    `  // An absent ${now} shows the text of the first choice and checks no option.`,
+    `  const chosen = error !== null ? undefined : known ? ${options}.find((choice) => choice.value === ${now}) : ${options}[0];`,
+    '  const wrap = doc.createElement("div");',
+    `  wrap.className = ${JSON.stringify(`${boxClass}-w`)};`,
+    '  const box = doc.createElement("button");',
+    '  box.type = "button";',
+    `  box.className = ${JSON.stringify(boxClass)};`,
+    '  box.setAttribute("role", "combobox");',
+    '  box.setAttribute("aria-haspopup", "listbox");',
+    '  box.setAttribute("aria-expanded", "false");',
+    ...(element === undefined ? [] : [`  box.dataset.expose = ${element.name};`]),
+    ...(label === undefined ? [] : [`  if (typeof ${label.name} === "string") box.setAttribute("aria-label", ${label.name});`]),
+    `  box.value = known ? String(${now}) : "";`,
+    `  box.disabled = ${disabled === undefined ? "" : `${disabled.name} || `}error !== null;`,
+    '  const shown = doc.createElement("span");',
+    `  shown.className = ${JSON.stringify(`${boxClass}__v`)};`,
+    '  shown.textContent = chosen?.text ?? "";',
+    "  box.append(shown);",
+    '  box.insertAdjacentHTML("beforeend", chevron);',
+    "  wrap.append(box);",
+    "  let list = null;",
+    "  let at = 0;",
+    "  const view = () => wrap.ownerDocument.defaultView;",
+    "  // The path of an event names the elements inside a shadow root too, where the target of a window listener is the host.",
+    "  const within = (event, el) => event.composedPath().includes(el);",
+    "  const close = () => {",
+    "    if (list === null) return;",
+    "    list.remove();",
+    "    list = null;",
+    '    box.setAttribute("aria-expanded", "false");',
+    '    view().removeEventListener("mousedown", outside, true);',
+    '    view().removeEventListener("click", afterChoice);',
+    "  };",
+    "  const outside = (event) => {",
+    "    if (!within(event, wrap)) close();",
+    "  };",
+    "  // The list closes after the command of the option ran: the window hears the click after the root of the document.",
+    "  const afterChoice = (event) => {",
+    "    if (list === null || !within(event, list)) return;",
+    "    close();",
+    "    box.focus();",
+    "  };",
+    "  const highlight = (index) => {",
+    "    at = index;",
+    `    [...list.children].forEach((each, i) => each.classList.toggle(${JSON.stringify(`${itemClass}--hi`)}, i === index));`,
+    '    list.children[index].scrollIntoView?.({ block: "nearest" });',
+    "  };",
+    "  const open = () => {",
+    "    const r = box.getBoundingClientRect();",
+    '    list = doc.createElement("div");',
+    `    list.className = ${JSON.stringify(listClass)};`,
+    '    list.setAttribute("role", "listbox");',
+    "    list.style.left = `${r.left}px`;",
+    "    list.style.top = `${r.bottom + gap}px`;",
+    "    list.style.minWidth = `${r.width}px`;",
+    `    for (const { value, text, hint } of ${options}) {`,
+    `      const on = known && value === ${now};`,
+    '      const item = doc.createElement("div");',
+    `      item.className = ${JSON.stringify(itemClass)};`,
+    '      item.setAttribute("role", "option");',
+    '      item.setAttribute("aria-selected", String(on));',
+    ...(choice === undefined ? ["      option(item, value);"] : [`      item.dataset.expose = ${choice.name};`]),
+    '      const mark = doc.createElement("span");',
+    `      mark.className = ${JSON.stringify(`${itemClass}__check`)};`,
+    "      if (on) mark.innerHTML = check;",
+    '      const words = doc.createElement("span");',
+    "      words.textContent = text;",
+    "      item.append(mark, words);",
+    "      if (hint !== undefined) {",
+    '        const end = doc.createElement("span");',
+    `        end.className = ${JSON.stringify(`${itemClass}__hint`)};`,
+    "        end.textContent = hint;",
+    "        item.append(end);",
+    "      }",
+    "      // The press keeps the focus on the box, so the keys stay with it; a choice of the value now presses nothing.",
+    '      item.addEventListener("mousedown", (event) => event.preventDefault());',
+    '      item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));',
+    '      item.addEventListener("click", () => {',
+    "        if (!on) choose(value, box);",
+    "      });",
+    "      list.append(item);",
+    "    }",
+    "    wrap.append(list);",
+    "    const placed = list.getBoundingClientRect();",
+    "    if (placed.bottom > view().innerHeight - edge) list.style.top = `${Math.max(edge, r.top - gap - placed.height)}px`;",
+    '    box.setAttribute("aria-expanded", "true");',
+    `    highlight(Math.max(0, ${options}.findIndex((choice) => known && choice.value === ${now})));`,
+    '    view().addEventListener("mousedown", outside, true);',
+    '    view().addEventListener("click", afterChoice);',
+    "  };",
+    '  box.addEventListener("click", () => (list === null ? open() : close()));',
+    '  box.addEventListener("keydown", (event) => {',
+    '    if (event.key === "ArrowDown" || event.key === "ArrowUp") {',
+    "      event.preventDefault();",
+    "      if (list === null) open();",
+    `      else highlight((at + (event.key === "ArrowDown" ? 1 : -1) + ${options}.length) % ${options}.length);`,
+    '    } else if ((event.key === "Enter" || event.key === " ") && list !== null) {',
+    "      event.preventDefault();",
+    "      list.children[at].click();",
+    '    } else if (event.key === "Escape" && list !== null) {',
+    "      event.preventDefault();",
+    "      event.stopPropagation();",
+    "      close();",
+    '    } else if (event.key === "Tab") close();',
+    "  });",
+    "  return { wrap, box, shown };",
+    "}",
+  ];
+  return lines.join("\n");
+}
+
+/**
+ * The rules of a select on the page (F1987-6.21): the wrap, the box of the look and its text, the chevron, the states hover, expanded and
+ * disabled of the box, the focus of a part, the list with its declared shadow drawn black at its opacity, and the option with its check,
+ * its hint and its highlight.
+ */
+function pageSelectRules(component) {
+  const { class: boxClass, list: listClass, item: itemClass } = component.targets.page;
+  const { look } = component;
+  const { chevron, item } = component.parts;
+  const listLook = component.parts.list.look;
+  const box = `.${boxClass}`;
+  const text = (each) => [...(each.font === undefined ? [] : [`font-family:var(--${each.font})`]), ...(each.mono === true ? ["font-family:var(--font-mono)"] : []),
+    ...(each.size === undefined ? [] : [`font-size:${pageLength(each.size)}`])];
+  const height = (value) => (typeof value === "string" ? `height:var(--${value})` : pageHeight(value));
+  const state = (name) => component.states.find((each) => each.state === name)?.look;
+  const [hover, expanded, disabled] = ["hover", "expanded", "disabled"].map(state);
+  const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
+  const rules = [
+    `${box}-w{position:relative;width:var(--fill)}`,
+    `${box}{${["display:flex", "align-items:center", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", "width:var(--fill)", height(look.height),
+      ...longPadding(look.padding ?? ["u-0"]), `border:var(--bw) solid ${cssColor(look.border)}`, `border-radius:${pageLength(look.radius)}`,
+      `background:${cssColor(look.background)}`, ...(look.color === undefined ? [] : [`color:${cssColor(look.color)}`]), ...text(look),
+      ...(look.weight === undefined ? [] : [`font-weight:${pageWeight(look.weight)}`]), "text-align:left", "cursor:pointer"].join(";")}}`,
+    `${box}__v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`,
+    `${box} > svg{flex:none;width:${pageLength(chevron.size)};height:${pageLength(chevron.size)};color:${cssColor(chevron.color)}}`,
+  ];
+  if (hover?.border !== undefined) rules.push(`${box}:hover:not(:disabled){border-color:${cssColor(hover.border)}}`);
+  if (expanded !== undefined) {
+    rules.push(`${box}[aria-expanded="true"]{border-color:${cssColor(expanded.border)};box-shadow:0 0 0 ${pageLength(expanded.ring.width)} ${cssColor(expanded.ring.color)}}`);
+  }
+  if (disabled !== undefined) {
+    rules.push(`${box}:disabled{${[...(disabled.opacity === undefined ? [] : [`opacity:var(--${disabled.opacity})`]), ...(disabled.cursor === undefined ? [] : [`cursor:${disabled.cursor}`])].join(";")}}`);
+  }
+  rules.push(pageFocus(`${box}:focus-visible`));
+  const shadow = listLook.shadow;
+  rules.push(`.${listClass}{${["position:fixed", "z-index:1000", "box-sizing:border-box", `max-height:${pageLength(listLook.maxHeight)}`, "overflow:auto",
+    ...pageStructure({ padding: listLook.padding }), `border:var(--bw) solid ${cssColor(listLook.border)}`, `border-radius:${pageLength(listLook.radius)}`,
+    `background:${cssColor(listLook.background)}`, `box-shadow:0 var(--${shadow}-y) var(--${shadow}-blur) rgb(0 0 0 / var(--${shadow}-opacity))`, ...text(look)].join(";")}}`);
+  const itemLook = item.look;
+  rules.push(`.${itemClass}{${["display:flex", "align-items:center", ...(itemLook.gap === undefined ? [] : [`gap:${pageLength(itemLook.gap)}`]),
+    ...(itemLook.height === undefined ? [] : [height(itemLook.height)]), ...longPadding(itemLook.padding ?? ["u-0"]),
+    ...(itemLook.radius === undefined ? [] : [`border-radius:${pageLength(itemLook.radius)}`]), ...(itemLook.color === undefined ? [] : [`color:${cssColor(itemLook.color)}`]),
+    "white-space:nowrap", "cursor:pointer"].join(";")}}`);
+  if (highlighted?.background !== undefined) rules.push(`.${itemClass}--hi{background:${cssColor(highlighted.background)}}`);
+  const check = item.check;
+  rules.push(`.${itemClass}__check{display:grid;place-items:center;flex:none;width:${pageLength(check.size)};color:${cssColor(check.color)}}`,
+    `.${itemClass}__check svg{width:${pageLength(check.size)};height:${pageLength(check.size)}}`);
+  if (item.hint !== undefined) {
+    const hint = item.hint;
+    rules.push(`.${itemClass}__hint{${["margin-left:auto", ...(hint.gap === undefined ? [] : [`padding-left:${pageLength(hint.gap)}`]),
+      ...(hint.color === undefined ? [] : [`color:${cssColor(hint.color)}`]), ...text(hint)].join(";")}}`);
+  }
+  return rules.join("\n");
 }
 
 /**
@@ -1477,6 +1679,7 @@ function pageIconRules(component) {
 function pageRules(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
+  if (component.parts.kind === "select") return pageSelectRules(component);
   if (component.parts.kind === "radios") return pageRadiosRules(component);
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
