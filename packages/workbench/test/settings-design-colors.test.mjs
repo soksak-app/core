@@ -144,7 +144,7 @@ const RULES = [
   { css: ".set-value", why: "the design draws no read-only value of a setting row; the Value is the text color of docs/spec/settings.md#controls" },
   { css: ".set-path", design: ".ln-path" },
   { css: ".set-surface", design: "body", only: ["color"] },
-  { css: ".set-icon", attrs: ICO },
+  { css: ".set-icon:not([stroke-width])", attrs: ICO },
   { css: ".set-btn", design: ".c-btn" },
   { css: ".set-btn:hover:not(:disabled)", design: ".c-btn:hover:not(:disabled)" },
   { css: ".set-button--nav:focus-visible, .set-button--name:focus-visible, .set-button--chip:focus-visible, .set-btn:focus-visible, .set-toggle:focus-visible, .set-segmented__b:focus-visible, .set-chip__x:focus-visible, .set-select:focus-visible, .set-fold:focus-visible", design: ":focus-visible" },
