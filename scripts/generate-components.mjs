@@ -90,9 +90,8 @@ const STRUCTURE_KEYS = Object.freeze(["padding", ...WIDTH_KEYS]);
 // A track may also be a chrome metric, a fixed length, and {fill: <metric>}, the one track of a grid that repeats a track of that least
 // width as often as the room holds it and shares the rest (repeat(auto-fill, minmax(m, 1fr))); rows are the row tracks of a grid of one
 // column (F1987-14.05). {shrink: <metric>}, a track of columns or rows, is the metric where there is room and less, down to nothing, where
-// there is not (minmax(0, metric)): the page writes minmax, mygo ui.Fixed(m).Shrink(), and gpuikit, whose grid repeats one sizing for
-// every track only (GridTemplate of gpui), a flex cell of the metric that shrinks from it to nothing (F1987-14.14). gpuikit shrinks such
-// cells in proportion to their metrics where the page and mygo share the short room equally; both agree while the room holds the metrics.
+// there is not (minmax(0, metric)): the page writes minmax and mygo ui.Fixed(m).Shrink() (F1987-14.14). gpuikit lays every grid with the
+// track lists of the gpui-pre fork (grid_template_cols and grid_template_rows), each track sized as the page sizes it (F1987-14.18).
 const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "rows", "border", "radius"]);
 
 // The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
@@ -5109,17 +5108,17 @@ function rustRow(component) {
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
-  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
-  // A grid of row tracks is a column of a cell for each row track, and a grid of a fill track wraps its cells (F1987-14.05).
-  const fill = look.columns?.length === 1 && typeof look.columns[0] === "object" && !isShrinkTrack(look.columns[0]) ? look.columns[0].fill : undefined;
-  if (look.direction === "column" || look.rows !== undefined) calls.push(".flex_col()");
+  // A row of columns is a grid of the track lists of gpui-pre (rustGridTracks).
+  const grid = look.columns !== undefined;
+  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), grid ? ".grid()" : ".flex()"];
+  if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   // The box of a row: a row of grow takes the room of its container from no least size. A column of a scroll parameter draws its box
   // around the div that scrolls, so the bar of gpui_base stands over its items.
   const box = [...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   if (scrolls.length === 0) calls.push(...box);
-  if (look.wrap === true || fill !== undefined) calls.push(".flex_wrap()");
+  if (look.wrap === true) calls.push(".flex_wrap()");
   // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
   if (look.scroll === true && scrolls.length === 0) {
     calls.unshift(...(bare && component.parts.label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
@@ -5132,6 +5131,8 @@ function rustRow(component) {
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look));
+  const tracks = grid ? rustGridTracks(look, rowLength) : [];
+  if (grid) calls.push(".grid_template_cols(cols)", ...(look.rows === undefined ? [] : [".grid_template_rows(rows)"]));
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
@@ -5166,31 +5167,11 @@ function rustRow(component) {
   if (look.between !== undefined) {
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
       `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
-  } else if (look.columns === undefined) calls.push(".children(self.children);");
-  else if (fill !== undefined) {
-    // Each cell grows from the least width of the track, and a line holds as many as its width holds; the last line stretches its cells,
-    // where the page keeps them at the width of a track.
-    calls.push(".children(self.children.into_iter().map(|child| {", "    div()", "        .flex_grow(1.)", `        .flex_basis(${rowLength(fill)})`,
-      `        .min_w(${rowLength(fill)})`, "        .child(child)", "}));");
-  } else if (look.rows !== undefined) {
-    // gpuikit lays a grid of one column as a column of one cell for each row track: fr grows and shrinks to no height, a metric is fixed
-    // and auto fits its content; an item after the last track takes the last track.
-    const cell = (value) => (isShrinkTrack(value) ? `div().flex_shrink_1().h(${rowLength(value.shrink)}).min_h_0()` : value === "fr" ? "div().flex_1().min_h_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().h(${rowLength(value)})`);
-    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
-      ...look.rows.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
-      `        _ => ${cell(look.rows.at(-1))},`, "    }", "    .child(child)", "}));");
-  } else {
-    // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
-    // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
-    const cell = (value) => (isShrinkTrack(value) ? `div().flex_shrink_1().w(${rowLength(value.shrink)}).min_w_0()` : value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().w(${rowLength(value)})`);
-    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
-      ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
-      `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
-  }
+  } else calls.push(".children(self.children);");
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && label === null) calls.push(calls.pop().replace(/;$/, ""));
   // A row that reads nothing of the frame look keeps none, as rustc refuses a field that is never read.
-  if (!focused && ![...calls, ...outer].some((call) => call.includes("self.look") || call.includes("p."))) {
+  if (!focused && ![...calls, ...outer, ...tracks].some((call) => call.includes("self.look") || call.includes("p."))) {
     for (const list of [fields, args]) list.splice(list.indexOf("look: FrameLook"), 1);
     values.splice(values.indexOf(rustLookValue(look)), 1);
   }
@@ -5235,8 +5216,9 @@ function rustRow(component) {
     ...(focused ? [`        let id = ElementId::Name(self.${element}.clone());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-    ...([...calls, ...outer].some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
+    ...([...calls, ...outer, ...tracks].some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
+    ...tracks,
     // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
     ...rustLayer(look, rustOuter(outer, bare && label !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${label}.clone()));`,
       ...rustAccessibleLines(component, "row", `self.${label}.clone()`, calls.map((call) => `            ${call}`))
@@ -5251,6 +5233,51 @@ function rustRow(component) {
     "    }",
     "}",
   ].join("\n") + rustBars(component);
+}
+
+/** A call of head on args in the form of rustfmt at indent: on one line while its arguments take at most 60 columns and the line fits. */
+function rustCall(head, args, indent, end, broken = false) {
+  const pad = " ".repeat(indent);
+  const line = `${head}(${args.join(", ")})`;
+  if (!broken && args.join(", ").length <= 60 && indent + line.length + end.length <= 100) return [`${pad}${line}${end}`];
+  return [`${pad}${head}(`, ...args.map((arg) => `${pad}    ${arg},`), `${pad})${end}`];
+}
+
+/**
+ * The lines that bind the track lists of a grid row in gpuikit, cols and rows, which the row gives to grid_template_cols and
+ * grid_template_rows of gpui-pre (fork min-0-max/gpui-pre, integrate: GridTrack, TrackSize, TrackSizing of style.rs) (F1987-14.18). Each
+ * track is sized as the page sizes it: fr is minmax(0, 1fr), {shrink: m} minmax(0, m), {fill: m} repeat(auto-fill, minmax(m, 1fr)), auto
+ * auto, and a metric or a width of the scale its length; so the grid shares a short room as the page and mygo do. A track that takes a
+ * value is bound to a name first, so each line keeps the form of rustfmt.
+ */
+function rustGridTracks(look, length) {
+  const size = (value) => `gpui_kit::TrackSize::Length(${length(value)}.into())`;
+  const all = [...look.columns, ...(look.rows ?? [])];
+  const lines = [];
+  if (all.some((value) => value === "fr" || isShrinkTrack(value))) lines.push("        let zero = gpui_kit::TrackSize::Length(gpui_kit::px(0.).into());");
+  const fill = look.columns.find((value) => typeof value === "object" && !isShrinkTrack(value));
+  if (fill !== undefined) {
+    lines.push(...rustCall("let least = gpui_kit::TrackSize::Length", [`${length(fill.fill)}.into()`], 8, ";"),
+      "        let fill = gpui_kit::TrackSizing::minmax(least, gpui_kit::TrackSize::Fr(1.));");
+  }
+  const track = (value, indent, end, broken) => (isShrinkTrack(value) ? rustCall("gpui_kit::GridTrack::minmax", ["zero", size(value.shrink)], indent, end, broken)
+    : value === "fr" ? rustCall("gpui_kit::GridTrack::minmax", ["zero", "gpui_kit::TrackSize::Fr(1.)"], indent, end, broken)
+    : value === "auto" ? [`${" ".repeat(indent)}gpui_kit::GridTrack::auto()${end}`]
+    : typeof value === "object" ? [`${" ".repeat(indent)}gpui_kit::GridTrack::auto_fill([fill])${end}`]
+    : rustCall("gpui_kit::GridTrack::length", [length(value)], indent, end, broken));
+  // rustfmt keeps an array on one line while its items take at most 60 columns and the line fits, and else gives each item its lines.
+  const list = (name, values) => {
+    const items = values.map((value) => track(value, 0, ""));
+    const flat = items.every((item) => item.length === 1) ? items.map(([item]) => item).join(", ") : null;
+    if (flat !== null && flat.length <= 60 && `        let ${name} = [${flat}];`.length <= 100) return [`        let ${name} = [${flat}];`];
+    // rustfmt lays the lines of the one item of a list that does not fit from the bracket, as it does the last argument of a call.
+    if (values.length === 1 && track(values[0], 8, "", true).length > 1) {
+      const lines = track(values[0], 8, "", true);
+      return [`        let ${name} = [${lines[0].trim()}`, ...lines.slice(1, -1), `${lines.at(-1)}];`];
+    }
+    return [`        let ${name} = [`, ...values.flatMap((value) => track(value, 12, ",")), "        ];"];
+  };
+  return [...lines, ...list("cols", look.columns), ...(look.rows === undefined ? [] : list("rows", look.rows))];
 }
 
 /**
