@@ -32,22 +32,6 @@ export function statusButtonElement(doc, { name, label } = {}) {
 }
 // generated:end statusButton
 
-/** Creates the separator item of a status bar in the document doc that shows the text text. */
-export function statusSeparatorElement(doc, text) {
-  const el = doc.createElement("span");
-  el.className = "statusbar__sep";
-  el.textContent = text;
-  return el;
-}
-
-/** Creates the key hint at the right edge of the work screen status bar in the document doc, which shows the text text. */
-export function statusKeyElement(doc, text) {
-  const el = doc.createElement("span");
-  el.className = "statusbar__key";
-  el.textContent = text;
-  return el;
-}
-
 // generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates the flexible space that moves the items after it to the end of a status bar in the document doc. */
 export function statusSpacerElement(doc) {

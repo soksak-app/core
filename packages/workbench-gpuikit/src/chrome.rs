@@ -14,6 +14,7 @@ use crate::{
     components_tabs::{BarTab, TabClose, TabKind},
     declarations::declarations,
     shell::{Draw, Screen},
+    shortcuts::shortcut_hint,
 };
 
 /// The window sidebars in the order of their switches, with the element names of the switches and the names that their labels give
@@ -187,7 +188,8 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
 /// the platform and ` 설정`, or none while that key is empty
 /// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)).
 pub fn status_key_hint() -> Option<String> {
-    None
+    let key = shortcut_hint("core.settings.open");
+    (!key.is_empty()).then(|| format!("{key} 설정"))
 }
 
 /// status_bar draws the status bar of the window, width by height: on the project home the counts of the projects and the button
@@ -203,22 +205,18 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
             let mut bar =
                 StatusBar::new(draw.binder, "core.home.status", (width, height), line, look)
                     .part(
-                        StatusText::new(
-                            format!("프로젝트 {}", model.projects.len()),
-                            p.muted,
-                            look,
-                        )
-                        .named(draw.binder, "core.home.status.projects"),
+                        StatusText::new(format!("프로젝트 {}", model.projects.len()), p.fg3, look)
+                            .named(draw.binder, "core.home.status.projects"),
                     )
-                    .part(StatusText::new("·", p.muted, look))
+                    .part(StatusText::new("·", p.fg3, look))
                     .part(
-                        StatusText::new(format!("열림 {open}"), p.muted, look)
+                        StatusText::new(format!("열림 {open}"), p.fg3, look)
                             .named(draw.binder, "core.home.status.open"),
                     );
             // The counts of the plugins show once the window has read them.
             if let Some(Ok(counts)) = model.plugin_counts() {
                 bar = bar.part(
-                    StatusText::new(counts.line(), p.muted, look)
+                    StatusText::new(counts.line(), p.fg3, look)
                         .named(draw.binder, "core.home.status.plugins"),
                 );
             }
@@ -241,7 +239,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
         }
         Some(project) => {
             let cards = crate::cards::card_count(project);
-            StatusBar::new(draw.binder, "core.statusbar", (width, height), line, look)
+            let bar = StatusBar::new(draw.binder, "core.statusbar", (width, height), line, look)
                 .part(
                     StatusButton::new(draw.binder, "core.statusbar.home", "홈", p.fg2, look)
                         .on_press(draw.press("core.home.show", json!({}))),
@@ -262,7 +260,12 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                     )
                     .named(draw.binder, "core.statusbar.theme"),
                 )
-                .part(StatusSpacer)
+                .part(StatusSpacer);
+            // The key hint of the settings ends the bar as a text item, which is no element.
+            match status_key_hint() {
+                Some(hint) => bar.part(StatusText::new(hint, p.fg3, look)),
+                None => bar,
+            }
         }
     }
 }

@@ -193,8 +193,8 @@
     {
       "name": "statusSeparator",
       "family": "status",
-      "summary": "the '·' text between the project count and the open count of the home status line",
-      "spec": null,
+      "summary": "the '·' status text between the project count and the open count of the home status line",
+      "spec": "statusText",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -204,28 +204,32 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".statusbar__item"
+        },
+        {
           "file": "packages/workbench/components-bars.js",
-          "symbol": "statusSeparatorElement"
+          "symbol": "statusTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawHomeStatus"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "statusText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/chrome.rs",
-          "symbol": "status_bar"
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "StatusText"
         }
       ]
     },
     {
       "name": "statusKeyHint",
       "family": "status",
-      "summary": "the key hint '⌘, 설정' at the right end of the work screen status bar (key of core.settings.open), text only, not an element",
-      "spec": null,
+      "summary": "the key hint '⌘, 설정' at the right end of the work screen status bar (key of core.settings.open), a status text that is no element",
+      "spec": "statusText",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -235,17 +239,26 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".statusbar__item"
+        },
+        {
           "file": "packages/workbench/components-bars.js",
-          "symbol": "statusKeyElement"
+          "symbol": "statusTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawStatusBar"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "statusText"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "StatusText"
+        }
+      ]
     },
     {
       "name": "statusWorkItem",

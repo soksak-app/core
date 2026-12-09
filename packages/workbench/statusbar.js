@@ -1,8 +1,6 @@
 // The status bar at the bottom of the main window (docs/spec/external-sidebars.md#status-bar): the project name, the card count, the theme
 // and the mode of the window, and the key hint of the settings. Each text is read from its status when the bar is drawn.
-import {
-  statusBarElement, statusButtonElement, statusKeyElement, statusSpacerElement, statusTextElement, statusSeparatorElement,
-} from "./components-bars.js";
+import { statusBarElement, statusButtonElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
 import { shortcutText } from "./settings-components.js";
 
 /**
@@ -18,7 +16,7 @@ export function createStatusBar(root, { project, cards, theme, mode }) {
   root.append(statusButtonElement(doc, { label: "홈", name: "core.statusbar.home" }), projectItem, cardsItem, themeItem, statusSpacerElement(doc));
   // The key hint is the key of core.settings.open in the key text of the platform, and no hint while that key is empty.
   const settingsKey = shortcutText("core.settings.open");
-  if (settingsKey !== null) root.append(statusKeyElement(doc, `${settingsKey} 설정`));
+  if (settingsKey !== null) root.append(statusTextElement(doc, { text: `${settingsKey} 설정` }));
   return {
     draw(visible) {
       root.hidden = !visible;
@@ -45,7 +43,7 @@ export function createHomeStatusBar(root, { count, open, plugins, canReturn }) {
   const openItem = statusTextElement(doc, { text: "", name: "core.home.status.open" });
   const pluginsItem = statusTextElement(doc, { text: "", name: "core.home.status.plugins" });
   const backItem = statusButtonElement(doc, { label: "← 작업 화면으로", name: "core.home.status.back" });
-  root.append(projectsItem, statusSeparatorElement(doc, "·"), openItem, pluginsItem, backItem, statusSpacerElement(doc),
+  root.append(projectsItem, statusTextElement(doc, { text: "·" }), openItem, pluginsItem, backItem, statusSpacerElement(doc),
     statusButtonElement(doc, { label: "+ 새 창", name: "core.home.status.new" }));
   return {
     draw(visible) {
