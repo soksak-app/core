@@ -77,7 +77,8 @@ function columns(depth) {
   return {
     heading: x(el.querySelector(".picker__group"), ".picker__group", ".picker--grouped .picker__group svg", ".picker__group"),
     items: [...el.querySelectorAll(".picker__item")].map((b) => ({
-      ...x(b, ".picker__item", ".picker--grouped .picker__item svg", ".picker--grouped .picker__item[data-group]"), slots: b.querySelectorAll("svg").length })),
+      // An item is the generated button pickerItem, whose slot a layer of groups widens by its modifier grouped (F1987-6.35).
+      ...x(b, "button.picker__item", "button.picker__item--grouped > svg", "button.picker__item"), slots: b.querySelectorAll("svg").length })),
   };
 }
 

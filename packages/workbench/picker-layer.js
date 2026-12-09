@@ -21,13 +21,15 @@ export function fillPicker(el, ask, groups, mark) {
     el.appendChild(parts.pickerHead(ask, el.ownerDocument));
   }
   const keys = [];
+  // A layer of groups widens the icon slot of its items to the map of a heading, so the names start at one x.
+  const grouped = groups.some((group) => group.heading);
   for (const { heading, items } of groups) {
     if (heading) {
       const title = parts.pickerGroup(heading, el.ownerDocument);
       el.appendChild(title);
     }
     for (const item of items) {
-      const b = parts.pickerItem(item, heading, el.ownerDocument);
+      const b = parts.pickerItem(item, heading, el.ownerDocument, grouped);
       mark(b, keys.length, item);
       keys.push(item.key);
       el.appendChild(b);
@@ -40,8 +42,8 @@ export function fillPicker(el, ask, groups, mark) {
 export function pickerItems(el) {
   return [...el.querySelectorAll(".picker__item")].map((b) => ({
     key: b.dataset.key,
-    name: b.querySelector(".picker__name").textContent,
-    active: b.dataset.active === "true",
+    name: b.querySelector('[data-expose="core.picker.item-name"]').textContent,
+    active: b.hasAttribute("data-active"),
     group: b.dataset.group === undefined ? null : b.dataset.group,
     icon: b.querySelector('[data-expose="core.picker.item-icon"]').childElementCount > 0,
   }));

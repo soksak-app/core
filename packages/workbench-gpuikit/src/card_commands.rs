@@ -22,7 +22,7 @@ use crate::{
     components_cards::CARD_TOOLS,
     components_controls::controls_overlay_toggle_title,
     components_picker::{
-        PickerItem, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
+        PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
     },
     declarations::declarations,
     layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
@@ -1668,7 +1668,7 @@ pub fn layer(
     let grouped = !picker.groups.is_empty();
     let item = |(index, item): (usize, &LayerItem)| {
         PickerRow::Item(
-            PickerItem {
+            PickerEntry {
                 expose: "core.picker.item".into(),
                 key: item.key.clone().into(),
                 name: item.name.clone().into(),

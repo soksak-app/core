@@ -342,3 +342,45 @@ func (s *Shell) pickerGroup(c *ui.Context, children func(), depth int) {
 }
 
 // generated:end pickerGroup
+
+// generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerItem draws an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group, showing label
+// in the color fg. It presses the command command with params under the element name name.
+func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bounds, mark string, params any, active, grouped bool, depth int, focus func(ui.Element) bool) ui.Element {
+	background := ui.Color{}
+	slot := s.frameLength(s.step("size-lead"))
+	if grouped {
+		slot = s.frameLength(s.step("u-12"))
+	}
+	var button ui.Element
+	ui.Box(c).FillWidth().Children(func() {
+		row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).Radius(s.frameLength(s.step("r-2")))
+		button = s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)
+		button.Absolute().Left(0).Top(0).Right(0).Bottom(0).FocusRing(false)
+		highlighted := focus(button)
+		// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, .br-row:hover and .vs-ext:hover).
+		if button.Hovered() {
+			background = s.palette.Bg4
+		}
+		if highlighted || button.FocusVisible() {
+			background = s.palette.Bg4
+		}
+		if active {
+			background = s.palette.AccSoft
+		}
+		row.Background(background)
+		row.Children(func() {
+			ui.Box(s.binder.Name(c, "core.picker.item-icon", key)).Size(slot, s.frameLength(s.step("size-lead"))).Role(ui.RoleGroup).Label(label).Center().Children(func() {
+				if svg := s.svgIcon(icon, bounds, "icon"); svg != nil {
+					ui.Icon(c, svg).Size(s.frameLength(s.step("size-lead")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Fg)
+				}
+			})
+			ui.Text(s.binder.Name(c, "core.picker.item-name", key), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.textControl())).TextColor(s.palette.Fg)
+			ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step("u-4"))).Margin(0, 0, 0, ui.Auto).SingleLine().FontSize(s.frameLength(s.textCaption())).TextColor(s.palette.Muted)
+		})
+	})
+	return button
+}
+
+// generated:end pickerItem

@@ -596,7 +596,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .picker__head{padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));font-size:calc(var(--text-caption) * var(--frame-text));color:var(--muted);letter-spacing:var(--section-tracking)}
 /* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
 .picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
-.picker--grouped .picker__group svg,.picker--grouped .picker__item svg{width:calc(var(--u-12) * var(--frame-text))}
+.picker--grouped .picker__group svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);font-size:calc(var(--size-small) * var(--frame-text));color:var(--muted)}
@@ -605,18 +605,16 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .picker__group svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto}
 .picker__group rect{fill:none;stroke:currentColor;stroke-width:var(--picker-group-stroke)}
 .picker__group rect[data-own=true]{fill:currentColor}
-.picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));width:var(--fill);
-  padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text)) calc((var(--u-4) + var(--depth,0) * var(--u-6)) * var(--frame-text));
-  border:0;border-radius:var(--r-2);background:transparent;color:var(--fg);
-  font:inherit;font-size:calc(var(--text-control) * var(--frame-text));text-align:left;cursor:pointer}
-.picker__item svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto;fill:none;stroke:currentColor;
-  stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
-.picker__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.picker__item small{margin-left:auto;padding-left:calc(var(--u-4) * var(--frame-text));color:var(--muted);font-size:calc(var(--text-caption) * var(--frame-text));flex:0 0 auto}
-/* The active item draws acc-soft of the quick pick of the design (.vs-qp-i.hi), and the hover draws over it (F1987-6.32). */
-.picker__item[data-active=true]{color:var(--fg);background:var(--acc-soft)}
-.picker__item:hover,.picker__item:focus-visible{outline:0;color:var(--fg);
-  background:var(--chip-hover)}
+/* generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);border:0;background:none;border-radius:calc(var(--r-2) * var(--frame-text));color:var(--fg);cursor:pointer}
+button.picker__item > svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
+.picker__item__label{font-size:calc(var(--text-control) * var(--frame-text));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker__item__mark{font-size:calc(var(--text-caption) * var(--frame-text));flex:none;white-space:nowrap;padding:0 0 0 calc(var(--u-4) * var(--frame-text));color:var(--muted);margin-inline-start:auto}
+button.picker__item--grouped > svg{width:calc(var(--u-12) * var(--frame-text))}
+button.picker__item:hover{background:var(--bg4)}
+button.picker__item[data-highlighted],button.picker__item:focus-visible{outline:0;background:var(--bg4)}
+button.picker__item[data-active]{background:var(--acc-soft)}
+/* generated:end pickerItem */
 
 /* Settings
    An overlay that covers the whole plane and the card inside it. While a modal is open, the overlay blocks the divider
