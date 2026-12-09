@@ -2,6 +2,7 @@
 //! presentation of the open sides in the rectangle of the card ([example model](../../../../docs/spec/example-model.md)).
 
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use super::number::text;
 
@@ -125,11 +126,12 @@ pub fn effective_sidebar(
     };
     let choice = stored_choice(card, data, side, Some(sizes))?;
     let field = |name: &str| choice.and_then(|choice| choice.get(name)).cloned();
+    let declared = Finite::at("size", sizes.size)?;
     Ok(Some(json!({
         // default: a set without an id reports the set null.
         "set": set.get("id").cloned().unwrap_or(Value::Null),
         // default: a choice without a size takes the declared size of the sidebar.
-        "size": field("size").unwrap_or(json!(sizes.size)),
+        "size": field("size").unwrap_or(json!(declared)),
         // default: a choice without the member collapsed is not collapsed.
         "collapsed": field("collapsed").unwrap_or(Value::Bool(false)),
     })))
@@ -226,7 +228,7 @@ pub fn size_sidebar(
     }
     let stored = entry(data, side);
     stored.insert("collapsed".into(), Value::Bool(false));
-    stored.insert("size".into(), json!(size));
+    stored.insert("size".into(), json!(Finite::at("size", size)?));
     Ok(())
 }
 

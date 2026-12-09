@@ -191,7 +191,9 @@ fn shape(layout: &Value) -> String {
         )
     }
     let root = read_state(&layout["state"]).expect("the stored state");
-    content_tree(&root).map_or(String::new(), |tree| text(&tree))
+    content_tree(&root)
+        .expect("the content tree")
+        .map_or(String::new(), |tree| text(&tree))
 }
 
 /// tabs lists the tab ids of the stored card id in tab order, with a star after the active one.

@@ -3,6 +3,7 @@
 //! a column, and a card whose id is a window side is a place card outside the tree.
 
 use serde_json::{Value, json};
+use soksak_sok::json_write::Finite;
 
 use super::state::{Axis, Node};
 
@@ -16,40 +17,42 @@ pub fn is_place(id: &str) -> bool {
 
 /// The tree of the content cards of `root` without frames and tabs: a split `{direction, size, children}` and a
 /// card `{card, size}`, where each size is the share of the node among the content of its split. `None` when the
-/// layout holds no content card.
-pub fn content_tree(root: &Node) -> Option<Value> {
-    let mut tree = content(root)?;
+/// layout holds no content card, and the refusal of a share JSON cannot carry with its path.
+pub fn content_tree(root: &Node) -> Result<Option<Value>, String> {
+    let Some(mut tree) = content(root)? else {
+        return Ok(None);
+    };
     tree["size"] = json!(1.0);
-    Some(tree)
+    Ok(Some(tree))
 }
 
-fn content(node: &Node) -> Option<Value> {
+fn content(node: &Node) -> Result<Option<Value>, String> {
     match node {
-        Node::Card(card) if is_place(&card.id) => None,
-        Node::Card(card) => Some(json!({"card": card.id})),
+        Node::Card(card) if is_place(&card.id) => Ok(None),
+        Node::Card(card) => Ok(Some(json!({"card": card.id}))),
         // A group card is a member of its level: its inner node stands in its place.
         Node::Box { inner, .. } => content(inner),
         Node::Cut { axis, kids } => {
-            let kept: Vec<(f64, Value)> = kids
-                .iter()
-                .filter_map(|(share, kid)| content(kid).map(|tree| (*share, tree)))
-                .collect();
+            let mut kept: Vec<(f64, Value)> = Vec::new();
+            for (share, kid) in kids {
+                if let Some(tree) = content(kid)? {
+                    kept.push((*share, tree));
+                }
+            }
             if kept.len() <= 1 {
-                return kept.into_iter().next().map(|(_, tree)| tree);
+                return Ok(kept.into_iter().next().map(|(_, tree)| tree));
             }
             let total: f64 = kept.iter().map(|(share, _)| share).sum();
-            let children: Vec<Value> = kept
-                .into_iter()
-                .map(|(share, mut tree)| {
-                    tree["size"] = json!(share / total);
-                    tree
-                })
-                .collect();
+            let mut children = Vec::new();
+            for (share, mut tree) in kept {
+                tree["size"] = json!(Finite::at("size", share / total)?);
+                children.push(tree);
+            }
             let direction = match axis {
                 Axis::X => "row",
                 Axis::Y => "column",
             };
-            Some(json!({"direction": direction, "children": children}))
+            Ok(Some(json!({"direction": direction, "children": children})))
         }
     }
 }

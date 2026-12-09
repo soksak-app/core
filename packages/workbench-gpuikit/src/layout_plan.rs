@@ -10,6 +10,7 @@ use std::collections::HashSet;
 
 use gpui_kit::{Bounds, Pixels};
 use serde_json::{Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{
     card_commands::{card_data_of, same_json},
@@ -364,16 +365,16 @@ impl Model {
                 let shape = match shape {
                     Ok(shape) => shape,
                     Err(Refusal::Command(error)) => return Err(error),
-                    Err(Refusal::Plan(reason)) => return Ok(refused_answer(&space, &reason)),
+                    Err(Refusal::Plan(reason)) => return refused_answer(&space, &reason),
                 };
-                let plan = self.plan(&space, shape, close, true);
-                Ok(plan_answer(&space, &plan))
+                let plan = self.plan(&space, shape, close, true)?;
+                plan_answer(&space, &plan)
             }
             "core.layout.apply" => {
                 // default: an apply without tree reads the tree null, which the shape reader refuses.
                 let tree = params.get("tree").unwrap_or(&Value::Null);
                 let shape = self.checked_shape(&space, tree)?;
-                let plan = self.plan(&space, shape, close, false);
+                let plan = self.plan(&space, shape, close, false)?;
                 if let Some(reason) = plan.reason {
                     return Err(reason);
                 }
@@ -485,18 +486,24 @@ impl Model {
 
     /// plan plans shape on space: it builds the shape, resolves its entries in the reading order of its cards and judges every
     /// card by the minimum; with proposing it proposes the nearest arrangement that fits a plan that does not.
-    fn plan(&self, space: &Space, shape: Shape, close: bool, proposing: bool) -> Plan {
+    fn plan(
+        &self,
+        space: &Space,
+        shape: Shape,
+        close: bool,
+        proposing: bool,
+    ) -> Result<Plan, String> {
         let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[]);
         let built = match built {
             Ok(built) => built,
             Err(reason) => {
-                return Plan {
+                return Ok(Plan {
                     resolved: None,
                     rects: None,
                     reason: Some(reason),
                     needed: None,
                     proposal: Value::Null,
-                };
+                });
             }
         };
         let rects = built.rects();
@@ -552,16 +559,16 @@ impl Model {
             plan.rects = Some(rects);
         }
         if plan.reason.is_some() && proposing {
-            plan.proposal = self.proposal(space, &resolved);
+            plan.proposal = self.proposal(space, &resolved)?;
         }
         plan.resolved = Some(resolved);
-        plan
+        Ok(plan)
     }
 
     /// proposal returns the nearest arrangement that can be built of the resolved tree: the most even grid of the same number of cards,
     /// each taking the entries of one card in reading order, or the most even grid of the largest number of cards that fits, whose
     /// last card takes the entries of the rest; null when no grid of one card fits.
-    fn proposal(&self, space: &Space, resolved: &Resolved) -> Value {
+    fn proposal(&self, space: &Space, resolved: &Resolved) -> Result<Value, String> {
         let entries = resolved_entries(resolved);
         // silent: a count that the space cannot hold evenly has no fitting rows.
         let fitting = |count: usize| most_even(space, count, true).ok().flatten();
@@ -570,7 +577,7 @@ impl Model {
             Some(rows) => (total, rows),
             None => {
                 let Some(rows) = fitting(1) else {
-                    return Value::Null;
+                    return Ok(Value::Null);
                 };
                 // A grid of one card fewer in the same rows has cards at least as large, so the counts that fit end at one count.
                 let (mut low, mut high, mut found) = (1, total, rows);
@@ -602,13 +609,13 @@ impl Model {
             let (entries, active) = cards.next().unwrap_or_default();
             Shape::Card { entries, active }
         });
-        let plan = self.plan(space, shape, false, false);
-        match plan.resolved {
+        let plan = self.plan(space, shape, false, false)?;
+        Ok(match plan.resolved {
             Some(resolved) => {
-                json!({"tree": tree_value(&resolved), "cards": cards_value(space, &resolved, plan.rects.as_deref())})
+                json!({"tree": tree_value(&resolved), "cards": cards_value(space, &resolved, plan.rects.as_deref())?})
             }
             None => Value::Null,
-        }
+        })
     }
 
     /// apply builds the resolved tree in the shown space: it keeps the cards and the group cards that the tree keeps, moves the
@@ -704,11 +711,11 @@ impl Model {
         let after = self.plan_space(plane)?;
         let tree = tree_value(&resolved_with(&resolved, &tabs));
         let shape = self.checked_shape(&after, &tree)?;
-        let plan = self.plan(&after, shape, false, false);
+        let plan = self.plan(&after, shape, false, false)?;
         let applied = plan.resolved.ok_or("an applied tree resolves")?;
         Ok(json!({
             "tree": tree_value(&applied),
-            "cards": cards_value(&after, &applied, plan.rects.as_deref()),
+            "cards": cards_value(&after, &applied, plan.rects.as_deref())?,
             "kept": resolved.kept,
             "closed": resolved.closed,
         }))
@@ -1137,9 +1144,13 @@ fn tree_value(resolved: &Resolved) -> Value {
 
 /// cards_value returns the cards of resolved in reading order, each `{card, frame, tabs, active, group}` with its frame in the window,
 /// and none without rects.
-fn cards_value(space: &Space, resolved: &Resolved, rects: Option<&[Rect]>) -> Value {
+fn cards_value(
+    space: &Space,
+    resolved: &Resolved,
+    rects: Option<&[Rect]>,
+) -> Result<Value, String> {
     let Some(rects) = rects else {
-        return json!([]);
+        return Ok(json!([]));
     };
     let cards = resolved.shape.cards();
     let groups = resolved.shape.groups();
@@ -1174,45 +1185,60 @@ fn cards_value(space: &Space, resolved: &Resolved, rects: Option<&[Rect]>) -> Va
                 .max_by_key(|(_, (_, depth))| *depth)
                 .and_then(|(group, _)| resolved.groups[group].clone());
             let rect = rects[at];
-            json!({
+            Ok(json!({
                 "card": resolved.cards[at],
-                "frame": {"x": rect.x + space.origin.0, "y": rect.y + space.origin.1, "width": rect.w, "height": rect.h},
+                "frame": {
+                    "x": Finite::at(&format!("cards[{at}].frame.x"), rect.x + space.origin.0)?,
+                    "y": Finite::at(&format!("cards[{at}].frame.y"), rect.y + space.origin.1)?,
+                    "width": Finite::at(&format!("cards[{at}].frame.width"), rect.w)?,
+                    "height": Finite::at(&format!("cards[{at}].frame.height"), rect.h)?,
+                },
                 "tabs": tabs,
                 "active": active,
                 "group": group,
-            })
+            }))
         })
-        .collect();
-    Value::from(cards)
+        .collect::<Result<_, String>>()?;
+    Ok(Value::from(cards))
 }
 
 /// plan_answer returns the answer of `core.layout.plan` for plan on space.
-fn plan_answer(space: &Space, plan: &Plan) -> Value {
+fn plan_answer(space: &Space, plan: &Plan) -> Result<Value, String> {
     let (width, height) = space.size();
     let (minimum_width, minimum_height) = space.minimum();
+    let needed = match plan.needed {
+        Some((width, height)) => json!({
+            "width": Finite::at("needed.width", width)?,
+            "height": Finite::at("needed.height", height)?,
+        }),
+        None => Value::Null,
+    };
     let mut answer = json!({
         "feasible": plan.reason.is_none(),
         "tree": null,
         "cards": [],
-        "plane": {"width": width, "height": height},
-        "minimum": {"width": minimum_width, "height": minimum_height},
+        "plane": {"width": Finite::at("plane.width", width)?, "height": Finite::at("plane.height", height)?},
+        "minimum": {
+            "width": Finite::at("minimum.width", minimum_width)?,
+            "height": Finite::at("minimum.height", minimum_height)?,
+        },
         "kept": [],
         "closed": [],
         "reason": plan.reason,
-        "needed": plan.needed.map(|(width, height)| json!({"width": width, "height": height})),
+        "needed": needed,
         "proposal": plan.proposal,
     });
     if let Some(resolved) = &plan.resolved {
         answer["tree"] = tree_value(resolved);
-        answer["cards"] = cards_value(space, resolved, plan.rects.as_deref());
+        answer["cards"] = cards_value(space, resolved, plan.rects.as_deref())?;
         answer["kept"] = json!(resolved.kept);
         answer["closed"] = json!(resolved.closed);
     }
-    answer
+    Ok(answer)
 }
 
 /// refused_answer returns the answer of a plan whose tree the space refuses with reason.
-fn refused_answer(space: &Space, reason: &str) -> Value {
+fn refused_answer(space: &Space, reason: &str) -> Result<Value, String> {
     plan_answer(
         space,
         &Plan {

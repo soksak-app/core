@@ -2,6 +2,7 @@
 //! ([fixed placement and persistence](../../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
 
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use super::grid::Grid;
 use super::state::Axis;
@@ -99,9 +100,11 @@ pub fn arrange_window_sidebars(
         // not at the size that the fractions of the plane draw it at.
         match card.size(axis_of(&card.id)) {
             Some(size) => {
+                let size = Finite::at(&format!("{}.size", card.id), size)?;
                 records.insert(card.id.clone(), json!({ member_of(&card.id): size }));
             }
             None if !records.contains_key(&card.id) => {
+                let initial = Finite::at("initial", initial)?;
                 records.insert(card.id.clone(), json!({ member_of(&card.id): initial }));
             }
             None => {}
@@ -241,7 +244,11 @@ const DRAWN_SIZE_TOLERANCE: f64 = 1e-6;
 fn inserts_at(grid: &mut Grid, axis: Axis, line: f64, side: &str, px: f64) -> Result<bool, String> {
     let mut trial = grid.clone();
     if trial
-        .insert_at(axis, line, &json!({"id": side, "size": px}))
+        .insert_at(
+            axis,
+            line,
+            &json!({"id": side, "size": Finite::at("size", px)?}),
+        )
         .is_none()
     {
         return Ok(false);
