@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { checkNotice, checkReferences, validateSidebars } from "@soksak/plugin-api";
+import { checkNotice, checkReferences, itemText, validateSidebars } from "@soksak/plugin-api";
 import { installExposure } from "../exposure.js";
 import { createNotices } from "../notices.js";
 import { beginSettings, setPluginSettings } from "../settings.js";
@@ -125,5 +125,14 @@ test("the title and the text of an error line count scalar values", (t) => {
     assert.equal(entry.title, wide.repeat(title), `the title of a line of ${count} characters`);
     assert.equal(entry.text, wide.repeat(text), `the text of a line of ${count} characters`);
     display.withdraw("lengths");
+  }
+});
+
+// The text of an element item of a window snapshot keeps its first characters, Unicode scalar values (docs/spec/exposure.md#window-snapshot).
+test("the text of an element item of a window snapshot is cut at whole scalar values", () => {
+  for (const { count, keep } of cases["elementTexts"]) {
+    for (const character of ["a", wide]) {
+      assert.equal(itemText(character.repeat(count)), character.repeat(keep), `${count} of ${character}`);
+    }
   }
 });

@@ -2487,6 +2487,24 @@ export function actOn(element, { action, value, event }) {
  * request, and each later different value is sent with the next version until status.unwatch. A repeated status.watch sends the
  * current value again with its version, so a new subscriber of the same watch receives it (docs/spec/exposure.md#relay).
  */
+/** The most characters of the text of an element item of a window snapshot, Unicode scalar values (docs/spec/exposure.md#window-snapshot). */
+export const ELEMENT_TEXT_LIMIT = 120;
+
+/**
+ * The text of an element item of a window snapshot: text with each run of white space joined into one space and cut to its first
+ * ELEMENT_TEXT_LIMIT characters; the string iterator steps over code points, so a cut never splits a character.
+ */
+export function itemText(text) {
+  let cut = "";
+  let taken = 0;
+  for (const character of text.replace(/\s+/g, " ")) {
+    if (taken === ELEMENT_TEXT_LIMIT) break;
+    cut += character;
+    taken += 1;
+  }
+  return cut;
+}
+
 export function exposureEntries(declared, { place = () => null, inert = () => false } = {}) {
   // The owner of the document may know a place of an element that the document does not lay out; it answers null for any other element.
   const rectOf = (element) => {
@@ -2511,18 +2529,6 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
     return found.declaration;
   };
 
-  /** The first count Unicode scalar values of text: the string iterator steps over code points, so a surrogate pair stays whole. */
-  const firstScalars = (text, count) => {
-    let cut = "";
-    let taken = 0;
-    for (const character of text) {
-      if (taken === count) break;
-      cut += character;
-      taken += 1;
-    }
-    return cut;
-  };
-
   /**
    * One element of an element entry in a window snapshot: its role and rectangle as element.rect gives them, its text with runs of white
    * space joined into one space and cut to its first 120 Unicode scalar values, so a cut never splits a character, and the command and
@@ -2544,7 +2550,7 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
       }
     }
     return {
-      index, role, text: firstScalars(element.textContent.replace(/\s+/g, " "), 120), rect: { x, y, width, height },
+      index, role, text: itemText(element.textContent), rect: { x, y, width, height },
       disabled: element.matches(":disabled"),
       fontSize: parseFloat(style.fontSize), fontWeight: Number(style.fontWeight),
       radius: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].map((corner) => parseFloat(style[corner])),

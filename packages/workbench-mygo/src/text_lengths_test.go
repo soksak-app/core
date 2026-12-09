@@ -31,6 +31,10 @@ type textLengthCases struct {
 		Title int `json:"title"`
 		Text  int `json:"text"`
 	} `json:"errorLines"`
+	ElementTexts []struct {
+		Count int `json:"count"`
+		Keep  int `json:"keep"`
+	} `json:"elementTexts"`
 }
 
 func readTextLengthCases(t *testing.T) textLengthCases {
@@ -230,6 +234,22 @@ func TestTheTitleAndTheTextOfAnErrorLineCountScalarValues(t *testing.T) {
 		title, text := splitNotice(strings.Repeat(cases.Character, line.Count))
 		if title != strings.Repeat(cases.Character, line.Title) || text != strings.Repeat(cases.Character, line.Text) {
 			t.Errorf("a line of %d characters gives a title of %d and a text of %d characters", line.Count, len([]rune(title)), len([]rune(text)))
+		}
+	}
+}
+
+// TestTheTextOfAnElementItemIsCutAtWholeScalarValues checks the cases "elementTexts": the text of an element item of a window
+// snapshot keeps its first characters, Unicode scalar values (docs/spec/exposure.md#window-snapshot).
+func TestTheTextOfAnElementItemIsCutAtWholeScalarValues(t *testing.T) {
+	cases := readTextLengthCases(t)
+	if len(cases.ElementTexts) == 0 {
+		t.Fatal("text-lengths.json holds no elementTexts")
+	}
+	for _, item := range cases.ElementTexts {
+		for _, character := range []string{"a", cases.Character} {
+			if got, want := snapshotText(strings.Repeat(character, item.Count)), strings.Repeat(character, item.Keep); got != want {
+				t.Errorf("%d of %s is cut to %d characters, want %d", item.Count, character, utf8.RuneCountInString(got), item.Keep)
+			}
 		}
 	}
 }

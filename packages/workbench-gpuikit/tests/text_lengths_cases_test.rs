@@ -10,6 +10,7 @@
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
     accounts::read_status,
+    binder::item_text,
     card_badge::badge_text,
     card_commands::group_request,
     layout::groups::{GroupOptions, GroupTree, group_name},
@@ -220,5 +221,28 @@ fn the_title_and_the_text_of_an_error_line_count_scalar_values() {
             (wide.repeat(title), wide.repeat(text)),
             "a line of {count} characters"
         );
+    }
+}
+
+/// The cases "elementTexts": the text of an element item of a window snapshot keeps its first characters, Unicode scalar values
+/// ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
+#[test]
+fn the_text_of_an_element_item_is_cut_at_whole_scalar_values() {
+    let cases = cases();
+    // default: the case names its character.
+    let wide = cases["character"].as_str().unwrap_or_default();
+    let texts = cases["elementTexts"].as_array().expect("elementTexts");
+    assert!(!texts.is_empty(), "text-lengths.json holds no elementTexts");
+    for item in texts {
+        // default: each case names its count and the characters it keeps.
+        let count = item["count"].as_u64().unwrap_or_default() as usize;
+        let keep = item["keep"].as_u64().unwrap_or_default() as usize;
+        for character in ["a", wide] {
+            assert_eq!(
+                item_text(&character.repeat(count)),
+                character.repeat(keep),
+                "{count} of {character}"
+            );
+        }
     }
 }

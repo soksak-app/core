@@ -64,7 +64,7 @@ const TEXT_LENGTH: usize = 120;
 /// item_text returns text with each run of white space, the class `\s` of a JavaScript regular expression, joined into one space and
 /// cut to its first [TEXT_LENGTH] Unicode scalar values, as a page reads the text content of an element. The class differs from
 /// [char::is_whitespace], which holds U+0085 and not U+FEFF, so the class is written out.
-fn item_text(text: &str) -> String {
+pub fn item_text(text: &str) -> String {
     let space = |c: char| {
         matches!(
             c,
