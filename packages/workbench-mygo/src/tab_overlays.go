@@ -435,7 +435,8 @@ func (s *Shell) drawOverlayToggles(c *ui.Context, tab layout.Tab, overlays []tab
 	if len(overlays) == 0 {
 		return
 	}
-	s.overlayToggleRow(c, func() {
+	// The row of the toggles is cardOverlayRow of the spec.
+	s.cardOverlayRow(c, func() {
 		for _, overlay := range overlays {
 			shown := !overlay.Shown
 			// The toggle is controlsOverlayToggle of docs/spec/components/controls.json, whose title the ⋯ menu also shows.

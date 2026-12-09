@@ -115,7 +115,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad               float32
 	spaceStripPad, spaceStripPadY, spaceTabPad float32
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
@@ -172,10 +172,13 @@ type metrics struct {
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
+	// The focus mark at the corners of the focused card body (.focus-mark of packages/workbench/app.css).
+	focusMarkLen, focusMarkT float32
+
 	// The card head (.chrome of packages/workbench/app.css).
-	cardTabAtBase                                                                                                                                                                                                                                                                                                                            float32
-	cardTabFont                                                                                                                                                                                                                                                                                                                              string
-	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
+	cardTabAtBase                                                                                                                                                                                                                                                                                                                                    float32
+	cardTabFont                                                                                                                                                                                                                                                                                                                                      string
+	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, cardGroupFramePad, cardGroupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
@@ -237,10 +240,9 @@ type metrics struct {
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
 	debugW, debugH float32
-	// The grip of a divider, the dots of a folded side and the lines of the boundaries (.sp-divider, .card-sidebar__grip and .sp-rule of
-	// packages/workbench/app.css).
-	gripThickness, gripLength, gripMix, gripDot, gripDotSpacing, lineCrossingMix float32
-	gripTransition                                                               time.Duration
+	// The grip of a divider and the dots of a folded side (.sp-divider and .card-sidebar__grip of packages/workbench/app.css).
+	spGripThickness, spGripLength, gripMix, gripDot, gripDotSpacing float32
+	gripTransition                                                  time.Duration
 	// The state of the surface of the active tab in the status row of its card (.surface-status of packages/workbench/app.css).
 	surfaceStatusGap, surfaceStatusMargin, spinner, spinnerBorder float32
 	spinnerTurn                                                   time.Duration
@@ -448,6 +450,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("card-button", &m.cardButton)
 	read("card-icon", &m.cardIcon)
 	read("card-acts-gap", &m.cardActsGap)
+	read("focus-mark-len", &m.focusMarkLen)
+	read("focus-mark-t", &m.focusMarkT)
 	read("card-acts-pad", &m.cardActsPad)
 	read("card-act-half-opacity", &m.cardActHalfOpacity)
 	read("tab-gap", &m.tabGap)
@@ -455,8 +459,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("tab-pad-x", &m.tabPadX)
 	read("tab-x-pad", &m.tabXPad)
 	read("tab-x-opacity", &m.tabXOpacity)
-	read("card-group-frame-pad", &m.groupFramePad)
-	read("card-group-frame-radius", &m.groupFrameRadius)
+	read("card-group-frame-pad", &m.cardGroupFramePad)
+	read("card-group-frame-radius", &m.cardGroupFrameRadius)
 	read("toast-bottom", &m.toastBottom)
 	read("toast-line-bottom", &m.toastLineBottom)
 	read("toast-right", &m.toastRight)
@@ -553,7 +557,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 		*into = float32(value)
 	}
 	mix("rename-selection-mix", &m.renameSelectionMix)
-	mix("drop-mix", &m.dropMix)
 	mix("mark-saturation", &m.markSaturation)
 	mix("mark-lightness", &m.markLightness)
 	mix("home-confirm-mix", &m.homeConfirmMix)
@@ -569,9 +572,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	mix("notice-tone-mix", &m.noticeToneMix)
 	mix("tab-x-hover-mix", &m.tabXHoverMix)
 	mix("sp-grip-mix", &m.gripMix)
-	mix("sp-line-crossing-mix", &m.lineCrossingMix)
-	read("sp-grip-thickness", &m.gripThickness)
-	read("sp-grip-length", &m.gripLength)
+	read("sp-grip-thickness", &m.spGripThickness)
+	read("sp-grip-length", &m.spGripLength)
 	read("grip-dot", &m.gripDot)
 	read("grip-dot-spacing", &m.gripDotSpacing)
 	seconds, ok := declared.Seconds("grip-transition")

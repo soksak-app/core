@@ -165,6 +165,15 @@ test("a ratio width of the scale is on the scale, and a ratio width that the sca
   assert.deepEqual(coverageModule.outsideScale([on, off]).length, 1);
 });
 
+// The radius r of a card and r-rail of the rail around the cards are theme shape tokens, as a color token is: the settings write them from
+// the theme and the gap (docs/spec/settings.md#values), so they are on the scale.
+test("the radius of a card and of the rail are theme shape tokens on the scale", () => {
+  const plate = { name: "samplePlate", family: "card", parts: { kind: "plate" }, states: [], look: { fill: "rule", radius: "r" } };
+  const rail = { ...plate, name: "sampleRail", look: { edge: "rule", radius: "r-rail" } };
+  const off = { ...plate, name: "sampleOff", look: { fill: "rule", radius: "r-card" } };
+  assert.deepEqual(coverageModule.outsideScale([plate, rail, off]), ["card sampleOff: the look radius r-card"]);
+});
+
 test("every value of the spec files is a step of the scale", async () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
   const { repositorySpec } = await import("../generate-components.mjs");

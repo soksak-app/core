@@ -30,7 +30,8 @@ struct Host {
 
 type Shared = Arc<Mutex<Host>>;
 
-/// manifest returns the plugin acme with a surface and the sections acme.tree and acme.log.
+/// manifest returns the plugin acme with a surface, the sections acme.tree and acme.log, and a settings page whose Search runs the
+/// command acme.find.
 fn manifest() -> Value {
     let section = |id: &str, name: &str| json!({"id": id, "name": name, "composition": {"kind": "view", "page": "ui/s.html"}, "height": "fill"});
     json!({
@@ -39,7 +40,14 @@ fn manifest() -> Value {
         "mark": "A",
         "icon": "<path d=\"M1 1h14\"/>",
         "surface": {"composition": {"kind": "view", "page": "ui/page.html"}},
-        "sections": [section("acme.tree", "Tree"), section("acme.log", "Log")]
+        "sections": [section("acme.tree", "Tree"), section("acme.log", "Log")],
+        "exposes": {"commands": [{"name": "acme.find", "description": "Finds an entry.",
+            "params": {"type": "object", "properties": {"query": {"type": "string"}}}}]},
+        "settings": [{"id": "main", "label": "기본", "description": "Acme의 설정.", "sections": [
+            {"id": "find", "label": "찾기", "items": [
+                {"component": "Search", "command": "acme.find", "placeholder": "항목 찾기"}
+            ]}
+        ]}]
     })
 }
 
@@ -591,4 +599,22 @@ fn a_search_result_draws_the_sidebar_order_card() {
     );
     assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 4);
     assert_eq!(role(&binder, "core.settings-tab.link", "combobox").len(), 4);
+}
+
+/// The Search of a plugin page is drawn as the text field `core.settings-tab.item-search`
+/// ([controls](../../../docs/spec/settings.md#controls)).
+#[test]
+fn a_plugin_page_draws_its_search_as_the_item_search() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open(&mut app, Shared::default());
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.plugin",
+        json!({"plugin": "acme"}),
+    );
+    let searches = named(&binder, "core.settings-tab.item-search");
+    assert_eq!(searches.len(), 1, "the page draws one item search");
+    assert_eq!(searches[0].role, Some("textbox"), "the item search is a text field");
 }

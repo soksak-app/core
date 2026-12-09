@@ -160,7 +160,11 @@ pub struct Binder {
     layer: RefCell<Option<Rc<Binder>>>,
     failures: RefCell<Vec<(String, String)>>,
     failed: RefCell<HashSet<String>>,
+    running: RefCell<Option<Running>>,
 }
+
+/// Running makes the press that runs a declared command with params on the window of the binder.
+pub type Running = Rc<dyn Fn(&str, &serde_json::Value) -> Press>;
 
 /// address returns the address of the closure of press, which every handle of the press shares.
 fn address(press: &Press) -> usize {
@@ -319,6 +323,22 @@ impl Binder {
                 params,
             },
         );
+    }
+
+    /// run_commands gives the binder the handler that makes the press of a declared command on its window, which the shell of the
+    /// window gives when it starts.
+    pub fn run_commands(&self, running: Running) {
+        *self.running.borrow_mut() = Some(running);
+    }
+
+    /// press returns the press of command on the window of the binder, which the binder keeps with the command and its params, as a
+    /// part that holds its command makes its press when it draws ([status](../../../docs/spec/settings.md#status)). A binder of no
+    /// window makes no press, and the part is then disabled.
+    pub fn press(&self, command: &crate::settings_controls::Command) -> Option<Press> {
+        let running = self.running.borrow().clone()?;
+        let press = running(&command.name, &command.params);
+        self.command_press(&press, command.name.clone(), command.params.clone());
+        Some(press)
     }
 
     /// pressed_command returns the command and the params that press runs, or None for a press that runs no kept command.

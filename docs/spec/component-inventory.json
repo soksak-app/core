@@ -2290,6 +2290,14 @@
         {
           "file": "packages/workbench/plane.js",
           "symbol": "fitChrome"
+        },
+        {
+          "file": "packages/workbench/card-tools.js",
+          "symbol": "createCardTools"
+        },
+        {
+          "file": "packages/workbench/card-tools.js",
+          "symbol": "updateCardTools"
         }
       ],
       "mygo": [
@@ -2300,6 +2308,10 @@
         {
           "file": "packages/workbench-mygo/src/cards.go",
           "symbol": "drawHead"
+        },
+        {
+          "file": "packages/workbench-mygo/src/cards.go",
+          "symbol": "drawToolRow"
         }
       ],
       "gpuikit": [
@@ -2459,7 +2471,7 @@
       "name": "cardToolRow",
       "family": "card",
       "summary": "the framed row of the tools of a card or group head (.chrome__acts)",
-      "spec": null,
+      "spec": "cardToolRow",
       "design": [],
       "page": [
         {
@@ -2467,32 +2479,20 @@
           "symbol": ".chrome__acts"
         },
         {
-          "file": "packages/workbench/components-bars.js",
-          "symbol": "cardToolbarElement"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "createCardTools"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "updateCardTools"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardToolRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headToolsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawToolRow"
+          "symbol": "cardToolRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "tool_row"
+          "symbol": "CardToolRow"
         }
       ]
     },
@@ -2500,7 +2500,7 @@
       "name": "cardToolPair",
       "family": "card",
       "summary": "the rounded frame around the two group split buttons inside the tool row",
-      "spec": null,
+      "spec": "cardToolPair",
       "design": [],
       "page": [
         {
@@ -2508,24 +2508,20 @@
           "symbol": ".chrome__pair"
         },
         {
-          "file": "packages/workbench/components-bars.js",
-          "symbol": "cardFramePairElement"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardToolPairElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "pairRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawPair"
+          "symbol": "cardToolPair"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "pair_frame"
+          "symbol": "CardToolPair"
         }
       ]
     },
@@ -2533,7 +2529,7 @@
       "name": "cardOverlayRow",
       "family": "card",
       "summary": "the row of the tab overlay toggles in a card head, between the tab strip and the tools",
-      "spec": null,
+      "spec": "cardOverlayRow",
       "design": [],
       "page": [
         {
@@ -2542,19 +2538,19 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeOverlays"
+          "symbol": "cardOverlayRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "overlayToggleRow"
+          "symbol": "cardOverlayRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "toggle_row"
+          "symbol": "CardOverlayRow"
         }
       ]
     },
@@ -3053,8 +3049,8 @@
     {
       "name": "groupName",
       "family": "card",
-      "summary": "the name of a group card in its header (press clears focus, double press renames, drag moves)",
-      "spec": null,
+      "summary": "the name of a group card in its header, filling the header outside its controls (press clears focus, double press renames, drag moves)",
+      "spec": "groupName",
       "design": [],
       "page": [
         {
@@ -3065,17 +3061,13 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupNameLabel"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupNameText"
+          "symbol": "groupName"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "GroupHead"
+          "symbol": "GroupName"
         }
       ]
     },
@@ -3280,7 +3272,40 @@
     {
       "name": "planeStage",
       "family": "card",
-      "summary": "the stage around the plane: gutter padding and its rule-colored edge line",
+      "summary": "the edge of the stage around the plane: its rule-colored line with the radius of the rail",
+      "spec": "planeStage",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".stage"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ":root[data-seam=line] .stage"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeStageElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeStage"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneStage"
+        }
+      ]
+    },
+    {
+      "name": "planeGutter",
+      "family": "card",
+      "summary": "the gutter of the stage around the plane: its padding by the gap and the device grid, and the plane element",
       "spec": null,
       "design": [
         {
@@ -3302,22 +3327,14 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".stage"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .stage"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".plane"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".stage"
         }
       ],
       "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components.go",
-          "symbol": "drawStageEdge"
-        },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "stageBox"
@@ -3350,24 +3367,24 @@
       "name": "planeRule",
       "family": "card",
       "summary": "a boundary line of the plane at the seam; solid where cards meet, faded where a card crosses it",
-      "spec": null,
+      "spec": "planeRule",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ":root[data-full-rule=over] .sp-rule[data-virtual=true]"
+          "symbol": ".sp-rule"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "drawRules"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeRule"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "rule"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneRule"
         }
       ]
     },
@@ -3375,36 +3392,24 @@
       "name": "planeDivider",
       "family": "card",
       "summary": "the grab area of a boundary with its grip bar at the center",
-      "spec": null,
+      "spec": "planeDivider",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".sp-divider"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".sp-divider[data-grip=false]::after"
+          "symbol": ".sp-divider::after"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components.go",
-          "symbol": "drawDividers"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "paintGrips"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeDivider"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "divider"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "plane_divider"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneDivider"
         }
       ]
     },
@@ -3444,7 +3449,7 @@
       "name": "planeFocusMark",
       "family": "card",
       "summary": "the focus mark at the four corners of the focused card body (focusInd corner)",
-      "spec": null,
+      "spec": "planeFocusMark",
       "design": [],
       "page": [
         {
@@ -3452,20 +3457,20 @@
           "symbol": ".focus-mark"
         },
         {
-          "file": "packages/workbench/plane.js",
-          "symbol": "markFocus"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeFocusMarkElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "drawRail"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeFocusMark"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "focus_mark"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneFocusMark"
         }
       ]
     },
@@ -3473,36 +3478,24 @@
       "name": "planeDropPreview",
       "family": "card",
       "summary": "the drop preview where a dragged tab or group card lands",
-      "spec": null,
+      "spec": "planeDropPreview",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".drop"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .drop"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "drawDrop"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/tab_drag.go",
-          "symbol": "drawDropPreview"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawDropZone"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeDropPreview"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "drop_preview"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneDropPreview"
         }
       ]
     },

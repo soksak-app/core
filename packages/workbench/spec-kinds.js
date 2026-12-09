@@ -2,7 +2,7 @@
 
 import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
-import { cardButtonElement, cardHeadDotElement, cardStatusTextElement } from "./components-card.js";
+import { cardButtonElement, cardHeadDotElement, cardOverlayRowElement, cardStatusTextElement, cardToolPairElement, cardToolRowElement } from "./components-card.js";
 import { debugCaptionElement, debugNoteElement, debugPathElement, debugTitleElement } from "./components-debug.js";
 import { controlsBoxElement, controlsNumberElement, controlsRowDescriptionElement, controlsRowNameElement, controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, controlsSectionDescriptionElement, controlsSectionTitleElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement, controlsStepUnitTextElement, controlsStepValueElement, formCaption, formField, formLink, formOverlayToggle, formPath, formSegmented, formSelect, formValue, toastUndoElement, toastUndoTextElement } from "./components-form.js";
 import { genericAvatarElement, genericButtonElement, genericCardElement, genericChoiceGroupElement, genericColumnElement, genericDividerElement, genericElapsedTextElement, genericListElement, genericListRowElement, genericRichTextElement, genericRowElement, genericSelectElement, genericSuggestElement, genericTextAreaElement, genericTextElement } from "./components-generic.js";
@@ -24,6 +24,9 @@ export const generatedSpecKinds = () => ({
   "cardHeadDot": (doc, n, children, ctx) => cardHeadDotElement(doc),
   "cardStatusText": (doc, n, children, ctx) => cardStatusTextElement(doc, { text: specText(n, "text") }),
   "cardButton": (doc, n, children, ctx) => cardButtonElement(doc, { name: n.expose, label: specText(n, "label"), title: specNow(n, "title"), accessible: specNow(n, "accessible"), disabled: specFlag(n, "disabled"), fill: specFlag(n, "fill") }),
+  "cardToolRow": (doc, n, children, ctx) => specParent(cardToolRowElement(specRoot(doc, n)), children),
+  "cardToolPair": (doc, n, children, ctx) => specParent(cardToolPairElement(specRoot(doc, n), { label: specText(n, "label") }), children),
+  "cardOverlayRow": (doc, n, children, ctx) => specParent(cardOverlayRowElement(specRoot(doc, n)), children),
   "controlsLink": (doc, n, children, ctx) => formLink(doc, { text: specText(n, "text"), url: specText(n, "url") }),
   "controlsValue": (doc, n, children, ctx) => formValue(doc, { text: specText(n, "text"), mono: specFlag(n, "mono") }),
   "controlsSegmented": (doc, n, children, ctx) => specRadios(ctx, n, "choice", formSegmented(doc, { label: specNow(n, "label"), options: specChoices(n, "options"), now: specChosen(n, "now"), disabled: specFlag(n, "disabled"), report: ctx.report })),

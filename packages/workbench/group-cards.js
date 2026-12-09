@@ -2,6 +2,7 @@
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
 import { framePair } from "./card-tools.js";
+import { groupNameDraw } from "./components-card.js";
 import {
   drawGroupFocus, drawGroupHead, groupCardElement, groupChoices, groupToolButton, markOwnedGroup, placeGroupCard, setToolIcon,
 } from "./components-cards.js";
@@ -172,10 +173,7 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     const header = el.querySelector(".group__head");
     drawGroupHead(header, { height: head, background: look.head, line: look.line });
     const name = header.querySelector(".group__name");
-    if (name.textContent !== node.name) {
-      name.textContent = node.name;
-      name.title = node.name;
-    }
+    groupNameDraw(name, { text: node.name });
     drawRename(header, name, renaming?.kind === "group" && renaming.id === id, renameField);
     drawTools(header.querySelector(".chrome__acts"), groupHeadTools(tree, id, { fullscreen }));
     drawChoices(header, id, node.owned);

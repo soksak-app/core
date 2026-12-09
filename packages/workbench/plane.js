@@ -821,13 +821,13 @@ function bindPlane() {
     { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.(".card, .group, button, input") });
 }
 
-// A press on the header of a group card outside its buttons, its tool menu and its rename field drags the group card
-// (docs/spec/groups.md#moving-and-dropping).
+// A press on the name of a group card, which fills its header outside its buttons, its tool menu and its rename field, drags the group
+// card (docs/spec/groups.md#moving-and-dropping).
 plane.addEventListener("pointerdown", (e) => {
-  // default: a press target that is no element, such as the document, has no closest and is on no header.
-  const head = e.target.closest?.(".group > .group__head");
-  if (!head || !tree || e.target.closest("button, .chrome__acts, .chrome__more, input") || e.button !== 0 || e.detail > 1) return;
-  beginGroupDrag(e, head.parentElement.dataset.groupCard, head);
+  // default: a press target that is no element, such as the document, has no closest and is on no name.
+  const name = e.target.closest?.(".group > .group__head > .group__name");
+  if (!name || !tree || e.button !== 0 || e.detail > 1) return;
+  beginGroupDrag(e, name.closest(".group").dataset.groupCard, name);
 });
 
 /**
@@ -859,7 +859,10 @@ function groupDropRect(id, hit) {
   });
 }
 
-/** Starts the drag of the group card id from the press e on its header head; the release runs core.card.move toward the drop. */
+/**
+ * Starts the drag of the group card id from the press e on its name head, which captures the pointer; the release runs core.card.move
+ * toward the drop.
+ */
 function beginGroupDrag(e, id, head) {
   e.preventDefault();
   const band = dropBands();
@@ -896,8 +899,8 @@ function beginGroupDrag(e, id, head) {
   head.addEventListener("pointercancel", onUp);
 }
 
-// The press takes the pointer capture of the header for a drag, so WebKit targets the double-click at the header, the common target of
-// the press and the release; the name under the point of the double-click decides the rename.
+// The press takes the pointer capture of the name for a drag, so WebKit may target the double-click at the name or the header, the common
+// target of the press and the release; the name under the point of the double-click decides the rename.
 plane.addEventListener("dblclick", (e) => {
   // default: a press target that is no element, such as the document, has no closest and is on no header.
   const name = e.target.closest?.(".group__head")?.querySelector(":scope > .group__name");
@@ -1951,7 +1954,11 @@ function drawActivities() {
   }
   for (const head of plane.querySelectorAll(".group[data-group-card] > .group__head")) {
     const id = head.parentElement.dataset.groupCard;
-    drawActivity(head, head.querySelector(".group__name"), Object.hasOwn(groups, id) ? groups[id] : null, "core.activity.group");
+    const activity = Object.hasOwn(groups, id) ? groups[id] : null;
+    const name = head.querySelector(":scope > .group__name");
+    drawActivity(head, name, activity, "core.activity.group");
+    // The name drops its start padding beside the icon of the activity.
+    parts.groupNameDraw(name, { lead: activity !== null });
   }
 }
 
@@ -2226,11 +2233,9 @@ function build(kept) {
     // The document holds the cards in workbench order, so the lists of the elements and the Tab key follow it; drawGroupCards puts
     // each group card before the cards inside it (docs/spec/groups.md#model).
     order: () => tree.order().filter(({ node }) => !node).map(({ id }) => id),
-    // A stretch of a divider too short for its grip draws none, which the stylesheet reads from data-grip (docs/spec/groups.md#drawing).
-    updateDivider: (el, divider) => {
-      const grip = String(divider.grip);
-      if (el.dataset.grip !== grip) el.dataset.grip = grip;
-    },
+    // The view makes the grab area of a boundary line with its gestures; it is planeDivider of the spec, the element core.divider, and a
+    // stretch too short for its grip draws none (docs/spec/groups.md#drawing).
+    updateDivider: (el, divider) => parts.planeDividerElement(el, { name: "core.divider", grip: divider.grip }),
     // A divider drag previews its steps on the line of the group tree, which draws the cards below the headers, and its result is
     // the command core.boundary.move from the layout before the drag to the position where the drag left the line
     // (docs/spec/groups.md#minimum-size).
@@ -2275,10 +2280,6 @@ function build(kept) {
       if (reason === "resize" && unsized && grid.width > 0 && grid.height > 0) {
         unsized = false;
         queueMicrotask(settle);
-      }
-      // The view creates the grab area of a boundary line. The name is attached here.
-      for (const divider of plane.querySelectorAll(".sp-divider:not([data-expose])")) {
-        divider.dataset.expose = "core.divider";
       }
       keepHiddenSidebars();
       // The seat of the dialog covers the content of the window below the title bar, the first row of the window.

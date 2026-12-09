@@ -315,8 +315,19 @@ fn rows(
     };
     let seam = applied.gap == 0.;
     let fullscreen = model.fullscreen.as_deref().filter(|id| tree.holds(id));
+    let place = model.applied("fullRule").0;
+    // default: a value that is not a choice of the setting draws no virtual stretch.
+    let place = place.as_str().unwrap_or("none");
+    // The drawn lines: every stretch that the plane draws in one of its two layers.
     let rules = match seam && fullscreen.is_none() {
-        true => cards::plane_rules(&tree),
+        true => cards::plane_rules(&tree)
+            .into_iter()
+            .filter(|stretch| {
+                cards::rule_drawn(stretch.r#virtual, place, false)
+                    || cards::rule_drawn(stretch.r#virtual, place, true)
+            })
+            .map(|stretch| stretch.rect)
+            .collect(),
         false => Vec::new(),
     };
     let tabs = |id: &str| {

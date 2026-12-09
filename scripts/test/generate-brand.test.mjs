@@ -83,14 +83,13 @@ test("a button of an image icon of mygo draws the icon through drawImageIcon in 
   assert.equal(writerOf("mygo")(component), [
     "// sampleLogo draws a sample logo: the declared icon icon, an image of its own colors, at the text size brand-logo-at-base in the mode color",
     "// brand-text, and label is its name and its tooltip. It presses the command command with params under the element name name.",
-    "func (s *Shell) sampleLogo(c *ui.Context, name, command, label, icon string, params any) ui.Element {",
+    "func (s *Shell) sampleLogo(c *ui.Context, name, command, label, icon string, params any) {",
     '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)',
     "\ts.partFocus(button, button.FocusVisible(), 0)",
     "\tbutton.Shrink(0).Center()",
     "\tbutton.Children(func() {",
     '\t\ts.drawImageIcon(c, icon, s.modeValue("brand-text"), s.frameLength(s.textAt(s.metrics.brandLogoAtBase)))',
     "\t})",
-    "\treturn button",
     "}",
   ].join("\n"));
 });
@@ -107,7 +106,14 @@ test("a button of an image icon of gpuikit draws ImageIcon in the color of the m
   const render = rust.slice(rust.indexOf("impl RenderOnce for SampleLogo {"));
   assert.equal(render, [
     "impl RenderOnce for SampleLogo {",
-    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    // A part without a press of its caller makes the press of its command (F2083).
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        if self.press.is_none() {",
+    "            self.press = self",
+    "                .commands",
+    "                .press()",
+    "                .and_then(|command| self.binder.press(command));",
+    "        }",
     "        let id = ElementId::Name(self.name.clone());",
     "        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);",
     "        let ring = crate::components::part_focus(&self.look);",

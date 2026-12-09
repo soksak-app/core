@@ -1,0 +1,278 @@
+// Parts of the card family that the components spec writes in every host (F1987-8.21 and on, docs/spec/host-parity.md#components-from-one-spec):
+// each part names its component, every workbench draws it only inside the generated block of that component, and the hand code is gone.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const read = (path) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
+const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
+const card = JSON.parse(read("docs/spec/components/card.json"));
+
+/** The component name of the card spec and the coverage state of its part in the three workbenches. */
+async function generatedPart(name) {
+  const { repositoryCoverage } = await import("../component-coverage.mjs");
+  const component = card.components.find((item) => item.name === name);
+  assert.ok(component, `the card spec declares ${name}`);
+  assert.equal(inventory.parts.find((item) => item.name === name)?.spec, name, `the part ${name} names its component`);
+  const state = repositoryCoverage().find((item) => item.name === name);
+  return { component, hosts: { page: state.hosts.page, mygo: state.hosts.mygo, gpuikit: state.hosts.gpuikit } };
+}
+
+test("the frame of the group split buttons is the generated cardToolPair in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardToolPair");
+  // One rounded frame of card-group-frame-radius in edge holds the two buttons card-acts-gap apart inside card-group-frame-pad; it is a
+  // group of the element tree named by the names of its two buttons (docs/spec/groups.md#headers).
+  assert.equal(component.role, "group");
+  assert.equal(component.parts.label, "label");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/card-tools.js"), /cardToolPairElement\(toolbar\.ownerDocument\.createElement\("span"\)/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardToolPair\(c, names\["group-x"\]\+", "\+names\["group-y"\]/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardToolPair::new\(pair_label\(\)/);
+  assert.doesNotMatch(read("packages/workbench/components-bars.js"), /cardFramePairElement/);
+});
+
+test("the row of the overlay toggles of a card head is the generated cardOverlayRow in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardOverlayRow");
+  // The toggles stand card-acts-gap apart in a row that keeps its width, between the tab strip and the tools
+  // (docs/spec/plugins.md#tab-overlays); the row takes the free room of the head before it, so no hand rule places it.
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true, push: "end" });
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\.chrome > \.chrome__overlays\{margin-left:auto\}/);
+  assert.match(read("packages/workbench/app.css"), /\.chrome__overlays\{[^}]*margin-inline-start:auto/);
+  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /\.Margin\(0, 0, 0, ui\.Auto\)\.AlignItems/);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/components-card.js"), /cardOverlayRowElement\(document\.createElement\("div"\)\)/);
+  assert.match(read("packages/workbench-mygo/src/tab_overlays.go"), /s\.cardOverlayRow\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardOverlayRow::new\(head_dot_look\(look\)\)\.children\(toggles\)/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) overlayToggleRow/);
+});
+
+test("the focus mark of a card is the generated planeFocusMark corners in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeFocusMark");
+  // Two arms of focus-mark-len and focus-mark-t in the focus color at each corner of the rectangle that the caller gives
+  // (docs/spec/groups.md#drawing).
+  assert.equal(component.parts.kind, "corners");
+  assert.deepEqual(component.look, { color: "focus", length: "focus-mark-len", thick: "focus-mark-t" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/components-shell.js"), /planeFocusMarkElement\(part\("div", "focusMark", null/);
+  assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeFocusMark\(p, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /const length, thick = 14, 1/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneFocusMark::new\(mark, head_dot_look\(draw\.look\)\)/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn focus_mark/);
+});
+
+test("corners refuse an element, a parameter and a look of no metric", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const mark = card.components.find((item) => item.name === "planeFocusMark");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...mark, ...change }] }, declaration), pattern);
+  refused({ element: "name" }, /corners have no element name/);
+  refused({ look: { ...mark.look, thick: "no-such-metric" } }, /the look thick no-such-metric is no chrome metric/);
+  refused({ look: { color: "focus", length: "focus-mark-len" } }, /the look of corners needs color, length, thick/);
+});
+
+test("a stretch of a boundary line is the generated planeRule plate in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeRule");
+  // A plate fills the rectangle that the caller gives: the rule color where cards meet, and the rule color at sp-line-crossing-mix where
+  // a card crosses the line, the flag virtual of the view (docs/spec/groups.md#drawing).
+  assert.equal(component.parts.kind, "plate");
+  assert.deepEqual(component.look, { fill: "rule" });
+  assert.deepEqual(component.modifiers, [{ modifier: "virtual", look: { fill: { of: "rule", alpha: "sp-line-crossing-mix" } } }]);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".sp-rule{position:absolute;pointer-events:none;background:var(--rule)}"), "the page fills .sp-rule");
+  assert.ok(css.includes(".sp-rule[data-virtual=true]{background:color-mix(in srgb, var(--rule) var(--sp-line-crossing-mix), transparent)}"));
+  assert.doesNotMatch(css, /--sp-line:|--sp-line-crossing:/);
+  assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRule\(p, ruleRect\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /faded\(color, s\.metrics\.lineCrossingMix\)/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRule::new\(rect, stretch\.r#virtual, head_dot_look\(draw\.look\)\)/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn rule\(/);
+});
+
+test("a plate refuses a role, a parameter of no flag, a look of no fill and a modifier of an unknown field", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const rule = card.components.find((item) => item.name === "planeRule");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...rule, ...change }] }, declaration), pattern);
+  refused({ role: "group" }, /a plate has no role/);
+  refused({ params: [{ name: "virtual", kind: "text" }] }, /a plate takes flag parameters only, and virtual is no flag/);
+  refused({ look: {} }, /the look of a plate needs a fill/);
+  refused({ look: { fill: "rule", color: "fg" } }, /the look has the unknown field color/);
+  refused({ modifiers: [{ modifier: "virtual", look: { fill: "no-such-token" } }] }, /the modifier virtual color no-such-token is no color parameter and no theme token/);
+});
+
+test("the drop preview is the generated planeDropPreview plate in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeDropPreview");
+  // The preview is a named plate: the element core.drop of the role group, the focus color at drop-mix with a border of drop-border in
+  // the focus color and the radius of a card, and at the seam no radius and a border of the theme border width
+  // (docs/spec/groups.md#moving-and-dropping). The host repeats it over the surfaces as the shape drop.
+  assert.equal(component.parts.kind, "plate");
+  assert.equal(component.role, "group");
+  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: "square" });
+  assert.equal(component.parts.shape, "drop");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r)}"));
+  assert.ok(css.includes(":root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}"));
+  assert.match(read("packages/workbench/components-shell.js"), /planeDropPreviewElement\(part\("div", "drop", null, \{\}, doc\), \{ name: "core\.drop", label: "놓을 자리" \}\)/);
+  assert.match(read("packages/workbench-mygo/src/tab_drag.go"), /s\.planeDropPreview\(c, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_tabs.go"), /func \(s \*Shell\) drawDropZone/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneDropPreview::new\(/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn drop_preview\(/);
+});
+
+test("a named plate needs its label and the square seam look", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const drop = card.components.find((item) => item.name === "planeDropPreview");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...drop, ...change }] }, declaration), pattern);
+  refused({ parts: { kind: "plate", shape: "drop" } }, /a named plate needs the text parameter of its label/);
+  refused({ look: { ...drop.look, radius: "r-2" } }, /the look radius of a plate is r, the radius of a card/);
+  refused({ look: { ...drop.look, seam: { border: "bw", radius: 0 } } }, /the seam look of a plate is square: the border width bw and no radius/);
+  refused({ look: { ...drop.look, edge: undefined } }, /a plate of a border needs its edge color/);
+});
+
+test("the grab area of a boundary is the generated planeDivider in the three workbenches, with its double press and drag", async () => {
+  const { component, hosts } = await generatedPart("planeDivider");
+  // The seam planeDivider is an element of the role separator over the edges of the cards beside it, with the resize cursor of its axis; its grip,
+  // sp-grip-thickness across and sp-grip-length along the line, lies at its center in the muted color at sp-grip-mix and in the focus
+  // color while the pointer is over it, the keys focus it or a drag holds it; a stretch shorter than its grip draws none. A press and a
+  // double press center the boundary, a drag moves it (docs/spec/groups.md#drawing).
+  assert.equal(component.parts.kind, "seam");
+  assert.equal(component.role, "separator");
+  assert.deepEqual(component.behaviors, ["press", "doublePress", "drag"]);
+  assert.deepEqual(component.look, { thick: "sp-grip-thickness", length: "sp-grip-length", fill: { of: "muted", alpha: "sp-grip-mix" },
+    active: "focus", transition: "grip-transition" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".sp-divider[data-axis=x]{cursor:col-resize}"));
+  assert.ok(css.includes(".sp-divider[data-grip=false]::after{content:none}"));
+  assert.doesNotMatch(css, /--sp-grip:|--sp-grip-active:/);
+  assert.match(read("packages/workbench/plane.js"), /planeDividerElement\(el, \{ name: "core\.divider", grip: divider\.grip \}\)/);
+  assert.doesNotMatch(read("packages/workbench/plane.js"), /divider\.dataset\.expose = "core\.divider"/);
+  assert.match(read("packages/workbench-mygo/src/components.go"), /s\.planeDivider\(c, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /func paintGrips/);
+  // gpuikit draws the double press and the drag: a drag holds the divider, the plane draws the line where the drag puts it, and the
+  // release runs the drag command core.boundary.move with that position once.
+  const cards = read("packages/workbench-gpuikit/src/cards.rs");
+  assert.match(cards, /PlaneDivider::new\(/);
+  assert.match(cards, /\.double_command\(center\.clone\(\)\)/);
+  assert.match(cards, /\.drag_command\(Command::new\(\s*"core\.boundary\.move"/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn divider\(/);
+  const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(parts, /\.on_drag\(\s*DividerDrag \{/);
+  // GPUI starts a drag past its threshold; the hold starts at the press, as far back as the pointer moved since it went down.
+  assert.match(parts, /- \(window\.mouse_position\(\) - pressed\.read\(cx\)\.get\(\)\)/);
+  assert.match(parts, /event\.click_count == 2/);
+  assert.match(read("packages/workbench-gpuikit/src/plane_drag.rs"), /pub fn divider_release\(&mut self\) -> Option<\(Command, f64\)>/);
+});
+
+test("a seam needs the role separator, its axis and grip and the gestures press, double press and drag", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const divider = card.components.find((item) => item.name === "planeDivider");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...divider, ...change }] }, declaration), pattern);
+  refused({ role: "group" }, /a seam has the role separator/);
+  refused({ behaviors: ["press"] }, /a seam has the gestures press, doublePress and drag/);
+  refused({ parts: { kind: "seam", axis: "grip", grip: "grip", held: "held" } }, /the axis of a seam is a choice parameter of the values x and y/);
+  refused({ look: { ...divider.look, thick: undefined } }, /the look of a seam needs thick, length, fill, active, transition/);
+});
+
+test("the edge of the stage is the generated planeStage border in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeStage");
+  // A border draws the edge of the box that holds it: the border width of the theme in rule with the radius of the rail, r and half the
+  // gap, and square at the seam (docs/spec/settings.md#values). The stage places the plane by hand: its padding and its margins at the seam.
+  assert.equal(component.parts.kind, "border");
+  assert.deepEqual(component.look, { edge: "rule", radius: "r-rail", seam: "square" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}"), "the page draws the edge of .stage");
+  assert.ok(css.includes(":root[data-seam=line] .stage{border-radius:0}"));
+  assert.equal(css.split("border-radius:var(--r-rail)").length, 2, "one rule rounds the stage");
+  assert.ok(css.includes(":root[data-seam=line] .stage{--stage-pad:0px}"), "the hand rule of the seam keeps only the padding");
+  assert.match(read("packages/workbench/components-shell.js"), /planeStageElement\(part\("main", null, null, \{\}, doc\)\)/);
+  // Every host rounds the stage by r and half the gap, as the page does.
+  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /s\.palette\.Radius\+s\.palette\.HalfGap\(\)/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.planeStage\(c, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components.go"), /func \(s \*Shell\) drawStageEdge/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /self\.look\.palette\.r \+ self\.gap \/ 2\./);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneStage::new\(px\(gap\), head_dot_look\(draw\.look\)\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn stage\(\s*edge: PlaneStage,/);
+});
+
+test("a border has no element, no role and no parameter, and the look of its edge, the radius of a card or the rail and the square seam", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const stage = card.components.find((item) => item.name === "planeStage");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...stage, ...change }] }, declaration), pattern);
+  refused({ element: "name", params: [{ name: "name", kind: "element" }] }, /a border has no element name/);
+  refused({ role: "group" }, /a border has no role/);
+  refused({ params: [{ name: "held", kind: "flag" }] }, /a border takes no parameter: the caller places its box/);
+  refused({ look: { edge: "rule", radius: "r-rail" } }, /the look of a border needs edge, radius, seam/);
+  refused({ look: { ...stage.look, radius: "r-2" } }, /the look radius of a border is r or r-rail/);
+  refused({ look: { ...stage.look, seam: "round" } }, /the seam look of a border is square/);
+});
+
+test("the name of a group card is the generated groupName handle in the three workbenches, with its press, double press and drag", async () => {
+  const { component, hosts } = await generatedPart("groupName");
+  // The name of a group card is a button that fills the room of its header outside its controls, at the small text size in fg2 inside the
+  // padding of a tab, cut with an ellipsis, with the grab cursor; beside the icon of an activity it drops its start padding. A press clears
+  // the focus, a double press renames the group card and a drag moves it (docs/spec/groups.md#headers, #moving-and-dropping).
+  assert.equal(component.parts.kind, "handle");
+  assert.equal(component.role, "button");
+  assert.deepEqual(component.behaviors, ["press", "doublePress", "drag"]);
+  assert.deepEqual(component.look, { scale: "text-small-at-base", color: "fg2", pad: "tab-pad-x" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".group__name--lead{padding-left:0}"));
+  assert.doesNotMatch(css, /\.group__head \.activity \+ \.group__name/);
+  assert.equal(css.split("\n.group__name{").length, 2, "one rule draws the name; the fit of the header measures it by hand");
+  assert.match(read("packages/workbench/components-cards.js"), /groupNameElement\(document, \{ name: "core\.group\.name", text: "" \}\)/);
+  const plane = read("packages/workbench/plane.js");
+  // The name carries the drag: a press on the header outside the name starts none.
+  assert.match(plane, /e\.target\.closest\?\.\("\.group > \.group__head > \.group__name"\)/);
+  assert.match(plane, /groupNameDraw\(/);
+  assert.match(read("packages/workbench/group-cards.js"), /groupNameDraw\(name, \{ text: node\.name \}\)/);
+  const mygo = read("packages/workbench-mygo/src/group_cards.go");
+  assert.match(mygo, /s\.groupName\(c, "core\.group\.name", "core\.card\.focus", id, focusParam\{\}, name, activity != "",/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func groupNameLabel|func \(s \*Shell\) groupNameText/);
+  // gpuikit carries the drag command core.card.move {card} on the name, which the release completes with the target.
+  const cards = read("packages/workbench-gpuikit/src/cards.rs");
+  assert.match(cards, /Command::new\("core\.card\.move", json!\(\{ "card": id \}\)\)/);
+  assert.match(cards, /Command::new\("core\.rename\.begin", json!\(\{"kind": "group", "id": id\}\)\)/);
+  const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(parts, /GroupName::new\(/);
+  assert.match(parts, /\.on_drag\(HeaderDrag \{ command \}/);
+  assert.match(read("packages/workbench-gpuikit/src/plane_drag.rs"), /pub struct HeaderDrag \{\n    pub command: Command,\n\}/);
+});
+
+test("a handle needs the role button, its text and lead, the gestures press, double press and drag and its look", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const name = card.components.find((item) => item.name === "groupName");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...name, ...change }] }, declaration), pattern);
+  refused({ role: "link" }, /a handle has the role button/);
+  refused({ behaviors: ["press", "doublePress"] }, /a handle has the gestures press, doublePress and drag/);
+  refused({ parts: { kind: "handle", text: "lead", lead: "lead" } }, /the text of a handle is a text parameter/);
+  refused({ parts: { kind: "handle", text: "text", lead: "text" } }, /the lead of a handle is a flag parameter/);
+  refused({ look: { scale: "text-small-at-base", color: "fg2" } }, /the look of a handle needs scale, color, pad/);
+  refused({ look: { ...name.look, pad: "u-4" } }, /the look pad u-4 is no chrome metric/);
+});
+
+test("the framed row of the tools of a head is the generated cardToolRow in the three workbenches, with its border on every host", async () => {
+  const { component, hosts } = await generatedPart("cardToolRow");
+  // The tools stand card-acts-gap apart inside the padding card-acts-pad and a border of the theme width in edge with the radius r-2, in a
+  // row that keeps its width at the end of the head (docs/spec/example-model.md#card-tools). The fit of a group header counts that border,
+  // so mygo draws it too.
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", padding: ["card-acts-pad"], radius: "r-2",
+    border: { sides: ["top", "right", "bottom", "left"], color: "edge" }, fixed: true, push: "end" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\n\.chrome__acts\{margin-left:auto;display:flex/);
+  assert.match(read("packages/workbench/components-bars.js"), /cardToolRowElement\(doc\.createElement\("span"\)\)/);
+  assert.equal(read("packages/workbench-mygo/src/cards.go").match(/s\.cardToolRow\(c, func\(\) \{/g)?.length, 1);
+  assert.match(read("packages/workbench-mygo/src/group_cards.go"), /s\.cardToolRow\(c, func\(\) \{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) headToolsRow/);
+  const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(parts, /CardToolRow::new\(/);
+  assert.doesNotMatch(parts, /fn tool_row\(/);
+});

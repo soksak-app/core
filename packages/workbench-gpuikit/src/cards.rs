@@ -14,16 +14,15 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, OverlayToggle, SideColumn, card_body, card_frame,
-        card_place, card_status, card_status_row, dragged, group_card, group_focus_color, sided,
+        GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview,
+        PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, card_body, card_frame, card_place,
+        card_status, card_status_row, dragged, group_card, group_focus_color, head_dot_look, sided,
         stage, status_note,
     },
     components_chrome::ChromeBarAdd,
     components_errors::toast_close,
     components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
-    components_plane::{
-        Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
-    },
+    components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
         card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
@@ -41,6 +40,7 @@ use crate::{
     },
     notices::{Line, Notice, counted_title},
     program_state::ProgramState,
+    settings_controls::{Command, Gesture, Gestures},
     shell::{Draw, Model, Project, Screen},
     sidebar_sections::DrawnSidebar,
     tab_overlays::TabOverlayState,
@@ -148,11 +148,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     let p = draw.palette();
     let gap = draw.applied.gap;
     let seam = gap == 0.;
-    let edge = Frame {
-        border: p.bw,
-        radius: if seam { px(0.) } else { p.r + px(gap / 2.) },
-        color: p.rule,
-    };
+    let edge = PlaneStage::new(px(gap), head_dot_look(draw.look));
     let share = if seam { p.bw } else { px(0.) };
     let height = height + share;
     let inset = draw.applied.stage_inset(&p);
@@ -174,7 +170,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 .into_any_element(),
             );
         }
-        Some(Ok(tree)) => {
+        Some(Ok(mut tree)) => {
+            // The drag of a divider draws its line where the drag puts it, as the release of the drag moves it there
+            // ([drawing](../../../docs/spec/groups.md#drawing)).
+            if let Some((axis, line, position)) = draw.model.divider_preview() {
+                tree.move_boundary(axis, line, position);
+            }
             let sidebars = match draw.model.drawn_sidebars(Some(plane)) {
                 Ok(sidebars) => sidebars,
                 // silent: the status core.sidebars reads the same sidebars and fails with this error, so the sidebars draw no sections
@@ -199,12 +200,31 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 .and_then(|space| space["layout"]["focusedId"].as_str());
             let corner = draw.model.applied("focusInd").0 == "corner";
             let mut marks = Vec::new();
-            if seam && fullscreen.is_none() {
-                for stretch in plane_rules(&tree) {
-                    let rect = at(stretch.x, stretch.y, stretch.w, stretch.h);
-                    parts.push(rule(&draw.look, rect, false).into_any_element());
-                }
-            }
+            let rules = match seam && fullscreen.is_none() {
+                true => plane_rules(&tree),
+                false => Vec::new(),
+            };
+            let place = draw.model.applied("fullRule").0;
+            // default: a value that is not a choice of the setting draws no virtual stretch.
+            let place = place.as_str().unwrap_or("none");
+            // Each stretch is planeRule of the spec, in its layer by the setting fullRule.
+            let rule_layer = |over: bool| {
+                rules
+                    .iter()
+                    .filter(|stretch| rule_drawn(stretch.r#virtual, place, over))
+                    .map(|stretch| {
+                        let rect = at(
+                            stretch.rect.x,
+                            stretch.rect.y,
+                            stretch.rect.w,
+                            stretch.rect.h,
+                        );
+                        PlaneRule::new(rect, stretch.r#virtual, head_dot_look(draw.look))
+                            .into_any_element()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            parts.extend(rule_layer(false));
             for (id, rect) in shown_cards(&tree, fullscreen) {
                 let tools = head_tools(draw, &tree, &id, fullscreen);
                 let drawn = (rect.w, rect.h);
@@ -257,6 +277,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
                 parts.push(window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element());
             }
+            parts.extend(rule_layer(true));
             // The grip length of the drawn stretches is the length of the grip that the divider draws.
             let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
             if fullscreen.is_none() {
@@ -276,11 +297,10 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     ),
                 }
             }
-            parts.extend(
-                marks
-                    .into_iter()
-                    .map(|mark| focus_mark(&draw.look, mark).into_any_element()),
-            );
+            parts.extend(marks.into_iter().map(|mark| {
+                // The corners are planeFocusMark of the spec.
+                PlaneFocusMark::new(mark, head_dot_look(draw.look)).into_any_element()
+            }));
             let preview = draw
                 .model
                 .dragging
@@ -289,8 +309,17 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             if let Some(preview) = preview {
                 let rect = at(preview.x, preview.y, preview.w, preview.h);
                 parts.push(
-                    drop_preview(draw.binder, draw.surfaces, &draw.look, rect, seam)
-                        .into_any_element(),
+                    // The preview is planeDropPreview of the spec.
+                    PlaneDropPreview::new(
+                        draw.binder,
+                        draw.surfaces,
+                        rect,
+                        "core.drop",
+                        "놓을 자리",
+                        seam,
+                        head_dot_look(draw.look),
+                    )
+                    .into_any_element(),
                 );
             }
         }
@@ -303,39 +332,37 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
 
 /// plane_divider draws the grab area of stretch, a drawn stretch of a boundary of the plane, over the cards beside it, cut where it
 /// would cross a group header, with its grip while the stretch holds `sp-grip-length` ([drawing](../../../docs/spec/groups.md#drawing));
-/// at places a rectangle of the plane in the stage. A press of the grab area, and a double press, centers its boundary between its
-/// neighbouring lines with `core.boundary.center`.
+/// at places a rectangle of the plane in the stage. The divider is planeDivider of the spec: a press of the binder and a double press
+/// center its boundary between its neighbouring lines with `core.boundary.center`, and a drag moves it with `core.boundary.move`, the
+/// plane drawing the line where the drag puts it while the drag holds the divider.
 fn plane_divider(
     draw: &Draw,
     stretch: DrawnDivider,
     at: &dyn Fn(f64, f64, f64, f64) -> Bounds<Pixels>,
 ) -> impl IntoElement {
-    let center = draw.press(
-        "core.boundary.center",
-        json!({"axis": stretch.axis.name(), "line": stretch.line}),
-    );
-    let on_double = center.clone();
+    let (axis, line) = (stretch.axis.name(), stretch.line);
+    let held = draw
+        .model
+        .divider_preview()
+        .is_some_and(|(held, at, _)| held == stretch.axis && at == line as f64);
+    let center = Command::new("core.boundary.center", json!({"axis": axis, "line": line}));
     let r = stretch.rect;
-    divider(
+    PlaneDivider::new(
         draw.binder,
-        &draw.look,
-        Boundary {
-            id: stretch.key.into(),
-            axis: match stretch.axis {
-                Axis::X => PlaneAxis::X,
-                Axis::Y => PlaneAxis::Y,
-            },
-            rect: at(r.x, r.y, r.w, r.h),
-            held: false,
-        },
-        center,
-        move |event, window, cx| {
-            cx.stop_propagation();
-            if event.click_count == 2 {
-                on_double(window, cx);
-            }
-        },
+        at(r.x, r.y, r.w, r.h),
+        "core.divider",
+        stretch.key,
+        axis,
+        (stretch.grip, held),
+        draw.look.unframed(),
     )
+    .command(center.clone())
+    .double_command(center.clone())
+    .drag_command(Command::new(
+        "core.boundary.move",
+        json!({"axis": axis, "line": line}),
+    ))
+    .on_hold(draw.divider_hold())
 }
 
 /// window_sidebar draws the fixed window sidebar of side at rect, a card of the plane in the frame of a content card, 0 wide at the
@@ -466,15 +493,21 @@ fn focus_mark_rect(rect: Bounds<Pixels>, border: Pixels) -> Bounds<Pixels> {
     }
 }
 
+/// RuleStretch is a stretch of a boundary line in plane points, and whether it is of the virtual rule of the line across the plane.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RuleStretch {
+    pub rect: Rect,
+    pub r#virtual: bool,
+}
+
 /// plane_rules returns the stretches of the boundary lines that the plane of tree draws at the seam, in plane points: each rule of a
-/// line that is not virtual, cut where it would cross the header of a group card ([drawing](../../../docs/spec/groups.md#drawing)).
-pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
+/// line, the solid ones where cards meet and the virtual one across the plane, cut where it would cross the header of a group card
+/// ([drawing](../../../docs/spec/groups.md#drawing)).
+pub fn plane_rules(tree: &GroupTree) -> Vec<RuleStretch> {
     let heads = tree.head_rects();
     let mut stretches = Vec::new();
     for line in tree.grid().rules() {
-        if line["virtual"] == true {
-            continue;
-        }
+        let r#virtual = line["virtual"] == true;
         // default: a member that the line does not report is 0.
         let number = |key: &str| line[key].as_f64().unwrap_or_default();
         let whole = Rect {
@@ -486,7 +519,7 @@ pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
         // A rule no wider than it is high is the rule of a line of the axis x.
         let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
         for (from, to) in clear_of_heads(axis, whole, &heads) {
-            stretches.push(match axis {
+            let rect = match axis {
                 Axis::X => Rect {
                     x: whole.x,
                     y: from,
@@ -499,10 +532,21 @@ pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
                     w: to - from,
                     h: whole.h,
                 },
-            });
+            };
+            stretches.push(RuleStretch { rect, r#virtual });
         }
     }
     stretches
+}
+
+/// rule_drawn tells whether a stretch, virtual or solid, draws in the layer under the cards or, when over, in the layer over them and
+/// their surfaces: a solid stretch lies under the cards, and the virtual one where the setting fullRule place puts it, under them,
+/// over them or nowhere for none ([drawing](../../../docs/spec/groups.md#drawing)).
+pub fn rule_drawn(r#virtual: bool, place: &str, over: bool) -> bool {
+    match r#virtual {
+        false => !over,
+        true => place != "none" && (place == "over") == over,
+    }
 }
 
 /// shown_cards returns the content cards and the group cards that the plane of tree draws, in workbench order, each at its drawn
@@ -1374,7 +1418,6 @@ fn group(
             _ => colors.frame,
         },
     };
-    let blur = || draw.press("core.card.focus", json!({ "card": null }));
     let head = GroupHead::new(
         draw.binder,
         id.to_string(),
@@ -1386,13 +1429,28 @@ fn group(
         // default: a group without a name has the empty name.
         tree.name(id).unwrap_or_default(),
         GroupPresses {
-            name: blur(),
             tools: draw.press("core.card.tools", json!({ "card": id })),
         },
     )
     .tools(tools)
-    .on_rename(draw.press("core.rename.begin", json!({"kind": "group", "id": id})))
-    .on_drag(draw.drag_begin(id));
+    // The name clears the focus on a press, renames the group on a double press and moves it on a drag, whose release completes
+    // core.card.move with the target of the drop ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+    .gestures(
+        Gestures::default()
+            .on(
+                Gesture::Press,
+                Command::new("core.card.focus", json!({ "card": null })),
+            )
+            .on(
+                Gesture::DoublePress,
+                Command::new("core.rename.begin", json!({"kind": "group", "id": id})),
+            )
+            .on(
+                Gesture::Drag,
+                Command::new("core.card.move", json!({ "card": id })),
+            ),
+    )
+    .on_hold(draw.header_hold());
     // The field of a group name has the text size of the name, and its text starts where the text of the name started.
     let head = match crate::chrome::renamed(draw, "group", id) {
         true => head.renaming(

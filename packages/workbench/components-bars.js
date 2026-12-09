@@ -1,6 +1,7 @@
 // The bar components of the web workbench (F1290-11): the status bar and its items. The status bar of the work screen and the status line
 // of the project home are the bars of statusBar in docs/spec/components/status.json (F1987-7.05), so the items of a bar keep one structure
 // in every screen that shows them.
+import { cardToolRowElement } from "./components-card.js";
 
 // generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Sets the class of root to the status bar of a window and returns root. */
@@ -119,9 +120,8 @@ export function statusDotElement(doc, { state = null } = {}) {
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {
-  const toolbar = doc.createElement("span");
-  toolbar.className = "chrome__acts";
-  return toolbar;
+  // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
+  return cardToolRowElement(doc.createElement("span"));
 }
 
 /** Creates one card tool button in the document doc, with its action, its title, its exposed element name expose and its icon markup markup. */
@@ -143,10 +143,4 @@ export function setCardToolIcon(button, markup) {
   button.innerHTML = markup;
 }
 
-/** Creates the frame that holds the pair of group split buttons of a tool row in the document doc. */
-export function cardFramePairElement(doc) {
-  const frame = doc.createElement("span");
-  frame.className = "chrome__pair";
-  return frame;
-}
 

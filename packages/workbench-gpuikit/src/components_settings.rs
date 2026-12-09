@@ -11,6 +11,7 @@ use crate::{
     components_binder::Bound,
     components_cards::CardHeadDot,
     declarations::declarations,
+    settings_controls::{Command, Control},
 };
 use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
@@ -555,29 +556,29 @@ pub struct MenuItem {
     id: SharedString,
     label: SharedString,
     icon: SharedString,
-    press: Press,
+    command: Command,
     selected: bool,
     count: Option<SharedString>,
     dot: bool,
-    badge: Option<AnyElement>,
+    badge: Option<SharedString>,
 }
 
 impl MenuItem {
     /// new returns the item of the element name name whose button has the identity id among the items, with its label, the name
-    /// of its declared icon and the handler of its press.
+    /// of its declared icon and the command that its press runs.
     pub fn new(
         name: impl Into<SharedString>,
         id: impl Into<SharedString>,
         label: impl Into<SharedString>,
         icon: impl Into<SharedString>,
-        press: Press,
+        command: Command,
     ) -> Self {
         Self {
             name: name.into(),
             id: id.into(),
             label: label.into(),
             icon: icon.into(),
-            press,
+            command,
             selected: false,
             count: None,
             dot: false,
@@ -603,16 +604,42 @@ impl MenuItem {
         self
     }
 
-    /// badge ends the item with a count with a tone, the Badge of the component set.
-    pub fn badge(mut self, badge: impl IntoElement) -> Self {
-        self.badge = Some(badge.into_any_element());
+    /// badge ends the item with the neutral badge text, the element core.settings-tab.badge.
+    pub fn badge(mut self, text: impl Into<SharedString>) -> Self {
+        self.badge = Some(text.into());
         self
+    }
+
+    /// controls returns the controls that the item shows in document order: its button, then the dot of an enabled plugin or the
+    /// badge of a disabled one.
+    pub fn controls(&self) -> Vec<Control> {
+        let mut controls =
+            vec![Control::new(self.name.clone(), self.label.clone()).command(self.command.clone())];
+        if self.dot {
+            controls.push(Control::new(MENU_DOT, MENU_DOT_LABEL));
+        }
+        if let Some(badge) = &self.badge {
+            controls.push(Control::new(MENU_BADGE, badge.clone()));
+        }
+        controls
     }
 }
 
+/// MENU_DOT and MENU_DOT_LABEL are the element name and the label of the dot of an enabled plugin, MENU_BADGE the element name of the
+/// badge of a menu item.
+const MENU_DOT: &str = "core.settings-tab.dot";
+const MENU_DOT_LABEL: &str = "사용 중";
+const MENU_BADGE: &str = "core.settings-tab.badge";
+
 /// menu_item draws an item of the menu, SettingsMenuItem of the spec: its icon, its label and its end, the dot of an enabled plugin, the
 /// badge or the plain count SettingsMenuCount ([menu](../../../docs/spec/settings.md#menu)).
-fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl IntoElement {
+fn menu_item(
+    binder: &Rc<Binder>,
+    pane: &SettingsPane,
+    look: Look,
+    press: Press,
+    item: MenuItem,
+) -> impl IntoElement {
     let mut drawn = SettingsMenuItem::new(
         binder,
         item.name,
@@ -622,17 +649,19 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         item.selected,
         pane.parts,
     )
-    .on_press(item.press);
+    .on_press(press);
     if item.dot {
         drawn = drawn.end(SettingsMenuDot::new(
             binder,
-            "core.settings-tab.dot",
-            "사용 중",
+            MENU_DOT,
+            MENU_DOT_LABEL,
             pane.parts,
         ));
     }
     if let Some(badge) = item.badge {
-        drawn = drawn.end(badge);
+        drawn = drawn.end(
+            controls::Badge::new(badge, controls::Tone::Neutral, look).named(binder, MENU_BADGE),
+        );
     }
     if let Some(count) = item.count {
         drawn = drawn.end(SettingsMenuCount::new(count, pane.parts));
@@ -653,6 +682,8 @@ pub struct MenuGroup {
 pub fn menu(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
+    look: Look,
+    press: &dyn Fn(&Command) -> Press,
     search: impl IntoElement,
     groups: Vec<MenuGroup>,
 ) -> impl IntoElement {
@@ -661,7 +692,8 @@ pub fn menu(
     for group in groups {
         column = column.child(SettingsMenuLabel::new(group.label, pane.parts));
         for item in group.items {
-            column = column.child(menu_item(binder, pane, item));
+            let pressed = press(&item.command);
+            column = column.child(menu_item(binder, pane, look, pressed, item));
         }
     }
     column
@@ -776,6 +808,12 @@ impl SettingsPageTitle {
             look: look.unframed(),
         }
     }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl SettingsPageTitle {
@@ -827,6 +865,15 @@ impl SettingsPageDescription {
     pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
         self.named = Some((binder.clone(), name.into()));
         self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
@@ -1239,6 +1286,12 @@ impl SettingsHeadFolder {
             text: text.into(),
             look: look.unframed(),
         }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
@@ -5453,6 +5506,7 @@ pub struct SettingsBackLink {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl SettingsBackLink {
@@ -5472,6 +5526,7 @@ impl SettingsBackLink {
             icon: icon.into(),
             look: look.unframed(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -5479,10 +5534,33 @@ impl SettingsBackLink {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
 }
 
 impl SettingsBackLink {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -5610,6 +5688,7 @@ pub struct SettingsMenuItem {
     selected: bool,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     end: Vec<gpui_kit::AnyElement>,
 }
 
@@ -5632,6 +5711,7 @@ impl SettingsMenuItem {
             selected,
             look: look.unframed(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             end: Vec::new(),
         }
     }
@@ -5639,6 +5719,23 @@ impl SettingsMenuItem {
     pub fn on_press(mut self, press: Press) -> Self {
         self.press = Some(press);
         self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
     }
 
     /// end adds part as the next part of the end of the item, after its text.
@@ -5649,7 +5746,13 @@ impl SettingsMenuItem {
 }
 
 impl SettingsMenuItem {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -6008,6 +6111,7 @@ pub struct SettingsFold {
     expanded: bool,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     end: Vec<gpui_kit::AnyElement>,
 }
 
@@ -6030,6 +6134,7 @@ impl SettingsFold {
             expanded,
             look: look.unframed(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             end: Vec::new(),
         }
     }
@@ -6037,6 +6142,23 @@ impl SettingsFold {
     pub fn on_press(mut self, press: Press) -> Self {
         self.press = Some(press);
         self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
     }
 
     /// end adds part as the next part of the end of the item, after its text.
@@ -6047,7 +6169,13 @@ impl SettingsFold {
 }
 
 impl SettingsFold {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);

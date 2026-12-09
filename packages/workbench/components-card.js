@@ -123,7 +123,8 @@ export function chromeTab({ id, name }) {
 
 /** The row of the overlay toggles of a card head, between the tab strip and the card tools (docs/spec/plugins.md#tab-overlays). */
 export function chromeOverlays() {
-  const row = element("div", "chrome__overlays");
+  // The row is cardOverlayRow of the spec; the head places it after the tab strip.
+  const row = cardOverlayRowElement(document.createElement("div"));
   row.hidden = true;
   return row;
 }
@@ -313,3 +314,122 @@ export function cardButtonElement(doc, { name, label, title = null, accessible =
   return el;
 }
 // generated:end cardButton
+
+// generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the rounded frame around the two group split buttons inside the tool row of a card or group head, a group named label, and returns root. */
+export function cardToolPairElement(root, { label = "" } = {}) {
+  root.className = "chrome__pair";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end cardToolPair
+
+// generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it and returns root. */
+export function cardOverlayRowElement(root) {
+  root.className = "chrome__overlays";
+  return root;
+}
+// generated:end cardOverlayRow
+
+// generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the focus mark at the four corners of the focused card body, and returns root; its caller places root over the
+ * rectangle that it marks.
+ */
+export function planeFocusMarkElement(root) {
+  root.className = "focus-mark";
+  return root;
+}
+// generated:end planeFocusMark
+
+// generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line, and
+ * returns root; its caller places root over its rectangle.
+ */
+export function planeRuleElement(root, { virtual = false } = {}) {
+  root.className = "sp-rule";
+  root.dataset.virtual = String(virtual);
+  return root;
+}
+// generated:end planeRule
+
+// generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it,
+ * and returns root; its caller places root over its rectangle. root is the element name of the role group and the label label. The host
+ * repeats root over the surfaces as the shape drop.
+ */
+export function planeDropPreviewElement(root, { name, label } = {}) {
+  root.className = "drop";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  root.dataset.expose = name;
+  root.dataset.shape = "drop";
+  return root;
+}
+// generated:end planeDropPreview
+
+// generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the element name name and the flag grip of root, the grab area of a boundary of the plane over the edges of the cards beside it,
+ * with its grip at its center, and returns root. The layout library makes root with the class sp-divider, the role separator, its axis and
+ * its gestures: a double press centers the boundary and a drag moves it.
+ */
+export function planeDividerElement(root, { name, grip = false } = {}) {
+  if (root.dataset.expose !== name) root.dataset.expose = name;
+  if (root.dataset.grip !== String(grip)) root.dataset.grip = String(grip);
+  return root;
+}
+// generated:end planeDivider
+
+// generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the edge of the stage around the plane, and returns root; its caller places root and fills it.
+ */
+export function planeStageElement(root) {
+  root.className = "stage";
+  return root;
+}
+// generated:end planeStage
+
+// generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a
+ * double press renames the group card and a drag moves it in the document doc, showing text, exposed as the element name, a button that
+ * drops its start padding while lead is set.
+ */
+export function groupNameElement(doc, { name, text = "", lead = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "group__name";
+  el.setAttribute("role", "button");
+  el.dataset.expose = name;
+  return groupNameDraw(el, { text, lead });
+}
+
+/**
+ * Shows text in el, the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
+ * focus, a double press renames the group card and a drag moves it, as its text and its title, and marks its lead; an option that is absent
+ * keeps what el shows. It returns el.
+ */
+export function groupNameDraw(el, { text, lead } = {}) {
+  if (text !== undefined && el.textContent !== text) {
+    el.textContent = text;
+    el.title = text;
+  }
+  if (lead !== undefined) el.classList.toggle("group__name--lead", lead);
+  return el;
+}
+// generated:end groupName
+
+// generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the framed row of the tools of a card or group head, which keeps its width at the end of the head and returns root. */
+export function cardToolRowElement(root) {
+  root.className = "chrome__acts";
+  return root;
+}
+// generated:end cardToolRow

@@ -1,6 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
+import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement } from "./components-card.js";
 import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -57,12 +58,14 @@ export function plane(doc = document) {
   const path = doc.createElementNS(SVG, "path");
   path.id = "railPath";
   rail.append(path);
-  // The host repeats the drop preview over the surface hosts as the shape drop (docs/spec/hosts.md#platform-interface).
-  const drop = part("div", "drop", "drop", { "data-expose": "core.drop", "data-shape": "drop" }, doc);
+  // The drop preview is planeDropPreview of the spec; the host repeats it over the surface hosts as the shape drop
+  // (docs/spec/hosts.md#platform-interface).
+  const drop = planeDropPreviewElement(part("div", "drop", null, {}, doc), { name: "core.drop", label: "놓을 자리" });
   drop.hidden = true;
   const picker = part("div", "picker", "picker", { "data-native-modal": "menu" }, doc);
   picker.hidden = true;
-  const mark = part("div", "focusMark", "focus-mark", {}, doc);
+  // The focus mark is planeFocusMark of the spec; markFocus of plane.js places it over the slot of the focused card.
+  const mark = planeFocusMarkElement(part("div", "focusMark", null, {}, doc));
   mark.hidden = true;
   el.append(rail, drop, picker, mark);
   return el;
@@ -80,7 +83,7 @@ export function workArea(doc = document) {
   const work = part("div", "work", "work", {}, doc);
   const hint = part("div", "closedHint", "closed-hint", {}, doc);
   hint.hidden = true;
-  const stage = part("main", null, "stage", {}, doc);
+  const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
   const bottom = part("div", "projectRow", "tabs tabs--project tabs--bottom", {}, doc);
   bottom.hidden = true;

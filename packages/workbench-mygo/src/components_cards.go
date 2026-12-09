@@ -102,19 +102,6 @@ func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32
 		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(children)
 }
 
-// groupNameText draws the name of a group card in its header: one line of the text size size that ends in an ellipsis.
-func (s *Shell) groupNameText(c *ui.Context, name string, size float32) {
-	m := s.metrics
-	ui.Text(c, name).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(size).TextColor(s.palette.Fg2)
-}
-
-// headToolsRow draws the row of the head tools of a group card that the header shows in place of its folded buttons.
-func (s *Shell) headToolsRow(c *ui.Context, children func()) {
-	m := s.metrics
-	ui.Row(c).Gap(m.cardActsGap).Padding(m.cardActsPad).Radius(s.radiusSmall()).Shrink(0).
-		Children(children)
-}
-
 // stageBox draws the stage around the plane: a box of width and stage that reports its presses to observe and holds children.
 func stageBox(c *ui.Context, width, stage float32, observe func(ui.InputEvent), children func()) {
 	ui.Box(c).Size(width, stage).ObserveInput(observe).Children(children)
@@ -187,13 +174,6 @@ func (s *Shell) iconMark(c *ui.Context, icon *ui.SVG, color ui.Color) {
 	ui.Icon(c, icon).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// pairRow draws the frame of the group split buttons, which the element tree names by the names of its two buttons (label).
-func (s *Shell) pairRow(c *ui.Context, label string, buttons func()) {
-	m := s.metrics
-	ui.Row(c).Role(ui.RoleGroup).Label(label).Gap(m.cardActsGap).Padding(m.groupFramePad).
-		Radius(m.groupFrameRadius).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).Children(buttons)
-}
-
 // tabHolder draws the box that holds a tab, which is the element of the tab in the tree and takes no shrink.
 func tabHolder(c *ui.Context, id string) ui.Element {
 	return ui.Box(c.Key("tab-" + id)).Shrink(0)
@@ -218,11 +198,6 @@ func absoluteBox(c *ui.Context, left, top float32, children func()) {
 // closeMarkText draws the mark of the close button of a tab in color, one line at the lines height of the close button.
 func (s *Shell) closeMarkText(c *ui.Context, size float32, color ui.Color) {
 	ui.Text(c, tabCloseMark).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
-}
-
-// overlayToggleRow draws the row of the toggles of the tab overlays of a card head, which keeps its width (docs/spec/plugins.md#tab-overlays).
-func (s *Shell) overlayToggleRow(c *ui.Context, children func()) {
-	ui.Row(c).Gap(s.metrics.cardActsGap).AlignItems(ui.Center).Shrink(0).Children(children)
 }
 
 // surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
@@ -453,12 +428,6 @@ func glideStrip(state *ui.ScrollState, to float32) {
 	state.ScrollTo(to, 0, ui.Smooth)
 }
 
-// groupNameLabel lays out the name button of a group header: it keeps the focus where it is, grows over the room that the head buttons
-// leave, and stands its name at the start, padX from the end and start from the start, centred across (docs/spec/groups.md#headers).
-func groupNameLabel(label ui.Element, padX, start float32, name string) {
-	label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, padX, 0, start).Label(name).Tooltip(name)
-}
-
 // badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
 // at each side, as drawBadge draws it.
 func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
@@ -524,3 +493,157 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 }
 
 // generated:end cardButton
+
+// generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardToolPair draws the rounded frame around the two group split buttons inside the tool row of a card or group head: a row of no element
+// name, and children draws its items.
+func (s *Shell) cardToolPair(c *ui.Context, label string, children func()) {
+	ui.Row(c).Shrink(0).Padding(s.metrics.cardGroupFramePad, s.metrics.cardGroupFramePad, s.metrics.cardGroupFramePad, s.metrics.cardGroupFramePad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.cardGroupFrameRadius).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end cardToolPair
+
+// generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardOverlayRow draws the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its
+// width and takes the free room of the head before it: a row of no element name, and children draws its items.
+func (s *Shell) cardOverlayRow(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).Children(children)
+}
+
+// generated:end cardOverlayRow
+
+// generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeFocusMark paints the focus mark at the four corners of the focused card body around rect with p: at each corner an arm along the top
+// or bottom edge and one along the side, focus-mark-len long and focus-mark-t thick, in the color focus.
+func (s *Shell) planeFocusMark(p *ui.Painter, rect ui.Rect) {
+	length, thick := s.metrics.focusMarkLen, s.metrics.focusMarkT
+	left, top, right, bottom := rect.X, rect.Y, rect.X+rect.W, rect.Y+rect.H
+	for _, arm := range []ui.Rect{
+		{X: left, Y: top, W: length, H: thick},
+		{X: left, Y: top, W: thick, H: length},
+		{X: right - length, Y: top, W: length, H: thick},
+		{X: right - thick, Y: top, W: thick, H: length},
+		{X: left, Y: bottom - thick, W: length, H: thick},
+		{X: left, Y: bottom - length, W: thick, H: length},
+		{X: right - length, Y: bottom - thick, W: length, H: thick},
+		{X: right - thick, Y: bottom - length, W: thick, H: length},
+	} {
+		p.Fill(arm, s.palette.Focus, 0)
+	}
+}
+
+// generated:end planeFocusMark
+
+// generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeRule paints a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line in rect with
+// p.
+func (s *Shell) planeRule(p *ui.Painter, rect ui.Rect, virtual bool) {
+	fill := s.palette.Rule
+	if virtual {
+		fill = faded(s.palette.Rule, s.chromePercent("sp-line-crossing-mix"))
+	}
+	p.Fill(rect, fill, 0)
+}
+
+// generated:end planeRule
+
+// generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeDropPreview draws the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it at
+// rect in c, the element name of the role group and the label label.
+func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string) {
+	fill := faded(s.palette.Focus, s.chromePercent("drop-mix"))
+	border, radius := s.metrics.dropBorder, s.palette.Radius
+	if s.palette.Seam() {
+		border, radius = s.palette.BorderWidth, 0
+	}
+	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).
+		Radius(radius).Background(fill).Border(border, s.palette.Focus)
+}
+
+// generated:end planeDropPreview
+
+// generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeDivider draws the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center at rect in
+// c, the element name of the role splitter that the press of command binds under key, with the resize cursor of axis; input takes its
+// gestures, the double press and the drag. It returns its grip, sp-grip-thickness across and sp-grip-length along the line at the center of
+// rect, in muted at sp-grip-mix and in focus under the pointer, the focus of the keys or while held, and grip.
+func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, axis string, grip, held bool, input func(ui.InputEvent) bool) (ui.Rect, ui.Color, bool) {
+	s.binder.Control(c, name, command, key)
+	cursor, across, along := ui.CursorResizeEW, s.metrics.spGripThickness, s.metrics.spGripLength
+	if axis == "y" {
+		cursor, across, along = ui.CursorResizeNS, along, across
+	}
+	// The focus stays where it is under a press, as a press on a divider is a drag and not a move of the keys.
+	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
+		HandleInput(input)
+	color := faded(s.palette.Muted, s.chromePercent("sp-grip-mix"))
+	if box.Hovered() || box.FocusVisible() || held {
+		color = s.palette.Focus
+	}
+	color = box.AnimateColor("grip", color, ui.Animation{Duration: s.metrics.gripTransition})
+	return ui.Rect{X: rect.X + (rect.W-across)/2, Y: rect.Y + (rect.H-along)/2, W: across, H: along}, color, grip
+}
+
+// planeDividerGrip paints the grip that planeDivider returned, moved by dx and dy, with p, round at its ends.
+func planeDividerGrip(p *ui.Painter, grip ui.Rect, color ui.Color, dx, dy float32) {
+	grip.X += dx
+	grip.Y += dy
+	p.Fill(grip, color, min(grip.W, grip.H)/2)
+}
+
+// generated:end planeDivider
+
+// generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeStage draws the edge of the stage around the plane along the edge of rect in c: a line of the border width in rule with the radius
+// r-rail, none at the seam. It takes no pointer.
+func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
+	border, radius := s.palette.BorderWidth, s.palette.Radius+s.palette.HalfGap()
+	if s.palette.Seam() {
+		radius = 0
+	}
+	ui.Box(c).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).BorderWidth(border, border, border, border).
+		BorderColor(s.palette.Rule).Radius(radius).PassThrough()
+}
+
+// generated:end planeStage
+
+// generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// groupName draws the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
+// focus, a double press renames the group card and a drag moves it. It is the button name that runs command with params under key, which
+// keeps the focus where it is, grows over the room of its holder and shows text at its start, in one line of text-small-at-base in fg2 cut
+// with an ellipsis, tab-pad-x inside each end and none at the start while lead is set, with the grab cursor. double takes its double press
+// and input its drag.
+func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, text string, lead bool, double func(ui.Element), input func(ui.InputEvent) bool) {
+	pad := s.metrics.tabPadX
+	start := pad
+	if lead {
+		start = 0
+	}
+	handle := s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorGrab).KeepFocus().
+		Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, pad, 0, start)
+	double(handle)
+	handle.HandleInput(input)
+	handle.Children(func() {
+		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+	})
+}
+
+// generated:end groupName
+
+// generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardToolRow draws the framed row of the tools of a card or group head, which keeps its width at the end of the head: a row of no element
+// name, and children draws its items.
+func (s *Shell) cardToolRow(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2")).Children(children)
+}
+
+// generated:end cardToolRow

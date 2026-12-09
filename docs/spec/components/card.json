@@ -161,6 +161,359 @@
           "class": "ui-button"
         }
       }
+    },
+    {
+      "name": "cardToolRow",
+      "family": "card",
+      "summary": "the framed row of the tools of a card or group head, which keeps its width at the end of the head",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-acts-gap",
+        "padding": [
+          "card-acts-pad"
+        ],
+        "radius": "r-2",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "fixed": true,
+        "push": "end"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__acts"
+        }
+      }
+    },
+    {
+      "name": "cardToolPair",
+      "family": "card",
+      "summary": "the rounded frame around the two group split buttons inside the tool row of a card or group head",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-acts-gap",
+        "padding": [
+          "card-group-frame-pad"
+        ],
+        "radius": "card-group-frame-radius",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__pair"
+        }
+      }
+    },
+    {
+      "name": "cardOverlayRow",
+      "family": "card",
+      "summary": "the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-acts-gap",
+        "fixed": true,
+        "push": "end"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__overlays"
+        }
+      }
+    },
+    {
+      "name": "planeFocusMark",
+      "family": "card",
+      "summary": "the focus mark at the four corners of the focused card body",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "corners"
+      },
+      "look": {
+        "color": "focus",
+        "length": "focus-mark-len",
+        "thick": "focus-mark-t"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "focus-mark"
+        }
+      }
+    },
+    {
+      "name": "planeRule",
+      "family": "card",
+      "summary": "a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "virtual",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "plate"
+      },
+      "look": {
+        "fill": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "virtual",
+          "look": {
+            "fill": {
+              "of": "rule",
+              "alpha": "sp-line-crossing-mix"
+            }
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "sp-rule"
+        }
+      }
+    },
+    {
+      "name": "planeDropPreview",
+      "family": "card",
+      "summary": "the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "plate",
+        "label": "label",
+        "shape": "drop"
+      },
+      "look": {
+        "fill": {
+          "of": "focus",
+          "alpha": "drop-mix"
+        },
+        "border": "drop-border",
+        "edge": "focus",
+        "radius": "r",
+        "seam": "square"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "drop"
+        }
+      }
+    },
+    {
+      "name": "planeDivider",
+      "family": "card",
+      "summary": "the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center",
+      "element": "name",
+      "role": "separator",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "axis",
+          "kind": "choice",
+          "values": [
+            "x",
+            "y"
+          ],
+          "default": "x"
+        },
+        {
+          "name": "grip",
+          "kind": "flag"
+        },
+        {
+          "name": "held",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "seam",
+        "axis": "axis",
+        "grip": "grip",
+        "held": "held"
+      },
+      "look": {
+        "thick": "sp-grip-thickness",
+        "length": "sp-grip-length",
+        "fill": {
+          "of": "muted",
+          "alpha": "sp-grip-mix"
+        },
+        "active": "focus",
+        "transition": "grip-transition"
+      },
+      "states": [],
+      "behaviors": [
+        "press",
+        "doublePress",
+        "drag"
+      ],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "sp-divider"
+        }
+      }
+    },
+    {
+      "name": "planeStage",
+      "family": "card",
+      "summary": "the edge of the stage around the plane",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "border"
+      },
+      "look": {
+        "edge": "rule",
+        "radius": "r-rail",
+        "seam": "square"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "stage"
+        }
+      }
+    },
+    {
+      "name": "groupName",
+      "family": "card",
+      "summary": "the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a double press renames the group card and a drag moves it",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "handle",
+        "text": "text",
+        "lead": "lead"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "color": "fg2",
+        "pad": "tab-pad-x"
+      },
+      "states": [],
+      "behaviors": [
+        "press",
+        "doublePress",
+        "drag"
+      ],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "group__name"
+        }
+      }
     }
   ]
 }

@@ -25,7 +25,8 @@ use crate::{
     components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
-    plane_drag::HeaderDrag,
+    plane_drag::{DividerDrag, DividerHold, HeaderDrag, HeaderHold},
+    settings_controls::{Command, Gesture, Gestures},
     surfaces::{Slot, SurfaceSlots},
 };
 
@@ -96,7 +97,7 @@ fn points(name: &str) -> f64 {
 
 /// head_dot_look returns the look of the accent dot of a card head, CardHeadDot: the palette and the size of look at the frame factor 1,
 /// as the head of a card draws its lengths without a factor ([rendering](../../../docs/spec/text-size.md#rendering)).
-fn head_dot_look(look: Look) -> FrameLook {
+pub(crate) fn head_dot_look(look: Look) -> FrameLook {
     FrameLook {
         palette: look.palette,
         size: look.size,
@@ -471,7 +472,10 @@ impl RenderOnce for CardHead {
             )
             .child(card_tabs(tabs))
             .map(|row| match overlays {
-                OverlaysFit::Bar if !toggles.is_empty() => row.child(toggle_row(toggles)),
+                OverlaysFit::Bar if !toggles.is_empty() => {
+                    // The row of the toggles is cardOverlayRow of the spec.
+                    row.child(CardOverlayRow::new(head_dot_look(look)).children(toggles))
+                }
                 _ => row.children(toggles),
             })
             .when_some(self.badge, |row, (text, tone)| {
@@ -509,6 +513,12 @@ fn paired(tools: &[HeadTool]) -> Option<usize> {
     tools
         .windows(2)
         .position(|pair| pair[0].status == "group-x" && pair[1].status == "group-y")
+}
+
+/// pair_label is the accessible name of the frame of the group split tools: the names of its two tools in `cardTools`.
+fn pair_label() -> String {
+    let d = declarations();
+    format!("{}, {}", d.card_tool("group-x"), d.card_tool("group-y"))
 }
 
 /// tools_width returns the width in points of the tool row of tools: the buttons `card-acts-gap` apart inside the padding
@@ -574,13 +584,20 @@ fn tool_parts(
             while let Some((index, tool)) = tools.next() {
                 match tools.next_if(|_| Some(index) == pair) {
                     Some((_, next)) => row.push(
-                        pair_frame(&look, [tool_button(tool, true), tool_button(next, true)])
+                        // The frame is cardToolPair of the spec, a group named by the names of its two tools.
+                        CardToolPair::new(pair_label(), head_dot_look(look))
+                            .children([tool_button(tool, true), tool_button(next, true)])
                             .into_any_element(),
                     ),
                     None => row.push(tool_button(tool, true).into_any_element()),
                 }
             }
-            vec![tool_row(&look, row).into_any_element()]
+            // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
+            vec![
+                CardToolRow::new(head_dot_look(look))
+                    .children(row)
+                    .into_any_element(),
+            ]
         }
         stage => tools
             .into_iter()
@@ -590,18 +607,6 @@ fn tool_parts(
             })
             .collect(),
     }
-}
-
-/// toggle_row draws the row of the toggles of the tab overlays of a card head, the `.chrome__overlays` of the page workbench: the
-/// toggles `card-acts-gap` apart, which keeps its width ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
-fn toggle_row(toggles: Vec<OverlayToggle>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_none()
-        .flex_row()
-        .items_center()
-        .gap(declarations().length("card-acts-gap"))
-        .children(toggles)
 }
 
 /// badge_width returns the width in points of the Badge with text as it lays out in window: the text at `set-text-xs` in the semibold
@@ -711,41 +716,6 @@ impl RenderOnce for OverlayToggle {
             .on_press(self.press)
             .into_any_element()
     }
-}
-
-/// tool_row draws the row of the tools of a card head, the `.chrome__acts` of the page workbench: the tools `card-acts-gap` apart
-/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-2.
-fn tool_row(look: &Look, tools: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    let d = declarations();
-    div()
-        .flex()
-        .flex_none()
-        .flex_row()
-        .items_center()
-        .gap(d.length("card-acts-gap"))
-        .p(d.length("card-acts-pad"))
-        .rounded(radius_xs(look))
-        .border(look.palette.bw)
-        .border_color(look.palette.edge)
-        .children(tools)
-}
-
-/// pair_frame draws the frame that holds the two group split tools of a card head, the `.chrome__pair` of the page workbench: the
-/// tools `card-acts-gap` apart inside the padding `card-group-frame-pad` and the border of the theme width in edge, with the radius
-/// `card-group-frame-radius` ([headers](../../../docs/spec/groups.md#headers)).
-fn pair_frame(look: &Look, tools: [HeadButton; 2]) -> impl IntoElement {
-    let d = declarations();
-    div()
-        .flex()
-        .flex_none()
-        .flex_row()
-        .items_center()
-        .gap(d.length("card-acts-gap"))
-        .p(d.length("card-group-frame-pad"))
-        .rounded(d.length("card-group-frame-radius"))
-        .border(look.palette.bw)
-        .border_color(look.palette.edge)
-        .children(tools)
 }
 
 /// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
@@ -990,9 +960,8 @@ pub fn group_card(
         )
 }
 
-/// GroupPresses are the presses of a group header that run no head tool: the name, which clears the focus, and ⋯.
+/// GroupPresses are the presses of a group header that run no head tool and no gesture of its name: ⋯.
 pub struct GroupPresses {
-    pub name: Press,
     pub tools: Press,
 }
 
@@ -1036,8 +1005,9 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
 /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
-/// state of each tool, as the head of a content card reports its `acts`. A press and drag on the header outside its head buttons
-/// starts the drag of its group card, [HeaderDrag], which runs its drag handler
+/// state of each tool, as the head of a content card reports its `acts`. The name is the generated [GroupName], which fills the room
+/// of the header outside its controls and runs the gestures of the header: a press clears the focus, a double press renames the group
+/// and a drag carries its drag command as a [HeaderDrag], which runs its hold handler
 /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
 #[derive(IntoElement)]
 pub struct GroupHead {
@@ -1051,15 +1021,15 @@ pub struct GroupHead {
     presses: GroupPresses,
     tools: Vec<HeadTool>,
     activity: Option<SharedString>,
-    rename: Option<Press>,
+    gestures: Gestures,
+    hold: Option<HeaderHold>,
     field: Option<RenameField>,
-    drag: Option<Press>,
     choices: Option<GroupChoices>,
 }
 
 impl GroupHead {
     /// new returns the header of the group card key named name, width by height (size), in colors, with its content the padding
-    /// pad inside its sides, whose name and ⋯ run presses.
+    /// pad inside its sides, whose ⋯ runs presses.
     pub fn new(
         binder: &Rc<Binder>,
         key: impl Into<SharedString>,
@@ -1079,9 +1049,9 @@ impl GroupHead {
             presses,
             tools: Vec::new(),
             activity: None,
-            rename: None,
+            gestures: Gestures::default(),
+            hold: None,
             field: None,
-            drag: None,
             choices: None,
         }
     }
@@ -1092,15 +1062,15 @@ impl GroupHead {
         self
     }
 
-    /// on_drag sets the handler that the start of a drag of the header runs.
-    pub fn on_drag(mut self, drag: Press) -> Self {
-        self.drag = Some(drag);
+    /// gestures sets the commands of the gestures of the name: its press, its double press and its drag.
+    pub fn gestures(mut self, gestures: Gestures) -> Self {
+        self.gestures = gestures;
         self
     }
 
-    /// on_rename sets the handler that a double press on the name runs.
-    pub fn on_rename(mut self, rename: Press) -> Self {
-        self.rename = Some(rename);
+    /// on_hold sets the handler that the start of a drag of the name runs with the drag.
+    pub fn on_hold(mut self, hold: HeaderHold) -> Self {
+        self.hold = Some(hold);
         self
     }
 
@@ -1174,7 +1144,6 @@ impl RenderOnce for GroupHead {
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
         let size = look.text("text-small-at-base");
-        let pad_x = d.length("tab-pad-x");
         let (icon, gap) = activity_mark(size);
         let activity = self.activity.map(|activity| {
             div()
@@ -1188,37 +1157,20 @@ impl RenderOnce for GroupHead {
                     look,
                 ))
         });
-        let press = self.presses.name.clone();
-        let rename = self.rename.clone();
-        let name = Bound::new(
-            self.binder.clone(),
+        let lead = activity.is_some();
+        let name = GroupName::new(
+            &self.binder,
             "core.group.name",
-            div()
-                .id(ElementId::Name(
-                    format!("core.group.name/{}", self.key).into(),
-                ))
-                .flex_grow(1.)
-                .flex_shrink(1.)
-                .min_w(px(0.))
-                .pl(if activity.is_some() { px(0.) } else { pad_x })
-                .pr(pad_x)
-                .truncate()
-                .text_size(size)
-                .text_color(look.palette.fg2)
-                .on_click(move |event, window, cx| {
-                    // The release of a drag of the header is no press of the name.
-                    if cx.has_active_drag() {
-                        return;
-                    }
-                    match (event.click_count(), rename.as_ref()) {
-                        (2, Some(rename)) => rename(window, cx),
-                        _ => press(window, cx),
-                    }
-                })
-                .child(self.name.clone()),
+            self.key.clone(),
+            self.name,
+            lead,
+            head_dot_look(look),
         )
-        .text(self.name)
-        .on_press(self.presses.name);
+        .commands(self.gestures);
+        let name = match self.hold {
+            Some(hold) => name.on_hold(hold),
+            None => name,
+        };
         let name = match self.field {
             Some(field) => field.into_any_element(),
             None => name.into_any_element(),
@@ -1255,7 +1207,6 @@ impl RenderOnce for GroupHead {
             .on_choose(offered.choose)
         });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
-        let drag = self.drag.map(|begin| (begin, self.key.to_string()));
         let row = div()
             .id(ElementId::Name(
                 format!("core.group.header/{}", self.key).into(),
@@ -1276,15 +1227,7 @@ impl RenderOnce for GroupHead {
             .child(name)
             .children(choices)
             .children(tools)
-            .child(more)
-            .when_some(drag, |row, (begin, card)| {
-                row.on_drag(HeaderDrag { card }, move |_, _, window, cx| {
-                    begin(window, cx);
-                    // The group card stays at its place while it is dragged, and the drop preview shows where it goes, so the
-                    // pointer carries no view.
-                    cx.new(|_| EmptyView)
-                })
-            });
+            .child(more);
         Bound::new(self.binder, "core.group.header", row)
             .role("group")
             .report(self.key, Value::Object(acts))
@@ -1334,7 +1277,7 @@ pub fn group_frame(
 /// so the stage draws its top line over the bottom line of the space bar and the edge of the plane is one line
 /// ([values](../../../docs/spec/settings.md#values)).
 pub fn stage(
-    edge: Frame,
+    edge: PlaneStage,
     share: Pixels,
     width: Pixels,
     height: Pixels,
@@ -1347,27 +1290,24 @@ pub fn stage(
         .w(width)
         .h(height)
         .overflow_hidden()
-        .child(
-            div()
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .border(edge.border)
-                .border_color(edge.color)
-                .rounded(edge.radius),
-        )
+        .child(edge)
         .children(parts)
 }
 
 /// StageDrag holds the handlers of the drag of a group header over the stage
 /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)): to takes each point of the drag in plane points, the
 /// plane standing at inset in the stage, and release takes the end of the drag, a release on the stage (true) or outside it (false).
+/// along takes each point of the drag of a divider along its axis in the stage ([drawing](../../../docs/spec/groups.md#drawing)),
+/// whose release is release too.
 pub struct StageDrag {
     pub inset: Pixels,
     pub to: DragPoint,
+    pub along: DragAlong,
     pub release: DragRelease,
 }
+
+/// DragAlong takes a point of the drag of a divider along its axis in the stage.
+type DragAlong = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
 /// DragPoint takes a point of the drag of a group header in plane points.
 type DragPoint = Rc<dyn Fn(f64, f64, &mut Window, &mut App)>;
@@ -1375,16 +1315,30 @@ type DragPoint = Rc<dyn Fn(f64, f64, &mut Window, &mut App)>;
 /// DragRelease takes the end of the drag of a group header: a release on the stage (true) or outside it (false).
 type DragRelease = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
-/// dragged gives the stage the handlers of the drag of a group header: each move of the pointer while a [HeaderDrag] is active runs
-/// to with the point in plane points, wherever the pointer is, and the release of the left button runs release.
+/// dragged gives the stage the handlers of the drag of a group header and of a divider: each move of the pointer while a [HeaderDrag]
+/// is active runs to with the point in plane points, and while a [DividerDrag] is active along with the point along its axis in the
+/// stage, wherever the pointer is, and the release of the left button runs release.
 pub fn dragged(stage: Div, drag: StageDrag) -> Div {
-    let StageDrag { inset, to, release } = drag;
+    let StageDrag {
+        inset,
+        to,
+        along,
+        release,
+    } = drag;
     let outside = release.clone();
     let number = |pixels: Pixels| f64::from(f32::from(pixels));
     stage
         .on_drag_move::<HeaderDrag>(move |event, window, cx| {
             let point = event.event.position - event.bounds.origin;
             to(number(point.x - inset), number(point.y - inset), window, cx);
+        })
+        .on_drag_move::<DividerDrag>(move |event, window, cx| {
+            let point = event.event.position - event.bounds.origin;
+            let at = match event.drag(cx).across_y {
+                true => point.y,
+                false => point.x,
+            };
+            along(number(at), window, cx);
         })
         .capture_any_mouse_up(move |_, window, cx| release(true, window, cx))
         .on_mouse_up_out(MouseButton::Left, move |_, window, cx| {
@@ -1842,6 +1796,7 @@ pub struct CardButton {
     fill: bool,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl CardButton {
@@ -1868,6 +1823,7 @@ impl CardButton {
             fill,
             look: look.unframed(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -1875,10 +1831,34 @@ impl CardButton {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled =
+            self.disabled || (self.press.is_none() && self.commands.press().is_none());
+        vec![control]
+    }
 }
 
 impl CardButton {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -2275,3 +2255,705 @@ pub fn sided(
                 .child(footer),
         )
 }
+
+// generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardToolPair is the rounded frame around the two group split buttons inside the tool row of a card or group head: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardToolPair {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl CardToolPair {
+    /// new returns the rounded frame around the two group split buttons inside the tool row of a card or group head.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for CardToolPair {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardToolPair {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(d.length("card-acts-gap"))
+            .pt(declarations().length("card-group-frame-pad"))
+            .pr(declarations().length("card-group-frame-pad"))
+            .pb(declarations().length("card-group-frame-pad"))
+            .pl(declarations().length("card-group-frame-pad"))
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("card-group-frame-radius"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardToolPair
+
+// generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardOverlayRow is the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width
+/// and takes the free room of the head before it: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct CardOverlayRow {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardOverlayRow {
+    /// new returns the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardOverlayRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardOverlayRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .ml_auto()
+            .gap(d.length("card-acts-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardOverlayRow
+
+// generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneFocusMark is the focus mark at the four corners of the focused card body: at each corner of its rectangle an arm along the top or
+/// bottom edge and one along the side, focus-mark-len long and focus-mark-t thick, in the color focus.
+#[derive(IntoElement)]
+pub struct PlaneFocusMark {
+    rect: Bounds<Pixels>,
+    look: FrameLook,
+}
+
+impl PlaneFocusMark {
+    /// new returns the focus mark at the four corners of the focused card body around rect in the stage.
+    pub fn new(rect: Bounds<Pixels>, look: FrameLook) -> Self {
+        Self { rect, look }
+    }
+}
+
+impl RenderOnce for PlaneFocusMark {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let (length, thick) = (
+            self.look.length("focus-mark-len"),
+            self.look.length("focus-mark-t"),
+        );
+        let (left, top) = (self.rect.origin.x, self.rect.origin.y);
+        let (right, bottom) = (left + self.rect.size.width, top + self.rect.size.height);
+        let arms = [
+            (left, top, length, thick),
+            (left, top, thick, length),
+            (right - length, top, length, thick),
+            (right - thick, top, thick, length),
+            (left, bottom - thick, length, thick),
+            (left, bottom - length, thick, length),
+            (right - length, bottom - thick, length, thick),
+            (right - thick, bottom - length, thick, length),
+        ];
+        let color = self.look.palette.focus;
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .children(arms.map(|(x, y, width, height)| {
+                div().absolute().left(x).top(y).w(width).h(height).bg(color)
+            }))
+    }
+}
+
+// generated:end planeFocusMark
+
+// generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneRule is a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line, placed by its
+/// caller at its rectangle in the stage.
+#[derive(IntoElement)]
+pub struct PlaneRule {
+    rect: Bounds<Pixels>,
+    r#virtual: bool,
+    look: FrameLook,
+}
+
+impl PlaneRule {
+    /// new returns a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line at rect in the
+    /// stage.
+    pub fn new(rect: Bounds<Pixels>, r#virtual: bool, look: FrameLook) -> Self {
+        Self {
+            rect,
+            r#virtual,
+            look,
+        }
+    }
+}
+
+impl RenderOnce for PlaneRule {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let mut fill = self.look.palette.rule;
+        if self.r#virtual {
+            fill = crate::components::mix(
+                self.look.palette.rule,
+                declarations().share("sp-line-crossing-mix"),
+                crate::components::transparent(),
+            );
+        }
+        div()
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .bg(fill)
+    }
+}
+
+// generated:end planeRule
+
+// generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneDropPreview is the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it, placed
+/// by its caller at its rectangle in the stage, the element of its name of the role group.
+#[derive(IntoElement)]
+pub struct PlaneDropPreview {
+    binder: Rc<Binder>,
+    surfaces: Rc<SurfaceSlots>,
+    rect: Bounds<Pixels>,
+    name: SharedString,
+    label: SharedString,
+    seam: bool,
+    look: FrameLook,
+}
+
+impl PlaneDropPreview {
+    /// new returns the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it at rect in
+    /// the stage.
+    pub fn new(
+        binder: &Rc<Binder>,
+        surfaces: &Rc<SurfaceSlots>,
+        rect: Bounds<Pixels>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        seam: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            surfaces: surfaces.clone(),
+            rect,
+            name: name.into(),
+            label: label.into(),
+            seam,
+            look,
+        }
+    }
+}
+
+impl RenderOnce for PlaneDropPreview {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let fill = crate::components::mix(
+            self.look.palette.focus,
+            declarations().share("drop-mix"),
+            crate::components::transparent(),
+        );
+        let (border, radius) = match self.seam {
+            true => (self.look.palette.bw, Pixels::ZERO),
+            false => (declarations().length("drop-border"), self.look.palette.r),
+        };
+        let line = self.look.palette.focus;
+        let surfaces = self.surfaces.clone();
+        div()
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    self.name.clone(),
+                    crate::components::accessible(
+                        div().id(ElementId::Name(self.name.clone())),
+                        "group",
+                        self.label.clone(),
+                    )
+                    .w(self.rect.size.width)
+                    .h(self.rect.size.height)
+                    .bg(fill)
+                    .border(border)
+                    .border_color(line)
+                    .rounded(radius),
+                )
+                .role("group"),
+            )
+            // The canvas fills the box of the plate, border included, and records it in its prepaint as the native view element records
+            // its slot; it paints nothing.
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, window, _| {
+                        surfaces.record_shape(crate::surfaces::Shape {
+                            id: "drop".into(),
+                            bounds,
+                            scale: window.scale_factor(),
+                            radius,
+                            line_width: border,
+                            fill: crate::components_plane::srgb(fill),
+                            line: crate::components_plane::srgb(line),
+                        });
+                    },
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .left_0()
+                .top_0()
+                .size_full(),
+            )
+    }
+}
+
+// generated:end planeDropPreview
+
+// generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneDivider is the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center, placed by
+/// its caller at its rectangle in the stage, the element of its name of the role separator.
+#[derive(IntoElement)]
+pub struct PlaneDivider {
+    binder: Rc<Binder>,
+    rect: Bounds<Pixels>,
+    name: SharedString,
+    key: SharedString,
+    axis: SharedString,
+    grip: bool,
+    held: bool,
+    commands: Gestures,
+    hold: Option<DividerHold>,
+    look: FrameLook,
+}
+
+impl PlaneDivider {
+    /// new returns the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center at rect in
+    /// the stage, the element name keyed by key on the axis axis, x or y.
+    pub fn new(
+        binder: &Rc<Binder>,
+        rect: Bounds<Pixels>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        axis: impl Into<SharedString>,
+        (grip, held): (bool, bool),
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            rect,
+            name: name.into(),
+            key: key.into(),
+            axis: axis.into(),
+            grip,
+            held,
+            commands: Gestures::default(),
+            hold: None,
+            look,
+        }
+    }
+
+    /// command makes a press of the binder on the divider run command.
+    pub fn command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Press, command);
+        self
+    }
+
+    /// double_command makes a double press of the divider run command.
+    pub fn double_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::DoublePress, command);
+        self
+    }
+
+    /// drag_command makes a drag of the divider run command, with the position where the drag leaves the line.
+    pub fn drag_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Drag, command);
+        self
+    }
+
+    /// on_hold makes the start of a drag run hold with the drag and the point of the pointer along the axis in the stage.
+    pub fn on_hold(mut self, hold: DividerHold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for PlaneDivider {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let (thick, length) = (
+            declarations().length("sp-grip-thickness"),
+            declarations().length("sp-grip-length"),
+        );
+        let rest = crate::components::mix(
+            self.look.palette.muted,
+            declarations().share("sp-grip-mix"),
+            crate::components::transparent(),
+        );
+        let active = self.look.palette.focus;
+        let (rect, across_y) = (self.rect, self.axis.as_ref() == "y");
+        let (across, along) = match across_y {
+            true => (length, thick),
+            false => (thick, length),
+        };
+        let group = SharedString::from(format!("{}:{}", self.name, self.key));
+        let press = self
+            .commands
+            .press()
+            .and_then(|command| self.binder.press(command));
+        let double = self
+            .commands
+            .get(Gesture::DoublePress)
+            .and_then(|command| self.binder.press(command));
+        let drag = self.commands.get(Gesture::Drag).cloned().zip(self.hold);
+        // GPUI starts a drag only past its threshold: the area keeps where the pointer went down, from frame to frame, for the hold.
+        let pressed = window.use_keyed_state(
+            ElementId::Name(format!("{group}:pressed").into()),
+            cx,
+            |_, _| std::cell::Cell::new(Point::<Pixels>::default()),
+        );
+        let down = pressed.clone();
+        // The element has no accessible name of its own, as the separator of the page has none.
+        let area = crate::components::accessible(
+            div().id(ElementId::Name(group.clone())),
+            "separator",
+            SharedString::default(),
+        )
+        .group(group.clone())
+        .w(rect.size.width)
+        .h(rect.size.height)
+        .map(|area| match across_y {
+            true => area.cursor_row_resize(),
+            false => area.cursor_col_resize(),
+        })
+        .on_mouse_down(MouseButton::Left, move |event, window, cx| {
+            cx.stop_propagation();
+            down.read(cx).set(event.position);
+            if let Some(double) = double.as_ref().filter(|_| event.click_count == 2) {
+                double(window, cx);
+            }
+        })
+        .when_some(drag, |area, (command, hold)| {
+            // The point of the press along the axis in the stage starts the drag: the area stands at rect in the stage, and the pointer
+            // has moved from the press past the threshold when GPUI starts the drag at offset.
+            let start = match across_y {
+                true => rect.origin.y,
+                false => rect.origin.x,
+            };
+            area.on_drag(
+                DividerDrag { command, across_y },
+                move |drag, offset, window, cx| {
+                    let offset = offset - (window.mouse_position() - pressed.read(cx).get());
+                    let along = start + if across_y { offset.y } else { offset.x };
+                    hold(drag, f64::from(f32::from(along)), window, cx);
+                    // The line follows the pointer, so the pointer carries no view.
+                    cx.new(|_| EmptyView)
+                },
+            )
+        })
+        .when(self.grip, |area| {
+            area.child(
+                div()
+                    .absolute()
+                    .left((rect.size.width - across) / 2.)
+                    .top((rect.size.height - along) / 2.)
+                    .w(across)
+                    .h(along)
+                    .rounded(across.min(along) / 2.)
+                    .bg(if self.held { active } else { rest })
+                    .group_hover(group, |grip| grip.bg(active)),
+            )
+        });
+        let bound = Bound::new(self.binder.clone(), self.name.clone(), area).role("separator");
+        div()
+            .absolute()
+            .left(rect.origin.x)
+            .top(rect.origin.y)
+            .child(match press {
+                Some(press) => bound.on_press(press),
+                None => bound,
+            })
+    }
+}
+
+// generated:end planeDivider
+
+// generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneStage is the edge of the stage around the plane: a line of the border width in rule along the edge of the box that holds it, with
+/// the radius r-rail, none at the seam, the gap 0.
+#[derive(IntoElement)]
+pub struct PlaneStage {
+    gap: Pixels,
+    look: FrameLook,
+}
+
+impl PlaneStage {
+    /// new returns the edge of the stage around the plane at the gap of the plane gap.
+    pub fn new(gap: Pixels, look: FrameLook) -> Self {
+        Self { gap, look }
+    }
+}
+
+impl RenderOnce for PlaneStage {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let radius = match self.gap == Pixels::ZERO {
+            true => Pixels::ZERO,
+            false => self.look.palette.r + self.gap / 2.,
+        };
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.rule)
+            .rounded(radius)
+    }
+}
+
+// generated:end planeStage
+
+// generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// GroupName is the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus,
+/// a double press renames the group card and a drag moves it, the element of its name of the role button.
+#[derive(IntoElement)]
+pub struct GroupName {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    text: SharedString,
+    lead: bool,
+    commands: Gestures,
+    hold: Option<HeaderHold>,
+    look: FrameLook,
+}
+
+impl GroupName {
+    /// new returns the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
+    /// focus, a double press renames the group card and a drag moves it, the element name keyed by key showing text, with no padding at its
+    /// start while lead is set.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        lead: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            text: text.into(),
+            lead,
+            commands: Gestures::default(),
+            hold: None,
+            look,
+        }
+    }
+
+    /// command makes a press of the binder on the handle run command.
+    pub fn command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Press, command);
+        self
+    }
+
+    /// double_command makes a double press of the handle run command.
+    pub fn double_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::DoublePress, command);
+        self
+    }
+
+    /// drag_command makes a drag of the handle run command, with the target of the drop.
+    pub fn drag_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Drag, command);
+        self
+    }
+
+    /// commands sets the commands of all gestures at once.
+    pub fn commands(mut self, commands: Gestures) -> Self {
+        self.commands = commands;
+        self
+    }
+
+    /// on_hold makes the start of a drag run hold with the drag.
+    pub fn on_hold(mut self, hold: HeaderHold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for GroupName {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let pad = declarations().length("tab-pad-x");
+        let press = self
+            .commands
+            .press()
+            .and_then(|command| self.binder.press(command));
+        let double = self
+            .commands
+            .get(Gesture::DoublePress)
+            .and_then(|command| self.binder.press(command));
+        let drag = self.commands.get(Gesture::Drag).cloned().zip(self.hold);
+        let clicked = press.clone();
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let handle = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .flex_grow(1.)
+            .flex_shrink(1.)
+            .min_w(px(0.))
+            .pl(if self.lead { px(0.) } else { pad })
+            .pr(pad)
+            .truncate()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.fg2)
+            .cursor_grab()
+            .on_click(move |event, window, cx| {
+                // The release of a drag is no press of the handle.
+                if cx.has_active_drag() {
+                    return;
+                }
+                match (event.click_count(), double.as_ref(), clicked.as_ref()) {
+                    (2, Some(double), _) => double(window, cx),
+                    (_, _, Some(press)) => press(window, cx),
+                    _ => {}
+                }
+            })
+            .when_some(drag, |handle, (command, hold)| {
+                handle.on_drag(HeaderDrag { command }, move |drag, _, window, cx| {
+                    hold(drag, window, cx);
+                    // The holder stays at its place while it is dragged, and the drop preview shows where it goes, so the pointer
+                    // carries no view.
+                    cx.new(|_| EmptyView)
+                })
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder.clone(), self.name.clone(), handle)
+            .role("button")
+            .text(self.text);
+        match press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end groupName
+
+// generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardToolRow is the framed row of the tools of a card or group head, which keeps its width at the end of the head: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardToolRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardToolRow {
+    /// new returns the framed row of the tools of a card or group head, which keeps its width at the end of the head.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardToolRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardToolRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .ml_auto()
+            .gap(d.length("card-acts-gap"))
+            .pt(declarations().length("card-acts-pad"))
+            .pr(declarations().length("card-acts-pad"))
+            .pb(declarations().length("card-acts-pad"))
+            .pl(declarations().length("card-acts-pad"))
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.step("r-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardToolRow

@@ -644,6 +644,7 @@ pub struct ToastAction {
     item: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ToastAction {
@@ -661,6 +662,7 @@ impl ToastAction {
             item: item.into(),
             look: look.unframed(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -668,10 +670,33 @@ impl ToastAction {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
 }
 
 impl ToastAction {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -723,6 +748,7 @@ pub struct ToastClose {
     item: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ToastClose {
@@ -742,6 +768,7 @@ impl ToastClose {
             item: item.into(),
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -749,10 +776,33 @@ impl ToastClose {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for ToastClose {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -819,6 +869,7 @@ pub struct ToastLineClose {
     item: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl ToastLineClose {
@@ -838,6 +889,7 @@ impl ToastLineClose {
             item: item.into(),
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -845,10 +897,33 @@ impl ToastLineClose {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for ToastLineClose {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -913,6 +988,7 @@ pub struct ToastMore {
     tone: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
 
@@ -931,6 +1007,7 @@ impl ToastMore {
             tone: tone.into(),
             look: look.unframed(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             top: None,
         }
     }
@@ -939,10 +1016,33 @@ impl ToastMore {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
 }
 
 impl ToastMore {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);

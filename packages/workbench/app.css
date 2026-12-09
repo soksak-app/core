@@ -43,12 +43,6 @@
   --chip-on:color-mix(in srgb,var(--rail) var(--alpha-3),transparent);
   --chip-sel:color-mix(in srgb,var(--fg) var(--alpha-2),transparent);
   --inset:color-mix(in srgb,var(--fg) var(--inset-mix),transparent);
-
-  /* The view draws the line and the divider. This document specifies only the color; the view owns the shape and the cursor. */
-  --sp-line:var(--rule);
-  --sp-line-crossing:color-mix(in srgb,var(--rule) var(--sp-line-crossing-mix),transparent);
-  --sp-grip:color-mix(in srgb,var(--muted) var(--sp-grip-mix),transparent);
-  --sp-grip-active:var(--focus);
 }
 
 /* The light values of the status tokens, for a document that is opened alone. The settings set them with the other colors. */
@@ -260,13 +254,16 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:end statusButton */
 
 /* Plane */
-/* The stage holds the gutter around the plane with its border, as .cards of docs/design/settings-projects-plugins.html pads the cards by --gut, and pads it
-   by the insets that put the plane on the device pixel grid (alignPlane of device-grid.js). At the seam the inset is the border. */
+/* The stage holds the gutter around the plane inside its edge, the generated planeStage, as .cards of
+   docs/design/settings-projects-plugins.html pads the cards by --gut, and pads it by the insets that put the plane on the device pixel grid (alignPlane of device-grid.js). At the seam the inset is the border. */
+/* generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}
+:root[data-seam=line] .stage{border-radius:0}
+/* generated:end planeStage */
 .stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;
   position:relative;flex:1 1 auto;min-height:0;
   padding:calc(var(--stage-pad) + var(--plane-grid-top)) calc(var(--stage-pad) + var(--plane-grid-right))
-    calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left));
-  border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}
+    calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left))}
 .plane{position:relative;width:var(--fill);height:var(--fill)}
 
 /* There is one kind of card and only the roles differ: whether it takes a ratio or px, and whether it can be moved.
@@ -315,28 +312,11 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    edge with a gap and rule at the seam (docs/spec/groups.md#drawing). */
 .group__head{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 calc(var(--card-head-pad) + var(--bw));overflow:hidden;
   border-bottom:var(--bw) solid}
-.group__name{flex:1 1 auto;min-width:0;padding-left:var(--tab-pad-x);padding-right:var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);
-  color:var(--fg2);cursor:grab;user-select:none}
 /* The fit of a group header measures the name at the width of its text (docs/spec/groups.md#headers). */
 .group__head[data-measure] .group__name{flex:0 0 auto}
 
 /* The focus mark is shown only at the four corners of the body. A native surface is outside the CSS stack, so a mark drawn inside the
    card would be hidden under the surface; it is placed on the same layer as the surface. */
-.focus-mark{position:absolute;z-index:80;pointer-events:none;
-  background-image:
-    linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),
-    linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),
-    linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),
-    linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus));
-  background-size:
-    var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),
-    var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),
-    var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),
-    var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len);
-  background-position:
-    left top,left top, right top,right top,
-    left bottom,left bottom, right bottom,right bottom;
-  background-repeat:no-repeat}
 .focus-mark[hidden]{display:none}
 
 /* Seam
@@ -352,12 +332,11 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 
    The drop zone of a tab drag has the shape of the seam: no radius and a border of the border width, the width of
    the focus line. A wider border would draw a line thicker than the seam around the place where the tab lands. */
-:root[data-seam=line] .stage{--stage-pad:0px;border-radius:0}
+:root[data-seam=line] .stage{--stage-pad:0px}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
 :root[data-seam=line] .status{border-top-color:var(--rule)}
 :root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{
   outline:var(--bw) solid var(--focus)}
-:root[data-seam=line] .drop{border-radius:0;border:var(--bw) solid var(--focus)}
 /* At the seam a group card draws no border either: the line around it is the line of the plane, its header draws the line between it
    and the box below it in rule, and the mark of a group card that holds the focus paints the line outside the frame, as the focus of a card does.
    A nested group card and the focused card stand later in the paint order, so the innermost mark owns a line that several marked boxes
@@ -436,7 +415,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .activity{display:inline-grid;flex:0 0 auto;font-size:var(--activity-text);width:var(--activity-icon-em);height:var(--activity-icon-em);margin-right:calc(var(--activity-gap-em) - var(--activity-holder-gap))}
 .tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}
 .group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
-.group__head .activity + .group__name{padding-left:0}
 .bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
 .activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-activity);stroke-linecap:round;stroke-linejoin:round}
 .activity[data-activity=attention]{color:var(--focus)}
@@ -449,9 +427,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
   font-size:var(--text-small);border-radius:var(--r-2);opacity:var(--tab-x-opacity);cursor:pointer}
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
-/* The overlay toggles of the shown tab stand after the tab strip and before the card tools; each is the OverlayToggle of the view kit,
-   which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
-.chrome__overlays{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
+/* The overlay toggles of the shown tab stand after the tab strip and before the card tools, at the end that cardOverlayRow of the spec
+   takes; each is the OverlayToggle of the view kit, which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
 .chrome[data-overlays=menu] > .chrome__overlays{display:none}
@@ -460,12 +437,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
 .chrome__badge{margin-left:auto}
 .chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
-.chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-2);
-  flex:0 0 auto;border:var(--bw) solid var(--edge)}
-/* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons
-   (docs/spec/groups.md#headers). */
-.chrome__pair{display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-group-frame-pad);border-radius:var(--card-group-frame-radius);
-  border:var(--bw) solid var(--edge)}
 .chrome__act{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
   background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
 .chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);
@@ -532,13 +503,13 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card[data-sidebar-bottom=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=bottom]::after,
 .card[data-sidebar-left=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=left]::after,
 .card[data-sidebar-right=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=right]::after{content:"";
-  position:absolute;inset:0;margin:auto;width:var(--grip-dot);height:var(--grip-dot);border-radius:var(--circle);color:var(--sp-grip);background:currentColor;
+  position:absolute;inset:0;margin:auto;width:var(--grip-dot);height:var(--grip-dot);border-radius:var(--circle);color:color-mix(in srgb,var(--muted) var(--sp-grip-mix),transparent);background:currentColor;
   transition:color var(--grip-transition)}
 .card-sidebar__grip[data-side-of=top]::after,.card-sidebar__grip[data-side-of=bottom]::after{
   box-shadow:calc(0px - var(--grip-dot-spacing)) 0 currentColor,var(--grip-dot-spacing) 0 currentColor}
 .card-sidebar__grip[data-side-of=left]::after,.card-sidebar__grip[data-side-of=right]::after{
   box-shadow:0 calc(0px - var(--grip-dot-spacing)) currentColor,0 var(--grip-dot-spacing) currentColor}
-.card-sidebar__grip:hover::after,.card-sidebar__grip:active::after{color:var(--sp-grip-active)}
+.card-sidebar__grip:hover::after,.card-sidebar__grip:active::after{color:var(--focus)}
 /* The status line stays on one line when the card becomes narrow. If it wrapped, it would be cut off within 22px,
    the second line would disappear, and the vertical alignment of the first line would also shift. */
 .status{display:flex;align-items:center;padding:0 var(--u-4);font-size:var(--text-caption);
@@ -568,8 +539,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-full-rule=over] .sp-rule[data-virtual=true]{z-index:70}
 :root[data-full-rule=none] .sp-rule[data-virtual=true]{display:none}
 .sp-divider{z-index:4}
-/* A stretch of a divider shorter than its grip draws none, so no grip reaches into a header (docs/spec/groups.md#drawing). */
-.sp-divider[data-grip=false]::after{content:none}
 
 /* The rail outline is drawn only inside the passage. A fill that covers the inside of a card would be hidden by the native surface
    in the application, so it is not drawn here either. */
@@ -592,12 +561,24 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .standin{position:absolute;inset:0;background:var(--card);color:var(--fg);
   font-size:var(--text-small);padding:var(--surface-pad-y) var(--surface-pad-x);overflow:hidden}
 .standin b{color:var(--fg)}
-/* The drop preview, the component `drop`. Its z is lower than the surfaces, so the host repeats it as a shape over the shown surface
-   hosts with the values of this rule (docs/spec/hosts.md#platform-interface). */
-.drop{position:absolute;z-index:40;pointer-events:none;border-radius:var(--r);
-  background:color-mix(in srgb,var(--focus) var(--drop-mix),transparent);
-  border:var(--drop-border) solid var(--focus)}
-.drop[hidden]{display:none}
+/* The drop preview is planeDropPreview of the spec. Its z is lower than the surfaces, so the host repeats it as the shape drop over the
+   shown surface hosts with the values of its rules (docs/spec/hosts.md#platform-interface). */
+.plane > .drop{z-index:40}
+/* generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r)}
+:root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}
+/* generated:end planeDropPreview */
+
+/* generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.sp-divider::after{content:"";position:absolute;inset:0;margin:auto;border-radius:var(--circle);background:color-mix(in srgb, var(--muted) var(--sp-grip-mix), transparent);transition:background var(--grip-transition)}
+.sp-divider:hover::after,.sp-divider:focus-visible::after,.sp-divider[data-dragging]::after{background:var(--focus)}
+.sp-divider[data-axis=x]{cursor:col-resize}
+.sp-divider[data-axis=x]::after{width:var(--sp-grip-thickness);height:var(--sp-grip-length)}
+.sp-divider[data-axis=y]{cursor:row-resize}
+.sp-divider[data-axis=y]::after{width:var(--sp-grip-length);height:var(--sp-grip-thickness)}
+.sp-divider[data-grip=false]::after{content:none}
+@media (prefers-reduced-motion:reduce){.sp-divider::after{transition:none}}
+/* generated:end planeDivider */
 
 /* The picker layer is a DOM element. Its z is lower than the surface and only the overlapping surface is hidden.
    A higher z would be hidden by the surface in the application. */
@@ -1103,3 +1084,27 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .spec-suggest__row{display:flex;align-items:center;gap:var(--set-btn-gap);padding-top:var(--u-2);padding-right:var(--set-input-pad);padding-bottom:var(--u-2);padding-left:var(--set-input-pad);border-radius:var(--set-r-chip);color:var(--fg);white-space:nowrap;cursor:pointer}
 .spec-suggest__row--hi{background:var(--acc-soft)}
 /* generated:end genericSuggest */
+
+/* generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome__pair{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;padding:var(--card-group-frame-pad);border:var(--bw) solid var(--edge);border-radius:var(--card-group-frame-radius)}
+/* generated:end cardToolPair */
+
+/* generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome__overlays{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;margin-inline-start:auto}
+/* generated:end cardOverlayRow */
+/* generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.focus-mark{position:absolute;z-index:80;pointer-events:none;background-image:linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus));background-size:var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len);background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom;background-repeat:no-repeat}
+/* generated:end planeFocusMark */
+/* generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.sp-rule{position:absolute;pointer-events:none;background:var(--rule)}
+.sp-rule[data-virtual=true]{background:color-mix(in srgb, var(--rule) var(--sp-line-crossing-mix), transparent)}
+/* generated:end planeRule */
+
+/* generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.group__name{flex:1 1 auto;min-width:0;padding-left:var(--tab-pad-x);padding-right:var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);color:var(--fg2);cursor:grab;user-select:none}
+.group__name--lead{padding-left:0}
+/* generated:end groupName */
+
+/* generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome__acts{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;margin-inline-start:auto;padding:var(--card-acts-pad);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
+/* generated:end cardToolRow */

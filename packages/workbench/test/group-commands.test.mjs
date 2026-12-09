@@ -238,7 +238,8 @@ test("core.tab.move joins a tab at the index of a tab strip, and a point on a ta
 
 test("a drag of the header of a group card moves the group card beside a card and exchanges it on the centre of a content card", { timeout: 5000 }, async () => {
   arrange();
-  const head = () => document.querySelector(`.group[data-group-card="card-4"] > .group__head`);
+  // The name fills the header outside its controls and carries the drag (docs/spec/groups.md#moving-and-dropping).
+  const head = () => document.querySelector(`.group[data-group-card="card-4"] > .group__head > .group__name`);
   const drag = async (to) => {
     const group = plane.currentTree().rect("card-4");
     pointer(head(), "pointerdown", group.x + 30, group.y + 10);
@@ -248,7 +249,7 @@ test("a drag of the header of a group card moves the group card beside a card an
     return during;
   };
   // A press on a button of the header starts no drag.
-  pointer(head().querySelector("button"), "pointerdown", 10, 10);
+  pointer(head().parentElement.querySelector("button"), "pointerdown", 10, 10);
   assert.equal(await status("core.drag"), null, "a press on a header button started a drag");
   const third = plane.currentTree().rect("card-3");
   const beside = await drag({ x: third.x + third.w - 40, y: third.y + third.h / 2 });

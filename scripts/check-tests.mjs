@@ -74,7 +74,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/coverage-room.test.mjs", "scripts/test/room-coverage.test.mjs", "scripts/test/generate-rich-text.test.mjs", "scripts/test/member-palette.test.mjs", "scripts/test/generate-room.test.mjs", "scripts/test/generate-align-self.test.mjs", "scripts/test/generate-ratio-width.test.mjs", "scripts/test/generate-context.test.mjs", "scripts/test/generate-breakpoints.test.mjs", "scripts/test/generate-overlay.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs", "scripts/test/generate-row-width.test.mjs", "scripts/test/generate-row-justify.test.mjs", "scripts/test/generate-row-item.test.mjs", "scripts/test/generate-row-border.test.mjs", "scripts/test/settings-spec-parts.test.mjs", "scripts/test/generate-top-item.test.mjs", "scripts/test/generate-breaks-path.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/coverage-room.test.mjs", "scripts/test/room-coverage.test.mjs", "scripts/test/generate-rich-text.test.mjs", "scripts/test/member-palette.test.mjs", "scripts/test/generate-room.test.mjs", "scripts/test/generate-align-self.test.mjs", "scripts/test/generate-ratio-width.test.mjs", "scripts/test/generate-context.test.mjs", "scripts/test/generate-breakpoints.test.mjs", "scripts/test/generate-overlay.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs", "scripts/test/generate-row-width.test.mjs", "scripts/test/generate-row-justify.test.mjs", "scripts/test/generate-row-item.test.mjs", "scripts/test/generate-row-border.test.mjs", "scripts/test/settings-spec-parts.test.mjs", "scripts/test/generate-top-item.test.mjs", "scripts/test/generate-breaks-path.test.mjs", "scripts/test/generate-group-row.test.mjs", "scripts/test/components-card-b.test.mjs", "scripts/test/generate-gestures.test.mjs"], { sharedTests: true }),
   lane("plugin UI kind fixture check", "js-ts", ["scripts/check-ui-kinds.mjs"], ["scripts/test/check-ui-kinds.test.mjs"]),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
@@ -1707,6 +1707,30 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/sidebar_head_test.go", id: "TestTheSectionCaptionDeclaresItsFont" },
     ],
     expected: "workbench.json and its copies declare none of the unread caption metrics sidebar-section-at-base, -weight, -mt, -mb and -line; sidebar-section-font stays for plugin views, and the mygo caption height helper reads the scale.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.21",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: "else if (component.parts.label !== undefined) chain += `.Role(${component.role === \"list\" ? \"ui.RoleList\" : \"ui.RoleGroup\"}).Label(${component.parts.label})`;" }],
+    tests: [
+      { file: "scripts/test/generate-group-row.test.mjs", id: "a group row of no element name is a labelled group in each host" },
+      { file: "scripts/test/generate-group-row.test.mjs", id: "the reader refuses a group row of no label and a label on a row of no group or list" },
+    ],
+    expected: "A row of no element name may be a group labelled by a text parameter: role group and aria-label on the page, the role group and its label in mygo, an accessible div of the role group in gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.22",
+    implementation: [{ file: "packages/workbench/card-tools.js", symbol: "const frame = cardToolPairElement(" }],
+    tests: [{ file: "scripts/test/components-card-b.test.mjs", id: "the frame of the group split buttons is the generated cardToolPair in the three workbenches" }],
+    expected: "The frame of the two group split buttons of a card or group head is the generated cardToolPair in the page, mygo and gpuikit: a group named by its two buttons, card-group-frame-pad inside a card-group-frame-radius line of edge.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.23",
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const row = cardOverlayRowElement(document.createElement(\"div\"));" }],
+    tests: [{ file: "scripts/test/components-card-b.test.mjs", id: "the row of the overlay toggles of a card head is the generated cardOverlayRow in the three workbenches" }],
+    expected: "The row of the overlay toggles of a card head is the generated cardOverlayRow in the page, mygo and gpuikit: the toggles card-acts-gap apart in a row that keeps its width.",
     levels: ["unit"],
   },
   {
@@ -7490,9 +7514,9 @@ const FEATURE_LINKS = [
     id: "F955",
     implementation: [
       { file: "packages/workbench/group-tree.js", symbol: "drawnDividers(dividers, gripLength) {" },
-      { file: "packages/workbench/plane.js", symbol: "updateDivider: (el, divider) => {" },
+      { file: "packages/workbench/plane.js", symbol: "updateDivider: (el, divider) => parts.planeDividerElement(el, { name: \"core.divider\", grip: divider.grip })," },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func DrawnDividers" },
-      { file: "packages/workbench-mygo/src/components.go", symbol: "if !divider.Grip {" },
+      { file: "packages/workbench-mygo/src/components.go", symbol: "grip, color, shown := s.planeDivider(" },
     ],
     tests: [
       { file: "packages/workbench/test/group-drawn.test.mjs", id: "a divider draws its grip only on a drawn stretch that holds the grip" },
@@ -7960,7 +7984,7 @@ const FEATURE_LINKS = [
   {
     id: "F1378",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) headToolsRow(c *ui.Context, children func()) {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) cardToolRow(c *ui.Context, children func()) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/group_seam_test.go", id: "TestEverySeamLineIsOneLineHoweverManyGroupCardsEndOnIt" },
@@ -22932,7 +22956,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/soksak/src/dom.ts", symbol: "this.options.commit(on, drawn, snapshot.dividers.map((divider) => ({ ...divider, ...onGrid(divider, step) })));" },
       { file: "packages/workbench/host.js", symbol: "...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab, origin), cut: false })) : [])," },
-      { file: "packages/workbench-mygo/src/components.go", symbol: "Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false)." },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false)." },
     ],
     tests: [
       { file: "packages/soksak/test/dom.test.mjs", id: "commit reports the grab areas the draw writes, and none in fullscreen" },
@@ -22945,8 +22969,8 @@ const FEATURE_LINKS = [
   {
     id: "F947",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: ":root[data-seam=line] .drop{border-radius:0;border:var(--bw) solid var(--focus)}" },
-      { file: "packages/workbench-mygo/src/tab_drag.go", symbol: "border = s.palette.BorderWidth" },
+      { file: "packages/workbench/app.css", symbol: ":root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "border, radius = s.palette.BorderWidth, 0" },
     ],
     tests: [
       { file: "packages/workbench/test/drop-seam.test.mjs", id: "the drop zone at the seam draws no radius and a border of the border width" },

@@ -58,45 +58,21 @@ func drawCutText(c *ui.Context, text string, size, lineHeight float32, family st
 // divider draws its grip at its center while it holds the grip, so no grip reaches into a header (docs/spec/groups.md#drawing). inset is
 // the origin of the plane in its parent. The grab area takes the pointer over its whole area, also over the edges of the native views of the
 // cards beside it, which it covers, as the window overlays give that area to the page of the Wails and Tauri hosts
-// (docs/spec/native-surfaces.md#surface-host-container).
+// (docs/spec/native-surfaces.md#surface-host-container). Each grab area is planeDivider of the spec, whose gestures dividerInput takes: a
+// double press centers the boundary and a drag moves it.
 func (s *Shell) drawDividers(c *ui.Context, inset float32) []dividerGrip {
 	dividers := s.planeDividers()
 	items := s.items(dividers)
 	grips := make([]dividerGrip, 0, len(dividers))
-	m := s.metrics
 	for i, divider := range dividers {
-		s.binder.Control(c, "core.divider", "core.boundary.move", items[i])
-		cursor, across, along := ui.CursorResizeEW, m.gripThickness, m.gripLength
-		if divider.Axis == "y" {
-			cursor, across, along = ui.CursorResizeNS, m.gripLength, m.gripThickness
+		held := s.held != nil && s.held.item == items[i]
+		grip, color, shown := s.planeDivider(c, ui.Rect{X: float32(divider.X) + inset, Y: float32(divider.Y) + inset, W: float32(divider.W), H: float32(divider.H)},
+			"core.divider", "core.boundary.move", items[i], divider.Axis, divider.Grip, held, s.dividerInput(divider.Divider, items[i]))
+		if shown {
+			grips = append(grips, dividerGrip{rect: grip, color: color})
 		}
-		// The focus stays where it is under a press, as a press on the element of a boundary is a drag and not a move of the keys.
-		box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(float32(divider.X)+inset).Top(float32(divider.Y)+inset).
-			Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
-			HandleInput(s.dividerInput(divider.Divider, items[i]))
-		color := faded(s.palette.Muted, m.gripMix)
-		if box.Hovered() || box.FocusVisible() || (s.held != nil && s.held.item == items[i]) {
-			color = s.palette.Focus
-		}
-		if !divider.Grip {
-			continue
-		}
-		grips = append(grips, dividerGrip{
-			rect:  ui.Rect{X: float32(divider.X) + (float32(divider.W)-across)/2, Y: float32(divider.Y) + (float32(divider.H)-along)/2, W: across, H: along},
-			color: box.AnimateColor("grip", color, ui.Animation{Duration: m.gripTransition}),
-		})
 	}
 	return grips
-}
-
-// drawStageEdge draws the line around the stage of width by height at x, y of the box it is drawn in, under the cards. Its corners are
-// those of the rail, and a stage without a padding has square corners.
-func (s *Shell) drawStageEdge(c *ui.Context, x, y, width, height float32) {
-	border, radius := s.palette.BorderWidth, s.palette.Radius+s.palette.StagePad()
-	if s.palette.Seam() {
-		radius = 0
-	}
-	ui.Box(c).Absolute().Left(x).Top(y).Size(width, height).BorderWidth(border, border, border, border).BorderColor(s.palette.Rule).Radius(radius).PassThrough()
 }
 
 // overlayLayer draws children in a layer over the window, above the workbench and its native views.

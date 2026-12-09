@@ -36,6 +36,7 @@ use crate::{
     plugin_state,
     plugins::LoadedPlugin,
     settings_catalog::{CatalogPage, category_labels, sidecar_text},
+    settings_controls::{Command, Control},
     settings_pages,
     settings_plugins::is_address,
     settings_search::SearchResults,
@@ -49,36 +50,10 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
         .expect("the settings pane");
-    let mut groups: Vec<MenuGroup> = declarations()
-        .settings_menu()
-        .iter()
-        .map(|group| MenuGroup {
-            label: text(&group["label"]).into(),
-            items: group["pages"]
-                .as_array()
-                .map(|pages| {
-                    pages
-                        .iter()
-                        .map(|id| menu_item(draw, &declared_page(text(id))))
-                        .collect()
-                })
-                // default: a menu group without pages lists no item.
-                .unwrap_or_default(),
-        })
-        .collect();
-    let installed = model.installed_plugins();
-    if !installed.is_empty() {
-        groups.push(MenuGroup {
-            label: "설정이 있는 플러그인".into(),
-            items: installed
-                .into_iter()
-                .map(|plugin| plugin_item(draw, plugin))
-                .collect(),
-        });
-    }
+    let groups = menu_groups(model);
     let find = Search::new(
         draw.binder,
-        "core.settings-tab.find",
+        FIND,
         draw.fields.settings_find.state(),
         draw.look,
     )
@@ -91,7 +66,19 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     // ([search](../../../docs/spec/settings.md#search)).
     if let Some(results) = model.search_results() {
         let column = search_column(draw, &look, results);
-        return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
+        return tab(
+            &look,
+            menu(
+                draw.binder,
+                &look,
+                draw.look,
+                &|command| draw.press(&command.name, command.params.clone()),
+                find,
+                groups,
+            ),
+            column,
+        )
+        .into_any_element();
     }
     // The page of a catalog plugin that is not installed is the page before installation
     // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
@@ -258,7 +245,19 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         ),
         foot(&look, "바꾼 값은 바로 저장된다", undo_toast(draw, &look)),
     );
-    tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
+    tab(
+        &look,
+        menu(
+            draw.binder,
+            &look,
+            draw.look,
+            &|command| draw.press(&command.name, command.params.clone()),
+            find,
+            groups,
+        ),
+        column,
+    )
+    .into_any_element()
 }
 
 /// undo_toast returns the undo toast of the last change that the tab made, with the ghost sm button 되돌리기, the element
@@ -516,26 +515,69 @@ fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
     )
 }
 
+/// menu_groups returns the groups of the menu of model: the declared groups of `settingsMenu` with an item for each of their pages,
+/// then the group Plugins with settings with an item for each installed plugin ([menu](../../../docs/spec/settings.md#menu)).
+pub fn menu_groups(model: &Model) -> Vec<MenuGroup> {
+    let mut groups: Vec<MenuGroup> = declarations()
+        .settings_menu()
+        .iter()
+        .map(|group| MenuGroup {
+            label: text(&group["label"]).into(),
+            items: group["pages"]
+                .as_array()
+                .map(|pages| {
+                    pages
+                        .iter()
+                        .map(|id| menu_item(model, &declared_page(text(id))))
+                        .collect()
+                })
+                // default: a menu group without pages lists no item.
+                .unwrap_or_default(),
+        })
+        .collect();
+    let installed = model.installed_plugins();
+    if !installed.is_empty() {
+        groups.push(MenuGroup {
+            label: "설정이 있는 플러그인".into(),
+            items: installed
+                .into_iter()
+                .map(|plugin| plugin_item(model, plugin))
+                .collect(),
+        });
+    }
+    groups
+}
+
+/// menu_controls returns the controls of the menu of model in document order: its find field, then the controls of each item of
+/// each group ([status](../../../docs/spec/settings.md#status)).
+pub fn menu_controls(model: &Model) -> Vec<Control> {
+    std::iter::once(Control::new(FIND, ""))
+        .chain(
+            menu_groups(model)
+                .iter()
+                .flat_map(|group| group.items.iter().flat_map(MenuItem::controls)),
+        )
+        .collect()
+}
+
+/// FIND is the element name of the find field of the menu.
+const FIND: &str = "core.settings-tab.find";
+
 /// plugin_item returns the item of the menu group Plugins with settings of plugin: the element core.settings-tab.plugin-item with the
 /// chevron and the plugin name, which runs `core.settings-tab.plugin` with the plugin, ending in the dot of an enabled plugin or the
 /// badge Off of a disabled one ([menu](../../../docs/spec/settings.md#menu)).
-fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
+fn plugin_item(model: &Model, plugin: InstalledPlugin) -> MenuItem {
     let item = MenuItem::new(
         "core.settings-tab.plugin-item",
         format!("plugin:{}", plugin.id),
         plugin.name,
         "chevron",
-        draw.press("core.settings-tab.plugin", json!({"plugin": plugin.id})),
+        Command::new("core.settings-tab.plugin", json!({"plugin": plugin.id})),
     )
-    .selected(
-        draw.model.settings.plugin.as_deref() == Some(plugin.id.as_str()) && !searching(draw.model),
-    );
+    .selected(model.settings.plugin.as_deref() == Some(plugin.id.as_str()) && !searching(model));
     match plugin.enabled {
         true => item.dot(),
-        false => item.badge(
-            Badge::new("꺼짐", Tone::Neutral, draw.look)
-                .named(draw.binder, "core.settings-tab.badge"),
-        ),
+        false => item.badge("꺼짐"),
     }
 }
 
@@ -558,16 +600,16 @@ fn text(value: &Value) -> &str {
 }
 
 /// menu_item returns the item of the menu that shows page.
-fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
+fn menu_item(model: &Model, page: &Value) -> MenuItem {
     let id = text(&page["id"]).to_string();
     MenuItem::new(
         "core.settings-tab.nav",
         id.clone(),
         text(&page["label"]).to_string(),
         text(&page["icon"]).to_string(),
-        draw.press("core.settings-tab.nav", json!({"page": id})),
+        Command::new("core.settings-tab.nav", json!({"page": id})),
     )
-    .selected(draw.model.settings.page == id && !searching(draw.model))
+    .selected(model.settings.page == id && !searching(model))
 }
 
 /// searching returns whether the settings tab of model shows a search result, which marks no menu item

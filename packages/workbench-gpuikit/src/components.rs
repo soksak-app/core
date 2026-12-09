@@ -284,6 +284,7 @@ pub fn accessible(
         "list" => Role::List,
         "listitem" => Role::ListItem,
         "status" => Role::Status,
+        "separator" => Role::Splitter,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)
