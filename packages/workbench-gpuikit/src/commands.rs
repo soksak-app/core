@@ -121,6 +121,9 @@ named! {
         RoleRemove = "core.role.remove",
         PluginsApply = "core.plugins.apply",
         CardGet = "core.card.get",
+        ProjectOpen = "core.project.open",
+        ProjectMove = "core.project.move",
+        ProjectPin = "core.project.pin",
     }
 }
 
