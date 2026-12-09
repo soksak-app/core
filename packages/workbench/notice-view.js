@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon, toastActionElement, toastCloseElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBody, noticeToastList, noticeToasts, noticeUnreadDotElement, setIcon, toastActionElement, toastBarElement, toastHeadElement, toastCloseElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -100,7 +100,8 @@ export function mountNoticeView(document, store) {
     const node = noticeToast(document);
     node.dataset.notice = notice.id;
     const body = noticeToastBody(document);
-    const head = noticeToastHead(document);
+    // The head is toastHead of the spec, the row of the mark and the title.
+    const head = toastHeadElement(document.createElement("div"));
     // The mark, the title and the text are toastMark, toastTitle and toastText of the spec; fill draws their content (docs/spec/components/toast.json).
     head.append(toastMarkElement(document, markOf(notice.kind)), toastTitleElement(document, { text: "" }));
     const message = toastTextElement(document, { text: "" });
@@ -111,7 +112,8 @@ export function mountNoticeView(document, store) {
     bind(close, "core.notices.close", { id: notice.id });
     // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
     close.dataset.key = notice.id;
-    const bar = noticeToastBar(document);
+    // The bar is toastBar of the spec, which fill draws each time the timer of the toast starts.
+    const bar = toastBarElement(document, { left: null, time: 0 });
     node.append(body, close, bar);
     node.release = holdWhile(node, store, notice.id);
     node.setAttribute("role", notice.kind === "error" ? "alert" : "status");
@@ -146,14 +148,15 @@ export function mountNoticeView(document, store) {
       actions.append(button);
     }
     actions.hidden = shown.length === 0;
-    const bar = node.querySelector(".toast__bar");
-    bar.hidden = toast.remaining === null;
-    // The bar runs for the remaining time at its first draw and again when a restart raises the remaining time. A redraw with a lower remaining
-    // time writes nothing, so the drawn HTML carries no timer-driven width (docs/spec/notifications.md#toasts).
+    // The bar is toastBar of the spec: it runs from full for the remaining time at its first draw and again when a restart raises the
+    // remaining time, and a toast without a remaining time shows none. A redraw with a lower remaining time writes nothing, so the drawn HTML
+    // carries no timer-driven width (docs/spec/notifications.md#toasts).
     // default: a toast bar without a recorded remaining time has none.
     const drawnFor = barRemaining.get(node) ?? null;
-    if ((toast.remaining !== null && drawnFor === null) || (toast.remaining !== null && toast.remaining > drawnFor)) {
-      runToastBar(bar, toast.remaining);
+    const started = toast.remaining !== null && (drawnFor === null || toast.remaining > drawnFor);
+    if (started || (toast.remaining === null && drawnFor !== null)) {
+      const left = toast.remaining === null ? null : 1;
+      node.querySelector(".toast__bar").replaceWith(toastBarElement(document, { left, time: toast.remaining ?? 0 }));
     }
     barRemaining.set(node, toast.remaining);
   }

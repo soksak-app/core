@@ -1742,10 +1742,6 @@
         {
           "file": "packages/workbench/components-notice.js",
           "symbol": "noticeToastBody"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastHead"
         }
       ],
       "mygo": [
@@ -1770,6 +1766,35 @@
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
           "symbol": "toast_line"
+        }
+      ]
+    },
+    {
+      "name": "toastHead",
+      "family": "toast",
+      "summary": "head row of a toast: the kind mark and the title, aligned at the first line of the title",
+      "spec": "toastHead",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".toast__head"
+        },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "toastHeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastHead"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastHead"
         }
       ]
     },
@@ -1986,7 +2011,7 @@
       "name": "toastBar",
       "family": "toast",
       "summary": "remaining-time bar at the bottom of a toast",
-      "spec": null,
+      "spec": "toastBar",
       "design": [],
       "page": [
         {
@@ -1995,15 +2020,21 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastBar"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "runToastBar"
+          "symbol": "toastBarElement"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastBar"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastBar"
+        }
+      ]
     },
     {
       "name": "toastList",

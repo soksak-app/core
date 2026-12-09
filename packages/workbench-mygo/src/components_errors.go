@@ -36,6 +36,16 @@ func drawToastPopup(c *ui.Context, top, left, width, height float32) ui.Element 
 	return ui.Box(c).Absolute().Top(top).Left(left).Size(width, height)
 }
 
+// generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastHead draws the head of a toast: the mark of its kind and its title, at the first line of the title: a row of no element name, and
+// children draws its items.
+func (s *Shell) toastHead(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Start).Gap(s.metrics.toastGap).Children(children)
+}
+
+// generated:end toastHead
+
 // generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
 // toastMark draws the mark of the kind of a toast before its title, drawing the declared icon icon in the tone of kind, which turns while
@@ -134,6 +144,24 @@ func (s *Shell) toastMore(c *ui.Context, name, command, text, tone string, param
 }
 
 // generated:end toastMore
+
+// generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastBar draws the bar of the remaining time of a toast that closes by itself, along its bottom edge, from the share left of its full
+// width to none in time milliseconds, which stands while held is set, or no bar while left is nil or the motion is reduced; while it runs
+// it asks for the next frame.
+func (s *Shell) toastBar(c *ui.Context, left *float64, time float64, held bool, color ui.Color) {
+	if left == nil || effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		return
+	}
+	share := float32(min(max(*left, 0), 1))
+	ui.Box(c).Absolute().Left(0).Bottom(0).WidthPercent(share * 100).Height(s.metrics.toastBar).Background(color).Opacity(float32(s.options.Declared.ChromeNumber("toast-bar-opacity", "")))
+	if !held && time > 0 {
+		c.AnimationFrame()
+	}
+}
+
+// generated:end toastBar
 
 // drawToastScroll draws the scroll area of a toast stack that is taller than its popup.
 func drawToastScroll(c *ui.Context, s *Shell, children func()) {

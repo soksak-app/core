@@ -14,6 +14,7 @@ use std::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
+    time::Instant,
 };
 
 use gpui_kit::{
@@ -530,6 +531,9 @@ pub struct Model {
     /// toast_list is whether the line form of the toasts shows the list of its other toasts
     /// ([toasts](../../../docs/spec/notifications.md#toasts)).
     pub toast_list: bool,
+    /// toast_deadlines holds the deadline of each toast that closes by itself and the toasts that the pointer holds
+    /// ([toasts](../../../docs/spec/notifications.md#toasts)).
+    pub toast_deadlines: crate::toasts::Deadlines,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
     /// events holds the events of the workbench that the window has not sent to the writer of the host
@@ -717,6 +721,7 @@ impl Model {
             diagnostics: crate::diagnostics::Diagnostics::default(),
             window_sidebars: crate::window_sidebars::WindowSidebars::default(),
             toast_list: false,
+            toast_deadlines: Default::default(),
             random: Random(system_random),
             events: Vec::new(),
             next_failure: 0,
@@ -2343,6 +2348,9 @@ pub struct Shell {
     /// tab_state_delay holds the delay before the next write of the tab state store while a changed entry waits for it
     /// ([store_tab_states](Shell::store_tab_states)).
     tab_state_delay: Option<Task<()>>,
+    /// toast_expiry holds the timer of the first deadline of a toast that runs, with the instant it ends
+    /// ([drive_toasts](Shell::drive_toasts)).
+    toast_expiry: Option<(Instant, Task<()>)>,
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
@@ -2455,6 +2463,7 @@ impl Shell {
             calls,
             orders: HashMap::new(),
             tab_state_delay: None,
+            toast_expiry: None,
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             statuses: Statuses::default(),
@@ -4727,6 +4736,46 @@ impl Shell {
                 // default: an update fails only for a shell that ended, whose window closed before the delay ended.
                 .unwrap_or_default();
         }));
+    }
+
+    /// drive_toasts gives the shown toasts their deadlines and runs a timer to the first deadline that ends, which closes its toast and
+    /// draws the window again; the timer is kept while that end does not move. The deadline is a timer, because the passing of time has
+    /// no event source ([toasts](../../../docs/spec/notifications.md#toasts)).
+    fn drive_toasts(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        self.model.sync_toast_deadlines(now);
+        let Some(wait) = self.model.next_toast_expiry(now) else {
+            self.toast_expiry = None;
+            return;
+        };
+        let end = now + wait;
+        if self.toast_expiry.as_ref().is_some_and(|(at, _)| {
+            at.duration_since(end).as_millis() == 0 && end.duration_since(*at).as_millis() == 0
+        }) {
+            return;
+        }
+        let task = cx.spawn(async move |shell, cx| {
+            cx.background_executor().timer(wait).await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.toast_expiry = None;
+                    if shell.model.expire_toasts(Instant::now()) {
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the deadline ended.
+                .unwrap_or_default();
+        });
+        self.toast_expiry = Some((end, task));
+    }
+
+    /// hold_toast stands the deadline of the toast id while the pointer is on it and runs it on when the pointer leaves, and draws the
+    /// window again.
+    pub fn hold_toast(&mut self, id: &str, held: bool, cx: &mut Context<Self>) {
+        if self.model.toast_held(id) != held {
+            self.model.hold_toast(id, held, Instant::now());
+            cx.notify();
+        }
     }
 
     /// flush_tab_states writes each entry of the tab state store that changed at once, in the order of the writes of the store,
@@ -7884,6 +7933,7 @@ impl Render for Shell {
             }
             _ => self.model.folders_hidden(),
         }
+        self.drive_toasts(cx);
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.

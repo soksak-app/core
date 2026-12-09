@@ -1,7 +1,14 @@
 //! The toasts of a window ([toasts](../../../docs/spec/notifications.md#toasts)): each error that the window shows is an error notice
 //! whose title and text come from its error line, each `warning` and `error` notice of a card that does not have the focus shows as a
 //! toast with the action Go to card, `core.toasts` reports the shown toasts newest first, and `core.toasts.list` shows or hides the
-//! list of the other toasts of the line form. A toast of a warning or an error waits for the person, so it has no remaining time.
+//! list of the other toasts of the line form. A toast of a warning or an error waits for the person, unless the settings
+//! `autoDismissProblemToasts` and `problemToastDismissSeconds` close it after a delay: then it keeps a deadline, which stands while the
+//! pointer is on the toast, and its bar shows the share of the remaining time ([toasts](../../../docs/spec/notifications.md#toasts)).
+
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 use serde_json::{Value, json};
 
@@ -28,7 +35,137 @@ pub struct Toast {
     pub card: Option<String>,
 }
 
+/// Deadline is the timer of a toast that closes by itself: full is the delay in milliseconds that the timer last started with, which
+/// the bar shows as full and a hold does not change, span the milliseconds left when the timer last started or stood, and started the
+/// instant it last started, None while the toast is held.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Deadline {
+    pub full: u64,
+    pub span: u64,
+    pub started: Option<Instant>,
+}
+
+impl Deadline {
+    /// remaining returns the milliseconds left at now: the span while the toast is held, else the span less the time that the running
+    /// timer has taken.
+    pub fn remaining(&self, now: Instant) -> u64 {
+        match self.started {
+            Some(at) => self.span.saturating_sub(
+                u64::try_from(now.duration_since(at).as_millis()).unwrap_or(u64::MAX),
+            ),
+            None => self.span,
+        }
+    }
+}
+
+/// Deadlines holds the deadline of each shown toast that closes by itself, by the id of its notice, and the toasts that the pointer
+/// holds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Deadlines {
+    timers: HashMap<String, Deadline>,
+    held: Vec<String>,
+}
+
 impl Model {
+    /// toast_delay returns the delay in milliseconds after which a toast of a warning or an error closes by itself, or None while the
+    /// setting `autoDismissProblemToasts` is off ([places](../../../docs/spec/notifications.md#places)).
+    fn toast_delay(&self) -> Option<u64> {
+        if self.applied("autoDismissProblemToasts").0.as_bool() != Some(true) {
+            return None;
+        }
+        // default: a delay that is not a number of seconds closes no toast by itself; the settings check refuses such a value.
+        let seconds = self.applied("problemToastDismissSeconds").0.as_f64()?;
+        Some((seconds.max(0.) * 1000.) as u64)
+    }
+
+    /// sync_toast_deadlines gives each shown toast without a deadline the delay of the settings from now, held when the pointer is on it,
+    /// drops the deadline of each toast that no longer shows, and starts every deadline again when the delay of the settings changed,
+    /// as a change of the settings gives the open toasts the new delay.
+    pub fn sync_toast_deadlines(&mut self, now: Instant) {
+        let Some(delay) = self.toast_delay() else {
+            self.toast_deadlines.timers.clear();
+            return;
+        };
+        let shown: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
+        let deadlines = &mut self.toast_deadlines;
+        deadlines
+            .timers
+            .retain(|id, deadline| shown.contains(id) && deadline.full == delay);
+        deadlines.held.retain(|id| shown.contains(id));
+        for id in shown {
+            let held = deadlines.held.contains(&id);
+            deadlines.timers.entry(id).or_insert(Deadline {
+                full: delay,
+                span: delay,
+                started: (!held).then_some(now),
+            });
+        }
+    }
+
+    /// hold_toast stands the deadline of the toast id while held is true and runs it on with its remaining time when held is false, as
+    /// the pointer enters and leaves the toast, so a person who reads it keeps it open.
+    pub fn hold_toast(&mut self, id: &str, held: bool, now: Instant) {
+        let deadlines = &mut self.toast_deadlines;
+        if deadlines.held.iter().any(|item| item == id) == held {
+            return;
+        }
+        if held {
+            deadlines.held.push(id.to_string());
+        } else {
+            deadlines.held.retain(|item| item != id);
+        }
+        if let Some(deadline) = deadlines.timers.get_mut(id) {
+            deadline.span = deadline.remaining(now);
+            deadline.started = (!held).then_some(now);
+        }
+    }
+
+    /// toast_held returns whether the pointer holds the toast id.
+    pub fn toast_held(&self, id: &str) -> bool {
+        self.toast_deadlines.held.iter().any(|item| item == id)
+    }
+
+    /// toast_bar returns the share of the remaining time of the toast id in the delay that its deadline started with and the
+    /// milliseconds left, or None while the toast has no deadline.
+    pub fn toast_bar(&self, id: &str, now: Instant) -> Option<(f32, f32)> {
+        let deadline = self.toast_deadlines.timers.get(id)?;
+        let remaining = deadline.remaining(now);
+        let share = if deadline.full == 0 {
+            0.
+        } else {
+            remaining as f32 / deadline.full as f32
+        };
+        Some((share, remaining as f32))
+    }
+
+    /// next_toast_expiry returns the time until the first running deadline ends, or None while no deadline runs.
+    pub fn next_toast_expiry(&self, now: Instant) -> Option<Duration> {
+        self.toast_deadlines
+            .timers
+            .values()
+            .filter(|deadline| deadline.started.is_some())
+            .map(|deadline| Duration::from_millis(deadline.remaining(now)))
+            .min()
+    }
+
+    /// expire_toasts closes each toast whose running deadline ended at now, as `core.notices.close` closes it, and returns whether any
+    /// closed.
+    pub fn expire_toasts(&mut self, now: Instant) -> bool {
+        let ended: Vec<String> = self
+            .toast_deadlines
+            .timers
+            .iter()
+            .filter(|(_, deadline)| deadline.started.is_some() && deadline.remaining(now) == 0)
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &ended {
+            self.toast_deadlines.timers.remove(id);
+            // default: a toast that a withdrawal already closed has nothing left to close.
+            self.close_notice(id).unwrap_or_default();
+        }
+        !ended.is_empty()
+    }
+
     /// toasts_list runs `core.toasts.list {open}`: the line form shows the list of its other toasts while open is true.
     pub fn toasts_list(&mut self, params: &Value) -> Result<Value, String> {
         self.toast_list = params["open"]
@@ -90,14 +227,20 @@ impl Model {
     }
 
     /// toasts_status returns the value of `core.toasts`: the shown toasts newest first, each with its id, its kind, its title, its
-    /// count and its remaining time, null while it waits for the person, and whether the line form shows the list of its other toasts.
+    /// count and its remaining time in milliseconds, null while it waits for the person, and whether the line form shows the list of its other toasts.
     pub fn toasts_status(&self) -> Value {
+        let now = Instant::now();
         let toasts: Vec<Value> = self
             .toasts()
             .into_iter()
             .map(|toast| {
+                let remaining = self
+                    .toast_deadlines
+                    .timers
+                    .get(&toast.id)
+                    .map(|deadline| deadline.remaining(now));
                 json!({
-                    "id": toast.id, "kind": toast.kind, "title": toast.title, "count": toast.count, "remaining": null,
+                    "id": toast.id, "kind": toast.kind, "title": toast.title, "count": toast.count, "remaining": remaining,
                 })
             })
             .collect();

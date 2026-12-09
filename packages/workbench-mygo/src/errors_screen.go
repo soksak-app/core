@@ -77,6 +77,9 @@ type errorToast struct {
 	// startedAt and span are the start and the length of the running deadline.
 	startedAt time.Time
 	span      int64
+	// full is the span that the deadline last started with, which a hold does not change: the bar of the toast shows the share of the
+	// remaining time in it (toastBar of docs/spec/components/toast.json).
+	full int64
 	// kind, source, actions, at, read and progress are the fields of the notice (notice_store.go); an error toast has kind error.
 	kind     string
 	source   NoticeSource
@@ -307,6 +310,7 @@ func (e *ShownErrors) scheduleToast(toast *errorToast) {
 		toast.timed = false
 		return
 	}
+	toast.full = e.deadline
 	e.scheduleSpan(toast, e.deadline)
 	toast.timed = true
 }
@@ -334,6 +338,17 @@ func (e *ShownErrors) remainingOf(toast *errorToast) int64 {
 		return toast.span
 	}
 	return max(0, toast.span-e.now().Sub(toast.startedAt).Milliseconds())
+}
+
+// barOf returns the share of the remaining time of the toast in the full span that its deadline last started with and the milliseconds
+// left, which its bar draws; the share is nil while the toast runs no deadline (docs/spec/notifications.md#toasts).
+func (e *ShownErrors) barOf(toast *errorToast) (*float64, float64) {
+	if !toast.timed || toast.full <= 0 {
+		return nil, 0
+	}
+	remaining := e.remainingOf(toast)
+	share := float64(remaining) / float64(toast.full)
+	return &share, float64(remaining)
 }
 
 func (e *ShownErrors) stopToastExpiry() {
@@ -600,8 +615,8 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			box = box.Role(ui.RoleStatus).Label(row.status.Title)
 			box.Children(func() {
 				drawToastBody(c, s, row.titleWidth, func() {
-					// The head: the mark of the kind and the title in the color of the toast, toastMark and toastTitle of the spec.
-					ui.Row(c).Width(row.titleWidth).Shrink(0).AlignItems(ui.Start).Gap(m.toastGap).Children(func() {
+					// The head: the mark of the kind and the title in the color of the toast, toastHead, toastMark and toastTitle of the spec.
+					s.toastHead(c, func() {
 						s.toastMark(c, s.toastMarkIcon(row.kind), row.kind, row.kind == "progress")
 						s.toastTitle(c, row.status.Title, s.palette.Fg)
 					})
@@ -618,6 +633,10 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 					s.drawToastActions(c, row)
 				}
 				s.toastClose(c, "core.notices.close", "core.notices.close", "닫기", "settings-close", row.status.ID, map[string]any{"id": row.status.ID})
+				// The bar of the remaining time is toastBar of the spec, which stands while the toast is held.
+				toast := s.errors.toastByID(row.status.ID)
+				left, wait := s.errors.barOf(toast)
+				s.toastBar(c, left, wait, toast.held, s.palette.Fg)
 			})
 		}
 	}

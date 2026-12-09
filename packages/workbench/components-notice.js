@@ -75,12 +75,13 @@ export function noticeToastBody(document) {
   return node;
 }
 
-/** The head of a toast: its kind mark and its title. */
-export function noticeToastHead(document) {
-  const node = document.createElement("div");
-  node.className = "toast__head";
-  return node;
+// generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the head of a toast: the mark of its kind and its title, at the first line of the title and returns root. */
+export function toastHeadElement(root) {
+  root.className = "toast__head";
+  return root;
 }
+// generated:end toastHead
 
 // generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the mark of the kind of a toast before its title in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set. */
@@ -121,17 +122,18 @@ export function noticeToastActions(document) {
   return node;
 }
 
-/** The bar of a toast, which shows the remaining time of its notice. */
-export function noticeToastBar(document) {
-  const node = document.createElement("div");
-  node.className = "toast__bar";
-  return node;
+// generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the bar of the remaining time of a toast that closes by itself, along its bottom edge in the document doc, from the share left of its full width to none in time milliseconds, which stands while held is set, or no bar while left is null or the motion is reduced. */
+export function toastBarElement(doc, { left, time, held = false } = {}) {
+  const el = doc.createElement("div");
+  el.className = "toast__bar";
+  if (left === null) el.hidden = true;
+  else el.style.setProperty("--countdown-left", String(Math.min(Math.max(left, 0), 1)));
+  el.style.animationDuration = `${time}ms`;
+  if (held) el.dataset.held = "";
+  return el;
 }
-
-/** Runs the bar of a toast for its remaining time in milliseconds, from the full bar to none (docs/spec/notifications.md#toasts). */
-export function runToastBar(bar, remaining) {
-  bar.style.animationDuration = `${remaining}ms`;
-}
+// generated:end toastBar
 
 /** The column of the other toasts above the line form while its list is open. */
 export function noticeToastList(document) {

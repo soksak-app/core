@@ -116,7 +116,7 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select", "mark"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select", "mark", "countdown"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -184,6 +184,9 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a mark: the size and the named stroke of its icon and its color, a theme token, a color parameter or a tone (F1987-6.33).
 const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color"]);
+// The look of a countdown: the height of its bar (a chrome metric), its color (a theme token or a color parameter) and its opacity (a
+// chrome number) (F1987-6.34).
+const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 // The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
 const TONE_FIELDS = Object.freeze(["fill", "color"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
@@ -419,7 +422,10 @@ export function readSpec(spec, declaration) {
     if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
     // A mark is no element: the element that holds it names it, as a toast names its kind by its role (F1987-6.33).
     if (kind === "mark" && component.element !== null) refuse(name, "a mark has no element name");
-    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark");
+    // A countdown is no element: it is the bar of the time left of the element that holds it (F1987-6.34).
+    if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
+    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
+      || kind === "countdown");
     if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
@@ -512,6 +518,15 @@ export function readSpec(spec, declaration) {
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
       if (component.role !== null) refuse(name, "a mark has no role");
+    } else if (kind === "countdown") {
+      // A countdown shrinks from the share left of a fraction parameter to none over the milliseconds of a number parameter, and stands
+      // while a flag parameter holds it (F1987-6.34).
+      onlyKeys(name, "the part", component.parts, ["kind", "left", "time", "hold"]);
+      const { left, time, hold } = component.parts;
+      if (params.get(left)?.kind !== "fraction") refuse(name, `its countdown shrinks from ${left}, which is no fraction parameter`);
+      if (params.get(time)?.kind !== "number") refuse(name, `its countdown runs for ${time}, which is no number parameter`);
+      if (params.get(hold)?.kind !== "flag" || params.get(hold).state !== undefined) refuse(name, `its countdown stands by ${hold}, which is no flag parameter`);
+      if (component.role !== null) refuse(name, "a countdown has no role");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
@@ -559,7 +574,11 @@ export function readSpec(spec, declaration) {
     if (component.role === "slider" && kind !== "range") refuse(name, "the role slider needs a range part");
     // A number is read by a range.
     for (const param of paramsOf(component, "number")) {
-      if (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name)) refuse(name, `the number parameter ${param.name} is read by no range`);
+      // A countdown reads its time left by a number (F1987-6.34).
+      const counted = kind === "countdown" && component.parts.time === param.name;
+      if (!counted && (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name))) {
+        refuse(name, `the number parameter ${param.name} is read by no range`);
+      }
     }
     // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
     if (["heading", "paragraph"].includes(component.role) && kind !== "text") refuse(name, `the role ${component.role} needs a text part`);
@@ -794,7 +813,9 @@ export function readSpec(spec, declaration) {
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height !== undefined) textHeight(value.height);
-      if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
+      // A row aligns its items at the center, or at the start, as the head of a toast holds its mark at the first line of its title
+      // (F1987-6.34).
+      if (value.align !== undefined && value.align !== "center" && value.align !== "start") refuse(name, `the look align ${value.align} is not center or start`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
@@ -831,6 +852,17 @@ export function readSpec(spec, declaration) {
       } else color("the look", ink);
       if (component.states.length > 0) refuse(name, "a mark has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
+    } else if (kind === "countdown") {
+      // A countdown has the height of its bar, a chrome metric, one color, a token or a color parameter, and an opacity, a chrome number;
+      // it has no state (F1987-6.34).
+      onlyKeys(name, "the look", component.look, COUNTDOWN_LOOK_KEYS);
+      const { height, color: ink, opacity } = component.look;
+      if (height === undefined || ink === undefined || opacity === undefined) refuse(name, "the look of a countdown needs a height, a color and an opacity");
+      if (!Object.hasOwn(chrome, height)) refuse(name, `the look height ${height} is no chrome metric`);
+      if (params.get(ink)?.kind !== "color") color("the look", ink);
+      if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
+      if (component.states.length > 0) refuse(name, "a countdown has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
     } else if (kind === "progress") {
       // A progress bar has one height, a space step, and the tokens of its track and its fill; it has no state.
       onlyKeys(name, "the look", component.look, PROGRESS_LOOK_KEYS);
@@ -1032,7 +1064,10 @@ export function readSpec(spec, declaration) {
     }
     // A fraction is read by a progress bar.
     for (const param of paramsOf(component, "fraction")) {
-      if (kind !== "progress" || component.parts.fraction !== param.name) refuse(name, `the fraction parameter ${param.name} is read by no progress bar`);
+      // A countdown reads its share left by a fraction too (F1987-6.34).
+      if (!(kind === "progress" && component.parts.fraction === param.name) && !(kind === "countdown" && component.parts.left === param.name)) {
+        refuse(name, `the fraction parameter ${param.name} is read by no progress bar`);
+      }
     }
     // A tone is read by the fill of a dot or of the box of a text (F1987-6.23).
     for (const param of paramsOf(component, "tone")) {
@@ -1178,7 +1213,8 @@ export function readSpec(spec, declaration) {
       const stated = states.some((state) => state.state === (param.state ?? param.name) && Object.hasOwn(FLAG_STATES, state.state));
       if (stated && modified(param)) refuse(name, `the flag parameter ${param.name} is read by both a state and a modifier`);
       // The flag of the turn of a mark is read by the mark (F1987-6.33).
-      if (!stated && !modified(param) && !(kind === "mark" && component.parts.turn === param.name)) {
+      // The flag of the hold of a countdown is read by the countdown (F1987-6.34).
+      if (!stated && !modified(param) && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "countdown" && component.parts.hold === param.name)) {
         refuse(name, `the flag parameter ${param.name} is read by no state and no modifier`);
       }
     }
@@ -1267,6 +1303,7 @@ function pageFactory(component) {
   if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.parts.kind === "range") return pageRangeFactory(component);
   if (component.parts.kind === "mark") return pageMarkFactory(component);
+  if (component.parts.kind === "countdown") return pageCountdownFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -1771,7 +1808,8 @@ function rustMark(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    // A mark that turns reads the reduced motion of its window (F1987-6.34).
+    `    fn render(self, ${turn === undefined ? "_" : "window"}: &mut Window, ${turn === undefined ? "_" : "cx"}: &mut App) -> impl IntoElement {`,
   ];
   if (tone === undefined) lines.push(`        let color = ${rustColor(component, color)};`);
   else {
@@ -1783,7 +1821,7 @@ function rustMark(component) {
     `        let icon = crate::components::Icon::new(self.${icon}.clone(), size, color).drawn(${JSON.stringify(stroke)});`);
   if (turn === undefined) lines.push("        div().flex_none().child(icon)");
   else {
-    lines.push(`        if !self.${turn} {`, "            return div().flex_none().child(icon).into_any_element();", "        }",
+    lines.push(`        if !self.${turn} || crate::components::reduce_motion(window, cx) {`, "            return div().flex_none().child(icon).into_any_element();", "        }",
       '        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));',
       "        svg()",
       "            .path(icon.path())",
@@ -1918,6 +1956,132 @@ function rustProgress(component) {
     "                    .rounded(radius)",
     `                    .bg(${rustColor(component, fill)}),`,
     "            )",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/** The words of a countdown in a comment: its share left, its time, its hold and the reduced motion that draws none (F1987-6.34). */
+const countdownWords = (component, none) => {
+  const { left, time, hold } = component.parts;
+  return `, from the share ${left} of its full width to none in ${time} milliseconds, which stands while ${hold} is set, or no bar while ${left} is ${none}`
+    + " or the motion is reduced";
+};
+
+/**
+ * The factory of a countdown on the page (F1987-6.34): a div of its class whose rule runs one animation from the share left to none, the
+ * share as --countdown-left and the time as its duration, held by data-held; a share null hides it. A color parameter is the color of the
+ * holder, which the rule draws as currentColor.
+ */
+function pageCountdownFactory(component) {
+  const { left, time, hold } = component.parts;
+  const color = component.look.color;
+  const args = component.params.filter((param) => param.name !== color || param.kind !== "color")
+    .map((param) => (param.kind === "flag" ? `${param.name} = false` : param.name));
+  return [
+    `/** Creates ${component.summary} in the document doc${countdownWords(component, "null")}. */`,
+    `export function ${component.name}Element(doc, { ${args.join(", ")} } = {}) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  if (${left} === null) el.hidden = true;`,
+    `  else el.style.setProperty("--countdown-left", String(Math.min(Math.max(${left}, 0), 1)));`,
+    `  el.style.animationDuration = \`\${${time}}ms\`;`,
+    `  if (${hold}) el.dataset.held = "";`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a countdown on the page: a bar absolute along the bottom edge of its holder at the height, the color and the opacity of the
+ * look, which one animation shrinks from --countdown-left to none; it stands while held, or while its holder is under the pointer or holds
+ * the focus, and shows no bar while the motion is reduced, by the system or by the setting.
+ */
+function pageCountdownRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { height, color, opacity } = component.look;
+  const ink = component.params.some((param) => param.name === color && param.kind === "color") ? "currentColor" : cssColor(color);
+  const frames = `${component.name}-countdown`;
+  return [
+    `${selector}{position:absolute;left:0;right:0;bottom:0;height:${pageLength(height)};background:${ink};opacity:var(--${opacity});transform-origin:left;animation:${frames} linear forwards}`,
+    `${selector}[data-held],:hover > ${selector},:focus-within > ${selector}{animation-play-state:paused}`,
+    `@keyframes ${frames}{from{transform:scaleX(var(--countdown-left))}to{transform:scaleX(0)}}`,
+    `@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) ${selector}{display:none}}`,
+    `:root[data-reduce-motion="true"] ${selector}{display:none}`,
+  ].join("\n");
+}
+
+/**
+ * The draw method of a countdown on the Shell of mygo: a box of the share left of the width of its holder, absolute at its bottom left, in
+ * the height, the color and the opacity of the look; while it runs it asks for the next frame, so its caller gives the share of each frame.
+ * A share nil or reduced motion draws none.
+ */
+function goCountdown(component) {
+  const { left, time, hold } = component.parts;
+  const { height, color, opacity } = component.look;
+  const type = (param) => (param.name === left ? "*float64" : param.kind === "number" ? "float64" : param.kind === "flag" ? "bool" : "ui.Color");
+  const params = goParams([["c", "*ui.Context"], ...component.params.map((param) => [param.name, type(param)])]);
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}${countdownWords(component, "nil")}; while it runs it asks for the next frame.`),
+    `func (s *Shell) ${component.name}(${params}) {`,
+    `\tif ${left} == nil || effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {`,
+    "\t\treturn",
+    "\t}",
+    `\tshare := float32(min(max(*${left}, 0), 1))`,
+    `\tui.Box(c).Absolute().Left(0).Bottom(0).WidthPercent(share * 100).Height(${goLength(height)}).Background(${goColor(component, color)}).Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(opacity)}, "")))`,
+    `\tif !${hold} && ${time} > 0 {`,
+    "\t\tc.AnimationFrame()",
+    "\t}",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a countdown in gpuikit: a struct of its parameters and the frame look whose render draws a div of the share left of the
+ * width of its holder, absolute at its bottom left, and while it runs asks the window for the next frame; a share None or the reduced
+ * motion of its window draws an empty div.
+ */
+function rustCountdown(component) {
+  const type = rustType(component.name);
+  const { left, time, hold } = component.parts;
+  const { height, color, opacity } = component.look;
+  const field = (param) => (param.name === left ? [param.name, "Option<f32>"] : param.kind === "number" ? [param.name, "f32"]
+    : param.kind === "flag" ? [param.name, "bool"] : [param.name, "Rgba"]);
+  const fields = [...component.params.map(field), ["look", "FrameLook"]];
+  return [
+    ...rustDoc("", `${type} is ${component.summary}${countdownWords(component, "None")}.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(fields.map(([name, kind]) => `${name}: ${kind}`)),
+    "        Self {",
+    ...fields.map(([name]) => `            ${name === "look" ? rustLookValue(component.look) : name},`),
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    `        let Some(${left}) = self.${left} else {`,
+    "            return div();",
+    "        };",
+    "        if crate::components::reduce_motion(window, cx) {",
+    "            return div();",
+    "        }",
+    `        if !self.${hold} && self.${time} > 0. {`,
+    "            window.request_animation_frame();",
+    "        }",
+    "        div()",
+    "            .absolute()",
+    "            .left_0()",
+    "            .bottom_0()",
+    `            .w(relative(${left}.clamp(0., 1.)))`,
+    `            .h(${rustLength(height, (name) => `self.look.length(${JSON.stringify(name)})`)})`,
+    `            .bg(${rustColor(component, color)})`,
+    `            .opacity(declarations().number(${JSON.stringify(opacity)}))`,
     "    }",
     "}",
   ].join("\n");
@@ -2329,6 +2493,7 @@ function pageRules(component) {
   if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "range") return pageRangeRules(component);
   if (component.parts.kind === "mark") return pageMarkRules(component);
+  if (component.parts.kind === "countdown") return pageCountdownRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
@@ -2336,6 +2501,7 @@ function pageRules(component) {
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
+    if (look.align === "start") out.push("align-items:flex-start");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
@@ -2954,6 +3120,7 @@ function goMethod(component) {
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
   if (component.parts.kind === "mark") return goMark(component);
+  if (component.parts.kind === "countdown") return goCountdown(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
 }
@@ -2995,6 +3162,7 @@ function goRow(component) {
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
+  if (look.align === "start") chain += ".AlignItems(ui.Start)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
@@ -4424,6 +4592,7 @@ function rustComponent(component) {
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
   if (component.parts.kind === "mark") return rustMark(component);
+  if (component.parts.kind === "countdown") return rustCountdown(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
 }
@@ -4589,6 +4758,7 @@ function rustRow(component) {
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
+  if (look.align === "start") calls.push(".items_start()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.

@@ -733,8 +733,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The root attribute holds the effective reduced motion: the override of the application, else the platform value (host.js watchReduceMotion). */
 @media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; } }
 :root[data-reduce-motion="true"] .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; }
-/* The head of a toast: its mark and its title a gap apart, the mark at the first line of the title (docs/spec/host-parity.md#components-from-one-spec). */
-.toast__head { display: flex; align-items: flex-start; gap: var(--toast-gap); min-width: 0; }
+/* generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__head{display:flex;align-items:flex-start;gap:var(--toast-gap)}
+/* generated:end toastHead */
 /* The mark, the title, the text, the action and the close control of a toast: docs/spec/components/toast.json. */
 /* generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast__mark{display:inline-grid;place-items:center;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--focus)}
@@ -770,13 +771,14 @@ button.toast__more{font-size:var(--text-caption);flex:none;white-space:nowrap;pa
 button.toast__more[data-tone="error"]{background:var(--no);color:var(--bg)}
 button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end toastMore */
-.toast__bar { position: absolute; left: 0; bottom: 0; align-self: stretch; height: var(--toast-bar); background: currentColor; opacity: var(--toast-bar-opacity); transform-origin: left;
-  animation: toast-bar linear forwards; animation-duration: inherit; }
-.toast__bar[hidden] { display: none; }
-.toast:hover .toast__bar, .toast:focus-within .toast__bar { animation-play-state: paused; }
-@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .toast__bar { animation: none; } }
-:root[data-reduce-motion="true"] .toast__bar { animation: none; }
+/* The bar of the remaining time of a toast: toastBar of docs/spec/components/toast.json (docs/spec/notifications.md#toasts). */
+/* generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__bar{position:absolute;left:0;right:0;bottom:0;height:var(--toast-bar);background:currentColor;opacity:var(--toast-bar-opacity);transform-origin:left;animation:toastBar-countdown linear forwards}
+.toast__bar[data-held],:hover > .toast__bar,:focus-within > .toast__bar{animation-play-state:paused}
+@keyframes toastBar-countdown{from{transform:scaleX(var(--countdown-left))}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .toast__bar{display:none}}
+:root[data-reduce-motion="true"] .toast__bar{display:none}
+/* generated:end toastBar */
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 .notice-bell { position: relative; }
 .notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }

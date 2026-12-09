@@ -29,9 +29,12 @@ pub fn toast_box(
     radius: Pixels,
     width: Pixels,
     parts: Vec<AnyElement>,
-) -> impl IntoElement {
+) -> gpui_kit::Div {
     let declared = declarations();
+    // The box holds the bar of the remaining time of the toast, toastBar of the spec, at its bottom edge, which it clips.
     div()
+        .relative()
+        .overflow_hidden()
         .w(width)
         .flex_shrink_0()
         .flex()
@@ -60,18 +63,6 @@ pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
         .flex_col()
         .gap(declarations().length("toast-gap"))
         .child(content)
-}
-
-/// toast_head draws the head of a toast: its mark and its title in a row with the gap `toast-gap`, the mark at the first line of the
-/// title, as `.toast__head` of the page.
-pub fn toast_head(parts: Vec<AnyElement>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_start()
-        .gap(declarations().length("toast-gap"))
-        .min_w_0()
-        .children(parts)
 }
 
 /// toast_action_row draws the row of the actions of a toast, with the gap `toast-gap`.
@@ -174,6 +165,52 @@ pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
         .child(toasts)
 }
 
+// generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastHead is the head of a toast: the mark of its kind and its title, at the first line of the title: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ToastHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastHead {
+    /// new returns the head of a toast: the mark of its kind and its title, at the first line of the title.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ToastHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_start()
+            .gap(d.length("toast-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end toastHead
+
 // generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
 /// ToastMark is the mark of the kind of a toast before its title, drawing the declared icon icon in the tone of kind, which turns while
@@ -203,7 +240,7 @@ impl ToastMark {
 }
 
 impl RenderOnce for ToastMark {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let color = match self.kind.as_ref() {
             "success" => self.look.palette.ok,
             "warning" => self.look.palette.warn,
@@ -212,7 +249,7 @@ impl RenderOnce for ToastMark {
         };
         let size = declarations().length("notice-glyph");
         let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
-        if !self.turning {
+        if !self.turning || crate::components::reduce_motion(window, cx) {
             return div().flex_none().child(icon).into_any_element();
         }
         let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
@@ -538,11 +575,61 @@ impl RenderOnce for ToastMore {
 
 // generated:end toastMore
 
+// generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastBar is the bar of the remaining time of a toast that closes by itself, along its bottom edge, from the share left of its full width
+/// to none in time milliseconds, which stands while held is set, or no bar while left is None or the motion is reduced.
+#[derive(IntoElement)]
+pub struct ToastBar {
+    left: Option<f32>,
+    time: f32,
+    held: bool,
+    color: Rgba,
+    look: FrameLook,
+}
+
+impl ToastBar {
+    pub fn new(left: Option<f32>, time: f32, held: bool, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            left,
+            time,
+            held,
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ToastBar {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Some(left) = self.left else {
+            return div();
+        };
+        if crate::components::reduce_motion(window, cx) {
+            return div();
+        }
+        if !self.held && self.time > 0. {
+            window.request_animation_frame();
+        }
+        div()
+            .absolute()
+            .left_0()
+            .bottom_0()
+            .w(relative(left.clamp(0., 1.)))
+            .h(self.look.length("toast-bar"))
+            .bg(self.color)
+            .opacity(declarations().number("toast-bar-opacity"))
+    }
+}
+
+// generated:end toastBar
+
 /// toast_line draws the box of a toast of the line form, `.toast` of the page under `data-style="line"`: as wide as its parts up to
 /// `toast-width`, `toast-line-h` high and rounded at that height, with the side padding of a toast and its parts centred on one line.
-pub fn toast_line(look: &Look, parts: Vec<AnyElement>) -> impl IntoElement {
+pub fn toast_line(look: &Look, parts: Vec<AnyElement>) -> gpui_kit::Div {
     let declared = declarations();
     div()
+        .relative()
         .flex_none()
         .max_w(declared.length("toast-width"))
         .h(declared.length("toast-line-h"))

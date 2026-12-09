@@ -2,6 +2,34 @@
   "family": "toast",
   "components": [
     {
+      "name": "toastHead",
+      "family": "toast",
+      "summary": "the head of a toast: the mark of its kind and its title, at the first line of the title",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "toast-gap",
+        "align": "start"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__head"
+        }
+      }
+    },
+    {
       "name": "toastMark",
       "family": "toast",
       "summary": "the mark of the kind of a toast before its title",
@@ -260,6 +288,49 @@
       "targets": {
         "page": {
           "class": "toast__more"
+        }
+      }
+    },
+    {
+      "name": "toastBar",
+      "family": "toast",
+      "summary": "the bar of the remaining time of a toast that closes by itself, along its bottom edge",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "left",
+          "kind": "fraction"
+        },
+        {
+          "name": "time",
+          "kind": "number"
+        },
+        {
+          "name": "held",
+          "kind": "flag"
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "parts": {
+        "kind": "countdown",
+        "left": "left",
+        "time": "time",
+        "hold": "held"
+      },
+      "look": {
+        "height": "toast-bar",
+        "color": "color",
+        "opacity": "toast-bar-opacity"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__bar"
         }
       }
     }

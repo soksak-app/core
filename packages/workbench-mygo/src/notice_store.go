@@ -147,6 +147,7 @@ func (e *ShownErrors) scheduleNotice(toast *errorToast) {
 	case "progress":
 		toast.timed = false
 	case "success", "info":
+		toast.full = noticeTimeoutMs
 		e.scheduleSpan(toast, noticeTimeoutMs)
 	default:
 		e.scheduleToast(toast)
