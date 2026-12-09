@@ -290,6 +290,18 @@ const BOX_SIZE_KEYS = Object.freeze(["height", "padding", "width", "square"]);
 const HOVER_KEYS = Object.freeze(["color", "background", "border"]);
 
 /**
+ * The mark of a holder in a condition after its class on the page: none without a flag, the selector of the state that the flag sets, the
+ * class <class>--<flag> of a flag modifier, or the data attribute of a choice value (F1987-12).
+ */
+export function holderMark(holder, flag, value) {
+  if (flag === undefined) return "";
+  const param = holder.params.find((each) => each.name === flag);
+  if (param?.kind === "choice") return `[data-${flag}=${JSON.stringify(value)}]`;
+  const state = holder.states.find((each) => (param?.state ?? flag) === each.state && Object.hasOwn(FLAG_STATES, each.state));
+  return state !== undefined ? FLAG_STATES[state.state].selector : `.${holder.targets.page.class}--${flag}`;
+}
+
+/**
  * The components with each holder rule as a flag and a modifier of it (F1987-12): a holder entry {holder, flag?, value?, direct?, look}
  * of a held part becomes the flag in<holder><flag><value> in lower case, held: the selector of the holder in its condition before the
  * part on the page. The page reads the condition from its context and takes no such option; mygo and gpuikit take the flag, which the
@@ -314,19 +326,13 @@ function holdersOf(components) {
       if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
       if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
       if (Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
-      let mark = "";
       if (entry.flag !== undefined) {
         const param = holder.params.find((each) => each.name === entry.flag && (each.kind === "flag" || each.kind === "choice"));
         if (param === undefined) refuse(name, `${where} has no flag or choice ${entry.flag}`);
-        if (param.kind === "choice") {
-          if (!param.values.includes(entry.value)) refuse(name, `${where} has no value ${entry.value} of the choice ${entry.flag}`);
-          mark = `[data-${entry.flag}=${JSON.stringify(entry.value)}]`;
-        } else {
-          if (entry.value !== undefined) refuse(name, `${where} flag ${entry.flag} takes no value`);
-          const state = holder.states.find((each) => (param.state ?? param.name) === each.state && Object.hasOwn(FLAG_STATES, each.state));
-          mark = state !== undefined ? FLAG_STATES[state.state].selector : `.${holder.targets.page.class}--${entry.flag}`;
-        }
+        if (param.kind === "choice" && !param.values.includes(entry.value)) refuse(name, `${where} has no value ${entry.value} of the choice ${entry.flag}`);
+        if (param.kind === "flag" && entry.value !== undefined) refuse(name, `${where} flag ${entry.flag} takes no value`);
       } else if (entry.value !== undefined) refuse(name, `${where} value needs a flag`);
+      const mark = holderMark(holder, entry.flag, entry.value);
       const flag = `in${entry.holder}${entry.flag ?? ""}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (params.some((param) => param.name === flag)) refuse(name, `${where} gives the flag ${flag}, which the part already has`);
       params.push({ name: flag, kind: "flag", held: true });
