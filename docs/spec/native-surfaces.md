@@ -267,6 +267,8 @@ The router of a workbench follows from the package layout of its language, and a
 - Go: the cases of each `switch call.Command` of `src/view_calls.go`.
 - Rust: the arms of the `match command` of the function `route` of `src/view_calls.rs`; an arm that returns `Route::Refused` does not route.
 
+A call that the router of a workbench does not route, a call that no row names among them, is refused with `view call <call> is not routed`, the same text in every workbench, so the answer of a view tells whether its workbench routes the call. The table is the source of the runtime cases of routing: `scripts/generate-contract.mjs` writes `docs/spec/cases/runtime/view-call-names.json` from it, one case `view-call.routes.<call>` for each row, whose view step makes the call with params `null` and states that the workbench routes it (`routes: true`: any answer or refusal but the refusal of an unrouted call), and the case `view-call.unrouted.refused-with-one-text`, whose call no row names. `node scripts/check-parity-runtime.mjs --static` fails when the file differs from the output of the generator, so a case added by hand is a difference, and the runtime run judges each row on every application ([runtime parity](host-parity.md#parity-facts)).
+
 | View call | Stated in |
 | --- | --- |
 | `tab.state.read` | [view surfaces](#view-surfaces), view call |

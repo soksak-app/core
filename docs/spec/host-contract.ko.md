@@ -2533,3 +2533,5 @@ Wails와 Tauri 호스트의 메인 페이지, mygo 호스트의 workbench, gpuik
 | `settings.secret-read.refuses-another-caller` | `docs/spec/cases/runtime/commands.json` | endpoint client의 `core.settings.secret.read`는 `secret viewprobe.token is read by viewprobe only`로 거부된다([비밀 설정](settings.ko.md#비밀-설정)). |
 | `settings.secret-read.refuses-an-undeclared-key` | `docs/spec/cases/runtime/commands.json` | secret 설정이 아닌 key의 `core.settings.secret.read`는 `secret viewprobe.label is not a declared secret setting`로 거부된다. |
 | `settings.change.refuses-a-secret-key` | `docs/spec/cases/runtime/commands.json` | secret key의 `core.settings.change`는 `Invalid setting viewprobe.token: secret value is never stored in the settings files`로 거부된다. |
+| `view-call.routes.*` | `docs/spec/cases/runtime/view-call-names.json` | [view call 이름](native-surfaces.ko.md#view-call-이름) 표의 모든 행은 route된다. view에서 params `null`로 한 call은 답을 받거나 `view call <call> is not routed`가 아닌 문구로 거부된다. 이 file은 표에서 생성된다. |
+| `view-call.unrouted.refused-with-one-text` | `docs/spec/cases/runtime/view-call-names.json` | 어떤 행도 이름 붙이지 않는 view call은 `view call probe.unrouted is not routed`로 거부된다. |

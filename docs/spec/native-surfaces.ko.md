@@ -269,6 +269,8 @@ workbench의 router는 그 언어의 package 배치에서 정해지며, call을 
 - Go: `src/view_calls.go`의 각 `switch call.Command`의 case.
 - Rust: `src/view_calls.rs`의 함수 `route`의 `match command`의 arm. `Route::Refused`를 돌려주는 arm은 route하지 않는다.
 
+workbench의 router가 route하지 않는 call은, 어떤 행도 이름 붙이지 않는 call을 포함해, 모든 workbench에서 같은 문구 `view call <call> is not routed`로 거부되므로, view의 답은 그 workbench가 call을 route하는지 알려 준다. 이 표는 routing runtime case의 출처다. `scripts/generate-contract.mjs`가 표에서 `docs/spec/cases/runtime/view-call-names.json`을 쓴다. 행마다 case `view-call.routes.<call>` 하나가 있고, 그 view step은 params `null`로 call을 하며 workbench가 그것을 route한다고 말한다(`routes: true`: unrouted call의 거부가 아닌 어떤 답이나 거부). 그리고 어떤 행도 이름 붙이지 않는 call의 case `view-call.unrouted.refused-with-one-text`가 있다. `node scripts/check-parity-runtime.mjs --static`은 file이 generator의 출력과 다르면 실패하므로 손으로 더한 case는 차이이며, runtime 실행이 각 행을 모든 application에서 판정한다([실행 parity](host-parity.ko.md#parity-facts)).
+
 | View call | 정의 |
 | --- | --- |
 | `tab.state.read` | [view 표면](#view-표면), view call |
