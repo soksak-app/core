@@ -8,6 +8,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { isProgram } from "../../program.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const APPLICATIONS = new Set(["gpuikit", "mygo", "tauriv2", "wailsv3"]);
@@ -129,7 +130,7 @@ function main(args) {
   compileAppIcon(prepareBundle(values.bundle, values.app), values.app, values.actool);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (error) {

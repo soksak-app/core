@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { groupRuns, groupStartOptions, joinGroup, named, runningMembers, terminateGroup } from '@soksak/window-check/process-group.mjs';
+import { isProgram } from "./program.mjs";
 
 function validate(options) {
   if (!options || typeof options !== 'object') throw new TypeError('options is required');
@@ -248,7 +249,7 @@ function parseCli(argv) {
   return { id, timeoutMs, cwd, command: argv[index + 1], args: argv.slice(index + 2) };
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isProgram(import.meta.url)) {
   // The first SIGINT or SIGTERM cancels the command, and the next one is the second cancellation, which sends SIGKILL at once.
   const controller = new AbortController();
   const killController = new AbortController();

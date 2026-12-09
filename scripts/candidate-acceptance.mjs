@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { applicationExecutables, releaseKey } from './platform/platform.js';
 import { hashFile, hashTree } from './candidate-identity.mjs';
 import { archivePaths, extractReleaseFile, RELEASE_PACKAGES, releaseFileName } from './pack-release-packages.mjs';
+import { isProgram } from "./program.mjs";
 
 /**
  * The platforms of the candidate release artifacts (docs/spec/installation.md#application-forms): each names the platform operations
@@ -78,7 +79,7 @@ async function main(argv) {
   process.stdout.write('The release files are exactly the release files of the checkout.\n');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch((error) => {
+if (isProgram(import.meta.url)) main(process.argv.slice(2)).catch((error) => {
   process.stderr.write(`${error.message}\n`);
   process.exitCode = 1;
 });

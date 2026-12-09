@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProgram } from "./program.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BINDINGS = "packages/host/tauriv2/src/bindings.rs";
@@ -32,7 +33,7 @@ export function findWorkerBodies(source) {
   return found;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const found = findWorkerBodies(readFileSync(join(ROOT, BINDINGS), "utf8"));
   for (const item of found) console.error(`${BINDINGS}:${item.line}: ${item.name}: ${item.reason}`);
   if (found.length) {

@@ -15,6 +15,7 @@ import {execFileSync, spawn} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, relative, resolve, isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_CASES = join(ROOT, 'docs/spec/cases/page-wire');
@@ -481,7 +482,7 @@ async function main() {
   if (failed > 0) process.exitCode = 1;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (isProgram(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 2;

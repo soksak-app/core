@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -246,7 +247,7 @@ export async function viewUiFindings(root = ROOT) {
   return findings;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isProgram(import.meta.url)) {
   for (const [path, text] of Object.entries(await viewUiFiles())) writeFileSync(join(ROOT, path), text);
   console.log(`Wrote ${Object.values(VIEW_UI_FILES).join(", ")}.`);
 }

@@ -14,11 +14,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, posix, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { parse } from "acorn";
 import { declaresFile, specFilesOf, workspacePackages } from "./node-tests.mjs";
 import { fixturePluginIds, fixtureSources } from "./fixture-registry.mjs";
 import { urlPath } from "./url-path.mjs";
+import { isProgram } from "./program.mjs";
 
 const ROOT = resolve(process.argv[2] ?? urlPath(new URL("../", import.meta.url)));
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "target", "frontend", "bin", "gen"]);
@@ -488,4 +488,4 @@ function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isProgram(import.meta.url)) main();

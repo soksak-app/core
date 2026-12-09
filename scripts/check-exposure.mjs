@@ -19,6 +19,7 @@ import { auditExposure, sourceFiles } from "../packages/plugin-api/exposure-chec
 import { urlPath } from "./url-path.mjs";
 import { auditExemptions, repositoryExemptions } from "./workbench-exemptions.mjs";
 import { HOSTS_SPEC, repositoryWorkbenches } from "./workbench-implementations.mjs";
+import { isProgram } from "./program.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 const WORKBENCH = join(ROOT, "packages/workbench");
@@ -297,7 +298,7 @@ export function auditWorkbenchExposure(workbenches, readers, exemptions) {
   });
 }
 
-if (process.argv[1]?.endsWith("check-exposure.mjs")) {
+if (isProgram(import.meta.url)) {
   const coreExposes = readJson(join(WORKBENCH, "exposure.json")).exposes;
   const names = `${JSON.stringify(coreExposureNames(coreExposes), null, 2)}\n`;
   const workbenches = repositoryWorkbenches(ROOT);

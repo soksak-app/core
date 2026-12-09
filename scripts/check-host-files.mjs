@@ -12,7 +12,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { parse as parseToml } from "smol-toml";
 import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
 import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
@@ -20,6 +19,7 @@ import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
 import { hostsOfPackage, parseContractCases, WORKBENCH_HOST_CALL_TESTS } from "./test-hosts.mjs";
 import { urlPath } from "./url-path.mjs";
+import { isProgram } from "./program.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 
@@ -2240,7 +2240,7 @@ export async function hostStructureErrors(tracked, read, {
   return { errors, markerErrors };
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isProgram(import.meta.url)) {
   const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: ROOT, encoding: "utf8" }).split("\0").filter((path) => path && existsSync(`${ROOT}${path}`));
   const pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8"));

@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { parse } from "acorn";
 import { urlPath } from "./url-path.mjs";
+import { isProgram } from "./program.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 const DIRS = [join(ROOT, "e2e"), join(ROOT, "packages", "window-check")];
@@ -474,7 +475,7 @@ for (const path of auditedSources()) {
 }
 errors.push(...auditUnboundNames());
 
-if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? "")).href) {
+if (isProgram(import.meta.url)) {
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exitCode = 1;

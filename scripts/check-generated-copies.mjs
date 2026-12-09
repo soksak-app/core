@@ -11,6 +11,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emitDomReference } from '../packages/soksak/scripts/emit-dom-reference.mjs';
 import { viewUiFindings } from './generate-view-ui.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -82,7 +83,7 @@ export async function generatedCopyFindings(root = ROOT) {
   return [...copyFindings(root), ...distFindings(root), ...await viewUiFindings(root)];
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isProgram(import.meta.url)) {
   const findings = await generatedCopyFindings();
   if (findings.length > 0) {
     for (const finding of findings) console.error(`check-generated-copies: ${finding}`);

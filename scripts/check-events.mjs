@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { auditLogs } from '../packages/log-contract/index.js';
 import { catalogOf } from '@soksak/window-check/catalog.mjs';
 import { catalogReport, trackedSources } from '@soksak/kit/events';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CATALOG = 'docs/spec/events.json';
@@ -78,7 +79,7 @@ function main(argv) {
   return findings.length === 0 ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {

@@ -5,6 +5,7 @@
 import { fileURLToPath } from 'node:url';
 import { basename, resolve } from 'node:path';
 import { runTests } from './test-runner.mjs';
+import { isProgram } from "./program.mjs";
 
 /** The limit of one native test. */
 const TEST_TIMEOUT_MS = 120_000;
@@ -30,7 +31,7 @@ export async function runNativeTests({ dir, list, timeoutMs = TEST_TIMEOUT_MS, w
   return [...results.values()].every((result) => result.status === 'pass') ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const [dir, ...list] = process.argv.slice(2);
   const only = process.env.NATIVE_TEST_ONLY ?? '';
   const chosen = list.filter((entry) => entry.includes(only));

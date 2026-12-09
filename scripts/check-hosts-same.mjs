@@ -19,6 +19,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditExemptions, repositoryExemptions } from './workbench-exemptions.mjs';
 import { repositoryWorkbenches } from './workbench-implementations.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -734,7 +735,7 @@ export function auditWindowCheckApplications(appNames, workbenches) {
   return failures;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
+if (isProgram(import.meta.url)) {
   const read = (path) => readFileSync(join(ROOT, path), 'utf8');
   // The sources of an application that links a host, by their path in the repository.
   const applicationSources = (directory, extension) => Object.fromEntries(

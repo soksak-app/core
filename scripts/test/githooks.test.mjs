@@ -3,7 +3,7 @@
 // that form with an error that names the link before it runs pnpm.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -64,8 +64,7 @@ test("the pre-commit hook refuses a limit sentence of the specification without 
   const repository = join(holder, "repository");
   execFileSync("git", ["init", "-q", repository]);
   mkdirSync(join(repository, "docs", "spec"), { recursive: true });
-  mkdirSync(join(repository, "scripts"));
-  copyFileSync(join(ROOT, "scripts", "check-text-limits.mjs"), join(repository, "scripts", "check-text-limits.mjs"));
+  symlinkSync(join(ROOT, "scripts"), join(repository, "scripts"));
   writeFileSync(join(repository, "docs", "spec", "a.md"), "A name has 1 to 40 characters.\n");
   writeFileSync(join(repository, "docs", "spec", "text-limits.json"), JSON.stringify({ limits: [] }));
   const done = spawnSync("sh", [join(ROOT, ".githooks", "pre-commit")], { cwd: repository, encoding: "utf8" });

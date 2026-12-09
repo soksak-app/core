@@ -2,10 +2,11 @@
 // untracked Markdown file fails. check-docs.mjs runs the same audit with its other checks, and the pre-commit hook runs this one, which
 // reads only the Markdown files, so a commit cannot hold a figurative verb.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditFigurativeVerbs } from "./checklist.mjs";
+import { isProgram } from "./program.mjs";
 
 /** wordingProblems returns the figurative verbs of the Markdown files of the repository root. */
 export function wordingProblems(root) {
@@ -15,7 +16,7 @@ export function wordingProblems(root) {
 }
 
 // The script runs when it is the program, also when its path is a symbolic link to it.
-if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   // The argument names the repository to check; the default is this repository.
   const root = process.argv[2] ?? fileURLToPath(new URL("..", import.meta.url));
   const problems = wordingProblems(root);

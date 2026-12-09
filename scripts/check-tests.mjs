@@ -2,12 +2,13 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
 import { corePackageNames } from "./check-boundaries.mjs";
 import { checklistCounts, checklistText } from "./checklist.mjs";
 import { auditExemptions, repositoryExemptions } from "./workbench-exemptions.mjs";
 import { repositoryWorkbenches } from "./workbench-implementations.mjs";
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -52,7 +53,8 @@ const MATRIX = [
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
   lane("Windows test manifest of the Go host", "js-ts", ["scripts/windows-test-manifest.mjs"], ["scripts/test/windows-test-manifest.test.mjs"]),
-  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
+  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("wording of the documents at a commit", "js-ts", ["scripts/check-doc-wording.mjs"], ["scripts/test/githooks.test.mjs"], { sharedTests: true }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
   lane("Rust workspace release profile", "build", ["Cargo.toml"], ["scripts/test/rust-release-profile.test.mjs"], { testLanguage: "js-ts" }),
@@ -72,7 +74,7 @@ const MATRIX = [
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
   lane("text limits of the specification", "js-ts", ["scripts/check-text-limits.mjs"], ["scripts/test/check-text-limits.test.mjs"]),
-  lane("wording of the documents at a commit", "js-ts", ["scripts/check-doc-wording.mjs"], ["scripts/test/githooks.test.mjs"], { sharedTests: true }),
+  lane("the program check of the scripts", "js-ts", ["scripts/program.mjs"], ["scripts/test/program.test.mjs"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
 lane("command supervision", "js-ts", ["scripts/test-command.mjs"], ["scripts/test/test-command.test.mjs", "scripts/test/fixtures/test-command/**/*"], { testExtensions: new Set([".mjs", ".cjs"]) }),
@@ -25951,7 +25953,7 @@ function declaredDependencies(files, readSource, findings) {
 
 export { MATRIX, repositoryFiles };
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isProgram(import.meta.url)) {
   const { errors, warnings, uncoveredImplementations, uncoveredTests, featureErrors, featureLinks, requirementCoverage, trackCount, implementationCount, testCount } = auditInventory(repositoryFiles());
   errors.push(...auditGeneratedOutputTracking(repositoryFiles()));
   errors.push(...auditTestModuleGuards(repositoryFiles().filter((path) => /(^|\/)src\/.*\.rs$/.test(path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));

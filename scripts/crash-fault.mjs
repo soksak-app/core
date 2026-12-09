@@ -9,6 +9,7 @@
 // is the address of the instruction, and for another exception it is the program counter of the faulting thread.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { isProgram } from "./program.mjs";
 
 const INSTRUCTION_EXCEPTIONS = new Set(['EXC_BREAKPOINT', 'EXC_BAD_INSTRUCTION']);
 
@@ -57,7 +58,7 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {

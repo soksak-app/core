@@ -2,8 +2,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const PREFIX = "sp_host_callback_";
@@ -228,7 +229,7 @@ export function hostCallbackOutputPaths(values = {}) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   try {
     const { values } = parseArgs({ options: { header: { type: "string" }, output: { type: "string" }, "purego-output": { type: "string" }, "types-output": { type: "string" }, "handlers-output": { type: "string" }, write: { type: "boolean" } } });
     const header = resolve(values.header ?? `${ROOT}packages/native/include/host_callbacks.h`);

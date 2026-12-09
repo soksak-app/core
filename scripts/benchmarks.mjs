@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { runBuild } from './macos-minimum.mjs';
 import { runTests } from './test-runner.mjs';
+import { isProgram } from "./program.mjs";
 
 /** The limit of one benchmark when `--timeout` is not given. */
 export const BENCHMARK_TIMEOUT_MS = 300_000;
@@ -58,7 +59,7 @@ export async function runCargoBenchmark({ name, command, timeoutMs, write }) {
   return runOne({ name, command: command[0], args: command.slice(1) }, timeoutMs, write);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const [mode, ...rest] = process.argv.slice(2);
   const write = (line) => process.stdout.write(`${line}\n`);
   const fail = (error) => {

@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { untilFolderState } from "@soksak/window-check/folder-wait.mjs";
 import { systemCommand } from "./platform/platform.js";
+import { isProgram } from "./program.mjs";
 
 const NEWER = "99.0.0";
 const WAIT_MS = 120_000;
@@ -227,7 +228,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;

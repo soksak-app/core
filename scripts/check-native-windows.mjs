@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProgram } from "./program.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = /^packages\/native\/.*\.mm?$/;
@@ -53,7 +54,7 @@ function trackedFiles() {
   return execFileSync("git", ["ls-files", "packages/native"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const found = findUnownedWindows(trackedFiles(), (file) => readFileSync(join(ROOT, file), "utf8"));
   for (const item of found) console.error(`${item.file}:${item.line}: ${item.reason}`);
   if (found.length) {

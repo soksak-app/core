@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isProgram } from "./program.mjs";
 
 // The window checks of the e2e folder; the unit tests of their helpers are in e2e/test/ (docs/operations/examples.md#test-kinds).
 const ROOT = new URL("../e2e/", import.meta.url);
@@ -68,7 +69,7 @@ export function auditE2EHostParity(
   return { errors, shared };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isProgram(import.meta.url)) {
   const result = auditE2EHostParity();
   if (result.errors.length > 0) {
     console.error(`E2E host parity audit failed: ${result.errors.length} issue(s)`);

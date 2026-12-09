@@ -10,8 +10,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { pathToFileURL } from "node:url";
 import { urlPath } from "./url-path.mjs";
+import { isProgram } from "./program.mjs";
 
 // A call of InstallMainThread, with or without a package qualifier; its definition `func InstallMainThread()` is no call.
 const CALL = /(?<!func\s)\bInstallMainThread\(\)/;
@@ -48,4 +48,4 @@ function main() {
   console.log(`Main-thread lock check passed: ${paths.length} Go test files`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isProgram(import.meta.url)) main();

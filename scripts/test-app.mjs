@@ -26,6 +26,7 @@ import { applicationArtifact, applicationExecutables, crashReports, listProcesse
   removeEndedDisplaySession, runNativeTests, verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
 import { fixturePluginIds } from './fixture-registry.mjs';
 import { programCommand } from '@soksak/window-check/platform/platform.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** The applications of a run without --application. */
@@ -685,7 +686,7 @@ async function main(argv) {
   return failures.length === 0 ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
     process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;

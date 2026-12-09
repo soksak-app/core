@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { runBuild } from './macos-minimum.mjs';
 import { runTests } from './test-runner.mjs';
+import { isProgram } from "./program.mjs";
 
 /** The limit of one test when `--timeout` is not given. */
 export const TEST_TIMEOUT_MS = 120_000;
@@ -142,7 +143,7 @@ export async function runRustTests({ manifest: manifestPath, package: pkg, featu
   return 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const { values } = parseArgs({
     args: process.argv.slice(2), strict: true,
     options: {

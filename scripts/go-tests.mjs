@@ -21,6 +21,7 @@ import { runTests } from './test-runner.mjs';
 import { GO_TEST_RECORDS, goPackageCheck, runGoPackageChecks } from './test-discovery.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
 import { readNativePackages, resolveGoNativeInputs } from './go-repeat-inputs.mjs';
+import { isProgram } from "./program.mjs";
 
 /** The limit of one test when `--timeout` is not given. */
 export const TEST_TIMEOUT_MS = 120_000;
@@ -151,7 +152,7 @@ export async function runGoTests({ pattern, tags = '', test, count, timeoutMs, l
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const { values } = parseArgs({
     args: process.argv.slice(2), strict: true,
     options: {

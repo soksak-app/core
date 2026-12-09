@@ -15,7 +15,6 @@
 //   node scripts/measure-host-allocations.mjs --sok PATH --config-dir DIR --trace 0|1 [--minutes N] [--b3-out FILE]
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { readPolicy } from "@soksak/window-check/log-policy.mjs";
 import { b3Conditions, writeB3Out } from "./b3-out.mjs";
@@ -23,6 +22,7 @@ import { readFootprint, settledFootprints } from "./footprints.mjs";
 import { hostProcess, processTable, requireOcclusion } from "./measure-app-usage.mjs";
 import { delay, instant, remainingMs } from "./measure-tools.mjs";
 import { applyTrace, parseTrace, traceSettings } from "./measure-trace.mjs";
+import { isProgram } from "./program.mjs";
 
 /** The keys of the B3 output of host-allocations (scripts/b3-out.mjs), which b3Output gives. */
 export const B3_MEASUREMENTS = Object.freeze(["hostFootprintKb"]);
@@ -136,7 +136,7 @@ export function parseOptions(args) {
   return { sok: values.sok, configDir: values["config-dir"], trace, minutes, b3Out };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   const { sok, configDir, trace, minutes, b3Out } = parseOptions(process.argv.slice(2));
   const reply = (args) => JSON.parse(execFileSync(sok, [...args, "--config-dir", configDir], { encoding: "utf8" }));
   const pid = await prepare({

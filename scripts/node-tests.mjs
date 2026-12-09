@@ -14,6 +14,7 @@ import { auditRunWithCatalog } from './audit-run.mjs';
 import { MAX_TEST_TIMEOUT_MS, runTests } from './test-runner.mjs';
 import { NODE_TEST_REPORTERS } from './node-test-evidence.mjs';
 import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -331,7 +332,7 @@ async function main(argv) {
   return passed && audited === 0 ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
     process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;

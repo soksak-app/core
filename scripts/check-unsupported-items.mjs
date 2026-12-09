@@ -12,9 +12,10 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+
+
 import { urlPath } from "./url-path.mjs";
+import { isProgram } from "./program.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 
@@ -137,4 +138,4 @@ function main() {
   console.log(`Unimplemented operation checks passed: ${entries.length} operations, each built by an open checklist item`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+if (isProgram(import.meta.url)) main();

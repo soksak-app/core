@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -48,7 +49,7 @@ export function pruneRuns(root) {
   return { removed, kept };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   try {
     if (process.argv[2] !== 'prune') throw new Error('usage: node scripts/test-runs.mjs prune');
     const { removed, kept } = pruneRuns(ROOT);

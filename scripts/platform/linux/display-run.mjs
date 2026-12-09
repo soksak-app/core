@@ -25,6 +25,7 @@ import { describeEnd } from '../process.mjs';
 import { processFolderRoot } from './linux.mjs';
 import { openDisplaySession } from './session.mjs';
 import { DECLARATION, missingSystemPackages, readDeclaration, refusedUserNamespaces } from './system-packages.mjs';
+import { isProgram } from "../../program.mjs";
 
 /** The signals that end the command and then the session. */
 export const ENDING_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
@@ -112,7 +113,7 @@ async function endSession(session, write) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
   if (command === undefined) {
     process.stderr.write('usage: display-run.mjs <command> [<argument>...]\n');
