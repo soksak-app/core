@@ -35,6 +35,31 @@ fn a_seated_placement_names_the_backing_scale_of_a_visible_surface() {
     );
 }
 
+// A placement whose frame or scale JSON cannot carry is traced with the refusal that names the member, never with null.
+#[test]
+fn a_surface_trace_refuses_a_placement_json_cannot_carry_with_its_member() {
+    let traced = crate::performance::surface_record(
+        "placed",
+        "probe",
+        Some(([0.0, f64::NAN, 10.0, 10.0], true, Some(2.0))),
+    );
+    assert_eq!(
+        traced,
+        serde_json::json!({"event": "surface", "phase": "placed", "surface": "probe",
+            "error": "y is NaN, which JSON cannot carry", "visible": true}),
+    );
+    let scaled = crate::performance::surface_record(
+        "placed",
+        "probe",
+        Some(([0.0, 0.0, 10.0, 10.0], true, Some(f64::INFINITY))),
+    );
+    assert_eq!(
+        scaled["error"],
+        serde_json::json!("scale is Infinity, which JSON cannot carry"),
+        "the trace {scaled} names the refused scale"
+    );
+}
+
 // A window without a backing scale has no device pixels to fit a surface to, so the layout fails instead of seating the surface on a
 // grid that no display has.
 // contract: surface-layout.placement-names-its-scale
