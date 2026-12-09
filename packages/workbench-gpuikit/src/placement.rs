@@ -5,7 +5,9 @@
 
 use std::collections::{HashMap, HashSet};
 
+use gpui_kit::{Bounds, Pixels};
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::json_number;
 
 use crate::{
     declarations::declarations,
@@ -445,12 +447,13 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             .active_space()
             .and_then(|space| space["layout"]["focusedId"].as_str());
         let applied = slot.applied();
+        let at = format!("surfaces[{}]", next.surfaces.len());
         let mut entry = json!({
             "id": id,
-            "x": f64::from(f32::from(applied.origin.x)),
-            "y": f64::from(f32::from(applied.origin.y)),
-            "w": f64::from(f32::from(applied.size.width)),
-            "h": f64::from(f32::from(applied.size.height)),
+            "x": number(&format!("{at}.x"), applied.origin.x)?,
+            "y": number(&format!("{at}.y"), applied.origin.y)?,
+            "w": number(&format!("{at}.w"), applied.size.width)?,
+            "h": number(&format!("{at}.h"), applied.size.height)?,
             "visible": slot.visible(),
             "dim": dim && focused != Some(card.as_str()),
             "plugin": plugin_id,
@@ -459,15 +462,8 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         });
         next.surfaces.push(entry.clone());
         let bounds = slot.bounds;
-        next.frames.insert(
-            id.clone(),
-            json!({
-                "x": f64::from(f32::from(bounds.origin.x)),
-                "y": f64::from(f32::from(bounds.origin.y)),
-                "w": f64::from(f32::from(bounds.size.width)),
-                "h": f64::from(f32::from(bounds.size.height)),
-            }),
-        );
+        next.frames
+            .insert(id.clone(), rect(&format!("frames.{id}"), bounds)?);
         let start = json!({
             "params": view.params,
             "origin": view.origin,
@@ -588,16 +584,21 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         "settled": true,
         "overlays": [],
         "surfaces": next.surfaces,
-        "titlebar": f64::from(f32::from(placement.row)),
+        "titlebar": number("titlebar", placement.row)?,
         "viewport": {
-            "width": f64::from(f32::from(placement.viewport.width)),
-            "height": f64::from(f32::from(placement.viewport.height)),
+            "width": number("viewport.width", placement.viewport.width)?,
+            "height": number("viewport.height", placement.viewport.height)?,
         },
     });
     // The shapes of the frame, which the host applies with the placements; the member is absent while the window shows no shape
     // ([shapes](../../../docs/spec/hosts.md#platform-interface)).
     if !placement.shapes.is_empty() {
-        layout["shapes"] = placement.shapes.iter().map(wire_shape).collect();
+        layout["shapes"] = placement
+            .shapes
+            .iter()
+            .enumerate()
+            .map(|(index, shape)| wire_shape(&format!("shapes[{index}]"), shape))
+            .collect::<Result<Value, String>>()?;
     }
     if !sent && declares.is_empty() && held.last.as_ref() == Some(&layout) {
         return Ok(None);
@@ -616,22 +617,41 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
 }
 
 /// wire_shape returns shape as the layout request carries it: `{id, rect, radius, lineWidth, fill, line}` with `rect` its applied
-/// rectangle in window points, the coordinates of the surface rectangles.
-fn wire_shape(shape: &Shape) -> Value {
-    let rect = shape.applied();
-    json!({
+/// rectangle in window points, the coordinates of the surface rectangles. A number JSON cannot carry is refused with its path under
+/// path, the path of the shape in the request.
+fn wire_shape(path: &str, shape: &Shape) -> Result<Value, String> {
+    Ok(json!({
         "id": shape.id.as_ref(),
-        "rect": {
-            "x": f64::from(f32::from(rect.origin.x)),
-            "y": f64::from(f32::from(rect.origin.y)),
-            "w": f64::from(f32::from(rect.size.width)),
-            "h": f64::from(f32::from(rect.size.height)),
-        },
-        "radius": f64::from(f32::from(shape.radius)),
-        "lineWidth": f64::from(f32::from(shape.line_width)),
-        "fill": shape.fill,
-        "line": shape.line,
-    })
+        "rect": rect(&format!("{path}.rect"), shape.applied())?,
+        "radius": number(&format!("{path}.radius"), shape.radius)?,
+        "lineWidth": number(&format!("{path}.lineWidth"), shape.line_width)?,
+        "fill": color(&format!("{path}.fill"), shape.fill)?,
+        "line": color(&format!("{path}.line"), shape.line)?,
+    }))
+}
+
+/// The JSON number of a length in points, or the refusal of one that JSON cannot carry with path, its path in the request.
+fn number(path: &str, value: Pixels) -> Result<Value, String> {
+    json_number(path, f32::from(value))
+}
+
+/// bounds as the request carries a rectangle, `{x, y, w, h}`, or the refusal of a member that JSON cannot carry under path.
+fn rect(path: &str, bounds: Bounds<Pixels>) -> Result<Value, String> {
+    Ok(json!({
+        "x": number(&format!("{path}.x"), bounds.origin.x)?,
+        "y": number(&format!("{path}.y"), bounds.origin.y)?,
+        "w": number(&format!("{path}.w"), bounds.size.width)?,
+        "h": number(&format!("{path}.h"), bounds.size.height)?,
+    }))
+}
+
+/// The channels of a color as the request carries them, or the refusal of a channel that JSON cannot carry under path.
+fn color(path: &str, channels: [f64; 4]) -> Result<Value, String> {
+    channels
+        .iter()
+        .enumerate()
+        .map(|(index, channel)| json_number(&format!("{path}[{index}]"), *channel))
+        .collect()
 }
 
 /// wire_start returns the start values start as the request carries them: their declarations as the index of the equal entry of
