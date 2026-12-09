@@ -21,9 +21,9 @@ use crate::{
     components_cards::CardButton,
     components_controls::{ControlsTextInput, FieldState, field_events},
     components_notice::notice_progress,
+    components_top::TopShape,
     declarations::declarations,
     surfaces::SurfaceSlots,
-    top_layer::TopShape,
 };
 
 /// DebugStyle holds the measures, the text sizes and the colors of the debug view, each read from the declaration of the workbench by
