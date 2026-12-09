@@ -56,11 +56,12 @@ const text = (look, extra = {}) => ({
 
 // padding is the CSS shorthand of one to four space steps, top, right, bottom and left, where u-0 is no space. A row, a text and the
 // box of a text take it, and a row keeps padX for its two sides only.
-test("padding takes one to four space steps or u-0, and refuses another kind, five sides and a second padding", () => {
+test("padding takes one to four space steps, chrome metrics or u-0, and refuses another kind, five sides and a second padding", () => {
   assert.deepEqual(read(row({ padding: ["u-6", "u-6", "u-2", "u-6"] })).look.padding, ["u-6", "u-6", "u-2", "u-6"]);
   assert.deepEqual(read(text({ padding: ["u-0", "u-4"], color: "fg" })).look.padding, ["u-0", "u-4"]);
-  refused(row({ padding: ["r-1"] }), /the look padding r-1 is no step u- of the scale/);
-  refused(row({ padding: ["set-row-pad-y"] }), /the look padding set-row-pad-y is no step u- of the scale/);
+  assert.deepEqual(read(row({ padding: ["set-row-pad-y"] })).look.padding, ["set-row-pad-y"]);
+  refused(row({ padding: ["r-1"] }), /the look padding r-1 is no step u- of the scale and no chrome metric/);
+  refused(row({ padding: ["no-such-pad"] }), /the look padding no-such-pad is no step u- of the scale and no chrome metric/);
   refused(row({ padding: [] }), /the look padding holds one to four sides/);
   refused(row({ padding: ["u-1", "u-1", "u-1", "u-1", "u-1"] }), /the look padding holds one to four sides/);
   refused(row({ padding: ["u-2"], padX: "u-4" }), /the look has both padding and padX/);
@@ -79,9 +80,9 @@ test("the writers draw the padding of four sides from the space steps", () => {
   assert.match(rust(label), /\.pt\(self\.look\.step\("u-6"\)\)\s*\.pr\(self\.look\.step\("u-6"\)\)\s*\.pb\(self\.look\.step\("u-2"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
 });
 
-test("a padding that is no space step is outside the scale", () => {
-  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x"] }), family: "settings" }]),
-    ["settings sampleRow: the look padding set-row-pad-x"]);
+test("a padding that is no space step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x", "u-6", "no-such-pad"] }), family: "settings" }]),
+    ["settings sampleRow: the look padding no-such-pad"]);
   assert.deepEqual(outsideScale([text({ padding: ["u-0", "u-4"] })]), []);
 });
 
@@ -122,9 +123,9 @@ test("the writers lay the items of a row in the tracks of its columns", () => {
   assert.match(drawn, /\.children\(self\.children\.into_iter\(\)\.enumerate\(\)\.map\(/);
 });
 
-test("a track that is no width of the scale is outside the scale", () => {
-  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control"] })]),
-    ["settings sampleRow: the look columns set-control-w"]);
+test("a track that is no width of the scale and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control", "no-such-w"] })]),
+    ["settings sampleRow: the look columns no-such-w"]);
 });
 
 // ---- border and radius ---------------------------------------------------------------------------------------------------------------
@@ -158,9 +159,10 @@ test("the writers draw the border of the named sides at the line width of the th
   assert.match(rust(card), /\.border_dashed\(\)/);
 });
 
-test("a radius of a row that is no radius step is outside the scale", () => {
-  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]),
-    ["settings sampleRow: the look radius set-box-r"]);
+test("a radius of a row that is no radius step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]), []);
+  assert.deepEqual(outsideScale([row({ radius: "no-such-r", border: { sides: ["top"], color: "rule" } })]),
+    ["settings sampleRow: the look radius no-such-r"]);
 });
 
 // ---- widths of a role ----------------------------------------------------------------------------------------------------------------
@@ -188,8 +190,9 @@ test("the writers draw each width from its step", () => {
   assert.match(rust(reading), /\.max_w\(self\.look\.step\("w-reading"\)\)/);
 });
 
-test("a width that is no width step is outside the scale", () => {
-  assert.deepEqual(outsideScale([text({ width: "set-label-w", maxWidth: "w-reading" })]), ["settings sampleText: the look width set-label-w"]);
+test("a width that is no width step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([text({ width: "set-label-w", minWidth: "no-such-w", maxWidth: "w-reading" })]),
+    ["settings sampleText: the look minWidth no-such-w"]);
 });
 
 // ---- the padding of a box ------------------------------------------------------------------------------------------------------------
@@ -214,7 +217,7 @@ test("the writers draw the padding of a box by its sides, and u-0 as no space", 
   assert.doesNotMatch(rust(chip), /\.pt\(|let \[top, right, bottom, left\]/, "a side of u-0 draws no padding call");
 });
 
-test("a side of the padding of a box that is no space step is outside the scale", () => {
+test("a side of the padding of a box that is no space step and no chrome metric is outside the scale", () => {
   assert.deepEqual(outsideScale([text({ fill: "bg4", padding: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
     ["settings sampleText: the look padding notice-chip-pad"]);
 });
@@ -300,7 +303,7 @@ test("the page marks the element by its flag and draws each state by that mark",
 
 test("mygo marks the pressed element by expanded and disabled and draws each state from its flag", () => {
   const expanded = go(read(flagged("expanded", { color: "fg", weight: "weight-strong" })));
-  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, expanded bool) {"), expanded);
+  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, expanded bool) {"), expanded);
   assert.ok(expanded.includes('\tcolor, weight := s.palette.Muted, s.weight("weight-regular")\n\tif expanded {\n\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")\n\t}'), expanded);
   assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
   assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Disabled\(disabled\)/);
@@ -464,7 +467,7 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
   refused(modified([{ ...PRIMARY, value: "loud" }], [VARIANT]), /the modifier variant has the value loud, which is none of its values/);
   refused(modified([{ modifier: "sm", value: "on", look: { color: "fg" } }], [SMALL]), /the modifier sm of a flag takes no value/);
   refused(modified([{ modifier: "variant", look: { color: "fg" } }], [VARIANT]), /the modifier variant of a choice needs a value/);
-  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width, square and mono/);
+  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width, square, font and mono/);
   refused(modified([PRIMARY], [{ ...VARIANT, default: "nope" }]), /the choice parameter variant defaults to nope, which is none of its values/);
   refused(modified([PRIMARY], [{ ...VARIANT, values: [] }]), /the choice parameter variant has no values/);
   refused(modified([], [VARIANT]), /the choice parameter variant is read by no modifier/);
@@ -490,7 +493,7 @@ test("the page marks the element by the class of a flag modifier and the data of
 
 test("mygo takes a flag modifier and a choice and draws each modifier from the variables of the look", () => {
   const drawn = go(both());
-  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, sm bool, variant string) {"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, sm bool, variant string) {"), drawn);
   assert.ok(drawn.includes('\tcolor, background, edge := s.palette.Muted, ui.Color{}, ui.Color{}\n\tif sm {\n\t\tcolor = s.palette.Fg\n\t}\n'
     + '\tif variant == "primary" {\n\t\tcolor, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail\n\t}\n'), drawn);
   assert.ok(drawn.includes("\tbutton.Background(background).Border(s.palette.BorderWidth, edge)\n"), drawn);
@@ -522,10 +525,11 @@ const sized = (modifiers = [SIZED, ICON, GHOST], look = {}) => read({
   states: [{ state: "hover", look: { color: "fg" } }],
 });
 
-test("the sizes of a modifier are steps of the scale, and a length that is no step is refused", () => {
+// The text size of a modifier is that of the look, a step or a chrome metric; its box is steps of the scale only.
+test("the sizes of a modifier are steps of the scale or a chrome text size, and another length is refused", () => {
   assert.deepEqual(sized().modifiers.map((each) => each.modifier), ["sm", "icon", "variant"]);
-  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size 12px is no step size- of the scale/);
-  refused({ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size set-text-sm is no step size- of the scale/);
+  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /look size names 12px, which is no chrome metric/);
+  assert.doesNotThrow(() => readSpec({ components: [{ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }] }, DECLARATION));
   // A chrome metric is a height of a placement (the modifier of a placement below), so a length that is neither is refused.
   refused(modified([{ modifier: "sm", look: { height: "24px" } }], [SMALL]), /the modifier sm height 24px is no chrome metric/);
   refused(modified([{ modifier: "sm", look: { height: 24 } }], [SMALL]), /the modifier sm height is no text step and space step of the scale/);
@@ -625,7 +629,7 @@ test("the page sets --depth on the element and grows the start side of the paddi
 
 test("mygo takes the depth as an int and grows the left side of the padding by the indent for each level", () => {
   const drawn = go(read(indented()));
-  assert.ok(drawn.includes("func (s *Shell) sampleItem(c *ui.Context, name, command, label string, depth int) {"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleItem(c *ui.Context, name, command, label string, params any, depth int) {"), drawn);
   assert.ok(drawn.includes('.Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")+float32(depth)*s.step("u-6"))'), drawn);
   assert.ok(go(read(indented({ padding: ["u-2", "u-0"] }))).includes('.Padding(s.step("u-2"), 0, s.step("u-2"), float32(depth)*s.step("u-6"))'));
 });
@@ -711,7 +715,7 @@ test("gpuikit keeps the look of a part without the frame at the factor 1 and the
 
 // An item of the picker shows its name and, at the end of its row, its mark: a button part holds children, text parts that each draw in
 // their own look and take the color of the button, and the look of the button holds the row of its children only.
-const ENTRY_CHILDREN = [{ kind: "text", text: "label", look: { wrap: "ellipsis" } }, { kind: "text", text: "mark", look: { scale: "small", color: "muted" }, place: "end" }];
+const ENTRY_CHILDREN = [{ kind: "text", text: "label", look: { wrap: "ellipsis" } }, { kind: "text", text: "mark", look: { scale: "text-small-at-base", color: "muted" }, place: "end" }];
 const entry = (extra = {}) => ({
   name: "sampleEntry",
   family: "settings",

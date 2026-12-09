@@ -33,7 +33,6 @@ import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
 import { native, onSurfaceInput, overlay, report, windowSidecar } from "./host.js";
-import { declaredIcons } from "./icons.js";
 import { issueId } from "./ids.js";
 import { drawActivity } from "./activity.js";
 import { screenRead } from "./background-read.js";
@@ -368,14 +367,14 @@ function updateCard(el, card, rect) {
   const key = tabs.map((t) => `${t.id}\u0000${tabName(t)}`).join("\u0001");
   let ham = chrome.querySelector(".chrome__ham");
   if (!ham) {
-    ham = parts.chromeHam(declaredIcons["card-tabs"]);
+    ham = parts.chromeHam("card-tabs");
     bind(ham, "core.card.tab-list", () => ({ card: el.dataset.cardId }));
     // The head begins with the accent dot (cardHead), so the buttons stand after it, as the design .card-h orders them.
     chrome.querySelector(":scope > .chrome__dot").after(ham);
   }
   // The space app button at the very start of the head of a fullscreen card. CSS hides it when the card is not fullscreen (docs/spec/example-model.md).
   if (!chrome.querySelector(".chrome__apps")) {
-    const apps = parts.chromeApps(declaredIcons["card-tabs"]);
+    const apps = parts.chromeApps("card-tabs");
     bind(apps, "core.space.apps", () => ({ card: el.dataset.cardId }));
     ham.before(apps);
   }
@@ -414,7 +413,7 @@ function updateCard(el, card, rect) {
     acts = createCardTools(card.id);
     chrome.appendChild(acts);
     // The menu button that replaces the tools in a narrow head where the tools do not fit in one row. It is placed after the tools.
-    const more = parts.chromeMore(declaredIcons["card-more"]);
+    const more = parts.chromeMore("card-more");
     bind(more, "core.card.tools", () => ({ card: el.dataset.cardId }));
     chrome.appendChild(more);
   }

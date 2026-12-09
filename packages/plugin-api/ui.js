@@ -13,7 +13,7 @@ import {
   formHelpText, formIcon, formKeyLine, formLink, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
-import { CONTEXT_ICONS, DESIGN_ICONS } from "./ui-icons.js";
+import { CONTEXT_ICONS, DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
 import { SELECT_METRICS, UI_STYLE } from "./ui-style.js";
 
 export { BUTTON_SIZES, BUTTON_VARIANTS, TONES, UI_STYLE };
@@ -22,16 +22,22 @@ export { BUTTON_SIZES, BUTTON_VARIANTS, TONES, UI_STYLE };
 export const ICON_NAMES = Object.freeze(Object.keys(CONTEXT_ICONS));
 export const DESIGN_ICON_NAMES = Object.freeze(Object.keys(DESIGN_ICONS));
 
-/** The core icon name as SVG markup on the 24 viewBox, stroke paths only, with no style: the icon(name) of a surface context. Throws for an unknown name. */
+/** The core icon name as SVG markup in the box of its declaration, stroke paths only, with no style: the icon(name) of a surface context.
+ * Throws for an unknown name. */
 export function icon(name) {
   if (!Object.hasOwn(CONTEXT_ICONS, name)) throw new Error(`unknown icon: ${name}`);
-  return contextIconMarkup(CONTEXT_ICONS[name]);
+  const { svg, box } = CONTEXT_ICONS[name];
+  return contextIconMarkup(svg, box);
 }
 
-/** The design icon name as SVG markup on the 16 viewBox, drawn with the stroke of the settings design. Throws for an unknown name. */
-export function designIcon(name, stroke = "1.6") {
+/** The design icon name as SVG markup in the box and the shape of its declaration, drawn at the named stroke stroke of the declaration,
+ * design for the icons of the settings design. Throws for an unknown name, and a TypeError for a stroke that is no name of iconStrokes. */
+export function designIcon(name, stroke = "design") {
   if (!Object.hasOwn(DESIGN_ICONS, name)) throw new Error(`unknown design icon: ${name}`);
-  return designIconMarkup(DESIGN_ICONS[name], stroke);
+  // A width, such as 1.6 or "1.6", is a stroke of another kind since the strokes are named (F1987-6.9): refused, never drawn at no stroke.
+  if (typeof stroke !== "string" || !Object.hasOwn(ICON_STROKES, stroke)) throw new TypeError("designIcon requires stroke as a name of iconStrokes");
+  const { svg, box, shape } = DESIGN_ICONS[name];
+  return designIconMarkup(svg, box, shape, ICON_STROKES[stroke]);
 }
 
 /**

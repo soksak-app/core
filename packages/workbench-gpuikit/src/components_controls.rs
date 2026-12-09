@@ -2650,3 +2650,57 @@ impl RenderOnce for ControlsLink {
 }
 
 // generated:end controlsLink
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsValue is a read-only value of a row, showing text in the color fg. It is the element of its name.
+#[derive(IntoElement)]
+pub struct ControlsValue {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    mono: bool,
+    look: FrameLook,
+}
+
+impl ControlsValue {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        mono: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            mono,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsValue {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
+        let text = div()
+            .id(ElementId::Name(self.name.clone()))
+            .tipped(self.text.clone(), self.look.look())
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text"))
+            .text_color(self.look.palette.fg)
+            .when(self.mono, |text| {
+                text.stack_font(&mono_stack)
+                    .text_size(declarations().length("set-text-sm"))
+            })
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text).text(self.text)
+    }
+}
+
+// generated:end controlsValue

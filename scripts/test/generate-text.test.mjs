@@ -44,7 +44,7 @@ const radio = (change = {}) => textButton({
 test("a button of mygo states the size and the weight of its look on the element that it presses", () => {
   const [button] = readSpec({ components: [textButton()] }, DECLARATION);
   const go = writerOf("mygo")(button);
-  assert.ok(go.includes('button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).FontSize(s.step("size-caption")).FontWeight(s.weight("weight-strong"))'), go);
+  assert.ok(go.includes('button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).FontSize(s.step("size-caption")).FontWeight(s.weight("weight-strong"))'), go);
   assert.ok(go.includes('ui.Text(c, label).SingleLine().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)'), go);
   const [plain] = readSpec({ components: [textButton({ look: { wrap: "none", color: "fg3" } })] }, DECLARATION);
   assert.ok(writerOf("mygo")(plain).includes('.Role(ui.RoleButton).Label(label)\n'), "a button without a size or a weight states none");
@@ -64,12 +64,12 @@ test("a radio draws its checked state from its flag parameter on the page", asyn
 test("a radio of mygo is a radio element checked by its flag, and its label takes the checked look", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const go = writerOf("mygo")(component);
-  assert.ok(go.includes("func (s *Shell) sampleRadio(c *ui.Context, name, command, label string, checked bool) {"), go);
+  assert.ok(go.includes("func (s *Shell) sampleRadio(c *ui.Context, name, command, label string, params any, checked bool) {"), go);
   for (const line of [
     '\tcolor, weight := s.palette.Muted, s.weight("weight-regular")',
     "\tif checked {",
     '\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")',
-    '\tbutton := s.binder.Press(c, name, command, "", nil).Role(ui.RoleRadio).Label(label).FontSize(s.step("size-caption")).FontWeight(weight).Checked(checked)',
+    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleRadio).Label(label).FontSize(s.step("size-caption")).FontWeight(weight).Checked(checked)',
     '\t\tui.Text(c, label).SingleLine().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(weight).TextColor(color)',
   ]) {
     assert.ok(go.includes(line), `${JSON.stringify(line)} in\n${go}`);
@@ -163,4 +163,30 @@ test("the reader takes the wrap elide-start of a text and refuses it on a box", 
   assert.equal(read(elided({ wrap: "elide-start" })).length, 1);
   assert.throws(() => read(elided({ wrap: "elide-start", fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
   assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or anywhere or ellipsis or elide-start/);
+});
+
+// F1987-1-2: a weight of a look is a step weight- of the scale or a chrome metric of a font weight, as notice-title-weight keeps the
+// weight 650 that the hand-written heading of the notice center drew; a state draws a chrome weight as the look does.
+test("a weight of a chrome metric draws the declared weight in the three hosts", () => {
+  const look = { size: "size-caption", line: "line-caption", weight: "notice-title-weight", wrap: "none", color: "fg3" };
+  const [button] = readSpec({ components: [textButton({ look })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(button).split("\n")[0],
+    "button.sample-button{font-size:var(--size-caption);font-weight:var(--notice-title-weight);line-height:var(--line-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}");
+  assert.ok(writerOf("mygo")(button).includes('.FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))'), writerOf("mygo")(button));
+  assert.ok(writerOf("gpuikit")(button).includes('.font_weight(FontWeight(declarations().number("notice-title-weight")))'), writerOf("gpuikit")(button));
+  const [checked] = readSpec({ components: [radio({ states: [{ state: "checked", look: { color: "fg", weight: "notice-title-weight" } }] })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(checked).split("\n")[1], 'button.sample-radio[aria-checked="true"]{color:var(--fg);font-weight:var(--notice-title-weight)}');
+  assert.ok(writerOf("mygo")(checked).includes('int(s.options.Declared.ChromeNumber("notice-title-weight", ""))'), writerOf("mygo")(checked));
+  assert.ok(writerOf("gpuikit")(checked).includes('FontWeight(declarations().number("notice-title-weight"))'), writerOf("gpuikit")(checked));
+});
+
+// F1987-1-2: scale names the chrome metric of a text size at the base size, text-caption-at-base or text-small-at-base, which follows
+// the size setting as the hand-written notice drew it; a keyword or another metric is refused.
+test("the reader takes a scale of a text chrome metric and refuses another", () => {
+  const read = (scale) => readSpec({ components: [textButton({ look: { scale, wrap: "none", color: "fg3" } })] }, DECLARATION);
+  assert.equal(read("text-caption-at-base").length, 1);
+  assert.equal(read("text-small-at-base").length, 1);
+  for (const scale of ["caption", "set-text"]) {
+    assert.throws(() => read(scale), new RegExp(`the look scale ${scale} is not text-caption-at-base or text-small-at-base`));
+  }
 });

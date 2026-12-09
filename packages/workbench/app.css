@@ -156,19 +156,30 @@ button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-off
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 
-/* Icon switches. */
+/* The icon buttons of the title bar: chromeAct, the settings button, and chromeSwitch, a side switch, of docs/spec/components/menu.json, the
+   ghost button of the design (.c-btn.ghost.sm.icon), fg2 at rest and when pressed and fg over inset when hovered. */
+/* generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.chrome-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--fg2);cursor:pointer}
+button.chrome-act > svg{width:var(--act-icon);height:var(--act-icon)}
+button.chrome-act:hover{color:var(--fg);background:var(--inset)}
+button.chrome-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeAct */
+/* generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.tb-tg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--fg2);cursor:pointer}
+button.tb-tg > svg{width:var(--act-icon);height:var(--act-icon)}
+button.tb-tg:hover{color:var(--fg);background:var(--inset)}
+button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeSwitch */
+/* The other icon buttons of the class act: the close button of the debug panel and the pin and the remove button of a home row are muted
+   and fg over inset when hovered; the bell is the ghost button of the design, fg2 at rest and while the notice center is open. */
 .act{display:inline-flex;align-items:center;justify-content:center;width:var(--act-w);height:var(--act-h);
   flex:0 0 auto;padding:0;border:0;border-radius:var(--r-2);background:transparent;
   color:var(--muted);cursor:pointer}
-.act--text{width:auto;padding:0 var(--u-4);font-size:var(--text-control)}
 .act:hover{color:var(--fg);background:var(--inset)}
-.act[data-on=true]{color:var(--focus)}
-/* The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered (docs/design/settings-projects-plugins.html). */
-.act.tb-tg{color:var(--fg2)}
-.act.tb-tg[data-on=true]{color:var(--fg2)}
-.act.tb-tg:hover{color:var(--fg)}
+.act.notice-bell{color:var(--fg2)}
+.act.notice-bell:hover{color:var(--fg)}
 /* The gear of the settings tab chip is drawn as the gear of the title bar. */
-.act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--act-stroke);
+.act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
   stroke-linecap:round;stroke-linejoin:round}
 
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
@@ -343,13 +354,13 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome__ham{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
   flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-2);
   cursor:pointer}
-.chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
+.chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
 .chrome__ham:hover{background:var(--inset);color:var(--fg)}
 .chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
 /* A full-screen card shows the space app button at the start of the head and does not show its own tab list button. The space list holds those tabs. */
 .chrome__apps{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;flex:0 0 auto;
   background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
-.chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
+.chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
 .chrome__apps:hover{background:var(--inset);color:var(--fg)}
 .card[data-fullscreen=true] .chrome__apps{display:grid}
 .card[data-fullscreen=true] .chrome__ham{display:none}
@@ -388,7 +399,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
 .group__head .activity + .group__name{padding-left:0}
 .bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
-.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--activity-stroke);stroke-linecap:round;stroke-linejoin:round}
+.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-activity);stroke-linecap:round;stroke-linejoin:round}
 .activity[data-activity=attention]{color:var(--focus)}
 .activity[data-activity=failed]{color:var(--fail)}
 .activity[data-activity=running]{color:var(--rail)}
@@ -419,12 +430,12 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   border:var(--bw) solid var(--edge)}
 .chrome__act{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
   background:transparent;color:var(--muted);border-radius:var(--r-2);cursor:pointer}
-.chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);
+.chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);
   stroke-linecap:round;stroke-linejoin:round}
 .chrome__act .half{fill:currentColor;stroke:none;opacity:var(--card-act-half-opacity)}
 .chrome__act:hover:not(:disabled){background:var(--inset);color:var(--fg)}
 .chrome__act:disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
-/* A pressed toggle (full screen) is drawn in the focus color, like the toggle in the window head (.act[data-on=true]). */
+/* A pressed toggle (full screen) of a card head is drawn in the focus color. */
 .chrome__act[aria-pressed=true],.chrome__act[aria-pressed=true]:hover{color:var(--focus)}
 /* `[hidden]` does not override display:grid, so it is stated explicitly here. */
 .chrome__act[hidden]{display:none}
@@ -570,7 +581,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   border:0;border-radius:var(--r-2);background:transparent;color:var(--fg);
   font:inherit;font-size:calc(var(--text-control) * var(--frame-text));text-align:left;cursor:pointer}
 .picker__item svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto;fill:none;stroke:currentColor;
-  stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+  stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .picker__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker__item small{margin-left:auto;padding-left:calc(var(--u-4) * var(--frame-text));color:var(--muted);font-size:calc(var(--text-caption) * var(--frame-text));flex:0 0 auto}
 .picker__item[data-active=true]{color:var(--fg);background:var(--chip-sel)}
@@ -691,7 +702,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 #toasts[data-style="line"] .toast { width: max-content; max-width: var(--toast-width); height: var(--toast-line-h); padding-block: 0; align-items: center; border-radius: var(--toast-line-h); }
 .toast[hidden] { display: none; }
 .toast__mark { display: inline-grid; place-items: center; width: var(--notice-glyph); height: var(--notice-glyph); color: var(--focus); }
-.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 .toast[data-kind="success"] .toast__mark { color: var(--ok); }
 .toast[data-kind="warning"] .toast__mark { color: var(--warn); }
 .toast[data-kind="error"] .toast__mark { color: var(--no); }
@@ -716,7 +727,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-reduce-motion="true"] .toast__bar { animation: none; }
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 .notice-bell { position: relative; }
-.notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 .notice-bell__count { position: absolute; top: 0; right: 0; min-width: var(--notice-badge-min); height: var(--notice-badge-min); padding: 0 var(--toast-more-pad-x);
   border-radius: var(--toast-line-h); background: var(--focus); color: var(--bg); font-size: var(--text-caption); line-height: var(--notice-badge-min); text-align: center; }
 .notice-bell[data-tone="problem"] .notice-bell__count { background: var(--no); }
@@ -729,7 +740,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .notice-center__head { display: flex; align-items: center; gap: var(--toast-gap); padding: var(--notice-head-pad); }
 .notice-center__head strong { flex: 1; }
 /* generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__heading{font-size:var(--notice-title-size);font-weight:650;flex:none;white-space:nowrap;color:var(--fg)}
+.notice-center__heading{font-size:var(--notice-title-size);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg)}
 /* generated:end noticeHeading */
 .notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close { display: inline-flex; align-items: center; justify-content: center; width: var(--notice-icon-box); height: var(--notice-icon-box); border: 0; border-radius: var(--notice-radius-sm); background: none; color: var(--fg2); cursor: pointer; padding: 0; }
 .notice-center__read svg, .notice-center__close svg { width: var(--notice-glyph); height: var(--notice-glyph); }
@@ -745,7 +756,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:end noticeQuietLabel */
 .notice-center__label { display: flex; align-items: center; justify-content: space-between; color: var(--fg3); font-size: var(--text-caption); font-weight: 650; padding: var(--notice-group-pad); }
 /* generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__group-name{font-size:var(--text-caption);font-weight:650;flex:none;white-space:nowrap;color:var(--fg3)}
+.notice-center__group-name{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end noticeGroupName */
 .notice-center__label button { border: 0; background: none; color: var(--fg3); font: inherit; cursor: pointer; padding: 0; }
 .notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
@@ -758,7 +769,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .notice-center__entry[data-kind="success"] .notice-center__mark { color: var(--ok); }
 .notice-center__mark { width: var(--notice-glyph); height: var(--notice-glyph); color: var(--rail); }
 /* generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__title{font-size:var(--text-small);font-weight:600;color:var(--fg)}
+.notice-center__title{font-size:var(--text-small);font-weight:var(--weight-strong);color:var(--fg)}
 /* generated:end noticeEntryTitle */
 /* generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__text{font-size:var(--text-small);color:var(--fg2)}
@@ -834,7 +845,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .sidebar-head__spacer{flex:1 1 auto}
 .sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}
 .sidebar-head > .sidebar-head__fold{margin-left:0}
-.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
   padding:0 var(--u-4);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
   white-space:nowrap;overflow:hidden}

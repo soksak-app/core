@@ -17,7 +17,7 @@ func (s *Shell) drawProjectColumn(c *ui.Context, width, height float32, place st
 		for _, project := range s.projects {
 			s.drawColumnTab(c, s.projectTab(c, project), width-2*pad-s.palette.BorderWidth)
 		}
-		s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", "column")
+		s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", nil, "column")
 	})
 }
 
@@ -30,7 +30,7 @@ func (s *Shell) drawProjectRow(c *ui.Context, width, height float32) {
 		for _, project := range s.projects {
 			s.drawBarTab(c, s.projectTab(c, project))
 		}
-		s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", "project")
+		s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", nil, "project")
 	})
 }
 

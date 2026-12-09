@@ -1,5 +1,7 @@
-// The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered
-// (docs/design/settings-projects-plugins.html, lines 87, 180 and 181). The global .act[data-on=true] keeps the focus colour of the full-screen toggle.
+// The side switches and the settings button of the title bar are the ghost button of the design (.c-btn.ghost.sm.icon): fg2 at rest and
+// when pressed, and fg over inset when hovered (docs/design/settings-projects-plugins.html, lines 87, 180 and 181). They are chromeSwitch
+// and chromeAct of docs/spec/components/menu.json (F1987-6.9). The bell of the class act is the same ghost button, with no focus color
+// while the notice center is open; the other buttons of the class act (the debug close, the home row pin and remove) stay muted.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -14,17 +16,22 @@ function rule(selector) {
   return match ? match[2] : "";
 }
 
-test("the side switch of the title bar is fg2 at rest and when on, and fg when hovered", () => {
-  assert.equal(rule(".act.tb-tg"), "color:var(--fg2)");
-  assert.equal(rule(".act.tb-tg[data-on=true]"), "color:var(--fg2)");
-  assert.equal(rule(".act.tb-tg:hover"), "color:var(--fg)");
-  assert.ok(css.indexOf(".act.tb-tg:hover") > css.indexOf(".act.tb-tg[data-on=true]"), "the hover rule must come after the on rule, as the design cascade does");
+test("the side switch and the settings button of the title bar are fg2 at rest and when pressed, and fg over inset when hovered", () => {
+  for (const button of ["button.tb-tg", "button.chrome-act"]) {
+    assert.match(rule(button), /(^|;)color:var\(--fg2\)(;|$)/, button);
+    assert.match(rule(button), /width:var\(--act-w\);height:var\(--act-h\)/, button);
+    assert.equal(rule(`${button}:hover`), "color:var(--fg);background:var(--inset)", button);
+    assert.equal(rule(`${button}[aria-pressed="true"]`), "", `${button}: a pressed switch keeps fg2, as .c-btn.ghost follows .tb-tg[aria-pressed=true]`);
+  }
+  assert.doesNotMatch(css, /(^|[,}])\.act(\[data-on|\.tb-tg|--text)/m, "the on color, the side switch and the text variant of .act are gone");
+  assert.equal(rule(".act.notice-bell"), "color:var(--fg2)", "the bell rests in fg2");
+  assert.equal(rule(".act.notice-bell:hover"), "color:var(--fg)");
+  assert.match(rule(".act"), /color:var\(--muted\)/, "the debug close and the home row buttons stay muted");
 });
 
-test("the global act on state keeps the focus colour for the other switches", () => {
-  assert.equal(rule(".act[data-on=true]"), "color:var(--focus)");
-});
-
-test("the side switches are created with the tb-tg class", () => {
-  assert.ok(html.includes('button.classList.add("tb-tg");'), "index.html must add the tb-tg class to each side switch");
+test("the side switches and the settings button are made by the generated factories of chromeSwitch and chromeAct", () => {
+  assert.ok(html.includes("chromeSwitchElement(document, { name: expose, label: title, icon: name, pressed: value(side) })"));
+  assert.ok(html.includes('chromeActElement(document, { name: "core.chrome.settings", label: "설정 열기", icon: "settings" })'));
+  assert.ok(html.includes('button.setAttribute("aria-pressed", String(value(side)))'));
+  assert.ok(!html.includes("function act("), "index.html draws no switch by hand");
 });

@@ -57,6 +57,21 @@ pub struct Shadow {
     pub alpha: f32,
 }
 
+/// The shapes of a declared icon: lines stroked in the current color, a figure filled in the current color, or an image of its own
+/// colors (F1987-6.9).
+pub const ICON_SHAPES: [&str; 3] = ["stroke", "fill", "image"];
+
+/// DeclaredIcon is a declared icon of workbench.json: its SVG elements, the box of their coordinates and its shape (F1987-6.9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeclaredIcon<'a> {
+    /// svg holds the SVG elements of the icon.
+    pub svg: &'a str,
+    /// view_box is the view box of the coordinates of the elements, four numbers.
+    pub view_box: &'a str,
+    /// shape is how the elements are drawn: one of ICON_SHAPES.
+    pub shape: &'a str,
+}
+
 /// Declarations are the names and the values that the workbench reads from its declaration copies.
 pub struct Declarations {
     statuses: HashSet<String>,
@@ -68,6 +83,8 @@ pub struct Declarations {
     chrome: Map<String, Value>,
     themes: Vec<Value>,
     icons: Map<String, Value>,
+    /// icon_strokes holds the named stroke widths of an icon (`iconStrokes`), of which a place that draws an icon names one.
+    icon_strokes: Map<String, Value>,
     /// card_tools holds the names of the card tools and the reasons of their refusals (`cardTools`).
     card_tools: Map<String, Value>,
     /// activities holds the names of the activities (`activities`), which an activity icon carries as its label and its tooltip.
@@ -300,6 +317,36 @@ impl Declarations {
         }
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
+        // Each declared icon holds its elements, a box of four numbers and one of the shapes; another declaration is refused.
+        for (name, icon) in &icons {
+            let text = |key: &str| icon.get(key).and_then(Value::as_str);
+            let boxed = text("box").is_some_and(|view_box| {
+                let numbers: Vec<&str> = view_box.split_whitespace().collect();
+                numbers.len() == 4 && numbers.iter().all(|number| number.parse::<f32>().is_ok())
+            });
+            if text("svg").is_none()
+                || !boxed
+                || !text("shape").is_some_and(|shape| ICON_SHAPES.contains(&shape))
+            {
+                return Err(format!(
+                    "workbench.json: the icon {name} is no svg, box of four numbers and shape of {}",
+                    ICON_SHAPES.join(", ")
+                ));
+            }
+        }
+        let icon_strokes = object("workbench.json", &mut workbench, "iconStrokes")?;
+        // Each named stroke of an icon is a positive number; another declaration is refused.
+        for (name, stroke) in &icon_strokes {
+            if !stroke
+                .as_str()
+                .and_then(|stroke| stroke.parse::<f32>().ok())
+                .is_some_and(|stroke| stroke > 0.)
+            {
+                return Err(format!(
+                    "workbench.json: the icon stroke {name} is {stroke}, not a positive number"
+                ));
+            }
+        }
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
         let activities = object("workbench.json", &mut workbench, "activities")?;
         let mut settings = object("workbench.json", &mut workbench, "settings")?;
@@ -334,6 +381,7 @@ impl Declarations {
             scale,
             themes,
             icons,
+            icon_strokes,
             card_tools,
             activities,
             fonts,
@@ -779,13 +827,35 @@ impl Declarations {
         }
     }
 
+    /// declared_icon returns the declared icon name: its SVG elements, the box of their coordinates and its shape, which belong to
+    /// the coordinates of the icon and not to a place that draws it (F1987-6.9).
+    pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {
+        let Some(icon) = self.icons.get(name) else {
+            panic!("workbench.json declares no icon {name}")
+        };
+        let field = |key: &str| match icon.get(key) {
+            Some(Value::String(text)) => text.as_str(),
+            _ => panic!("workbench.json: icon {name} has no text {key}"),
+        };
+        DeclaredIcon {
+            svg: field("svg"),
+            view_box: field("box"),
+            shape: field("shape"),
+        }
+    }
+
+    /// icon_stroke returns the declared stroke width name of `iconStrokes`, which a place that draws an icon names, since the width of
+    /// its lines depends on the size at which the place draws the icon (F1987-6.9). A name that is not declared is refused.
+    pub fn icon_stroke(&self, name: &str) -> &str {
+        match self.icon_strokes.get(name) {
+            Some(Value::String(stroke)) => stroke,
+            _ => panic!("workbench.json declares no icon stroke {name}"),
+        }
+    }
+
     /// icon returns the SVG elements of the declared icon name.
     pub fn icon(&self, name: &str) -> &str {
-        match self.icons.get(name) {
-            Some(Value::String(elements)) => elements,
-            Some(other) => panic!("workbench.json: icon {name} is {other}, not a text"),
-            None => panic!("workbench.json declares no icon {name}"),
-        }
+        self.declared_icon(name).svg
     }
 
     /// card_tool returns the text name of `cardTools`: the name of a card tool or the reason of a refusal
@@ -836,6 +906,11 @@ impl Declarations {
             + 2. * length("card-head-gap")
             + length("card-button")
             + length("tab-grab-w"))
+    }
+
+    /// has_icon_stroke returns whether name is a named stroke of `iconStrokes`.
+    pub fn has_icon_stroke(&self, name: &str) -> bool {
+        self.icon_strokes.contains_key(name)
     }
 
     /// has_icon returns whether name is a declared icon.

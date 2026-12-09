@@ -253,7 +253,7 @@
   height: var(--set-menu-icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
   color: var(--muted);
@@ -876,23 +876,10 @@
   overflow-wrap: anywhere;
 }
 
-/* A value is the read-only value of a row: one line in the text color at the size of the rows, which ends in an ellipsis where its place
-   ends; a mono value is code, in the UI mono font at set-text-sm as a mono Text (docs/spec/settings.md#controls). */
-.set-value {
-  flex: 0 1 auto;
-  min-width: 0;
-  color: var(--fg);
-  font-family: var(--ui-font);
-  font-size: var(--set-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.set-value--mono {
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-}
+/* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-value{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
+/* generated:end controlsValue */
 
 /* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
    .set-caption, so the folder caption takes its size. */
@@ -929,14 +916,18 @@
   word-break: keep-all;
 }
 
-/* A standalone icon: the context icon carries no style of its own, so it takes the stroke of the core icons. */
+/* A standalone icon: a context icon carries no style of its own, so it takes the stroke of the core icons; a design icon keeps the paint
+   and the named stroke that designIcon writes on it, as the settings draw it. */
 .set-icon {
   flex: none;
   width: var(--set-menu-icon);
   height: var(--set-menu-icon);
+}
+
+.set-icon:not([stroke-width]) {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
 }

@@ -1,8 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import declaration from "./workbench.json" with { type: "json" };
-import { CHROME } from "./chrome-metrics.js";
+import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -112,8 +111,9 @@ export function shell(doc = document) {
 
 /** Draws the brand logo, the one declaration of both workbenches, in the logo element of the chrome bar. */
 export function drawBrandLogo(logo) {
-  logo.setAttribute("viewBox", CHROME["brand-logo-box"]);
-  logo.innerHTML = declaration.icons["brand-logo"];
+  const { svg, box } = declaredIcon("brand-logo");
+  logo.setAttribute("viewBox", box);
+  logo.innerHTML = svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
@@ -124,9 +124,9 @@ export function activityIcon(expose) {
   return icon;
 }
 
-/** Draws the glyph of an activity into icon, from the body of a declared icon. */
-export function activityGlyph(icon, body) {
-  icon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+/** Draws the glyph of an activity into icon, the declared icon iconName. */
+export function activityGlyph(icon, iconName) {
+  icon.innerHTML = iconMarkup(iconName);
 }
 
 /** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
@@ -221,6 +221,35 @@ export function retainedRoot() {
 export function retainedSlot() {
   return element("div");
 }
+
+// generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates an icon button of the title bar, the settings button in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeActElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "chrome-act";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end chromeAct
+
+// generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates a side switch of the title bar, pressed while its window sidebar shows in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeSwitchElement(doc, { name, label, icon, pressed = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "tb-tg";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end chromeSwitch
 
 // generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Sets the class of root to the group of tools at the end of the title bar and returns root. */

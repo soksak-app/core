@@ -19,14 +19,23 @@ function part(doc, tag, className, text = null) {
   return el;
 }
 
-/** The markup of a context icon: the stroke paths of body on the 24 viewBox, with no style of its own (docs/spec/plugins.md#icons). */
-export function contextIconMarkup(body) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+/** The markup of a context icon: the elements body of a declared icon in box, the box of their coordinates, with no style of its own
+ * (docs/spec/plugins.md#icons). */
+export function contextIconMarkup(body, box) {
+  return `<svg viewBox="${box}" aria-hidden="true">${body}</svg>`;
 }
 
-/** The markup of a design icon: the stroke paths of body on the 16 viewBox, drawn with the stroke of the settings design. */
-export function designIconMarkup(body, stroke = "1.6") {
-  return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+/** The markup of a design icon: the elements body of a declared icon in box, the box of their coordinates, as large as the box and painted
+ * by shape, the shape of the icon: lines at the stroke width stroke, a figure filled in the current color, or an image of its own colors. */
+export function designIconMarkup(body, box, shape, stroke) {
+  const [, , width, height] = box.split(" ");
+  const paint = {
+    stroke: ` fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"`,
+    fill: ' fill="currentColor" stroke="none"',
+    image: "",
+  }[shape];
+  if (paint === undefined) throw new Error(`a design icon has no shape ${shape}`);
+  return `<svg width="${width}" height="${height}" viewBox="${box}"${paint} aria-hidden="true">${body}</svg>`;
 }
 
 /** The element of an icon markup, in doc, with the class of a standalone icon. */
@@ -268,15 +277,17 @@ export function formChoice(doc, { text, current, label, description = null }) {
   return { el, button };
 }
 
-/**
- * Value: a read-only value in one line, in the text color at the size of the rows, or in the mono font with mono; a value longer than
- * its place ends in an ellipsis, and the whole value is its title.
- */
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates a read-only value of a row in the document doc, showing text; the kit binds its element name and its command. */
 export function formValue(doc, { text, mono = false }) {
-  const el = part(doc, "span", mono ? "set-value set-value--mono" : "set-value", text);
+  const el = doc.createElement("span");
+  el.className = "set-value";
+  el.classList.toggle("set-value--mono", mono);
   el.title = text;
+  el.textContent = text;
   return el;
 }
+// generated:end controlsValue
 
 /** Path: a path in one line that elides its front, so the end of the path stays; the whole path is its title. */
 export function formPath(doc, text) {

@@ -45,6 +45,57 @@
           "kit": "formLink"
         }
       }
+    },
+    {
+      "name": "controlsValue",
+      "family": "controls",
+      "summary": "a read-only value of a row",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "mono",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "mono",
+          "look": {
+            "font": "ui-mono-font",
+            "size": "set-text-sm"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-value",
+          "kit": "formValue"
+        }
+      }
     }
   ]
 }

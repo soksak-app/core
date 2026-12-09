@@ -100,7 +100,7 @@ func (s *Shell) noticeHeading(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)
+	ui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeHeading
@@ -114,7 +114,7 @@ func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
 }
 
 // generated:end noticeGroupName
@@ -128,7 +128,7 @@ func (s *Shell) noticeEntryTitle(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)
+	ui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeEntryTitle
@@ -245,9 +245,9 @@ func (s *Shell) fontStack(id string) string {
 	return stack
 }
 
-// noticeReadIcon draws the read-all icon of the head: the declared notice-read icon on the 24 viewBox.
+// noticeReadIcon draws the read-all icon of the head: the declared notice-read icon at the named stroke icon.
 func noticeReadIcon(c *ui.Context, s *Shell) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["notice-read"])).
+	ui.Icon(c, s.declaredIcon("notice-read", "icon")).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 }
 
@@ -255,7 +255,7 @@ func noticeReadIcon(c *ui.Context, s *Shell) {
 func noticeEmpty(c *ui.Context, s *Shell, text string) {
 	pad := s.metrics.noticeEmptyPad
 	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
-		ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["bell"])).
+		ui.Icon(c, s.declaredIcon("bell", "icon")).
 			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 		s.noticeEmptyText(c, "", text)
 	})
@@ -268,7 +268,7 @@ func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
 
 // noticeCloseIcon draws the close glyph of the center and of a card notice.
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["close"])).
+	ui.Icon(c, s.declaredIcon("close", "icon")).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
 }
 
@@ -358,15 +358,15 @@ func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children
 		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
 }
 
-// noticeGlyph is the declared icon of a kind. A kind without a declared icon is reported as an error and draws no icon.
+// noticeGlyph is the declared icon of a kind at the named stroke icon. A kind without a declared icon is reported as an error and draws
+// no icon: the box of the info icon without its elements.
 func (s *Shell) noticeGlyph(kind string) *ui.SVG {
-	paint := s.noticeIconPaint()
 	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
 	if err != nil {
 		s.fail(err)
-		return s.declaredIcon("0 0 24 24", paint, "")
+		return s.parsedIcon(s.iconDocument("notice-info", "icon", ""))
 	}
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[name])
+	return s.declaredIcon(name, "icon")
 }
 
 // noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element

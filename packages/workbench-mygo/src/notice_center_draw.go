@@ -301,18 +301,12 @@ func (e *ShownErrors) sidebarNotice(sidebar string) *errorToast {
 }
 
 // noticeGlyphName is the key of the declared icon of a notice kind. The kinds are a closed set, so a kind without a declared icon is an error.
-func noticeGlyphName(kind string, icons map[string]string) (string, error) {
+func noticeGlyphName[Icon any](kind string, icons map[string]Icon) (string, error) {
 	name := "notice-" + kind
 	if _, ok := icons[name]; !ok {
 		return "", fmt.Errorf("no icon for notice kind %s", kind)
 	}
 	return name, nil
-}
-
-// noticeIconPaint is the paint of the notice icons on their 24 point viewBox: strokes of the declared chrome metric icon-stroke, as the
-// page workbench draws the icons of the notices.
-func (s *Shell) noticeIconPaint() string {
-	return fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
 }
 
 // noticeTurns reports whether the icon of a notice kind turns: only the progress ring turns, and only while the desktop allows motion.

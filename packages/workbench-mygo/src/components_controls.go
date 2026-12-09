@@ -1,8 +1,6 @@
 package workbench
 
 import (
-	"fmt"
-
 	"github.com/egoist/mygo/ui"
 )
 
@@ -57,7 +55,6 @@ func (s *Shell) plainControls() PlainControls {
 	color := func(name string) ui.Color { return ui.Hex(declared.PlainControl(name)) }
 	figures := declared.PlainNumber("text-w", "ch")
 	size := float32(s.settings.Value("size").(float64))
-	stroke := `fill="none" stroke="currentColor" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round"`
 	return PlainControls{Background: color("bg"), Edge: color("edge"), Fg: color("fg"),
 		Placeholder: color("placeholder"), SelectFill: color("select-bg"), SelectFg: color("select-fg"), Muted: s.palette.Muted,
 		Font: s.fontFamily(), Size: size, Figures: float32(figures),
@@ -69,7 +66,7 @@ func (s *Shell) plainControls() PlainControls {
 		PanelGap: chrome("u-2"), PanelRadius: s.radiusSmall(), PanelEdgeW: s.palette.BorderWidth,
 		RingW: metric("ring-w"), Focus: s.palette.Focus,
 		PanelFill: s.palette.Card, PanelEdge: s.palette.Edge,
-		Arrows: s.declaredIcon("0 0 7.5 10", fmt.Sprintf(stroke, "1.1"), declared.Icons["control-select-arrows"])}
+		Arrows: s.declaredIcon("control-select-arrows", "select")}
 }
 
 // ringColor is the focus color of the system in the appearance of the page, which follows the accent color.
@@ -98,3 +95,16 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 }
 
 // generated:end controlsLink
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsValue draws a read-only value of a row, showing text in the color fg. It is the element name.
+func (s *Shell) controlsValue(c *ui.Context, name, text string, mono bool) {
+	font, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText
+	if mono {
+		font, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm
+	}
+	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(font).FontSize(size).TextColor(s.palette.Fg).Tooltip(text)
+}
+
+// generated:end controlsValue
