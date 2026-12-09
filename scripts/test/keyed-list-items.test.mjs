@@ -1,0 +1,89 @@
+// Every row of a keyed list exposes the same item on page, mygo and gpuikit (F2117): the page sets data-key on the element of its
+// name, mygo keys it Exposed{Name, Item} by binder.Name(c, name, item), and gpuikit gives its Bound the item. An index of the binder
+// never identifies a row.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+const gpuikit = (file) => read(`packages/workbench-gpuikit/src/${file}`);
+const mygo = (file) => read(`packages/workbench-mygo/src/${file}`);
+const page = (file) => read(`packages/workbench/${file}`);
+const block = (text, name) => text.slice(text.indexOf(`// generated:begin ${name} `), text.indexOf(`// generated:end ${name}`));
+
+/** close returns the index after the parenthesis that closes the one open at open in text. */
+function close(text, open) {
+  let depth = 0;
+  for (let at = open; at < text.length; at++) {
+    if (text[at] === "(") depth++;
+    else if (text[at] === ")" && --depth === 0) return at + 1;
+  }
+  throw new Error(`no closing parenthesis after ${open}`);
+}
+
+/** chain returns the names of the methods called on the value that ends at end in text: `.a(..)\n.b(..)` gives [a, b]. */
+function chain(text, end) {
+  const names = [];
+  for (let at = end; ;) {
+    const call = /^\s*\.([a-z_]+)\(/.exec(text.slice(at));
+    if (call === null) return names;
+    names.push(call[1]);
+    at = close(text, at + call[0].length - 1);
+  }
+}
+
+/** bounds returns, for each Bound::new or Bound::absent of the element name in text, the methods of its chain. */
+function bounds(text, name) {
+  const found = [];
+  for (const call of text.matchAll(/Bound::(new|absent)\(/g)) {
+    const end = close(text, call.index + call[0].length - 1);
+    const args = text.slice(call.index, end);
+    const first = args.indexOf(",");
+    const second = args.indexOf(",", first + 1);
+    const named = args.slice(first + 1, second === -1 ? undefined : second).trim();
+    if (named === name) found.push(chain(text, end));
+  }
+  return found;
+}
+
+/** keyedIn asserts that every Bound of the element name in text records an item, and that there is one. */
+function keyedIn(text, name, where) {
+  const found = bounds(text, name);
+  assert.ok(found.length > 0, `${where} binds ${name}`);
+  for (const calls of found) assert.ok(calls.includes("item"), `${where}: a Bound of ${name} records no item (${calls.join(", ")})`);
+}
+
+/** mygoKeyed asserts that every binder.Name of the element name in text gives a non-empty item. */
+function mygoKeyed(text, name, where) {
+  const found = [...text.matchAll(new RegExp(`\\.Name\\(c, "${name.replaceAll(".", "\\.")}", ([^)]*)\\)`, "g"))].map((match) => match[1].trim());
+  assert.ok(found.length > 0, `${where} names ${name}`);
+  for (const item of found) assert.notEqual(item, '""', `${where}: ${name} has no item`);
+}
+
+test("a picker item and a picker group key their named parts by their item on every host", () => {
+  const chrome = block(gpuikit("components_chrome.rs"), "pickerItem");
+  keyedIn(chrome, '"core.picker.item-icon"', "gpuikit pickerItem");
+  keyedIn(chrome, '"core.picker.item-name"', "gpuikit pickerItem");
+  keyedIn(chrome, "self.name", "gpuikit pickerItem");
+  const picker = gpuikit("components_picker.rs");
+  keyedIn(picker, '"core.picker.group-icon"', "gpuikit picker_group");
+  keyedIn(picker, '"core.picker.group-name"', "gpuikit picker_group");
+  for (const name of ["core.picker.item-icon", "core.picker.item-name"]) mygoKeyed(mygo("components_chrome.go"), name, "mygo pickerItem");
+  for (const name of ["core.picker.group-icon", "core.picker.group-name"]) mygoKeyed(mygo("components_picker.go"), name, "mygo pickerGroup");
+  const shell = page("components-shell.js");
+  const item = block(shell, "pickerItem");
+  assert.match(item, /iconEl\.dataset\.key = key;/);
+  assert.match(item, /labelEl\.dataset\.key = key;/);
+  const group = shell.slice(shell.indexOf("export function pickerGroup("), shell.indexOf("\n}\n", shell.indexOf("export function pickerGroup(")));
+  assert.match(group, /data-expose="core\.picker\.group-icon" data-key=/);
+  assert.match(group, /data-expose="core\.picker\.group-name" data-key=/);
+});
+
+test("a named section of a sidebar keys its name by its item on every host", () => {
+  const sidebar = gpuikit("components_sidebar.rs");
+  keyedIn(block(sidebar, "sidebarSectionName"), "self.name", "gpuikit sidebarSectionName");
+  assert.match(block(sidebar, "sidebarSectionName"), /item: impl Into<SharedString>/);
+});
