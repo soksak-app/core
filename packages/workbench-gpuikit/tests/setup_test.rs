@@ -12,12 +12,13 @@ use std::{
 };
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    commands::ModelCommand,
     host_calls::Calls,
     registry::Changed,
-    shell::{Model, Shell},
+    shell::{Model, Project, Shell},
 };
 
 /// Host is the host of a test: each setup call of the window with its argument in order, the parts that the host answers, and the
@@ -300,4 +301,113 @@ fn a_refused_operation_answers_the_host_error_shows_it_and_keeps_the_parts(
         setup(&shell, cx),
         Ok(json!({"parts": [part("skill", "missing")], "running": null}))
     );
+}
+
+/// open_settings opens a window whose host is host and that shows the settings tab of the project p in front on the page 동작, and
+/// draws a frame; it returns the binder of the window too.
+fn open_settings(
+    app: &mut TestAppContext,
+    host: Shared,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let environment =
+        json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
+    let mut model = Model::declared("main", &environment, &[]).expect("the declared model");
+    let card = json!({"card": "a", "data": {"activeId": null, "tabs": []}});
+    model.projects = vec![Project {
+        id: "p".into(),
+        title: "project p".into(),
+        root: "/projects/p".into(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({
+            "activeSpaceId": "s1",
+            "named": 1,
+            "spaces": [
+                {"id": "s1", "title": "space 1", "layout": {"state": {"root": card}, "leader": "a", "lastCard": 1, "focusedId": "a"}},
+            ],
+        }),
+    }];
+    model.open = vec!["p".into()];
+    model.shown = Some("p".into());
+    model
+        .run(ModelCommand::SettingsOpen, &json!({}))
+        .expect("the settings tab opens");
+    model
+        .run(ModelCommand::SettingsTabNav, &json!({"page": "behavior"}))
+        .expect("the page 동작");
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(move |name, argument| answer(&host, name, argument));
+    let (shell, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
+    });
+    cx.simulate_resize(size(px(1200.), px(900.)));
+    redraw(cx);
+    (shell, binder, cx)
+}
+
+/// reads returns the number of the reads of the setup parts that the window started through `setupState`.
+fn reads(host: &Shared) -> usize {
+    calls(host)
+        .iter()
+        .filter(|(name, _)| name == "setupState")
+        .count()
+}
+
+/// perform runs the command name with params on the shell and draws the window again.
+fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str, params: Value) {
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(name, &params, cx)));
+    redraw(cx);
+    redraw(cx);
+}
+
+/// The agents page reads the setup parts when it appears, again when the window becomes the key window and after `setup-changed`
+/// while it shows them, and never while another page is shown; a frame that keeps it shown reads nothing. It draws the row of each
+/// part of the last read ([agents](../../../docs/spec/settings.md#agents)).
+#[gpui_kit::test]
+fn the_agents_page_reads_the_parts_when_it_appears_and_on_its_events(app: &mut TestAppContext) {
+    let host: Shared = Arc::default();
+    host.lock().expect("the host").parts = vec![part("skill", "ok"), part("mcp", "missing")];
+    let (shell, binder, cx) = open_settings(app, host.clone());
+    assert_eq!(reads(&host), 0, "the page 동작 reads no setup part");
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "agents"}),
+    );
+    assert_eq!(
+        reads(&host),
+        1,
+        "the agents page reads the parts when it appears"
+    );
+    assert_eq!(
+        binder
+            .tree()
+            .iter()
+            .filter(|element| element.name == "core.settings-tab.setup")
+            .count(),
+        2,
+        "the agents page draws a row for each part"
+    );
+    redraw(cx);
+    assert_eq!(reads(&host), 1, "a frame that keeps the page reads nothing");
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.window_active(cx)));
+    redraw(cx);
+    assert_eq!(reads(&host), 2, "window-active reads the parts again");
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.setup_changed(cx)));
+    redraw(cx);
+    assert_eq!(reads(&host), 3, "setup-changed reads the parts again");
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "behavior"}),
+    );
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.window_active(cx)));
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.setup_changed(cx)));
+    redraw(cx);
+    assert_eq!(reads(&host), 3, "another page reads no setup part");
+    assert_eq!(failures(&shell, cx), Vec::<String>::new());
 }
