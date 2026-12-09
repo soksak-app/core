@@ -1528,7 +1528,7 @@ export function readSpec(spec, declaration) {
           }
           const nested = child.look ?? {};
           if (nested.direction !== undefined && nested.direction !== "column") refuse(name, `${where} look direction ${nested.direction} is not column`);
-          if (nested.gap !== undefined && !(steps.has(nested.gap) && nested.gap.startsWith("u-"))) refuse(name, `${where} look gap ${nested.gap} is no step u- of the scale`);
+          if (nested.gap !== undefined && !(steps.has(nested.gap) && nested.gap.startsWith("u-")) && !Object.hasOwn(chrome, nested.gap)) refuse(name, `${where} look gap ${nested.gap} is no step u- of the scale and no chrome metric`);
           if (nested.align !== undefined && !["start", "center", "end"].includes(nested.align)) refuse(name, `${where} look align ${nested.align} is not start, center or end`);
           for (const key of ["wrap", "grow", "fixed"]) if (nested[key] !== undefined && nested[key] !== true) refuse(name, `${where} look ${key} is not true`);
           // A nested row shrinks below its content in width, height or both, as a row of a component does (F1987-27).

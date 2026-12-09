@@ -276,7 +276,8 @@ function lookOf(decls, kind, where, consumed = {}) {
         break;
       case "flex":
         if (/^0 0 auto$|^none$/.test(value)) look.fixed = true;
-        else if (/^1( 1)?( (auto|0|0%))?$/.test(value)) look.grow = true;
+        // A row grows by true, a text or a button by the factor 1 (the look grow of the generator).
+        else if (/^1( 1)?( (auto|0|0%))?$/.test(value)) look.grow = kind === "row" ? true : 1;
         else unconverted(property, value);
         break;
       case "margin-left":
