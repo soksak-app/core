@@ -271,15 +271,9 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 );
             }
             // A fullscreen card hides the window sidebars with the other cards.
-            if fullscreen.is_none() {
-                for id in tree.cards().into_iter().filter(|id| is_place(id)) {
-                    if let Some(rect) = tree.rect(&id) {
-                        let rect = at(rect.x, rect.y, rect.w, rect.h);
-                        parts.push(
-                            window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element(),
-                        );
-                    }
-                }
+            for (id, rect) in shown_places(&tree, fullscreen) {
+                let rect = at(rect.x, rect.y, rect.w, rect.h);
+                parts.push(window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element());
             }
             // The grip length of the drawn stretches is the length of the grip that the divider draws.
             let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
@@ -504,6 +498,23 @@ pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, R
             .filter_map(|id| tree.rect(&id).map(|rect| (id, rect)))
             .collect(),
     }
+}
+
+/// shown_places returns the window sidebars that the plane of tree draws, each at its rectangle in the plane, in the reading order of
+/// their places, from the top and then from the left: none while the card or the group card fullscreen hides them with the other
+/// cards ([example model](../../../docs/spec/example-model.md#example-model), [groups](../../../docs/spec/groups.md#model)).
+pub fn shown_places(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, Rect)> {
+    if fullscreen.is_some() {
+        return Vec::new();
+    }
+    let mut places: Vec<(String, Rect)> = tree
+        .cards()
+        .into_iter()
+        .filter(|id| is_place(id))
+        .filter_map(|id| tree.rect(&id).map(|rect| (id, rect)))
+        .collect();
+    places.sort_by(|(_, a), (_, b)| a.y.total_cmp(&b.y).then(a.x.total_cmp(&b.x)));
+    places
 }
 
 /// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap setting gap and the
