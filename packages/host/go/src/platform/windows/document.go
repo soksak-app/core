@@ -59,8 +59,8 @@ var procGetParent = user32.NewProc("GetParent")
 // documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address, the zoom factor (0 for
 // none) and the appearance that it applies when the controller arrives, whether its background is enabled with the count of its
 // stills, which drops a still that a later one replaced, whether a still covers it, its state and the receiver of its state, the plugin of
-// its surface, whether the world of its script exists (it loads nothing before), the channel of that script with the context of its world,
-// and the receivers of the channel.
+// its surface with its installed folder, which the soksak scheme serves, whether the world of its script exists (it loads nothing
+// before), the channel of that script with the context of its world, and the receivers of the channel.
 type documentRegion struct {
 	controller    uintptr
 	pending       string
@@ -73,6 +73,7 @@ type documentRegion struct {
 	state         *documentState
 	changed       func(string)
 	plugin        string
+	folder        string
 	opened        bool
 	channel       documentChannel
 	world         worldContext
@@ -208,7 +209,8 @@ func (implementation) CreateDocument(surface unsafe.Pointer, options platform.Do
 		return nil, fmt.Errorf("document region creation: %w", err)
 	}
 	documentRegions.Lock()
-	documentRegions.of[created] = &documentRegion{state: newDocumentState(), changed: changed, plugin: options.Plugin}
+	documentRegions.of[created] = &documentRegion{state: newDocumentState(), changed: changed, plugin: options.Plugin,
+		folder: options.Folder}
 	documentRegions.Unlock()
 	if err := askController(options.Directory, created); err != nil {
 		reportDocumentFailure(created, err)
@@ -321,6 +323,9 @@ func adoptController(document uintptr, region *documentRegion, controller uintpt
 	zoom, dark, hasAppearance := region.zoom, region.dark, region.hasAppearance
 	documentRegions.Unlock()
 	watched := watchDocument(document, core)
+	if watched == nil {
+		watched = serveScheme(document, core)
+	}
 	if watched == nil && zoom != 0 {
 		watched = putZoom(controller, zoom)
 	}
@@ -404,18 +409,15 @@ func schemeOf(url string) string {
 	return strings.ToLower(scheme)
 }
 
-// loadDocument loads an http, https or file address in document and returns true; another scheme returns false, and a soksak address
-// is refused until the views of Windows serve the application addresses of Windows.
+// loadDocument loads an http, https, file or soksak address in document and returns true; another scheme returns false.
 func loadDocument(document unsafe.Pointer, url string) (bool, error) {
 	region, err := regionOf(pointerWindow(document), "document navigation")
 	if err != nil {
 		return false, err
 	}
 	switch schemeOf(url) {
-	case "http", "https", "file":
+	case "http", "https", "file", documentScheme:
 		return true, navigateDocument(region, url)
-	case "soksak":
-		return false, fmt.Errorf("document navigation: the soksak address %s is not implemented on windows", url)
 	}
 	return false, nil
 }

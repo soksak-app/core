@@ -130,8 +130,9 @@ var createEnvironment = sync.OnceValues(func() (*sys.Proc, error) {
 	return proc, nil
 })
 
-// newEnvironment asks the runtime for an environment whose user data folder is folder; completed receives the HRESULT and the
-// ICoreWebView2Environment, which COM lends for the call, in a later turn of the UI thread.
+// newEnvironment asks the runtime for an environment whose user data folder is folder, with the options of the regions that register
+// the soksak scheme (document_scheme.go); completed receives the HRESULT and the ICoreWebView2Environment, which COM lends for the call,
+// in a later turn of the UI thread.
 func newEnvironment(folder string, completed func(result, environment uintptr)) error {
 	proc, err := createEnvironment()
 	if err != nil {
@@ -143,7 +144,7 @@ func newEnvironment(folder string, completed func(result, environment uintptr)) 
 	}
 	handler := newHandler(handlerVtables().valued, completed)
 	// default: the export reports its failure in the HRESULT that it returns.
-	result, _, _ := proc.Call(1 /* true, as the loader passes */, webview2RuntimeInstalled, uintptr(unsafe.Pointer(name)), 0, handler)
+	result, _, _ := proc.Call(1 /* true, as the loader passes */, webview2RuntimeInstalled, uintptr(unsafe.Pointer(name)), schemeOptions(), handler)
 	comCall(handler, slotRelease)
 	if failedResult(result) {
 		return resultError("CreateWebViewEnvironmentWithOptionsInternal", result)
