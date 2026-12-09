@@ -193,6 +193,11 @@ impl SurfaceSlots {
         self.drawn.get()
     }
 
+    /// top_items returns the items of the top layer that the frames recorded last, back to front.
+    pub fn top_items(&self) -> Vec<TopItem> {
+        self.top.borrow().clone()
+    }
+
     /// record_top adds an item of the top layer to the frame that draws it.
     pub fn record_top(&self, item: TopItem) {
         self.top.borrow_mut().push(item);
