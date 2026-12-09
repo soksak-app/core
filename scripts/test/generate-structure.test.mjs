@@ -625,7 +625,7 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
 test("the page draws a field as an input of its type with its placeholder, its marks and its value", () => {
   assert.equal(page(read(field())), [
     "/** Creates a sample field in the document doc, showing value, exposed as the element name. */",
-    "export function sampleFieldElement(doc, value, name, hint = null, disabled, invalid) {",
+    'export function sampleFieldElement(doc, { name, value = "", hint = null, disabled = false, invalid = false } = {}) {',
     '  const el = doc.createElement("input");',
     '  el.className = "sample-field";',
     '  el.type = "text";',
@@ -761,7 +761,7 @@ test("mygo draws the weight of a modifier of a field", () => {
 
 test("the custom element of a field draws the page factory of the field", () => {
   const drawn = write("plugin", "js")(read(field({ family: "controls" })));
-  assert.ok(drawn.includes("    return shapes.sampleFieldElement(doc, this.value, this.name, this.hint, this.disabled, this.invalid);"), drawn);
+  assert.ok(drawn.includes("    return shapes.sampleFieldElement(doc, { name: this.name, value: this.value, hint: this.hint, disabled: this.disabled, invalid: this.invalid });"), drawn);
 });
 
 // The custom element of a part draws the page factory with every parameter of the factory, a choice too, so a modifier of a choice draws
