@@ -188,3 +188,206 @@ fn the_card_of_the_catalog_plugins_of_a_search_opens_browse_on_the_query() {
         "only the installed notes matches, so no card shows"
     );
 }
+
+/// texts returns the text of each element of name in the last frame.
+fn texts(binder: &Binder, name: &str) -> Vec<String> {
+    named(binder, name)
+        .into_iter()
+        // default: an element that states no text shows the empty text.
+        .map(|element| element.facts.text.unwrap_or_default())
+        .collect()
+}
+
+/// Browse shows its head, with the search, the sort, the chips of the categories, the segment of the maker and the switch, and one
+/// row for each catalog plugin that its filters keep, sorted by the select 정렬: the name button core.settings-tab.browse-row, the
+/// install button of a plugin that is not installed and the badge 설치됨 of an installed one. The status lists the rows and their
+/// actions in document order and counts the rows that show ([browse](../../../docs/spec/settings.md#browse)).
+#[test]
+fn browse_draws_the_catalog_rows_that_its_filters_keep() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open(&mut app);
+    perform(&shell, cx, "core.settings-tab.browse", json!({}));
+    assert_eq!(named(&binder, "core.settings-tab.browse-search").len(), 1);
+    assert_eq!(named(&binder, "core.settings-tab.browse-sort").len(), 1);
+    assert_eq!(
+        named(&binder, "core.settings-tab.browse-category").len(),
+        11,
+        "전체 and the ten categories"
+    );
+    assert_eq!(
+        texts(&binder, "core.settings-tab.browse-row"),
+        ["Beam Notes", "Notes", "Beacon", "Cargo"],
+        "the most installs first, a tie by name"
+    );
+    let state = status(&shell, &binder, cx);
+    assert_eq!(state["listed"], json!(["beam", "notes", "beacon", "cargo"]));
+    assert_eq!(state["browse"]["shown"], json!(4));
+    assert_eq!(
+        state["actions"],
+        json!([
+            {"plugin": "beam", "action": "install", "disabled": false},
+            {"plugin": "beacon", "action": "install", "disabled": false},
+            {"plugin": "cargo", "action": "install", "disabled": false},
+        ])
+    );
+    let install = named(&binder, "core.settings-tab.plugins.action")
+        .into_iter()
+        .find(|element| element.facts.params == Some(json!({"plugin": "beacon"})))
+        .expect("the install button of beacon");
+    assert_eq!(
+        install.command.as_ref().map(|command| command.to_string()),
+        Some("core.plugins.install".to_string())
+    );
+    let open = named(&binder, "core.settings-tab.browse-row")
+        .into_iter()
+        .find(|element| element.facts.text.as_deref() == Some("Cargo"))
+        .expect("the row of cargo");
+    assert_eq!(open.facts.params, Some(json!({"plugin": "cargo"})));
+
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.browse",
+        json!({"sort": "name"}),
+    );
+    assert_eq!(
+        status(&shell, &binder, cx)["listed"],
+        json!(["beacon", "beam", "cargo", "notes"])
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.browse",
+        json!({"hideInstalled": true}),
+    );
+    assert_eq!(
+        status(&shell, &binder, cx)["listed"],
+        json!(["beacon", "beam", "cargo"])
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.browse",
+        json!({"query": "zzz"}),
+    );
+    let state = status(&shell, &binder, cx);
+    assert_eq!(state["listed"], json!([]));
+    assert_eq!(state["browse"]["shown"], json!(0));
+    assert!(named(&binder, "core.settings-tab.browse-more").is_empty());
+}
+
+/// Installed shows the tool row with the search core.settings-tab.search and the filter, the row of each installed plugin that the
+/// filter and the search keep and the card whose button 찾아보기 opens Browse; the status lists the rows that show
+/// ([installed](../../../docs/spec/settings.md#installed)).
+#[test]
+fn installed_draws_the_rows_that_its_filter_and_search_keep() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open(&mut app);
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "installed"}),
+    );
+    assert_eq!(named(&binder, "core.settings-tab.search").len(), 1);
+    assert_eq!(
+        named(&binder, "core.settings-tab.filter").len(),
+        5,
+        "전체, 사용 중, 꺼짐, 업데이트 and 문제"
+    );
+    assert_eq!(named(&binder, "core.settings-tab.plugin-row").len(), 1);
+    assert_eq!(status(&shell, &binder, cx)["listed"], json!(["notes"]));
+    let browse = named(&binder, "core.settings-tab.nav")
+        .into_iter()
+        .find(|element| element.facts.params == Some(json!({"page": "browse"})))
+        .filter(|element| element.facts.text.as_deref() == Some("찾아보기"));
+    assert!(browse.is_some(), "the card that opens Browse");
+
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.filter",
+        json!({"filter": "disabled"}),
+    );
+    assert_eq!(status(&shell, &binder, cx)["listed"], json!([]));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.filter",
+        json!({"filter": "active"}),
+    );
+    assert_eq!(status(&shell, &binder, cx)["listed"], json!(["notes"]));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.search",
+        json!({"query": "zzz"}),
+    );
+    assert_eq!(status(&shell, &binder, cx)["listed"], json!([]));
+    assert!(named(&binder, "core.settings-tab.plugin-row").is_empty());
+}
+
+/// A setup part in state error shows its error through the error display path at the place `setup:<part>:<file>`, and a part that is
+/// absent writes the record `<part name> 없음` of that place once, without a shown error; the status lists both lines, and a part that
+/// is in place again withdraws its line ([agents](../../../docs/spec/settings.md#agents)).
+#[test]
+fn the_setup_parts_show_their_error_lines() {
+    let mut model = model();
+    model.setup.parts = vec![
+        json!({"part": "skill", "file": "/skill", "state": "error", "error": "broken"}),
+        json!({"part": "mcp", "file": "/mcp", "state": "missing", "reason": "absent"}),
+        json!({"part": "hook", "file": "/hook", "state": "ok"}),
+    ];
+    model.show_part_errors();
+    let records = |model: &Model| -> Vec<(Value, Value)> {
+        model
+            .events
+            .iter()
+            .filter(|event| event.event == "workbench.record.error")
+            .map(|event| (event.fields["where"].clone(), event.fields["text"].clone()))
+            .collect()
+    };
+    assert_eq!(
+        records(&model),
+        [
+            (json!("setup:skill:/skill"), json!("broken")),
+            (json!("setup:mcp:/mcp"), json!("MCP 등록 없음")),
+        ]
+    );
+    let shown: Vec<&str> = model
+        .failures
+        .iter()
+        .map(|failure| failure.place.as_str())
+        .collect();
+    assert_eq!(
+        shown,
+        ["setup:skill:/skill"],
+        "an absent part shows no error"
+    );
+    assert_eq!(
+        model.settings_tab_status(&Binder::default())["errors"],
+        json!([
+            {"key": "setup:skill:/skill", "text": "broken"},
+            {"key": "setup:mcp:/mcp", "text": "MCP 등록 없음"},
+        ])
+    );
+
+    model.events.clear();
+    model.show_part_errors();
+    assert!(
+        records(&model).is_empty(),
+        "a line that stands is recorded once"
+    );
+    assert_eq!(model.failures.len(), 1);
+
+    model.setup.parts = vec![
+        json!({"part": "skill", "file": "/skill", "state": "ok"}),
+        json!({"part": "mcp", "file": "/mcp", "state": "ok"}),
+    ];
+    model.show_part_errors();
+    assert!(model.failures.is_empty());
+    assert_eq!(
+        model.settings_tab_status(&Binder::default())["errors"],
+        json!([])
+    );
+}
