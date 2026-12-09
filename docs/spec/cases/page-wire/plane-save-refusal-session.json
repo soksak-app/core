@@ -37,7 +37,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"save\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"discard\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"keep\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\">닫지 않기</span><span class=\"picker__item__mark\"></span></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"save\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\" data-key=\"save\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\" data-key=\"save\">저장하고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"discard\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\" data-key=\"discard\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\" data-key=\"discard\">저장하지 않고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"keep\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\" data-key=\"keep\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\" data-key=\"keep\">닫지 않기</span><span class=\"picker__item__mark\"></span></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -194,7 +194,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "51219256-b9a5-48f2-a3db-5022cd95e109",
+      "example": "6d7da7c7-ee86-4187-a194-703588d2ebe7",
       "source": "page"
     }
   }
