@@ -3,7 +3,7 @@
 // compose these components and create no element of their own.
 import { cardHeadDotElement } from "./components-card.js";
 import { setupSummaryElement } from "./components-home.js";
-import { formPath } from "./components-form.js";
+import { controlsFolderElement, formPath } from "./components-form.js";
 import { theme } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -24,7 +24,7 @@ export function themeGridOf(themes, { mode, now, scope }) {
 
 /** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). */
 export function folderBox(children) {
-  const wrap = element("div", "set-folder");
+  const wrap = controlsFolderElement(document.createElement("div"));
   wrap.append(...children);
   return wrap;
 }

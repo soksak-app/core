@@ -103,8 +103,10 @@ test("Badge has the height and the tone of the design", () => {
   assert.equal(warn.dataset.tone, "warn");
   assert.ok(warn.querySelector("svg"), "the badge has no icon");
   const s = style(warn);
-  assert.deepEqual([s.height, s.borderRadius, s.fontSize, s.fontWeight], ["var(--set-badge-h)", "var(--set-r-pill)", "var(--set-text-xs)", "600"]);
-  assert.deepEqual(sides(s, "padding"), ["0px", "var(--set-badge-pad)", "0px", "var(--set-badge-pad)"]);
+  // The text of the badge is its own part of controlsBadge, which holds the size and the weight of the text.
+  const t = style(warn.querySelector(".set-badge__text"));
+  assert.deepEqual([s.height, s.borderRadius, t.fontSize, t.fontWeight], ["var(--set-badge-h)", "var(--set-r-pill)", "var(--set-text-xs)", "var(--weight-strong)"]);
+  assert.equal(declared(".set-badge", "padding"), "0 var(--set-badge-pad)");
   assert.throws(() => sc.badge({ text: "x", tone: "loud" }), /badge tone loud is not one of/);
 });
 
