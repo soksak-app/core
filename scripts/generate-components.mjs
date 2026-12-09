@@ -2170,6 +2170,8 @@ function pageTextRules(component) {
   const children = childrenOf(component);
   const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
+  // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
+  if (["heading", "paragraph"].includes(component.role)) declarations.push("margin:0");
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border") || component.look.edge === true;
