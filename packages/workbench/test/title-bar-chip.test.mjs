@@ -27,7 +27,7 @@ test("the inactive settings chip is the design .tchip: the ink fg2, a transparen
     "color:var(--fg2)",
     "border:var(--bw) solid transparent",
     "background:transparent",
-    "height:calc(var(--line-base) + 2 * var(--u-1))",
+    "height:calc(var(--line-base) + var(--u-1) + var(--u-1))",
     "padding:0 var(--u-6)",
     "gap:var(--u-3)",
     "font-family:var(--ui-mono-font)",
@@ -38,8 +38,8 @@ test("the inactive settings chip is the design .tchip: the ink fg2, a transparen
 // before the end of the group, the icon settings-close, and the chip and the close control stand with no gap between them (.tgroup).
 test("the close control of the settings chip is the design square with the close icon, right after the chip", async () => {
   assertDeclarations(".settings-chip__close", [
-    "width:calc(var(--size-control) + 2 * var(--u-2))",
-    "height:calc(var(--size-control) + 2 * var(--u-2))",
+    "width:calc(var(--size-control) + var(--u-2) + var(--u-2))",
+    "height:calc(var(--size-control) + var(--u-2) + var(--u-2))",
     "margin-right:var(--u-1)",
     "border-radius:var(--set-r-in)",
     "color:var(--fg3)",

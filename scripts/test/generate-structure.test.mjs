@@ -542,7 +542,7 @@ test("the page draws the sizes of each modifier, a square box at the height of e
   const rules = css(sized()).split("\n");
   assert.ok(rules[0].includes("padding:0 var(--u-6);") && !rules[0].includes(";padding:0;"), rules[0]);
   assert.ok(rules[0].includes("box-sizing:border-box"), rules[0]);
-  assert.ok(rules.includes("button.sample-button.sample-button--sm{font-size:var(--size-control);height:calc(var(--line-small) + 2 * var(--u-2));padding:0 var(--u-4)}"), rules.join("\n"));
+  assert.ok(rules.includes("button.sample-button.sample-button--sm{font-size:var(--size-control);height:calc(var(--line-small) + var(--u-2) + var(--u-2));padding:0 var(--u-4)}"), rules.join("\n"));
   assert.ok(rules.includes("button.sample-button.sample-button--icon{padding:0;aspect-ratio:1}"), rules.join("\n"));
   const hover = rules.indexOf('button.sample-button[data-variant="ghost"]:hover{color:var(--fg);background:var(--bg4)}');
   assert.ok(hover > rules.indexOf("button.sample-button:hover{color:var(--fg)}"), rules.join("\n"));

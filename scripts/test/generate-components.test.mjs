@@ -678,7 +678,7 @@ const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entr
 test("a look that names steps of the scale draws them at the page from the custom properties of the root", () => {
   const [bar] = readSpec({ components: [scaleBar()] }, DECLARATION);
   const rules = writerOf("page", 1)(bar);
-  for (const declaration of ["height:calc(var(--line-small) + 2 * var(--u-2))", "padding:0 var(--u-3)", "gap:var(--u-4)",
+  for (const declaration of ["height:calc(var(--line-small) + var(--u-2) + var(--u-2))", "padding:0 var(--u-3)", "gap:var(--u-4)",
     "font-size:var(--size-small)", "line-height:var(--line-small)", "font-weight:var(--weight-strong)"]) {
     assert.ok(rules.includes(declaration), `${declaration} in ${rules}`);
   }
