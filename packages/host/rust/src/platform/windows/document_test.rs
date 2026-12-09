@@ -375,6 +375,7 @@ mod state {
     }
 
     /// The state of a failed creation has the shape of a state, an empty history and its error.
+    // contract: platform.windows.document.state-follows-the-navigation-events
     #[test]
     fn the_state_of_a_failed_creation_has_an_empty_history_and_its_error() {
         let state: serde_json::Value =
@@ -464,6 +465,7 @@ mod background {
     }
 
     /// A blur spreads a point symmetrically within three boxes and keeps a flat image.
+    // contract: platform.windows.document.background-is-a-blurred-still
     #[test]
     fn a_blur_spreads_a_point_and_keeps_a_flat_image() {
         const SIDE: usize = 9;
@@ -492,6 +494,7 @@ mod background {
     }
 
     /// A still decodes a PNG of WebView2 into premultiplied BGRA rows, top row first.
+    // contract: platform.windows.document.background-is-a-blurred-still
     #[test]
     fn a_still_is_the_premultiplied_bgra_of_its_png() {
         let mut encoded = Vec::new();
@@ -516,6 +519,7 @@ mod background {
     /// The background shows its still in an opaque child window of the class soksak-document-blur above every other child of the
     /// region, covering it, and disabling destroys that window; a region without its controller shows nothing until its still
     /// arrives.
+    // contract: platform.windows.document.background-is-a-blurred-still
     #[test]
     fn the_background_of_a_region_is_a_window_above_its_web_view() {
         let _desktop = hold_desktop();

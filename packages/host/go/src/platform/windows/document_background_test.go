@@ -33,6 +33,7 @@ func TestTheBlurOfARegionHasTheBoxOfLinux(t *testing.T) {
 }
 
 // A blur spreads a point symmetrically within three boxes and keeps a flat image.
+// contract: platform.windows.document.background-is-a-blurred-still
 func TestABlurSpreadsAPointAndKeepsAFlatImage(t *testing.T) {
 	const side = 9
 	flat := bytes.Repeat([]byte{200, 100, 50, 255}, side*side)
@@ -66,6 +67,7 @@ func TestABlurSpreadsAPointAndKeepsAFlatImage(t *testing.T) {
 }
 
 // A still decodes a PNG of WebView2 into premultiplied BGRA rows, top row first.
+// contract: platform.windows.document.background-is-a-blurred-still
 func TestAStillIsThePremultipliedBGRAOfItsPNG(t *testing.T) {
 	picture := image.NewNRGBA(image.Rect(0, 0, 2, 1))
 	picture.SetNRGBA(0, 0, color.NRGBA{R: 10, G: 20, B: 30, A: 255})
@@ -92,6 +94,7 @@ func TestAStillIsThePremultipliedBGRAOfItsPNG(t *testing.T) {
 
 // The background shows its still in an opaque child window of the class soksak-document-blur above every other child of the region,
 // covering it, and disabling destroys that window; a region without its controller shows nothing until its still arrives.
+// contract: platform.windows.document.background-is-a-blurred-still
 func TestTheBackgroundOfARegionIsAWindowAboveItsWebView(t *testing.T) {
 	holdDesktop(t)
 	window := topLevelWindow(t)

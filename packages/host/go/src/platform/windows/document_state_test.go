@@ -107,6 +107,7 @@ func TestTheHostKeepsTheHistoryOfARegion(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.document.state-follows-the-navigation-events
 func TestTheStateOfAFailedCreationHasAnEmptyHistoryAndItsError(t *testing.T) {
 	var state map[string]any
 	if err := json.Unmarshal([]byte(failedDocumentState("no runtime")), &state); err != nil {
