@@ -14,7 +14,7 @@ use soksak_workbench_gpuikit::spec_surface::{
 };
 
 const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
-  {"kind": "statusText", "expose": "room.title", "props": {"text": {"format": "{name} 보기"}, "name": "/name"}},
+  {"kind": "statusText", "expose": "room.title", "props": {"text": {"format": "{name} 보기", "values": {"name": "/name"}}}},
   {"kind": "statusText", "when": {"not": {"empty": "/notice"}}, "props": {"text": "/notice"}},
   {"kind": "List", "id": "lines",
     "item": {"kind": "Switch", "on": "item:/speaker",
@@ -466,4 +466,89 @@ fn the_spec_dispatcher_draws_registered_kinds_and_records_gaps() {
         vec!["ui tab-1: kind TextArea has no component in gpuikit"]
     );
     assert_eq!(dispatcher.gaps(), vec!["TextArea"]);
+}
+
+/// SPEC_SHAPES reads the node shapes of the protocol (docs/spec/plugin-ui.md#surface-spec): format with its values and escaped braces,
+/// the text of a number and a boolean, eq of two JSON values, in of an array read from the state, and a Switch on a boolean and a number.
+const SPEC_SHAPES: &str = r#"{"kind": "Column", "children": [
+  {"kind": "statusText", "expose": "a", "props": {"text": {"format": "{{{n}}} {on}{none}", "values": {"n": "/n", "on": "/on", "none": "/missing"}}}},
+  {"kind": "statusText", "expose": "b", "when": {"eq": ["/pair", {"x": 1, "y": [2]}]}},
+  {"kind": "statusText", "expose": "c", "when": {"in": ["/pick", "/picks"]}},
+  {"kind": "Switch", "on": "/on", "cases": {"true": {"kind": "statusText", "expose": "d"}}},
+  {"kind": "Switch", "on": "/n", "cases": {"1.5": {"kind": "statusText", "expose": "e"}}},
+  {"kind": "statusText", "expose": "f", "props": {"text": {"format": "{v}", "values": {"v": "/v"}}}}
+]}"#;
+
+fn shapes_state(revision: u64, v: Value) -> Value {
+    json!({"surface": "tab-1", "revision": revision, "lists": {},
+        "state": {"n": 1.5, "on": true, "pair": {"y": [2.0], "x": 1}, "pick": "b", "picks": ["a", "b"], "v": v}})
+}
+
+#[test]
+fn a_spec_surface_reads_the_node_shapes_of_the_protocol() {
+    for (spec, want) in [
+        (
+            r#"{"kind": "Column", "children": [{"kind": "statusText", "events": {}}]}"#,
+            "ui tab-1: node at /children/0 has no member events",
+        ),
+        (
+            r#"{"kind": "Column", "children": [{"kind": "statusText", "when": {"eq": ["/a", 1], "ne": ["/a", 2]}}]}"#,
+            "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
+        ),
+        (
+            r#"{"kind": "Column", "children": [{"kind": "statusText", "when": {"gt": ["/a", 1]}}]}"#,
+            "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
+        ),
+        (
+            r#"{"kind": "statusText", "props": {"text": {"format": "{who}", "values": {}}}}"#,
+            "ui tab-1: format at /props/text names no value who",
+        ),
+        (
+            r#"{"kind": "statusText", "props": {"text": {"format": "{who", "values": {"who": "/a"}}}}"#,
+            "ui tab-1: format at /props/text has an unclosed brace",
+        ),
+    ] {
+        let error = SpecSurface::new("p", "tab-1", spec, Rc::new(reader_stand_in)).err();
+        assert_eq!(error.as_deref(), Some(want), "spec {spec}");
+    }
+    let mut surface =
+        SpecSurface::new("p", "tab-1", SPEC_SHAPES, Rc::new(reader_stand_in)).unwrap();
+    let answers = Rc::default();
+    offer(
+        &mut surface,
+        "ui.state",
+        shapes_state(1, json!("ok")),
+        &answers,
+    );
+    surface.frame();
+    let tree = surface.tree();
+    let drawn: BTreeMap<&str, &SpecDrawn> = tree[0]
+        .children
+        .iter()
+        .map(|node| (node.expose.as_str(), node))
+        .collect();
+    assert_eq!(
+        drawn["a"].props["text"],
+        json!("{1.5} true"),
+        "escaped braces, the JSON text of a number and a boolean, null as no text"
+    );
+    for expose in ["b", "c", "d", "e"] {
+        assert!(drawn.contains_key(expose), "node {expose} is not drawn");
+    }
+    offer(
+        &mut surface,
+        "ui.state",
+        shapes_state(2, json!([1])),
+        &answers,
+    );
+    surface.frame();
+    assert_eq!(
+        surface.tree()[0].children[5].props["text"],
+        json!("ok"),
+        "a format of an array keeps the last text"
+    );
+    assert_eq!(
+        surface.problems(),
+        vec!["ui tab-1: format at /children/5/props/text value v is not a text, number, boolean or null".to_string()]
+    );
 }

@@ -17,7 +17,7 @@ import (
 // specRoom is a surface spec of a conversation: a status text bound to the state, one bound by when, a list of entries whose rows are
 // drawn by the case of their speaker, and a composer that commits on Enter.
 const specRoom = `{"kind": "Column", "children": [
-  {"kind": "statusText", "expose": "room.title", "props": {"text": {"format": "{name} 보기"}, "name": "/name"}},
+  {"kind": "statusText", "expose": "room.title", "props": {"text": {"format": "{name} 보기", "values": {"name": "/name"}}}},
   {"kind": "statusText", "when": {"not": {"empty": "/notice"}}, "props": {"text": "/notice"}},
   {"kind": "List", "id": "lines",
     "item": {"kind": "Switch", "on": "item:/speaker",
@@ -351,5 +351,64 @@ func TestSpecDispatcherDrawsRegisteredKindsAndRecordsGaps(t *testing.T) {
 	}
 	if gaps := dispatcher.Gaps(); !reflect.DeepEqual(gaps, []string{"TextArea"}) {
 		t.Fatalf("gaps %v", gaps)
+	}
+}
+
+// specShapes reads the node shapes of the protocol (docs/spec/plugin-ui.md#surface-spec): format with its values and escaped braces,
+// the text of a number and a boolean, eq of two JSON values, in of an array read from the state, and a Switch on a boolean and a number.
+const specShapes = `{"kind": "Column", "children": [
+  {"kind": "statusText", "expose": "a", "props": {"text": {"format": "{{{n}}} {on}{none}", "values": {"n": "/n", "on": "/on", "none": "/missing"}}}},
+  {"kind": "statusText", "expose": "b", "when": {"eq": ["/pair", {"x": 1, "y": [2]}]}},
+  {"kind": "statusText", "expose": "c", "when": {"in": ["/pick", "/picks"]}},
+  {"kind": "Switch", "on": "/on", "cases": {"true": {"kind": "statusText", "expose": "d"}}},
+  {"kind": "Switch", "on": "/n", "cases": {"1.5": {"kind": "statusText", "expose": "e"}}},
+  {"kind": "statusText", "expose": "f", "props": {"text": {"format": "{v}", "values": {"v": "/v"}}}}
+]}`
+
+func shapesState(revision int64, v any) json.RawMessage {
+	encoded, _ := json.Marshal(map[string]any{"surface": "tab-1", "revision": revision, "lists": map[string]SpecWindow{},
+		"state": map[string]any{"n": 1.5, "on": true, "pair": map[string]any{"y": []any{2.0}, "x": 1}, "pick": "b", "picks": []any{"a", "b"}, "v": v}})
+	return encoded
+}
+
+func TestSpecSurfaceReadsTheNodeShapesOfTheProtocol(t *testing.T) {
+	for spec, want := range map[string]string{
+		`{"kind": "Column", "children": [{"kind": "statusText", "events": {}}]}`:                               "ui tab-1: node at /children/0 has no member events",
+		`{"kind": "Column", "children": [{"kind": "statusText", "when": {"eq": ["/a", 1], "ne": ["/a", 2]}}]}`: "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
+		`{"kind": "Column", "children": [{"kind": "statusText", "when": {"gt": ["/a", 1]}}]}`:                  "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
+		`{"kind": "statusText", "props": {"text": {"format": "{who}", "values": {}}}}`:                         "ui tab-1: format at /props/text names no value who",
+		`{"kind": "statusText", "props": {"text": {"format": "{who", "values": {"who": "/a"}}}}`:               "ui tab-1: format at /props/text has an unclosed brace",
+	} {
+		if _, err := NewSpecSurface("p", "tab-1", json.RawMessage(spec), readerStandIn); err == nil || err.Error() != want {
+			t.Errorf("spec %s: error %v, want %q", spec, err, want)
+		}
+	}
+	surface, err := NewSpecSurface("p", "tab-1", json.RawMessage(specShapes), readerStandIn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answers []string
+	offer(surface, "ui.state", shapesState(1, "ok"), &answers)
+	surface.Frame()
+	drawn := map[string]SpecDrawn{}
+	for _, node := range surface.Tree()[0].Children {
+		drawn[node.Expose] = node
+	}
+	if text := drawn["a"].Props["text"]; text != "{1.5} true" {
+		t.Errorf("format %q, want {1.5} true: escaped braces, the JSON text of a number and a boolean, null as no text", text)
+	}
+	for _, expose := range []string{"b", "c", "d", "e"} {
+		if _, ok := drawn[expose]; !ok {
+			t.Errorf("node %s is not drawn; drawn %v", expose, drawn)
+		}
+	}
+	offer(surface, "ui.state", shapesState(2, []any{1}), &answers)
+	surface.Frame()
+	if text := surface.Tree()[0].Children[5].Props["text"]; text != "ok" {
+		t.Errorf("format of an array %q, want the last text ok", text)
+	}
+	want := []string{"ui tab-1: format at /children/5/props/text value v is not a text, number, boolean or null"}
+	if problems := surface.Problems(); !reflect.DeepEqual(problems, want) {
+		t.Errorf("problems %v, want %v", problems, want)
 	}
 }
