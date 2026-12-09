@@ -714,6 +714,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.73",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: "function goIconMethod(" }],
+    tests: [
+      { file: "scripts/test/generate-icon-item.test.mjs", id: "the reader takes an item of a button of an icon" },
+      { file: "scripts/test/generate-icon-item.test.mjs", id: "mygo binds the pressed element with its item" },
+      { file: "scripts/test/generate-icon-item.test.mjs", id: "gpuikit keys the element and its hover by its item" },
+    ],
+    expected: "A button of an icon may take an item, which mygo binds the pressed element with and gpuikit keys the element and its hover by, so the buttons of one name in many rows stay apart.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.72",
     implementation: [
       { file: "packages/workbench/home.js", symbol: "parts.homeRowActionsElement(" },
