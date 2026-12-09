@@ -5255,7 +5255,7 @@ const FEATURE_LINKS = [
     id: "F1305-1",
     implementation: [
       { file: "packages/workbench-mygo/src/accounts.go", symbol: "statusErrors: map[string]map[string]string{}}" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "drawErrorText(c, row.error)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.error).Wrap().TextColor(s.palette.No).Role(ui.RoleStatus).Label(row.error)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/accounts_error_test.go", id: "TestTheAccountRowDrawsTheErrorOfItsLastStatusRun" },

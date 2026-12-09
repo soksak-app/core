@@ -998,7 +998,7 @@ func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold
 		if notice := s.errors.cardNotice(id); notice != nil {
 			s.drawCardNotice(c, id, data, notice)
 		} else {
-			text := s.cardStatusText(data)
+			text := s.cardFooterText(data)
 			if fold != "" {
 				text = fold
 			}

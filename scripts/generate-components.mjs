@@ -3609,6 +3609,7 @@ function goRadios(component) {
  * sizes. An option is no element of its element name: Item builds its row in the context of the select.
  */
 function goSelect(component) {
+  // The texts of the select take the look of its box without its height, which is the height of the box and not the line of a text box.
   const { options, now, item, chevron } = component.parts;
   const listLook = component.parts.list.look;
   const look = component.look;
@@ -3684,7 +3685,7 @@ function goSelect(component) {
     `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`,
     "\t}",
     "\ttrigger.Children(func() {",
-    `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
+    `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, height: undefined, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
     `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
     "\t})",
     "\tselector.Popup(func(panel ui.Element) {",
@@ -3707,7 +3708,7 @@ function goSelect(component) {
     `\t\t\t\t\t\t\t${icon(item.check)}.TextColor(${goColor(component, item.check.color)})`,
     "\t\t\t\t\t\t})",
     "\t\t\t\t\t}",
-    `\t\t\t\t\tui.Text(c, choice.Text)${goText(component, { ...look, wrap: "none" })}.TextColor(${goColor(component, item.look.color ?? "fg")})`,
+    `\t\t\t\t\tui.Text(c, choice.Text)${goText(component, { ...look, height: undefined, wrap: "none" })}.TextColor(${goColor(component, item.look.color ?? "fg")})`,
   ];
   if (item.hint !== undefined) {
     lines.push('\t\t\t\t\tif choice.Hint != "" {', "\t\t\t\t\t\tui.Spacer(c).Grow(1)",

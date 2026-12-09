@@ -7,7 +7,7 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement,
+    Animation, AnimationExt, App, Bounds, ElementId, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
     Transformation, Window, base::Button, div, percentage, prelude::FluentBuilder, relative, svg,
 };

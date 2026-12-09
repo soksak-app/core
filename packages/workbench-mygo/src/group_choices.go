@@ -194,16 +194,13 @@ func (s *Shell) drawGroupChoices(c *ui.Context, id string) {
 	if choices == nil {
 		return
 	}
-	pane := s.readSettingsPane()
-	box := s.exposedBox(c, "core.group.choices", "", id).Row().Shrink(0).Role(ui.RoleGroup).Height(pane.fieldH).Gap(pane.segPad).
-		Padding(pane.segPad).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).
-		Background(s.palette.Bg).Label("배치")
-	box.Children(func() {
-		for _, choice := range choices {
-			button := s.binder.Press(c, "core.group.choice", "core.group.choice", id+":"+choice, map[string]any{"group": id, "choice": choice})
-			s.segmentChoice(c, button, choice, choice == stored, pane)
-		}
-	})
+	options := make([]RadioChoice, 0, len(choices))
+	for _, choice := range choices {
+		options = append(options, RadioChoice{Value: choice, Text: choice})
+	}
+	// The choices are the generated Segmented of the spec, as gpuikit draws them with ControlsSegmented.
+	s.controlsSegmented(c, "core.group.choices", "core.group.choice", "배치", id, options, &stored, false, "core.group.choice",
+		func(value string) map[string]any { return map[string]any{"group": id, "choice": value} })
 }
 
 // groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
