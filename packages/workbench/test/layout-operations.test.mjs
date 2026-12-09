@@ -306,6 +306,10 @@ test("a refused core.layout.open fails with its error and leaves the layout", { 
   // host, so the store refusal names the missing initialisation.
   await refuses(run("core.tab.role", { tab: "tab-aaaaaa", role: "a" }), "projects.rolePut: the projects are not initialised");
   await refuses(run("core.tab.role.confirm", { fingerprint: "0123456789abcdef" }), "core.tab.role.confirm requires the surface of its caller");
+  // A caller without a surface makes a malformed confirmation, which is refused as invalid params (docs/spec/agent-roles.md#confirmation).
+  const confirmed = await registry.handle({ id: 2, method: "command.run",
+    params: { name: "core.tab.role.confirm", params: { fingerprint: "0123456789abcdef" }, caller: { kind: "core" } } });
+  assert.deepEqual([confirmed.error?.code, confirmed.error?.message], [-32602, "core.tab.role.confirm requires the surface of its caller"]);
   // The role status of a tab is read with the surface of its request (docs/spec/agent-roles.md#tab-role-state).
   const statusOf = (params) => registry.handle({ id: 1, method: "status.get", params }).then((reply) => {
     if (reply.error) throw new Error(reply.error.message);

@@ -1576,7 +1576,10 @@ func TestTheRoleCommandsRunThroughTheWorkspaceStore(t *testing.T) {
 	})
 	f.shell.Registry().RunLater("core.tab.role.confirm", json.RawMessage(`{"fingerprint":"0123456789abcdef"}`), func(_ any, err error) {
 		answered++
-		if err == nil || !strings.Contains(err.Error(), "requires a surface") {
+		// A caller without a surface makes a malformed confirmation (docs/spec/agent-roles.md#confirmation).
+		var refusal *workbench.Refusal
+		if !errors.As(err, &refusal) || refusal.Code != workbench.InvalidParams ||
+			refusal.Message != "core.tab.role.confirm requires the surface of its caller" {
 			t.Errorf("the confirm without a surface failed with %v", err)
 		}
 	})
