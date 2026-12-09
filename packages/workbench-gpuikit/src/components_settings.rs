@@ -945,8 +945,8 @@ impl RenderOnce for SettingsPageDescription {
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
-/// element.
+/// SettingsMenuLabel is the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names), showing
+/// text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsMenuLabel {
     text: SharedString,

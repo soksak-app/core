@@ -77,7 +77,7 @@
     {
       "name": "sidebarHeadLayout",
       "family": "sidebar",
-      "summary": "the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line",
+      "summary": "the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line",
       "element": "name",
       "role": null,
       "params": [
