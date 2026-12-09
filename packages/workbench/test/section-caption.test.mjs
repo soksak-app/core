@@ -38,6 +38,9 @@ test("a list section draws its caption row only when it declares caption", () =>
   const header = named.querySelector('[data-expose="core.sidebar.section.header"]');
   assert.ok(header, "a section with caption has no caption row");
   assert.equal(header.textContent, "Named");
+  // The caption is a list item named by its section, as mygo and gpuikit expose it, and its name is the element core.sidebar.section.name.
+  assert.equal(header.getAttribute("role"), "listitem");
+  assert.equal(header.querySelector('[data-expose="core.sidebar.section.name"]')?.textContent, "Named");
   assert.equal(named.hasAttribute("data-caption"), true);
   container.remove();
 });

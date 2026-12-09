@@ -85,6 +85,9 @@ test("a named row takes an item, a label and the role listitem or status, which 
     assert.match(gpuikit, /ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\)/);
     assert.match(gpuikit, new RegExp(`Bound::new\\(self\\.binder, self\\.name, row\\)\\s*\\.role\\("${role}"\\)\\s*\\.text\\(self\\.label\\)`));
   }
+  // rustfmt breaks a chain of two calls or more that is wider than 60 columns, so the role and the label of a row stand a line each.
+  assert.match(writerOf("gpuikit")(readOne(sampleRow("listitem"))[0]),
+    /\n {8}Bound::new\(self\.binder, self\.name, row\)\n {12}\.role\("listitem"\)\n {12}\.text\(self\.label\)\n/);
   // A row of the role group keeps its element name as its label and sets no role on the page.
   const [group] = readOne(sampleRow("group", { params: [{ name: "name", kind: "element" }, { name: "children", kind: "children" }],
     parts: { kind: "row", children: "children" } }));
