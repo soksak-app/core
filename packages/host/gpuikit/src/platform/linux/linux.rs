@@ -25,6 +25,8 @@ mod main_context;
 pub mod menu;
 #[path = "panels.rs"]
 mod panels;
+#[path = "top_layer.rs"]
+mod top_layer;
 // The main-thread window test reads and changes the GPUI window through these operations; only the test-seam feature exposes them.
 #[path = "foreign_top.rs"]
 #[cfg(feature = "test-seam")]

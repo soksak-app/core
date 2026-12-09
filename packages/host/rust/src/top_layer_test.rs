@@ -1,7 +1,7 @@
 //! The top layer of a window ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)), by the cases of
 //! `docs/spec/cases/top-layer.json` that the Go host reads too.
 
-use super::{Layer, State, TopLayerItem, apply, check, close, hit, status};
+use super::{Layer, State, TopLayerItem, apply, check, close, hit, platform_of, status};
 use crate::platform::{Handle, TopLayerPlatform};
 use crate::surfaces::Rect;
 use serde_json::Value;
@@ -281,4 +281,35 @@ fn the_top_layer_status() {
             want
         );
     }
+}
+
+// A framework that draws the top layer itself takes the place of the platform: the transaction creates and fills its layer,
+// and the platform is not called; without a provider the platform is.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_provided_top_layer_takes_the_place_of_the_platform() {
+    let platform = Calls::new(false, true);
+    let provider = Calls::new(true, false);
+    let layer = Layer::default();
+    let item = items(
+        &serde_json::json!([{"id": "dialog", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}]),
+    );
+    let chosen = platform_of(Some(&provider), &platform);
+    apply(&layer, chosen, 7, &item).expect("the provider creates the layer");
+    assert_eq!(
+        provider.calls.borrow().clone(),
+        vec![
+            "create 7".to_string(),
+            "items true [\"dialog\"]".to_string()
+        ]
+    );
+    assert!(platform.calls.borrow().is_empty());
+    assert_eq!(
+        serde_json::to_value(status(&layer, chosen)).expect("JSON")["blended"],
+        Value::Bool(true)
+    );
+    assert_eq!(
+        apply(&Layer::default(), platform_of(None, &platform), 7, &item),
+        Err("top layer: the platform draws no native top layer".to_string())
+    );
 }
