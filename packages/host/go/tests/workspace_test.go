@@ -1083,6 +1083,91 @@ func TestAPluginDataReplaceStoresOnlyOnItsBase(t *testing.T) {
 	}
 }
 
+// With base and from the operation pluginData stores the entry only over a stored entry of the format from whose value equals base: each
+// row of docs/spec/cases/stored-format/entries.json that the store answers (docs/spec/plugins.md#older-stored-formats).
+// contract: workspace.plugin-data.migrate-compares-format
+func TestAPluginDataMigrationStoresOnlyOverItsFormatAndBase(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "stored-format", "entries.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases struct {
+		Declared   int `json:"declared"`
+		Migrations []struct {
+			Standing json.RawMessage `json:"standing"`
+			From     json.RawMessage `json:"from"`
+			Base     json.RawMessage `json:"base"`
+			Value    any             `json:"value"`
+			Answer   *bool           `json:"answer"`
+			Stored   json.RawMessage `json:"stored"`
+		} `json:"migrations"`
+	}
+	if err := json.Unmarshal(text, &cases); err != nil {
+		t.Fatal(err)
+	}
+	rows := 0
+	for i, row := range cases.Migrations {
+		// A row that the workbench refuses before the store, a from that is not below the declared format or a value outside the schema,
+		// does not reach the store.
+		if row.Answer == nil {
+			continue
+		}
+		rows++
+		config := t.TempDir()
+		plugins := map[string]any{}
+		if string(row.Standing) != "null" {
+			plugins["probe"] = map[string]json.RawMessage{"marks": row.Standing}
+		}
+		document, err := json.Marshal(map[string]any{"format": 1, "plugins": plugins})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(config, "plugin-data.json"), document, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		req := host.WorkspaceRequest{Kind: "pluginData", Plugin: "probe", Key: "marks",
+			Entry: host.Record{"format": cases.Declared, "value": row.Value}, Base: row.Base, From: row.From}
+		stored, err := host.NewWorkspace(config).Apply(req)
+		if err != nil || stored != *row.Answer {
+			t.Fatalf("row %d: pluginData with from %s = %v %v, want %v", i, row.From, stored, err, *row.Answer)
+		}
+		var keys map[string]json.RawMessage
+		if raw := pluginDataSnapshot(t, config)["pluginData"]; string(raw) != "{}" {
+			var held map[string]map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &held); err != nil {
+				t.Fatal(err)
+			}
+			keys = held["probe"]
+		}
+		var got, want any
+		if entry, held := keys["marks"]; held {
+			if err := json.Unmarshal(entry, &got); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := json.Unmarshal(row.Stored, &want); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("row %d: the key holds %v, want %v", i, got, want)
+		}
+	}
+	if rows == 0 {
+		t.Fatal("entries.json holds no migration that the store answers")
+	}
+	store := host.NewWorkspace(t.TempDir())
+	for _, req := range []host.WorkspaceRequest{
+		{Kind: "pluginData", Plugin: "probe", Key: "marks", Entry: host.Record{"format": 3, "value": "x"}, Base: json.RawMessage(`"x"`), Default: json.RawMessage(`""`), From: json.RawMessage(`2`)},
+		{Kind: "pluginData", Plugin: "probe", Key: "marks", Entry: host.Record{"format": 3, "value": "x"}, From: json.RawMessage(`2`)},
+		{Kind: "pluginData", Plugin: "probe", Key: "marks", Entry: host.Record{"format": 3, "value": "x"}, Base: json.RawMessage(`"x"`), From: json.RawMessage(`0`)},
+		{Kind: "pluginData", Plugin: "probe", Key: "marks", Entry: host.Record{"format": 3, "value": "x"}, Base: json.RawMessage(`"x"`), From: json.RawMessage(`"2"`)},
+	} {
+		if _, err := store.Apply(req); err == nil || err.Error() != "pluginData takes base with default or with from" {
+			t.Fatalf("pluginData with base %s, default %s and from %s fails with %v, want the refusal of its members", req.Base, req.Default, req.From, err)
+		}
+	}
+}
+
 // A plugin-data.json that is refused is reported as pluginDataError of the snapshot, which still carries the projects, and refuses each
 // operation with its error and stays unchanged (docs/spec/plugins.md#plugin-data).
 // contract: workspace.plugin-data.refused-file

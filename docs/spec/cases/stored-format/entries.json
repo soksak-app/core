@@ -1,0 +1,29 @@
+{
+  "description": "The reads and the migrations of older stored formats (docs/spec/plugins.md#older-stored-formats). Each read row runs for a tab state, an overlay state, a project key and a plugin key declared with the format `declared`; each migration row runs for a project key and a plugin key of the schema `schema`. `refused` is the format that the read refuses with the refusal of its subject, and an error names its placeholders <plugin> and <key>.",
+  "declared": 3,
+  "schema": { "type": "string" },
+  "reads": [
+    { "stored": { "format": 2, "value": "old" }, "entry": true, "answer": { "format": 2, "value": "old" } },
+    { "stored": { "format": 1, "value": { "first": [1, 2] } }, "entry": true, "answer": { "format": 1, "value": { "first": [1, 2] } } },
+    { "stored": { "format": 3, "value": "now" }, "entry": true, "answer": { "format": 3, "value": "now" } },
+    { "stored": { "format": 3, "value": "now" }, "entry": false, "answer": "now" },
+    { "stored": null, "entry": true, "answer": null },
+    { "stored": { "format": 2, "value": "old" }, "entry": false, "refused": 2 },
+    { "stored": { "format": 4, "value": "later" }, "entry": true, "refused": 4 },
+    { "stored": { "format": 4, "value": "later" }, "entry": false, "refused": 4 }
+  ],
+  "migrations": [
+    { "standing": { "format": 2, "value": "old" }, "from": 2, "base": "old", "value": "new", "answer": true, "stored": { "format": 3, "value": "new" } },
+    { "standing": { "format": 1, "value": { "first": [1, 2] } }, "from": 1, "base": { "first": [1, 2] }, "value": "1,2", "answer": true, "stored": { "format": 3, "value": "1,2" } },
+    { "standing": { "format": 3, "value": "new" }, "from": 2, "base": "old", "value": "again", "answer": false, "stored": { "format": 3, "value": "new" } },
+    { "standing": { "format": 3, "value": "old" }, "from": 2, "base": "old", "value": "again", "answer": false, "stored": { "format": 3, "value": "old" } },
+    { "standing": { "format": 2, "value": "other" }, "from": 2, "base": "old", "value": "new", "answer": false, "stored": { "format": 2, "value": "other" } },
+    { "standing": { "format": 1, "value": "old" }, "from": 2, "base": "old", "value": "new", "answer": false, "stored": { "format": 1, "value": "old" } },
+    { "standing": null, "from": 2, "base": "old", "value": "new", "answer": false, "stored": null },
+    { "standing": { "format": 2, "value": "old" }, "from": 3, "base": "old", "value": "new", "error": "view call runtime.data.migrate from must be a format below 3", "stored": { "format": 2, "value": "old" } },
+    { "standing": { "format": 2, "value": "old" }, "from": 0, "base": "old", "value": "new", "error": "view call runtime.data.migrate from must be a format below 3", "stored": { "format": 2, "value": "old" } },
+    { "standing": { "format": 2, "value": "old" }, "from": "2", "base": "old", "value": "new", "error": "view call runtime.data.migrate from must be a format below 3", "stored": { "format": 2, "value": "old" } },
+    { "standing": { "format": 2, "value": "old" }, "from": 2, "base": "old", "value": 5, "error": "<plugin> data <key> does not match its schema", "stored": { "format": 2, "value": "old" } },
+    { "standing": { "format": 2, "value": "old" }, "from": 2, "value": "new", "error": "view call runtime.data.migrate requires base", "stored": { "format": 2, "value": "old" } }
+  ]
+}

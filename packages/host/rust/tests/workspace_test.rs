@@ -1101,6 +1101,67 @@ fn a_plugin_data_replace_stores_only_on_its_base() {
     }
 }
 
+// With base and from the operation pluginData stores the entry only over a stored entry of the format from whose value equals base: each
+// row of docs/spec/cases/stored-format/entries.json that the store answers (docs/spec/plugins.md#older-stored-formats).
+// contract: workspace.plugin-data.migrate-compares-format
+#[test]
+fn a_plugin_data_migration_stores_only_over_its_format_and_base() {
+    let cases: Value = serde_json::from_slice(
+        &fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../docs/spec/cases/stored-format/entries.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let declared = cases["declared"].clone();
+    let mut rows = 0;
+    for (i, row) in cases["migrations"].as_array().unwrap().iter().enumerate() {
+        // A row that the workbench refuses before the store, a from that is not below the declared format or a value outside the
+        // schema, does not reach the store.
+        let Some(answer) = row.get("answer") else {
+            continue;
+        };
+        rows += 1;
+        let config = folder::Folder::new();
+        let plugins = if row["standing"].is_null() {
+            json!({})
+        } else {
+            json!({"probe": {"marks": row["standing"]}})
+        };
+        fs::write(
+            config.path().join("plugin-data.json"),
+            json!({"format": 1, "plugins": plugins}).to_string(),
+        )
+        .unwrap();
+        let request = json!({"kind": "pluginData", "plugin": "probe", "key": "marks",
+            "entry": {"format": declared, "value": row["value"]}, "base": row["base"], "from": row["from"]});
+        let store = Workspace::new(config.path().into());
+        assert_eq!(apply(&store, request), *answer, "row {i}");
+        let snapshot = apply(
+            &Workspace::new(config.path().into()),
+            json!({"kind": "snapshot"}),
+        );
+        assert_eq!(snapshot["pluginData"]["probe"]["marks"], row["stored"], "row {i}");
+    }
+    assert!(rows > 0, "entries.json holds no migration that the store answers");
+    let config = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    for members in [
+        json!({"base": "x", "default": "", "from": 2}),
+        json!({"from": 2}),
+        json!({"base": "x", "from": 0}),
+        json!({"base": "x", "from": "2"}),
+    ] {
+        let mut request = json!({"kind": "pluginData", "plugin": "probe", "key": "marks", "entry": {"format": 3, "value": "x"}});
+        request.as_object_mut().unwrap().extend(members.as_object().unwrap().clone());
+        let refusal = store
+            .apply(serde_json::from_value(request).unwrap())
+            .unwrap_err();
+        assert_eq!(refusal, "pluginData takes base with default or with from", "{members}");
+    }
+}
+
 // A plugin-data.json that is refused is reported as pluginDataError of the snapshot, which still carries the projects, and refuses each
 // operation with its error and stays unchanged (docs/spec/plugins.md#plugin-data).
 // contract: workspace.plugin-data.refused-file
