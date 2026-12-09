@@ -670,27 +670,27 @@ fn set_menu_language(app: AppHandle, language: Argument<String>) -> Result<(), S
 /// Writes the value of a secret setting of a plugin into the keychain (docs/spec/settings.md#secret-settings). The value is not
 /// written to the application log.
 #[tauri::command]
-fn secret_set(webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>, value: Argument<String>) -> Result<(), String> {
+fn secret_set(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>, value: Argument<String>) -> Result<(), String> {
     soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretSet")?;
     let (Argument(plugin), Argument(key), Argument(value)) = (plugin, key, value);
-    soksak_host::secret::set(&plugin, &key, &value)
+    soksak_host::secret::set(&soksak_host::secret_service(&app)?, &plugin, &key, &value)
 }
 
 /// Returns the value of a secret setting of a plugin. It is served to the main webview only, the workbench page
 /// (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls).
 #[tauri::command]
-fn secret_get(webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<soksak_host::secret::SecretValue, String> {
+fn secret_get(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<soksak_host::secret::SecretValue, String> {
     soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretGet")?;
     let (Argument(plugin), Argument(key)) = (plugin, key);
-    soksak_host::secret::get(&plugin, &key)
+    soksak_host::secret::get(&soksak_host::secret_service(&app)?, &plugin, &key)
 }
 
 /// Removes a secret setting of a plugin from the keychain. Removing a missing item succeeds.
 #[tauri::command]
-fn secret_delete(webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<(), String> {
+fn secret_delete(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<(), String> {
     soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretDelete")?;
     let (Argument(plugin), Argument(key)) = (plugin, key);
-    soksak_host::secret::delete(&plugin, &key)
+    soksak_host::secret::delete(&soksak_host::secret_service(&app)?, &plugin, &key)
 }
 
 /// Receives the reply of a document to a request that the host sent.

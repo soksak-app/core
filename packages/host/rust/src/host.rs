@@ -217,15 +217,25 @@ pub fn set_arguments_for_tests(config_dir: &std::path::Path) {
 pub fn config_directory(app: &AppHandle) -> framework::Result<std::path::PathBuf> {
     let directory = match &arguments().config_dir {
         Some(directory) => std::path::PathBuf::from(directory),
-        None => app
-            .path()
-            .config_dir()?
-            .join(soksak_sok::identity::identity()),
+        None => workspace::default_config_directory_in(&app.path().config_dir()?),
     };
     workspace::prepare_config_directory(&directory, |path| {
         platform::current()?.create_private_directories(path)
     })
     .map_err(framework::Error::from)
+}
+
+/// The keychain service of the secret settings of the configuration directory of the application
+/// (docs/spec/settings.md#secret-settings). A system that names no user configuration directory gives no default
+/// directory, so the service is the hashed one.
+pub fn secret_service(app: &AppHandle) -> Result<String, String> {
+    let directory = config_directory(app).map_err(|error| error.to_string())?;
+    let default = app
+        .path()
+        .config_dir()
+        .ok()
+        .map(|base| workspace::default_config_directory_in(&base));
+    Ok(secret::service_of(&directory, default.as_deref()))
 }
 
 /// Requests the main page of the main application window to run a command. Menu events are handled on the main thread.
