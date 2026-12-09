@@ -867,7 +867,11 @@ test("every gpuikit component that the writer writes is in the form of rustfmt, 
   const bar = scaleBar();
   const { borderTop, ...plainLook } = bar.look;
   const unsized = { ...bar, name: "plainBar", params: bar.params.filter((param) => !["size", "length"].includes(param.kind)), look: plainLook };
-  const components = [...repositorySpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION)];
+  // Grids of every track kind, among them a track of a long metric name that rustfmt breaks over lines (F1987-14.17).
+  const grids = [{ columns: ["set-label-w", "fr", "auto", "w-picker"] }, { columns: [{ fill: "theme-swatch-min-w" }], gap: "u-2" },
+    { columns: ["fr"], rows: [{ shrink: "head-h" }, "fr", { shrink: "theme-swatch-min-w" }, "auto"] }, { columns: [{ shrink: "set-label-w" }] }]
+    .map((look, at) => ({ ...bareRow(look), name: `sampleGrid${at}` }));
+  const components = [...repositorySpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK), ...grids] }, DECLARATION)];
   const changed = [];
   for (const component of components) {
     const file = join(holder, `${component.name}.rs`);
@@ -1337,20 +1341,25 @@ test("a grid takes tracks of chrome metrics, a repeated track of a least width a
   const [label] = readSpec({ components: [bareRow({ columns: ["set-label-w", "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /^\.sample-tools\{display:grid;grid-template-columns:var\(--set-label-w\) minmax\(0,1fr\)\}$/m);
   assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\), ui\.Fr\(1\)\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(label)), /0=>div\(\)\.flex_none\(\)\.w\(d\.length\("set-label-w"\)\),_=>div\(\)\.flex_1\(\)\.min_w_0\(\)\}/);
+  // gpuikit lays a grid of the tracks of gpui-pre (fork integrate, GridTrack), each track as the page sizes it (F1987-14.17).
+  assert.match(rustTokens(writerOf("gpuikit")(label)),
+    /letzero=gpui_kit::TrackSize::Length\(gpui_kit::px\(0\.\)\.into\(\)\);letcols=\[gpui_kit::GridTrack::length\(d\.length\("set-label-w"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.children\(self\.children\)/);
   const [swatches] = readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }], gap: "u-2" })] }, DECLARATION);
   assert.match(writerOf("page", 1)(swatches), /display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
   assert.match(writerOf("mygo")(swatches), /\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);
-  // gpuikit wraps cells that grow from the least width.
-  assert.match(rustTokens(writerOf("gpuikit")(swatches)),
-    /\.flex_wrap\(\)\.gap\(self\.look\.step\("u-2"\)\)\.children\(self\.children\.into_iter\(\)\.map\(\|child\|\{div\(\)\.flex_grow\(1\.\)\.flex_basis\(d\.length\("theme-swatch-min-w"\)\)\.min_w\(d\.length\("theme-swatch-min-w"\)\)\.child\(child\)\}\)\)/);
+  // gpuikit repeats a track of the least width and a share of the rest as often as the room holds it, repeat(auto-fill, minmax(m, 1fr)).
+  const fillRust = rustTokens(writerOf("gpuikit")(swatches));
+  assert.match(fillRust, /letleast=gpui_kit::TrackSize::Length\(d\.length\("theme-swatch-min-w"\)\.into\(\)\);letfill=gpui_kit::TrackSizing::minmax\(least,gpui_kit::TrackSize::Fr\(1\.\)\);letcols=\[gpui_kit::GridTrack::auto_fill\(\[fill\]\)\];/);
+  assert.match(fillRust, /div\(\)\.grid\(\)\.gap\(self\.look\.step\("u-2"\)\)\.grid_template_cols\(cols\)\.children\(self\.children\)/);
+  assert.doesNotMatch(fillRust, /flex_wrap/);
   const [frame] = readSpec({ components: [bareRow({ columns: ["fr"], rows: ["head-h", "fr", "foot-h"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(frame), /display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:var\(--head-h\) minmax\(0,1fr\) var\(--foot-h\)/);
   assert.match(writerOf("mygo")(frame), /\.ColumnTracks\(ui\.Fr\(1\)\)\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\)/);
-  // gpuikit lays a grid of one column as a column of one cell for each row track.
+  // gpuikit lays the row tracks as the grid template rows.
   const rust = rustTokens(writerOf("gpuikit")(frame));
-  assert.match(rust, /div\(\)\.flex\(\)\.flex_col\(\)\.children/);
-  assert.match(rust, /0=>div\(\)\.flex_none\(\)\.h\(d\.length\("head-h"\)\),1=>div\(\)\.flex_1\(\)\.min_h_0\(\),_=>div\(\)\.flex_none\(\)\.h\(d\.length\("foot-h"\)\)\}/);
+  assert.match(rust, /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];letrows=\[gpui_kit::GridTrack::length\(d\.length\("head-h"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::length\(d\.length\("foot-h"\)\)\];/);
+  assert.match(rust, /div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.grid_template_rows\(rows\)\.children\(self\.children\)/);
+  assert.doesNotMatch(rust, /flex_col|match at/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }, "fr"] })] }, DECLARATION), /the look columns fill is the one track/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ fill: "nowhere-w" }] })] }, DECLARATION), /nowhere-w/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: ["nowhere-w"] })] }, DECLARATION), /the look columns track nowhere-w/);
@@ -1364,13 +1373,13 @@ test("a grid takes tracks of a metric that shrink to nothing, on every host", ()
   const [frame] = readSpec({ components: [bareRow({ columns: ["fr"], rows: [{ shrink: "head-h" }, "fr", { shrink: "foot-h" }] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(frame), /grid-template-rows:minmax\(0,var\(--head-h\)\) minmax\(0,1fr\) minmax\(0,var\(--foot-h\)\)/);
   assert.match(writerOf("mygo")(frame), /\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\)\.Shrink\(\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\.Shrink\(\)\)/);
-  // gpuikit gives the cell the metric as its height and lets it shrink to no height.
+  // gpuikit sizes the track minmax(0, metric), so the grid shares the short room as the page and mygo do (F1987-14.17).
   assert.match(rustTokens(writerOf("gpuikit")(frame)),
-    /0=>div\(\)\.flex_shrink_1\(\)\.h\(d\.length\("head-h"\)\)\.min_h_0\(\),1=>div\(\)\.flex_1\(\)\.min_h_0\(\),_=>div\(\)\.flex_shrink_1\(\)\.h\(d\.length\("foot-h"\)\)\.min_h_0\(\)\}/);
+    /letrows=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("head-h"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("foot-h"\)\.into\(\)\)\)\];/);
   const [label] = readSpec({ components: [bareRow({ columns: [{ shrink: "set-label-w" }, "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /grid-template-columns:minmax\(0,var\(--set-label-w\)\) minmax\(0,1fr\)/);
   assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\)\.Shrink\(\), ui\.Fr\(1\)\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(label)), /0=>div\(\)\.flex_shrink_1\(\)\.w\(d\.length\("set-label-w"\)\)\.min_w_0\(\),_=>div\(\)\.flex_1\(\)\.min_w_0\(\)\}/);
+  assert.match(rustTokens(writerOf("gpuikit")(label)), /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("set-label-w"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "nowhere-w" }] })] }, DECLARATION), /the look columns track shrink nowhere-w is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "w-1" }] })] }, DECLARATION), /the look columns track shrink w-1 is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr"], rows: [{ shrink: "head-h", fill: "x" }] })] }, DECLARATION), /the look rows track/);
