@@ -84,6 +84,41 @@
         {"run":"core.settings-tab.undo","params":{"force":true},"code":-32602,"error":"command core.settings-tab.undo: unknown parameter force"},
         {"run":"core.settings-tab.find.focus","params":{"force":true},"code":-32602,"error":"command core.settings-tab.find.focus: unknown parameter force"}
       ]
+    },
+    {
+      "name": "settings.debug.switches",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings.debug","params":{"on":true},"result":null},
+        {"run":"core.settings.debug","params":{"on":false},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings.sets.create-update-delete",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.sets.create","params":{},"as":"set","result":{"id":"$any"}},
+        {"run":"core.settings.sets.update","params":{"id":"$set.id","title":"작업","layout":"tabs"},"result":null},
+        {"run":"core.settings.sets.delete","params":{"id":"$set.id"},"result":null}
+      ]
+    },
+    {
+      "name": "settings.writes.refuse-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.set","params":{"patch":7},"code":-32602,"error":"invalid params for core.settings.set"},
+        {"run":"core.settings.reset","params":{"keys":"x","scope":"project"},"code":-32602,"error":"invalid params for core.settings.reset"},
+        {"run":"core.settings.theme","params":{"name":7},"code":-32602,"error":"invalid params for core.settings.theme"},
+        {"run":"core.settings.debug","params":{"on":"yes"},"code":-32602,"error":"invalid params for core.settings.debug"},
+        {"run":"core.settings.choose-folder","params":{"key":7},"code":-32602,"error":"invalid params for core.settings.choose-folder"},
+        {"run":"core.settings.secret.set","params":{"plugin":"viewprobe","key":"token","value":7},"code":-32602,"error":"invalid params for core.settings.secret.set"},
+        {"run":"core.settings.secret.clear","params":{"plugin":"viewprobe","key":7},"code":-32602,"error":"invalid params for core.settings.secret.clear"},
+        {"run":"core.settings.sets.update","params":{"id":7},"code":-32602,"error":"invalid params for core.settings.sets.update"},
+        {"run":"core.settings.sets.delete","params":{"id":7},"code":-32602,"error":"invalid params for core.settings.sets.delete"},
+        {"run":"core.settings.sets.row","params":{"id":"x","action":7},"code":-32602,"error":"invalid params for core.settings.sets.row"}
+      ]
     }
   ]
 }
