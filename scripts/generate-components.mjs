@@ -156,18 +156,8 @@ export const rustLet = (name, expr) => {
   const line = `        let ${name} = ${expr};`;
   const mix = /^crate::components::mix\((.*)\)$/.exec(expr);
   if (line.length <= 100 || mix === null) return [line];
-  const args = [];
-  let depth = 0;
-  let current = "";
-  for (const ch of mix[1]) {
-    if (ch === "(") depth++;
-    if (ch === ")") depth--;
-    if (ch === "," && depth === 0) {
-      args.push(current.trim());
-      current = "";
-    } else current += ch;
-  }
-  args.push(current.trim());
+  // The arguments split at the commas outside every parenthesis and quote, as rustArgs does (F1987-7.109).
+  const args = rustArgs(mix[1]);
   return [`        let ${name} = crate::components::mix(`, ...args.map((arg) => `            ${arg},`), "        );"];
 };
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
