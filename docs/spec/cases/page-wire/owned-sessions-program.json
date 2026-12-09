@@ -2,7 +2,7 @@
   "name": "owned-sessions-program",
   "description": "The page restarts with two owned sessions of two owner surfaces and applies the reports of docs/spec/cases/session-program.json in order: it refuses an invalid state, an unknown session and a session of another owner, and publishes each accepted state change, the state null of records without a state included.",
   "replay": false,
-  "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers sidecarSessions and the owned session messages.",
+  "reason": "The host serves sidecarSessions, sidecarSend and sidecarListen only to a window, the producers without a window run only log and workspace, and the windowed producer installs no plugin and no sidecar, so no producer runs the owned session calls of this case (F795-10).",
   "variables": {
     "ts-us-1": {
       "type": "integer",

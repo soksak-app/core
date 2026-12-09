@@ -2,7 +2,7 @@
   "name": "owned-sessions-restored-held",
   "description": "The page starts its stores from a stored project whose layout holds a deferred session tab, adopts the session that the sidecar holds unstarted as held, and sends its start once; the second start is refused by the page without a request.",
   "replay": false,
-  "reason": "Records the restart of a held deferred session: the sidecar lists it with started false, and the page starts it once.",
+  "reason": "The host serves sidecarSessions, sidecarSend and sidecarListen only to a window, the producers without a window run only log and workspace, and the windowed producer installs no plugin and no sidecar, so no producer runs the owned session calls of this case (F795-10).",
   "variables": {
     "owned-cid-1": {
       "type": "string",
