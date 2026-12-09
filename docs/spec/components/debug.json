@@ -321,6 +321,42 @@
           "class": "dbg-row"
         }
       }
+    },
+    {
+      "name": "debugHead",
+      "family": "debug",
+      "summary": "the head row of the debug card: its title and its close control over the edge line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "height": "set-card-head-h",
+        "fixed": true,
+        "padding": ["u-0", "set-card-head-pad-end", "u-0", "set-card-head-pad-start"],
+        "gap": "set-card-head-gap",
+        "align": "center",
+        "width": "fill",
+        "border": {
+          "sides": ["bottom"],
+          "color": "edge"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-card__head"
+        }
+      }
     }
   ]
 }

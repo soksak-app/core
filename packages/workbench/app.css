@@ -643,9 +643,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
   width:var(--set-card-w);max-height:var(--set-card-max-h);display:flex;flex-direction:column;
   border:var(--bw) solid var(--edge);border-radius:var(--r-sm);background:var(--card);
   box-shadow:0 var(--set-card-shadow-y) var(--set-card-shadow-blur) rgb(0 0 0 / var(--set-card-shadow-alpha))}
-.set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);height:var(--set-card-head-h);flex:0 0 var(--set-card-head-h);
-  padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);border-bottom:var(--bw) solid var(--edge);cursor:grab}
-.set-card__head:active{cursor:grabbing}
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
@@ -710,6 +707,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugFileRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h);width:var(--fill)}
 /* generated:end debugFileRow */
+/* generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);flex:0 0 auto;height:var(--set-card-head-h);padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);width:var(--fill);border-bottom:var(--bw) solid var(--edge)}
+/* generated:end debugHead */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);

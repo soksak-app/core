@@ -205,25 +205,14 @@ pub fn debug_view(
         .popup(card)
 }
 
-/// debug_head draws the head of the card: set-card-head-h high with the edge line under it, padded by set-card-head-pad-start and
-/// set-card-head-pad-end, the title at the control text size in the text color, and the close control at its end.
+/// debug_head draws the head of the card, the generated DebugHead: the title at the control text size in the text color, and the
+/// close control at its end.
 pub fn debug_head(
     style: &DebugStyle,
     title: impl Into<SharedString>,
     close: impl IntoElement,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .h(style.head_h)
-        .flex_shrink_0()
-        .pl(style.head_pad_start)
-        .pr(style.head_pad_end)
-        .gap(style.head_gap)
-        .border_b(style.border)
-        .border_color(style.edge)
+    DebugHead::new(style.look.unframed())
         .child(DebugTitle::new(title, style.look.unframed()))
         .child(close)
 }
@@ -813,6 +802,59 @@ impl RenderOnce for DebugFileRow {
 }
 
 // generated:end debugFileRow
+// generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugHead is the head row of the debug card: its title and its close control over the edge line: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct DebugHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugHead {
+    /// new returns the head row of the debug card: its title and its close control over the edge line.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(d.length("set-card-head-h"))
+            .gap(d.length("set-card-head-gap"))
+            .pr(declarations().length("set-card-head-pad-end"))
+            .pl(declarations().length("set-card-head-pad-start"))
+            .w_full()
+            .border_b(p.bw)
+            .border_color(p.edge)
+            .children(self.children)
+    }
+}
+
+// generated:end debugHead
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and

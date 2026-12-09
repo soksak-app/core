@@ -41,3 +41,7 @@ test("a file row of the debug list is written from the spec", () => {
 test("the question line of a picker is written from the spec", () => {
   fromSpec("pickerHead");
 });
+
+test("the head row of the debug card is written from the spec", () => {
+  fromSpec("debugHead");
+});

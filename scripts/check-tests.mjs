@@ -735,7 +735,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.68",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function pageStructure(look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\") {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\", box = isBox(look)) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustStructure(" },
     ],
     tests: [
@@ -774,7 +774,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.41",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\") {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\", box = isBox(look)) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = \"depth\") {" },
     ],
     tests: [
@@ -866,6 +866,18 @@ const FEATURE_LINKS = [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the question line of a picker is written from the spec" },
     ],
     expected: "A text may be spaced by a chrome metric in em, and the question line of a picker is written from the spec with the section tracking.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.49",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (s *Shell) debugHead(" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-row-roles.test.mjs", id: "a row of a border keeps its padding and its width in mygo, as the page and gpuikit draw them" },
+      { file: "scripts/test/component-parts-moved.test.mjs", id: "the head row of the debug card is written from the spec" },
+    ],
+    expected: "The head row of the debug card is written from the spec, and a row of a border keeps its padding and width in mygo.",
     levels: ["unit"],
   },
 

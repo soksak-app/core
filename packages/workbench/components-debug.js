@@ -87,7 +87,7 @@ export function debugCard(name) {
         '<div class="dbg-card__rows" data-rows="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
-  el.querySelector(".set-card__head").prepend(debugTitleElement(document, { text: name }));
+  debugHeadElement(el.querySelector(".set-card__head")).prepend(debugTitleElement(document, { text: name }));
   debugActionsElement(el.querySelector(".dbg-card__actions"));
   debugSaveRowElement(el.querySelector(".dbg-card__save"));
   // Each group of lines is named and labelled as on mygo and gpuikit.
@@ -198,3 +198,10 @@ export function debugFileRowElement(root) {
   return root;
 }
 // generated:end debugFileRow
+// generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the head row of the debug card: its title and its close control over the edge line and returns root. */
+export function debugHeadElement(root) {
+  root.className = "set-card__head";
+  return root;
+}
+// generated:end debugHead

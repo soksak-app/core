@@ -67,6 +67,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugFileRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugFileRow(c, n.Expose, n.Item, specText(n, "label"), children)
 	}
+	kinds["debugHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugHead(c, children)
+	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
 	}

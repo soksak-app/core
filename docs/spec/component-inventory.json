@@ -11155,8 +11155,8 @@
     {
       "name": "debugHead",
       "family": "debug",
-      "summary": "head row of the card: the title and the close control, a drag handle",
-      "spec": null,
+      "summary": "head row of the card: the title and the close control over the edge line",
+      "spec": "debugHead",
       "design": [],
       "page": [
         {
@@ -11165,19 +11165,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugCard"
+          "symbol": "debugHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugHead"
+          "symbol": "debugHead"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_head"
+          "symbol": "DebugHead"
         }
       ]
     },

@@ -137,9 +137,11 @@ type metrics struct {
 	setTextKbd                                                                                                         float32
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
-	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH        float32
-	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight float32
-	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH  float32
+	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
+	// The height, the gap and the side padding of the head of the debug card (.set-card__head).
+	setCardHeadH, setCardHeadGap, setCardHeadPadEnd, setCardHeadPadStart float32
+	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight  float32
+	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH   float32
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
 	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
@@ -338,6 +340,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("dbg-act-w", &m.dbgActW)
 	read("dbg-row-gap", &m.dbgRowGap)
 	read("dbg-row-h", &m.dbgRowH)
+	read("set-card-head-h", &m.setCardHeadH)
+	read("set-card-head-gap", &m.setCardHeadGap)
+	read("set-card-head-pad-end", &m.setCardHeadPadEnd)
+	read("set-card-head-pad-start", &m.setCardHeadPadStart)
 	read("home-group-pad-top", &m.homeGroupPadTop)
 	read("home-group-pad-x", &m.homeGroupPadX)
 	read("home-group-pad-bottom", &m.homeGroupPadBottom)

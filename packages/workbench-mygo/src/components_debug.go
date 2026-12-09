@@ -21,12 +21,6 @@ func (s *Shell) drawDebugCard(c *ui.Context, st DebugStyle, view DebugView, chil
 		Shadow(0, st.ShadowY, st.ShadowBlur, 0, ui.RGBA(0, 0, 0, st.ShadowAlpha)).Role(ui.RoleDialog).Label(debugName).Children(children)
 }
 
-// drawDebugHead draws the head row of the card, which holds its title and its close control.
-func (s *Shell) drawDebugHead(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Height(st.HeadH).Shrink(0).Padding(0, st.HeadPadEnd, 0, st.HeadPadStart).Gap(st.HeadGap).AlignItems(ui.Center).
-		BorderWidth(0, 0, st.Border, 0).BorderColor(st.Edge).Cursor(ui.CursorGrab).Children(children)
-}
-
 // drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
 func (s *Shell) drawDebugScroll(c *ui.Context, view DebugView, children func()) {
 	pane := ui.Scroll(c).Grow(1).FillWidth()
@@ -154,6 +148,15 @@ func (s *Shell) debugFileRow(c *ui.Context, name, item, label string, cells func
 }
 
 // generated:end debugFileRow
+// generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugHead draws the head row of the debug card: its title and its close control over the edge line: a row of no element name, and items
+// draws its items.
+func (s *Shell) debugHead(c *ui.Context, items func()) {
+	ui.Row(c).Height(s.metrics.setCardHeadH).Shrink(0).Padding(0, s.metrics.setCardHeadPadEnd, 0, s.metrics.setCardHeadPadStart).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setCardHeadGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Children(items)
+}
+
+// generated:end debugHead
 
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {

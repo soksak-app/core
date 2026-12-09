@@ -62,3 +62,10 @@ test("a group of a label takes its element name and its label on the page, as my
   const debug = readFileSync(join(REPOSITORY, "packages/workbench/components-debug.js"), "utf8");
   assert.ok(debug.includes('["core.debug.state.differences", "차이"], ["core.debug.state.tree", "상태"], ["core.debug.timeline.rows", "타임라인"]'));
 });
+
+test("a row of a border keeps its padding and its width in mygo, as the page and gpuikit draw them", () => {
+  const look = { padding: ["u-0", "set-card-head-pad-end", "u-0", "set-card-head-pad-start"], width: "fill", border: { sides: ["bottom"], color: "edge" } };
+  const go = writerOf("mygo")(read({ ...row("group", look), element: null, role: null, params: [{ name: "items", kind: "children" }], parts: { kind: "row", children: "items" } }));
+  assert.ok(go.includes(".Padding(0, s.metrics.setCardHeadPadEnd, 0, s.metrics.setCardHeadPadStart).FillWidth()"), go);
+  assert.ok(go.includes(".BorderWidth(0, 0, s.palette.BorderWidth, 0)"), go);
+});
