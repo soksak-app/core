@@ -232,7 +232,9 @@ test("a call of a function or method whose every declaration returns a float is 
       "struct Text;",
       "impl Text { fn size(&self) -> usize { 0 } }",
     ].join("\n"),
-  }), ["packages/workbench-gpuikit/src/j.rs:10", "packages/workbench-gpuikit/src/j.rs:11", "packages/workbench-gpuikit/src/j.rs:13"]);
+  }), ["packages/workbench-gpuikit/src/j.rs:10", "packages/workbench-gpuikit/src/j.rs:11", "packages/workbench-gpuikit/src/j.rs:13",
+    "packages/workbench-gpuikit/src/j.rs:15",
+  ]);
 });
 
 test("a call of a function whose every declaration returns Result of a float is a float when ? unwraps it", () => {
@@ -301,6 +303,24 @@ test("a binding of an enum variant pattern takes the declared type of the varian
     "packages/workbench-gpuikit/src/n.rs:5", "packages/workbench-gpuikit/src/n.rs:6", "packages/workbench-gpuikit/src/n.rs:7",
     "packages/workbench-gpuikit/src/n.rs:11", "packages/workbench-gpuikit/src/n.rs:15",
   ]);
+});
+
+test("a method of a receiver of known type returns the type of that impl, and zip pairs the elements of both sides", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/o.rs": [
+      "struct Font;",
+      "impl Font { fn weight(&self, name: &str) -> FontWeight { FontWeight::Normal } }",
+      "enum Shape { Split { children: Vec<Shape> }, Card { id: u64 } }",
+      "impl Shape { fn weight(&self) -> f64 { 1.0 } }",
+      "fn a(shape: &Shape, font: &Font, members: Vec<String>) -> Value {",
+      "    if let Shape::Split { children } = shape {",
+      '        let w = members.iter().zip(children).map(|(member, child)| json!({"m": member, "w": child.weight()})).collect();',
+      "    }",
+      '    let f = json!({"f": font.weight("body")});',
+      '    let s = json!({"s": shape.weight()});',
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/o.rs:7", "packages/workbench-gpuikit/src/o.rs:10"]);
 });
 
 test("the product code builds no json! float without Finite", () => {
