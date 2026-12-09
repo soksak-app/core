@@ -518,8 +518,8 @@ fn declared_command_flags_follow_the_schema() {
     ]);
     assert_eq!(code, 0, "{stderr}");
     assert_eq!(
-        player.last().to_string(),
-        r#"{"name":"fixture.do","params":{"text":"x"},"window":"main"}"#
+        player.last(),
+        json_of(r#"{"name":"fixture.do","params":{"text":"x"},"window":"main"}"#)
     );
 }
 
@@ -737,15 +737,15 @@ fn a_gesture_sends_one_press_on_one_connection() {
     ]);
     assert_eq!(code, 0, "{stderr}");
     let requests = player.frames();
-    let click: Vec<String> = requests[requests.len() - 2..]
+    let click: Vec<Value> = requests[requests.len() - 2..]
         .iter()
-        .map(|request| request["params"].to_string())
+        .map(|request| request["params"].clone())
         .collect();
     assert_eq!(
         click,
         [
-            r#"{"clicks":2,"phase":"down","window":"main","x":7,"y":8}"#,
-            r#"{"clicks":2,"phase":"up","window":"main","x":7,"y":8}"#,
+            json_of(r#"{"clicks":2,"phase":"down","window":"main","x":7,"y":8}"#),
+            json_of(r#"{"clicks":2,"phase":"up","window":"main","x":7,"y":8}"#),
         ]
     );
 

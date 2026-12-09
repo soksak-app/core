@@ -107,10 +107,11 @@ fn a_termination_signal_records_log_closed_before_quit() {
         .unwrap();
     let status = child.wait().unwrap();
     assert!(status.success(), "status {status}, output {output:?}");
-    // The fields are compared as JSON: the order of their members is not part of the record.
+    // The fields are compared as JSON: the order of their members is not part of the record. The test runner writes the name of
+    // the test on the same line before the record, so the record is the text after its label.
     let closed = output
         .lines()
-        .find_map(|line| line.strip_prefix("log.closed: "))
+        .find_map(|line| line.split_once("log.closed: ").map(|(_, text)| text))
         .and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok());
     assert_eq!(
         closed,

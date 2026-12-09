@@ -379,7 +379,8 @@ fn the_requests_refuse_invalid_params_and_the_status_reports_the_state() {
     assert_eq!(status["scope"], "common");
     assert_eq!(status["undo"], Value::Null);
     assert_eq!(status["results"], Value::Null);
-    assert_eq!(status["scroll"], json!(0.0));
+    // A JSON number has one value whether serde_json holds it as an integer or a float.
+    assert_eq!(status["scroll"].as_f64(), Some(0.0));
     assert_eq!(
         status["browse"],
         json!({"query": "", "hideInstalled": false, "maker": "all", "category": "all", "sort": "installs", "shown": 0})

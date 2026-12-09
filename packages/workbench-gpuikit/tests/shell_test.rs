@@ -287,8 +287,8 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state and of the role status that the shell makes when the window
-    /// opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the workspace, which the
+    /// of the system, of the application update, of the plugin state, of the notification state and of the role status and the theme
+    /// placement that the shell makes when the window opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the workspace, which the
     /// project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
@@ -298,6 +298,8 @@ impl Host {
                     && name != "appUpdateState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
+                    && name != "notificationState"
+                    && name != "setTheme"
                     && name != "log"
                     && name != "performance"
                     && !roles::is_read(name, argument)
@@ -3779,7 +3781,8 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let mut calls = host
         .all()
         .into_iter()
-        .filter(|(name, argument)| !checks_folder(name, argument))
+        // The theme that the window places at its start is checked by the theme tests.
+        .filter(|(name, argument)| name != "setTheme" && !checks_folder(name, argument))
         .collect::<Vec<_>>();
     calls.sort_by(|left, right| left.0.cmp(&right.0));
     assert_eq!(
@@ -3787,6 +3790,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
         [
             ("appUpdateState".to_string(), Value::Null),
             ("appearance".to_string(), Value::Null),
+            ("notificationState".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
             ("sidecarsOutdated".to_string(), Value::Null),
             ("workspace".to_string(), json!({"kind": "rolesStatus"})),
