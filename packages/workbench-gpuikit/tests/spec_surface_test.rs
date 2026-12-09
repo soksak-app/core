@@ -9,8 +9,8 @@ use gpui_kit::{IntoElement, div};
 use serde_json::{Value, json};
 use soksak_sok::ui_protocol::{DEFAULT_UI_CAPS, UiCaps};
 use soksak_workbench_gpuikit::spec_surface::{
-    SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecRowsRequest, SpecScrolled,
-    SpecSurface, spec_load_of,
+    SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecPluginLoad, SpecProcessLoad,
+    SpecRowsRequest, SpecScrolled, SpecSurface, SpecTimes, spec_load_of, spec_times_of,
 };
 
 const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
@@ -24,6 +24,11 @@ const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
   {"kind": "TextArea", "expose": "room.composer",
     "commit": {"command": "room.send", "valueName": "text", "on": ["enter"], "params": {"room": "/room"}}}
 ]}"#;
+
+/// load_of is the load of surface, served by the process "service", read at its clock.
+fn load_of(surface: &SpecSurface) -> Vec<SpecPluginLoad> {
+    spec_load_of(&[surface], |_| "service".to_string(), surface.now())
+}
 
 fn room() -> SpecSurface {
     SpecSurface::new("clubhouse", "tab-1", SPEC_ROOM, DEFAULT_UI_CAPS).unwrap()
@@ -149,14 +154,14 @@ fn a_spec_surface_applies_once_per_frame_in_arrival_order() {
         json!("three")
     );
     assert_eq!((surface.revision(), surface.builds()), (3, 1));
-    let load = spec_load_of(&[&surface]);
+    let load = load_of(&surface);
     assert_eq!(
         (
             load.len(),
             load[0].plugin.as_str(),
             load[0].surfaces,
-            load[0].updates,
-            load[0].applied
+            load[0].updates_per_second,
+            load[0].applied_per_second
         ),
         (1, "clubhouse", 1, 3, 2)
     );
@@ -197,7 +202,7 @@ fn a_spec_surface_counts_refusals_and_keeps_the_last_tree() {
         json!("kept")
     );
     assert_eq!(
-        spec_load_of(&[&surface])[0].refused,
+        load_of(&surface)[0].refused,
         BTreeMap::from([("stateBytes".to_string(), 1)])
     );
 }
@@ -221,7 +226,7 @@ fn a_spec_surface_refuses_more_nodes_than_the_cap() {
         (frame.refused, answers.borrow().clone(), surface.revision()),
         (vec![want.to_string()], vec![want.to_string()], 0)
     );
-    assert_eq!(spec_load_of(&[&surface])[0].refused.get("nodes"), Some(&1));
+    assert_eq!(load_of(&surface)[0].refused.get("nodes"), Some(&1));
 }
 
 #[test]
@@ -239,7 +244,7 @@ fn a_spec_surface_undoes_every_message_of_a_frame_over_the_node_cap() {
         "lists": {"l": {"length": 10, "from": 0, "rows": rows(0, 10)}}});
     offer(&mut surface, "ui.state", first, &answers);
     surface.frame();
-    let bytes = spec_load_of(&[&surface])[0].state_bytes;
+    let bytes = load_of(&surface)[0].state_bytes;
     let notice = json!({"surface": "s", "base": 1, "revision": 2,
         "ops": [{"op": "replace", "path": "/notice", "value": "b"}]});
     let grow = json!({"surface": "s", "base": 2, "revision": 3,
@@ -254,7 +259,7 @@ fn a_spec_surface_undoes_every_message_of_a_frame_over_the_node_cap() {
         vec!["applied".to_string(), want.clone(), want]
     );
     assert_eq!(surface.revision(), 1);
-    let after = spec_load_of(&[&surface])[0].state_bytes;
+    let after = load_of(&surface)[0].state_bytes;
     assert!(
         bytes > 0 && after == bytes,
         "state bytes {after}, {bytes} before"
@@ -665,7 +670,7 @@ fn a_spec_surface_refuses_a_missing_prop_and_an_unknown_color_token() {
         (frame.refused, answers.borrow().clone(), surface.revision()),
         (vec![want.clone()], vec![want], 0)
     );
-    assert_eq!(spec_load_of(&[&surface])[0].refused.get("shape"), Some(&1));
+    assert_eq!(load_of(&surface)[0].refused.get("shape"), Some(&1));
     answers.borrow_mut().clear();
     offer(&mut surface, "ui.state", state(1, "fg2"), &answers);
     assert!(surface.frame().applied);
@@ -764,4 +769,106 @@ fn a_spec_surface_sets_the_draft_of_a_drawn_text_field_only() {
     ] {
         assert_eq!(surface.set_field(name, item, "x").unwrap_err(), want);
     }
+}
+
+/// The load of a plugin counts the messages received and applied in the last second per plugin and per service process, keeps the
+/// refusals since start, and measures the applies and the layouts over the last 256 (docs/spec/plugin-ui.md#load).
+#[test]
+fn the_load_counts_per_second_per_process_and_times_the_last_256() {
+    let now = Rc::new(RefCell::new(1000.0));
+    let clock = {
+        let now = now.clone();
+        Rc::new(move || *now.borrow())
+    };
+    let mut one = room();
+    let mut two = SpecSurface::new("clubhouse", "tab-2", SPEC_ROOM, DEFAULT_UI_CAPS).unwrap();
+    one.set_clock(clock.clone());
+    two.set_clock(clock);
+    let answers = Rc::new(RefCell::new(Vec::new()));
+    offer(
+        &mut one,
+        "ui.state",
+        room_state(1, "one", 0, vec![]),
+        &answers,
+    );
+    offer(
+        &mut one,
+        "ui.state",
+        room_state(1, "again", 0, vec![]),
+        &answers,
+    );
+    one.frame();
+    *now.borrow_mut() = 1500.0;
+    offer(
+        &mut two,
+        "ui.state",
+        room_state(1, "two", 0, vec![]),
+        &answers,
+    );
+    two.frame();
+    let process = |surface: &SpecSurface| match surface.surface() {
+        "tab-1" => "svc-a".to_string(),
+        _ => "svc-b".to_string(),
+    };
+    let load = spec_load_of(&[&two, &one], process, 1500.0);
+    assert_eq!(load.len(), 1);
+    assert_eq!(
+        (
+            load[0].surfaces,
+            load[0].updates_per_second,
+            load[0].applied_per_second
+        ),
+        (2, 3, 2)
+    );
+    assert_eq!(
+        load[0].processes,
+        vec![
+            SpecProcessLoad {
+                surfaces: vec!["tab-1".to_string()],
+                updates_per_second: 2,
+                applied_per_second: 1
+            },
+            SpecProcessLoad {
+                surfaces: vec!["tab-2".to_string()],
+                updates_per_second: 1,
+                applied_per_second: 1
+            },
+        ]
+    );
+    let later = &spec_load_of(&[&one, &two], process, 2200.0)[0];
+    assert_eq!(
+        (
+            later.updates_per_second,
+            later.applied_per_second,
+            later.processes[0].updates_per_second
+        ),
+        (1, 1, 0),
+        "only the messages of the last second"
+    );
+    let fields = serde_json::to_value(later).unwrap();
+    for name in [
+        "plugin",
+        "processes",
+        "surfaces",
+        "updatesPerSecond",
+        "appliedPerSecond",
+        "refused",
+        "nodes",
+        "stateBytes",
+        "applyMs",
+        "layoutMs",
+    ] {
+        assert!(fields.get(name).is_some(), "{fields} has no {name}");
+    }
+    let samples: Vec<f64> = (1..=300).map(f64::from).collect();
+    // The last 256 of 300 samples are 45..300: p50 is the 128th (172), p95 the 244th (288), max 300.
+    assert_eq!(
+        spec_times_of(&samples),
+        SpecTimes {
+            p50: 172.0,
+            p95: 288.0,
+            max: 300.0
+        }
+    );
+    assert_eq!(spec_times_of(&[]), SpecTimes::default());
 }
