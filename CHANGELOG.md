@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-1-5: The gpuikit workbench answers `core.card.get` with the state of a content card or a group card, the summary statuses of the tabs included, and refuses a window sidebar and an id that is no card, as page and mygo do.
 - F2060: Every workbench tells a tab by the surfaces that the window holds, not by the form of its id: a tab whose id holds `/` or starts with `service/`, `overlay/` or `dialog/` answers a request without `surface`, `core.surfaces` reports it as a tab and its view is served `tab.*`, in page, mygo and gpuikit; a request without `surface` chooses among the tabs and the tab overlays, as the exposure spec states.
 - F1798-1-5: The gpuikit workbench refuses the view call `tab.params` of a section or a dialog with `view call tab.params is served to a tab only`, as page and mygo do.
 - F2059: The gpuikit workbench reports the set area below the head of a window sidebar that shows no set, as page and mygo do.

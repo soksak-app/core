@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::{
     binder::{Binder, Press},
-    cards::{drawn_plane, head_tool_states, shown_cards, space_tree},
+    cards::{drawn_plane, group_focus, head_tool_states, shown_cards, space_tree},
     commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::{CARD_TOOLS, overlay_tip},
@@ -26,7 +26,7 @@ use crate::{
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
-    shell::{Draw, Model, Screen},
+    shell::{Draw, Model, Project, Screen},
     shortcuts::keystroke,
 };
 
@@ -1844,4 +1844,127 @@ pub(crate) fn card_node_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut
         .as_array_mut()?
         .iter_mut()
         .find_map(|kid| card_node_mut(&mut kid["node"], id))
+}
+
+impl Model {
+    /// card_state returns the state of the card that `core.card.get {card}` reads, its one query, from one walk of the group tree of
+    /// the shown space on the plane of the size plane ([status and queries](../../../docs/spec/groups.md#status-and-queries)): a
+    /// content card is `{card, activeTab, tabs, groups}` with its tabs in tab order as `{tab, plugin, status}`, whose status
+    /// [Model::summarized] fills, and a group card is `{card, groups, focus, group: {name, level, leader, members}}`. A window sidebar
+    /// is refused with `card <id> is a window sidebar`, and an id that is no card of the shown space with the refusal of a card
+    /// outside the layout.
+    pub fn card_state(&self, params: &Value, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+        // default: the declared schema of core.card.get requires card as a text, so a request without one is refused before it runs.
+        let id = params["card"].as_str().unwrap_or_default();
+        let tree = self.plane_tree(plane)?;
+        if !tree.holds(id) {
+            return Err(self.out_of_layout(id));
+        }
+        if is_place(id) {
+            return Err(format!("card {id} is a window sidebar"));
+        }
+        // default: the walk meets each card that the tree holds, so a held card has a path.
+        let groups = tree.path(id).unwrap_or_else(|| json!([]));
+        if tree.is_group(id) {
+            let focused = self
+                .opened()
+                .and_then(Project::active_space)
+                .and_then(|space| space["layout"]["focusedId"].as_str());
+            // default: the walk meets each card that the tree holds, so a held group card has a level.
+            let level = tree.level(id).unwrap_or_default() + 1;
+            return Ok(json!({
+                "card": id,
+                "groups": groups,
+                "focus": group_focus(&tree, focused, id),
+                "group": reported_group(&tree, id, level),
+            }));
+        }
+        let data = card_data_of(&tree, id);
+        let tabs: Vec<Value> = data["tabs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|tab| json!({"tab": tab["id"], "plugin": tab["plugin"], "status": {}}))
+            .collect();
+        Ok(json!({"card": id, "activeTab": data["activeId"], "tabs": tabs, "groups": groups}))
+    }
+
+    /// summarized fills the status of each tab of the card state state with the statuses that the plugin of the tab declares with
+    /// `summary: true`, at the values that the view of the tab answered in its window snapshot, snapshots by tab id; a tab without a
+    /// snapshot keeps the empty status, and a snapshot that the view refused fails with its refusal
+    /// ([entry fields](../../../docs/spec/exposure.md#entry-fields)).
+    pub fn summarized(
+        &self,
+        mut state: Value,
+        snapshots: Vec<(String, Result<Value, String>)>,
+    ) -> Result<Value, String> {
+        let Some(tabs) = state["tabs"].as_array_mut() else {
+            return Ok(state);
+        };
+        for (tab, snapshot) in snapshots {
+            let snapshot = snapshot?;
+            let Some(entry) = tabs.iter_mut().find(|entry| entry["tab"] == tab.as_str()) else {
+                continue;
+            };
+            let summary = self.summary_statuses(entry["plugin"].as_str());
+            let values: serde_json::Map<String, Value> = snapshot["status"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|item| {
+                    let name = item["name"].as_str()?;
+                    summary
+                        .contains(&name)
+                        .then(|| (name.to_string(), item["value"].clone()))
+                })
+                .collect();
+            entry["status"] = Value::Object(values);
+        }
+        Ok(state)
+    }
+
+    /// summary_statuses returns the names of the statuses that the loaded plugin plugin declares with `summary: true`, none for a
+    /// plugin that the window did not load.
+    fn summary_statuses(&self, plugin: Option<&str>) -> Vec<&str> {
+        self.plugins
+            .iter()
+            .filter(|loaded| Some(loaded.id.as_str()) == plugin)
+            .flat_map(|loaded| {
+                loaded
+                    .exposes
+                    .get("status")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+            })
+            .filter(|status| status["summary"] == true)
+            .filter_map(|status| status["name"].as_str())
+            .collect()
+    }
+}
+
+/// reported_group returns the group of the group card id of tree as `core.card.get` reports it, `{name, level, leader, members}`, whose
+/// members of the level level are each content card by its id and each group card with its own group and card, in reading order.
+fn reported_group(tree: &GroupTree, id: &str, level: usize) -> Value {
+    let members: Vec<Value> = tree
+        .ordered(tree.members(Some(id)))
+        .into_iter()
+        .map(|member| {
+            if tree.is_group(&member) {
+                let mut nested = reported_group(tree, &member, level + 1);
+                nested["card"] = json!(member);
+                nested
+            } else {
+                json!(member)
+            }
+        })
+        .collect();
+    json!({
+        // default: a group card that the tree holds has a box, and a box without a stored name is named by the empty text.
+        "name": tree.name(id).unwrap_or_default(),
+        "level": level,
+        // default: a level without a leader reports the empty leader, as the stored data of its box holds none.
+        "leader": tree.leader(Some(id)).unwrap_or_default(),
+        "members": members,
+    })
 }

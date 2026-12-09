@@ -3947,6 +3947,64 @@ impl Shell {
         .detach();
     }
 
+    /// card_get answers `core.card.get` with params to asker: the state of the card ([Model::card_state]) after the window snapshot of
+    /// the view of each of its tabs that the window holds and that registered an entry, from which [Model::summarized] takes the
+    /// summary statuses ([status and queries](../../../docs/spec/groups.md#status-and-queries)). A refusal answers at once.
+    fn card_get(&mut self, asker: Option<Asker>, params: &Value, cx: &mut Context<Self>) {
+        let state = self.model.card_state(params, self.plane);
+        let forwards: Vec<(String, Value)> = match &state {
+            Ok(state) => state["tabs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|tab| tab["tab"].as_str())
+                .filter(|tab| {
+                    self.held.surfaces.iter().any(|placed| placed["id"] == *tab)
+                        && self
+                            .model
+                            .registrations
+                            .iter()
+                            .any(|entry| entry.surface == *tab)
+                })
+                .map(|tab| {
+                    let argument = view_exposure::start(tab, "exposure.snapshot", &json!({}));
+                    (tab.to_string(), argument)
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let mut snapshots = Vec::new();
+            for (tab, argument) in forwards {
+                let calls = calls.clone();
+                let answer = cx
+                    .background_executor()
+                    .spawn(async move { calls("exposureForward", argument) })
+                    .await;
+                let snapshot = view_exposure::forwarded(answer).map_err(|refusal| refusal.message);
+                snapshots.push((tab, snapshot));
+            }
+            shell
+                .update(cx, |shell, cx| {
+                    let answer = state
+                        .and_then(|state| shell.model.summarized(state, snapshots))
+                        .map_err(|message| Refusal {
+                            code: registry::FAILED,
+                            message,
+                        });
+                    if let Some(asker) = asker {
+                        shell.replies.push((asker, answer));
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // request on the host.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
     /// snapshot_part returns the part of `exposure.snapshot` id with params that the window answers itself, with the group of each
     /// surface without its entries, and for each surface whose view answers its entries the index of its group and the argument of
     /// the forward. A surface of params that the window does not hold is refused with -32602.
@@ -4125,6 +4183,10 @@ impl Shell {
                 .map(|()| None),
             Some(Runner::Shell(ShellCommand::PluginsApply)) => {
                 self.apply_plugins(Some(asker), cx);
+                return;
+            }
+            Some(Runner::Shell(ShellCommand::CardGet)) => {
+                self.card_get(Some(asker), &params, cx);
                 return;
             }
             Some(_) => {
@@ -6041,6 +6103,11 @@ impl Shell {
             // A press of Apply has no request to answer.
             ShellCommand::PluginsApply => {
                 self.apply_plugins(None, cx);
+                Ok(())
+            }
+            // A run without a request reads the card and answers nothing.
+            ShellCommand::CardGet => {
+                self.card_get(None, params, cx);
                 Ok(())
             }
             ShellCommand::ProjectActivate | ShellCommand::HomeOpen => {
