@@ -68,6 +68,7 @@
     "view-answer.js",
     "tab-notice.js",
     "view-host.js",
+    "stored-format.js",
     "contract/plugin-categories.json",
     "contract/"
   ],

@@ -154,7 +154,7 @@ export function createTestHost(fixtures) {
   const observed = {
     tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, params: null, notify: [], progress: [], done: [], keep: [] },
     page: { notify: [], progress: [], done: [] },
-    data: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], files: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
+    data: [], state: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], files: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
   };
   const works = new Set();
   const track = (promise) => {
@@ -308,6 +308,8 @@ export function createTestHost(fixtures) {
         write(key, value);
         return true;
       },
+      // Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
+      migrate: () => false,
     };
   };
 
@@ -433,7 +435,11 @@ export function createTestHost(fixtures) {
   // The fixture state serves the tab state of a tab and the overlay state of a tab overlay (docs/spec/plugins.md#overlay-state).
   const overlay = {};
   if (fixtures.state !== undefined) {
-    const state = {
+    // Red: the fixture {format, entry} of a stored entry is not served yet (docs/spec/plugins.md#older-stored-formats).
+    const state = typeof fixtures.state.format === "number" ? {
+      read: () => null,
+      write: () => {},
+    } : {
       read: () => routeSync("state.read", at("state", "read"), []),
       write: (value) => { routeSync("state.write", at("state", "write"), [value]); },
     };

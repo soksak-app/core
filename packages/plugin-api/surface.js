@@ -2,6 +2,7 @@
 import { isAbsolutePath } from "./absolute-path.js";
 import { createPluginRuntime } from "./plugin-runtime.js";
 import { checkNotice, checkNoticeDone, checkNoticeProgress } from "./tab-notice.js";
+import { readMigrated } from "./stored-format.js";
 
 const callable = (value, name) => {
   if (typeof value !== "function") throw new TypeError(`surface module must export ${name}()`);
@@ -99,7 +100,21 @@ export function createSurfaceContext({
       done: (id, kind, title) => { const checked = checkNoticeDone({ id, kind, title }); tab.done(checked.id, checked.kind, checked.title); },
       modified: tab.modified, error: tab.error,
       keep: tab.keep,
-      ...(tab.state === undefined ? {} : { state: Object.freeze({ read: tab.state.read, write: tab.state.write }) }),
+      // read() reads the value of the declared format, and read({migrate}) the stored entry, whose lower format migrate turns into the
+      // value that the write stores before the read answers it (docs/spec/plugins.md#older-stored-formats).
+      ...(tab.state === undefined ? {} : { state: Object.freeze({
+        read: ({ migrate } = {}) => (migrate === undefined ? tab.state.read() : readMigrated({
+          subject: `tab ${surfaceId} state`,
+          read: () => tab.state.read({ entry: true }),
+          migrate,
+          store: (entry, value) => {
+            tab.state.write(value);
+            return true;
+          },
+          absent: () => null,
+        })),
+        write: tab.state.write,
+      }) }),
       // default: a tab opened without parameters has none (docs/spec/plugins.md#pluginjson).
       params: tab.params === undefined || tab.params === null ? null : Object.freeze(structuredClone(tab.params)) }),
     // The working directory that the active tab of the card that created this tab recorded at that time, or null when it recorded none.

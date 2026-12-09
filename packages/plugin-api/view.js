@@ -16,6 +16,7 @@ import { createSurfaceCompositionController } from "./surface-composition.js";
 import { applyTheme, createExpose } from "./index.js";
 import { observeSurfaceDocument, surfaceDocumentEntry } from "./surface-document.js";
 import { focusedExposure } from "./focus.js";
+import { readMigrated } from "./stored-format.js";
 
 const PLUGIN = /^[a-z][a-z0-9-]*$/;
 /** A binary id of the binary store of a document: 32 lowercase hexadecimal characters (docs/spec/plugin-processes.md#binary-path). */
@@ -373,6 +374,25 @@ export function createViewBridge({ handler, report }) {
     if (!response.ok) throw new Error(`binary download of ${id} failed with ${response.status}: ${(await response.json()).error}`);
     return new Uint8Array(await response.arrayBuffer());
   };
+  // The plugin and the surface of the view, which name a stored value in the refusal of its migration
+  // (docs/spec/plugins.md#older-stored-formats).
+  const viewPlugin = plugin;
+  const viewSurface = window.sokSurface?.surface;
+  // The read of the state of the view through the view calls <prefix>.read and <prefix>.write: without migrate the value of the declared
+  // format, and with it the stored entry, whose lower format migrate turns into the value that the write stores.
+  const readState = (prefix, subject, migrate) => {
+    if (migrate === undefined) return calls.request(`${prefix}.read`, null);
+    return readMigrated({
+      subject,
+      read: () => calls.request(`${prefix}.read`, { entry: true }),
+      migrate,
+      store: async (entry, value) => {
+        await calls.request(`${prefix}.write`, value);
+        return true;
+      },
+      absent: () => null,
+    });
+  };
   const runtime = {
     native: {
       on: (name, listener) => {
@@ -429,11 +449,20 @@ export function createViewBridge({ handler, report }) {
         requireDataPlugin("runtime.data.on", plugin);
         return listen(`data:${plugin}`, () => calls.request("runtime.data.on", { plugin }), listener);
       },
-      get: (key, { plugin } = {}) => {
+      // get(key, {migrate}) reads the stored entry and passes an entry of a lower format to migrate, whose value it stores with
+      // runtime.data.migrate before it answers it (docs/spec/plugins.md#older-stored-formats).
+      get: (key, { plugin, migrate } = {}) => {
         requireDataKey("runtime.data.get", key);
-        if (plugin === undefined) return calls.request("runtime.data.get", { key });
-        requireDataPlugin("runtime.data.get", plugin);
-        return calls.request("runtime.data.get", { key, plugin });
+        const named = plugin === undefined ? {} : (requireDataPlugin("runtime.data.get", plugin), { plugin });
+        if (migrate === undefined) return calls.request("runtime.data.get", { key, ...named });
+        return readMigrated({
+          subject: `${plugin ?? viewPlugin} data ${key}`,
+          read: () => calls.request("runtime.data.get", { key, ...named, entry: true }),
+          migrate,
+          store: (entry, value) => calls.request("runtime.data.migrate", { key, from: entry.format, base: entry.value, value }),
+          // At null the key stores nothing, and the read without entry answers its default.
+          absent: () => calls.request("runtime.data.get", { key, ...named }),
+        });
       },
       set: (key, value) => {
         requireDataKey("runtime.data.set", key);
@@ -456,6 +485,12 @@ export function createViewBridge({ handler, report }) {
         throw new Error(`runtime.data.change ${key}: other writers changed the value ${DATA_CHANGE_READS} times`);
       },
     },
+    // The tab state of the surface of the view, a tab, a section that declares unload or a modal, and the overlay state of a tab overlay
+    // (docs/spec/plugins.md#memory-saver, docs/spec/plugins.md#overlay-state): read() reads the value of the declared format, and
+    // read({migrate}) reads the stored entry and passes an entry of a lower format to migrate, whose value it writes before it answers it
+    // (docs/spec/plugins.md#older-stored-formats).
+    tabState: { read: ({ migrate } = {}) => readState("tab.state", `tab ${viewSurface} state`, migrate) },
+    overlayState: { read: ({ migrate } = {}) => readState("overlay.state", `tab overlay ${viewSurface} state`, migrate) },
     // The scale of the surface and the settings of the plugin: read reads the current value, and on registers one listener
     // under the one subscription of its key, which the page registers once (docs/spec/native-surfaces.md#view-surfaces).
     textSize: {
