@@ -5,18 +5,20 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 // The plane module binds the elements of the workbench document when it is imported, so the document is the one of index.html.
+// The host calls and events of the page are answered by the page-wire case of each test (docs/spec/cases/page-wire/README.md). The case
+// is selected before observe.js is imported, because the page reads the host when its modules are imported.
+const released = selectPageWire("observe-surface-release-released");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 const { window } = new JSDOM(pageMarkup(), { url: "http://localhost/" });
 globalThis.window = window;
 globalThis.document = window.document;
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 globalThis.CSS = window.CSS;
 
-// The host calls and events of the page are answered by the page-wire case of each test (docs/spec/cases/page-wire/README.md). The case
-// is selected before observe.js is imported, because the page reads the host when its modules are imported.
-const released = selectPageWire("observe-surface-release-released");
 // A view of the page is mounted by its surface module, which declares its composition to the host (docs/spec/plugins.md#view-surfaces).
 // JSDOM does not have the ResizeObserver of the WebKit view; this document has no layout, so no observation is ever delivered.
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };

@@ -84,7 +84,8 @@ test("a mix of a chrome share is drawn as the share of the metric on every host"
   const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write(read);
   assert.ok(write("page", 1).includes("color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))"), write("page", 1));
   assert.ok(write("mygo").includes('mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))'), write("mygo"));
-  assert.ok(write("gpuikit").includes('crate::components::mix(self.look.palette.fg, declarations().share("set-hover-edge-mix"), self.look.palette.edge)'), write("gpuikit"));
+  // The formatter may break the call over lines, so the tokens are compared without their spaces and trailing commas.
+  assert.ok(write("gpuikit").replace(/\s+/g, "").replaceAll(",)", ")").includes('crate::components::mix(self.look.palette.fg,declarations().share("set-hover-edge-mix"),self.look.palette.edge)'), write("gpuikit"));
 });
 
 test("the reader refuses a select whose parts, looks or states are not those of a select", () => {

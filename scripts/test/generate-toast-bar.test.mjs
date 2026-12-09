@@ -181,7 +181,7 @@ test("a row may align its items at the start: flex-start on the page, ui.Start i
   const row = readFirst(sampleHead());
   assert.match(written("page", row, 1), /^\.sample-head\{display:flex;align-items:flex-start;gap:var\(--toast-gap\)\}$/);
   assert.match(written("mygo", row), /ui\.Row\(c\)\.AlignItems\(ui\.Start\)\.Gap\(s\.metrics\.toastGap\)\.Children\(children\)/);
-  holds(written("gpuikit", row), ["        div()", "            .flex()", "            .items_start()", '            .gap(d.length("toast-gap"))'], "gpuikit");
+  holds(written("gpuikit", row), ["        div()", "            .flex()", "            .items_start()", '            .gap(self.look.length("toast-gap"))'], "gpuikit");
   // A row may align at the end and stretch too (F1987-6.61), so only another word is refused.
   assert.match(String(readOne(sampleHead({ look: { align: "middle" } }))), /the look align middle is not center, start, end or stretch/);
 });

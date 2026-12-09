@@ -4,6 +4,9 @@
 // docs/spec/components/<family>.json and each of the three workbenches, and the plugin kit that copies the page controls, draws it only
 // inside the generated block of that component; every other part is drawn by hand. The count of the parts drawn by hand is what remains
 // of F1987.
+// A place of the inventory is where a part is drawn: an element of its own or a look. A caller that only composes generated parts and
+// gives them the model, the commands, the focus and the sizes that its layout measured places them and draws nothing, so the inventory
+// names no such caller (F1987-25.30): the size of a measured layout is placement, not drawing.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -134,7 +137,8 @@ export function coverage(inventory, read) {
     }
     return { name: part.name, family: part.family, hosts, hand, outside, binding, composition,
       fromSpec: (PLACED.every((host) => hosts[host] === "spec" || (!drawn(host) && hosts[host] === "none"))
-        || PLACED.every((host) => hosts[host] === "none")) && hosts[PLUGIN_HOST] !== "hand"
+        // A part that no workbench draws is from the spec, unless a plugin draws its family, whose part needs its composition.
+        || (PLACED.every((host) => hosts[host] === "none") && OUTSIDE[part.family] === undefined)) && hosts[PLUGIN_HOST] !== "hand"
         && outside.length === 0 };
   });
 }

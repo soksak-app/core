@@ -251,7 +251,7 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> gpui_kit::D
 }
 
 /// warn_row draws a row of a section whose description is a warning, SettingsPluginWarn of the spec: under the name the warn mark and
-/// the text in the warn color, u-2 apart, and the control at the end of the row, as the row 필요 of an installed plugin that lacks a
+/// the text in the warn color, u-2 apart, and the control at the end of the row, as the row Requires of an installed plugin that lacks a
 /// required plugin ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn warn_row(
     pane: &SettingsPane,
@@ -1002,13 +1002,15 @@ impl RenderOnce for SettingsBrowseCount {
 /// of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsBrowseSub {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseSub {
     /// new returns the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1029,12 +1031,11 @@ impl ParentElement for SettingsBrowseSub {
 
 impl RenderOnce for SettingsBrowseSub {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
             .flex_wrap()
-            .gap(d.length("set-browse-sub-gap"))
+            .gap(self.look.length("set-browse-sub-gap"))
             .children(self.children)
     }
 }
@@ -1047,13 +1048,15 @@ impl RenderOnce for SettingsBrowseSub {
 /// items.
 #[derive(IntoElement)]
 pub struct SettingsBrowseSort {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseSort {
     /// new returns the cell of the select Sort of Browse, set-browse-sort-w wide.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1078,7 +1081,7 @@ impl RenderOnce for SettingsBrowseSort {
             .flex()
             .flex_col()
             .flex_none()
-            .w(declarations().length("set-browse-sort-w"))
+            .w(self.look.length("set-browse-sort-w"))
             .children(self.children)
     }
 }
@@ -1091,13 +1094,15 @@ impl RenderOnce for SettingsBrowseSort {
 /// are its items.
 #[derive(IntoElement)]
 pub struct SettingsBrowseSearch {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseSearch {
     /// new returns the cell of the search of Browse, which grows from set-browse-search-min.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1118,13 +1123,12 @@ impl ParentElement for SettingsBrowseSearch {
 
 impl RenderOnce for SettingsBrowseSearch {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
-            .flex_basis(d.length("set-browse-search-min"))
+            .flex_basis(self.look.length("set-browse-search-min"))
             .min_h_0()
             .children(self.children)
     }
@@ -1138,13 +1142,15 @@ impl RenderOnce for SettingsBrowseSearch {
 /// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsBrowseTop {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseTop {
     /// new returns the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1165,12 +1171,11 @@ impl ParentElement for SettingsBrowseTop {
 
 impl RenderOnce for SettingsBrowseTop {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
             .flex_wrap()
-            .gap(d.length("set-browse-top-gap"))
+            .gap(self.look.length("set-browse-top-gap"))
             .children(self.children)
     }
 }
@@ -1224,15 +1229,15 @@ impl RenderOnce for SettingsBrowseHead {
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsHeadScope is the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
-/// start with no space between them: a row of no element name. Its children are its items.
+/// SettingsHeadScope is the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at
+/// its start with no space between them: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsHeadScope {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsHeadScope {
-    /// new returns the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them.
+    /// new returns the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them.
     pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
@@ -1489,8 +1494,8 @@ impl RenderOnce for SettingsBrowseText {
 
 // generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginWarnText is the text of the warning of the row 필요, at set-text-help in the warn color, which wraps, showing text in the
-/// color warn. It is no element.
+/// SettingsPluginWarnText is the text of the warning of the row Requires, at set-text-help in the warn color, which wraps, showing text in
+/// the color warn. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsPluginWarnText {
     text: SharedString,
@@ -1527,8 +1532,8 @@ impl RenderOnce for SettingsPluginWarnText {
 
 // generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginWarnMark is the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token, drawing the
-/// declared icon icon in warn.
+/// SettingsPluginWarnMark is the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token,
+/// drawing the declared icon icon in warn.
 #[derive(IntoElement)]
 pub struct SettingsPluginWarnMark {
     icon: SharedString,
@@ -1557,8 +1562,8 @@ impl RenderOnce for SettingsPluginWarnMark {
 
 // generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginWarn is the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line: a row of no
-/// element name. Its children are its items.
+/// SettingsPluginWarn is the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line: a row of
+/// no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginWarn {
     look: FrameLook,
@@ -1566,7 +1571,7 @@ pub struct SettingsPluginWarn {
 }
 
 impl SettingsPluginWarn {
-    /// new returns the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line.
+    /// new returns the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -1682,24 +1687,23 @@ impl ParentElement for SettingsBrowseBox {
 
 impl RenderOnce for SettingsBrowseBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .items_center()
             .justify_between()
-            .gap(d.length("set-browse-card-gap"))
-            .pt(declarations().length("set-browse-card-pad-y"))
-            .pr(declarations().length("set-browse-card-pad-x"))
-            .pb(declarations().length("set-browse-card-pad-y"))
-            .pl(declarations().length("set-browse-card-pad-x"))
+            .gap(self.look.length("set-browse-card-gap"))
+            .pt(self.look.length("set-browse-card-pad-y"))
+            .pr(self.look.length("set-browse-card-pad-x"))
+            .pb(self.look.length("set-browse-card-pad-y"))
+            .pl(self.look.length("set-browse-card-pad-x"))
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
             .border_dashed()
-            .rounded(d.length("set-browse-card-r"))
+            .rounded(self.look.length("set-browse-card-r"))
             .children(self.children)
     }
 }
@@ -1712,13 +1716,15 @@ impl RenderOnce for SettingsBrowseBox {
 /// element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsBrowseCard {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsBrowseCard {
     /// new returns the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1742,7 +1748,7 @@ impl RenderOnce for SettingsBrowseCard {
         div()
             .flex()
             .flex_col()
-            .pt(declarations().length("set-browse-card-mt"))
+            .pt(self.look.length("set-browse-card-mt"))
             .w_full()
             .children(self.children)
     }
@@ -1770,13 +1776,15 @@ impl RenderOnce for SettingsToolFill {
 /// children are its items.
 #[derive(IntoElement)]
 pub struct SettingsToolSearch {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsToolSearch {
     /// new returns the place of the search in the toolbar of Installed, set-tool-search-w wide.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1800,7 +1808,7 @@ impl RenderOnce for SettingsToolSearch {
         div()
             .flex()
             .flex_none()
-            .w(declarations().length("set-tool-search-w"))
+            .w(self.look.length("set-tool-search-w"))
             .children(self.children)
     }
 }
@@ -2005,14 +2013,13 @@ impl ParentElement for SettingsFoot {
 
 impl RenderOnce for SettingsFoot {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .items_center()
             .justify_between()
             .flex_none()
-            .h(d.length("set-foot-h"))
+            .h(self.look.length("set-foot-h"))
             .px(self.look.step("u-8"))
             .gap(self.look.step("u-4"))
             .w_full()
@@ -2031,13 +2038,15 @@ impl RenderOnce for SettingsFoot {
 /// rest of its width, theme-grid-gap apart, with theme-grid-margin under it: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsThemeGrid {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsThemeGrid {
     /// new returns the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -2058,15 +2067,14 @@ impl ParentElement for SettingsThemeGrid {
 
 impl RenderOnce for SettingsThemeGrid {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
-            .pb(declarations().length("theme-grid-margin"))
+            .pb(self.look.length("theme-grid-margin"))
             .w_full()
             .child(crate::components::AutoFillGrid::new(
                 self.children,
-                d.length("theme-swatch-min-w"),
-                d.length("theme-grid-gap"),
+                self.look.length("theme-swatch-min-w"),
+                self.look.length("theme-grid-gap"),
             ))
     }
 }
@@ -2075,8 +2083,8 @@ impl RenderOnce for SettingsThemeGrid {
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginRemoval is the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소
-/// and 제거, u-4 apart on one line: a row of no element name. Its children are its items.
+/// SettingsPluginRemoval is the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons
+/// Cancel and Remove, u-4 apart on one line: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginRemoval {
     look: FrameLook,
@@ -2084,7 +2092,7 @@ pub struct SettingsPluginRemoval {
 }
 
 impl SettingsPluginRemoval {
-    /// new returns the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line.
+    /// new returns the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -2120,8 +2128,8 @@ impl RenderOnce for SettingsPluginRemoval {
 
 // generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginNeedName is the name of a required plugin in the row 필요, or the text 없음, at set-text-sm, showing text in the color fg2. It
-/// is no element.
+/// SettingsPluginNeedName is the name of a required plugin in the row Requires, or the text None, at set-text-sm, showing text in the color
+/// fg2. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsPluginNeedName {
     text: SharedString,
@@ -2157,8 +2165,8 @@ impl RenderOnce for SettingsPluginNeedName {
 
 // generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginNeed is one required plugin of the row 필요, its name and after it its badge u-2 apart on one line: a row of no element
-/// name. Its children are its items.
+/// SettingsPluginNeed is one required plugin of the row Requires, its name and after it its badge u-2 apart on one line: a row of no
+/// element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginNeed {
     look: FrameLook,
@@ -2166,7 +2174,7 @@ pub struct SettingsPluginNeed {
 }
 
 impl SettingsPluginNeed {
-    /// new returns one required plugin of the row 필요, its name and after it its badge u-2 apart on one line.
+    /// new returns one required plugin of the row Requires, its name and after it its badge u-2 apart on one line.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -2202,8 +2210,8 @@ impl RenderOnce for SettingsPluginNeed {
 
 // generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginNeeds is the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on
-/// one line that wraps, or the name 없음 of a plugin without dependencies: a row of no element name. Its children are its items.
+/// SettingsPluginNeeds is the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart
+/// on one line that wraps, or the name None of a plugin without dependencies: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginNeeds {
     look: FrameLook,
@@ -2211,7 +2219,7 @@ pub struct SettingsPluginNeeds {
 }
 
 impl SettingsPluginNeeds {
-    /// new returns the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies.
+    /// new returns the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -2371,7 +2379,7 @@ impl RenderOnce for SettingsPluginActions {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-4"))
-            .w(declarations().length("set-control-w"))
+            .w(self.look.length("set-control-w"))
             .children(self.children)
     }
 }
@@ -4222,7 +4230,7 @@ enum PluginAction {
     AppUpdate(Press),
     /// The button of an outdated sidecar row, which ends its sessions and applies or ends the service.
     Replace(SharedString, Press),
-    /// The install button of a catalog plugin that is not installed: Install, or `<names>와 함께 설치` on the page before installation.
+    /// The install button of a catalog plugin that is not installed: Install, or `Install with <names>` on the page before installation.
     Add(SharedString, Press),
     /// The badge of the install state of a catalog plugin that is installed.
     State(AnyElement),
@@ -5766,7 +5774,7 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
 }
 
 /// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen: the generated ClosedHint of the spec
-/// with the text `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
+/// with the text `Settings are closed` in `fg2` at `set-text-sm` and the primary small Button Open settings with the settings icon, the element
 /// `core.settings-tab.reopen`, whose press is open. The box is placed `u-8` from the right and `u-8` above bottom, the top of the status
 /// bar ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
 pub fn closed_hint(
@@ -6002,7 +6010,6 @@ impl ParentElement for SettingsMenu {
 
 impl RenderOnce for SettingsMenu {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .id("settingsMenu")
@@ -6011,12 +6018,12 @@ impl RenderOnce for SettingsMenu {
             .flex_none()
             .h_full()
             .overflow_y_scroll()
-            .gap(d.length("set-menu-gap"))
-            .pt(declarations().length("set-menu-pad-y"))
-            .pr(declarations().length("set-menu-pad-x"))
-            .pb(declarations().length("set-menu-pad-y"))
-            .pl(declarations().length("set-menu-pad-x"))
-            .w(declarations().length("set-menu-w"))
+            .gap(self.look.length("set-menu-gap"))
+            .pt(self.look.length("set-menu-pad-y"))
+            .pr(self.look.length("set-menu-pad-x"))
+            .pb(self.look.length("set-menu-pad-y"))
+            .pl(self.look.length("set-menu-pad-x"))
+            .w(self.look.length("set-menu-w"))
             .bg(p.card)
             .border_r(p.bw)
             .border_color(p.rule)
@@ -6291,9 +6298,9 @@ impl RenderOnce for SettingsBody {
                     .flex()
                     .flex_col()
                     .pt(self.look.step("u-8"))
-                    .pr(declarations().length("set-pad-x"))
-                    .pb(declarations().length("set-pane-pad-b"))
-                    .pl(declarations().length("set-pad-x"))
+                    .pr(self.look.length("set-pad-x"))
+                    .pb(self.look.length("set-pane-pad-b"))
+                    .pl(self.look.length("set-pad-x"))
                     .children(self.children),
             )
             .child(gpui_kit::base::Scrollbar::vertical(&self.position))
@@ -6352,13 +6359,15 @@ impl RenderOnce for SettingsPluginHead {
 /// children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginLab {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsPluginLab {
     /// new returns the name line of a plugin row (.c-lab): the name and the badges on lines that wrap.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -6379,13 +6388,12 @@ impl ParentElement for SettingsPluginLab {
 
 impl RenderOnce for SettingsPluginLab {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
             .flex_wrap()
-            .min_h(d.length("set-plugin-lab-min-h"))
-            .gap(d.length("set-plugin-lab-gap"))
+            .min_h(self.look.length("set-plugin-lab-min-h"))
+            .gap(self.look.length("set-plugin-lab-gap"))
             .children(self.children)
     }
 }
@@ -6436,7 +6444,6 @@ impl ParentElement for SettingsStatusList {
 
 impl RenderOnce for SettingsStatusList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
@@ -6450,7 +6457,7 @@ impl RenderOnce for SettingsStatusList {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.rule)
-            .rounded(d.length("set-status-r"))
+            .rounded(self.look.length("set-status-r"))
             .children(self.children.into_iter().enumerate().map(|(at, child)| {
                 div()
                     .flex()
@@ -6673,9 +6680,9 @@ impl RenderOnce for SettingsPageHead {
             .flex_wrap()
             .gap(self.look.step("u-8"))
             .pt(self.look.step("u-8"))
-            .pr(declarations().length("set-pad-x"))
-            .pb(declarations().length("set-head-pad-b"))
-            .pl(declarations().length("set-pad-x"))
+            .pr(self.look.length("set-pad-x"))
+            .pb(self.look.length("set-head-pad-b"))
+            .pl(self.look.length("set-pad-x"))
             .border_b(p.bw)
             .border_color(p.rule)
             .children(self.children)

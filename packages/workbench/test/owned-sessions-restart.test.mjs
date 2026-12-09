@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const SESSION = "fixture-session";
 const SIDECAR = "@scope/fixture-sidecar";
@@ -19,6 +19,8 @@ const ROOM = "tab-aaaaa3";
 const ROOM_PLUGIN = "fixture-room";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-restart");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The sessions that the sidecar keeps after the restart: the owner of ses-gone is absent, ses-orphan belongs to a removed plugin, the
 // service of the plugin in this window owns ses-service and the service of another window owns ses-elsewhere.
 // The service lists the input of a session whose open declared it, as it lists its params; ses-room lists none and keeps the default input.

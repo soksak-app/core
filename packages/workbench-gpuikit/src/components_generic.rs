@@ -440,6 +440,7 @@ impl GenericButton {
         let ring = crate::components::part_focus(&self.look);
         let hover_border = self.look.palette.rail;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
             .flex()
@@ -1548,12 +1549,54 @@ impl GenericBadge {
 impl GenericBadge {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let (fill, color) = match self.tone.as_ref() {
-            "ok" => (crate::components::mix(self.look.palette.ok, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.ok),
-            "acc" => (crate::components::mix(self.look.palette.rail, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.rail),
-            "warn" => (crate::components::mix(self.look.palette.warn, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.warn),
-            "err" => (crate::components::mix(self.look.palette.no, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.no),
-            "neutral" => (crate::components::mix(self.look.palette.fg2, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.fg2),
-            _ => (crate::components::mix(self.look.palette.fg2, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.fg2),
+            "ok" => (
+                crate::components::mix(
+                    self.look.palette.ok,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.ok,
+            ),
+            "acc" => (
+                crate::components::mix(
+                    self.look.palette.rail,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.rail,
+            ),
+            "warn" => (
+                crate::components::mix(
+                    self.look.palette.warn,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.warn,
+            ),
+            "err" => (
+                crate::components::mix(
+                    self.look.palette.no,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.no,
+            ),
+            "neutral" => (
+                crate::components::mix(
+                    self.look.palette.fg2,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.fg2,
+            ),
+            _ => (
+                crate::components::mix(
+                    self.look.palette.fg2,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.fg2,
+            ),
         };
         div()
             .flex_none()

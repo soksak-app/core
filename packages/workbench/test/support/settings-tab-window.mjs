@@ -6,7 +6,6 @@ import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
 import { registerFinish, registerStart, selectPageWire, startPage } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../../host-store.js";
-import { pageMarkup } from "./page-markup.mjs";
 
 /**
  * The default case of a settings tab start: the case of the test, or, for a start that a module makes with no test context, the case of
@@ -40,8 +39,10 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   const caseName = wireCase ?? settingsStartCase(t);
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
-  // The wire is selected before the markup loads the page modules, which read the host of the runtime once.
+  // The case is the host before the markup loads: the markup imports the component modules, which reach host.js, and host.js decides
+  // at its load whether the page has a native host (packages/workbench/host.js native).
   const startWire = connect ? selectPageWire(caseName) : null;
+  const { pageMarkup } = await import("./page-markup.mjs");
   const dom = new JSDOM(pageMarkup(), { url });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

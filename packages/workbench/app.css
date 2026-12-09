@@ -743,7 +743,7 @@ button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end toastStack */
 /* The box, the line, the body and the action row of a toast: docs/spec/components/toast.json. */
 /* generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
-.toast{display:flex;align-items:flex-start;gap:var(--toast-gap);position:relative;overflow:hidden;padding:var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x);border:var(--bw) solid var(--edge);border-radius:var(--r-1);background:var(--card);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--fg)}
+.toast{display:flex;align-items:flex-start;gap:var(--toast-gap);position:relative;overflow:hidden;padding:var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x);width:var(--toast-width);border:var(--bw) solid var(--edge);border-radius:var(--r-1);background:var(--card);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--fg)}
 /* generated:end toastBox */
 /* generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast-line{display:flex;align-items:center;gap:var(--toast-gap);position:relative;overflow:hidden;height:var(--toast-line-h);padding:0 var(--toast-pad-right) 0 var(--toast-pad-x);border:var(--bw) solid var(--fg);border-radius:var(--toast-line-h);background:var(--fg);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--bg)}

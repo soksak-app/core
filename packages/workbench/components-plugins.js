@@ -2,7 +2,7 @@
 // (docs/spec/settings.md#plugins). Each draws the markup of the settings design with the classes of settings.css; the plugin pages
 // compose these components and create no element of their own.
 import { mark } from "./commands.js";
-import { controlsRowNameElement } from "./components-form.js";
+import { controlsChipElement, controlsChipTextElement, controlsRowNameElement } from "./components-form.js";
 import { designIcon } from "./icons.js";
 import { settingsPluginHeadElement, settingsPluginLabElement } from "./settings-components.js";
 
@@ -84,7 +84,9 @@ export function plugWarn(text) {
 /** The head of Browse: the search, the switch that hides the installed plugins and the count (docs/spec/settings.md#plugins). */
 /** One read-only chip of a plugin, such as a section name: the Chip of a section, in the text color of .c-chip (docs/spec/settings.md#plugin-page). */
 export function plugChip(text) {
-  return element("span", "set-chip", text);
+  const chip = controlsChipElement(document.createElement("span"), { label: text });
+  chip.append(controlsChipTextElement(document, { text }));
+  return chip;
 }
 
 /** One account of a plugin, with its expose name and its account id (docs/spec/settings.md#plugin-page). */

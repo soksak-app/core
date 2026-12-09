@@ -7,13 +7,15 @@ import test from "node:test";
 import { drained } from "./support/drained.mjs";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-keep";
 const setId = "fixture-keep-set";
 const treeId = (side) => `spc-aaaaaa/${side}/${pluginId}.tree`;
 
 const wire = selectPageWire("window-sidebar-keep-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 test("a switched window sidebar keeps its section surfaces hidden in the plane, and an arrangement keeps the sidebar that stays", { timeout: 5000 }, async () => {
   const markup = pageMarkup();

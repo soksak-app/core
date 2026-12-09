@@ -127,6 +127,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsToggle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsToggle(c, n.Expose, specText(n, "label"), specFlag(n, "on"), specFlag(n, "disabled"))
 	}
+	kinds["controlsChip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsChip(c, n.Expose, n.Item, specText(n, "label"), specText(n, "tip"), children, specFlag(n, "missing"), specFlag(n, "removable"))
+	}
+	kinds["controlsChipText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsChipText(c, specText(n, "text"))
+	}
+	kinds["controlsChipRemove"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsChipRemove(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -686,6 +695,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["controlsSearchKeyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["controlsToggle"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsChip"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsChipText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsChipRemove"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

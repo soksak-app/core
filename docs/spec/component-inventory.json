@@ -1648,10 +1648,6 @@
         {
           "file": "packages/workbench/components-notice.js",
           "symbol": "toastStackElement"
-        },
-        {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "mountNoticeView"
         }
       ],
       "mygo": [
@@ -1662,20 +1658,12 @@
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
           "symbol": "toastStackBehind"
-        },
-        {
-          "file": "packages/workbench-mygo/src/errors_screen.go",
-          "symbol": "drawErrorToasts"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
           "symbol": "ToastStack"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/screens.rs",
-          "symbol": "error_toasts"
         }
       ]
     },
@@ -5225,7 +5213,7 @@
       "name": "controlsButton",
       "family": "controls",
       "summary": "Button of the component set: label with optional icon, variants secondary/primary/ghost/danger, sizes md 28 and sm 24, disabled",
-      "spec": null,
+      "spec": "controlsButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5263,24 +5251,7 @@
           "selector": ".c-btn.sm"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--sm"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formButton"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "button"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5314,7 +5285,7 @@
       "name": "controlsIconButton",
       "family": "controls",
       "summary": "Square icon-only Button (md 28 or sm 24) whose label is its accessible name and tooltip, e.g. the reset ↺ of a row",
-      "spec": null,
+      "spec": "controlsButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5332,20 +5303,7 @@
           "selector": ".c-btn.icon"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--icon"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formButton"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "iconButton"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5632,7 +5590,7 @@
       "name": "controlsChip",
       "family": "controls",
       "summary": "Value chip: text in a small bordered box on bg4, removable (×) and missing (dashed, struck through, faded) states",
-      "spec": null,
+      "spec": "controlsChip",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5666,32 +5624,20 @@
           "symbol": ".set-chip"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip--rm"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip--missing"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formChip"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "chip"
+          "symbol": "controlsChipElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsChip"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Chip"
+          "symbol": "ControlsChip"
         }
       ]
     },
@@ -5699,7 +5645,7 @@
       "name": "controlsChipRemove",
       "family": "controls",
       "summary": "The × remove button at the end of a removable chip",
-      "spec": null,
+      "spec": "controlsChipRemove",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5720,27 +5666,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-chip__x"
+          "symbol": "button.set-chip__x"
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formChip"
+          "symbol": "controlsChipRemoveElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsChipRemove"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Chip"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "ChipRemove"
+          "symbol": "ControlsChipRemove"
         }
       ]
     },
@@ -7006,10 +6948,6 @@
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-folder"
-        },
-        {
           "file": "packages/workbench/components-pages.js",
           "symbol": "folderBox"
         },
@@ -7521,7 +7459,7 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-folder"
+          "symbol": ".set-head__folder"
         },
         {
           "file": "packages/workbench/settings-components.js",
@@ -11955,7 +11893,7 @@
       "family": "room",
       "summary": "the head band of the room view: group name, summary Badges, then resume and stop at the end",
       "spec": null,
-      "composition": null,
+      "composition": "head",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -11971,24 +11909,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-head"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-head-end"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-sum"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": "head"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomName",
@@ -12064,7 +11985,7 @@
       "family": "room",
       "summary": "a line of the owner in the conversation, standing at the end",
       "spec": null,
-      "composition": "ownerBubble",
+      "composition": "bubble",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12128,7 +12049,7 @@
       "family": "room",
       "summary": "an @name inside a bubble body",
       "spec": null,
-      "composition": null,
+      "composition": "mention",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12144,27 +12065,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-at"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-bub.me .ch-at"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": "mentionNodes"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomBubbleMeta",
       "family": "room",
       "summary": "the line under a bubble: time, earlier report time, read Chips, the waits-for-owner Badge",
       "spec": null,
-      "composition": null,
+      "composition": "bubbleMeta",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12180,23 +12088,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-meta"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-bub.me .ch-meta"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomReportBar",
       "family": "room",
       "summary": "the progress bar at the end of a report bubble",
       "spec": null,
-      "composition": null,
+      "composition": "reportBar",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12212,12 +12111,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": "Bubble"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomNote",
@@ -12284,17 +12178,12 @@
       "family": "room",
       "summary": "the transport status above the composer, shown only while the room cannot take a message",
       "spec": null,
-      "composition": null,
+      "composition": "statusLine",
       "design": [],
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-status"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomComposer",
@@ -12336,7 +12225,7 @@
       "family": "room",
       "summary": "the member section of the room card: the head `멤버 N` and the member rows",
       "spec": null,
-      "composition": null,
+      "composition": "memberSection",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12357,31 +12246,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/members.ts",
-          "symbol": ".ch-section"
-        },
-        {
-          "file": "src/members.ts",
-          "symbol": ".ch-mhead"
-        },
-        {
-          "file": "src/members.ts",
-          "symbol": ".ch-empty"
-        },
-        {
-          "file": "src/room/members-section.ts",
-          "symbol": "createMembersSection"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomMemberRow",
       "family": "room",
       "summary": "a row of the member section: state dot, name, Badge; its press shows the member's terminal",
       "spec": null,
-      "composition": null,
+      "composition": "memberRow",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12402,20 +12274,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-mrow"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-mrow .n"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": "MemberRow"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomStateDot",
@@ -12456,16 +12315,7 @@
           "symbol": "RoomStateDot"
         }
       ],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-dot"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-dot[data-state=\"work\"]"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "debugFileSpace",

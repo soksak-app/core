@@ -507,8 +507,8 @@ fn a_confirmed_removal_removes_the_plugin_and_returns_to_installed() {
     );
 }
 
-/// The info card of an installed plugin page draws the row 사용 with the switch and the update to the release of the index, and the
-/// row 제거: its button 제거… asks, 취소 closes the question without a run, and 제거 runs `core.plugins.remove` and returns to
+/// The info card of an installed plugin page draws the row Uses with the switch and the update to the release of the index, and the
+/// row Remove: its button Remove… asks, Cancel closes the question without a run, and Remove runs `core.plugins.remove` and returns to
 /// Installed ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 #[test]
 fn the_plugin_page_draws_its_info_card_and_presses_the_removal_buttons() {

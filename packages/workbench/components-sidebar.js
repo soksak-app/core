@@ -1,6 +1,7 @@
 // The components of the sidebars of a window and of a card: the sections with their caption, tabs and body, the
 // warning line and chip of a missing plugin, and the edge button of a hidden side (docs/spec/external-sidebars.md). Each object of these
 // modules is drawn here once, and the modules compose these components. A command is bound by the module that owns the object.
+import { controlsChipElement, controlsChipTextElement } from "./components-form.js";
 import { designIcon } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the sidebar. */
@@ -106,9 +107,9 @@ export function sidebarTabStripElement(root) {
 
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
-  const chip = element("span", "set-chip set-chip--missing", sectionId, doc);
+  const chip = controlsChipElement(doc.createElement("span"), { label: sectionId, tip: `${name}(${pluginId}) 플러그인 필요`, missing: true });
+  chip.append(controlsChipTextElement(doc, { text: sectionId }));
   chip.dataset.section = sectionId;
-  chip.title = `${name}(${pluginId}) 플러그인 필요`;
   return chip;
 }
 

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const owner = "fixture-session";
 const sidecar = "@scope/fixture-sidecar";
@@ -18,6 +18,8 @@ const listenCalls = (wire) => wire.calls.filter(({ name }) => name === "sidecarL
 test("a background session whose tab closes before its subscription finished ends the subscription", { timeout: 5000 }, async () => {
   // The case is selected before the modules that read the host are imported.
   const wire = selectPageWire("background-session-race-subscription");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

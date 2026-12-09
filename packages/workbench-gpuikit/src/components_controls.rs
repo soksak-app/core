@@ -691,61 +691,34 @@ impl Chip {
 
 impl RenderOnce for Chip {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
+        // The chip is ControlsChip of the spec, its text ControlsChipText and its × ControlsChipRemove
+        // (docs/spec/components/controls.json); a missing chip names its reason in its tooltip.
+        let look = self.look.unframed();
         let missing = self.missing.is_some();
-        let end = if self.remove.is_some() {
-            d.length("set-chip-rm-pad")
-        } else {
-            d.length("u-4")
-        };
         let remove = self.remove.map(|remove| {
-            let side = d.length("set-chip-x");
-            let press = remove.press.clone();
-            let x = ButtonBase::new(element_id(&remove.name, &self.key))
-                .accessibility_label(remove.label)
-                .size(side)
-                .flex_none()
-                .rounded(d.length("set-r-in"))
-                .text_color(p.muted)
-                .hover(move |style| style.bg(p.edge).text_color(p.fg))
-                .child(Icon::new(
-                    "settings-close",
-                    d.length("set-menu-icon"),
-                    p.muted,
-                ))
-                .on_click(move |_, window, cx| press(window, cx));
-            Bound::new(self.binder.clone(), remove.name, x)
-                .role("button")
-                .text("")
-                .disabled(false)
-                .on_press(remove.press)
+            ControlsChipRemove::new(
+                &self.binder,
+                remove.name,
+                self.key.clone(),
+                remove.label,
+                "settings-close",
+                look,
+            )
+            .on_press(remove.press)
         });
-        let chip = div()
-            .id(element_id(&self.name, &self.key))
-            .flex()
-            .items_center()
-            .gap(d.length("set-chip-gap"))
-            .h(d.length("set-chip-h"))
-            .pl(d.length("u-4"))
-            .pr(end)
-            .border(p.bw)
-            .border_color(p.rule)
-            .rounded(d.length("set-r-chip"))
-            .bg(p.bg4)
-            .text_color(p.fg)
-            .text_size(d.length("set-text-help"))
-            .whitespace_nowrap()
-            .when(missing, |chip| {
-                chip.border_dashed()
-                    .opacity(d.number("set-miss-opacity"))
-                    .line_through()
-                    .text_decoration_color(mix(p.fg, d.share("set-miss-line-mix"), transparent()))
-            })
-            .child(div().child(self.text.clone()).test_text(self.text.clone()))
-            .children(self.badges)
-            .children(remove);
-        Bound::new(self.binder, self.name, chip).text(self.text)
+        ControlsChip::new(
+            &self.binder,
+            self.name,
+            self.key,
+            self.text.clone(),
+            self.missing.unwrap_or_default(),
+            missing,
+            remove.is_some(),
+            look,
+        )
+        .part(ControlsChipText::new(self.text, look))
+        .children(self.badges)
+        .children(remove)
     }
 }
 
@@ -1960,6 +1933,7 @@ impl ControlsOverlayToggle {
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
+            .command("core.tab.overlay")
             .text(self.label)
             .disabled(self.press.is_none());
         match self.press {
@@ -2954,7 +2928,6 @@ impl ParentElement for ControlsBox {
 
 impl RenderOnce for ControlsBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
@@ -2966,7 +2939,7 @@ impl RenderOnce for ControlsBox {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.rule)
-            .rounded(d.length("set-box-r"))
+            .rounded(self.look.length("set-box-r"))
             .children(self.children)
     }
 }
@@ -3019,23 +2992,22 @@ impl ParentElement for ToastUndo {
 
 impl RenderOnce for ToastUndo {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.name.clone());
         let row = crate::components::accessible(div().id(id), "status", self.text.clone())
             .flex()
             .items_center()
-            .h(d.length("set-toast-h"))
+            .h(self.look.length("set-toast-h"))
             .gap(self.look.step("u-4"))
             .pr(self.look.step("u-2"))
-            .pl(declarations().length("set-toast-pad-l"))
+            .pl(self.look.length("set-toast-pad-l"))
             .bg(p.bg4)
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .role("status")
@@ -3333,6 +3305,271 @@ impl RenderOnce for ControlsTextInput {
 
 // generated:end controlsTextInput
 
+// generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChip is a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is
+/// dashed, faded and struck through when its plugin is missing: a row in bg4, recorded as the element of its name keyed by its item with
+/// the role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsChip {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    tip: SharedString,
+    missing: bool,
+    removable: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsChip {
+    /// new returns a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is dashed, faded and struck through when its plugin is missing of the element name name.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        missing: bool,
+        removable: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            tip: tip.into(),
+            missing,
+            removable,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsChip {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsChip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(self.look.length("set-chip-h"))
+            .gap(self.look.length("set-chip-gap"))
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .bg(p.bg4)
+            .text_color(p.fg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .rounded(self.look.length("set-r-chip"))
+            .when(self.missing, |row| {
+                row.border_dashed()
+                    .opacity(d.number("set-miss-opacity"))
+                    .line_through()
+                    .text_decoration_color(crate::components::mix(
+                        p.fg,
+                        declarations().share("set-miss-line-mix"),
+                        crate::components::transparent(),
+                    ))
+            })
+            .when(self.removable, |row| {
+                row.pr(self.look.length("set-chip-rm-pad"))
+            })
+            .when(!self.tip.is_empty(), |row| {
+                row.tipped(self.tip.clone(), self.look.look())
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end controlsChip
+
+// generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChipText is the text of a value chip, on one line, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsChipText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsChipText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsChipText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsChipText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsChipText
+
+// generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChipRemove is the remove button at the end of a removable chip: the declared icon icon at the named stroke design in the color
+/// muted, which the hover draws in fg and the background in edge. It is the element of its name with the role button, and label is its name
+/// and its tooltip.
+#[derive(IntoElement)]
+pub struct ControlsChipRemove {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl ControlsChipRemove {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl RenderOnce for ControlsChipRemove {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.muted
+        };
+        let background = self.look.palette.edge;
+        let size = self.look.length("set-menu-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("set-chip-x"))
+            .h(self.look.length("set-chip-x"))
+            .rounded(self.look.length("set-r-in"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end controlsChipRemove
+
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsNumber is the box of a number stepper: − [number unit] + in one field-high frame: a row in bg, recorded as the element of its
@@ -3388,22 +3625,22 @@ impl RenderOnce for ControlsNumber {
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);
         let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
-        let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .flex()
             .flex_none()
             .relative()
             .overflow_hidden()
-            .h(d.length("field-h"))
+            .h(self.look.length("field-h"))
             .bg(p.bg)
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .when(self.disabled, |row| {
                 row.opacity(self.look.opacity("alpha-5"))
             })
@@ -3411,7 +3648,7 @@ impl RenderOnce for ControlsNumber {
                 row.border_color(p.rail)
                     .shadow(crate::components::edge_ring(
                         p.acc_soft,
-                        d.length("set-focus-ring"),
+                        self.look.length("set-focus-ring"),
                     ))
             })
             .children(self.children);
@@ -3499,6 +3736,7 @@ impl ControlsStepButton {
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.bg4;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
             .stack_font(&FontStack::declared(declarations().token("ui-font")))
@@ -3848,14 +4086,14 @@ impl RenderOnce for ControlsSliderValueBox {
             cx,
         );
         let hover = hovered && !self.disabled;
-        let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .flex()
             .items_center()
             .flex_none()
-            .h(d.length("field-h"))
+            .h(self.look.length("field-h"))
             .gap(self.look.step("u-1"))
             .pr(self.look.step("u-4"))
             .w(self.look.step("w-number-box"))
@@ -3865,7 +4103,7 @@ impl RenderOnce for ControlsSliderValueBox {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .when(self.disabled, |row| {
                 row.opacity(self.look.opacity("alpha-5"))
             })
@@ -3881,7 +4119,7 @@ impl RenderOnce for ControlsSliderValueBox {
                 row.border_color(p.rail)
                     .shadow(crate::components::edge_ring(
                         p.acc_soft,
-                        d.length("set-focus-ring"),
+                        self.look.length("set-focus-ring"),
                     ))
             })
             .children(self.children);
@@ -4096,13 +4334,12 @@ impl RenderOnce for ControlsSearchBox {
             cx,
         );
         let hover = hovered;
-        let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
             .track_focus(&focus)
             .flex()
             .items_center()
-            .h(d.length("field-h"))
+            .h(self.look.length("field-h"))
             .gap(self.look.step("u-3"))
             .pr(self.look.step("u-3"))
             .pl(self.look.step("u-4"))
@@ -4113,7 +4350,7 @@ impl RenderOnce for ControlsSearchBox {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .on_hover(on_hover)
             .when(hover, |row| {
                 row.border_color(crate::components::mix(
@@ -4126,7 +4363,7 @@ impl RenderOnce for ControlsSearchBox {
                 row.border_color(p.rail)
                     .shadow(crate::components::edge_ring(
                         p.acc_soft,
-                        d.length("set-focus-ring"),
+                        self.look.length("set-focus-ring"),
                     ))
             })
             .children(self.children);
@@ -4276,13 +4513,12 @@ impl ParentElement for ControlsSearchKey {
 
 impl RenderOnce for ControlsSearchKey {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .items_center()
             .flex_none()
-            .h(d.length("set-kbd-h"))
+            .h(self.look.length("set-kbd-h"))
             .pr(self.look.step("u-2"))
             .pl(self.look.step("u-2"))
             .border_t(p.bw)
@@ -4290,7 +4526,7 @@ impl RenderOnce for ControlsSearchKey {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r-in"))
+            .rounded(self.look.length("set-r-in"))
             .children(self.children)
     }
 }
@@ -4453,10 +4689,12 @@ impl ControlsButton {
             color = self.look.palette.no;
         }
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
             .flex()
             .items_center()
+            .flex_none()
             .gap(self.look.step("u-3"))
             .text_color(self.look.palette.fg)
             .pr(declarations().length("set-btn-pad"))

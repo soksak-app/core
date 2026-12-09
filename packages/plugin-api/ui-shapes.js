@@ -121,25 +121,15 @@ export function setFormFolded(section, folded) {
   head.setAttribute("aria-expanded", String(!folded));
 }
 
-/** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its name and title. */
+/** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its
+ * name and title. It is controlsButton of the spec (docs/spec/components/controls.json); the caller gives it its element name. */
 export function formButton(doc, { label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, title = null }) {
   if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
   if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   if (iconOnly && icon === null) throw new Error(`the icon-only button ${label} names no icon`);
-  const el = part(doc, "button", "set-btn");
-  el.type = "button";
-  el.dataset.variant = variant;
-  if (size === "sm") el.classList.add("set-btn--sm");
-  if (icon !== null) el.insertAdjacentHTML("afterbegin", icon);
-  if (iconOnly) {
-    el.classList.add("set-btn--icon");
-    el.setAttribute("aria-label", label);
-    el.title = label;
-  } else {
-    el.append(label);
-    if (title !== null) el.title = title;
-  }
-  el.disabled = disabled;
+  const el = controlsButtonElement(doc, { name: "", label, icon, variant, size, iconOnly, disabled });
+  delete el.dataset.expose;
+  if (!iconOnly && title !== null) el.title = title;
   return el;
 }
 
@@ -238,19 +228,14 @@ export function formBadge(doc, { text, tone = "neutral", icon = null, title = nu
  * icon markup. Returns {el, x}: x is the remove button, or null.
  */
 export function formChip(doc, { text, missing = null, remove = null }) {
-  const el = part(doc, "span", "set-chip", text);
-  if (missing !== null) {
-    el.classList.add("set-chip--missing");
-    el.title = missing;
-  }
+  // The chip and its remove button are controlsChip and controlsChipRemove of the spec (docs/spec/components/controls.json); the caller
+  // gives the button its element name and its command.
+  const el = controlsChipElement(doc.createElement("span"), { label: text, tip: missing ?? "", missing: missing !== null, removable: remove !== null });
+  el.append(controlsChipTextElement(doc, { text }));
   let x = null;
   if (remove !== null) {
-    el.classList.add("set-chip--rm");
-    x = part(doc, "button", "set-chip__x");
-    x.type = "button";
-    x.setAttribute("aria-label", remove.label);
-    x.title = remove.label;
-    x.insertAdjacentHTML("afterbegin", remove.icon);
+    x = controlsChipRemoveElement(doc, { name: "", label: remove.label, iconMarkup: remove.icon });
+    delete x.dataset.expose;
     el.append(x);
   }
   return { el, x };
@@ -279,10 +264,8 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   const head = part(doc, "div", "set-row__label");
   // The name line is the text controlsRowName of the spec.
   head.append(controlsRowNameElement(doc, { text: label }), ...badges);
-  head.append(part(doc, "span", "set-row__name", label), ...badges);
   // A text description is the paragraph controlsRowDescription of the spec; an element stands as it is.
   if (description) head.append(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
-  if (description) head.append(typeof description === "string" ? formCaption(doc, { text: description, help: true }) : description);
   if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);
   else {
@@ -405,6 +388,46 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
   return el;
 }
 // generated:end controlsTextInput
+
+// generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is dashed, faded and struck through when its plugin is missing, a group labelled by label and returns root. */
+export function controlsChipElement(root, { name, label = "", tip = "", missing = false, removable = false } = {}) {
+  root.className = "set-chip";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  if (tip !== "") root.title = tip;
+  root.classList.toggle("set-chip--missing", missing);
+  root.classList.toggle("set-chip--removable", removable);
+  return root;
+}
+// generated:end controlsChip
+
+// generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of a value chip, on one line in the document doc, showing text. */
+export function controlsChipTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-chip__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsChipText
+
+// generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+// iconMarkup is the markup of icon, "design", which the caller passes, as this file imports nothing.
+/** Creates the remove button at the end of a removable chip in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function controlsChipRemoveElement(doc, { name, item = "", label, icon, iconMarkup } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-chip__x";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = iconMarkup;
+  return el;
+}
+// generated:end controlsChipRemove
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label and returns root. */

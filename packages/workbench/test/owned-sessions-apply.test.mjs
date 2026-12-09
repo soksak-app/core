@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const SESSION = "fixture-session";
 const SIDECAR = "@scope/fixture-sidecar";
@@ -14,6 +14,8 @@ const OWNER = "tab-aaaaa1";
 const OPEN_SIZE = { width: 640, height: 384, scale: 2 };
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-apply");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The host opens the session with the creation of the page, resizes it, and ends it; the listener of the surface is subscribed.
 wire.declareReply("sidecarListen", { result: null });
 wire.declareReply("sidecarSend", [

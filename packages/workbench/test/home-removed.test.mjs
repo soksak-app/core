@@ -7,9 +7,11 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const wire = selectPageWire("home-removed-project");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The folder answer of the host for the missing root: it names another folder (root and identity), which the home reads as a missing folder.
 wire.declareReply("projectFolder", { result: { root: "/work/a", identity: "1:1" } });
 const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });

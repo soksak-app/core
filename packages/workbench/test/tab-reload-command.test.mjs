@@ -6,10 +6,12 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 test("core.tab.reload restarts the view of its tab through the host and the failed surface runs it", { timeout: 5000 }, async (t) => {
   const wire = selectPageWire("tab-reload-command");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   // The notification authorization of the host at the page start, and the host restart of the view, which the host accepts.
   wire.declareReply("notificationState", { result: { authorization: "denied", error: null } });
   wire.declareReply("viewReload", { result: null });
