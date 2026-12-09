@@ -145,6 +145,13 @@ button.bar-tab-add:hover{background:var(--bg4)}
 button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeBarAdd */
 
+/* generated:begin chromeBell by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.notice-bell{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer;position:relative}
+button.notice-bell > svg{width:var(--act-icon);height:var(--act-icon)}
+button.notice-bell > .notice-bell__badge{position:absolute;top:0;right:0;display:flex}
+button.notice-bell:hover{color:var(--fg);background:var(--bg4)}
+button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeBell */
 /* generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .notice-bell__count{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);min-width:var(--notice-badge-min);display:inline-block;height:var(--notice-badge-min);line-height:var(--notice-badge-min);text-align:center;border-radius:var(--notice-badge-radius);background:var(--focus);color:var(--bg)}
 .notice-bell__count[data-tone="problem"]{background:var(--no)}
@@ -185,7 +192,7 @@ button.brand > svg{height:calc(var(--size) * var(--brand-logo-at-base) / var(--t
 button.brand:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeBrand */
 
-/* The icon buttons of the title bar: chromeAct, the settings button, and chromeSwitch, a side switch, of docs/spec/components/menu.json, the
+/* The icon buttons of the title bar: chromeAct, the settings button, chromeSwitch, a side switch, and chromeBell of docs/spec/components/menu.json, the
    ghost button of the design (.c-btn.ghost.sm.icon), fg2 at rest and when pressed and fg over inset when hovered. */
 /* generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.chrome-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
@@ -200,13 +207,11 @@ button.tb-tg:hover{color:var(--fg);background:var(--bg4)}
 button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeSwitch */
 /* The other icon buttons of the class act: the close button of the debug panel and the pin and the remove button of a home row are muted
-   and fg over inset when hovered; the bell is the ghost button of the design, fg2 at rest and while the notice center is open. */
+   and fg over inset when hovered. */
 .act{display:inline-flex;align-items:center;justify-content:center;width:var(--act-w);height:var(--act-h);
   flex:0 0 auto;padding:0;border:0;border-radius:var(--r-2);background:transparent;
   color:var(--muted);cursor:pointer}
 .act:hover{color:var(--fg);background:var(--inset)}
-.act.notice-bell{color:var(--fg2)}
-.act.notice-bell:hover{color:var(--fg)}
 .act svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
   stroke-linecap:round;stroke-linejoin:round}
 
@@ -639,7 +644,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);height:var(--set-card-head-h);flex:0 0 var(--set-card-head-h);
   padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);border-bottom:var(--bw) solid var(--edge);cursor:grab}
 .set-card__head:active{cursor:grabbing}
-.set-card__title{font-size:var(--text-control);letter-spacing:var(--letter-spacing);color:var(--fg)}
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
@@ -667,12 +671,10 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
 .dbg-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h)}
-.dbg-row__path{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
 .dbg-row__acts{display:grid;grid-template-columns:repeat(3,var(--dbg-act-w));gap:var(--u-4)}
 .dbg-row__acts .ui-button{width:var(--fill)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 .dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
-.dbg-card__path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 .dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
@@ -688,6 +690,12 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugNote */
+/* generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-path{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end debugPath */
+/* generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-title{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end debugTitle */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);
@@ -789,11 +797,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 :root[data-reduce-motion="true"] .toast__bar{display:none}
 /* generated:end toastBar */
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
-.notice-bell { position: relative; }
-.notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
-/* The count is the badge chromeBellCount of the spec; its place over the corner of the bell stays here. */
-.notice-bell > .notice-bell__count { position: absolute; top: 0; right: 0; }
-.notice-bell__count[hidden] { display: none; }
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
 .notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);
   max-height: var(--notice-center-max-h); overflow: auto; display: flex; flex-direction: column; padding: 0;

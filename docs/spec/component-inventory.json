@@ -4773,43 +4773,45 @@
     {
       "name": "chromeBell",
       "family": "menu",
-      "summary": "The bell act at the end of the title bar that toggles the notice center.",
-      "spec": null,
+      "summary": "The bell act at the end of the title bar that toggles the notice center, pressed while it is open, with the count over its corner (F1987-7.12).",
+      "spec": "chromeBell",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 89,
           "selector": ".tb-bell"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 180,
+          "selector": ".c-btn.ghost"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 181,
+          "selector": ".c-btn.ghost:hover:not(:disabled)"
         }
       ],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-bell"
+          "symbol": "button.notice-bell"
         },
         {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "createBell"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "bellFace"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBellElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBell"
+          "symbol": "chromeBell"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Bell"
+          "symbol": "ChromeBell"
         }
       ]
     },
@@ -11171,24 +11173,28 @@
       "name": "debugTitle",
       "family": "debug",
       "summary": "title text of the debug card",
-      "spec": null,
+      "spec": "debugTitle",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".set-card__title"
+          "symbol": ".dbg-title"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugTitle"
+          "symbol": "debugTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_head"
+          "symbol": "DebugTitle"
         }
       ]
     },
@@ -11351,10 +11357,6 @@
         {
           "file": "packages/workbench/components-debug.js",
           "symbol": "debugRow"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugRowCell"
         }
       ],
       "mygo": [
@@ -11415,28 +11417,28 @@
       "name": "debugPath",
       "family": "debug",
       "summary": "one-line file name in a file row or a bar, cut with an ellipsis",
-      "spec": null,
+      "spec": "debugPath",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-row__path"
+          "symbol": ".dbg-path"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__path"
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugPathElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugPath"
+          "symbol": "debugPath"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "path"
+          "symbol": "DebugPath"
         }
       ]
     },

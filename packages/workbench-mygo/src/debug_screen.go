@@ -135,7 +135,7 @@ func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors)
 	return s.drawDebugScrim(c, st, func() {
 		s.drawDebugCard(c, st, view, func() {
 			s.drawDebugHead(c, st, func() {
-				s.drawDebugTitle(c, st)
+				s.debugTitle(c, debugName)
 				st.Close(c, s.binder.Press(c, "core.debug.close", "core.debug.close", "", nil), "닫는다")
 			})
 			s.drawDebugScroll(c, view, func() {
@@ -187,7 +187,7 @@ func (s *Shell) drawDebugList(c *ui.Context, st DebugStyle, entries []DebugEntry
 func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, textTail bool) {
 	s.drawDebugBar(c, st, func() {
 		s.drawDebugButton(c, st, "core.debug.list", "core.debug.list", "", "목록", nil)
-		s.drawDebugPath(c, st, file.Path+" · "+sizeText(file.Size))
+		s.debugPath(c, file.Path+" · "+sizeText(file.Size))
 		if file.Truncated {
 			s.debugNote(c, "", "앞부분 생략")
 		}
@@ -202,7 +202,7 @@ func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, tex
 func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateView) {
 	s.drawDebugBar(c, st, func() {
 		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", nil)
-		s.drawDebugPath(c, st, state.Path)
+		s.debugPath(c, state.Path)
 	})
 	// The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends the comparison.
 	options := []RadioChoice{{Value: "", Text: "비교 안 함"}}

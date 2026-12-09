@@ -488,7 +488,15 @@ export function readSpec(spec, declaration) {
     if (kind === "rule" && component.params.length > 0) refuse(name, "a rule has no parameter");
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
-      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon"] : ["kind", "text"]);
+      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge"] : ["kind", "text"]);
+      // A button of an icon may hold a children parameter as its badge, drawn over the top end corner of the button, as the count of the
+      // bell (F1987-7.12).
+      const { badge } = component.parts;
+      if (badge !== undefined && params.get(badge)?.kind !== "children") refuse(name, `its badge ${badge} is no children parameter`);
+      if (badge !== undefined && component.parts.icon === undefined) refuse(name, "a badge needs a button of an icon");
+      for (const param of paramsOf(component, "children")) {
+        if (badge !== param.name && component.parts.children !== param.name) refuse(name, `the children parameter ${param.name} is drawn by no part`);
+      }
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its part shows ${component.parts.text}, which is no text parameter`);
       // A button of an icon draws the declared icon of its icon parameter, and its text is its name and its tooltip (F1987-6.9).
       if (component.parts.icon !== undefined && params.get(component.parts.icon)?.kind !== "icon") {
@@ -761,7 +769,10 @@ export function readSpec(spec, declaration) {
     const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : [])]);
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame", "grow"] : [])]);
+      // A text that grows takes the rest of its row from no width, as CSS flex 1, and gives it back first (F1987-7.08).
+      if (value.grow !== undefined && value.grow !== 1) refuse(name, `${where} grow ${value.grow} is not 1`);
+      if (value.grow === 1 && value.wrap === "none") refuse(name, `${where}: a text that grows is no line that does not shrink`);
       structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
@@ -2989,6 +3000,7 @@ function pageDeclarations(component, look) {
   if (look.scale !== undefined) out.push(`font-size:var(--text-${scaleStep(look.scale)})`);
   if (look.weight !== undefined) out.push(`font-weight:${pageWeight(look.weight)}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
+  if (look.grow === 1) out.push("flex:1");
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   if (look.wrap === "anywhere") out.push("overflow-wrap:anywhere");
   // The text layout of mygo and gpuikit breaks a line at each newline; the page keeps the newlines and still wraps (F1987-7.26).
@@ -3179,9 +3191,10 @@ function pageIconFactory(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.kind === "flag" ? `${param.name} = false` : param.name);
+  const options = [...pageOptions(component).map(arg), ...(component.parts.badge === undefined ? [] : [`${component.parts.badge} = null`])];
   return [
     `/** Creates ${component.summary} in the document doc, drawing the declared icon ${component.parts.icon} with ${text.name} as its name and tooltip, exposed as the element ${element.name}. */`,
-    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
+    `export function ${component.name}Element(doc, { ${options.join(", ")} } = {}) {`,
     '  const el = doc.createElement("button");',
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     '  el.type = "button";',
@@ -3192,6 +3205,10 @@ function pageIconFactory(component) {
     // An icon of a scale is an image of its own colors in its declared box, which iconMarkup draws without a paint (F1987-6.24).
     component.look.icon.scale === undefined ? `  el.innerHTML = designIcon(${component.parts.icon}, ${JSON.stringify(component.look.icon.stroke)});`
       : `  el.innerHTML = iconMarkup(${component.parts.icon});`,
+    // The badge is a span of the class <class>__badge after the icon, which holds the element of the badge parameter when it is given.
+    ...(component.parts.badge === undefined ? [] : [`  const ${component.parts.badge}El = doc.createElement("span");`,
+      `  ${component.parts.badge}El.className = ${JSON.stringify(`${component.targets.page.class}__badge`)};`,
+      `  if (${component.parts.badge} !== null) ${component.parts.badge}El.append(${component.parts.badge});`, `  el.append(${component.parts.badge}El);`]),
     "  return el;",
     "}",
   ].join("\n");
@@ -3297,12 +3314,15 @@ function pageIconRules(component) {
   const base = ["display:inline-flex", "align-items:center", "justify-content:center", "flex:none", ...box, "padding:0", "border:0",
     ...(radius === undefined ? [] : [`border-radius:var(--${radius})`]), "background:none",
     ...(mode !== undefined ? [`color:var(--${mode}-dark)`] : color === undefined ? [] : [`color:${pageColor(component, color)}`]),
-    ...(component.behaviors.includes("press") ? ["cursor:pointer"] : [])];
+    ...(component.behaviors.includes("press") ? ["cursor:pointer"] : []),
+    // The badge is placed over the top end corner of the button, which holds it (F1987-7.12).
+    ...(component.parts.badge === undefined ? [] : ["position:relative"])];
   // An icon of a scale is as high as the size setting times its metric over text-base, and its box gives its width.
   const svg = icon.scale === undefined ? `width:${pageLength(icon.size)};height:${pageLength(icon.size)}`
     : `height:calc(var(--size) * var(--${icon.scale}) / var(--text-base));width:auto`;
   const rules = [`${selector}{${base.join(";")}}`, ...(mode === undefined ? [] : [`:root[data-mode=light] ${selector}{color:var(--${mode}-light)}`]),
-    `${selector} > svg{${svg}}`];
+    `${selector} > svg{${svg}}`,
+    ...(component.parts.badge === undefined ? [] : [`${selector} > .${component.targets.page.class}__badge{position:absolute;top:0;right:0;display:flex}`])];
   const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
   for (const state of ordered) {
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
@@ -3596,6 +3616,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   // A text of the frame reads each length and text size at the frame factor.
   const length = (value) => goLength(value, frame);
   const scaled = (value) => (frame ? `s.frameLength(${value})` : value);
+  if (look.grow === 1) chain += ".Grow(1)";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere.
@@ -4535,7 +4556,8 @@ function goIconMethod(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []),
+      ...(component.parts.badge === undefined ? [] : [`${component.parts.badge} func()`])].join(", ")}) {`,
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     `\tbutton := s.binder.Press(c, ${element.name}, command, ${item === undefined ? '""' : item.name}, params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name}).Cursor(ui.CursorPointer)${marked}`,
     `\ts.partFocus(button, button.FocusVisible(), ${radiusValue})`,
@@ -4552,7 +4574,11 @@ function goIconMethod(component) {
     lines.push(`\tif ${condition} {`, ...inside, "\t}");
   }
   lines.push("\tbutton.Children(func() {", `\t\tsize := ${length(icon.size)}`,
-    `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`, "\t})", "}");
+    `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`,
+    // The badge draws inside a box at the top end corner of the button.
+    ...(component.parts.badge === undefined ? [] : [`\t\tif ${component.parts.badge} != nil {`,
+      `\t\t\tui.Box(c).Absolute().Top(0).Right(0).Children(${component.parts.badge})`, "\t\t}"]),
+    "\t})", "}");
   return lines.join("\n");
 }
 
@@ -4698,6 +4724,7 @@ function rustLook(component, look, indent) {
   const calls = [];
   // A chrome font is the declared stack of its metric, as mono_font draws ui-mono-font.
   if (look.font !== undefined) calls.push(`.stack_font(&FontStack::declared(declarations().token(${JSON.stringify(look.font)})))`);
+  if (look.grow === 1) calls.push(".flex_1()");
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   // A text anywhere wraps, as every text of GPUI, and shrinks to any width, where its lines break a word that no line holds.
   if (look.wrap === "anywhere") calls.push(".min_w_0()");
@@ -5741,6 +5768,8 @@ function rustIconComponent(component) {
   const texts = component.params.filter((param) => ["text", "icon", "item"].includes(param.kind)).map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const hover = component.states.find((state) => state.state === "hover");
+  // The badge of the button is an element that the caller sets, drawn over the top end corner of the button (F1987-7.12).
+  const badge = component.parts.badge;
   const length = (value) => rustLength(value, (name) => `self.look.length(${JSON.stringify(name)})`);
   // The key of the element: its name, and the item after it when it has one.
   const key = item === undefined ? `self.${element.name}.clone()` : `format!("{}/{}", self.${element.name}, self.${item.name}).into()`;
@@ -5760,13 +5789,14 @@ function rustIconComponent(component) {
     ...flags.map((name) => `    ${name}: bool,`),
     "    look: FrameLook,",
     "    press: Option<Press>,",
+    ...(badge === undefined ? [] : [`    ${badge}: Option<gpui_kit::AnyElement>,`]),
     "}",
     "",
     `impl ${type} {`,
     ...rustSignature(["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, ...texts.map((name) => `${name}: impl Into<SharedString>`),
       ...flags.map((name) => `${name}: bool`), "look: FrameLook"]),
     "        Self {",
-    ...["binder: binder.clone()", `${element.name}: ${element.name}.into()`, ...texts.map((name) => `${name}: ${name}.into()`), ...flags, "look", "press: None"]
+    ...["binder: binder.clone()", `${element.name}: ${element.name}.into()`, ...texts.map((name) => `${name}: ${name}.into()`), ...flags, "look", "press: None", ...(badge === undefined ? [] : [`${badge}: None`])]
       .map((value) => `            ${value},`),
     "        }",
     "    }",
@@ -5775,6 +5805,7 @@ function rustIconComponent(component) {
     "        self.press = Some(press);",
     "        self",
     "    }",
+    ...(badge === undefined ? [] : ["", `    pub fn ${badge}(mut self, ${badge}: impl IntoElement) -> Self {`, `        self.${badge} = Some(${badge}.into_any_element());`, "        self", "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -5816,7 +5847,9 @@ function rustIconComponent(component) {
     ...(off === undefined ? ["            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })"]
       : ["            .when_some(", `                self.press.clone().filter(|_| !self.${off.name}),`,
         "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )"]),
-    scaled ? "            .children(icon);" : "            .child(icon);",
+    ...(badge !== undefined ? ["            .child(icon)", `            .when_some(self.${badge}, |button, ${badge}| {`,
+      `                button.child(div().absolute().top_0().right_0().child(${badge}))`, "            });"]
+      : [scaled ? "            .children(icon);" : "            .child(icon);"]),
     `        let bound = Bound::new(self.binder, self.${element.name}, button)`,
     "            .focus(&focus)",
     '            .role("button")',

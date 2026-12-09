@@ -71,7 +71,7 @@ An error toast has `role="alert"`, every other toast `role="status"`. With reduc
 
 ## Bell
 
-The bell is the last element of the title bar on every screen, the work screen, the settings tab and the project home, after the tools of the screen ([window tools](external-sidebars.md#window-tools)), so that a split of the cards or a hidden sidebar does not move it. It is the element `core.chrome.notices` and runs `core.notices.toggle`. It shows the number of unread notices: in the error token while an unread notice is a `warning` or an `error`, otherwise in the accent, and no number while every notice is read. Its tooltip reads `알림 센터`, and `알림 센터, 읽지 않음 <n>개` while notices are unread.
+The bell is the last element of the title bar on every screen, the work screen, the settings tab and the project home, after the tools of the screen ([window tools](external-sidebars.md#window-tools)), so that a split of the cards or a hidden sidebar does not move it. It is the element `core.chrome.notices` and runs `core.notices.toggle`. It shows the number of unread notices: in the error token while an unread notice is a `warning` or an `error`, otherwise in the accent, and no number while every notice is read. Its tooltip reads `알림 센터`, and `알림 센터, 읽지 않음 <n>개` while notices are unread. It is pressed while the notice center is open, and it is `chromeBell` of `docs/spec/components/menu.json`, the ghost icon button of the other title bar tools, whose badge over its top end corner holds the number (`chromeBellCount`).
 
 ## Notice center
 

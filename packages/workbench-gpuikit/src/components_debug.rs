@@ -79,8 +79,7 @@ pub struct DebugStyle {
     pub space3: Pixels,
     /// The line height of the text (line-height).
     pub line_height: f32,
-    /// The control text size and the small text size at the size setting (text-control-at-base, text-small-at-base).
-    pub text_control: Pixels,
+    /// The small text size at the size setting (text-small-at-base).
     pub text_small: Pixels,
 }
 
@@ -133,7 +132,6 @@ impl DebugStyle {
             space2: declared.length("u-4"),
             space3: declared.length("u-6"),
             line_height: declared.number("line-height"),
-            text_control: text("text-control-at-base"),
             text_small: text("text-small-at-base"),
         })
     }
@@ -218,7 +216,6 @@ pub fn debug_head(
     title: impl Into<SharedString>,
     close: impl IntoElement,
 ) -> impl IntoElement {
-    let title: SharedString = title.into();
     div()
         .flex()
         .flex_row()
@@ -231,16 +228,7 @@ pub fn debug_head(
         .gap(style.head_gap)
         .border_b(style.border)
         .border_color(style.edge)
-        .child(
-            div()
-                .flex_grow(1.)
-                .min_w(px(0.))
-                .truncate()
-                .text_size(style.text_control)
-                .text_color(style.fg)
-                .child(title.clone())
-                .test_text(title),
-        )
+        .child(DebugTitle::new(title, style.look.unframed()))
         .child(close)
 }
 
@@ -459,19 +447,89 @@ impl RenderOnce for DebugNote {
 
 // generated:end debugNote
 
-/// path draws the name in a bar or a file row: one line at the control text size in the text color, cut with an ellipsis, that takes
-/// the room of its row.
-fn path(style: &DebugStyle, text: SharedString) -> impl IntoElement {
-    div()
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_w(px(0.))
-        .truncate()
-        .text_size(style.text_control)
-        .text_color(style.fg)
-        .child(text.clone())
-        .test_text(text)
+// generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugPath is the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row
+/// ends, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct DebugPath {
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl DebugPath {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugPath {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-control-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for DebugPath {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugTitle is the title in the head of the debug card, cut with an ellipsis before the close button, showing text in the color fg. It is
+/// no element.
+#[derive(IntoElement)]
+pub struct DebugTitle {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl DebugTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-control-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for DebugTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugTitle
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
@@ -498,7 +556,9 @@ pub fn debug_bar(
                 .into_iter()
                 .map(|button| debug_button(binder, style, button, None)),
         )
-        .when_some(path_text, |bar, text| bar.child(path(style, text)))
+        .when_some(path_text, |bar, text| {
+            bar.child(DebugPath::new(text, style.look.unframed()))
+        })
         .children(bar_note)
 }
 
@@ -525,7 +585,7 @@ pub fn debug_file_row(
             .w_full()
             .gap(style.row_gap)
             .min_h(style.row_h)
-            .child(path(style, file.into()))
+            .child(DebugPath::new(file, style.look.unframed()))
             .child(DebugNote::new(facts, style.look.unframed()))
             .child(
                 div()

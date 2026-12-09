@@ -13,8 +13,8 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::logo_shape,
     components_chrome::{
-        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, ChromeToolSeparator,
-        SettingsChip, act_color, chrome_height,
+        ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
+        ChromeToolSeparator, SettingsChip, chrome_height,
     },
     components_tabs::{BarTab, TabKind},
     declarations::declarations,
@@ -26,9 +26,6 @@ fn the_bar_grows_with_the_frame_factor_from_its_least_height() {
     // chrome-h 38 and chrome-row-h 36: round(max(38, 36 × factor)).
     assert_eq!(chrome_height(&frame_look(1.)), px(38.));
     assert_eq!(chrome_height(&frame_look(1.25)), px(45.));
-    let look = frame_look(1.);
-    assert_eq!(act_color(&look, false), look.palette.fg2);
-    assert_eq!(act_color(&look, true), look.palette.fg);
 }
 
 #[gpui_kit::test]
@@ -106,8 +103,16 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
                     look,
                 ))
                 .tool(
-                    Bell::new(binder, "core.chrome.notices", (3, true), look)
-                        .on_press(presses[4].clone()),
+                    ChromeBell::new(
+                        binder,
+                        "core.chrome.notices",
+                        "알림 센터, 읽지 않음 3개",
+                        "bell",
+                        false,
+                        look,
+                    )
+                    .on_press(presses[4].clone())
+                    .count(ChromeBellCount::new("problem", "3", look)),
                 )
                 .into_any_element(),
         ]
@@ -159,7 +164,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
         ("core.settings-tab.close", "설정 탭 닫기", false),
         ("core.chrome.left", "", false),
         ("core.chrome.settings", "설정", true),
-        ("core.chrome.notices", "3", false),
+        ("core.chrome.notices", "알림 센터, 읽지 않음 3개", false),
     ] {
         let facts = &named(&binder, name)[0].facts;
         assert_eq!(
@@ -218,7 +223,17 @@ fn an_act_reports_its_label_and_the_on_state_of_a_switch(app: &mut TestAppContex
                     "settings",
                     look,
                 ))
-                .tool(Bell::new(binder, "core.chrome.notices", (2, false), look).open(true))
+                .tool(
+                    ChromeBell::new(
+                        binder,
+                        "core.chrome.notices",
+                        "알림 센터, 읽지 않음 2개",
+                        "bell",
+                        true,
+                        look,
+                    )
+                    .count(ChromeBellCount::new("", "2", look)),
+                )
                 .into_any_element(),
         ]
     });

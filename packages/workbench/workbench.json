@@ -807,7 +807,6 @@
     "settings-sun": {"svg": "<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1\"/>", "box": "0 0 16 16", "shape": "stroke"},
     "settings-moon": {"svg": "<path d=\"M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z\"/>", "box": "0 0 16 16", "shape": "stroke"},
     "badge-ok": {"svg": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M5.5 8.2l1.8 1.8 3.3-3.6\"/>", "box": "0 0 16 16", "shape": "stroke"},
-    "control-select-arrows": {"svg": "<path d=\"M.75 3.75l3-3 3 3M.75 6.25l3 3 3-3\"/>", "box": "0 0 7.5 10", "shape": "stroke"},
     "card-add": {"svg": "<path d=\"M8 3v10M3 8h10\"/>", "box": "0 0 16 16", "shape": "stroke"},
     "badge-warn": {"svg": "<path d=\"M8 2.2l6.2 11H1.8z\"/><path d=\"M8 6.5v3M8 11.3v.01\"/>", "box": "0 0 16 16", "shape": "stroke"},
     "card-split-x": {"svg": "<rect class=\"half\" x=\"2\" y=\"3\" width=\"6\" height=\"10\" rx=\"1.5\"/><rect x=\"2\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"/><path d=\"M8 3v10\"/>", "box": "0 0 16 16", "shape": "stroke"},
@@ -861,8 +860,7 @@
     "icon": "1.3",
     "activity": "1.6",
     "home": "1.6",
-    "design": "1.6",
-    "select": "1.1"
+    "design": "1.6"
   },
   "activities": {
     "attention": "응답 대기",

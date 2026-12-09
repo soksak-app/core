@@ -2,8 +2,8 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastHeadElement, toastLineElement, toastCloseElement, toastLineCloseElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
+import { noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastHeadElement, toastLineElement, toastCloseElement, toastLineCloseElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -39,23 +39,19 @@ function holdWhile(node, store, id) {
 
 /** The bell of the title bar: the element core.chrome.notices, which runs core.notices.toggle and shows the unread entries (docs/spec/notifications.md#bell). */
 export function createBell(document, store) {
-  const button = noticeButton(document, "act notice-bell", "알림 센터", "core.chrome.notices", "core.notices.toggle", {});
-  bellFace(button);
-  button.dataset.on = "false";
-  // The count is the badge chromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; a new one
-  // replaces the last at each refresh, hidden while every notice is read.
-  let count = null;
+  // The bell is chromeBell of docs/spec/components/menu.json, pressed while the notice center is open; its badge holds the count, the
+  // badge chromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error, and nothing while every
+  // notice is read. A refresh writes the values of the bell and replaces the count.
+  const button = chromeBellElement(document, { name: "core.chrome.notices", label: "알림 센터", icon: "bell" });
+  bind(button, "core.notices.toggle", {});
+  const badge = button.querySelector(".notice-bell__badge");
   button.refresh = () => {
-    const status = store.status();
-    const { unread, problems } = status;
-    const next = chromeBellCountElement(document, { tone: problems ? "problem" : null, text: String(unread) });
-    next.hidden = unread === 0;
-    if (count === null) button.append(next);
-    else count.replaceWith(next);
-    count = next;
-    button.dataset.tone = status.problems ? "problem" : "accent";
-    button.dataset.on = String(status.open);
-    button.title = status.unread === 0 ? "알림 센터" : `알림 센터, 읽지 않음 ${status.unread}개`;
+    const { unread, problems, open } = store.status();
+    badge.replaceChildren(...(unread === 0 ? [] : [chromeBellCountElement(document, { tone: problems ? "problem" : null, text: String(unread) })]));
+    const label = unread === 0 ? "알림 센터" : `알림 센터, 읽지 않음 ${unread}개`;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", String(open));
   };
   return button;
 }

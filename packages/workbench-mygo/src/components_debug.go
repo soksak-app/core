@@ -27,11 +27,6 @@ func (s *Shell) drawDebugHead(c *ui.Context, st DebugStyle, children func()) {
 		BorderWidth(0, 0, st.Border, 0).BorderColor(st.Edge).Cursor(ui.CursorGrab).Children(children)
 }
 
-// drawDebugTitle draws the title of the card.
-func (s *Shell) drawDebugTitle(c *ui.Context, st DebugStyle) {
-	ui.Text(c, debugName).Grow(1).FontSize(st.TextControl).TextColor(st.Fg)
-}
-
 // drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
 func (s *Shell) drawDebugScroll(c *ui.Context, view DebugView, children func()) {
 	pane := ui.Scroll(c).Grow(1).FillWidth()
@@ -73,11 +68,6 @@ func (s *Shell) drawDebugBar(c *ui.Context, st DebugStyle, children func()) {
 	ui.Row(c).FillWidth().Sticky().Top(0).Gap(st.BarGap).AlignItems(ui.Center).MinHeight(st.RowH).Padding(st.Space1, 0).Margin(0, 0, st.Space3, 0).Background(st.Card).Children(children)
 }
 
-// drawDebugPath draws the name in a bar, the .dbg-card__path of packages/workbench/app.css.
-func (s *Shell) drawDebugPath(c *ui.Context, st DebugStyle, text string) {
-	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").FontSize(st.TextControl).TextColor(st.Fg)
-}
-
 // generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 // debugNote draws a short muted note of the view: the facts of a file, the cut mark, the omitted rows or the warning of a selection,
@@ -91,6 +81,26 @@ func (s *Shell) debugNote(c *ui.Context, name, text string) {
 }
 
 // generated:end debugNote
+
+// generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugPath draws the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row
+// ends, showing text in the color fg. It is no element.
+func (s *Shell) debugPath(c *ui.Context, text string) {
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+}
+
+// generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugTitle draws the title in the head of the debug card, cut with an ellipsis before the close button, showing text in the color fg. It
+// is no element.
+func (s *Shell) debugTitle(c *ui.Context, text string) {
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+}
+
+// generated:end debugTitle
 
 // drawDebugActionRow draws the row of the actions of the list.
 func (s *Shell) drawDebugActionRow(c *ui.Context, st DebugStyle, children func()) {
@@ -108,7 +118,7 @@ func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *Debug
 // drawDebugFileRow draws a file of the list with its name, its size and modification time, and its actions.
 func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, hasState bool) {
 	ui.Row(s.binder.Name(c, "core.debug.file", file.Path)).FillWidth().Gap(st.RowGap).MinHeight(st.RowH).AlignItems(ui.Center).Role(ui.RoleRow).Label(file.Path).Children(func() {
-		s.drawDebugPath(c, st, file.Path)
+		s.debugPath(c, file.Path)
 		s.debugNote(c, "", sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
 		s.drawDebugFileActions(c, st, file.Path, hasState)
 	})
