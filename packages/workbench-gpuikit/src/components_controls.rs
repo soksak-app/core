@@ -574,10 +574,13 @@ impl RenderOnce for Badge {
                     .on_press(press)
                     .into_any_element()
             }
-            (Some((binder, name)), None) => {
-                Bound::new(binder, name, pill(div(), measures, color, self.icon, label))
-                    .into_any_element()
-            }
+            (Some((binder, name)), None) => Bound::new(
+                binder,
+                name,
+                pill(div(), measures, color, self.icon, label.clone()),
+            )
+            .text(label)
+            .into_any_element(),
             (None, Some(_)) => panic!("the badge {label} takes a press without a name"),
             (None, None) => pill(div(), measures, color, self.icon, label).into_any_element(),
         }
