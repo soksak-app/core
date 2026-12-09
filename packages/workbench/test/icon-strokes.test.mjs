@@ -10,6 +10,7 @@ import declaration from "../workbench.json" with { type: "json" };
 import { CHROME, installChromeMetrics } from "../chrome-metrics.js";
 import { designIcon, homeIcon, icon, iconMarkup, iconStroke } from "../icons.js";
 import { formIcon } from "../components-form.js";
+import { toastMarkElement } from "../components-notice.js";
 import { sidebarFold, sideToggle } from "../components-card.js";
 
 const css = ["../app.css", "../home.css", "../settings.css"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");

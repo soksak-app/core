@@ -171,7 +171,7 @@ test("the mark, the title, the text, the action and the close control of a toast
   const spec = toastSpec();
   assert.deepEqual(spec.toastMark?.parts, { kind: "mark", icon: "icon", turn: "turning" });
   assert.deepEqual(spec.toastMark?.look, { size: "notice-glyph", stroke: "icon", color: "kind" });
-  assert.deepEqual(spec.toastMark?.params?.[1], { name: "kind", kind: "tone", tones: { success: "ok", warning: "warn", error: "no" }, default: "focus" });
+  assert.deepEqual(spec.toastMark?.params?.[1], { name: "kind", kind: "tone", tones: { success: "ok", warning: "warn", error: "no" }, default: "rail" });
   assert.deepEqual(spec.toastTitle?.params, [{ name: "text", kind: "text" }, { name: "color", kind: "color" }]);
   assert.deepEqual(spec.toastTitle?.look, { scale: "text-small-at-base", weight: "weight-strong", wrap: "anywhere", color: "color" });
   assert.deepEqual(spec.toastText?.look, { scale: "text-small-at-base", wrap: "anywhere", color: "fg2" });

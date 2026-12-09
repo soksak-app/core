@@ -34,8 +34,8 @@ use crate::{
         NoticeGroupName, NoticeHeading, NoticeProgressBar, NoticeQuietLabel, NoticeSource,
         NoticeTime, NoticeUnreadDot, Section, notice_action, notice_bar, notice_column,
         notice_empty, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
-        notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_spacer,
-        notice_text_button,
+        notice_icon, notice_kind_color, notice_meta_row, notice_panel, notice_ring, notice_scroll,
+        notice_spacer, notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -467,16 +467,15 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     let p = draw.palette();
     let glyph = declarations().length("notice-glyph");
     let mark = match entry.kind.as_str() {
-        "progress" => notice_ring(draw.binder, &draw.look, &entry.id).into_any_element(),
-        kind => {
-            let color = match kind {
-                "success" => p.ok,
-                "warning" => p.warn,
-                "error" => p.no,
-                _ => p.rail,
-            };
-            notice_icon(&format!("notice-{kind}"), glyph, color).into_any_element()
+        "progress" => {
+            notice_ring(draw.binder, &draw.look, &entry.id, draw.reduce_motion).into_any_element()
         }
+        kind => notice_icon(
+            &format!("notice-{kind}"),
+            glyph,
+            notice_kind_color(&p, kind),
+        )
+        .into_any_element(),
     };
     let title = counted_title(&entry.title, entry.count);
     let mut body = vec![NoticeEntryTitle::new(title, draw.frame).into_any_element()];

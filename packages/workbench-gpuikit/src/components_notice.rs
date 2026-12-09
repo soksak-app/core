@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Look, Palette, StackFont, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
     surfaces::SurfaceSlots,
@@ -1261,29 +1261,54 @@ pub fn notice_text_button(
         .on_press(press)
 }
 
+/// notice_kind_color is the color of the mark of a kind ([notices](../../../docs/spec/notifications.md#notices)): the success,
+/// warning and error tokens for their kinds and the accent for info, progress and any other kind.
+pub fn notice_kind_color(palette: &Palette, kind: &str) -> Rgba {
+    match kind {
+        "success" => palette.ok,
+        "warning" => palette.warn,
+        "error" => palette.no,
+        _ => palette.rail,
+    }
+}
+
 /// notice_ring draws the mark of a progress entry, the element `core.notices.ring`: the declared icon `notice-progress` of the size
-/// `notice-glyph` in the focus color, which turns once in each `spinner-turn` while the entry runs. It runs no command.
-pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoElement {
+/// `notice-glyph` in the color of its kind, which turns once in each `spinner-turn` while the entry runs. It runs no command.
+/// A ring of reduced motion stands still.
+pub fn notice_ring(
+    binder: &Rc<Binder>,
+    look: &Look,
+    id: &str,
+    reduce_motion: bool,
+) -> impl IntoElement {
     let declared = declarations();
     let size = declared.length("notice-glyph");
     let turn = Duration::from_secs_f32(declared.unit("spinner-turn", "s"));
-    let path = notice_icon("notice-progress", size, look.palette.focus).path();
-    let ring = svg()
-        .path(path)
-        .flex_none()
-        .size(size)
-        .text_color(look.palette.focus)
-        .with_animation(
+    let color = notice_kind_color(&look.palette, "progress");
+    let path = notice_icon("notice-progress", size, color).path();
+    let ring = svg().path(path).flex_none().size(size).text_color(color);
+    let ring = if reduce_motion {
+        ring.into_any_element()
+    } else {
+        ring.with_animation(
             ElementId::Name(format!("core.notices.ring:{id}").into()),
             Animation::new(turn).repeat(),
             |ring, delta| ring.with_transformation(Transformation::rotate(percentage(delta))),
-        );
+        )
+        .into_any_element()
+    };
     Bound::new(
         binder.clone(),
         "core.notices.ring",
         div().flex_none().child(ring),
     )
     .role("img")
+}
+
+/// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
+/// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
+pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
+    override_motion.unwrap_or(platform)
 }
 
 /// notice_meta_row draws a row of the parts of an entry under its text, its source chip and its actions, with the gap

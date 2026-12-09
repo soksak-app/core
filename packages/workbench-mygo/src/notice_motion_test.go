@@ -19,3 +19,20 @@ func TestTheMotionOverrideDecidesTheTurnAndNullReadsThePlatformValue(t *testing.
 		t.Fatal("a progress ring with an override of true must not turn")
 	}
 }
+
+// The notice ring turns once in the chrome metric spinner-turn, as the ring of the page and of gpuikit does
+// (docs/spec/notifications.md#notices).
+func TestTheNoticeRingTurnsOnceInSpinnerTurn(t *testing.T) {
+	declared, err := Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := readMetrics(declared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shell := &Shell{metrics: m}
+	if got, want := shell.noticeRingPeriod(), m.spinnerTurn; got != want || want == 0 {
+		t.Fatalf("the period of the notice ring = %v, want spinner-turn %v", got, want)
+	}
+}

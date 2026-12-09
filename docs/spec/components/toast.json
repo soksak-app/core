@@ -268,7 +268,7 @@
             "warning": "warn",
             "error": "no"
           },
-          "default": "focus"
+          "default": "rail"
         },
         {
           "name": "turning",

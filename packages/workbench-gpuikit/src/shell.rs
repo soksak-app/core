@@ -2642,6 +2642,9 @@ pub struct Draw<'a> {
     pub spec: &'a RefCell<BTreeMap<String, AnyElement>>,
     /// line_focus holds the focus handle of each shown status line by the id of its notice, which the element of the line tracks.
     pub line_focus: &'a HashMap<String, FocusHandle>,
+    /// reduce_motion is the reduced motion of the window: the override of the window, else the platform value
+    /// ([components::reduce_motion](crate::components::reduce_motion)).
+    pub reduce_motion: bool,
 }
 
 /// running returns the handler that runs the declared command command with params on shell and draws the window again; an error of
@@ -3253,6 +3256,9 @@ impl Shell {
             },
             cx,
         );
+        // The platform value of the reduced motion, which gpui keeps in the app and gpui-base follows; the override of the window comes
+        // with each event motion ([components::set_reduce_motion](crate::components::set_reduce_motion)).
+        gpui_kit::base::apply_system_reduce_motion(cx);
         shell.read_app_update(cx);
         shell.read_notification_state(cx);
         shell.read_plugins(cx);
@@ -4318,6 +4324,8 @@ impl Shell {
         };
         let frame = applied.frame().expect("the applied theme");
         let look = applied.content().expect("the applied theme");
+        // The top layer seats no spec surface of a card: its spec layers draw apart below.
+        let no_spec = RefCell::new(BTreeMap::new());
         let draw = Draw {
             binder: &binder,
             surfaces: &self.surfaces,
@@ -4327,7 +4335,9 @@ impl Shell {
             frame,
             look,
             shell: cx.entity().downgrade(),
+            spec: &no_spec,
             line_focus: &self.line_focus,
+            reduce_motion: crate::components::reduce_motion(window, cx),
         };
         let (_, viewport) = self.surfaces.drawn_size();
         let anchor = model.picker_anchor(&self.binder, self.plane);
@@ -11783,6 +11793,7 @@ impl Render for Shell {
             shell: cx.entity().downgrade(),
             spec: &spec_drawn,
             line_focus: &self.line_focus,
+            reduce_motion: crate::components::reduce_motion(window, cx),
         };
         let viewport = window.viewport_size();
         let (width, height) = (viewport.width, viewport.height);

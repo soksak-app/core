@@ -19,7 +19,7 @@ body[data-screen=home] #projectBar{display:none}
 .home__search:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
 /* generated:end homeSearchBox */
 /* generated:begin homeSearchIcon by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home__search-icon{display:flex;flex:none;width:var(--home-search-icon);height:var(--home-search-icon);color:var(--muted)}
+.home__search-icon{display:inline-flex;flex:none;width:var(--home-search-icon);height:var(--home-search-icon);color:var(--muted)}
 .home__search-icon > svg{width:var(--fill);height:var(--fill)}
 /* generated:end homeSearchIcon */
 /* generated:begin homeSearchField by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */

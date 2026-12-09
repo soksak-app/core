@@ -560,7 +560,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.toastHead(c, children)
 	}
 	kinds["toastMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.toastMark(c, specText(n, "icon"), specTextOr(n, "kind", "focus"), specFlag(n, "turning"))
+		s.toastMark(c, specText(n, "icon"), specTextOr(n, "kind", "rail"), specFlag(n, "turning"))
 	}
 	kinds["toastTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.toastTitle(c, specText(n, "text"), specColor(s, n, "color"))

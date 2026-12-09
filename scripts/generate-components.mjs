@@ -382,7 +382,7 @@ const flagStates = (component) => component.states.filter((state) => Object.hasO
  */
 function overLooks(component) {
   const page = component.targets.page.class;
-  const modifiers = (component.modifiers ?? []).map((modifier) => ({ look: modifier.look, hover: modifier.hover,
+  const modifiers = (component.modifiers ?? []).map((modifier) => ({ look: modifier.look, hover: modifier.hover, held: modifier.held,
     // The Rust name of a modifier, the prefix of the values of its hover.
     id: rustSnake(modifier.modifier) + (modifier.value === undefined ? "" : `_${rustField(modifier.value)}`),
     ...(modifier.value === undefined
@@ -439,7 +439,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars", "kind", "provides"]);
+  "targets", "title", "bars", "kind", "provides", "holders"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -459,6 +459,75 @@ const FONT_KEYS = Object.freeze(["font", "mono"]);
 const BOX_SIZE_KEYS = Object.freeze(["height", "padding", "width", "square"]);
 /** The fields that a modifier draws over the hover of the part while the caller chooses it. */
 const HOVER_KEYS = Object.freeze(["color", "background", "border"]);
+
+/** The conditions of a gesture over a holder: the flag names that every holder passes, and their pseudo-classes on the page. */
+const HOLDER_GESTURES = Object.freeze({ hover: ":hover", focus: ":focus-within" });
+
+/**
+ * The mark of a holder in a condition after its class on the page: none without a flag, the selector of the state that the flag sets, the
+ * class <class>--<flag> of a flag modifier, or the data attribute of a choice value (F1987-12).
+ */
+export function holderMark(holder, flag, value) {
+  if (flag === undefined) return "";
+  // The hover and the focus within are conditions of every holder, which the page draws by their pseudo-classes (F1987-12.06).
+  if (Object.hasOwn(HOLDER_GESTURES, flag)) return HOLDER_GESTURES[flag];
+  // A holder drawn by hand marks a flag by data-<flag> and a value by data-<flag>="<value>", as the page marks a choice.
+  if (holder.params === undefined) return value === undefined ? `[data-${flag}]` : `[data-${flag}=${JSON.stringify(value)}]`;
+  const param = holder.params.find((each) => each.name === flag);
+  if (param?.kind === "choice") return `[data-${flag}=${JSON.stringify(value)}]`;
+  const state = holder.states.find((each) => (param?.state ?? flag) === each.state && Object.hasOwn(FLAG_STATES, each.state));
+  return state !== undefined ? FLAG_STATES[state.state].selector : `.${holder.targets.page.class}--${flag}`;
+}
+
+/**
+ * The components with each holder rule as a flag and a modifier of it (F1987-12): a holder entry {holder, flag?, value?, direct?, look}
+ * of a held part becomes the flag in<holder><flag><value> in lower case, held: the selector of the holder in its condition before the
+ * part on the page. The page reads the condition from its context and takes no such option; mygo and gpuikit take the flag, which the
+ * holder sets while it holds the part in the condition.
+ */
+function holdersOf(components) {
+  const byName = new Map(components.map((component) => [component.name, component]));
+  return components.map((component) => {
+    if (component.holders === undefined) return component;
+    const { name } = component;
+    if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
+    if (!["text", "button"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text or a button part");
+    if (["controls", "room"].includes(component.family)) refuse(name, "a holder rule draws no part of a kit family");
+    const params = [...component.params];
+    const modifiers = [...(component.modifiers ?? [])];
+    for (const entry of component.holders) {
+      onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "look"]);
+      const where = `the holder ${entry.holder}`;
+      if (typeof entry.holder !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(entry.holder)) refuse(name, `${where} is no name of a part`);
+      // A holder of the spec gives its page class by its targets; a holder drawn by hand names it, until it moves into the spec.
+      const spec = byName.get(entry.holder);
+      if (spec !== undefined && entry.page !== undefined) refuse(name, `${where} is a component of the spec; its page class is that of its targets`);
+      if (spec === undefined && (typeof entry.page !== "string" || !/^[a-z][\w-]*$/.test(entry.page))) refuse(name, `${where} is no component of the spec and names no page class`);
+      const holder = spec ?? { targets: { page: { class: entry.page } } };
+      if (typeof holder.targets?.page?.class !== "string") refuse(name, `${where} has no page class`);
+      if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
+      if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
+      if (Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
+      if (entry.flag !== undefined && Object.hasOwn(HOLDER_GESTURES, entry.flag)) {
+        if (entry.value !== undefined) refuse(name, `${where} ${entry.flag} takes no value`);
+      } else if (entry.flag !== undefined && spec === undefined) {
+        if (!/^[a-z][a-z0-9-]*$/.test(entry.flag)) refuse(name, `${where} flag ${entry.flag} is no data attribute`);
+        if (entry.value !== undefined && (typeof entry.value !== "string" || !/^[\w-]+$/.test(entry.value))) refuse(name, `${where} value ${entry.value} is no word`);
+      } else if (entry.flag !== undefined) {
+        const param = holder.params.find((each) => each.name === entry.flag && (each.kind === "flag" || each.kind === "choice"));
+        if (param === undefined) refuse(name, `${where} has no flag or choice ${entry.flag}`);
+        if (param.kind === "choice" && !param.values.includes(entry.value)) refuse(name, `${where} has no value ${entry.value} of the choice ${entry.flag}`);
+        if (param.kind === "flag" && entry.value !== undefined) refuse(name, `${where} flag ${entry.flag} takes no value`);
+      } else if (entry.value !== undefined) refuse(name, `${where} value needs a flag`);
+      const mark = holderMark(holder, entry.flag, entry.value);
+      const flag = `in${entry.holder}${entry.flag ?? ""}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (params.some((param) => param.name === flag)) refuse(name, `${where} gives the flag ${flag}, which the part already has`);
+      params.push({ name: flag, kind: "flag", held: true });
+      modifiers.push({ modifier: flag, look: entry.look, held: `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}` });
+    }
+    return { ...component, params, modifiers };
+  });
+}
 
 /** Fails with the component and what is wrong. */
 const refuse = (component, text) => {
@@ -503,7 +572,8 @@ export function readSpec(spec, declaration) {
   const kinds = new Set();
   // The row boxes that a List names, parts of it and no kinds of their own.
   const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
-  return readBars(spec.components.map((component) => {
+  const held = holdersOf(spec.components);
+  return readBars(held.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -543,7 +613,8 @@ export function readSpec(spec, declaration) {
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into", "clock"] : [])];
       // A param of a generic kind may read the prop of another name, as the prop size of a Text, whose param would take the name of a
       // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
-      onlyKeys(name, `the parameter ${param.name}`, param, component.family === "generic" ? [...paramKeys, "prop"] : paramKeys);
+      const keys = component.family === "generic" ? [...paramKeys, "prop"] : paramKeys;
+      onlyKeys(name, `the parameter ${param.name}`, param, param.held === true ? [...keys, "held"] : keys);
       if (param.prop !== undefined && !/^[a-z][A-Za-z]*$/.test(param.prop)) refuse(name, `the parameter ${param.name} reads the prop ${param.prop}`);
       // A context flag is a flag of the holder of the part, as the owner of the bubble of a mention: a caller passes the flag of its holder
       // in the same parameter in every host (F1987-6.87). A context of a name is set too where a holder in a spec surface provides that
@@ -881,9 +952,32 @@ export function readSpec(spec, declaration) {
       if (component.params.length > 0) refuse(name, "a suggestion list takes no parameter");
       if (component.role !== null) refuse(name, "a suggestion list has no role");
     } else if (kind === "icon") {
-      // The icon of an icon part is fixed by its look, so it takes no parameter.
-      onlyKeys(name, "the part", component.parts, ["kind"]);
-      if (component.params.length > 0) refuse(name, "an icon has no parameter");
+      // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
+      // choice parameter, the same table on every host, as the mark of a notice draws notice-<kind> (F1987-12.18).
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn"]);
+      const { icon: choice, icons, turn } = component.parts;
+      // A turn turns the icon of one value of the choice once in each period, a chrome metric of seconds, as the ring of a progress notice;
+      // reduced motion stands it still on every host (F1987-12.19).
+      if (turn !== undefined) {
+        if (choice === undefined) refuse(name, "a turn needs the choice of an icon table");
+        onlyKeys(name, "the turn", turn, ["value", "period"]);
+        if (!(params.get(choice)?.values ?? []).includes(turn.value)) refuse(name, `the turn value ${turn.value} is no value of ${choice}`);
+        if (!/^\d*\.?\d+s$/.test(declaration.chrome?.[turn.period] ?? "")) refuse(name, `the turn period ${turn.period} is no chrome metric of seconds`);
+      }
+      if (choice === undefined) {
+        if (icons !== undefined) refuse(name, "an icon table needs the choice parameter icon that reads it");
+        if (component.params.length > 0) refuse(name, "an icon has no parameter");
+      } else {
+        const param = params.get(choice);
+        if (param?.kind !== "choice") refuse(name, `its icon table reads ${choice}, which is no choice parameter`);
+        if (component.params.length > 1) refuse(name, "an icon of a table has no parameter but its choice");
+        if (icons === null || typeof icons !== "object" || Array.isArray(icons)) refuse(name, "an icon of a choice needs the table icons");
+        for (const value of param.values) if (!Object.hasOwn(icons, value)) refuse(name, `the icon table has no icon for the value ${value} of ${choice}`);
+        for (const [value, icon] of Object.entries(icons)) {
+          if (!param.values.includes(value)) refuse(name, `the icon table has the value ${value}, which is no value of ${choice}`);
+          if (!Object.hasOwn(declaration.icons ?? {}, icon)) refuse(name, `the icon table names ${icon} for ${value}, which is no declared icon`);
+        }
+      }
     } else if (kind === "corners") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.role !== null) refuse(name, "corners have no role");
@@ -1069,7 +1163,8 @@ export function readSpec(spec, declaration) {
         }
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
         // A row may be as wide as a chrome metric, as the settings menu is set-menu-w wide (F1987-7.37).
-        const boxMetric = ((key === "minWidth" && isBox(value)) || (kind === "row" && where === "the look" && key === "width"))
+        // A text may be as wide as a chrome metric too, as the mark of a notice is notice-glyph wide (F1987-12.10).
+        const boxMetric = ((key === "minWidth" && isBox(value)) || ((kind === "row" || kind === "text") && where === "the look" && key === "width"))
           && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         // The width fill is as wide as the holder, which each host draws itself (F1987-6.68, F1987-7.38).
         const fill = key === "width" && value[key] === "fill";
@@ -1694,13 +1789,19 @@ export function readSpec(spec, declaration) {
       // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
       onlyKeys(name, "the look", component.look, ICON_PART_LOOK_KEYS);
       const { icon, stroke, size } = component.look;
-      if (!Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
+      const table = component.parts.icon !== undefined;
+      if (table && icon !== undefined) refuse(name, "an icon of a table has no look icon");
+      if (!table && !Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
       if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
       if (typeof size !== "string") refuse(name, "the look of an icon needs a size");
       metric(name, "size", size, "the look");
       color("the look", component.look.color);
       if (component.states.length > 0) refuse(name, "an icon has no state");
-      if ((component.modifiers ?? []).length > 0) refuse(name, "an icon has no modifier");
+      // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
+      for (const modifier of component.modifiers ?? []) {
+        if (!table || modifier.modifier !== component.parts.icon) refuse(name, "an icon has no modifier but one of the choice of its table");
+        if (Object.keys(modifier.look ?? {}).some((key) => key !== "color") || modifier.hover !== undefined) refuse(name, "a modifier of an icon draws only its color");
+      }
     } else if (kind === "field") {
       // A field draws its text look, its height, its border, its background, its radius and the color of its placeholder.
       const { height, border, background, radius, placeholder, align, ...rest } = component.look;
@@ -2099,7 +2200,7 @@ export function readSpec(spec, declaration) {
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
-      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
+      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design", ...(modifier.held === undefined ? [] : ["held"])]);
       // A modifier of a row draws only the fields of ROW_MODIFIER_KEYS, each one value of the look of a row.
       if (kind === "row") {
         const param = params.get(modifier.modifier);
@@ -2242,7 +2343,7 @@ export function readSpec(spec, declaration) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
-    for (const param of paramsOf(component, "choice")) if (!modified(param) && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && component.parts.axis === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && component.parts.axis === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
@@ -5217,6 +5318,26 @@ function rustStackComponent(component) {
  */
 function pageIconPartFactory(component) {
   const { icon, stroke } = component.look;
+  const choice = component.parts.icon;
+  // The icon of a table is the icon of the value of its choice; the caller passes iconOf, which draws a declared icon at a stroke, and the
+  // value marks the span for the rules of its modifiers (F1987-12.18).
+  if (choice !== undefined) {
+    return [
+      `/** The declared icon of each value of ${choice} of ${component.name}, the table of the spec. */`,
+      `const ${component.name}Icons = Object.freeze(${JSON.stringify(component.parts.icons)});`,
+      "",
+      `/** Creates ${component.summary} in the document doc: the icon of ${choice} of the table ${component.name}Icons, which iconOf draws at the stroke ${stroke}. */`,
+      `export function ${component.name}Element(doc, { ${choice}, iconOf }) {`,
+      `  const el = doc.createElement("span");`,
+      `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+      `  el.setAttribute("aria-hidden", "true");`,
+      `  el.dataset.${choice} = ${choice};`,
+      `  const icon = ${component.name}Icons[${choice}];`,
+      `  el.innerHTML = iconOf(icon, ${JSON.stringify(stroke)});`,
+      "  return el;",
+      "}",
+    ].join("\n");
+  }
   return [
     `/** Creates ${component.summary} in the document doc: icon is the markup of the declared icon ${icon} at the stroke ${stroke}. */`,
     `export function ${component.name}Element(doc, { icon }) {`,
@@ -5229,12 +5350,30 @@ function pageIconPartFactory(component) {
   ].join("\n");
 }
 
+/**
+ * The rules of the turn of an icon part (F1987-12.19): the svg of the value of the turn turns once in its period, and stands still under
+ * the reduced-motion media rule unless the root sets data-reduce-motion, and while the root sets data-reduce-motion="true".
+ */
+function pageIconTurnRules(component) {
+  const turn = component.parts.turn;
+  if (turn === undefined) return [];
+  const page = component.targets.page.class;
+  const turns = `.${page}[data-${component.parts.icon}=${JSON.stringify(turn.value)}] > svg`;
+  return [`@keyframes ${page}-turn{to{transform:rotate(360deg)}}`, `${turns}{animation:${page}-turn var(--${turn.period}) linear infinite}`,
+    `@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) ${turns}{animation:none}}`,
+    `:root[data-reduce-motion="true"] ${turns}{animation:none}`];
+}
+
 /** The rules of an icon part on the page: a box of its size that keeps its size in a row, in its color, and its svg filling the box. */
 function pageIconPartRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { size, color } = component.look;
-  return [`${selector}{display:flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
-    `${selector} > svg{width:var(--fill);height:var(--fill)}`].join("\n");
+  // inline-flex keeps an icon in the line of a text that follows it, as the mark before the title of a toast; in a row it is a flex item.
+  return [`${selector}{display:inline-flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
+    `${selector} > svg{width:var(--fill);height:var(--fill)}`,
+    // A modifier of the choice of a table colors the icon of its value (F1987-12.18).
+    ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`),
+    ...pageIconTurnRules(component)].join("\n");
 }
 
 function pageSpaceFactory(component) {
@@ -5252,10 +5391,10 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags, its choices and
  * its depth in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => ["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
+const pageOptions = (component) => component.params.filter((param) => param.held !== true && (["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
   || (param.kind === "item" && namedChildren(component))
   // A children parameter of a slot child is an option; a badge is one of its own (F1987-7.38).
-  || (param.kind === "children" && (childrenOf(component) ?? []).some((child) => child.kind === "slot" && child.children === param.name)));
+  || (param.kind === "children" && (childrenOf(component) ?? []).some((child) => child.kind === "slot" && child.children === param.name))));
 
 /** Whether a button of children has a child of an element name of its own, which the item of the button binds apart (F1987-6.35). */
 const namedChildren = (component) => (childrenOf(component) ?? []).some((child) => child.name !== undefined);
@@ -5497,7 +5636,8 @@ function pageTitleFunction(component) {
 function pageMarks(component) {
   const lines = flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name)}`);
   // A flag of a modifier marks the element by the class <class>--<flag>, and a choice by its data attribute.
-  for (const param of component.params.filter((each) => (component.modifiers ?? []).some((modifier) => modifier.modifier === each.name))) {
+  // A flag of a holder rule is the context of the part on the page, which marks nothing (F1987-12).
+  for (const param of component.params.filter((each) => each.held !== true && (component.modifiers ?? []).some((modifier) => modifier.modifier === each.name))) {
     lines.push(param.kind === "flag" ? `  el.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${param.name}`)}, ${param.name});`
       : `  el.dataset.${param.name} = ${param.name};`);
   }
@@ -6060,7 +6200,8 @@ function pageTextRules(component) {
   };
   // The rule of the class of a flag modifier of a text is that class alone, as .set-value--mono, which draws over the rule of the text,
   // whose selector is its class alone, by its place after it; a button names its tag, and a choice is a data attribute of the class.
-  const marked = (each) => (component.parts.kind !== "button" && each.page.startsWith(".") ? each.page : `${selector}${each.page}`);
+  const marked = (each) => (each.held !== undefined ? `${each.held} ${selector}`
+    : component.parts.kind !== "button" && each.page.startsWith(".") ? each.page : `${selector}${each.page}`);
   for (const each of overLooks(component).filter((each) => each.state === undefined)) {
     const declarations = [over(each.look), ...sizes(each.look)].filter((part) => part !== "");
     if (declarations.length > 0) rules.push(`${marked(each)}{${declarations.join(";")}}`);
@@ -7039,6 +7180,30 @@ function goRule(component) {
  */
 function goIconPart(component) {
   const { icon, stroke, size, color } = component.look;
+  const choice = component.parts.icon;
+  if (choice !== undefined) {
+    // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
+    const values = Object.entries(component.parts.icons);
+    const [first] = values;
+    return [
+      ...commentLines("//", `${component.name} draws ${component.summary}: the icon of ${choice} of the table of the spec, and returns it.`),
+      `func (s *Shell) ${component.name}(c *ui.Context, ${choice} string) ui.Element {`,
+      `\ticon := ${JSON.stringify(first[1])}`,
+      `\tswitch ${choice} {`,
+      ...values.slice(1).flatMap(([value, name]) => [`\tcase ${JSON.stringify(value)}:`, `\t\ticon = ${JSON.stringify(name)}`]),
+      "\t}",
+      `\tcolor := ${goColor(component, color)}`,
+      ...overLooks(component).flatMap((each) => [`\tif ${each.go} {`, `\t\tcolor = ${goColor(component, each.look.color)}`, "\t}"]),
+      ...(component.parts.turn === undefined
+        ? [`\treturn ui.Icon(c, s.declaredIcon(icon, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(color)`]
+        // The icon of the value of the turn turns once in its period unless the motion is reduced (F1987-12.19).
+        : [`\tdrawn := ui.Icon(c, s.declaredIcon(icon, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(color)`,
+          `\tif ${choice} == ${JSON.stringify(component.parts.turn.value)} && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {`,
+          `\t\tdrawn.Rotate(drawn.Loop(${JSON.stringify(component.name)}, s.metrics.${goName(component.parts.turn.period)}, ui.Linear) * 360)`,
+          "\t}", "\treturn drawn"]),
+      "}",
+    ].join("\n");
+  }
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}, and returns it.`),
     `func (s *Shell) ${component.name}(c *ui.Context) ui.Element {`,
@@ -9648,6 +9813,75 @@ function rustIconPart(component) {
   const { icon, stroke, size, color } = component.look;
   // A chrome metric is the length of the declaration, as the chevron of a select is.
   const length = rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`);
+  const choice = component.parts.icon;
+  if (choice !== undefined) {
+    // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
+    const values = Object.entries(component.parts.icons);
+    const field = rustSnake(choice);
+    const turn = component.parts.turn;
+    // A turn takes the reduced motion of the application and the id of its animation, which tells the turns of two marks apart.
+    const args = ["look: FrameLook", `${field}: impl Into<SharedString>`, ...(turn === undefined ? [] : ["reduce_motion: bool", "id: impl Into<SharedString>"])];
+    const head = `    pub fn new(${args.join(", ")}) -> Self {`;
+    return [
+      ...rustDoc("", `${type} is ${component.summary}: the icon of ${choice} of the table of the spec`
+        + (turn === undefined ? "." : `, which turns once in each ${turn.period} while ${choice} is ${turn.value} and the motion is not reduced.`)),
+      "#[derive(IntoElement)]",
+      `pub struct ${type} {`,
+      "    look: FrameLook,",
+      `    ${field}: SharedString,`,
+      ...(turn === undefined ? [] : ["    reduce_motion: bool,", "    id: SharedString,"]),
+      "}",
+      "",
+      `impl ${type} {`,
+      ...(head.length <= 100 ? [head] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"]),
+      "        Self {",
+      "            look,",
+      `            ${field}: ${field}.into(),`,
+      ...(turn === undefined ? [] : ["            reduce_motion,", "            id: id.into(),"]),
+      "        }",
+      "    }",
+      "}",
+      "",
+      `impl RenderOnce for ${type} {`,
+      "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+      `        let size = ${length};`,
+      `        let icon = match &*self.${field} {`,
+      ...values.slice(1).map(([value, name]) => `            ${JSON.stringify(value)} => ${JSON.stringify(name)},`),
+      `            _ => ${JSON.stringify(values[0][1])},`,
+      "        };",
+      `        let ${overLooks(component).length > 0 ? "mut " : ""}color = ${rustColor(component, color)};`,
+      ...overLooks(component).flatMap((each) => [`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }"]),
+      "        let icon = crate::components::Icon::new(icon, size, color);",
+      ...(turn === undefined ? [] : [
+        `        if &*self.${field} == ${JSON.stringify(turn.value)} && !self.reduce_motion {`,
+        "            use gpui_kit::AnimationExt as _;",
+        `            let turn = std::time::Duration::from_secs_f32(declarations().unit(${JSON.stringify(turn.period)}, "s"));`,
+        `            let path = icon.drawn(${JSON.stringify(stroke)}).path();`,
+        "            let drawn = gpui_kit::svg()",
+        "                .path(path)",
+        "                .flex_none()",
+        "                .size(size)",
+        "                .text_color(color);",
+        "            return div()",
+        "                .flex_none()",
+        "                .size(size)",
+        "                .child(drawn.with_animation(",
+        `                    gpui_kit::ElementId::Name(format!(${JSON.stringify(`${component.name}:{}`)}, self.id).into()),`,
+        "                    gpui_kit::Animation::new(turn).repeat(),",
+        "                    |drawn, delta| {",
+        "                        drawn.with_transformation(gpui_kit::Transformation::rotate(",
+        "                            gpui_kit::percentage(delta),",
+        "                        ))",
+        "                    },",
+        "                ))",
+        "                .into_any_element();",
+        "        }"]),
+      ...(turn === undefined ? [`        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`]
+        : ["        div()", "            .flex_none()", "            .size(size)", `            .child(icon.drawn(${JSON.stringify(stroke)}))`, "            .into_any_element()"]),
+      "    }",
+      "}",
+    ].join("\n");
+  }
   const made = `crate::components::Icon::new(${JSON.stringify(icon)}, size, color)`;
   return [
     ...rustDoc("", `${type} is ${component.summary}.`),
@@ -10314,6 +10548,9 @@ function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
   // An icon passes the markup of its declared icon at its stroke, which the runtime reads (F1987-7.87).
+  if (component.parts.kind === "icon" && component.parts.icon !== undefined) {
+    return [`    return ${factory}(doc, { ${component.parts.icon}: this.${component.parts.icon}, iconOf: (name, stroke) => this.iconOf(name, stroke) });`];
+  }
   if (component.parts.kind === "icon") return [`    return ${factory}(doc, { icon: this.iconOf(${JSON.stringify(component.look.icon)}, ${JSON.stringify(component.look.stroke)}) });`];
   // A dot passes every parameter by its name in one object, as its page factory takes them: a tone, or an element name, a label and an
   // item.

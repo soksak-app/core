@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
-import { DECLARATION, FAMILIES, readSpec, specFile } from "./generate-components.mjs";
+import { DECLARATION, FAMILIES, holderMark, readSpec, specFile } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const readRepo = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -67,6 +67,7 @@ function rulesOf(base, sheets) {
   const states = [];
   const conditional = [];
   const children = [];
+  const siblings = [];
   const b = escape(base);
   for (const { path, rules } of sheets) {
     for (const rule of rules) {
@@ -82,12 +83,14 @@ function rulesOf(base, sheets) {
           const name = new RegExp(`^\\.${b}--([\\w-]+)$`).exec(selector)[1];
           modifiers.set(name, [...(modifiers.get(name) ?? []), ...rule.decls]);
         } else if (new RegExp(`^\\.${b}__[\\w-]+(:first-child|:last-child)?$`).test(selector)) children.push({ selector, decls: rule.decls });
+        // The line between the items as the generator writes it: every item after the first draws a top border (F1987-12).
+        else if (new RegExp(`^\\.${b} ?> ?\\* ?\\+ ?\\*$`).test(selector)) siblings.push({ where, decls: rule.decls });
         else if (new RegExp(`^\\.${b}(:[\\w-]+(\\([^)]*\\))?|\\[[^\\]]+\\])+$`).test(selector)) states.push({ where, decls: rule.decls });
         else if (new RegExp(`(^|\\s|>)\\.${b}(?![\\w-])`).test(selector)) conditional.push({ where, decls: rule.decls });
       }
     }
   }
-  return { own, modifiers, states, conditional, children };
+  return { own, modifiers, states, conditional, children, siblings };
 }
 
 /** The sides of a padding shorthand as tokens: one value stays one, else four (top, right, bottom, left); null when a side is no token. */
@@ -444,6 +447,84 @@ function pageSources(read) {
   return result;
 }
 
+let specCache = null;
+/** The components of the spec of every family that read finds. */
+function specComponents(read) {
+  if (read === readRepo && specCache !== null) return specCache;
+  const components = [];
+  for (const family of Object.keys(FAMILIES)) {
+    try {
+      components.push(...JSON.parse(read(specFile(family))).components);
+    } catch {
+      // A family without a spec file has no component to hold a part.
+    }
+  }
+  if (read === readRepo) specCache = components;
+  return components;
+}
+
+// The over-look fields of a holder entry from their CSS declarations; another declaration stays todo.
+const HOLDER_PROPERTIES = Object.freeze({
+  color: (value) => (token(value) === null ? undefined : ["color", token(value)]),
+  background: (value) => (token(value) === null ? undefined : ["background", token(value)]),
+  "background-color": (value) => (token(value) === null ? undefined : ["background", token(value)]),
+  "border-color": (value) => (token(value) === null ? undefined : ["border", token(value)]),
+  border: (value) => (borderOf(value) === null ? undefined : ["border", borderOf(value)]),
+  "font-weight": (value) => (WEIGHTS[value] === undefined ? undefined : ["weight", WEIGHTS[value]]),
+});
+
+/**
+ * A conditional rule of the part as a holder entry (F1987-12): .holder<mark> > .part or .holder<mark> .part, whose holder is a component
+ * of the spec, whose mark is a condition of the holder (holderMark of the generator) and whose declarations are over-look fields, on a
+ * text or a button part. Returns {entry?, todo}: the entry of the fields it converts and a todo of the rest.
+ */
+function holderOf(rule, base, kind, components, parts) {
+  const conditional = (decls) => (decls.length === 0 ? []
+    : [{ kind: "conditional", where: rule.where, what: decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" }]);
+  if (/\(@media/.test(rule.where)) return { todo: conditional(rule.decls) };
+  const selector = rule.where.slice(rule.where.indexOf(": ") + 2).replace(/ ?> ?/g, " > ");
+  // A rule whose subject, its last compound, is another class or a tag draws an inner part that the part holds: a look of that inner
+  // part, which needs a component of its own with a holder entry, not a rule of this part.
+  const subject = selector.replace(/\[[^\]]*\]|\([^)]*\)/g, "").split(/[\s>+~]+/).filter(Boolean).at(-1) ?? "";
+  if (!new RegExp(`^\\.${escape(base)}(?![\\w-])`).test(subject)) {
+    return { todo: [{ kind: "source", where: rule.where, what: "inner part", why: "a rule the part holds over an inner class or a tag; it is a look of that inner part, which needs a component of its own" }] };
+  }
+  const match = new RegExp(`^\\.([\\w-]+)((?:\\[[^\\]]+\\]|:[\\w-]+|\\.[\\w-]+)*)( > | )\\.${escape(base)}$`).exec(selector);
+  if (match === null) return { todo: conditional(rule.decls) };
+  const [, holderClass, mark, combinator] = match;
+  // A holder of the spec gives its conditions by its parameters; a holder drawn by hand that the inventory lists marks one by
+  // data-<flag>, which the draft reads from the mark, and names its page class (F1987-12.06).
+  const spec = components.find((each) => each.targets?.page?.class === holderClass);
+  const hand = spec === undefined ? parts.find((part) => baseClassOf(part) === holderClass) : undefined;
+  if (spec === undefined && hand === undefined) {
+    return { todo: [{ kind: "source", where: rule.where, what: `holder .${holderClass}`, why: `the holder .${holderClass} is no part of the inventory; its rule waits for it` }] };
+  }
+  // The page writes a data value in double quotes, as holderMark does.
+  const written = mark.replace(/=([^"\]]+)\]/g, '="$1"]');
+  const gestures = [{ flag: "hover" }, { flag: "focus" }];
+  let condition;
+  if (spec !== undefined) {
+    const conditions = [{}, ...gestures, ...spec.params.flatMap((param) => (param.kind === "flag" ? [{ flag: param.name }]
+      : param.kind === "choice" ? param.values.map((value) => ({ flag: param.name, value })) : []))];
+    condition = conditions.find((each) => holderMark(spec, each.flag, each.value) === written);
+  } else {
+    const data = /^\[data-([a-z][a-z0-9-]*)(?:="([\w-]+)")?\]$/.exec(written);
+    condition = written === "" ? {} : data !== null ? { flag: data[1], ...(data[2] === undefined ? {} : { value: data[2] }) }
+      : gestures.find((each) => holderMark({}, each.flag) === written);
+  }
+  const holder = spec ?? { name: hand.name };
+  if (condition === undefined || !["text", "button"].includes(kind)) return { todo: conditional(rule.decls) };
+  const look = {};
+  const rest = [];
+  for (const [property, value] of rule.decls) {
+    const field = HOLDER_PROPERTIES[property]?.(value);
+    if (field === undefined) rest.push([property, value]);
+    else look[field[0]] = field[1];
+  }
+  if (Object.keys(look).length === 0) return { todo: conditional(rule.decls) };
+  return { entry: { holder: holder.name, ...(spec === undefined ? { page: holderClass } : {}), ...condition, ...(combinator === " > " ? { direct: true } : {}), look }, todo: conditional(rest) };
+}
+
 /** The base class of a part: the first page CSS symbol that is a plain class, else null. */
 // A CSS place names the class alone or after its tag, as button.set-fold.
 const baseClassOf = (part) => (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).find((name) => name !== undefined && !name.includes("--")) ?? null;
@@ -546,6 +627,12 @@ export function convertPart(name, read = readRepo) {
     if (top && borderOf(top[1]) && first?.decls.some(([property, value]) => property === "border-top" && value === "0")) look.between = borderOf(top[1]);
   }
 
+  for (const sibling of rules.siblings) {
+    const top = sibling.decls.find(([property]) => property === "border-top");
+    if (top && borderOf(top[1]) && sibling.decls.length === 1) look.between = borderOf(top[1]);
+    else todo.push({ kind: "conditional", where: sibling.where, what: sibling.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" });
+  }
+
   // The inner elements: the other CSS places of the part and the classes of its inner rules. A class that another part or a component owns
   // is a use of that part; a plain class that nobody owns is a nested part of this one (F1987-11.05); a rule of a holder or a context is a
   // conditional rule.
@@ -596,7 +683,12 @@ export function convertPart(name, read = readRepo) {
   }
 
   for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule; the spec needs its flag and state" });
-  for (const each of rules.conditional) todo.push({ kind: "conditional", where: each.where, what: each.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" });
+  const holders = [];
+  for (const each of rules.conditional) {
+    const held = holderOf(each, base, kind, specComponents(read), listing.parts);
+    if (held.entry !== undefined) holders.push(held.entry);
+    todo.push(...held.todo);
+  }
   for (const event of facts.events) todo.push({ kind: "gesture", where: event, what: event.split(" ")[0], why: "an event the page code binds; the spec needs its behavior" });
   if (facts.sources.length === 0) todo.push({ kind: "source", where: PAGE_DIR, what: `the code that creates .${base}`, why: "no page function creates the class, so the role and the parameters are not read" });
 
@@ -657,13 +749,16 @@ export function convertPart(name, read = readRepo) {
     look,
     states: [],
     ...(modifiers.length > 0 ? { modifiers } : {}),
+    ...(holders.length > 0 ? { holders } : {}),
     behaviors,
     targets: { page },
   };
 
   // The generator of this checkout reads the draft as it reads the spec; a refusal names the field it lacks.
   try {
-    readSpec({ components: [component] }, JSON.parse(read(DECLARATION)));
+    // The holders of the draft are components of the spec, read with it.
+    const holderSpecs = [...new Set(holders.map((entry) => entry.holder))].map((holder) => specComponents(read).find((each) => each.name === holder)).filter((each) => each !== undefined);
+    readSpec({ components: [...holderSpecs, component] }, JSON.parse(read(DECLARATION)));
   } catch (error) {
     // The refusal of a row that holds nested parts is the todo of the nested parts above.
     if (!(nested.length > 0 && /: its row holds /.test(error.message))) todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });

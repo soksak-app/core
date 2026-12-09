@@ -67,7 +67,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "modal-content",
     "modal-position",
     "modal-rendered",
-    "motion",
     "overlay-pick",
     "page-ready",
     "project-activate",

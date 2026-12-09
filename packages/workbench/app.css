@@ -766,7 +766,7 @@ button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end toastHead */
 /* The mark, the title, the text, the action and the close control of a toast: docs/spec/components/toast.json. */
 /* generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
-.toast__mark{display:inline-grid;place-items:center;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--focus)}
+.toast__mark{display:inline-grid;place-items:center;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--rail)}
 .toast__mark > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
 .toast__mark[data-kind="success"]{color:var(--ok)}
 .toast__mark[data-kind="warning"]{color:var(--warn)}

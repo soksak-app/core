@@ -531,7 +531,7 @@ impl RenderOnce for ToastMark {
             "success" => self.look.palette.ok,
             "warning" => self.look.palette.warn,
             "error" => self.look.palette.no,
-            _ => self.look.palette.focus,
+            _ => self.look.palette.rail,
         };
         let size = declarations().length("notice-glyph");
         let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");

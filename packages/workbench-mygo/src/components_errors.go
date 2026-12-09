@@ -116,7 +116,7 @@ func (s *Shell) toastHead(c *ui.Context, children func()) {
 // toastMark draws the mark of the kind of a toast before its title, drawing the declared icon icon in the tone of kind, which turns while
 // turning is set and the motion is not reduced, and returns it.
 func (s *Shell) toastMark(c *ui.Context, icon, kind string, turning bool) ui.Element {
-	color := s.palette.Focus
+	color := s.palette.Rail
 	switch kind {
 	case "success":
 		color = s.palette.Ok

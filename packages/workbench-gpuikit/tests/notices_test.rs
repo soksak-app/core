@@ -26,6 +26,7 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     cards,
     commands::ModelCommand,
+    components_notice::effective_reduce_motion,
     notices::{CardNotice, Clock},
     registry::{Changed, INVALID_PARAMS},
     shell::{Model, Project, Shell},
@@ -1019,4 +1020,14 @@ fn the_window_draws_the_center_with_its_filter_groups_and_entries(app: &mut Test
     });
     assert_eq!(opened, (true, "behavior".to_string()));
     assert_eq!(window.failures(), []);
+}
+
+/// The override of the application decides the reduced motion of the notice ring when one is set, and the platform value applies when
+/// none is set, by the rule of `effectiveReduceMotion` of mygo (docs/spec/endpoint.md#diagnostic-builds).
+#[test]
+fn the_motion_override_decides_the_ring_and_null_reads_the_platform_value() {
+    assert!(effective_reduce_motion(None, true));
+    assert!(!effective_reduce_motion(None, false));
+    assert!(effective_reduce_motion(Some(true), false));
+    assert!(!effective_reduce_motion(Some(false), true));
 }
