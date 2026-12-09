@@ -179,7 +179,7 @@ impl Model {
     }
 
     /// focused_content_card returns the focused card of the shown space when it is a content card of its layout.
-    fn focused_content_card(&self) -> Option<String> {
+    pub(crate) fn focused_content_card(&self) -> Option<String> {
         let focused = self.opened()?.active_space()?["layout"]["focusedId"]
             .as_str()?
             .to_string();

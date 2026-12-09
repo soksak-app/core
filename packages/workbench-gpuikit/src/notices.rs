@@ -1110,7 +1110,7 @@ impl Model {
 
     /// card_data returns the stored data of the content card card of a project of the window, and refuses a card that no project
     /// holds.
-    fn card_data(&self, card: &str) -> Result<&Value, String> {
+    pub(crate) fn card_data(&self, card: &str) -> Result<&Value, String> {
         self.open
             .iter()
             .filter_map(|id| self.project(id))

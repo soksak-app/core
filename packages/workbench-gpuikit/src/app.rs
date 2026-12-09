@@ -253,7 +253,11 @@ impl App {
                 shell.read_plugins(cx);
                 Ok(())
             }
-            _ if EVENTS_LEFT.contains(&name) || name.starts_with("notification-") => Ok(()),
+            _ if name.starts_with("notification-") => {
+                shell.notification_event(name, payload, cx);
+                Ok(())
+            }
+            _ if EVENTS_LEFT.contains(&name) => Ok(()),
             _ => Err(format!("the gpuikit workbench reads no event {name}")),
         })
     }

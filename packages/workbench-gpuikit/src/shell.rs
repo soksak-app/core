@@ -468,6 +468,9 @@ pub struct Model {
     /// dialog is the dialog that a view of the window opened with `runtime.dialog.open`, None while the window shows none; a window
     /// shows one dialog at a time ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub dialog: Option<view_services::Dialog>,
+    /// system_notices is the state of the notification center of the window
+    /// ([system notifications](crate::system_notices)).
+    pub system_notices: crate::system_notices::SystemNotices,
     pub(crate) next_failure: u64,
 }
 
@@ -649,6 +652,7 @@ impl Model {
             random: Random(system_random),
             events: Vec::new(),
             dialog: None,
+            system_notices: Default::default(),
             next_failure: 0,
         };
         model.show_missing();
@@ -2405,6 +2409,7 @@ impl Shell {
         shell.read_app_update(cx);
         shell.read_plugins(cx);
         shell.read_roles(cx);
+        shell.read_notification_state(cx);
         shell
     }
 
@@ -3233,6 +3238,12 @@ impl Shell {
     fn publish(&mut self, cx: &mut Context<Self>) {
         self.publish_activities(cx);
         self.follow_views(cx);
+        // A frame that shows a tab removes its system notification.
+        let model = &self.model;
+        let mut notices = model.system_notices.clone();
+        notices.clear_visible(|tab| model.tab_visible(tab));
+        self.model.system_notices = notices;
+        self.sync_system_notices(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
         // The frame showed the end of a text that the debug view opened, and the scroll position of its pane is the distance that
@@ -4362,13 +4373,19 @@ impl Shell {
             // ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
             Route::TabNotify | Route::PageNotify => {
                 let tab = (call.command == "tab.notify").then_some(call.surface.as_str());
-                self.model
+                let answer = self
+                    .model
                     .view_notice(tab, &call.plugin, &call.params)
                     .map(|id| {
-                        cx.notify();
+                        // A notice with system true of a hidden tab or of a page is also a system notification.
+                        self.model
+                            .keep_system_notice(tab, &call.plugin, &call.params);
                         Value::String(id)
                     })
-                    .map_err(view_calls::failed)
+                    .map_err(view_calls::failed);
+                self.sync_system_notices(cx);
+                cx.notify();
+                answer
             }
             Route::TabProgress | Route::TabDone | Route::PageProgress | Route::PageDone => self
                 .model
@@ -4709,6 +4726,74 @@ impl Shell {
         if let Some(generation) = generation {
             self.push_view_event(surface.to_string(), generation, name, payload.clone(), cx);
         }
+    }
+
+    /// sync_system_notices sends the host calls that bring the notification center to the kept system notices, in the order of the
+    /// calls of the center; a call that fails names its failure in `core.notifications`.
+    fn sync_system_notices(&mut self, cx: &mut Context<Self>) {
+        for (name, argument) in self.model.system_notices.sync() {
+            let operation = match name {
+                "notify" => "post",
+                _ => "remove",
+            };
+            self.call_in_order(
+                "notifications",
+                name,
+                move |calls| calls(name, argument),
+                move |model, sent| {
+                    if let Err(error) = sent {
+                        model.system_notices.failed(operation, &error);
+                    }
+                    Ok(())
+                },
+                cx,
+            );
+        }
+    }
+
+    /// read_notification_state reads the state of the notification center through `notificationState` when the window starts.
+    fn read_notification_state(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            "notifications",
+            "notification state",
+            |calls| calls("notificationState", Value::Null),
+            |model, state| {
+                if let Err(error) = state.and_then(|state| model.system_notices.take_state(&state)) {
+                    model.system_notices.failed("state", &error);
+                }
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// notification_event takes the event name of the notification center with payload: `notification-state` carries the state of
+    /// the center, `notification-posted {surface}` the acceptance of a posted notification, and `notification-activated {surface}`
+    /// the activation of a notification, which runs `core.tab.select` for its tab. Another event of the center changes nothing.
+    pub fn notification_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
+        match name {
+            "notification-state" => {
+                if let Err(error) = self.model.system_notices.take_state(payload) {
+                    self.model.system_notices.failed("state", &error);
+                }
+            }
+            "notification-posted" | "notification-activated" => {
+                let Some(surface) = payload["surface"].as_str() else {
+                    self.model.system_notices.failed(
+                        name,
+                        &format!("the event {name} {payload} names no surface"),
+                    );
+                    cx.notify();
+                    return;
+                };
+                match name {
+                    "notification-posted" => self.model.system_notices.posted(surface),
+                    _ => self.perform("core.tab.select", &json!({ "tab": surface }), cx),
+                }
+            }
+            _ => return,
+        }
+        cx.notify();
     }
 
     /// plugin_points returns the extension points that the loaded plugin plugin declares in `extends`.
@@ -8126,6 +8211,7 @@ fn read_status(
         }),
         "core.toasts" => Some(Ok(model.toasts_status())),
         "core.notices" => Some(Ok(model.notices_status())),
+        "core.notifications" => Some(Ok(model.system_notices.status())),
         "core.home" => Some(Ok(model.home_status())),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
