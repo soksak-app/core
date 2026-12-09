@@ -83,7 +83,7 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
 
 /// surfaces_status returns the status `core.surfaces` of the window whose placement held holds and whose views registered the
 /// entries of model ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)): each surface of the placement in its
-/// order as a surface of a view composition, with its kind, `tab`, `service` or `overlay`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
+/// order as a surface of a view composition, with its kind, `tab`, `section` with its sidebar, `service` or `overlay`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
 /// of its slot, and its applied frame, the frame of the request, both in window points, the entries that it registered as
 /// `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
 /// placement. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
@@ -101,11 +101,22 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
                 .map(|entry| format!("{} {}", entry.kind, entry.name))
                 .collect();
             exposes.sort();
+            // A section surface takes its kind and its sidebar from the section that its start values name, not from the form of
+            // its id ([surface ids](../../../docs/spec/exposure.md#surface-ids)).
+            let section = held
+                .starts
+                .get(id)
+                .map(|start| &start["section"])
+                .filter(|section| !section.is_null());
+            let (kind, sidebar) = match section {
+                Some(section) => ("section", section["sidebar"].clone()),
+                None => (model.surface_kind(id).name(), Value::Null),
+            };
             json!({
                 "surface": id,
                 "plugin": placed["plugin"],
-                "kind": model.surface_kind(id).name(),
-                "sidebar": null,
+                "kind": kind,
+                "sidebar": sidebar,
                 "dialog": null,
                 "composition": placed["composition"]["kind"],
                 "state": "loaded",

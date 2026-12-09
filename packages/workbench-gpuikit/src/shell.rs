@@ -166,6 +166,15 @@ pub struct Failure {
     pub notice: String,
 }
 
+/// ShownPlaceholder is the placeholder that a drawn card shows for its active tab: the tab id, its plugin, the reason and the line
+/// of the reason ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+struct ShownPlaceholder {
+    surface: String,
+    plugin: String,
+    reason: &'static str,
+    line: String,
+}
+
 /// SettingChange is a change of settings that its checks accepted: the project whose overrides it writes, or None for the common
 /// settings, the patch of each changed key with its value in the form of the setting, and the keys whose project values it removes.
 #[derive(Clone, Debug, PartialEq)]
@@ -959,11 +968,12 @@ impl Model {
         ))
     }
 
-    /// placeholder_errors returns the place `surface <tab id> placeholder` and the line of each placeholder of the reasons `unread`
-    /// and `params` that the plane of the size plane draws: the active tab of each shown content card whose plugin the window did not
-    /// load while the plugin state cannot be read, and whose stored params do not match its loaded plugin. The project home and the
-    /// settings tab draw none; None tells that the window cannot tell, because no frame drew a plane or the layout does not read.
-    fn placeholder_errors(&self, plane: Option<Size<Pixels>>) -> Option<Vec<(String, String)>> {
+    /// shown_placeholders returns the placeholder of the active tab of each content card that the plane of the size plane draws, in
+    /// the order of the cards: a tab of a plugin that the window did not load with the reason of [Model::placeholder], and a tab of a
+    /// loaded plugin whose stored params do not match with the reason `params`. The project home and the settings tab draw none; None
+    /// tells that the window cannot tell, because no frame drew a plane or the layout does not read
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    fn shown_placeholders(&self, plane: Option<Size<Pixels>>) -> Option<Vec<ShownPlaceholder>> {
         if self.screen() != Screen::Work {
             return Some(Vec::new());
         }
@@ -971,7 +981,7 @@ impl Model {
         // card to tell.
         let tree = self.plane_tree(Some(plane?)).ok()?;
         let fullscreen = self.shown_fullscreen(&tree);
-        let mut errors = Vec::new();
+        let mut shown = Vec::new();
         for (id, _) in cards::shown_cards(&tree, fullscreen.as_deref()) {
             if tree.is_group(&id) || is_place(&id) {
                 continue;
@@ -987,17 +997,50 @@ impl Model {
             let (Some(surface), Some(plugin)) = (tab["id"].as_str(), tab["plugin"].as_str()) else {
                 continue;
             };
-            let line = match self.stored_params_problem(&tab) {
-                Some(problem) => problem,
+            let (reason, line) = match self.stored_params_problem(&tab) {
+                Some(problem) => ("params", problem),
                 None if self.plugins.iter().any(|loaded| loaded.id == plugin) => continue,
-                None => match self.placeholder(plugin) {
-                    state if state.reason == "unread" => state.line,
-                    _ => continue,
-                },
+                None => {
+                    let state = self.placeholder(plugin);
+                    (state.reason, state.line)
+                }
             };
-            errors.push((format!("surface {surface} placeholder"), line));
+            shown.push(ShownPlaceholder {
+                surface: surface.to_string(),
+                plugin: plugin.to_string(),
+                reason,
+                line,
+            });
         }
-        Some(errors)
+        Some(shown)
+    }
+
+    /// placeholder_rows returns the rows of `core.surfaces` of the placeholders that the plane of the size plane draws, in the order of
+    /// the cards: `{surface, plugin, visible, placeholder, composition, kind, sidebar}` with the reason of each
+    /// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
+    pub fn placeholder_rows(&self, plane: Option<Size<Pixels>>) -> Vec<Value> {
+        self.shown_placeholders(plane)
+            // default: a window that drew no plane yet, or whose layout does not read, lists no placeholder.
+            .unwrap_or_default()
+            .into_iter()
+            .map(|shown| {
+                json!({"surface": shown.surface, "plugin": shown.plugin, "visible": true, "placeholder": shown.reason,
+                    "composition": null, "kind": "tab", "sidebar": null})
+            })
+            .collect()
+    }
+
+    /// placeholder_errors returns the place `surface <tab id> placeholder` and the line of each placeholder of the reasons `unread`
+    /// and `params` that the plane of the size plane draws, or None when the window cannot tell (shown_placeholders).
+    fn placeholder_errors(&self, plane: Option<Size<Pixels>>) -> Option<Vec<(String, String)>> {
+        let shown = self.shown_placeholders(plane)?;
+        Some(
+            shown
+                .into_iter()
+                .filter(|shown| matches!(shown.reason, "unread" | "params"))
+                .map(|shown| (format!("surface {} placeholder", shown.surface), shown.line))
+                .collect(),
+        )
     }
 
     /// show_placeholder_errors shows the line of each placeholder of the reasons `unread` and `params` that the plane of the size plane
@@ -7976,7 +8019,13 @@ fn read_status(
         "core.plugin.losses" => Some(Ok(model.processes.losses())),
         "core.plugin.views" => Some(Ok(model.processes.views())),
         "core.pointer" => Some(Ok(model.pointer.status())),
-        "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
+        "core.surfaces" => {
+            let mut listed = view_exposure::surfaces_status(model, held);
+            if let Some(rows) = listed.as_array_mut() {
+                rows.extend(model.placeholder_rows(plane));
+            }
+            Some(Ok(listed))
+        }
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),
         "core.focus" => Some(Ok(model.focus_status(binder))),
