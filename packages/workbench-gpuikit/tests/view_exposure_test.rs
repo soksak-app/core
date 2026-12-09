@@ -376,6 +376,32 @@ fn the_surfaces_status_lists_the_placement_with_its_frames_and_registered_entrie
     );
 }
 
+/// `core.surfaces` lists a section surface with the kind `section` and the sidebar of the section that the window seats it for, which
+/// its start values name, and not from the form of its id ([sections](../../../docs/spec/plugins.md#sections)).
+#[test]
+fn the_surfaces_status_lists_a_section_with_its_sidebar() {
+    let window = model(Some("a"), &[]);
+    let section = "section/window-left/notes.files";
+    let mut held = Held {
+        surfaces: vec![
+            json!({"id": section, "x": 0., "y": 40., "w": 200., "h": 300., "visible": true, "dim": false,
+                "plugin": "notes", "composition": {"kind": "view", "page": "files.html"}, "programs": {}}),
+        ],
+        ..Held::default()
+    };
+    held.starts.insert(
+        section.to_string(),
+        json!({"params": null, "origin": {"directory": null}, "project": null, "dialog": null,
+            "section": {"id": "notes.files", "sidebar": "window-left", "card": null}}),
+    );
+    let listed = surfaces_status(&window, &held);
+    assert_eq!(
+        (&listed[0]["kind"], &listed[0]["sidebar"]),
+        (&json!("section"), &json!("window-left")),
+        "core.surfaces lists {listed}"
+    );
+}
+
 /// `core.surfaces` lists the service of a plugin with the kind `service`, `visible` false, no sidebar, no dialog and no declared
 /// frame, because no slot holds it ([services](../../../docs/spec/plugins.md#services)).
 // contract: service.one-per-window

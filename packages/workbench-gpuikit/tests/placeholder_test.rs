@@ -350,3 +350,47 @@ fn a_placeholder_whose_install_state_cannot_be_read_is_an_error() {
         "closing the tab withdraws the error"
     );
 }
+
+/// placeholder_rows returns the rows of `core.surfaces` that report a placeholder.
+fn placeholder_rows(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Value> {
+    let changed: Changed = Rc::new(|_, _| {});
+    let listed = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.surfaces"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.surfaces");
+    listed
+        .as_array()
+        .expect("the rows of core.surfaces")
+        .iter()
+        .filter(|row| !row["placeholder"].is_null())
+        .cloned()
+        .collect()
+}
+
+/// `core.surfaces` lists the active tab of each drawn card that shows a placeholder after the surfaces of the placement, in the order
+/// of the cards, as `{surface, plugin, visible, placeholder, composition, kind, sidebar}` with its reason, also a tab of a loaded plugin
+/// whose stored params do not match ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+#[test]
+fn the_surfaces_status_lists_the_placeholder_tabs_with_their_reasons() {
+    let row = |surface: &str, plugin: &str, reason: &str| {
+        json!({"surface": surface, "plugin": plugin, "visible": true, "placeholder": reason, "composition": null,
+            "kind": "tab", "sidebar": null})
+    };
+    let mut app = TestAppContext::single();
+    let (_, shell, cx, _) = open(&mut app);
+    assert_eq!(
+        placeholder_rows(&shell, cx),
+        [
+            row("a1", "gone", "disabled"),
+            row("b1", "absent", "missing"),
+            row("c1", "lost", "missing"),
+        ]
+    );
+    let mut app = TestAppContext::single();
+    let (_, shell, cx, _) = open_with(&mut app, params_model(), Ok(state()));
+    assert_eq!(placeholder_rows(&shell, cx), [row("a1", "notes", "params")]);
+}
