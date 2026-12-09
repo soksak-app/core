@@ -253,6 +253,7 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             background_color: None,
             underline: None,
             strikethrough: None,
+            letter_spacing: gpui_kit::px(0.),
         };
         let size = look().text("text-control-at-base");
         window
