@@ -93,7 +93,8 @@ function structFields(sources) {
   return structs;
 }
 
-/** The declared return types of every function and method of the sources: name -> the return types, one per declaration. */
+/** The float that a call of name returns, in every declaration of that name in the sources: a float type, or, when `?` unwraps
+ * the call, a Result of a float. */
 function returnTypes(sources) {
   const returns = new Map();
   for (const source of sources) {
@@ -104,11 +105,14 @@ function returnTypes(sources) {
       returns.set(item[1], [...(returns.get(item[1]) ?? []), type?.[1]?.trim() ?? "()"]);
     }
   }
-  return (name) => {
-    const types = returns.get(name) ?? [];
+  return (name, unwrapped) => {
+    const types = (returns.get(name) ?? []).map((type) => (unwrapped ? FLOAT_RESULT.exec(type)?.[1] ?? type : type));
     return types.length > 0 && types.every((type) => FLOAT_TYPE.test(type)) ? types[0] : undefined;
   };
 }
+
+/** A Result of a float, whose `?` gives the float. */
+const FLOAT_RESULT = /^Result<\s*(f(?:32|64))\s*,/;
 
 /** The float type of types when every one of them is that float type, or undefined. */
 const floatOf = (types) => (types.length > 0 && types.every((type) => FLOAT_TYPE.test(type)) ? types[0] : types.length === 1 ? types[0] : undefined);
@@ -192,7 +196,9 @@ function floatMember(body, bindings, structs, byName, returns = () => undefined)
     if (bindings.get(call[1]) === FLOAT_CLOSURE) return call;
   }
   for (const call of body.matchAll(/(?<!\w)([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\(/g)) {
-    if (!bindings.has(call[1]) && returns(call[1]) !== undefined) return call;
+    const open = call.index + call[0].length - 1;
+    const unwrapped = body[open + balanced(body, open).length] === "?";
+    if (!bindings.has(call[1]) && returns(call[1], unwrapped) !== undefined) return call;
   }
   for (const path of body.matchAll(/(?<![\w.:])([a-z_]\w*)((?:\.[a-z_]\w*)*)(?![\w(!:]|\s*[(!]|\s*::)/g)) {
     const [head, ...fields] = [path[1], ...(path[2] ? path[2].slice(1).split(".") : [])];
