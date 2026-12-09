@@ -93,6 +93,12 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Rec
             "documentAttach" if argument["document"] == "refused" => {
                 Err("the document region refused is attached".to_string())
             }
+            "documentDetach" if argument["document"] == "busy" => {
+                Err("the document region busy is busy".to_string())
+            }
+            "viewEvent" if argument["data"]["document"] == "gone" => {
+                Err("the view is gone".to_string())
+            }
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -531,6 +537,78 @@ fn a_document_attaches_through_the_region_record() {
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_ended(&ended, cx)));
     settle(cx);
     assert_eq!(documents(&shell, cx), Vec::<String>::new());
+}
+
+/// A detach that the host refuses keeps the region in the region record, because the host still holds the region, and a detach that
+/// the host answers drops it ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+#[test]
+fn the_region_record_drops_a_region_when_the_host_answers_its_detach() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            "document.attach",
+            json!({"name": "busy"})
+        ),
+        Ok(json!({"history": false}))
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            2,
+            "document.detach",
+            json!({"name": "busy"})
+        ),
+        Err("the document region busy is busy".to_string())
+    );
+    assert_eq!(documents(&shell, cx), vec!["busy".to_string()]);
+}
+
+/// A region event whose delivery the host refuses to the current view document of a held surface is the shown error
+/// `view event <name>: <reason>`, and a refused delivery to a view document that ended meanwhile is dropped without an error
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+#[test]
+fn a_refused_delivery_of_a_region_event_is_a_shown_error() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            "runtime.native.on",
+            json!({"name": "document-state"})
+        ),
+        Ok(Value::Null)
+    );
+    let gone = json!({"surface": "a1", "document": "gone", "state": {}});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.region_event("document-state", &gone, cx)
+        })
+    });
+    settle(cx);
+    assert_eq!(
+        shown(&shell, cx),
+        vec!["view event document-state: the view is gone".to_string()]
+    );
+    let ended = json!({"surface": "a1", "generation": 2});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.region_event("document-state", &gone, cx);
+            shell.view_ended(&ended, cx);
+        })
+    });
+    settle(cx);
+    assert_eq!(events(&record, "document-state").len(), 2);
+    assert_eq!(shown(&shell, cx).len(), 1, "{:?}", shown(&shell, cx));
 }
 
 /// A view receives each region event of its surface that it subscribed to through `runtime.native.on`, with the data of the host,
