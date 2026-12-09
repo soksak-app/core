@@ -892,11 +892,11 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
 /* generated:end sidebarNoSet */
 /* generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-:root{--sidebar-section-header-height:calc(var(--line-caption) + var(--u-3) + var(--u-1))}
+:root{--sidebar-section-header-height:calc(var(--line-loose-caption) + var(--u-3) + var(--u-1))}
 .set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--u-3) var(--u-4) var(--u-1) var(--u-4);width:var(--fill)}
 /* generated:end sidebarSectionHeader */
 /* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-.set__name{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);line-height:var(--line-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+.set__name{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);line-height:var(--line-loose-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
 /* generated:end sidebarSectionName */
 .sidebar-head > .sidebar-head__fold{margin-left:0}
 .sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}

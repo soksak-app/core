@@ -158,6 +158,7 @@ component의 모든 값의 기준은 canvas, design 파일, page가 아니라 �
 | 모서리 `r-0` … `r-4` | 모서리에서 `k`단위를 뺀 값이고 0 아래로 가지 않는다. 부품 안의 부품은 바깥 모서리에서 inset을 뺀다 | 10, 8, 6, 4, 2 |
 | 글자 `size-caption` … `size-heading` | 글자 크기 × 1.08의 -3, -2, -1, 0, 1, 2, 4제곱(caption, small, control, base, lead, title, heading)을 반 픽셀로 반올림 | 10.5, 11, 12, 13, 14, 15, 17.5 |
 | 줄 `line-<글자>` | 글자 단계 × 줄 비율 1.45(chrome metric `line-height`)를 단위로 올림 | 16, 16, 18, 20, 22, 22, 26 |
+| 느슨한 줄 `line-loose-<글자>` | 글자 단계 × 느슨한 비율 1.5(scale의 `loose`), design의 body line height이며 올림하지 않으므로 글자 크기를 정확히 따름. design 줄이 글자의 1.5인 part, 예를 들어 섹션 caption이 이름함 | 15.75, 16.5, 18, 19.5, 21, 22.5, 26.25 |
 | 높이 | `heightOf`: 글자 단계의 줄 + 간격 단계 두 배, 또는 줄만(`u-0`) | status bar와 작은 button 24(`small`, `u-2`), field 28(`base`, `u-2`), settings row 36(`base`, `u-4`) |
 | 아이콘 상자 | `iconBoxOf`: 아이콘 크기(글자 단계) + 간격 단계 두 배, 또는 아이콘만(`u-0`). 아이콘에는 줄이 없다 | 접기 button 18(`lead`, `u-1`), card button 22(`lead`, `u-2`) |
 | mix `mix-1` … `mix-5` | 테마 색 둘의 `color-mix` 퍼센트 | 8, 15, 25, 40, 55 |

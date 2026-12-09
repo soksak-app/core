@@ -158,6 +158,7 @@ The person sets five tokens: the gutter, the radius `r`, the text size, the font
 | radius `r-0` … `r-4` | the radius less `k` units, never below zero; a part inside a part takes the outer radius less its inset | 10, 8, 6, 4, 2 |
 | text `size-caption` … `size-heading` | the text size times 1.08 to the power -3, -2, -1, 0, 1, 2 and 4 (caption, small, control, base, lead, title, heading), rounded to the half pixel | 10.5, 11, 12, 13, 14, 15, 17.5 |
 | line `line-<text>` | the text step times the line ratio 1.45 (`line-height` of the chrome metrics), rounded up to the unit | 16, 16, 18, 20, 22, 22, 26 |
+| loose line `line-loose-<text>` | the text step times the loose ratio 1.5 (`loose` of the scale), the body line height of the design, not rounded, so it follows the text size exactly; a part names it where the design line is 1.5 of its text, as the caption of a section | 15.75, 16.5, 18, 19.5, 21, 22.5, 26.25 |
 | height | `heightOf`: the line of a text step and twice a space step, or the line alone (`u-0`) | the status bar and a small button 24 (`small`, `u-2`), a field 28 (`base`, `u-2`), a settings row 36 (`base`, `u-4`) |
 | icon box | `iconBoxOf`: the icon size, a text step, and twice a space step, or the icon alone (`u-0`); an icon has no line | a fold button 18 (`lead`, `u-1`), a card button 22 (`lead`, `u-2`) |
 | mix `mix-1` … `mix-5` | the percent of a `color-mix` of two theme colors | 8, 15, 25, 40, 55 |

@@ -288,10 +288,10 @@ func (s *Shell) sidebarSectionHeader(c *ui.Context, name, label, item string, ch
 }
 
 // sidebarSectionHeaderHeight is the height of the caption of a section in a list set, a list item named by its section: one line of its
-// name between the margins of the caption, with no band and no rule: the line of the text step caption between the top and the bottom side
-// of its padding, which a layout reads.
+// name between the margins of the caption, with no band and no rule: the line line-loose-caption between the top and the bottom side of its
+// padding, which a layout reads.
 func (s *Shell) sidebarSectionHeaderHeight() float32 {
-	return s.step("line-caption") + s.step("u-3") + s.step("u-1")
+	return s.step("line-loose-caption") + s.step("u-3") + s.step("u-1")
 }
 
 // generated:end sidebarSectionHeader
@@ -301,7 +301,7 @@ func (s *Shell) sidebarSectionHeaderHeight() float32 {
 // sidebarSectionName draws the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing
 // text in the color fg3. It is the element name.
 func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
-	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-loose-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarSectionName

@@ -972,11 +972,11 @@ impl RenderOnce for SidebarSectionHeader {
 }
 
 /// sidebar_section_header_height is the height of the caption of a section in a list set, a list item named by its section: one line of its
-/// name between the margins of the caption, with no band and no rule: the line of the text step caption between the top and the bottom side
-/// of its padding, which a layout reads.
+/// name between the margins of the caption, with no band and no rule: the line line-loose-caption between the top and the bottom side of
+/// its padding, which a layout reads.
 pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
     let look = look.unframed();
-    look.step("line-caption") + look.step("u-3") + look.step("u-1")
+    look.step("line-loose-caption") + look.step("u-3") + look.step("u-1")
 }
 
 // generated:end sidebarSectionHeader
@@ -1017,7 +1017,7 @@ impl RenderOnce for SidebarSectionName {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.step("size-caption"))
-            .line_height(self.look.step("line-caption"))
+            .line_height(self.look.step("line-loose-caption"))
             .font_weight(self.look.weight("weight-strong"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),

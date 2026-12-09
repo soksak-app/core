@@ -188,7 +188,7 @@
           "u-4"
         ],
         "height": {
-          "text": "caption",
+          "line": "line-loose-caption",
           "space": "padding"
         }
       },
@@ -227,7 +227,7 @@
       },
       "look": {
         "size": "size-caption",
-        "line": "line-caption",
+        "line": "line-loose-caption",
         "mono": true,
         "weight": "weight-strong",
         "wrap": "ellipsis",

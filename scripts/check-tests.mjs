@@ -1079,6 +1079,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.48",
+    implementation: [{ file: "packages/workbench/scale.js", symbol: "for (const name of Object.keys(text.steps)) steps[`line-loose-${name}`] = steps[`size-${name}`] * loose;" }],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "the scale gives the steps of space, radius, text, line, mix and alpha at the default text size and radius" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "the text, line and radius steps follow the text size and the radius, and an inner radius stops at zero" },
+      { file: "scripts/test/generate-padded-row.test.mjs", id: "a row of the height of its padding gives that height to a layout of each host" },
+      { file: "scripts/test/components-card.test.mjs", id: "the caption of a section is the generated sidebarSectionHeader, whose height the layout of each workbench reads" },
+      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionCaptionIsTheLooseLineOfItsText" },
+    ],
+    expected: "The scale gives the loose line line-loose-<text> of each text step, the text step times 1.5 without rounding, in the page, mygo and gpuikit, so it follows the text size exactly; a row of the height of its padding may name a line step, and the caption of a section and its name take line-loose-caption, 23.75 high at the base size.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.47",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarSectionName\"," }],
     tests: [
@@ -1089,7 +1102,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionCaptionIsTheLooseLineOfItsText" },
       { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_headers" },
     ],
-    expected: "The caption of a section in a list set is the generated sidebarSectionHeader, a list item named by its section on every host, the page included, that holds the generated sidebarSectionName: the padding u-3 u-4 u-1 u-4 around one line of line-caption, 24 high at the base size, and the name in size-caption of the mono font at weight-strong in fg3. The layout of the set reads the generated height: the page min-height of a captioned fill section, mygo SidebarMetrics.SectionCapH set by DrawSidebar and gpuikit SidebarLook.section_cap_h.",
+    expected: "The caption of a section in a list set is the generated sidebarSectionHeader, a list item named by its section on every host, the page included, that holds the generated sidebarSectionName: the padding u-3 u-4 u-1 u-4 around one loose line of line-loose-caption, 23.75 high at the base size, and the name in size-caption of the mono font at weight-strong in fg3. The layout of the set reads the generated height: the page min-height of a captioned fill section, mygo SidebarMetrics.SectionCapH set by DrawSidebar and gpuikit SidebarLook.section_cap_h.",
     levels: ["unit"],
   },
   {
