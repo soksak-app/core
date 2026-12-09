@@ -66,3 +66,17 @@ test("gpuikit draws the row at no opacity until a flag or the hover of its group
   // rustfmt breaks a chain wider than 60 characters, so the writer writes the hover on its own line as the formatter does.
   assert.ok(drawn.includes('                row.opacity(0.)\n                    .group_hover("sample-row", |style| style.opacity(1.))\n'), drawn);
 });
+
+// A row of reveal may leave the layout until it shows, as the fold of a sidebar head leaves it outside a hovered card (the design and
+// head_fold_absent of gpuikit), instead of keeping its place at no opacity (F1987-25.12).
+test("a row of reveal that leaves takes no place until a flag or the hover of its group shows it, on every host", () => {
+  const row = read(actions({ leave: true }));
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /^\.sample-actions\{[^}]*display:none[^}]*\}$/m);
+  assert.doesNotMatch(rules, /opacity:0/);
+  assert.match(rules, /\.sample-actions\[data-selected="true"\],\.sample-actions\[data-pinned="true"\],\.sample-row:hover \.sample-actions\{display:flex\}/);
+  assert.match(writerOf("mygo")(row), /\tif !\(selected \|\| pinned \|\| hovered\) \{\n\t\trow\.Hidden\(true\)\n\t\}/);
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.hidden\(\)\.group_hover\("sample-row",\|style\|style\.flex\(\)\)\}\)/);
+  refused(actions({ leave: 1 }), /the look reveal leave is not true/);
+});
