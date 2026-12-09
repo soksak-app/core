@@ -83,6 +83,18 @@ export const FAMILIES = Object.freeze({
   // The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): each component names the kind it draws.
   generic: workbench("components-generic.js", "app.css", "components_generic.go", "components_generic.rs"),
 });
+/**
+ * The file that the writer of host fills for component (F1987-22): the file of its family, or the file that its files map names in the
+ * directory of that file. A name of the map is a base name, so a component writes its block into a file of its family directory only.
+ */
+export function componentFile(component, host) {
+  const base = FAMILIES[component.family]?.[host] ?? null;
+  const name = component.files?.[host];
+  if (name === undefined) return base;
+  if (base === null) throw new Error(`${component.name}: the family ${component.family} draws no ${host} file`);
+  if (!/^[\w.-]+$/.test(name)) throw new Error(`${component.name}: the file ${name} is no file name of the directory`);
+  return base.replace(/[^/]+$/, name);
+}
 export const DECLARATION = "packages/workbench/workbench.json";
 
 // The widths of a look: each names a width step w-<role> of the scale, and the CSS property of each is its kebab name.
@@ -10880,12 +10892,12 @@ const contextNamed = (write, style) => (component) => {
 };
 
 export const TARGETS = Object.freeze([
-  { target: "page", file: (family) => FAMILIES[family].page, comment: "js", write: contextNamed(pageFactory, "//") },
-  { target: "page", file: (family) => FAMILIES[family].css, comment: "css", write: pageRules },
-  { target: "mygo", file: (family) => FAMILIES[family].mygo, comment: "go", pad: true, write: contextNamed(goMethod, "//") },
-  { target: "gpuikit", file: (family) => FAMILIES[family].gpuikit, comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
-  { target: "plugin", file: pluginFile("ui-elements.js"), comment: "js", write: pluginElement },
-  { target: "plugin", file: pluginFile("ui-elements.d.ts"), comment: "js", write: pluginTypes },
+  { target: "page", file: (component) => componentFile(component, "page"), comment: "js", write: contextNamed(pageFactory, "//") },
+  { target: "page", file: (component) => componentFile(component, "css"), comment: "css", write: pageRules },
+  { target: "mygo", file: (component) => componentFile(component, "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
+  { target: "gpuikit", file: (component) => componentFile(component, "gpuikit"), comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
+  { target: "plugin", file: (component) => pluginFile("ui-elements.js")(component.family), comment: "js", write: pluginElement },
+  { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(component.family), comment: "js", write: pluginTypes },
 ]);
 
 const BEGIN = "generated:begin";
@@ -10950,7 +10962,7 @@ export function componentOutputs(components, root = ROOT) {
   const byFile = new Map();
   for (const target of TARGETS) {
     for (const component of components) {
-      const path = target.file(component.family);
+      const path = target.file(component);
       // A family that a workbench does not draw has no file of that workbench.
       if (path === null) continue;
       if (!byFile.has(path)) byFile.set(path, { comment: target.comment, pad: target.pad === true, components: [] });
@@ -11198,7 +11210,7 @@ export function rustSpecArg(component, name, type) {
   if (type === "bool" && typeof context === "string") return `spec_flag(n, ${prop}) || spec_context(n, ${JSON.stringify(context)})`;
   if (type === "bool") return `spec_flag(n, ${prop})`;
   // The blocks of a text of runs are read by the reader generated with it (F1987-6.96).
-  if (type === `Vec<${rustType(component.name)}Block>`) return `crate::${FAMILIES[component.family].gpuikit.replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustSnake(component.name)}_blocks(n.props.get(${prop}))`;
+  if (type === `Vec<${rustType(component.name)}Block>`) return `crate::${componentFile(component, "gpuikit").replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustSnake(component.name)}_blocks(n.props.get(${prop}))`;
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
     return `&spec_input(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
@@ -11258,7 +11270,7 @@ function rustSpecCall(component) {
   const text = rustComponent(component);
   const type = rustType(component.name);
   // The path of the component in its module, so the generated file needs no import of its own per component.
-  const path = `crate::${FAMILIES[component.family].gpuikit.replace(/^.*\//, "").replace(/\.rs$/, "")}::${type}`;
+  const path = `crate::${componentFile(component, "gpuikit").replace(/^.*\//, "").replace(/\.rs$/, "")}::${type}`;
   if (new RegExp(`^pub struct ${type};$`, "m").test(text)) return `${path}.into_any_element()`;
   const signature = /pub fn new\(([\s\S]*?)\) -> Self/.exec(text);
   if (signature === null) throw new Error(`${component.name}: the gpuikit writer emits no new function`);
@@ -11281,13 +11293,13 @@ function rustSpecCall(component) {
   const made = each.length === 0 ? created : `children.into_iter().fold(${created}, |part, child| part.${each[0]}(child))`;
   // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
   if (component.parts.rows !== undefined) {
-    const rows = `crate::${FAMILIES[component.family].gpuikit.replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustType(component.parts.rows)}`;
+    const rows = `crate::${componentFile(component, "gpuikit").replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustType(component.parts.rows)}`;
     return `spec_list(n, children, window, cx, look, |rows| ${made}${calls.map((each) => (each === ".children(children)" ? ".children(rows)" : each)).join("")}.into_any_element(), |row| ${rows}::new(look).child(row).into_any_element())`;
   }
   const drawn = optional.length === 0 ? `${made}${calls.join("")}.into_any_element()` : `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
   // A field of a suggestion list shows the suggestions of its surface, the drawn rows that are its children, in it.
   if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
-    return `spec_suggest_field(&press, n, look, children, ${drawn}, window, cx, |id, anchor, rows| crate::${FAMILIES[component.family].gpuikit.replace(/\.rs$/, "").replace(/^.*\//, "")}::${rustType(component.parts.suggest)}::new(id, anchor, rows, look).named(&binder, spec_suggest_name(n)))`;
+    return `spec_suggest_field(&press, n, look, children, ${drawn}, window, cx, |id, anchor, rows| crate::${componentFile(component, "gpuikit").replace(/\.rs$/, "").replace(/^.*\//, "")}::${rustType(component.parts.suggest)}::new(id, anchor, rows, look).named(&binder, spec_suggest_name(n)))`;
   }
   return drawn;
 }
@@ -11412,9 +11424,9 @@ function pageSpecKinds(components) {
     imports.get(file).add(name);
   };
   for (const [component, call] of calls) {
-    add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, pageFactoryName(component));
-    if (component.parts.kind === "field" && component.parts.suggest !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.suggest}Element`);
-    if (component.parts.rows !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.rows}Element`);
+    add(`./${componentFile(component, "page").replace(/^.*\//, "")}`, pageFactoryName(component));
+    if (component.parts.kind === "field" && component.parts.suggest !== undefined) add(`./${componentFile(component, "page").replace(/^.*\//, "")}`, `${component.parts.suggest}Element`);
+    if (component.parts.rows !== undefined) add(`./${componentFile(component, "page").replace(/^.*\//, "")}`, `${component.parts.rows}Element`);
     for (const [, reader] of call.matchAll(/\b(spec[A-Z]\w*)\(/g)) add("./spec-surface.js", reader);
     if (call.includes("designIcon(")) add("./icons.js", "designIcon");
     if (call.includes("CHROME[")) add("./chrome-metrics.js", "CHROME");
