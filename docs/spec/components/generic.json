@@ -1533,6 +1533,56 @@
         "anchor": true,
         "measure": true
       }
+    },
+    {
+      "name": "genericSuggestAnchor",
+      "family": "generic",
+      "summary": "the box that the suggestion list of a text area stands at, the caret as high as the caret and as wide as the field from it, in the top layer of the window",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "placed": true
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-suggest-anchor"
+        }
+      },
+      "place": {
+        "position": "fixed",
+        "left": "left",
+        "top": "top",
+        "width": "width",
+        "height": "height",
+        "over": "window"
+      }
     }
   ]
 }

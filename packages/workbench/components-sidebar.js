@@ -219,3 +219,16 @@ export function sidebarHeadApply(root, { name, label = "" } = {}) {
   return root;
 }
 // generated:end sidebarHead
+
+// generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip in the document doc and returns it. */
+export function sidebarTabsBoxElement(doc) {
+  return sidebarTabsBoxApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of sidebarTabsBox on root, an element that the caller holds, and returns root. */
+export function sidebarTabsBoxApply(root) {
+  root.className = "sidebar-tabs-box";
+  return root;
+}
+// generated:end sidebarTabsBox

@@ -236,7 +236,11 @@
           "sidebar-section-mb",
           "u-4"
         ],
-        "height": {"scale": "sidebar-section-at-base", "line": "sidebar-section-line", "space": "padding"}
+        "height": {
+          "scale": "sidebar-section-at-base",
+          "line": "sidebar-section-line",
+          "space": "padding"
+        }
       },
       "states": [],
       "behaviors": [],
@@ -386,6 +390,37 @@
       "targets": {
         "page": {
           "class": "set__tabs"
+        }
+      }
+    },
+    {
+      "name": "sidebarTabsBox",
+      "family": "sidebar",
+      "summary": "the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-tabs-box"
         }
       }
     }

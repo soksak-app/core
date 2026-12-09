@@ -2247,3 +2247,57 @@ impl RenderOnce for GenericSuggest {
 }
 
 // generated:end genericSuggest
+
+// generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericSuggestAnchor is the box that the suggestion list of a text area stands at, the caret as high as the caret and as wide as the
+/// field from it, in the top layer of the window: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericSuggestAnchor {
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericSuggestAnchor {
+    /// new returns the box that the suggestion list of a text area stands at, the caret as high as the caret and as wide as the field from it, in the top layer of the window.
+    pub fn new(left: Pixels, top: Pixels, width: Pixels, height: Pixels, _look: FrameLook) -> Self {
+        Self {
+            left,
+            top,
+            width,
+            height,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericSuggestAnchor {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericSuggestAnchor {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
+            .children(self.children)
+    }
+}
+
+// generated:end genericSuggestAnchor

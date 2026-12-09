@@ -1222,3 +1222,9 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .spec-surface{display:flex;flex-direction:column}
 /* generated:end cardSpecSurface */
+/* generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-suggest-anchor{position:fixed;display:flex}
+/* generated:end genericSuggestAnchor */
+/* generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-tabs-box{display:flex;flex-direction:column}
+/* generated:end sidebarTabsBox */

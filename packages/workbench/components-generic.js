@@ -529,3 +529,24 @@ export function genericSuggestPlace(el, { left, top, minWidth } = {}) {
   return el;
 }
 // generated:end genericSuggest
+
+// generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the div of the box that the suggestion list of a text area stands at, the caret as high as the caret and as wide as the field from it, in the top layer of the window in the document doc and returns it. */
+export function genericSuggestAnchorElement(doc) {
+  return genericSuggestAnchorApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of genericSuggestAnchor on root, an element that the caller holds, and returns root. */
+export function genericSuggestAnchorApply(root) {
+  root.className = "spec-suggest-anchor";
+  return root;
+}
+/** Places el, an element of genericSuggestAnchor, at the lengths left, top, width, height in px, and returns el. */
+export function genericSuggestAnchorPlace(el, { left, top, width, height } = {}) {
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.width = `${width}px`;
+  el.style.height = `${height}px`;
+  return el;
+}
+// generated:end genericSuggestAnchor

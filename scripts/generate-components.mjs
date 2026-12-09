@@ -877,7 +877,9 @@ export function readSpec(spec, declaration) {
     if (component.place !== undefined) {
       // A suggestion list is placed at the caret by the page; mygo and gpuikit place their list at the caret of their own field.
       if (kind !== "row" && kind !== "suggest") refuse(name, "only a row or a suggestion list is placed by its caller");
-      onlyKeys(name, "the place", component.place, ["position", ...Object.keys(PLACE_LENGTHS), "anchor", "measure"]);
+      onlyKeys(name, "the place", component.place, ["position", ...Object.keys(PLACE_LENGTHS), "anchor", "measure", "over"]);
+      // over window: the row stands in the top layer of the window, an overlay of mygo, and returns its element for its caller to anchor to.
+      if (component.place.over !== undefined && (component.place.over !== "window" || component.parts.placed !== true)) refuse(name, "the place over is window, of a row that returns its element");
       if (component.place.measure !== undefined && component.place.measure !== true) refuse(name, "the place measure is not true");
       if (component.place.position !== undefined && !["absolute", "fixed"].includes(component.place.position)) refuse(name, `the place position ${component.place.position} is not absolute or fixed`);
       if (component.place.anchor !== undefined && component.place.anchor !== true) refuse(name, "the place anchor is not true");
@@ -7985,6 +7987,8 @@ function goRow(component) {
   if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
   else chain = `${end}${chain}.Children(${items})`;
+  // A row over the window stands in an overlay of mygo, the top layer of the window, and returns its element (F1987-36.11).
+  if (component.place?.over === "window") chain = `var row ui.Element\n\tui.Overlay(c, func() {\n\t\trow = ${chain.replace(/^return /, "")}\n\t})\n\treturn row`;
   const drawer = list === undefined ? component.parts.children : "each nested part";
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${drawer} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${drawer} draws its items.`)
@@ -12984,7 +12988,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   }
   goLines.push("\treturn props", "}", "",
     "// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).",
-    "func specPaletteColors(p Palette) map[string]ui.Color {", "\treturn map[string]ui.Color{",
+    "func specPaletteColors(p Palette) map[string]PaletteColor {", "\treturn map[string]PaletteColor{",
     // gofmt aligns the values of the keys: one space after the colon of the longest key.
     ...tokens.map((token) => `\t\t${`${JSON.stringify(token)}:`.padEnd(Math.max(...tokens.map((each) => each.length)) + 4)}p.${goName(token, true)},`),
     "\t}", "}", "",

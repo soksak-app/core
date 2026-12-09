@@ -5,6 +5,13 @@ package workbench
 
 import "github.com/egoist/mygo/ui"
 
+// PaletteColor is a color of the theme that a part of the set draws, and SpecTextKey a key that a text field of the set takes: the
+// values that the spec surface reads of the component set, so a draw source names no ui item of its own (F1987-36.11).
+type (
+	PaletteColor = ui.Color
+	SpecTextKey  = ui.TextKey
+)
+
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericText draws one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end, showing text in
@@ -712,3 +719,18 @@ func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, name string, ke
 }
 
 // generated:end genericSuggest
+
+// generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericSuggestAnchor draws the box that the suggestion list of a text area stands at, the caret as high as the caret and as wide as the
+// field from it, in the top layer of the window: a row of no element name, and children draws its items. It returns the row, which its
+// caller places.
+func (s *Shell) genericSuggestAnchor(c *ui.Context, left, top, width, height float32, children func()) ui.Element {
+	var row ui.Element
+	ui.Overlay(c, func() {
+		row = ui.Row(c).Absolute().Left(left).Top(top).Width(width).Height(height).Children(children)
+	})
+	return row
+}
+
+// generated:end genericSuggestAnchor

@@ -116,7 +116,7 @@ test("the color tokens are the theme tokens that a theme mode colors or that the
 test("the token tables of both hosts are generated from the color tokens, and no hand list of tokens is left", () => {
   const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
   const tokens = specColorTokens(declaration);
-  assert.match(go, /\nfunc specPaletteColors\(p Palette\) map\[string\]ui\.Color \{\n/);
+  assert.match(go, /\nfunc specPaletteColors\(p Palette\) map\[string\]PaletteColor \{\n/);
   assert.match(rust, new RegExp(`\\npub const SPEC_TOKENS: \\[&str; ${tokens.length}\\] = \\[`));
   assert.match(rust, /\npub fn spec_token\(look: &FrameLook, name: &str\) -> Option<Rgba> \{\n/);
   for (const token of tokens) {

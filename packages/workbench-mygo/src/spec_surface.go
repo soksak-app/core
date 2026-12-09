@@ -1670,13 +1670,13 @@ func specAxis(n SpecDrawn, prop string, axis int) float32 {
 
 // specColor is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token and
 // the apply a token of the state that names none, so the reader never stands a color in.
-func specColor(s *Shell, n SpecDrawn, prop string) ui.Color {
+func specColor(s *Shell, n SpecDrawn, prop string) PaletteColor {
 	return specPaletteColors(s.palette)[specText(n, prop)]
 }
 
 // specColorOr is the color of the theme token that the color prop of n names; a missing color prop names fallback, the default token of
 // its spec param.
-func specColorOr(s *Shell, n SpecDrawn, prop, fallback string) ui.Color {
+func specColorOr(s *Shell, n SpecDrawn, prop, fallback string) PaletteColor {
 	return specPaletteColors(s.palette)[specTextOr(n, prop, fallback)]
 }
 
