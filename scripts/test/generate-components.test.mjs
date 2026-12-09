@@ -1140,3 +1140,19 @@ test("a disabled button of children dims and shows not-allowed on every host", (
   assert.match(block(text(".rs")), /\.opacity\(/);
   assert.match(block(text(".rs")), /cursor_not_allowed\(\)/);
 });
+
+// A size modifier of a button of children draws its text size on the text child of the button on every host, as the small button of the
+// design sets the size of its text (.set-btn[data-size="sm"] of settings.css) (F1987-7.95).
+test("a size modifier of a button of children sets its text size on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = [...chip.params, { name: "size", kind: "choice", values: ["md", "sm"], default: "md" }];
+  chip.modifiers = [{ modifier: "size", value: "sm", look: { size: "set-text-sm" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /font-size:var\(--set-text-sm\)/);
+  assert.match(block(text(".go")), /set-text-sm/);
+  assert.match(block(text(".rs")), /set-text-sm/);
+});
