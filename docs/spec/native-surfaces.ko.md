@@ -437,9 +437,9 @@ frame의 layout request는 최상위 층에 그려진 item을 멤버 `topLayer`�
 - **바깥 누르기.** picker처럼 바깥을 누르면 닫히는 부분은 window에서 그 바깥 어디를 눌러도 닫힌다: 층의 input 모양이 item 바깥의 누르기를 기본 window에 주므로, 부분이 최상위 층에 있는 동안 기본 window가 그 부분을 닫는다. 한 window에서 부분 바깥을 누를 때와 같다.
 - **수명.** host는 item을 담은 첫 layout request에서 window의 최상위 층을 만들고 window가 닫힐 때까지 유지한다. item이 없는 request는 그것을 비운다: 아무것도 그리지 않고 어떤 point도 받지 않으며, host는 그것을 제거하지 않으므로 다시 열리는 dialog는 생성 비용이 없다.
 - **Hit.** window의 point는 최상위 층의 item 하나 안에서만 최상위 층으로 간다: 사각형 안이며, 왼쪽과 위쪽 가장자리는 안, 오른쪽과 아래쪽 가장자리는 밖이고, 변이 짧은 변의 절반으로 제한된 반지름인 각 모서리 정사각형 안에서는 그 모서리 중심에서 반지름 안쪽일 때만이다. 다른 모든 point는 최상위 층이 없을 때 가던 곳으로 간다: 네이티브 뷰, window overlay, 또는 기본 층이다.
-- **키보드.** dialog, picker, menu처럼 키보드를 받는 item은 [surface의 키보드](#surface의-키보드) 규칙에 따라 최상위 층에서 키보드를 받는다. item이 끝나면 키보드는 그 전에 가졌던 view나 element로 돌아간다.
+- **키보드.** dialog, picker, menu처럼 키보드를 받는 item은 [surface의 키보드](#surface의-키보드) 규칙에 따라 최상위 층에서 키보드를 받는다. item이 끝나면 키보드는 그 전에 가졌던 view나 element로 돌아간다. macOS와 Linux의 gpuikit 층처럼 최상위 층이 system의 키보드를 받지 않는 창이나 view이면 키는 base 창으로 가고, item이 최상위 층에 있는 동안 base 창이 그 키를 item에 실행한다. 한 창에서 item이 키를 실행하는 것과 같다.
 - **접근성.** 최상위 층의 element는 보조 기술과 `exposure.snapshot`이 읽는 순서에서 기본 층과 네이티브 뷰의 element 뒤에, item 순서로 온다. dialog 뒤에서는 [dialog](plugins.ko.md#dialogs)가 정한 대로 다른 모든 element가 inert다.
-- **Fact와 still.** window의 fact는 `topLayer`를 밝힌다: 최상위 층이 생기기 전에는 `null`, 그 뒤에는 `{items, blended}`이며, items는 마지막으로 적용된 request의 item이고 `blended`는 system이 최상위 층을 alpha 없이 보여 주는 곳에서만 false다. window의 still과 recording은 window가 보여 주는 대로 최상위 층을 네이티브 뷰 위에 보여 준다.
+- **Fact와 still.** window의 fact는 `topLayer`를 밝힌다: 최상위 층이 생기기 전에는 `null`, 그 뒤에는 `{items, blended}`이며, items는 마지막으로 적용된 request의 item이고 `blended`는 system이 최상위 층을 alpha 없이 보여 주는 곳에서만 false다. hit 규칙이 item에 주는 점의 `host.hit`은 그 아래의 어떤 네이티브 뷰보다 먼저 `{kind: "workbench", topLayer: true}`로 답한다. 최상위 층은 워크벤치가 그리기 때문이다. host library가 fact의 item으로 이를 정하므로, 그 점에서 window의 system hit test가 어떤 view를 돌려주든 모든 host에서 성립한다. window의 still과 recording은 window가 보여 주는 대로 최상위 층을 네이티브 뷰 위에 보여 준다.
 
 host별:
 
