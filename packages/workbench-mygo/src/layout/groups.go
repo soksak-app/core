@@ -909,15 +909,34 @@ func (t *GroupTree) Dissolve(id string) error {
 	return nil
 }
 
+// GroupNameLimit is the most characters of the name of a group card (docs/spec/groups.md#commands).
+const GroupNameLimit = 40
+
+// fitsGroupName reports whether text has 1 to GroupNameLimit characters, Unicode scalar values.
+func fitsGroupName(text string) bool {
+	count := utf8.RuneCountInString(text)
+	return count >= 1 && count <= GroupNameLimit
+}
+
+// GroupName returns the name of a group card that name gives: name with the white space at both ends removed, which holds 1 to
+// GroupNameLimit characters; another name is refused with `group name must be 1 to 40 characters: <name>`.
+func GroupName(name string) (string, error) {
+	trimmed := strings.TrimSpace(name)
+	if !fitsGroupName(trimmed) {
+		return "", fmt.Errorf("group name must be 1 to %d characters: %s", GroupNameLimit, trimmed)
+	}
+	return trimmed, nil
+}
+
 // Rename sets the name of the group card id to name with the white space at both ends removed, and returns the name.
 func (t *GroupTree) Rename(id, name string) (string, error) {
 	n, err := t.requireGroup(id)
 	if err != nil {
 		return "", err
 	}
-	trimmed := strings.TrimSpace(name)
-	if count := utf8.RuneCountInString(trimmed); count < 1 || count > 40 {
-		return "", fmt.Errorf("group name must be 1 to 40 characters: %s", trimmed)
+	trimmed, err := GroupName(name)
+	if err != nil {
+		return "", err
 	}
 	n.name = trimmed
 	t.grid.SetData(id, boxData(n.name, n.leader))
@@ -1663,9 +1682,9 @@ func (t *GroupTree) readLevel(n *Node, seen map[string]bool) ([]*node, error) {
 		return nil, fmt.Errorf("layout stores the group %s with the data %s, which is not {name, leader}", id, compact(n.Data))
 	}
 	var name string
-	if jsonKind(fields["name"]) != '"' || json.Unmarshal(fields["name"], &name) != nil || utf8.RuneCountInString(name) < 1 ||
-		utf8.RuneCountInString(name) > 40 || strings.TrimSpace(name) != name {
-		return nil, fmt.Errorf("group %s stores the name %s, which is not 1 to 40 characters", id, compact(fields["name"]))
+	if jsonKind(fields["name"]) != '"' || json.Unmarshal(fields["name"], &name) != nil || !fitsGroupName(name) ||
+		strings.TrimSpace(name) != name {
+		return nil, fmt.Errorf("group %s stores the name %s, which is not 1 to %d characters", id, compact(fields["name"]), GroupNameLimit)
 	}
 	members, err := t.readLevel(n.Inner, seen)
 	if err != nil {

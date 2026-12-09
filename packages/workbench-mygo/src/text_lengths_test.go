@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // textLengthCases is docs/spec/cases/text-lengths.json.
@@ -69,6 +71,17 @@ func textLengthCheck(t *testing.T, name string) func(text string) error {
 				return err
 			}
 			return nil
+		}
+	case "group.name":
+		// The name that core.group.rename and a group of core.layout.plan take.
+		return func(text string) error {
+			_, err := layout.GroupName(text)
+			return err
+		}
+	case "group.request":
+		return func(text string) error {
+			_, err := groupRequest(groupCreateParam{Request: quoted(text)})
+			return err
 		}
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)

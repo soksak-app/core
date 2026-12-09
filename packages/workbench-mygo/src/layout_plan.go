@@ -12,8 +12,6 @@ import (
 	"slices"
 	"sort"
 	"strconv"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -182,10 +180,11 @@ func readPlanGroup(raw any, tree any, path string) (*planNode, error) {
 	}
 	name := ""
 	if raw, named := group["name"]; named {
-		text, isText := raw.(string)
-		trimmed := strings.TrimSpace(text)
-		if count := utf8.RuneCountInString(trimmed); !isText || count < 1 || count > 40 {
-			return nil, fmt.Errorf("group name must be 1 to 40 characters: %s", trimmed)
+		// default: a name that is no string reads as the empty name, which GroupName refuses.
+		text, _ := raw.(string)
+		trimmed, err := layout.GroupName(text)
+		if err != nil {
+			return nil, err
 		}
 		name = trimmed
 	}

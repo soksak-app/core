@@ -73,14 +73,18 @@ type groupCreateParam struct {
 	Request json.RawMessage `json:"request,omitempty"`
 }
 
-// groupRequest is the request of value, "" without one, or the refusal of a request that is no string of 1 to 128 characters.
+// groupRequestLimit is the most characters of a request of core.group.create (docs/spec/groups.md#idempotency).
+const groupRequestLimit = 128
+
+// groupRequest is the request of value, "" without one, or the refusal of a request that is no string of 1 to groupRequestLimit
+// characters.
 func groupRequest(value groupCreateParam) (string, error) {
 	if value.Request == nil {
 		return "", nil
 	}
 	var request string
-	if err := json.Unmarshal(value.Request, &request); err != nil || request == "" || utf8.RuneCountInString(request) > 128 {
-		return "", errors.New("core.group.create: request must be a string of 1 to 128 characters")
+	if err := json.Unmarshal(value.Request, &request); err != nil || request == "" || utf8.RuneCountInString(request) > groupRequestLimit {
+		return "", fmt.Errorf("core.group.create: request must be a string of 1 to %d characters", groupRequestLimit)
 	}
 	return request, nil
 }
