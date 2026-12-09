@@ -1,11 +1,8 @@
 package workbench
 
 import (
-	"cmp"
 	"fmt"
-	"math"
 	"slices"
-	"strings"
 )
 
 // The questions about modified surfaces before an operation of the window that ends them (docs/spec/plugins.md#tab-reports): closing the
@@ -13,7 +10,7 @@ import (
 // the same questions (docs/spec/cases/modified-settle.json).
 
 // SettleSpace is a space of the window for the questions: its id, whether the window shows it, its content cards and the sidebars of
-// its layout. Only the shown space holds section surfaces.
+// its layout in the workbench order of the window. Only the shown space holds section surfaces.
 type SettleSpace struct {
 	ID       string          `json:"id"`
 	Shown    bool            `json:"shown"`
@@ -64,8 +61,6 @@ type ModifiedSettled struct {
 	Settled   bool               `json:"settled"`
 }
 
-var settleSides = []string{"left", "right", "top", "bottom"}
-
 // UnsavedText is the error that the save command save shows when it answers and leaves its surface of kind tab or section modified.
 func UnsavedText(save, kind string) string {
 	return fmt.Sprintf("저장하지 못했습니다 · %s left the %s modified", save, kind)
@@ -79,26 +74,6 @@ func settleOffer(saves map[string]string, plugin, kind string) (bool, *string) {
 	}
 	text := UnsavedText(save, kind)
 	return true, &text
-}
-
-// settleSidebarOrder returns the place of the sidebar id among the sidebars of a space whose cards are cards: the window sidebars left,
-// right, top and bottom first, then the sidebars of the cards in the order of the cards and of their sides. A sidebar of no known place
-// goes last.
-func settleSidebarOrder(cards []SettleCard, id string) int {
-	if side := slices.Index(settleSides, id); side >= 0 {
-		return side
-	}
-	split := strings.LastIndex(id, ":")
-	if split < 0 {
-		return math.MaxInt
-	}
-	cardID, sideName := id[:split], id[split+1:]
-	card := slices.IndexFunc(cards, func(each SettleCard) bool { return each.ID == cardID })
-	side := slices.Index(settleSides, sideName)
-	if card < 0 || side < 0 {
-		return math.MaxInt
-	}
-	return len(settleSides)*(card+1) + side
 }
 
 // ModifiedQuestions returns the questions about the modified surfaces of spaces in the order that the window asks them, up to and with
@@ -125,11 +100,9 @@ func ModifiedQuestions(spaces []SettleSpace, saves map[string]string, modified [
 	if shown >= 0 {
 		space := spaces[shown]
 		tabs(space)
-		sidebars := slices.Clone(space.Sidebars)
-		slices.SortStableFunc(sidebars, func(a, b SettleSidebar) int {
-			return cmp.Compare(settleSidebarOrder(space.Cards, a.ID), settleSidebarOrder(space.Cards, b.ID))
-		})
-		for _, sidebar := range sidebars {
+		// The sidebars of the space come in the workbench order of the window, which the questions keep
+		// (docs/spec/example-model.md#example-model).
+		for _, sidebar := range space.Sidebars {
 			for _, section := range sidebar.Sections {
 				if changed[section.Surface] {
 					save, unsaved := settleOffer(saves, section.Plugin, "section")

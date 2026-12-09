@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -381,8 +382,8 @@ func (s *Shell) closeWindowAsked() {
 }
 
 // settleSpace returns the shown space of the window for the questions (ModifiedQuestions) with its tabs by id: its content cards with
-// their tabs, and the sidebars that hold section surfaces, each with the section surfaces of its set in the order of the set
-// (spaceSections). A section surface that the last frame does not seat does not exist (docs/spec/plugins.md#sections).
+// their tabs, and the sidebars that hold section surfaces in the workbench order, each with the section surfaces of its set in the order
+// of the set (spaceSections). A section surface that the last frame does not seat does not exist (docs/spec/plugins.md#sections).
 func (s *Shell) settleSpace() (SettleSpace, map[string]layout.Tab, error) {
 	project := s.opened()
 	space := SettleSpace{ID: project.ActiveSpaceID, Shown: true, Cards: []SettleCard{}, Sidebars: []SettleSidebar{}}
@@ -418,6 +419,16 @@ func (s *Shell) settleSpace() (SettleSpace, map[string]layout.Tab, error) {
 		}
 		space.Sidebars[at].Sections = append(space.Sidebars[at].Sections, SettleSection{Surface: id, Plugin: seat.Plugin})
 	}
+	// The sidebars go in the workbench order in which the last frame drew them, as core.sidebars reports them; a sidebar that the frame
+	// does not draw, such as a hidden window sidebar, goes after them (docs/spec/example-model.md#example-model).
+	drawn := s.sidebars.drawnOrder()
+	rank := func(id string) int {
+		if at := slices.Index(drawn, id); at >= 0 {
+			return at
+		}
+		return len(drawn)
+	}
+	slices.SortStableFunc(space.Sidebars, func(a, b SettleSidebar) int { return cmp.Compare(rank(a.ID), rank(b.ID)) })
 	return space, tabs, nil
 }
 

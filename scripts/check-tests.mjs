@@ -403,6 +403,20 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2053-4",
+    implementation: [
+      { file: "packages/workbench/modified-settle.js", symbol: "export function modifiedQuestions(spaces, saves, modified, kept) {" },
+      { file: "packages/workbench-mygo/src/modified_settle.go", symbol: "func ModifiedQuestions(spaces []SettleSpace, saves map[string]string, modified []string, kept string) ModifiedSettled {" },
+      { file: "packages/workbench-gpuikit/src/modified_settle.rs", symbol: "pub fn modified_questions(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/modified-settle-cases.test.mjs", id: "modified settle: ${kase.name}" },
+      { file: "packages/workbench-gpuikit/tests/modified_sections_test.rs", id: "a_removal_asks_about_the_sections_of_a_sidebar_in_the_order_of_its_set" },
+    ],
+    expected: "The questions about modified section surfaces go over the sidebars in the workbench order that the host gives, and in a sidebar in the order of its set, on the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F2069",
     implementation: [
       { file: "packages/workbench-gpuikit/src/notices.rs", symbol: "    pub fn give_sidebar_notice(&mut self, notice: SideNotice) -> Result<String, String> {" },

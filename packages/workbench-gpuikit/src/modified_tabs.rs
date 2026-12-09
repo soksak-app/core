@@ -13,7 +13,7 @@ use crate::{
     card_commands::{Pick, SECTION_ASK, Unsaved, card_data_of},
     commands::ModelCommand,
     layout::{card_data, groups::GroupTree, state::read_state},
-    shell::{Model, Screen},
+    shell::Model,
     sidebar_sections::section_rect,
 };
 
@@ -148,10 +148,11 @@ impl Model {
         })
     }
 
-    /// unsettled_sections returns the modified section surfaces of the shown space that scope removes or closes, in the order of the
-    /// sidebars that the plane draws: every section of the shown space for the window, its project or the space, and the sections
-    /// of the sides of the content cards inside the card of a card close. Only the shown space holds section surfaces, whose ids are
-    /// `<space id>/<sidebar id>/<section id>` ([sections](../../../docs/spec/plugins.md#sections)).
+    /// unsettled_sections returns the modified section surfaces of the shown space that scope removes or closes, in the workbench
+    /// order of the sidebars of the plane and the order of the set of each: every section of the shown space for the window, its
+    /// project or the space, and the sections of the sides of the content cards inside the card of a card close. Only the shown space
+    /// holds section surfaces, whose ids are `<space id>/<sidebar id>/<section id>`
+    /// ([sections](../../../docs/spec/plugins.md#sections)).
     fn unsettled_sections(
         &self,
         scope: &Settle,
@@ -177,49 +178,38 @@ impl Model {
         let Some(cards) = cards else {
             return Ok(Vec::new());
         };
-        // The order of the sidebars is the order that the plane draws; while the project home stands in front of the space, no plane
-        // orders them, and the sections keep the order of their ids.
-        let order: Vec<String> = match self.screen() {
-            Screen::Work => self
-                .space_sidebars(plane)?
-                .into_iter()
-                .map(|sidebar| sidebar.sidebar)
-                .collect(),
-            _ => Vec::new(),
-        };
-        let prefix = format!("{space}/");
-        let mut sections: Vec<(String, String)> = self
-            .modified
-            .iter()
-            .filter_map(|surface| {
-                let (sidebar, section) = surface.strip_prefix(&prefix)?.split_once('/')?;
-                (!section.contains('/')).then(|| (sidebar.to_string(), surface.clone()))
-            })
-            .filter(|(sidebar, _)| match scope {
+        // The sidebars come in the workbench order of the arrangement of the plane, whatever screen stands in front of the space and
+        // whichever card presents across it, and the sections of a sidebar in the order of its set; a surface that no sidebar seats
+        // does not exist ([example model](../../../docs/spec/example-model.md#example-model),
+        // [sections](../../../docs/spec/plugins.md#sections)).
+        let mut sections: Vec<Unsettled> = Vec::new();
+        for sidebar in self.arranged_sidebars(plane)? {
+            let inside = match scope {
                 Settle::Card(_) => sidebar
-                    .split_once(':')
+                    .sidebar
+                    .rsplit_once(':')
                     .is_some_and(|(card, _)| cards.iter().any(|inside| inside == card)),
                 _ => true,
-            })
-            .collect();
-        sections.sort_by_key(|(sidebar, surface)| {
-            (
-                order
-                    .iter()
-                    .position(|drawn| drawn == sidebar)
-                    .unwrap_or(usize::MAX),
-                surface.clone(),
-            )
-        });
-        Ok(sections
-            .into_iter()
-            .map(|(sidebar, surface)| Unsettled {
-                project: project.clone(),
-                space: space.clone(),
-                tab: surface,
-                sidebar: Some(sidebar),
-            })
-            .collect())
+            };
+            if !inside {
+                continue;
+            }
+            for section in &sidebar.sections {
+                let surface = &section.surface_id;
+                if !self.modified.contains(surface)
+                    || sections.iter().any(|found| &found.tab == surface)
+                {
+                    continue;
+                }
+                sections.push(Unsettled {
+                    project: project.clone(),
+                    space: space.clone(),
+                    tab: surface.clone(),
+                    sidebar: Some(sidebar.sidebar.clone()),
+                });
+            }
+        }
+        Ok(sections)
     }
 
     /// window_tab returns the stored tab tab of a space of a project tab of the window, or None for a tab that the window does not

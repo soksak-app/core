@@ -624,6 +624,15 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	return metrics
 }
 
+// drawnOrder returns the ids of the sidebars that the last frame drew, in the order that it drew them.
+func (s *Sidebars) drawnOrder() []string {
+	ids := make([]string, 0, len(s.drawn))
+	for _, drawn := range s.drawn {
+		ids = append(ids, drawn.frame.Sidebar)
+	}
+	return ids
+}
+
 // windowSurfaces returns the ids of the section surfaces of the fixed sidebars of the space: every set of sets that a link of links gives
 // them, whichever plugin has the focus.
 func (s *Sidebars) windowSurfaces(space string, sets []SidebarSet, links []SidebarLink) []string {

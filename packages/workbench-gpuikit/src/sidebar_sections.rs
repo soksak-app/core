@@ -354,6 +354,26 @@ impl Model {
         &self,
         plane: Option<Size<Pixels>>,
     ) -> Result<Vec<DrawnSidebar>, String> {
+        self.plane_sidebars(plane, false)
+    }
+
+    /// arranged_sidebars returns the sidebars of the shown space as [space_sidebars](Self::space_sidebars) does in the arrangement of
+    /// the plane without its fullscreen card, so the sides of the cards that a fullscreen card hides keep their place in the workbench
+    /// order.
+    pub(crate) fn arranged_sidebars(
+        &self,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Vec<DrawnSidebar>, String> {
+        self.plane_sidebars(plane, true)
+    }
+
+    /// plane_sidebars returns the sidebars of the shown space in workbench order, of the arrangement without the fullscreen card when
+    /// arranged is true.
+    fn plane_sidebars(
+        &self,
+        plane: Option<Size<Pixels>>,
+        arranged: bool,
+    ) -> Result<Vec<DrawnSidebar>, String> {
         let space = self
             .opened()
             .and_then(|project| project.active_space())
@@ -363,7 +383,7 @@ impl Model {
             return Ok(Vec::new());
         };
         let tree = self.plane_tree(plane)?;
-        let fullscreen = self.shown_fullscreen(&tree);
+        let fullscreen = self.shown_fullscreen(&tree).filter(|_| !arranged);
         let focused = self.focused(&tree);
         let sets = self.sidebar_sets();
         let mut drawn = Vec::new();

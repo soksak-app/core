@@ -108,14 +108,17 @@ export function sectionDrawn(surfaceId) {
 }
 
 /**
- * The sidebars of the drawn sets of the window, each once, with the section surfaces of its set in their order: its id, whether only a
- * kept set of a hidden window sidebar holds it (hidden), its layout and, for each section, its surface, plugin, section id and name. The
- * questions about modified surfaces read them (docs/spec/plugins.md#tab-reports).
+ * The sidebars of the drawn sets of the window in the workbench order, each once, with the section surfaces of its set in their order: its
+ * id, whether only a kept set of a hidden window sidebar holds it (hidden), its layout and, for each section, its surface, plugin, section
+ * id and name. The questions about modified surfaces read them (docs/spec/plugins.md#tab-reports).
  */
 export function heldSections() {
   sweep();
   const held = new Map();
-  for (const record of drawn.values()) {
+  // The sets stand in the document in the workbench order of their sidebars (docs/spec/example-model.md#example-model), which the
+  // questions about their modified sections keep (docs/spec/plugins.md#tab-reports).
+  const ordered = [...document.querySelectorAll(".set[data-sidebar]")].filter((container) => drawn.has(container)).map((container) => drawn.get(container));
+  for (const record of ordered) {
     if (record.set === null || held.get(record.sidebar)?.hidden === false) continue;
     held.set(record.sidebar, { id: record.sidebar, hidden: record.context.hidden === true, layout: record.layout,
       sections: record.entries.map(({ surface, section }) => ({ surface: surface.surfaceId, plugin: section.plugin, section: section.id, name: section.name })) });
