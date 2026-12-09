@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2059: gpuikit workbench는 set을 보이지 않는 창 sidebar의 머리 아래 set 자리를 page와 mygo처럼 보고한다.
 - F2054: card의 변은 어떤 순서로 보였든 워크벤치 순서에서 위, 아래, 왼쪽, 오른쪽으로 놓인다. page, mygo, gpuikit에서 그 element와 `core.sidebars`의 항목이 그렇다.
 - F1798-1-5: gpuikit workbench는 창 sidebar와 card의 각 변의 section을 set component 하나로 그리고, 보이는 각 section 본문을 그 section surface의 자리로 두며, 다른 section의 자리는 숨겨 두고, `core.sidebars`를 보고하며, space가 간직하는 `core.sidebar.section.select`를 실행한다.
 - F2051: 모든 host는 저장 파일 각 object의 member를 이름 순서로 쓴다. Rust host가 직접 정렬해서, gpuikit 애플리케이션도 Go host와 `preserve_order` 없는 Rust 빌드와 같은 `projects.json` 글을 쓴다.

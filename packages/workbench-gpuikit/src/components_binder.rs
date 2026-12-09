@@ -409,3 +409,98 @@ fn declared(name: SharedString) -> SharedString {
     }
     name
 }
+
+/// Measured is an element without an element name that reports the rectangle that its child draws in, `{x, y, w, h}` in points of
+/// the window, under the report name name for the object key, which the binder keeps with the tree of the frame
+/// ([Binder::reported]). It measures a place that the workbench reports and that no declared element draws, such as the set area of a
+/// sidebar that shows no set.
+pub struct Measured {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    child: Option<AnyElement>,
+}
+
+impl Measured {
+    /// new returns the element that reports the rectangle of child under name for key.
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        child: impl IntoElement,
+    ) -> Self {
+        Self {
+            binder,
+            name: name.into(),
+            key: key.into(),
+            child: Some(child.into_any_element()),
+        }
+    }
+}
+
+impl Element for Measured {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let mut child = self
+            .child
+            .take()
+            // default: new always holds a child until the layout takes it, so an empty box stands only for a second layout.
+            .unwrap_or_else(|| div().into_any_element());
+        (child.request_layout(window, cx), Some(child))
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.binder.report(
+            self.name.clone(),
+            self.key.clone(),
+            serde_json::json!({
+                "x": f32::from(bounds.origin.x),
+                "y": f32::from(bounds.origin.y),
+                "w": f32::from(bounds.size.width),
+                "h": f32::from(bounds.size.height),
+            }),
+        );
+        if let Some(child) = child {
+            child.prepaint(window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            child.paint(window, cx);
+        }
+    }
+}

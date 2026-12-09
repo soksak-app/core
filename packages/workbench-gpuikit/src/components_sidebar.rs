@@ -16,9 +16,9 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press},
     components::{FontStack, FrameLook, StackFont},
-    components_binder::Bound,
+    components_binder::{Bound, Measured},
     declarations::declarations,
-    sidebar_sections::{DrawnSection, DrawnSidebar, height_of},
+    sidebar_sections::{DrawnSection, DrawnSidebar, SET_RECT, height_of},
 };
 
 /// faded is color with its alpha multiplied by share, as the workbench mixes a color into transparency.
@@ -1084,7 +1084,9 @@ fn section_caption(
 /// in the order of the set, a missing section struck through, and the body of the selected section below it. The body of each shown
 /// section holds the native view of its section surface, whose slot is its seat
 /// ([section seats](../../../docs/spec/native-surfaces.md#section-seats)). The set (element `core.sidebar`) reports the rectangle
-/// that it draws in under the sidebar id ([SET_RECT](crate::sidebar_sections::SET_RECT)). A folded side draws its set without a place, and a sidebar without a set draws none. rail
+/// that it draws in under the sidebar id ([SET_RECT]). A folded side draws its set without a place. An open sidebar without a set draws
+/// no element and an empty set area, whose rectangle it reports under the same name, as the page reports the box of its empty set
+/// ([external sidebars](../../../docs/spec/external-sidebars.md)). rail
 /// is the accent of the chip of the selected section.
 pub fn sidebar_set(
     binder: &Rc<Binder>,
@@ -1094,7 +1096,17 @@ pub fn sidebar_set(
     rail: Hsla,
     calls: SetCalls,
 ) -> Option<AnyElement> {
-    sidebar.set.as_ref()?;
+    if sidebar.set.is_none() {
+        return sidebar.open.then(|| {
+            Measured::new(
+                binder.clone(),
+                SET_RECT,
+                sidebar.sidebar.clone(),
+                sidebar_plain_set(width.max(0.), room.max(0.), Vec::<AnyElement>::new()),
+            )
+            .into_any_element()
+        });
+    }
     if !sidebar.open {
         return Some(folded_set(binder, sidebar, calls.select).into_any_element());
     }
