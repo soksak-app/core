@@ -44,3 +44,20 @@ test("the meta line of a plugin row is the paragraph settingsPluginMeta in every
   assert.match(handOf(GO), /s\.settingsPluginMeta\(c, row\.description\)/);
   assert.match(handOf(RUST), /SettingsPluginMeta::new\(meta, look\.unframed\(\)\)/);
 });
+
+test("the list of plugin rows is the column settingsPluginList in every workbench", () => {
+  generated("settingsPluginList", ".set-plugin-list");
+  assert.equal(parts.settingsPluginListElement(document.createElement("div")).outerHTML, '<div class="set-plugin-list"></div>');
+  assert.ok(!read("packages/workbench/settings-components.js").includes("export function pluginList("), "the page keeps pluginList");
+  assert.match(read("packages/workbench/settings-search.js"), /settingsPluginListElement\(document\.createElement\("div"\)\)/);
+  assert.match(handOf(GO), /s\.settingsPluginList\(c, draw\)/);
+  assert.match(handOf(RUST), /SettingsPluginList::new\(look\.unframed\(\)\)/);
+});
+
+test("the list of account rows is the column settingsAccountList on the page and in gpuikit", () => {
+  generated("settingsAccountList", ".set-accounts-list");
+  assert.equal(parts.settingsAccountListElement(document.createElement("div")).outerHTML, '<div class="set-accounts-list"></div>');
+  assert.ok(!read("packages/workbench/settings-components.js").includes("export function accountsList("), "the page keeps accountsList");
+  assert.match(read("packages/workbench/settings-declared.js"), /set\.settingsAccountListElement\(document\.createElement\("div"\)\)/);
+  assert.match(handOf(RUST), /SettingsAccountList::new\(look\.unframed\(\)\)/);
+});
