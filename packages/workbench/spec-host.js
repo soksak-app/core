@@ -6,7 +6,7 @@ import { SpecDispatcher, SpecSurface, specLoadOf } from "./spec-surface.js";
 import { generatedSpecKinds } from "./spec-kinds.js";
 
 /** The view calls of the protocol that a service makes. */
-export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply"]);
+export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll"]);
 
 /**
  * Creates the host of the spec surfaces of a window. requestFrame(run) runs run before the next frame of the page; emit(level, event,
@@ -71,6 +71,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
     for (const entry of surfaces.values()) {
       const before = entry.surface.builds;
       const result = entry.surface.frame();
+      for (const scrolled of result.scrolled) subscribed.get(entry.plugin)?.("ui.scrolled", scrolled);
       for (const rows of result.rows) subscribed.get(entry.plugin)?.("ui.rows", rows);
       entry.surface.tree();
       if (result.applied || entry.surface.builds !== before || entry.redraw) {
@@ -133,6 +134,20 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
       }
       const entry = surfaces.get(params.surface);
       if (entry === undefined || entry.plugin !== plugin) return Promise.reject(new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`));
+      // A scroll applies to the drawn list at once and is drawn at the next frame (docs/spec/plugin-ui.md#messages).
+      if (command === "ui.scroll") {
+        const fields = Object.keys(params);
+        if (fields.length !== 3 || typeof params.list !== "string" || typeof params.to !== "string") {
+          return Promise.reject(new Error("view call ui.scroll params must be {surface, list, to} with to start or end"));
+        }
+        try {
+          entry.surface.scroll(params.list, params.to);
+        } catch (error) {
+          return Promise.reject(error);
+        }
+        schedule();
+        return Promise.resolve(null);
+      }
       return new Promise((resolve, reject) => {
         entry.surface.offer(command, params, (reply, error) => (error ? reject(error) : resolve(reply)));
         schedule();
@@ -184,6 +199,22 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
       runEvent(entry, entry.surface.commit(name, item, trigger, composing));
       return true;
     },
+
+    /** Records the visible rows of the list of the mounted surface id that its drawer draws, and draws again when they changed. */
+    view(id, list, first, visible) {
+      const entry = surfaces.get(id);
+      if (entry === undefined) return;
+      entry.surface.view(list, first, visible);
+      if (entry.surface.dirty) schedule();
+    },
+
+    /** Forgets the view of the list of the mounted surface id, which its drawer no longer draws. */
+    unview(id, list) {
+      surfaces.get(id)?.surface.unview(list);
+    },
+
+    /** Takes the scroll that the service asked for the list of the mounted surface id: "start", "end" or "". */
+    scrollRequest: (id, list) => surfaces.get(id)?.surface.scrollRequest(list) ?? "",
 
     /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */
     load: () => specLoadOf([...surfaces.values()].map((entry) => entry.surface)),
