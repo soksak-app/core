@@ -76,6 +76,7 @@ use crate::{
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
     view_commands, view_exposure,
+    view_regions::{self, ViewRegions},
     view_sidecars::{self, ViewSidecars},
     window_ready, window_snapshot,
 };
@@ -2374,6 +2375,8 @@ pub struct Shell {
     /// view_sidecars holds the routes of the sidecar messages, the follows of the sidecar failures and the screen watches of the
     /// views ([view sidecars](crate::view_sidecars)).
     view_sidecars: ViewSidecars,
+    /// view_regions holds the composition revision of the window ([view regions](crate::view_regions)).
+    view_regions: ViewRegions,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2468,6 +2471,7 @@ impl Shell {
             status_follows: HashMap::new(),
             view_scales: text_size::ViewScales::default(),
             view_sidecars: ViewSidecars::default(),
+            view_regions: ViewRegions::default(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -4749,6 +4753,31 @@ impl Shell {
                 }
                 Err(error) => Err(view_calls::failed(error)),
             },
+            Route::CompositionDeclaration => {
+                view_regions::declaration(&self.held, &call.surface).map_err(view_calls::failed)
+            }
+            // The host places the snapshot in the order of the calls of the views, so the revisions arrive in their order.
+            Route::CompositionPlace => match self.view_regions.place(&call) {
+                Ok(place) => {
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| calls("compositionPlace", place),
+                        move |shell, placed, cx| {
+                            shell.send_view_reply(&call, &placed.map_err(view_calls::failed), cx)
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // A report records the failure of the composition and shows nothing, as the page records it.
+            Route::CompositionReport => view_regions::report(&call.params)
+                .map(|(place, text)| {
+                    self.model.record_error(&place, &text);
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);

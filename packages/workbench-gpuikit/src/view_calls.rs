@@ -79,7 +79,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 
 /// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
 /// the window, which the features list tracks (F2092).
-pub const NOT_ROUTED: [&str; 40] = [
+pub const NOT_ROUTED: [&str; 37] = [
     "runtime.clipboard.read",
     "runtime.clipboard.persistPNG",
     "runtime.clipboard.writeText",
@@ -102,9 +102,6 @@ pub const NOT_ROUTED: [&str; 40] = [
     "runtime.log.levels.on",
     "runtime.settings.read",
     "runtime.settings.on",
-    "composition.declaration",
-    "composition.place",
-    "composition.report",
     "document.attach",
     "document.load",
     "document.zoom",
@@ -150,6 +147,9 @@ pub enum Route {
     SessionWatch,
     SessionUnwatch,
     Files,
+    CompositionDeclaration,
+    CompositionPlace,
+    CompositionReport,
     Refused(String),
 }
 
@@ -166,7 +166,9 @@ pub enum Route {
 /// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)), `runtime.sidecar.send`, `runtime.sidecar.on` and
 /// `runtime.sidecar.onFailure` send to the sidecar of the view and follow the messages and the failures of its session,
 /// `runtime.session.watch` and `runtime.session.unwatch` start and end the screen watch of an owned session of the view, and
-/// `runtime.files.watch` and `runtime.files.unwatch` start and end a file watch of the view ([view sidecars](crate::view_sidecars)).
+/// `runtime.files.watch` and `runtime.files.unwatch` start and end a file watch of the view ([view sidecars](crate::view_sidecars)),
+/// and `composition.declaration`, `composition.place` and `composition.report` read, place and report the composition of the view
+/// ([view regions](crate::view_regions)).
 /// `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
@@ -198,6 +200,9 @@ pub fn route(command: &str) -> Route {
         "runtime.session.watch" => Route::SessionWatch,
         "runtime.session.unwatch" => Route::SessionUnwatch,
         "runtime.files.watch" | "runtime.files.unwatch" => Route::Files,
+        "composition.declaration" => Route::CompositionDeclaration,
+        "composition.place" => Route::CompositionPlace,
+        "composition.report" => Route::CompositionReport,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
