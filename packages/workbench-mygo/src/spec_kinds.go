@@ -25,6 +25,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardOverlayRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardOverlayRow(c, children)
 	}
+	kinds["cardTabClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), specTextOr(n, "title", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -596,6 +599,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["cardStatusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
 	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsSegmented"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}

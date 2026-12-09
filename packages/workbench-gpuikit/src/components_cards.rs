@@ -3014,3 +3014,122 @@ impl RenderOnce for CardToolRow {
 }
 
 // generated:end cardToolRow
+
+// generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardTabClose is the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the
+/// pointer, showing label in the color color, which the hover draws the background in no at tab-x-hover-mix. It is the element of its name
+/// with the role button.
+#[derive(IntoElement)]
+pub struct CardTabClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    title: SharedString,
+    color: Rgba,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl CardTabClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        color: Rgba,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            title: title.into(),
+            color,
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl CardTabClose {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let p = self.look.palette;
+        let hover_background = crate::components::mix(p.no, declarations().share("tab-x-hover-mix"), crate::components::transparent());
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .tipped(self.title.clone(), self.look.look())
+            .flex()
+            .items_center()
+            .text_color(self.color)
+            .pr(declarations().length("tab-x-pad"))
+            .pl(declarations().length("tab-x-pad"))
+            .opacity(declarations().number("tab-x-opacity"))
+            .rounded(self.look.step("r-2"))
+            .hover(move |style| style.bg(hover_background).opacity(declarations().number("opaque")))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-small-at-base"))
+                    .line_height(self.look.text("text-small-at-base") * declarations().number("line-height-tight"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for CardTabClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end cardTabClose

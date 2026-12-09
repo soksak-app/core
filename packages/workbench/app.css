@@ -1144,3 +1144,10 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__acts{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;margin-inline-start:auto;padding:var(--card-acts-pad);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 /* generated:end cardToolRow */
+
+/* generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+button.tab__x{display:flex;align-items:center;padding:0 var(--tab-x-pad);opacity:var(--tab-x-opacity);border:0;background:none;border-radius:var(--r-2);cursor:pointer}
+.tab__x__label{font-size:var(--text-small);line-height:var(--line-height-tight);flex:none;white-space:nowrap}
+button.tab__x:hover{background:color-mix(in srgb, var(--no) var(--tab-x-hover-mix), transparent);opacity:var(--opaque)}
+button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end cardTabClose */

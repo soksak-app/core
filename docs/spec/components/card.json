@@ -514,6 +514,81 @@
           "class": "group__name"
         }
       }
+    },
+    {
+      "name": "cardTabClose",
+      "family": "card",
+      "summary": "the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "default": "✕"
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "default": "닫기",
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "scale": "text-small-at-base",
+              "line": "line-height-tight",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "u-0",
+          "tab-x-pad"
+        ],
+        "radius": "r-2",
+        "color": "color",
+        "opacity": "tab-x-opacity"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "opacity": "opaque",
+            "background": {
+              "alpha": "tab-x-hover-mix",
+              "of": "no"
+            }
+          },
+          "design": "packages/workbench/app.css .tab__x:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "tab__x"
+        }
+      }
     }
   ]
 }

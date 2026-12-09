@@ -2162,7 +2162,7 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, rest);
       // A state of a field, a range or a button part may draw it at an alpha step, as a disabled field is drawn at half its opacity.
       if (opacity !== undefined) {
-        if (!(steps.has(opacity) && opacity.startsWith("alpha-"))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
+        if (!(steps.has(opacity) && opacity.startsWith("alpha-")) && !(childrenOf(component) !== undefined && /^\d*\.?\d+$/.test(chrome[opacity] ?? ""))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
         if (!["field", "range", "button"].includes(kind) && !rowDim) refuse(name, `the state ${state.state} draws an opacity only on a field, a range, a button part or a disabled row`);
       }
       // A state of a field, a range or a button part may show the cursor not-allowed, as a disabled field of the design does.
@@ -7590,7 +7590,8 @@ function goTextMethod(component) {
         if (over.border !== undefined) names.push("edge"), values.push(goColor(component, over.border));
         return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
       };
-      const inside = [...(hover === undefined ? [] : assign(hover.look, "\t\t")),
+      // The hover of a button of children may set a chrome opacity on its pressed element (F1987-20.00).
+      const inside = [...(hover?.look.opacity === undefined ? [] : [`\t\t${local}.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(hover.look.opacity)}, "")))`]), ...(hover === undefined ? [] : assign(hover.look, "\t\t")),
         ...hovers.flatMap((each) => [`\t\tif ${each.go} {`, ...assign(each.hover, "\t\t\t"), "\t\t}"])];
       if (inside.length > 0) hoverBlock.push("\tif hovered {", ...inside, "\t}");
       // The states after the hover in the spec set the variables again after it.
@@ -7919,8 +7920,8 @@ function rustLook(component, look, indent) {
   }
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
-    if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
-    calls.push(`.line_height(self.look.line(${size}))`);
+    if (look.line !== "line-height" && look.line !== "line-height-tight") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
+    calls.push(look.line === "line-height-tight" ? `.line_height(${size} * declarations().number("line-height-tight"))` : `.line_height(self.look.line(${size}))`);
   }
   if (look.weight !== undefined) {
     calls.push(`.font_weight(${rustWeight(look.weight)})`);
@@ -10379,7 +10380,9 @@ function rustTextComponent(component) {
   // The calls of the hover by the key that each draws, so a later state of the same key takes the place of the call (F1987-7.72).
   const hoverCalls = hover === undefined ? [] : [...(hoverColor !== undefined ? [["color", `.text_color(${rustField(hoverColor)})`]] : []),
     ...(hover.look.underline === true ? [["underline", ".underline()"]] : []), ...(hover.look.background !== undefined ? [["background", ".bg(hover_background)"]] : []),
-    ...(hover.look.border !== undefined ? [["border", ".border_color(hover_border)"]] : [])];
+    ...(hover.look.border !== undefined ? [["border", ".border_color(hover_border)"]] : []),
+    // The hover of a button of children may set a chrome opacity on its element, as the page draws it (F1987-20.00).
+    ...(hover.look.opacity !== undefined ? [["opacity", `.opacity(declarations().number(${JSON.stringify(hover.look.opacity)}))`]] : [])];
   const baseHover = hoverCalls.map(([, call]) => call);
   // The hover under a state: the calls of the hover of the keys that the state leaves, then the calls of the state, one call for each key.
   const overHoverCalls = (keys, call) => [...hoverCalls.filter(([key]) => !keys.includes(key)).map(([, each]) => each), ...keys.map(call)];
