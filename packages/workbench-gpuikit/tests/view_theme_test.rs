@@ -1,11 +1,15 @@
 //! The theme of the views of the gpuikit workbench ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): before the
 //! workbench sends a `syncSurfaces` request that holds a view, it sends `setTheme` with the theme of the window, `{scheme, tokens}`,
 //! whose tokens are the theme tokens of `themeTokens` of `workbench.json` with the values that the page workbench computes, and it sends
-//! the theme again when its scheme changes.
+//! the theme again when its scheme changes. A refused `setTheme` refuses the placement of the views of its request, and the next
+//! placement sends the theme again.
 
 use std::{
     rc::Rc,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
@@ -58,6 +62,15 @@ fn model() -> Model {
 /// open opens a window of 1200 by 800 whose shell shows model with the system appearance dark, records each host call into the
 /// returned record, and draws frames until its calls have run.
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+    open_refusing(app, model, Arc::default())
+}
+
+/// open_refusing opens the window of open, whose host refuses each `setTheme` while refuse holds.
+fn open_refusing(
+    app: &mut TestAppContext,
+    model: Model,
+    refuse: Arc<AtomicBool>,
+) -> (Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let record: Record = Arc::default();
@@ -70,6 +83,9 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            "setTheme" if refuse.load(Ordering::SeqCst) => {
+                Err("the theme store is gone".to_string())
+            }
             _ => Ok(Value::Null),
         }
     });
@@ -199,4 +215,44 @@ fn the_workbench_sends_the_theme_again_when_its_scheme_changes() {
     // A frame that changes no theme sends none.
     settle(cx);
     assert_eq!(themes(&record).len(), 2);
+}
+
+#[test]
+fn a_refused_theme_refuses_the_placement_of_the_views_and_the_next_placement_sends_it_again() {
+    let mut app = TestAppContext::single();
+    let refuse = Arc::new(AtomicBool::new(true));
+    let (shell, cx, record) = open_refusing(&mut app, model(), refuse.clone());
+    let calls = names(&record);
+    assert!(
+        calls.iter().filter(|name| *name == "setTheme").count() >= 2,
+        "the placement of the views did not send the refused theme again: {calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|name| name == "syncSurfaces"),
+        "a view was placed after the host refused the theme: {calls:?}"
+    );
+    let failures = cx.update(|_, cx| shell.read(cx).model().failures.clone());
+    assert!(
+        failures
+            .iter()
+            .any(|failure| failure.text.contains("setTheme")
+                && failure.text.contains("the theme store is gone")),
+        "the window shows no error of the refused theme: {failures:?}"
+    );
+    // The host takes the theme again, and the next placement sends it before it places the view.
+    refuse.store(false, Ordering::SeqCst);
+    let before = names(&record).len();
+    cx.simulate_resize(size(px(1100.), px(800.)));
+    settle(cx);
+    let after: Vec<String> = names(&record)[before..].to_vec();
+    let theme = after.iter().position(|name| name == "setTheme");
+    let sync = after.iter().position(|name| name == "syncSurfaces");
+    assert!(
+        sync.is_some(),
+        "the next placement placed no view: {after:?}"
+    );
+    assert!(
+        theme.is_some_and(|theme| Some(theme) < sync),
+        "the next placement did not send the theme before the view: {after:?}"
+    );
 }
