@@ -4716,7 +4716,9 @@ function surfaceTextSize(surfaceId) {
   const tabId = isOverlaySurface(surfaceId) ? surfaceId.split("/")[1] : surfaceId;
   const card = grid?.cards.find((item) => tabsOf(item).some((t) => t.id === tabId));
   if (card) return value("textSize") * cardTextSize(card);
-  // A section and the open dialog surface, a shown modal included, are in no card and read the frame factor (docs/spec/text-size.md).
+  // A section, the open dialog surface, a shown modal included, and the tab of a layer without a home with its overlays are in no card
+  // and read the frame factor (docs/spec/text-size.md).
+  if (looseLayers.some((tab) => tab.id === tabId)) return value("textSize");
   return sectionSurfaceShown(surfaceId) || dialogSurface() === surfaceId ? value("textSize") : null;
 }
 
