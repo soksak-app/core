@@ -479,7 +479,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__meta"
+          "class": "notice-center__meta",
+          "tag": "div"
         }
       }
     },
@@ -512,7 +513,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__actions"
+          "class": "notice-center__actions",
+          "tag": "div"
         }
       }
     },
@@ -541,7 +543,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__side"
+          "class": "notice-center__side",
+          "tag": "div"
         }
       }
     },

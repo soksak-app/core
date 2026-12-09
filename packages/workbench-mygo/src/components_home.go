@@ -219,7 +219,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 				ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeNameText).FontWeight(600).TextColor(s.palette.Fg)
 				if s.isOpen(project.ID) {
 					// The badge box is keyed by its project, so the tree holds it as the element of the open project.
-					s.drawBadge(c, ui.Box(c.Key("home-open-"+project.ID)), "열림", "acc", "", s.readSettingsPane())
+					s.controlsBadge(c.Key("home-open-"+project.ID), "", "", "열림", "", "acc", "", false)
 				}
 			})
 			// The path is its own element beside the open button, as the design's .ln-path is beside .ln-name. The element tree holds

@@ -531,7 +531,7 @@ fn spec_elements_are_registered_per_surface() {
 #[test]
 fn the_spec_dispatcher_draws_registered_kinds_and_records_gaps() {
     let reported = Rc::new(RefCell::new(Vec::<String>::new()));
-    let drawer: SpecDrawer = Rc::new(|_, _, _, _| div().into_any_element());
+    let drawer = SpecDrawer::new(|_, _, _, _| div().into_any_element());
     let generated = BTreeMap::from([("statusText".to_string(), drawer.clone())]);
     let plan = BTreeMap::from([("roomBubble".to_string(), drawer)]);
     let sink = reported.clone();

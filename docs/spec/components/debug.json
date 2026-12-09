@@ -258,7 +258,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "dbg-row__acts"
+          "class": "dbg-row__acts",
+          "tag": "span"
         }
       }
     },
@@ -477,7 +478,7 @@
     {
       "name": "debugFileText",
       "family": "debug",
-      "summary": "the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable",
+      "summary": "the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while tail is set",
       "element": "name",
       "role": null,
       "params": [
@@ -488,8 +489,13 @@
         {
           "name": "text",
           "kind": "text"
+        },
+        {
+          "name": "tail",
+          "kind": "flag"
         }
       ],
+      "follow": "tail",
       "parts": {
         "kind": "text",
         "text": "text"
@@ -535,7 +541,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "dbg-card__pick"
+          "class": "dbg-card__pick",
+          "tag": "div"
         }
       }
     },

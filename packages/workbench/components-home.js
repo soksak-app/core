@@ -28,7 +28,7 @@ export function homeSearchBoxElement(root, { name, label = "" } = {}) {
   root.className = "home__search";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end homeSearchBox
@@ -105,16 +105,18 @@ export function homeSearch() {
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit and returns root. */
-export function homeFootElement(root) {
+/** Creates the div of the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit in the document doc, sets its class and returns it. */
+export function homeFootElement(doc) {
+  const root = doc.createElement("div");
   root.className = "home__hint";
   return root;
 }
 // generated:end homeFoot
 
 // generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to a key hint of the home footer, its key cap and then its label and returns root. */
-export function homeFootKeyElement(root) {
+/** Creates the span of a key hint of the home footer, its key cap and then its label in the document doc, sets its class and returns it. */
+export function homeFootKeyElement(doc) {
+  const root = doc.createElement("span");
   root.className = "home__hint-pair";
   return root;
 }
@@ -158,8 +160,9 @@ export function homeButton(label, { tone = null, icon = null, expose, command = 
 }
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows, the list box of the element name and the label and returns root. */
-export function homeListElement(root, { name, label } = {}) {
+/** Creates the div of the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows in the document doc, sets its class and returns it. */
+export function homeListElement(doc, { name, label } = {}) {
+  const root = doc.createElement("div");
   root.className = "home__list";
   root.dataset.expose = name;
   root.setAttribute("role", "listbox");
@@ -179,8 +182,9 @@ export function homeGroupTitleElement(doc, { text } = {}) {
 // generated:end homeGroupTitle
 
 // generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it and returns root. */
-export function homeEntryElement(root) {
+/** Creates the div of the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it in the document doc, sets its class and returns it. */
+export function homeEntryElement(doc) {
+  const root = doc.createElement("div");
   root.className = "home-entry";
   return root;
 }
@@ -304,8 +308,9 @@ export function homeRowMissingElement(doc, { name = null, text } = {}) {
 // generated:end homeRowMissing
 
 // generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink and returns root. */
-export function homeRowMetaElement(root) {
+/** Creates the div of the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink in the document doc, sets its class and returns it. */
+export function homeRowMetaElement(doc) {
+  const root = doc.createElement("div");
   root.className = "home-row__meta";
   return root;
 }
@@ -321,8 +326,9 @@ export function homeRowMetaLineElement(doc, { text } = {}) {
 }
 // generated:end homeRowMetaLine
 // generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer and returns root. */
-export function homeRowActionsElement(root, { selected = false, pinned = false } = {}) {
+/** Creates the div of the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer in the document doc, sets its class and returns it. */
+export function homeRowActionsElement(doc, { selected = false, pinned = false } = {}) {
+  const root = doc.createElement("div");
   root.className = "home-row__actions";
   root.dataset.selected = String(selected);
   root.dataset.pinned = String(pinned);

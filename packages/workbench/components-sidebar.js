@@ -59,7 +59,7 @@ export function sidebarSectionHeaderElement(root, { name, label = "" } = {}) {
   root.className = "set__head";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "listitem");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end sidebarSectionHeader
@@ -81,7 +81,7 @@ export function sidebarStatusElement(root, { name, label = "" } = {}) {
   root.className = "card-sidebar__status";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end sidebarStatus
@@ -195,7 +195,15 @@ export function sidebarHeadElement(root, { name, label = "" } = {}) {
   root.className = "sidebar-head";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end sidebarHead
+
+// generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Sets the class of root to the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard focus holds and returns root. */
+export function sidebarLineHoldElement(root) {
+  root.className = "sidebar__line-hold";
+  return root;
+}
+// generated:end sidebarLineHold

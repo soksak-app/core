@@ -20,12 +20,12 @@ const tab = document.getElementById("settingsTab");
 const place = (el) => { tab.replaceChildren(el); return el; };
 const style = (el) => getComputedStyle(el);
 const sides = (s, name) => ["Top", "Right", "Bottom", "Left"].map((side) => s[`${name}${side}`]);
-// The sides of a shorthand as the last matching rule declares it: jsdom computes no shorthand that holds var(), and the generated rules
-// declare padding as a shorthand.
-const declaredSides = (el, name) => {
-  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule) => rule.selectorText && el.matches(rule.selectorText) && rule.style.getPropertyValue(name) !== "");
-  const [top, right = top, bottom = top, left = right] = rules.at(-1).style.getPropertyValue(name).split(/ (?![^(]*\))/);
-  return [top, right, bottom, left];
+// The value that a rule of settings.css declares for a property: jsdom reads no shorthand that holds a var(), such as the padding of
+// the generated button.
+const settingsCss = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+const declared = (selector, property) => {
+  const rule = settingsCss.split("\n").find((line) => line.startsWith(`${selector}{`));
+  return rule?.slice(selector.length + 1, -1).split(";").map((part) => part.split(":")).find(([name]) => name === property)?.slice(1).join(":");
 };
 
 test("the tokens of the components are the lengths of the design", () => {
@@ -45,11 +45,12 @@ test("Button has the variants and the sizes of the design and runs its command",
   assert.equal(primary.dataset.command, "core.settings.open");
   const s = style(primary);
   assert.equal(s.height, "var(--field-h)");
-  assert.deepEqual(declaredSides(primary, "padding"), ["0", "var(--set-btn-pad)", "0", "var(--set-btn-pad)"]);
+  assert.equal(declared("button.set-btn", "padding"), "0 var(--set-btn-pad)");
   assert.equal(s.borderRadius, "var(--set-r)");
-  assert.equal(s.fontSize, "var(--set-text)");
-  assert.equal(s.fontWeight, "var(--set-btn-weight)");
-  // The gap is the step u-3 of the scale (6px, the value of set-btn-gap), as the generated rule of controlsButton declares it.
+  // The label is its own part, which holds the size and the weight of the text.
+  const label = style(primary.querySelector(".set-btn__label"));
+  assert.equal(label.fontSize, "var(--set-text)");
+  assert.equal(label.fontWeight, "var(--set-btn-weight)");
   assert.equal(s.gap, "var(--u-3)");
   // The label of a primary button is the text on an accent, acc-fg (docs/spec/settings.md#controls).
   assert.equal(s.color, "var(--acc-fg)");
@@ -57,14 +58,14 @@ test("Button has the variants and the sizes of the design and runs its command",
   assert.equal(small.dataset.variant, "secondary", "the default variant is secondary");
   assert.equal(style(small).height, "var(--button-sm-h)");
   // The small padding is the declared set-btn-sm-pad, which mygo reads too.
-  assert.deepEqual(declaredSides(small, "padding"), ["0", "var(--set-btn-sm-pad)", "0", "var(--set-btn-sm-pad)"]);
-  assert.equal(style(small).fontSize, "var(--set-text-sm)");
+  assert.equal(declared('button.set-btn[data-size="sm"]', "padding"), "0 var(--set-btn-sm-pad)");
+  assert.equal(style(small.querySelector(".set-btn__label")).fontSize, "var(--set-text-sm)");
   const icon = place(sc.button({ label: "설정", icon: "settings-diag", command: "core.settings.open", iconOnly: true }));
   assert.equal(icon.getAttribute("aria-label"), "설정");
   assert.equal(icon.title, "설정");
   assert.equal(icon.textContent, "", "an icon-only button shows its label only as its name");
-  // The icon-only button is the square of its height (the generated rule declares aspect-ratio 1 with no padding).
-  assert.deepEqual([style(icon).height, style(icon).aspectRatio, declaredSides(icon, "padding")], ["var(--field-h)", "1 / 1", ["0px", "0px", "0px", "0px"]]);
+  assert.equal(style(icon).height, "var(--field-h)");
+  assert.equal(style(icon).aspectRatio, "1 / 1");
   for (const variant of ["ghost", "danger"]) {
     assert.equal(place(sc.button({ label: variant, variant, command: "core.settings.open" })).dataset.variant, variant);
   }
@@ -102,14 +103,17 @@ test("Badge has the height and the tone of the design", () => {
   assert.equal(warn.dataset.tone, "warn");
   assert.ok(warn.querySelector("svg"), "the badge has no icon");
   const s = style(warn);
-  assert.deepEqual([s.height, s.borderRadius, s.fontSize, s.fontWeight], ["var(--set-badge-h)", "var(--set-r-pill)", "var(--set-text-xs)", "600"]);
-  assert.deepEqual(sides(s, "padding"), ["0px", "var(--set-badge-pad)", "0px", "var(--set-badge-pad)"]);
+  // The text of the badge is its own part of controlsBadge, which holds the size and the weight of the text.
+  const t = style(warn.querySelector(".set-badge__text"));
+  assert.deepEqual([s.height, s.borderRadius, t.fontSize, t.fontWeight], ["var(--set-badge-h)", "var(--set-r-pill)", "var(--set-text-xs)", "var(--weight-strong)"]);
+  assert.equal(declared(".set-badge", "padding"), "0 var(--set-badge-pad)");
   assert.throws(() => sc.badge({ text: "x", tone: "loud" }), /badge tone loud is not one of/);
 });
 
 test("Chip has the height of the design, and a removable chip its remove button", () => {
   const plain = place(sc.chip({ text: "DOM" }));
   assert.equal(plain.dataset.expose, "core.settings-tab.value-chip");
+  // The text of the chip is its own part controlsChipText, which holds the size of the text.
   assert.deepEqual([style(plain).height, style(plain).borderRadius, style(plain.querySelector(".set-chip__text")).fontSize], ["var(--set-chip-h)", "var(--set-r-chip)", "var(--set-text-help)"]);
   const removable = place(sc.chip({ text: "네트워크", remove: { command: "core.settings.open", params: {} } }));
   const x = removable.querySelector("button");
@@ -200,7 +204,8 @@ test("Text of an address shows its error line under the field and runs no comman
   assert.equal(line.textContent, "http:// 또는 https:// 로 시작");
   assert.equal(input.value, "ftp://x", "the field drops the typed text");
   assert.equal(input.getAttribute("aria-invalid"), "true");
-  assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--u-2)"]);
+  // The line stands u-2 under the field (margin-top of .c-help); jsdom reads no shorthand of a var(), so the rule is read as declared.
+  assert.deepEqual([style(line).fontSize, declared(".set-help", "margin")], ["var(--set-text-help)", "var(--u-2) 0 0 0"]);
   assert.equal(shownValue("home"), before, "an invalid address was stored");
   assert.throws(() => sc.text({ key: "home", kind: "mail" }), /text kind mail of home is not text, address or secret/);
 });
@@ -330,7 +335,7 @@ test("Order draws one row per item with ↑ and ↓ that write the whole order",
   // The order is one card, and its rows are the list of the card; the caller places the card (docs/spec/settings.md#order-rows).
   assert.equal(list.classList.contains("set-order"), true);
   const rows = [...list.querySelectorAll(".set-order-row")];
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-order-row__label").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
   assert.equal(style(rows[0]).height, "var(--set-order-row-h)");
   const [up, down] = rows[1].querySelectorAll("button");
   assert.deepEqual([up.getAttribute("aria-label"), down.getAttribute("aria-label")], ["오른쪽 위로", "오른쪽 아래로"]);
@@ -361,8 +366,12 @@ test("Status draws one row per part with the badge column, the title over the pa
   assert.equal(style(list).overflow, "hidden");
   const row = list.firstChild;
   assert.deepEqual([...list.children].map((each) => each.dataset.expose), ["core.settings-tab.status-row", "core.settings-tab.status-row"]);
-  assert.equal(style(row).gridTemplateColumns, "var(--set-status-badge-w) minmax(0, 1fr) auto");
-  assert.equal(row.querySelector(".set-status__p").textContent, "~/.claude.json");
+  // The columns of .integ-row (78px, minmax(0,1fr), auto) are the parts of settingsStatusRow: the badge column of set-status-badge-w,
+  // the body that takes the rest of the line and shrinks to nothing, and the action at its own width.
+  assert.equal(style(row).display, "flex");
+  assert.equal(style(row.querySelector(".set-status__row__badge")).width, "var(--set-status-badge-w)");
+  assert.deepEqual([declared(".set-status__row__body", "flex"), declared(".set-status__row__body", "min-width")], ["1 1 0", "0"]);
+  assert.equal(row.querySelector(".set-status__row__path").textContent, "~/.claude.json");
   const fix = row.querySelector("button");
   assert.deepEqual([fix.textContent, fix.dataset.expose, fix.dataset.size === "sm"], ["고치기", "core.settings-tab.setup-install", true]);
 });

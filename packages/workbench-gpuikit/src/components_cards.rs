@@ -1545,7 +1545,16 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// as the page draws `.card[data-focused=true] .tab[data-active=true]`; the tab reports for its key whether it draws that border in
 /// `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
 /// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
-pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+/// It is a type of the component set, so the component file exports no alias of a GPUI type.
+#[derive(Clone)]
+pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);
+
+impl TabMenu {
+    /// new returns the handler that runs menu with the point of the click in the window.
+    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        Self(Rc::new(menu))
+    }
+}
 
 #[derive(IntoElement)]
 pub struct CardTab {
@@ -1741,7 +1750,7 @@ impl RenderOnce for CardTab {
             .when_some(self.menu, |tab, menu| {
                 tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();
-                    menu(event.position, window, cx)
+                    (menu.0)(event.position, window, cx)
                 })
             })
             .when_some(self.activity, |tab, activity| {
@@ -3161,3 +3170,60 @@ impl RenderOnce for CardTabClose {
 }
 
 // generated:end cardTabClose
+
+// generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardLineHold is the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds: a
+/// row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardLineHold {
+    children: Vec<gpui_kit::AnyElement>,
+    hold: Option<crate::components::Hold>,
+}
+
+impl CardLineHold {
+    /// new returns the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+            hold: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardLineHold {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl CardLineHold {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
+        div().flex().flex_none().w_full().children(self.children)
+    }
+}
+
+impl CardLineHold {
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for CardLineHold {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let hold = self.hold.take();
+        let object = self.object(window, cx);
+        crate::components::Hold::on(hold, object)
+    }
+}
+
+// generated:end cardLineHold

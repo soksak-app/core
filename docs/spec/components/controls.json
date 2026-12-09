@@ -147,7 +147,8 @@
               "set-seg-b-pad"
             ],
             "gap": "set-seg-b-gap",
-            "radius": "set-r-in"
+            "radius": "set-r-in",
+            "reset": "font"
           },
           "states": [
             {
@@ -260,7 +261,8 @@
         "color": "fg",
         "background": "bg",
         "border": "edge",
-        "edge": true
+        "edge": true,
+        "reset": "font"
       },
       "title": "{label} 보기",
       "states": [
@@ -1654,6 +1656,14 @@
           "kind": "item"
         },
         {
+          "name": "tip",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "title"
+          ]
+        },
+        {
           "name": "icon",
           "kind": "icon",
           "optional": true
@@ -1726,7 +1736,8 @@
         "edge": true,
         "border": "edge",
         "background": "card",
-        "color": "fg"
+        "color": "fg",
+        "fixed": true
       },
       "states": [
         {
@@ -2070,6 +2081,758 @@
       "targets": {
         "page": {
           "class": "set-chip__x"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "controlsTextBox",
+      "family": "controls",
+      "summary": "Text: the field and its error line under it, in one column of the width of the field",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-text-w"
+        }
+      }
+    },
+    {
+      "name": "controlsHelpLine",
+      "family": "controls",
+      "summary": "the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "shown",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "margin": [
+          "u-2",
+          "u-0",
+          "u-0",
+          "u-0"
+        ],
+        "text": {
+          "font": "ui-font",
+          "size": "set-text-help",
+          "line": "set-help-line"
+        },
+        "reveal": {
+          "flags": [
+            "shown"
+          ],
+          "leave": true
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-help"
+        }
+      }
+    },
+    {
+      "name": "controlsHelpIcon",
+      "family": "controls",
+      "summary": "the warn icon at the start of a help line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "badge-warn"
+        },
+        {
+          "name": "tone",
+          "kind": "tone",
+          "tones": {
+            "warn": "warn"
+          },
+          "default": "no"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "set-menu-icon",
+        "stroke": "design",
+        "color": "tone"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-help__icon"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "controlsHelpText",
+      "family": "controls",
+      "summary": "the message of a help line, in the error or the warn color",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "warn",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "color": "no",
+        "wrap": "anywhere"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-help__text"
+        }
+      },
+      "modifiers": [
+        {
+          "modifier": "warn",
+          "look": {
+            "color": "warn"
+          }
+        }
+      ]
+    },
+    {
+      "name": "controlsSlider",
+      "family": "controls",
+      "summary": "Slider: the range filled in rail up to the value with a round thumb, followed by the value box",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-slider-gap",
+        "width": "fill",
+        "shrink": "width"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-slider"
+        }
+      }
+    },
+    {
+      "name": "controlsSliderRange",
+      "family": "controls",
+      "summary": "the range of a Slider: a track in edge filled in rail up to the value, with a round thumb",
+      "element": "name",
+      "role": "slider",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "number"
+        },
+        {
+          "name": "min",
+          "kind": "number"
+        },
+        {
+          "name": "max",
+          "kind": "number"
+        },
+        {
+          "name": "step",
+          "kind": "number",
+          "default": 1
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "range",
+        "value": "value",
+        "min": "min",
+        "max": "max",
+        "step": "step",
+        "label": "label",
+        "change": "change"
+      },
+      "look": {
+        "height": "set-range-h",
+        "radius": "set-range-r",
+        "minWidth": "set-range-min-w",
+        "cursor": "pointer",
+        "track": "edge",
+        "fill": "rail",
+        "thumb": {
+          "diameter": "set-range-thumb",
+          "ring": "set-range-thumb-ring",
+          "color": "rail",
+          "ringColor": "bg1",
+          "edge": "rail"
+        }
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-range"
+        }
+      }
+    },
+    {
+      "name": "controlsKeyBox",
+      "family": "controls",
+      "summary": "the key of a shortcut line: its text in the mono font in a small edged box, in fg2",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-kbd",
+        "wrap": "none",
+        "color": "fg2",
+        "padding": [
+          "u-0",
+          "u-2"
+        ],
+        "radius": "set-r-in",
+        "border": "edge"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys__key",
+          "tag": "kbd"
+        }
+      }
+    },
+    {
+      "name": "controlsKeyText",
+      "family": "controls",
+      "summary": "the label after the key of a shortcut line, in the help size in muted",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text-help",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys__label"
+        }
+      }
+    },
+    {
+      "name": "controlsKeyItem",
+      "family": "controls",
+      "summary": "one key of a shortcut line: the key box and its label, in a row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys__item"
+        }
+      }
+    },
+    {
+      "name": "controlsKeyLine",
+      "family": "controls",
+      "summary": "a wrapping line of key items, each key box followed by its label, then the controls",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "wrap": true,
+        "margin": [
+          "u-4",
+          "u-0",
+          "u-0",
+          "u-0"
+        ],
+        "gap": "set-keys-gap-x",
+        "gapY": "set-keys-gap-y",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys"
+        }
+      }
+    },
+    {
+      "name": "controlsChoiceText",
+      "family": "controls",
+      "summary": "the text of a choice, in the row label weight, which wraps between words and inside a long word",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "weight": "weight-medium",
+        "wrap": "anywhere",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-choice__text"
+        }
+      }
+    },
+    {
+      "name": "controlsChoiceBody",
+      "family": "controls",
+      "summary": "the body of a choice: its text and the help caption under it, in a column that takes the rest of the row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-2",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-choice__body"
+        }
+      }
+    },
+    {
+      "name": "controlsChoiceRow",
+      "family": "controls",
+      "summary": "one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "topLine",
+          "kind": "length",
+          "default": "bw"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-row-gap",
+        "minHeight": "set-row-h",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
+        "borderTop": {
+          "width": "topLine",
+          "color": "rule",
+          "skipFirst": true
+        },
+        "width": "fill"
+      },
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-choice"
+        }
+      },
+      "states": []
+    },
+    {
+      "name": "controlsFolder",
+      "family": "controls",
+      "summary": "the folder control: the folder path, which wraps, and the small Browse button after it",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "wrap": true,
+        "align": "center",
+        "width": "fill",
+        "gap": "u-4",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-folder-box"
+        }
+      }
+    },
+    {
+      "name": "controlsBadge",
+      "family": "controls",
+      "summary": "Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "optional": true
+        },
+        {
+          "name": "tone",
+          "kind": "tone",
+          "mix": "set-badge-mix",
+          "tones": {
+            "ok": {
+              "fill": "ok",
+              "color": "ok"
+            },
+            "acc": {
+              "fill": "rail",
+              "color": "rail"
+            },
+            "warn": {
+              "fill": "warn",
+              "color": "warn"
+            },
+            "err": {
+              "fill": "no",
+              "color": "no"
+            },
+            "neutral": {
+              "fill": "fg2",
+              "color": "fg2"
+            }
+          },
+          "default": {
+            "fill": "fg2",
+            "color": "fg2"
+          }
+        },
+        {
+          "name": "tip",
+          "kind": "text",
+          "into": [
+            "title"
+          ],
+          "optional": true
+        },
+        {
+          "name": "chip",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design",
+              "color": "tone"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "text",
+            "look": {
+              "wrap": "none",
+              "font": "ui-font",
+              "size": "set-text-xs",
+              "weight": "weight-strong",
+              "color": "tone"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "set-badge-h",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
+        "radius": "set-r-pill",
+        "fill": "tone",
+        "color": "tone",
+        "gap": "u-2",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "chip",
+          "look": {
+            "height": "set-chip-badge-h",
+            "padding": [
+              "u-0",
+              "set-chip-badge-pad"
+            ],
+            "size": "set-text-chip-badge"
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-badge"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "controlsAppliedMark",
+      "family": "controls",
+      "summary": "the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text-xs",
+              "weight": "weight-strong",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "set-badge-h",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
+        "radius": "set-r-pill",
+        "background": {
+          "alpha": "set-badge-mix",
+          "of": "warn"
+        },
+        "color": "warn",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-applied"
         }
       },
       "files": {

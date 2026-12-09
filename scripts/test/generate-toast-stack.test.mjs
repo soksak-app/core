@@ -76,12 +76,17 @@ test("the reader takes a stack of a form, a spread and children, and refuses the
 test("a stack of the page is a fixed reversed column above the status bar that scrolls inside its share of the window", () => {
   const component = readFirst(sampleStack());
   holds(written("page", component), [
-    "export function sampleStackElement(root, { form = \"card\", spread = false } = {}) {",
-    '  root.className = "sample-stack";',
-    "  root.dataset.form = form;",
-    '  if (spread) root.dataset.spread = "";',
-    "  else delete root.dataset.spread;",
-    "  return root;",
+    "export function sampleStackElement(doc, { form = \"card\", spread = false } = {}) {",
+    '  return sampleStackUpdate(doc.createElement("div"), { form, spread });',
+    "}",
+  ], "the page factory");
+  holds(written("page", component), [
+    "export function sampleStackUpdate(el, { form = \"card\", spread = false } = {}) {",
+    '  el.className = "sample-stack";',
+    "  el.dataset.form = form;",
+    '  if (spread) el.dataset.spread = "";',
+    "  else delete el.dataset.spread;",
+    "  return el;",
     "}",
   ], "the page factory");
   assert.equal(written("page", component, 1), [
@@ -172,7 +177,9 @@ test("toastStack of the spec places the toasts in every host, and no host draws 
   const notice = read("packages/workbench/components-notice.js");
   assert.ok(!notice.includes("export function noticeToasts(") && !notice.includes("export function noticeToastList("), "components-notice.js still makes the stack by hand");
   const view = read("packages/workbench/notice-view.js");
-  assert.ok(view.includes("toastStackElement("), "notice-view.js does not draw toastStack");
+  assert.ok(view.includes("toastStackElement(document)"), "notice-view.js does not create toastStack once");
+  assert.ok(view.includes("toastStackUpdate(holder, { form: style })"), "notice-view.js does not update the kept toastStack");
+  assert.ok(!view.includes("toastStackElement(document.createElement("), "notice-view.js creates the holder of toastStack by hand");
   assert.ok(/node\.replaceChildren\(head, \.\.\.actions\.children, \.\.\.counted, lineClose, bar\)/.test(view), "the page line does not hold the count before its close control");
   const mygo = read("packages/workbench-mygo/src/errors_screen.go");
   assert.ok(mygo.includes("s.toastStack(c, style, stackHeight, &s.toastScroll, drawRows)"), "mygo does not draw toastStack");

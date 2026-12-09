@@ -906,7 +906,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 .set-reset { font-size: var(--text-caption); }
 .set-row:has(.set-reset) { flex-wrap: wrap; }
 /* The mark of the common tab that the project value of a setting applies stands where the project tab has its reset (docs/spec/settings.md#scope-of-a-control). */
-.set-applied { font-size: var(--text-caption); color: var(--focus); white-space: nowrap; }
 
 /* The text scale of card content is the product of the frame scale and the card scale (docs/spec/text-size.md). The plane uses data-text-zoom and --text-zoom only when that value is not
    1. WebKit does not enlarge the percentage size of a zoom element, so the host
@@ -1205,3 +1204,11 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .work-empty{display:flex;flex-direction:column-reverse;align-content:flex-start;justify-content:center;gap:var(--placeholder-gap);flex-wrap:wrap;position:relative;overflow:hidden;color:var(--muted)}
 /* generated:end workEmptyState */
+
+/* generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card__line-hold{display:flex;flex:0 0 auto;width:var(--fill)}
+/* generated:end cardLineHold */
+
+/* generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar__line-hold{display:flex;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end sidebarLineHold */

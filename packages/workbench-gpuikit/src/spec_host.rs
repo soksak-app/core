@@ -10,12 +10,13 @@ use std::{
     rc::Rc,
 };
 
-use gpui_kit::{AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::IntoElement;
 
 use serde_json::{Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 
 use crate::{
+    components_top::spec_layer_frame,
     events::Event,
     layers::Frame,
     layout::spaces::space_tabs,
@@ -28,7 +29,6 @@ use crate::{
         spec_load_of, spec_monotonic,
     },
     surfaces::SurfaceSlots,
-    top_layer::TopShape,
     view_commands,
 };
 
@@ -266,19 +266,10 @@ impl Model {
 /// from what lies under it ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 pub fn spec_layer_part(
     layer: &SpecLayer,
-    tree: AnyElement,
+    tree: impl IntoElement,
     top: Option<&Rc<SurfaceSlots>>,
-) -> AnyElement {
-    let frame = div()
-        .absolute()
-        .left(px(layer.frame.x as f32))
-        .top(px(layer.frame.y as f32))
-        .w(px(layer.frame.width as f32))
-        .h(px(layer.frame.height as f32))
-        .overflow_hidden()
-        .occlude()
-        .child(tree);
-    TopShape::new(top, format!("spec {}", layer.surface), px(0.), frame).into_any_element()
+) -> impl IntoElement {
+    spec_layer_frame(&layer.frame, &layer.surface, tree, top)
 }
 
 /// spec_request returns the run of call, the event of an element of the spec surface surface, on the view of the service of its

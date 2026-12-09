@@ -153,7 +153,7 @@ test("the layout grid of a List wraps its rows into lines on every host", () => 
 });
 
 test("the gpuikit suggest keys are intercepted before the field's actions", () => {
-  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_spec.rs"), "utf8");
   // gpui dispatches key bindings before any key_down listener, the capture phase too,
   // so only an intercepted keystroke keeps Enter and the arrows from the InputState actions.
   assert.match(rust, /intercept_keystrokes/);
@@ -168,9 +168,9 @@ test("a List scrolls its rows in the generated scroll part of the list on every 
   assert.equal(scroll.look.scroll, true);
   const js = readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8");
   const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_host.go"), "utf8");
-  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_spec.rs"), "utf8");
   const body = (text, start) => text.slice(text.indexOf(start), text.indexOf("\n}", text.indexOf(start)));
-  assert.match(body(js, "export function specList("), /genericListScrollElement\(doc\.createElement\("div"\)\)/);
+  assert.match(body(js, "export function specList("), /genericListScrollElement\(doc\)/);
   assert.match(body(go, "func (s *Shell) specList("), /s\.genericListScroll\(c, func\(\) \{/);
   assert.doesNotMatch(body(go, "func (s *Shell) specList("), /ui\.Scroll\(c\)/);
   assert.match(body(rust, "pub fn spec_list("), /GenericListScroll::new\(&scroll, look\)/);
@@ -200,7 +200,7 @@ test("each gpuikit suggestion row is bound and identified by its row key, not by
 
 test("the suggestion list stands at the caret of its field on the page and in gpuikit", () => {
   const js = readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8");
-  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_spec.rs"), "utf8");
   const body = (text, start) => text.slice(text.indexOf(start), text.indexOf("\n}", text.indexOf(start)));
   // The page measures the caret in a mirror of the field, the field box with the text before the caret and a marker after it.
   assert.match(js, /export function specCaretRect\(el, caret\)/);

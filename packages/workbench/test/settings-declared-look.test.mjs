@@ -68,7 +68,8 @@ test("a section is the bordered box of the design with a line between its rows",
   assert.equal(first.borderTopStyle, "none");
   assert.deepEqual(["set-row-pad-y", "set-row-pad-x", "set-row-gap"].map((name) => chrome[name]), ["10px", "14px", "16px"]);
   // .c-grp{margin-bottom:22px}, .c-grp-t{font-size:12px;font-weight:650;margin:0 0 2px 2px}, .c-grp-d{font-size:11.5px;margin:0 0 8px 2px}
-  assert.equal(style(section).marginBottom, "var(--set-grp-gap)");
+  // The section is settingsSection of the spec, whose margin is one shorthand, which jsdom keeps only in the rule.
+  assert.equal(declared(".set-group", "margin"), "0 0 var(--set-grp-gap) 0");
   const title = style(section.querySelector(".set-group__name"));
   // The title and the description are controlsSectionTitle and controlsSectionDescription of the spec, which draw the space of the
   // design's margins as their padding; jsdom drops a var() shorthand from the computed style, so the padding is read from the rule.
@@ -100,15 +101,17 @@ test("the row of an item that depends on a switch is the sub row of the design w
   tab.replaceChildren(subSection);
   const [parent, sub] = subSection.querySelector(":scope > .set-box").children;
   assert.equal(style(parent).paddingLeft, "var(--set-row-pad-x)");
-  assert.equal(style(sub).paddingLeft, "var(--set-row-sub-pad)");
+  // The sub row stands in the line settingsRowBranch of the spec, which starts it set-row-sub-pad inside the box and draws its branch.
+  assert.ok(sub.classList.contains("set-row-branch"), `the sub row stands in ${sub.className}`);
+  assert.equal(declared(".set-row-branch", "padding"), "var(--set-row-pad-y) var(--set-row-pad-x) var(--set-row-pad-y) var(--set-row-sub-pad)");
   assert.equal(style(sub).position, "relative");
-  const branch = ".set-box > .set-row--indent::before";
+  const branch = ".set-row-branch::before";
   assert.deepEqual(["left", "top", "height", "width", "border-left", "border-bottom", "border-bottom-left-radius"].map((name) => declared(branch, name)), [
     "var(--set-row-sub-branch-x)", "calc(0px - var(--bw))", "calc(var(--center) + var(--bw))", "var(--set-row-sub-branch-w)",
     "var(--bw) solid var(--edge)", "var(--bw) solid var(--edge)", "var(--set-row-sub-branch-r)",
   ]);
   // A narrow box keeps the start of the sub row, so the branch line stays before its label (docs/spec/settings.md#rows).
-  assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row--indent \{\s*padding-left: var\(--set-row-sub-pad\);\s*\}/);
+  assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row-branch \{\s*padding: var\(--u-2\) var\(--u-6\) var\(--u-2\) var\(--set-row-sub-pad\);\s*\}/);
   assert.deepEqual(["set-row-sub-pad", "set-row-sub-branch-x", "set-row-sub-branch-w", "set-row-sub-branch-r"].map((name) => chrome[name]),
     ["36px", "20px", "9px", "5px"]);
 });
@@ -124,7 +127,7 @@ test("a Button item with iconOnly draws the square icon button of the design wit
   assert.equal(button.textContent, "", "the icon button draws a visible label");
   assert.deepEqual([button.title, button.getAttribute("aria-label")], ["아이콘 버튼", "아이콘 버튼"]);
   const s = style(button);
-  // The generated rule of controlsButton draws the square as aspect-ratio 1 of the field height with no padding.
+  // The square of controlsButton: the height of the field at the aspect ratio 1, without padding.
   assert.deepEqual([s.height, s.aspectRatio, s.paddingLeft, s.paddingRight], ["var(--field-h)", "1 / 1", "0px", "0px"]);
 });
 

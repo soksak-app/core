@@ -186,3 +186,13 @@ test("every part that a plugin draws has its custom element in the plugin bindin
   const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding !== true);
   assert.deepEqual(missing.map((state) => `${state.family} ${state.name}`), []);
 });
+
+// The key line and the folder control of the settings are the generated parts of the spec on every workbench and on the plugin kit, and
+// the choice row has no place drawn by hand (F1987-24.09): their places are the generated blocks of their components.
+test("controlsKeyLine and controlsFolder are drawn from the spec, and controlsChoiceRow has no place drawn by hand", () => {
+  const states = new Map(repositoryCoverage().map((state) => [state.name, state]));
+  for (const name of ["controlsKeyLine", "controlsFolder"]) {
+    assert.equal(states.get(name)?.fromSpec, true, `${name} is drawn by hand: ${JSON.stringify(states.get(name)?.hand)}`);
+  }
+  assert.deepEqual(states.get("controlsChoiceRow")?.hand, [], "controlsChoiceRow is drawn by hand");
+});
