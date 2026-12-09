@@ -1602,3 +1602,16 @@ test("a button of a spec command records the command on its bound element in gpu
   assert.doesNotMatch(writerOf("gpuikit")(readSpec({ components: [bare] }, DECLARATION)[0]), /\.command\("/);
   assert.throws(() => readSpec({ components: [{ ...toggle, parts: { ...toggle.parts, command: "Tab Overlay" } }] }, DECLARATION), /the command Tab Overlay is no command name/);
 });
+
+// A row may take its height from a length parameter that the caller measures, as the tab strip of a sidebar is as high as its wrapped
+// chips (tabStripHeight of components_sidebar.go). The page lays the wrap out itself, so its rule names no height (F1987-25.17).
+test("a row takes the height of a length parameter that its caller measures, in mygo and gpuikit", () => {
+  const strip = { ...bareRow({ height: "height" }), params: [{ name: "children", kind: "children" }, { name: "height", kind: "length" }] };
+  const [row] = readSpec({ components: [strip] }, DECLARATION);
+  assert.doesNotMatch(writerOf("page", 1)(row), /height/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /height float32/);
+  assert.match(go, /ui\.Row\(c\)[^\n]*\.Height\(height\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.h\(self\.height\)/);
+  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }, { name: "height", kind: "text" }] }] }, DECLARATION), /height/);
+});
