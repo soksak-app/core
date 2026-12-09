@@ -7,7 +7,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui_kit::{AnyView, App as GpuiApp, AppContext as _, Entity, Window as GpuiWindow};
+use gpui_kit::{
+    AnyView, App as GpuiApp, AppContext as _, Entity, WeakEntity, Window as GpuiWindow,
+};
 use serde_json::Value;
 use soksak_host::framework::Window;
 use soksak_host::platform;
@@ -18,6 +20,7 @@ use crate::host_calls::window_calls;
 use crate::plugin_state::accept;
 use crate::shell::{Model, Shell};
 use crate::surfaces::{FrameLayout, Slot};
+use crate::top_layer::TopView;
 
 /// WindowLayout is the host side of the frames of a window ([native views](../../../docs/spec/hosts.md#native-views)): a frame opens
 /// the layout transaction of the window through the host library and sets the frame of the surface host of a surface through the
@@ -87,6 +90,8 @@ pub struct App {
     environment: Value,
     installed: Installed,
     shells: RefCell<HashMap<String, Entity<Shell>>>,
+    /// layers holds the view of the top layer of each window whose top layer the host opened, while the window of the layer lives.
+    layers: RefCell<HashMap<String, WeakEntity<TopView>>>,
 }
 
 impl App {
@@ -97,6 +102,7 @@ impl App {
             environment,
             installed,
             shells: RefCell::default(),
+            layers: RefCell::default(),
         }
     }
 
@@ -134,7 +140,30 @@ impl App {
         self.shells
             .borrow_mut()
             .insert(window.label().to_string(), shell.clone());
+        // The top layer of the window outlives a start of its workbench, so its view draws the parts of the new shell.
+        let layer = self
+            .layers
+            .borrow()
+            .get(window.label())
+            .and_then(WeakEntity::upgrade);
+        if let Some(layer) = layer {
+            let drawn = shell.clone();
+            layer.update(cx, |layer, cx| layer.set_shell(drawn, cx));
+        }
         Ok(shell.into())
+    }
+
+    /// top_layer builds the view of the top layer of window, which the host opened, and leaves the parts of the top layer of the
+    /// shell of the window to it ([top layer](crate::top_layer)).
+    pub fn top_layer(&self, window: &Window, cx: &mut GpuiApp) -> Result<AnyView, String> {
+        let shell = self
+            .shell(window)
+            .ok_or_else(|| format!("window {} has no workbench", window.label()))?;
+        let layer = cx.new(|cx| TopView::new(shell, cx));
+        self.layers
+            .borrow_mut()
+            .insert(window.label().to_string(), layer.downgrade());
+        Ok(layer.into())
     }
 
     /// shell returns the shell of window.

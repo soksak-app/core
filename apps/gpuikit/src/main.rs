@@ -86,6 +86,15 @@ impl soksak_host_gpuikit::Workbench for Port {
         self.0.start_failed(window, error, cx);
     }
 
+    fn top_layer(
+        &self,
+        window: &Window,
+        _gpui_window: &mut gpui::Window,
+        cx: &mut gpui::App,
+    ) -> Result<gpui::AnyView, String> {
+        self.0.top_layer(window, cx)
+    }
+
     fn close(&self, window: &Window, _gpui_window: &mut gpui::Window, _cx: &mut gpui::App) {
         self.0.close(window);
     }

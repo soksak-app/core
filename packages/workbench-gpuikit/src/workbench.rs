@@ -89,6 +89,7 @@ pub mod tab_overlays;
 pub mod tab_state;
 pub mod text_size;
 pub mod toasts;
+pub mod top_layer;
 pub mod view_calls;
 pub mod view_commands;
 pub mod view_exposure;

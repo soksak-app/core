@@ -15,7 +15,7 @@ use crate::{
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project, Screen},
     sidebar_sections::{DrawnSection, DrawnSidebar},
-    surfaces::{Placement, Shape},
+    surfaces::{Placement, Shape, TopItem},
 };
 
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
@@ -903,6 +903,11 @@ pub fn build(
     if !placement.shapes.is_empty() {
         layout["shapes"] = placement.shapes.iter().map(wire_shape).collect();
     }
+    // The items of the top layer of the frame; the member is absent while the top layer draws nothing
+    // ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+    if !placement.top_layer.is_empty() {
+        layout["topLayer"] = placement.top_layer.iter().map(wire_top_item).collect();
+    }
     if !sent && declares.is_empty() && held.last.as_ref() == Some(&layout) {
         return Ok(None);
     }
@@ -935,6 +940,21 @@ fn wire_shape(shape: &Shape) -> Value {
         "lineWidth": f64::from(f32::from(shape.line_width)),
         "fill": shape.fill,
         "line": shape.line,
+    })
+}
+
+/// wire_top_item returns item as the layout request carries it: `{id, rect, radius}` with `rect` its bounds in window points, the
+/// coordinates of the surface rectangles.
+fn wire_top_item(item: &TopItem) -> Value {
+    json!({
+        "id": item.id.as_ref(),
+        "rect": {
+            "x": f64::from(f32::from(item.bounds.origin.x)),
+            "y": f64::from(f32::from(item.bounds.origin.y)),
+            "w": f64::from(f32::from(item.bounds.size.width)),
+            "h": f64::from(f32::from(item.bounds.size.height)),
+        },
+        "radius": f64::from(f32::from(item.radius)),
     })
 }
 
