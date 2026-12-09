@@ -445,7 +445,7 @@
       "name": "noticePanel",
       "family": "notice",
       "summary": "the notice center panel: popover under the bell or drawer at the right edge below the title bar",
-      "spec": null,
+      "spec": "noticePanel",
       "design": [],
       "page": [
         {
@@ -453,44 +453,20 @@
           "symbol": ".notice-center"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center[data-style=\"drawer\"]"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenter"
-        },
-        {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "mountNoticeView"
+          "symbol": "noticePanelElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
           "symbol": "noticePanel"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeScroll"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeCenter"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_panel"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_scroll"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/screens.rs",
-          "symbol": "notice_center"
+          "symbol": "NoticePanel"
         }
       ]
     },
@@ -758,8 +734,8 @@
     {
       "name": "noticeEntry",
       "family": "notice",
-      "summary": "one entry of the center: mark column, body, side column; rule above; shown entry on bg",
-      "spec": null,
+      "summary": "one entry of the center, one press target: mark column, body, side column; rule above; shown entry on bg; unread dot at its corner",
+      "spec": "noticeEntry",
       "design": [],
       "page": [
         {
@@ -767,48 +743,49 @@
           "symbol": ".notice-center__entry"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__entry[data-shown=\"true\"]"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterEntry"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterBody"
+          "symbol": "noticeEntryElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
           "symbol": "noticeEntry"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeEntryBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeIconRoom"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeEntry"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_entry"
+          "symbol": "NoticeEntry"
+        }
+      ]
+    },
+    {
+      "name": "noticeEntryBody",
+      "family": "notice",
+      "summary": "body column of an entry: title, text, progress, meta line and actions",
+      "spec": "noticeEntryBody",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".notice-center__body"
         },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeEntryBodyElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeEntryBody"
+        }
+      ],
+      "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_entry_parts"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/screens.rs",
-          "symbol": "center_entry"
+          "symbol": "NoticeEntryBody"
         }
       ]
     },

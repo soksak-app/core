@@ -2559,6 +2559,8 @@ pub struct Fields {
     pub debug_scroll: ScrollHandle,
     /// toast_scroll keeps the offset of the toast stack, which starts at the newest toast (ToastStack).
     pub toast_scroll: ScrollHandle,
+    /// notice_scroll keeps the offset of the notice center, which its shown entry scrolls into view (NoticePanel, NoticeEntry).
+    pub notice_scroll: ScrollHandle,
     /// debug_filter holds the text fields of the filter of the debug timeline, in the order of FIELDS.
     pub debug_filter: Vec<FieldState>,
 }
@@ -3236,6 +3238,7 @@ impl Shell {
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
                 toast_scroll: ScrollHandle::new(),
+                notice_scroll: ScrollHandle::new(),
                 debug_filter: debug_timeline::FIELDS
                     .iter()
                     .map(|(_, _, placeholder)| {

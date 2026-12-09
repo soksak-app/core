@@ -70,7 +70,7 @@ test("the filter shows only the entries of its filter and its segment counts the
   store.toggle();
   store.setFilter("problems");
   assert.deepEqual(entries().map((e) => e.querySelector(".notice-center__title").textContent), ["waits", "broken"]);
-  const problems = [...document.querySelectorAll(".notice-center__filter")].map((b) => b.textContent).find((text) => text.startsWith("오류·경고"));
+  const problems = [...document.querySelectorAll(".notice-center__filter-group__b")].map((b) => b.textContent).find((text) => text.startsWith("오류·경고"));
   assert.equal(problems, "오류·경고 2", "the segment counts the warning and the error");
 });
 
