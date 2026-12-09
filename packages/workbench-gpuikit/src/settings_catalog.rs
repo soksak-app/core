@@ -123,6 +123,7 @@ impl Model {
             .filter(|day| !day.is_empty())
             .map_or_else(String::new, |day| {
                 // A day that does not read is shown as it is; the read of the plugin state checks the form.
+                // default: a day that does not read is shown as it is; the read of the plugin state checks the form.
                 day_label(day, self.now().date()).unwrap_or_else(|| day.to_string())
             });
         let sidecars = sidecar_text(row);

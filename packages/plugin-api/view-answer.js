@@ -246,6 +246,7 @@ function specTabCall(command, params, plugin, specTab) {
   const tab = typeof specTab === "function" ? specTab(params.surface) : null;
   if (!tab) throw new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`);
   const own = { "tab.state.write": params.state, "tab.params": { params: params.params }, "tab.title": params.title,
+    // default: a command outside the table has no answer params, which the caller reads as null.
     "tab.keep": { reason: params.reason, on: params.on } }[command] ?? null;
   return { surface: params.surface, tab, params: own, project: null };
 }

@@ -39,6 +39,7 @@ export function onAnswer(root, send) {
       return;
     }
     // The select box of the copy has no listener, so its keys go to the box of the main card, which moves, chooses or closes its list.
+    // silent: a target that is no element (a text node) holds no combobox.
     const box = e.target.closest?.('[role="combobox"][data-key]');
     if (!box) return;
     const open = box.getAttribute("aria-expanded") === "true";

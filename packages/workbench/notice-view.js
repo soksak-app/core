@@ -74,6 +74,7 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
   // default: an action without parameters runs its command with none.
   if (action) {
     const button = noticeCardActionElement(document, { name: "core.notices.action", text: `[${action.label}]` });
+    // default: a notice action without params runs its command with no params.
     bind(button, action.command, action.params ?? {});
     parts.push(button);
   }
@@ -340,6 +341,7 @@ export function mountNoticeView(document, store) {
     // default: an action without parameters runs its command with none.
     for (const action of entry.actions) {
       const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
+      // default: a notice action without params runs its command with no params.
       bind(button, action.command, action.params ?? {});
       actions.append(button);
     }

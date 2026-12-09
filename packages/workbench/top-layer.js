@@ -86,6 +86,7 @@ export function createTopLayer(send) {
      */
     draw(drawings, css, viewport) {
       const parts = JSON.stringify(drawings);
+      // default: a page that has no viewport yet sends null.
       const view = JSON.stringify(viewport ?? null);
       if (parts === sentParts && view === sentViewport && (typeof css === "function" || css === sentCss)) return undefined;
       const text = typeof css === "function" ? css() : css;

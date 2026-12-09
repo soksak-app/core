@@ -88,6 +88,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .settings
         .plugin
         .as_deref()
+        // default: a plugin state that does not read shows no page before installation; its error shows in the head.
         .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
     {
         let column = catalog_column(draw, &look, page);
@@ -2778,6 +2779,7 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
     let version = text(&installed["version"]);
     let latest = row["latest"].as_str();
     // The read of the plugin state refuses a version that is not x.y.z, so both versions compare.
+    // default: both versions are x.y.z after the read of the plugin state, so the compare never fails.
     let newer = |a: &str, b: &str| plugin_state::newer(a, b).unwrap_or(false);
     let update = latest.filter(|latest| newer(latest, version));
     let developing = latest.is_some_and(|latest| newer(version, latest));
