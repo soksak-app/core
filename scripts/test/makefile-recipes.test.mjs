@@ -86,6 +86,9 @@ test("managed mygo verification prepares declared native fixtures and selects CG
     assert.match(selected.recipe, /--cgo-ldflags=/);
   }
   assert.match(rule("test-hosts").recipe, /--go-ldflags=['"]\$\(GO_INTERNAL_LINK\)['"]/, "the mixed host run must retain the internal macOS minimum in its CGO0 profile");
+  // The Wails host runs without cgo on macOS and Linux: it loads the dynamic native library with purego, like mygo.
+  assert.match(rule("test-wailsv3").recipe, /--go-ldflags=['"]\$\(GO_INTERNAL_LINK\)['"]/, "the Wails host run must take the internal macOS minimum in its CGO0 profile");
+  assert.ok(rule("test-wailsv3").prerequisites.includes("build-native-mygo"), "the Wails host run needs the dynamic native library");
   const repeat = rule("repeat-go");
   assert.doesNotMatch(repeat.recipe, /go-repeat-inputs\.mjs/);
   assert.match(repeat.recipe, /--cgo-ldflags=/);
