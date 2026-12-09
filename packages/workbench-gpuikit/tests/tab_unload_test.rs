@@ -651,3 +651,45 @@ fn core_tab_read_refuses_a_tab_that_is_not_open_or_has_no_background_session(
         ))
     );
 }
+
+/// The status `core.tab.memory` reports the settings of the memory saver, the last memory pressure, `normal` with seq 0 before any
+/// report, and each tab of the window with its plugin, its state and the reasons that protect it; the gpuikit window keeps no time
+/// of a hidden tab, so the times are null ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+#[gpui_kit::test]
+fn core_tab_memory_reports_each_tab_with_its_state_and_reasons(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    assert_eq!(window.unload("a1"), Ok(()));
+    let entry = |tab: &str, plugin: &str, state: &str, reasons: Value| {
+        json!({"tab": tab, "kind": "tab", "plugin": plugin, "state": state, "reasons": reasons,
+               "hiddenAt": null, "unloadAt": null, "checkedAt": null})
+    };
+    let request = json!({"id": 1, "method": "status.get", "params": {"name": "core.tab.memory", "caller": {"kind": "core"}}});
+    let shell = window.shell.clone();
+    window.cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    redraw(window.cx);
+    let reply = window
+        .host
+        .replies
+        .lock()
+        .expect("the replies")
+        .iter()
+        .find(|reply| reply["id"] == 1)
+        .cloned()
+        .expect("the reply of the status");
+    assert_eq!(
+        reply["result"],
+        json!({
+            "enabled": true,
+            "delay": 120,
+            "pressure": {"level": "normal", "seq": 0},
+            "tabs": [
+                entry("a1", "keeper", "unloaded", json!([])),
+                entry("a2", "keeper", "loaded", json!(["shown"])),
+                entry("a3", "plain", "loaded", json!(["undeclared"])),
+            ],
+        })
+    );
+}
