@@ -13,8 +13,8 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Caption, Choice, ControlsButton, ControlsSegmented, ControlsSelect, Folder, Number,
-        Search, SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
+        Badge, Button, Caption, Choice, ControlsButton, ControlsSegmented, ControlsSelect, Folder,
+        Number, Search, SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{

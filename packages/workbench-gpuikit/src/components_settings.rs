@@ -4450,21 +4450,31 @@ fn plugin_action(
     busy: bool,
     action: PluginAction,
 ) -> AnyElement {
-    let button = |element: &str, label: SharedString, key: String, press: Press| {
+    // Each button is small and secondary unless its action names another variant, size or icon.
+    let styled = |element: &str,
+                  label: SharedString,
+                  key: String,
+                  icon: Option<&str>,
+                  variant: &str,
+                  size: &str,
+                  press: Press| {
         controls::ControlsButton::new(
             binder,
             element,
             label,
             key,
-            None,
+            icon.map(|icon| SharedString::from(icon.to_string())),
             false,
             busy,
             false,
-            "secondary",
-            "md",
+            variant.to_string(),
+            size.to_string(),
             look.unframed(),
         )
         .on_press(press)
+    };
+    let button = |element: &str, label: SharedString, key: String, press: Press| {
+        styled(element, label, key, None, "secondary", "sm", press)
     };
     match action {
         PluginAction::Install(dependency, press) => button(
@@ -4473,7 +4483,6 @@ fn plugin_action(
             format!("{key}:install-dependency"),
             press,
         )
-        .small()
         .into_any_element(),
         PluginAction::Update(press) => button(
             "core.settings-tab.plugins.action",
@@ -4481,7 +4490,6 @@ fn plugin_action(
             format!("{key}:update"),
             press,
         )
-        .small()
         .into_any_element(),
         PluginAction::Held(label, press) => button(
             "core.settings-tab.plugins.end",
@@ -4489,7 +4497,6 @@ fn plugin_action(
             format!("{key}:end"),
             press,
         )
-        .small()
         .into_any_element(),
         PluginAction::Switch(on, change) => controls::Toggle::new(
             binder,
@@ -4502,24 +4509,30 @@ fn plugin_action(
         .disabled(busy)
         .on_change(change)
         .into_any_element(),
-        PluginAction::Open(press) => button(
+        PluginAction::Open(press) => controls::ControlsButton::new(
+            binder,
             "core.settings-tab.plugin",
-            format!("{name} 정보와 설정").into(),
+            format!("{name} 정보와 설정"),
             format!("plugin:{key}"),
-            press,
+            Some("settings-right".into()),
+            true,
+            busy,
+            false,
+            "ghost",
+            "sm",
+            look.unframed(),
         )
-        .variant(controls::Variant::Ghost)
-        .small()
-        .icon("settings-right")
-        .icon_only()
+        .on_press(press)
         .into_any_element(),
-        PluginAction::Release(press) => button(
+        PluginAction::Release(press) => styled(
             "core.settings-tab.plugins.app-release",
             "릴리스 페이지".into(),
             key.to_string(),
+            None,
+            "ghost",
+            "md",
             press,
         )
-        .variant(controls::Variant::Ghost)
         .into_any_element(),
         PluginAction::AppUpdate(press) => button(
             "core.settings-tab.plugins.app-update",
@@ -4527,7 +4540,6 @@ fn plugin_action(
             key.to_string(),
             press,
         )
-        .small()
         .into_any_element(),
         PluginAction::Replace(label, press) => button(
             "core.settings-tab.plugins.replace",
@@ -4535,16 +4547,16 @@ fn plugin_action(
             key.to_string(),
             press,
         )
-        .small()
         .into_any_element(),
-        PluginAction::Add(label, press) => button(
+        PluginAction::Add(label, press) => styled(
             "core.settings-tab.plugins.action",
             label,
             format!("{key}:install"),
+            Some("settings-plus"),
+            "primary",
+            "md",
             press,
         )
-        .variant(controls::Variant::Primary)
-        .icon("settings-plus")
         .into_any_element(),
         PluginAction::State(badge) => badge,
     }
@@ -5364,7 +5376,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
         (false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
         (false, None) => ("-", controls::Tone::Neutral),
     };
-    let button = |name: &str, label: &str, press: Press| {
+    let button = |name: &str, label: &str, size: &str, press: Press| {
         controls::ControlsButton::new(
             binder,
             name,
@@ -5375,7 +5387,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
             false,
             false,
             "secondary",
-            "md",
+            size.to_string(),
             look.unframed(),
         )
         .on_press(press)
@@ -5384,19 +5396,19 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
         (true, _) => Some(button(
             "core.settings-tab.account-login-cancel",
             "취소",
+            "md",
             account.on_cancel,
         )),
-        (false, Some(false)) => Some(
-            button(
-                "core.settings-tab.account-login",
-                "로그인",
-                account.on_login,
-            )
-            .small(),
-        ),
+        (false, Some(false)) => Some(button(
+            "core.settings-tab.account-login",
+            "로그인",
+            "sm",
+            account.on_login,
+        )),
         (false, Some(true)) => Some(button(
             "core.settings-tab.account-logout",
             "로그아웃",
+            "md",
             account.on_logout,
         )),
         (false, None) => None,

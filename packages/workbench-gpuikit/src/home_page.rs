@@ -60,7 +60,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         .key(shortcut_hint("core.home.search.focus"))
         .on_query(draw.input("core.home.search", "query"));
     let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
-        let button = ControlsButton::new(
+        ControlsButton::new(
             binder,
             name,
             label.to_string(),
@@ -69,15 +69,11 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
             false,
             false,
             false,
-            "secondary",
+            if primary { "primary" } else { "secondary" },
             "md",
             draw.look.unframed(),
         )
-        .on_press(draw.press(name, json!({})));
-        match primary {
-            true => button.variant(Variant::Primary),
-            false => button,
-        }
+        .on_press(draw.press(name, json!({})))
     };
     let actions = home_actions(
         &look,
