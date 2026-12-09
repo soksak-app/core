@@ -1,11 +1,37 @@
-//! The core root and the view import map of the views (docs/spec/plugin-processes.md, rule 4). The application sets both at its
-//! start. The core root answers only the requests of a view, with the plugin of its view configuration, and the import map goes
-//! into the page of a view; Windows creates no view yet (create_document returns "not implemented on windows"), so the platform
-//! stores both for the resource request handler of the WebView2 of a view.
+//! The document regions of the surface hosts (docs/spec/native-surfaces.md#document-regions-on-windows), and the core root and the
+//! view import map of the views (docs/spec/plugin-processes.md, rule 4). A document region is a hidden child window of the class
+//! `soksak-document` in its surface host, whose handle is the region, with a WebView2 controller of windowed hosting in it that arrives
+//! in a later turn. The application sets the core root and the import map at its start; the core root answers only the requests of a
+//! view, with the plugin of its view configuration, and the import map goes into the page of a view. Windows creates no view yet, so the
+//! platform stores both for the resource request handler of the WebView2 of a view. Call the region functions on the UI thread, which
+//! owns the windows and the COM objects of WebView2.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use super::super::CoreRootResolver;
+use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, GetParent, RegisterClassExW,
+    SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow, WINDOW_EX_STYLE,
+    WM_NCDESTROY, WM_SIZE, WNDCLASSEXW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
+};
+use ::windows::core::{HSTRING, PCWSTR, w};
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2Controller, ICoreWebView2Environment,
+    ICoreWebView2EnvironmentOptions,
+};
+use webview2_com::{
+    CoreWebView2EnvironmentOptions, CreateCoreWebView2ControllerCompletedHandler,
+    CreateCoreWebView2EnvironmentCompletedHandler,
+};
+
+use super::super::{CoreRootResolver, DocumentOptions, Handle, Insets};
+use super::application_log::log_error;
+use super::ui_thread::error;
 
 /// The resolver of the core root. The application sets one at its start, and it stays for the process.
 static CORE_ROOT: OnceLock<CoreRootResolver> = OnceLock::new();
@@ -27,6 +53,381 @@ pub fn set_view_import_map(map: &str) -> Result<(), String> {
         // the panic.
         .unwrap_or_else(PoisonError::into_inner) = Some(map.to_string());
     Ok(())
+}
+
+/// The class of the document windows.
+const CLASS: PCWSTR = w!("soksak-document");
+
+/// One document region: its controller once it arrived, the address that it loads when the controller arrives, and the receiver of its
+/// state.
+struct Region {
+    controller: RefCell<Option<ICoreWebView2Controller>>,
+    pending: RefCell<Option<String>>,
+    changed: Rc<dyn Fn(String)>,
+}
+
+/// The WebView2 environment of one data store directory: the environment once it arrived, or the regions that wait for it.
+enum Environment {
+    Waiting(Vec<Handle>),
+    Ready(ICoreWebView2Environment),
+}
+
+thread_local! {
+    /// The document regions that exist, by their window.
+    static REGIONS: RefCell<HashMap<Handle, Rc<Region>>> = RefCell::default();
+    /// The environment of each data store directory, which its regions share.
+    static ENVIRONMENTS: RefCell<HashMap<String, Environment>> = RefCell::default();
+}
+
+fn hwnd(document: Handle) -> HWND {
+    HWND(document as *mut _)
+}
+
+/// The region of document, or an error that names what for a handle that names no region, such as a region that was closed.
+fn region_of(document: Handle, what: &str) -> Result<Rc<Region>, String> {
+    REGIONS
+        .with(|regions| regions.borrow().get(&document).cloned())
+        .ok_or_else(|| format!("{what}: {document:#x} is no document region"))
+}
+
+/// Registers the class of the document windows once.
+fn register_class() -> Result<(), String> {
+    static REGISTERED: OnceLock<Result<(), String>> = OnceLock::new();
+    REGISTERED
+        .get_or_init(|| {
+            let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }
+                .map_err(|e| error("document region module", e))?;
+            let class = WNDCLASSEXW {
+                cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+                lpfnWndProc: Some(document_procedure),
+                hInstance: instance.into(),
+                lpszClassName: CLASS,
+                ..Default::default()
+            };
+            if unsafe { RegisterClassExW(&class) } == 0 {
+                return Err(error(
+                    "document region class",
+                    ::windows::core::Error::from_thread(),
+                ));
+            }
+            Ok(())
+        })
+        .clone()
+}
+
+/// The window procedure of a document window: the controller covers the client area at each size, and the destruction of the window,
+/// by its close or with its surface host, closes the controller and forgets the region.
+unsafe extern "system" fn document_procedure(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    match message {
+        WM_SIZE => {
+            if let Ok(region) = region_of(window.0 as Handle, "document bounds")
+                && let Err(failure) = fit(window, &region)
+            {
+                log_error("document region", failure);
+            }
+        }
+        WM_NCDESTROY => {
+            let region = REGIONS.with(|regions| regions.borrow_mut().remove(&(window.0 as Handle)));
+            let controller = match region {
+                Some(region) => region.controller.borrow_mut().take(),
+                None => None,
+            };
+            if let Some(controller) = controller
+                && let Err(failure) = unsafe { controller.Close() }
+            {
+                log_error(
+                    "document region",
+                    error("document controller close", failure),
+                );
+            }
+        }
+        _ => {}
+    }
+    unsafe { DefWindowProcW(window, message, wparam, lparam) }
+}
+
+/// Sets the bounds of the controller of region to the client area of its window.
+fn fit(window: HWND, region: &Region) -> Result<(), String> {
+    let Some(controller) = region.controller.borrow().clone() else {
+        return Ok(());
+    };
+    let mut client = RECT::default();
+    unsafe { GetClientRect(window, &mut client) }.map_err(|e| error("document client area", e))?;
+    unsafe { controller.SetBounds(client) }.map_err(|e| error("document bounds", e))
+}
+
+/// The state of a region that reports error before any document: the shape of the state of a region with its error.
+fn failed_state(failure: &str) -> String {
+    serde_json::json!({
+        "url": "", "title": "", "loading": false, "progress": 0, "canGoBack": false, "canGoForward": false, "error": failure,
+        "scroll": {"x": 0, "y": 0}, "history": {"entries": 0, "index": 0}, "link": "", "navigations": 0,
+    })
+    .to_string()
+}
+
+/// Reports failure as the error of the state of document, when the region still exists.
+fn report_failure(document: Handle, failure: String) {
+    if let Ok(region) = region_of(document, "document creation") {
+        let changed = region.changed.clone();
+        changed(failed_state(&failure));
+    }
+}
+
+/// Creates a hidden document region in the surface host surface, whose WebView2 arrives in a later turn in the environment of the data
+/// store directory of options. A view (options with a channel) is not made on Windows yet.
+pub fn create_document(
+    surface: Handle,
+    options: DocumentOptions<'_>,
+    changed: Box<dyn Fn(String)>,
+) -> Result<Handle, String> {
+    if options.channel.is_some() {
+        return Err("document view: a view is not implemented on windows".into());
+    }
+    let host = super::surface::host_window(surface, "document region")?;
+    register_class()?;
+    let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }
+        .map_err(|e| error("document region module", e))?;
+    let created = unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            CLASS,
+            PCWSTR::null(),
+            WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
+            0,
+            0,
+            0,
+            0,
+            Some(host),
+            None,
+            Some(instance.into()),
+            None,
+        )
+    }
+    .map_err(|e| error("document region creation", e))?;
+    let document = created.0 as Handle;
+    REGIONS.with(|regions| {
+        regions.borrow_mut().insert(
+            document,
+            Rc::new(Region {
+                controller: RefCell::default(),
+                pending: RefCell::default(),
+                changed: changed.into(),
+            }),
+        );
+    });
+    if let Err(failure) = ask_controller(options.directory, document) {
+        report_failure(document, failure);
+    }
+    Ok(document)
+}
+
+/// Asks for the controller of document in the environment of directory, which is created at the first region of the directory.
+fn ask_controller(directory: &str, document: Handle) -> Result<(), String> {
+    let ready = ENVIRONMENTS.with(|environments| {
+        let mut environments = environments.borrow_mut();
+        match environments.get_mut(directory) {
+            Some(Environment::Ready(environment)) => Some(Some(environment.clone())),
+            Some(Environment::Waiting(waiting)) => {
+                waiting.push(document);
+                Some(None)
+            }
+            None => {
+                environments.insert(directory.to_string(), Environment::Waiting(vec![document]));
+                None
+            }
+        }
+    });
+    match ready {
+        Some(Some(environment)) => create_controller(&environment, document),
+        Some(None) => Ok(()),
+        None => create_environment(directory),
+    }
+}
+
+/// Creates the environment of directory and hands it to the regions that wait for it; a failure fails each of them.
+fn create_environment(directory: &str) -> Result<(), String> {
+    let key = directory.to_string();
+    let arrived = key.clone();
+    let handler = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(
+        move |result, environment| {
+            let waiting = ENVIRONMENTS.with(|environments| {
+                let mut environments = environments.borrow_mut();
+                let waiting = match environments.remove(&arrived) {
+                    Some(Environment::Waiting(waiting)) => waiting,
+                    _ => Vec::new(),
+                };
+                if let (Ok(()), Some(environment)) = (&result, &environment) {
+                    environments.insert(arrived.clone(), Environment::Ready(environment.clone()));
+                }
+                waiting
+            });
+            let ready = match (result, environment) {
+                (Ok(()), Some(environment)) => Ok(environment),
+                (Ok(()), None) => {
+                    Err("document environment: WebView2 gave no environment".to_string())
+                }
+                (Err(failure), _) => Err(error("document environment", failure)),
+            };
+            for document in waiting {
+                let made = ready
+                    .as_ref()
+                    .map_err(Clone::clone)
+                    .and_then(|environment| create_controller(environment, document));
+                if let Err(failure) = made {
+                    report_failure(document, failure);
+                }
+            }
+            Ok(())
+        },
+    ));
+    let folder = HSTRING::from(directory);
+    let options = ICoreWebView2EnvironmentOptions::from(CoreWebView2EnvironmentOptions::default());
+    let asked = unsafe {
+        CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &folder, &options, &handler)
+    };
+    if let Err(failure) = asked {
+        ENVIRONMENTS.with(|environments| environments.borrow_mut().remove(&key));
+        return Err(error("document environment", failure));
+    }
+    Ok(())
+}
+
+/// Creates the controller of document in environment. A controller that arrives for a region that was closed is closed at once.
+fn create_controller(
+    environment: &ICoreWebView2Environment,
+    document: Handle,
+) -> Result<(), String> {
+    let handler = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
+        move |result, controller| {
+            let controller = match (result, controller) {
+                (Ok(()), Some(controller)) => controller,
+                (Ok(()), None) => {
+                    report_failure(
+                        document,
+                        "document controller: WebView2 gave no controller".into(),
+                    );
+                    return Ok(());
+                }
+                (Err(failure), _) => {
+                    report_failure(document, error("document controller", failure));
+                    return Ok(());
+                }
+            };
+            let Ok(region) = region_of(document, "document controller") else {
+                // The region closed before its controller arrived.
+                unsafe { controller.Close() }?;
+                return Ok(());
+            };
+            if let Err(failure) = adopt(document, &region, controller) {
+                report_failure(document, failure);
+            }
+            Ok(())
+        },
+    ));
+    unsafe { environment.CreateCoreWebView2Controller(hwnd(document), &handler) }
+        .map_err(|e| error("document controller", e))
+}
+
+/// Keeps the arrived controller of region: it covers the window, is visible while the window is, and loads the address that waits.
+fn adopt(
+    document: Handle,
+    region: &Region,
+    controller: ICoreWebView2Controller,
+) -> Result<(), String> {
+    let window = hwnd(document);
+    let shown =
+        unsafe { ::windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(window) }.as_bool();
+    unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))?;
+    *region.controller.borrow_mut() = Some(controller);
+    fit(window, region)?;
+    let pending = region.pending.borrow_mut().take();
+    match pending {
+        Some(url) => navigate(region, &url),
+        None => Ok(()),
+    }
+}
+
+/// Navigates the controller of region to url.
+fn navigate(region: &Region, url: &str) -> Result<(), String> {
+    let Some(controller) = region.controller.borrow().clone() else {
+        *region.pending.borrow_mut() = Some(url.to_string());
+        return Ok(());
+    };
+    let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("document web view", e))?;
+    unsafe { core.Navigate(&HSTRING::from(url)) }.map_err(|e| error("document navigation", e))
+}
+
+/// The scheme of url in lower case, none for a text without a scheme.
+fn scheme_of(url: &str) -> Option<String> {
+    let (scheme, _) = url.split_once(':')?;
+    let mut characters = scheme.chars();
+    let first = characters.next()?;
+    (first.is_ascii_alphabetic()
+        && characters.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')))
+    .then(|| scheme.to_ascii_lowercase())
+}
+
+/// Loads an http, https or file address in document and returns true; another scheme returns false, and a soksak address is refused
+/// until the views of Windows serve the application addresses of Windows.
+pub fn load_document(document: Handle, url: &str) -> Result<bool, String> {
+    let region = region_of(document, "document navigation")?;
+    match scheme_of(url).as_deref() {
+        Some("http" | "https" | "file") => navigate(&region, url).map(|()| true),
+        Some("soksak") => Err(format!(
+            "document navigation: the soksak address {url} is not implemented on windows"
+        )),
+        _ => Ok(false),
+    }
+}
+
+/// Places document at its CSS pixel insets from the edges of the client area of its surface host, each edge rounded to the nearest
+/// pixel, and shows it when visible and it has an area; the controller is visible with it.
+pub fn place_document(document: Handle, insets: Insets, visible: bool) -> Result<(), String> {
+    let region = region_of(document, "document placement")?;
+    let window = hwnd(document);
+    let host = unsafe { GetParent(window) }.map_err(|e| error("document surface host", e))?;
+    let mut client = RECT::default();
+    unsafe { GetClientRect(host, &mut client) }.map_err(|e| error("document host area", e))?;
+    let dpi = unsafe { GetDpiForWindow(window) };
+    if dpi == 0 {
+        return Err(format!(
+            "document placement: the region {document:#x} has no DPI"
+        ));
+    }
+    let scale = f64::from(dpi) / 96.0;
+    let left = (insets.left * scale).round() as i32;
+    let top = (insets.top * scale).round() as i32;
+    let right = client.right - (insets.right * scale).round() as i32;
+    let bottom = client.bottom - (insets.bottom * scale).round() as i32;
+    let shown = visible && right > left && bottom > top;
+    unsafe {
+        SetWindowPos(
+            window,
+            None,
+            left,
+            top,
+            (right - left).max(0),
+            (bottom - top).max(0),
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    }
+    .map_err(|e| error("document placement", e))?;
+    let _was_shown = unsafe { ShowWindow(window, if shown { SW_SHOWNA } else { SW_HIDE }) };
+    if let Some(controller) = region.controller.borrow().clone() {
+        unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))?;
+    }
+    Ok(())
+}
+
+/// Closes document: the destruction of its window closes its controller and forgets it.
+pub fn close_document(document: Handle) -> Result<(), String> {
+    region_of(document, "document removal")?;
+    unsafe { DestroyWindow(hwnd(document)) }.map_err(|e| error("document removal", e))
 }
 
 #[cfg(test)]

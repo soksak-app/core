@@ -489,7 +489,7 @@ impl Platform for Windows {
         options: DocumentOptions<'_>,
         changed: Box<dyn Fn(String)>,
     ) -> Result<Handle, String> {
-        unsupported::create_document(surface, options, changed)
+        document::create_document(surface, options, changed)
     }
     fn set_view_message(
         &self,
@@ -558,7 +558,7 @@ impl Platform for Windows {
         unsupported::set_document_event(document, event)
     }
     fn load_document(&self, document: Handle, url: &str) -> Result<bool, String> {
-        unsupported::load_document(document, url)
+        document::load_document(document, url)
     }
     fn zoom_document(&self, document: Handle, zoom: f64) -> Result<bool, String> {
         unsupported::zoom_document(document, zoom)
@@ -603,7 +603,7 @@ impl Platform for Windows {
         insets: Insets,
         visible: bool,
     ) -> Result<(), String> {
-        unsupported::place_document(document, insets, visible)
+        document::place_document(document, insets, visible)
     }
     #[cfg(feature = "diagnostics")]
     fn draw_documents_covered(&self, _window: Handle, _draw: bool) -> Result<(), String> {
@@ -624,7 +624,7 @@ impl Platform for Windows {
         unsupported::set_document_appearance(document, dark)
     }
     fn close_document(&self, document: Handle) -> Result<(), String> {
-        unsupported::close_document(document)
+        document::close_document(document)
     }
     fn view_id(&self, view: &PlatformWebview) -> Result<Handle, String> {
         webview::id(view)
