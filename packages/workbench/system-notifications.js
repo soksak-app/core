@@ -7,10 +7,11 @@ import { onTabReports, tabNotices } from "./tab-reports.js";
 export const DENIED_LINE = "System notifications are turned off for this application.";
 
 /**
- * post({surface,title,body}) and remove({surface}) are host calls, notices() is the list of [tab, text], tabName(tab) is the name of the
- * tab, and select(tab) runs core.tab.select.
+ * post({surface,title,body}) and remove({surface}) are host calls, notices() is the list of [key, body] of the kept notices of the tabs and
+ * the plugins, tabName(tab) is the name of the tab or null when no tab has the key, pluginName(plugin) is the name of a plugin or null,
+ * and select(tab) runs core.tab.select.
  */
-export function createSystemNotifications({ post, remove, notices, tabName, select }) {
+export function createSystemNotifications({ post, remove, notices, tabName, pluginName, select }) {
   const posted = new Map();
   // The tabs whose notice the notification center accepted and that have not been removed.
   const accepted = [];

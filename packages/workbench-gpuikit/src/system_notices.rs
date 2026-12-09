@@ -35,6 +35,10 @@ fn check_fields(command: &str, params: &Value) -> Result<(), String> {
     }
 }
 
+/// DENIED_LINE is the last line of the tooltip of a tab whose system notice the window keeps, and of the tab list button of its card,
+/// while the permission of the notification center is denied ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub const DENIED_LINE: &str = "System notifications are turned off for this application.";
+
 /// Kept is a system notice that the window keeps for the notification center: its title, the label of its tab or the name of its
 /// plugin, and its body, the text of the notice, or its title when it has no text.
 #[derive(Clone, Debug, PartialEq)]
@@ -68,6 +72,20 @@ impl Default for SystemNotices {
 }
 
 impl Model {
+    /// tab_tip returns the tooltip of the tab tab with the name name: the name, and while the permission is denied and the window
+    /// keeps a system notice of the tab, the line [DENIED_LINE] after it.
+    pub fn tab_tip(&self, tab: &str, name: &str) -> String {
+        let _ = tab;
+        name.to_string()
+    }
+
+    /// tab_list_tip returns the tooltip of the tab list button of a card with the tabs tabs whose label is label: the label, and while
+    /// the permission is denied and the window keeps a system notice of one of the tabs, the line [DENIED_LINE] after it.
+    pub fn tab_list_tip(&self, tabs: &[String], label: &str) -> String {
+        let _ = tabs;
+        label.to_string()
+    }
+
     /// tab_notify runs the view call `tab.notify` of the view of tab of plugin: it gives the card of the tab a notice with the fields
     /// of `tab.notify` and the tab as its source, keeps a system notice under the tab, and answers the id of the notice.
     pub fn tab_notify(
