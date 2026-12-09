@@ -109,3 +109,97 @@ test("the spec of the menu declares the heading of a picker group, which fills t
     text: { size: "size-small", color: "muted" } });
   assert.deepEqual(group.targets, { page: { class: "picker__group", frame: "carried" } });
 });
+
+/**
+ * An item of a picker: a button of children of an item key, an icon of the SVG elements of a plugin in its box, a name and a mark at the
+ * end; the icon slot and the name are elements of their own names (F1987-6.35, docs/spec/host-parity.md#structure-fields).
+ */
+const item = (change = {}) => ({
+  name: "sampleItem",
+  family: "menu",
+  summary: "a sample item",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "key", kind: "item" }, { name: "label", kind: "text" }, { name: "icon", kind: "svg" },
+    { name: "box", kind: "text", default: "0 0 16 16" }, { name: "mark", kind: "text" }],
+  parts: {
+    kind: "button",
+    text: "label",
+    children: [
+      { kind: "svg", svg: "icon", box: "box", name: "core.sample.icon", look: { size: "size-lead", stroke: "icon" } },
+      { kind: "text", text: "label", name: "core.sample.name", look: { wrap: "ellipsis" } },
+      { kind: "text", text: "mark", place: "end", look: { color: "muted" } },
+    ],
+  },
+  look: { gap: "u-4", padding: ["u-3", "u-4"], radius: "r-2", color: "fg" },
+  states: [{ state: "hover", look: { background: "bg4" } }],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-item" } },
+  ...change,
+});
+const children = (edit) => {
+  const out = item();
+  out.parts = { ...out.parts, children: out.parts.children.map((child, at) => edit(child, at) ?? child) };
+  return out;
+};
+
+test("the reader takes an svg child in its box and named children, and refuses an svg child of another kind or a name of no element", () => {
+  readOk(item());
+  assert.throws(() => read(children((child) => (child.kind === "svg" ? { ...child, svg: "label" } : undefined))), /no svg parameter/);
+  assert.throws(() => read(children((child) => (child.kind === "svg" ? { ...child, box: "mark" } : undefined))), /box mark/);
+  assert.throws(() => read(children((child) => (child.kind === "svg" ? { ...child, look: { size: "size-lead", stroke: "thin" } } : undefined))), /stroke thin/);
+  assert.throws(() => read(children((child) => (child.text === "label" ? { ...child, name: "Name" } : undefined))), /name Name is no element name/);
+  // An svg parameter is drawn by a child.
+  assert.throws(() => read(children((child) => (child.kind === "svg" ? { kind: "text", text: "label", look: {} } : undefined))), /svg parameter icon is drawn by no part/);
+});
+
+test("the page draws the svg child in its box and marks each named child", () => {
+  const factory = writerOf("page")(readOk(item()));
+  assert.ok(factory.includes("export function sampleItemElement(doc, { name, key, label, icon, box = \"0 0 16 16\", mark } = {}) {"), factory);
+  for (const line of [
+    '  const iconEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");',
+    '  iconEl.setAttribute("viewBox", box);',
+    '  iconEl.setAttribute("aria-hidden", "true");',
+    '  iconEl.dataset.expose = "core.sample.icon";',
+    "  iconEl.innerHTML = icon;",
+    '  labelEl.dataset.expose = "core.sample.name";',
+    "  el.dataset.key = key;",
+    "  el.append(iconEl, labelEl, markEl);",
+  ]) assert.ok(factory.includes(line), `${line}\n${factory}`);
+  const rules = writerOf("page", 1)(readOk(item()));
+  assert.ok(rules.includes("button.sample-item > svg{width:var(--size-lead);height:var(--size-lead);flex:none;fill:none;stroke:currentColor;"
+    + "stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}"), rules);
+});
+
+test("mygo lays the press over the row of a button of named children and binds each named child by the item", () => {
+  const method = writerOf("mygo")(readOk(item()));
+  for (const line of [
+    "func (s *Shell) sampleItem(c *ui.Context, name, command, key, label, icon, box, mark string, params any) {",
+    "\tui.Box(c).FillWidth().Children(func() {",
+    "\t\trow := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step(\"u-4\"))",
+    "\t\tbutton := s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)",
+    "\t\tbutton.Absolute().Left(0).Top(0).Right(0).Bottom(0)",
+    "\t\trow.Children(func() {",
+    "\t\t\tui.Box(s.binder.Name(c, \"core.sample.icon\", key)).Size(s.step(\"size-lead\"), s.step(\"size-lead\")).Role(ui.RoleGroup).Label(label).Center().Children(func() {",
+    "\t\t\t\tif svg := s.svgIcon(icon, box, \"icon\"); svg != nil {",
+    "\t\t\t\t\tui.Icon(c, svg).Size(s.step(\"size-lead\"), s.step(\"size-lead\")).TextColor(color)",
+    "\t\t\tui.Text(s.binder.Name(c, \"core.sample.name\", key), label)",
+  ]) assert.ok(method.includes(line), `${JSON.stringify(line)}\n${method}`);
+  // The row draws the states, which read the pressed element.
+  assert.ok(method.includes("\t\trow.Background(background)"), method);
+  assert.ok(!method.includes("button.Children("), method);
+});
+
+test("gpuikit binds each named child inside the button and draws the svg child of its asset path", () => {
+  const component = writerOf("gpuikit")(readOk(item()));
+  for (const line of [
+    "    icon: Option<SharedString>,",
+    "        icon: Option<SharedString>,",
+    "                Bound::new(",
+    '                    "core.sample.icon",',
+    "                        .when_some(self.icon.clone(), |slot, path| {",
+    "svg().path(path)",
+    '                    "core.sample.name",',
+    "                .text(self.label.clone()),",
+  ]) assert.ok(component.includes(line), `${JSON.stringify(line)}\n${component}`);
+});
