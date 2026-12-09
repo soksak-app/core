@@ -23,6 +23,7 @@ use gpui_kit::{
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 use soksak_host::log_policy::LogPolicy;
+use soksak_sok::PLUGIN_CATEGORIES;
 
 use crate::{
     accounts::{self, AccountOperation},
@@ -907,6 +908,26 @@ impl Model {
     /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
     pub fn placeholder(&self, plugin: &str) -> plugin_state::Placeholder {
         plugin_state::placeholder(self.plugin_state.as_ref(), &self.left, plugin)
+    }
+
+    /// plugin_categories returns the value of the status `core.plugin-categories`: the loaded plugins of each plugin category of
+    /// core, `{category: [{id, name}]}`, in the order of their ids, and an empty list for a category that no plugin serves
+    /// ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
+    pub fn plugin_categories(&self) -> Value {
+        let mut plugins: Vec<&LoadedPlugin> = self.plugins.iter().collect();
+        plugins.sort_by(|a, b| a.id.cmp(&b.id));
+        let status: Map<String, Value> = PLUGIN_CATEGORIES
+            .iter()
+            .map(|category| {
+                let serving: Vec<Value> = plugins
+                    .iter()
+                    .filter(|plugin| plugin.categories.contains(category))
+                    .map(|plugin| json!({"id": plugin.id, "name": plugin.name}))
+                    .collect();
+                (category.clone(), Value::Array(serving))
+            })
+            .collect();
+        Value::Object(status)
     }
 
     /// plugins_status returns the value of the status `core.plugins`.
@@ -7590,6 +7611,7 @@ fn read_status(
         "core.rail" => Some(cards::rail(model, binder, plane)),
         "core.sidebars" => Some(model.sidebars_status(binder, plane)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
+        "core.plugin-categories" => Some(Ok(model.plugin_categories())),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),
