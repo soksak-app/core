@@ -401,7 +401,11 @@ test("the mygo writer draws statusBar and statusSpacer with the builder chains o
   };
   for (const [name, text] of Object.entries(hand)) {
     const { start, end } = blocksOf(go, "components_bars.go").get(name);
-    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
+    // The block of statusBar holds the bars of the row after the row (F1987-7.05); the row is the statements before the first values type.
+    const statements = goStatements(go.split("\n").slice(start, end + 1).join("\n"));
+    const bars = statements.findIndex((line) => /^type \w+StatusBarValues struct \{$/.test(line));
+    assert.equal(bars === -1, name !== "statusBar", `${name} holds bars`);
+    assert.deepEqual(bars === -1 ? statements : statements.slice(0, bars), goStatements(text), `${name} draws another chain`);
   }
 });
 
@@ -472,7 +476,11 @@ impl RenderOnce for StatusBar {
         Bound::new(self.binder, self.name, bar).role("group")
     }
 }`.replace("let bar = div()", 'let id = ElementId::Name(self.name.clone());\n        let row = crate::components::accessible(div().id(id), "group", self.name.clone())').replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
-  assert.equal(rustTokens(block("statusBar")), rustTokens(hand));
+  // The block of statusBar holds the bars of the row after the row (F1987-7.05): the row is the text before the first values struct.
+  const bar = block("statusBar");
+  const bars = bar.indexOf("#[derive(Clone, Debug, Default)]\npub struct WorkStatusBarValues");
+  assert.ok(bars > 0, "statusBar holds no bars");
+  assert.equal(rustTokens(bar.slice(0, bars)), rustTokens(hand));
   assert.equal(rustTokens(block("statusSpacer")), rustTokens(`#[derive(IntoElement)]
 pub struct StatusSpacer;
 
@@ -688,7 +696,8 @@ test("the notice pieces have no hand-written helper beside their generated block
 
 /** The status bar of the spec with a look that names steps of the scale (docs/spec/host-parity.md#the-scale). */
 function scaleBar() {
-  const bar = JSON.parse(read("docs/spec/components/status.json")).components.find((component) => component.name === "statusBar");
+  // The bars draw parts of the family, which the one row read here lacks; a look test reads the row alone (F1987-7.05).
+  const { bars: _bars, ...bar } = JSON.parse(read("docs/spec/components/status.json")).components.find((component) => component.name === "statusBar");
   return { ...bar, look: { ...bar.look, height: { text: "small", space: "u-2" }, padX: "u-3", gap: "u-4",
     text: { font: "ui-mono-font", size: "size-small", line: "line-small", weight: "weight-strong", color: "fg3" } } };
 }
