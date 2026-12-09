@@ -277,8 +277,10 @@ check-generated-copies:
 check-hosts-same:
 	@node scripts/check-hosts-same.mjs
 
+# The parity facts of the workbenches and the static part of the runtime cases (docs/spec/host-parity.md#parity-facts).
 check-parity:
 	@node scripts/check-parity.mjs
+	@node scripts/check-parity-runtime.mjs --static
 
 # JS/TS, Rust, Go, Objective-C, and shell test cases use the same observable case contract. Each case of a compiled language
 # declares its build in scripts/language-test-cases.json, and the adapter runs it before the tests under a limit of its own.

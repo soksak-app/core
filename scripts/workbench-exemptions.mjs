@@ -11,7 +11,7 @@ import { checklistFiles } from "@soksak/kit/checklist-release";
 // The lists of an item, each with the label that opens it.
 export const EXEMPTION_LISTS = Object.freeze({
   cases: "Cases", names: "Names", hostCalls: "Host calls", viewCalls: "View calls", events: "Events", requests: "Requests",
-  listeners: "Listeners", caseReads: "Case reads", mentions: "Mentions",
+  listeners: "Listeners", caseReads: "Case reads", mentions: "Mentions", runtime: "Runtime",
 });
 
 // The gaps that the audits of the running collectGaps judge, or null outside it.
