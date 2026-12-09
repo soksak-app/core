@@ -55,3 +55,10 @@ test("the gap of a nested row may be a chrome metric, as the gap of a row", () =
   const [component] = generator.readSpec({ components: [spec] }, DECLARATION);
   assert.match(write("page", component), new RegExp(`sample-shrink__body\\{display:flex;gap:var\\(--${metric}\\)`));
 });
+
+test("mygo reads a chrome metric that the metrics of the shell lack by its declared number", () => {
+  const spec = sample("width");
+  spec.parts.children[0].look = { gap: "set-plugin-row-gap" };
+  const [component] = generator.readSpec({ components: [spec] }, DECLARATION);
+  assert.match(write("mygo", component), /\.Gap\(float32\(s\.options\.Declared\.ChromeNumber\("set-plugin-row-gap", "px"\)\)\)/);
+});
