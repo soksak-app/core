@@ -28,6 +28,9 @@ pub struct Call {
     /// cids is the cause list that the view passed with its call. A core command of the gpuikit workbench does not pass it on to its
     /// host calls.
     pub cids: Option<Vec<String>>,
+    /// caller is the service that made a call for its spec surface `surface`, which receives the reply; None for a call of the
+    /// surface itself ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    pub caller: Option<String>,
 }
 
 /// Incoming is the value of the event `view-call`: a call, or the cancel of the call id of a view.
@@ -66,6 +69,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
             // default: a call without params passes none, which the handlers read as null.
             params: event.params.unwrap_or(Value::Null),
             cids: event.cids,
+            caller: None,
         })),
         (None, Some(true)) => Ok(Incoming::Cancel {
             surface: event.surface,
@@ -204,6 +208,9 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
         "tab.state.read" => &[],
         "tab.state.write" => &["state"],
         "tab.params" => &["params"],
+        "tab.title" => &["title"],
+        "tab.keep" => &["reason", "on"],
+        "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" | "runtime.data.on" => &[],
         _ => return Ok(None),
     };
     let Some(fields) = call.params.as_object() else {
@@ -213,6 +220,22 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
         return Ok(None);
     };
     let surface = named.as_str().unwrap_or_default();
+    // A project data call that names a spec surface keeps its other members and reads the project of that surface.
+    if call.command.starts_with("runtime.data.") {
+        if surface.is_empty() || !is_spec(surface) {
+            return Err(format!(
+                "ui {surface}: not a mounted spec surface of {}",
+                call.plugin
+            ));
+        }
+        let mut rest = fields.clone();
+        rest.remove("surface");
+        let mut target = call.clone();
+        target.surface = surface.to_string();
+        target.params = Value::Object(rest);
+        target.caller = Some(call.surface.clone());
+        return Ok(Some(target));
+    }
     if surface.is_empty()
         || fields.len() != members.len() + 1
         || !members.iter().all(|member| fields.contains_key(*member))
@@ -233,9 +256,12 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
     }
     let mut target = call.clone();
     target.surface = surface.to_string();
+    target.caller = Some(call.surface.clone());
     target.params = match call.command.as_str() {
         "tab.state.write" => fields["state"].clone(),
         "tab.params" => json!({"params": fields["params"]}),
+        "tab.title" => fields["title"].clone(),
+        "tab.keep" => json!({"reason": fields["reason"], "on": fields["on"]}),
         _ => Value::Null,
     };
     Ok(Some(target))
@@ -601,7 +627,10 @@ impl Model {
 pub fn reply(page: &str, call: &Call, answer: &Result<Value, Refusal>) -> Value {
     let mut reply = Map::new();
     reply.insert("page".into(), json!(page));
-    reply.insert("surface".into(), json!(call.surface));
+    reply.insert(
+        "surface".into(),
+        json!(call.caller.as_deref().unwrap_or(&call.surface)),
+    );
     reply.insert("generation".into(), json!(call.generation));
     reply.insert("id".into(), json!(call.id));
     match answer {

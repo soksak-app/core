@@ -65,6 +65,9 @@ type viewState struct {
 	// data tells that the view follows the project data of its plugin, and dependencyData holds the dependencies whose project data it follows.
 	data           bool
 	dependencyData map[string]bool
+	// specData holds, for a service, the events (data or data:<plugin>) of the project data of each spec surface of its plugin that it
+	// follows (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+	specData map[string]map[string]bool
 	// commands holds the commands that the view registered, and requests the answer of each request that it has not replied.
 	commands map[string]bool
 	requests map[uint64]viewAnswer
@@ -450,6 +453,9 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		spec, err := s.specTabCall(call)
 		if err != nil {
 			return err
+		}
+		if spec != nil && spec.Command == "runtime.data.on" {
+			return s.followSpecData(*spec, unit, view, answer)
 		}
 		if spec != nil {
 			call, service = *spec, false

@@ -240,6 +240,19 @@ func (s *Shell) dataChanged(project, plugin, key string) {
 		s.options.Invalidate()
 	}
 	for surface, view := range s.surfaces.views {
+		// A service follows the project data of its spec surfaces by the project of each of them.
+		for spec, events := range view.specData {
+			specHeld := s.surfaces.held[spec]
+			if specHeld == nil || (project != "" && (specHeld.project == nil || specHeld.project.ID != project)) {
+				continue
+			}
+			if events["data"] && specHeld.tab.Plugin == plugin {
+				s.pushView(surface, view, "data", map[string]string{"key": key, "surface": spec})
+			}
+			if events["data:"+plugin] {
+				s.pushView(surface, view, "data:"+plugin, map[string]string{"key": key, "surface": spec})
+			}
+		}
 		held := s.surfaces.held[surface]
 		if held == nil || (project != "" && (held.project == nil || held.project.ID != project)) {
 			continue

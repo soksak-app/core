@@ -38,7 +38,12 @@ func serviceRefusal(command string) error {
 
 // specTabMembers are the members beside surface of the tab calls that a service makes for a spec surface of its plugin
 // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
-var specTabMembers = map[string][]string{"tab.state.read": nil, "tab.state.write": {"state"}, "tab.params": {"params"}}
+var specTabMembers = map[string][]string{"tab.state.read": nil, "tab.state.write": {"state"}, "tab.params": {"params"},
+	"tab.title": {"title"}, "tab.keep": {"reason", "on"}}
+
+// specDataCalls are the project data calls that a service sends for the project of a spec surface of its plugin when they name it
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+var specDataCalls = map[string]bool{"runtime.data.get": true, "runtime.data.set": true, "runtime.data.replace": true, "runtime.data.on": true}
 
 // isSpecSurface tells whether the window holds surface as the tab of a spec surface of plugin.
 func (s *Shell) isSpecSurface(plugin, surface string) bool {
@@ -58,12 +63,27 @@ func (s *Shell) isSpecSurface(plugin, surface string) bool {
 func (s *Shell) specTabCall(call viewCallEvent) (*viewCallEvent, error) {
 	members, known := specTabMembers[call.Command]
 	var fields map[string]json.RawMessage
-	if !known || json.Unmarshal(call.Params, &fields) != nil || fields == nil {
+	if !(known || specDataCalls[call.Command]) || json.Unmarshal(call.Params, &fields) != nil || fields == nil {
 		return nil, nil
 	}
 	raw, named := fields["surface"]
 	if !named {
 		return nil, nil
+	}
+	// A project data call that names a spec surface keeps its other members and reads the project of that surface.
+	if specDataCalls[call.Command] {
+		var surface string
+		if json.Unmarshal(raw, &surface) != nil || !s.isSpecSurface(call.Plugin, surface) {
+			return nil, fmt.Errorf("ui %s: not a mounted spec surface of %s", strings.Trim(string(raw), `"`), call.Plugin)
+		}
+		delete(fields, "surface")
+		params, err := json.Marshal(fields)
+		if err != nil {
+			return nil, err
+		}
+		target := call
+		target.Surface, target.Params = surface, params
+		return &target, nil
 	}
 	var surface string
 	shaped := json.Unmarshal(raw, &surface) == nil && surface != "" && len(fields) == len(members)+1
@@ -90,8 +110,43 @@ func (s *Shell) specTabCall(call viewCallEvent) (*viewCallEvent, error) {
 			return nil, err
 		}
 		target.Params = params
+	case "tab.title":
+		target.Params = fields["title"]
+	case "tab.keep":
+		params, err := json.Marshal(map[string]json.RawMessage{"reason": fields["reason"], "on": fields["on"]})
+		if err != nil {
+			return nil, err
+		}
+		target.Params = params
 	}
 	return &target, nil
+}
+
+// followSpecData subscribes the service view to the project data of the spec surface that call names (call.Surface), of its plugin or
+// of the dependency that the params name; dataChanged pushes data {key, surface} or data:<plugin> {key, surface} for each change of the
+// project of that surface (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func (s *Shell) followSpecData(call viewCallEvent, unit *installedUnit, view *viewState, answer viewAnswer) error {
+	raw, err := onDataPlugin(call)
+	if err != nil {
+		return err
+	}
+	event := "data"
+	if raw != nil {
+		dependency, err := s.dataDependency(call, unit, raw)
+		if err != nil {
+			return err
+		}
+		event = "data:" + dependency.ID
+	}
+	if view.specData == nil {
+		view.specData = map[string]map[string]bool{}
+	}
+	if view.specData[call.Surface] == nil {
+		view.specData[call.Surface] = map[string]bool{}
+	}
+	view.specData[call.Surface][event] = true
+	answer(nil, nil)
+	return nil
 }
 
 // isService tells whether the window holds surface as a service.

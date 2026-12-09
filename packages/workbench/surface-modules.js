@@ -391,6 +391,11 @@ export function surfaceForTab(tab) {
  */
 export function surfacePlacementsForHost(surfaces, project, holderOf) {
   if (typeof holderOf !== "function") throw new TypeError("surfacePlacementsForHost requires holderOf(entry)");
+  // A spec surface starts with the project of the window as a view does; the project data calls of its service read it
+  // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+  for (const entry of surfaces) {
+    if (entry.surface.composition?.kind === "spec") viewStartProjects.set(entry.surface.surfaceId, project === null ? null : { id: project.id, root: project.root });
+  }
   const origins = surfaces.map((entry) => {
     if (!native || entry.surface.composition?.kind !== "view") return null;
     try {
@@ -507,6 +512,13 @@ function specTabOf(plugin, id) {
   return {
     ...(entry.descriptor.unload ? { state: tabState(entry.descriptor, () => entry.disposed) } : {}),
     replaceParams: (params) => tabParamsReplacer(id, params),
+    // The title and the keep of the spec tab, which its service sets as a view sets those of its tab (docs/spec/plugins.md#tab-reports).
+    title: (text) => {
+      reportTitle(id, text);
+      if (entry.descriptor.unload) tabStates().cacheLabel(id, plugin, text);
+    },
+    keep: (reason, on) => reportKeep(id, reason, on),
+    project: () => viewStartProjectOf(id),
   };
 }
 
@@ -546,10 +558,11 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     settings: (listener) => Promise.resolve(context.runtime.settings.on(listener)),
     // The changes of the project data of the plugin for the start project of the view: of the plugin of the view when owner is undefined, and
     // of a dependency of the plugin otherwise (docs/spec/plugins.md#project-data).
-    data: (owner, listener) => Promise.resolve(onDataChange((project, plugin, key) => {
+    // A service follows the project data of a spec surface of its plugin, whose start project it names with spec.
+    data: (owner, listener, spec) => Promise.resolve(onDataChange((project, plugin, key) => {
       // default: a listener without an owner follows the data of its own plugin.
       // A plugin key names no project and reaches the views of every window (docs/spec/plugins.md#plugin-data).
-      if (plugin === (owner ?? surface.pluginId) && (project === null || project === viewStartProjectOf(surface.surfaceId)?.id)) listener(key);
+      if (plugin === (owner ?? surface.pluginId) && (project === null || project === viewStartProjectOf(spec ?? surface.surfaceId)?.id)) listener(key);
     })),
     // The value of a status of the view: the registry follows the status and reports each value to the listener. A status that the
     // exposure declares names no status of the view, so the declaration is checked before the observation (view-answer.js of @soksak/plugin-api).
@@ -689,7 +702,7 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
         sidecarFailure: (id) => subscriptions.sidecarFailure(id),
         textSize: () => subscriptions.textSize(),
         settings: () => subscriptions.settings(),
-        data: (plugin) => subscriptions.data(plugin),
+        data: (plugin, spec) => subscriptions.data(plugin, spec),
         logLevels: () => subscriptions.logLevels(),
         statusWatch: (name, watched) => {
           if (!registry.declared("status", name)) throw new Error(`view call runtime.status.watch ${name} is not a declared status`);
