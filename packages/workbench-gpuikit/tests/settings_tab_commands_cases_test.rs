@@ -2,8 +2,9 @@
 //! `core.settings-tab.browse` and `core.settings-tab.search` keep the choices of the tab and refuse a request with the code and the
 //! text of [browse](../../../docs/spec/settings.md#browse), `core.settings.link` stores the links of the scope and refuses with the
 //! texts of [sidebar choices](../../../docs/spec/settings.md#sidebar-choices), and a change shows the undo toast only while the tab is
-//! open in front ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)). The page and the workbench of the mygo host run
-//! the same cases.
+//! open in front ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)), and the commands of the tab need the open tab
+//! ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)). The page and the workbench of the mygo host run the
+//! same cases.
 
 #[path = "support/roles.rs"]
 mod roles;
@@ -267,6 +268,52 @@ fn each_shared_undo_case_shows_the_toast_only_while_the_tab_is_in_front() {
             json!({"key": "dim", "value": item["value"], "scope": "common"}),
         );
         window.apply("core.settings.open", json!({}));
+        assert_eq!(window.status()["undo"], item["undo"], "{}", item["name"]);
+    }
+}
+
+// contract: settings-tab.commands.need-the-tab
+#[test]
+fn each_shared_closed_case_refuses_the_command_of_a_closed_tab() {
+    let cases = cases();
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app, &cases);
+    for item in cases["closed"].as_array().expect("the closed cases") {
+        let command = item["command"].as_str().expect("the command of the case");
+        let refusal = window.run(command, item["params"].clone());
+        assert_eq!(refusal, item["error"], "{}", item["name"]);
+        assert_eq!(window.status(), Value::Null, "{}", item["name"]);
+    }
+}
+
+// contract: settings-tab.status.reports-the-tab-behind
+#[test]
+fn each_shared_behind_case_runs_the_command_and_the_status_reports_it() {
+    let cases = cases();
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app, &cases);
+    window.apply("core.settings.open", json!({}));
+    window.apply("core.projects.browse", json!({}));
+    for item in cases["behind"].as_array().expect("the behind cases") {
+        let command = item["command"].as_str().expect("the command of the case");
+        window.apply(command, item["params"].clone());
+        let status = window.status();
+        assert_ne!(status, Value::Null, "{}", item["name"]);
+        let member = item["member"].as_str().expect("the member of the case");
+        assert_eq!(status[member], item["value"], "{}", item["name"]);
+    }
+}
+
+// contract: settings-tab.undo.follows-the-shown-values
+#[test]
+fn each_shared_toasts_case_shows_the_toast_of_a_change_by_any_command() {
+    let cases = cases();
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app, &cases);
+    window.apply("core.settings.open", json!({}));
+    for item in cases["toasts"].as_array().expect("the toasts cases") {
+        let command = item["command"].as_str().expect("the command of the case");
+        window.apply(command, item["params"].clone());
         assert_eq!(window.status()["undo"], item["undo"], "{}", item["name"]);
     }
 }

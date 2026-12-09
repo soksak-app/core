@@ -2,7 +2,8 @@
 // core.settings-tab.browse and core.settings-tab.search keep the choices of the tab and refuse a request with the code and the text of
 // docs/spec/settings.md#browse, core.settings.link stores the links of the scope and refuses with the texts of
 // docs/spec/settings.md#sidebar-choices, and a change shows the undo toast only while the tab is open in front
-// (docs/spec/settings.md#saving-and-undo). The workbenches of the mygo and the gpuikit hosts run the same cases.
+// (docs/spec/settings.md#saving-and-undo), and the commands of the tab need the open tab (docs/spec/settings.md#opening-and-closing).
+// The workbenches of the mygo and the gpuikit hosts run the same cases.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -88,6 +89,38 @@ test("each shared undo case shows the toast of a change only while the tab is op
     if (item.tab === "behind") await ctx.run("core.projects.browse");
     await ctx.run("core.settings.change", { key: "dim", value: item.value, scope: "common" });
     await ctx.run("core.settings.open");
+    assert.deepEqual((await ctx.status("core.settings-tab")).undo, item.undo, item.name);
+  }
+});
+
+// contract: settings-tab.commands.need-the-tab
+test("each shared closed case refuses the command of a closed settings tab and keeps the status null", async () => {
+  await ctx.run("core.settings.close");
+  for (const item of cases.closed) {
+    assert.deepEqual(await refusal(item.command, item.params), item.error, item.name);
+    assert.equal(await ctx.status("core.settings-tab"), null, item.name);
+  }
+});
+
+// contract: settings-tab.status.reports-the-tab-behind
+test("each shared behind case runs the command of the tab behind the project home and the status reports its result", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.projects.browse");
+  for (const item of cases.behind) {
+    await ctx.run(item.command, item.params);
+    const status = await ctx.status("core.settings-tab");
+    assert.notEqual(status, null, item.name);
+    assert.deepEqual(status[item.member], item.value, item.name);
+  }
+});
+
+// contract: settings-tab.undo.follows-the-shown-values
+test("each shared toasts case shows the toast of a change by any command while the tab is in front", async () => {
+  await ctx.run("core.settings.close");
+  await ctx.run("core.settings.set", { patch: { dim: false, top: false }, scope: "common" });
+  await openSettingsTab(ctx);
+  for (const item of cases.toasts) {
+    await ctx.run(item.command, item.params);
     assert.deepEqual((await ctx.status("core.settings-tab")).undo, item.undo, item.name);
   }
 });

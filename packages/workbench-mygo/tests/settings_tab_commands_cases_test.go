@@ -40,6 +40,25 @@ type settingsTabCommandCases struct {
 		Value bool           `json:"value"`
 		Undo  map[string]any `json:"undo"`
 	} `json:"undo"`
+	Closed []struct {
+		Name    string         `json:"name"`
+		Command string         `json:"command"`
+		Params  map[string]any `json:"params"`
+		Error   *caseRefusal   `json:"error"`
+	} `json:"closed"`
+	Behind []struct {
+		Name    string         `json:"name"`
+		Command string         `json:"command"`
+		Params  map[string]any `json:"params"`
+		Member  string         `json:"member"`
+		Value   any            `json:"value"`
+	} `json:"behind"`
+	Toasts []struct {
+		Name    string         `json:"name"`
+		Command string         `json:"command"`
+		Params  map[string]any `json:"params"`
+		Undo    map[string]any `json:"undo"`
+	} `json:"toasts"`
 }
 
 // caseRefusal is the refusal of a request of a case: its code and its message.
@@ -196,6 +215,56 @@ func TestEachSharedUndoCaseShowsTheToastOnlyWhileTheTabIsInFront(t *testing.T) {
 		}
 		if got := f.settingsTabStatus()["undo"]; !reflect.DeepEqual(got, want) {
 			t.Fatalf("%s: the status reports the toast %v, want %v", item.Name, got, want)
+		}
+	}
+}
+
+// contract: settings-tab.commands.need-the-tab
+func TestEachSharedClosedCaseRefusesTheCommandOfAClosedTab(t *testing.T) {
+	file := readSettingsTabCommandCases(t)
+	f := commandCasesShell(t, file)
+	for _, item := range file.Closed {
+		got := refusalOf(f.finish(item.Command, item.Params))
+		if !reflect.DeepEqual(got, item.Error) {
+			t.Fatalf("%s: %s answered %+v, want %+v", item.Name, item.Command, got, item.Error)
+		}
+		if status := f.settingsTabStatus(); status != nil {
+			t.Fatalf("%s: the status of the closed tab is %v, want null", item.Name, status)
+		}
+	}
+}
+
+// contract: settings-tab.status.reports-the-tab-behind
+func TestEachSharedBehindCaseRunsTheCommandAndTheStatusReportsIt(t *testing.T) {
+	file := readSettingsTabCommandCases(t)
+	f := commandCasesShell(t, file)
+	f.run("core.settings.open", map[string]any{})
+	f.run("core.projects.browse", map[string]any{})
+	for _, item := range file.Behind {
+		if err := f.finish(item.Command, item.Params); err != nil {
+			t.Fatalf("%s: %s answered %v", item.Name, item.Command, err)
+		}
+		status := f.settingsTabStatus()
+		if status == nil {
+			t.Fatalf("%s: the status of the tab behind the home is null", item.Name)
+		}
+		if got := status[item.Member]; !reflect.DeepEqual(got, asJSON(t, item.Value)) {
+			t.Fatalf("%s: the status reports %s %v, want %v", item.Name, item.Member, got, item.Value)
+		}
+	}
+}
+
+// contract: settings-tab.undo.follows-the-shown-values
+func TestEachSharedToastsCaseShowsTheToastOfAChangeByAnyCommand(t *testing.T) {
+	file := readSettingsTabCommandCases(t)
+	f := commandCasesShell(t, file)
+	f.run("core.settings.open", map[string]any{})
+	for _, item := range file.Toasts {
+		if err := f.finish(item.Command, item.Params); err != nil {
+			t.Fatalf("%s: %s answered %v", item.Name, item.Command, err)
+		}
+		if got := f.settingsTabStatus()["undo"]; !reflect.DeepEqual(got, asJSON(t, item.Undo)) {
+			t.Fatalf("%s: the status reports the toast %v, want %v", item.Name, got, item.Undo)
 		}
 	}
 }
