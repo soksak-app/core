@@ -119,6 +119,37 @@
         {"run":"core.settings.sets.delete","params":{"id":7},"code":-32602,"error":"invalid params for core.settings.sets.delete"},
         {"run":"core.settings.sets.row","params":{"id":"x","action":7},"code":-32602,"error":"invalid params for core.settings.sets.row"}
       ]
+    },
+    {
+      "name": "plugins.browse-and-show-updates.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.plugins.browse","params":{},"result":null},
+        {"run":"core.plugins.show-updates","params":{},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "plugins.refuses-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.plugins.install","params":{"plugin":7},"code":-32602,"error":"invalid params for core.plugins.install"},
+        {"run":"core.plugins.update","params":{"plugin":7},"code":-32602,"error":"invalid params for core.plugins.update"},
+        {"run":"core.plugins.remove","params":{"plugin":7},"code":-32602,"error":"invalid params for core.plugins.remove"},
+        {"run":"core.plugins.enable","params":{"plugin":7},"code":-32602,"error":"invalid params for core.plugins.enable"},
+        {"run":"core.plugins.disable","params":{"plugin":7},"code":-32602,"error":"invalid params for core.plugins.disable"},
+        {"run":"core.plugins.replace","params":{"sidecar":7},"code":-32602,"error":"invalid params for core.plugins.replace"},
+        {"run":"core.plugins.registry","params":{"index":7},"code":-32602,"error":"invalid params for core.plugins.registry"}
+      ]
+    },
+    {
+      "name": "plugins.refuses-an-unknown-member",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.plugins.apply","params":{"force":true},"code":-32602,"error":"command core.plugins.apply: unknown parameter force"},
+        {"run":"core.plugins.update-all","params":{"force":true},"code":-32602,"error":"command core.plugins.update-all: unknown parameter force"}
+      ]
     }
   ]
 }
