@@ -637,3 +637,35 @@ func TestTheHitOfAPointInADocumentRegionNamesTheRegion(t *testing.T) {
 		t.Fatalf("the hit %+v does not name the region %#x", got, pointerWindow(document))
 	}
 }
+
+// In a window with a main web view the point is on the workbench exactly when the visible controller holds it in its bounds, the
+// chain holds the parent window of the controller, and no window of the chain below that parent is a window of the host.
+// contract: platform.windows.hit.workbench-is-the-main-web-view
+func TestTheMainWebViewIsTheWorkbenchOfItsWindow(t *testing.T) {
+	classes := map[uintptr]string{1: "Chrome_RenderWidgetHostHWND", 2: "Chrome_WidgetWin_0", 3: "soksak test window",
+		4: "Static", 5: "soksak-surface-host", 6: "soksak-native-view", 7: "soksak-window-buttons"}
+	classOf := func(window uintptr) string { return classes[window] }
+	bounds := rect{left: 0, top: 0, right: 400, bottom: 300}
+	inside, outside := point{x: 200, y: 150}, point{x: 450, y: 150}
+	for _, check := range []struct {
+		name    string
+		visible bool
+		at      point
+		parent  uintptr
+		chain   []uintptr
+		holds   bool
+	}{
+		{"the content of the web view", true, inside, 3, []uintptr{1, 2, 3}, true},
+		{"the parent window itself", true, inside, 3, []uintptr{3}, true},
+		{"a web view in a container", true, inside, 2, []uintptr{1, 2, 3}, true},
+		{"a surface host over the web view", true, inside, 3, []uintptr{4, 5, 6, 3}, false},
+		{"the window buttons", true, inside, 3, []uintptr{7, 3}, false},
+		{"outside the bounds", true, outside, 3, []uintptr{3}, false},
+		{"a hidden web view", false, inside, 3, []uintptr{1, 2, 3}, false},
+		{"a chain without the parent window", true, inside, 9, []uintptr{1, 2, 3}, false},
+	} {
+		if holds := mainWebviewHolds(check.visible, bounds, check.at, check.parent, check.chain, classOf); holds != check.holds {
+			t.Fatalf("%s: %v, want %v", check.name, holds, check.holds)
+		}
+	}
+}
