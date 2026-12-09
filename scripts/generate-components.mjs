@@ -690,12 +690,13 @@ export function readSpec(spec, declaration) {
       if (kinds.has(component.kind)) refuse(name, `draws the kind ${component.kind}, which another component draws`);
       kinds.add(component.kind);
     }
-    // A held object of the top layer reports the pointer on it and keeps the focus handle of its holder, as a toast that the pointer or
-    // the focus holds (F1987-25.28): gpuikit gives its Hold the div of the object, and the page and mygo read the element of the part.
+    // A held row reports the pointer on it and keeps the focus handle of its holder, as a toast that the pointer or the focus holds
+    // (F1987-25.28), in the top layer or in the base layer as a notice line (F1987-37.02): gpuikit gives its Hold the div of the row,
+    // and the page and mygo read the element of the part.
     // The reader keeps it as the field hold of the component, out of the look.
     if (component.look?.hold !== undefined) {
       if (component.look.hold !== true) refuse(name, "the look hold is not true");
-      if (component.look.topItem !== true || component.parts?.kind !== "row") refuse(name, "the look hold needs topItem on a row");
+      if (component.parts?.kind !== "row") refuse(name, "the look hold needs a row");
       const { hold, ...look } = component.look;
       component = { ...component, look, hold };
     }
@@ -10152,7 +10153,7 @@ function rustPlacedTop(component, part) {
     lines = [...lines.slice(0, render + 1), ...rustLayer(look, rustOuter(outer, lines.slice(render + 1, close))), ...lines.slice(close)];
     block = lines.join("\n");
   }
-  if (component.topItem !== true) return block;
+  if (component.topItem !== true) return component.hold === true ? rustHeldBase(component, block) : block;
   const fail = (what) => refuse(component.name, `the gpuikit block of the top item has no ${what}`);
   const struct = `pub struct ${type} {\n`;
   const structAt = block.indexOf(struct);
@@ -10197,6 +10198,48 @@ function rustPlacedTop(component, part) {
     `        let radius = ${radius};`,
     ...(held ? ["        let object = self.object(window, cx);", "        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]
       : ["        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))"]),
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The gpuikit block of a held row of the base layer (F1987-37.02): it keeps the Hold that hold sets and its render gives the Hold the div
+ * of the row, which reports the pointer on it and keeps the focus handle of its holder, as a held object of the top layer does without
+ * TopShape.
+ */
+function rustHeldBase(component, block) {
+  const type = rustType(component.name);
+  const fail = (what) => refuse(component.name, `the gpuikit block of the held row has no ${what}`);
+  const struct = `pub struct ${type} {\n`;
+  const structAt = block.indexOf(struct);
+  if (structAt < 0) fail("struct");
+  const structEnd = block.indexOf("\n}\n", structAt);
+  let out = `${block.slice(0, structEnd)}\n    hold: Option<crate::components::Hold>,${block.slice(structEnd)}`;
+  const literalAt = out.indexOf("        Self {\n", out.indexOf(`impl ${type} {\n`));
+  if (literalAt < 0) fail("literal of new on its lines");
+  const literalEnd = out.indexOf("\n        }\n", literalAt);
+  out = `${out.slice(0, literalEnd)}\n            hold: None,${out.slice(literalEnd)}`;
+  const render = `impl RenderOnce for ${type} {\n    fn render(self, `;
+  if (!out.includes(render)) fail("render");
+  out = out.replace(render, `impl ${type} {\n    fn object(self, `);
+  out = out.replace(/(    fn object\(self, [^)]*\) -> )impl IntoElement \{/, "$1gpui_kit::Div {");
+  return [
+    out,
+    "",
+    `impl ${type} {`,
+    "    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.",
+    "    pub fn hold(mut self, hold: crate::components::Hold) -> Self {",
+    "        self.hold = Some(hold);",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let hold = self.hold.take();",
+    "        let object = self.object(window, cx);",
+    "        crate::components::Hold::on(hold, object)",
     "    }",
     "}",
   ].join("\n");
