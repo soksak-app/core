@@ -144,3 +144,34 @@ test("the state dot of a member is a dot u-3: work rail, wait warn, idle edge, n
   assert.deepEqual(dot.params, [{ name: "state", kind: "tone", tones: { work: "rail", wait: "warn", idle: "edge", none: { ring: "muted" } }, default: "edge" }]);
   assert.equal(dot.targets.page.class, "room-dot");
 });
+
+test("the bubble is a column at most the bubble ratio wide, at the start and at the end for the owner (F1987-6.94)", () => {
+  const bubble = byName("roomBubble");
+  assert.equal(bubble.parts.kind, "row");
+  assert.deepEqual(bubble.look.maxWidth, { ratio: "ratio-bubble" });
+  assert.equal(bubble.look.direction, "column");
+  assert.equal(bubble.look.alignSelf, "start");
+  assert.deepEqual(bubble.modifiers, [{ modifier: "owner", look: { alignSelf: "end" } }]);
+});
+
+test("the mention is rail and strong, and takes the text color of an owner bubble by the context flag owner (F1987-6.94)", () => {
+  const mention = byName("roomMention");
+  assert.deepEqual(mention.params.find((param) => param.name === "owner"), { name: "owner", kind: "flag", context: true });
+  assert.equal(mention.look.color, "rail");
+  assert.deepEqual(mention.modifiers, [{ modifier: "owner", look: { color: "acc-fg" } }]);
+});
+
+test("the head stacks its items below the room head breakpoint, and the pill lies over the bottom of the lines (F1987-6.94)", () => {
+  assert.deepEqual(byName("roomHead").look.breakpoints, [{ below: "bp-room-head", look: { direction: "column", gap: "u-3" } }]);
+  assert.equal(DECLARATION.scale.breakpoint["room-head"], 360);
+  assert.deepEqual(byName("roomUnseenPill").look.overlay, { anchor: "bottom", over: "inside", inset: "u-4" });
+});
+
+test("the composer is a text area of one to six lines that suggests the people to mention (F1987-6.94)", () => {
+  const composer = byName("roomComposer");
+  assert.equal(composer.parts.kind, "field");
+  assert.equal(composer.parts.rows, 1);
+  assert.equal(composer.parts.maxRows, 6);
+  assert.equal(composer.parts.suggest.options, "people");
+  assert.equal(composer.parts.suggest.element, "person");
+});
