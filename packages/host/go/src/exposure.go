@@ -222,6 +222,7 @@ var hostCommands = map[string]hostEntry{
 			"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"}}, "required": []any{"x", "y"}},
 		Result: map[string]any{"type": "object", "properties": map[string]any{
 			"kind":       map[string]any{"type": "string", "enum": []string{"workbench", "document", "native"}},
+			"topLayer":   map[string]any{"type": "boolean"},
 			"surface":    map[string]any{"type": "string"},
 			"document":   map[string]any{"type": "string"},
 			"identifier": map[string]any{"type": "string"},
@@ -2314,11 +2315,20 @@ func (s *Surfaces) hit(x, y float64) (map[string]any, error) {
 		} `json:"hit"`
 	}
 	var documents map[uint64]DocumentKey
+	var top *WindowTopLayer
 	err := s.nativeFacts(func(window platform.Window) (string, error) { return system.WindowHit(window, x, y) }, &got, func() {
 		documents = s.documents.Names()
+		top = s.topLayerStatus()
 	})
 	if err != nil {
 		return nil, err
+	}
+	// The top layer lies above every view of the window, and the system hit test of a window does not know it on every host
+	// (docs/spec/native-surfaces.md#top-layer).
+	if top != nil {
+		if owner := topLayerOwner(top.Items, x, y); owner != nil {
+			return owner, nil
+		}
 	}
 	switch {
 	case got.View != 0 && documents[got.View].Surface != "":

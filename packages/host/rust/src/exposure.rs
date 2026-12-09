@@ -177,6 +177,7 @@ fn host_declarations() -> Value {
              "params": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}}, "required": ["x", "y"]},
              "result": {"type": "object", "properties": {
                  "kind": {"type": "string", "enum": ["workbench", "document", "native"]},
+                 "topLayer": {"type": "boolean"},
                  "surface": {"type": "string"}, "document": {"type": "string"},
                  "identifier": {"type": "string"},
                  "view": {"type": ["object", "null"], "properties": {
@@ -3584,6 +3585,11 @@ fn hit(window: &Window, x: f64, y: f64) -> Result<Value, Failure> {
         Ok((platform.hit(handle, x, y)?, window_data(&target)?))
     })
     .map_err(native_failure(window.label(), -32603))?;
+    // The top layer lies above every view of the window, and the system hit test of a window does not know it on every host
+    // (docs/spec/native-surfaces.md#top-layer).
+    if let Some(owner) = crate::top_layer::owner(&context.top_layer, x, y) {
+        return Ok(owner);
+    }
     let documents = context.documents.names();
     let owner = found.chain.iter().find_map(|view| {
         documents
