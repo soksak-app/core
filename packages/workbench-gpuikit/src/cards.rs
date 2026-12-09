@@ -17,12 +17,12 @@ use crate::{
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
-        NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
+        NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
+        NoticeCardTitle,
     },
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
-        SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
-        sidebar_notice_line, sidebar_set,
+        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
     },
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
@@ -992,14 +992,6 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
 /// `● <title> · <text> · [<action>] · ×` with the name of its tab before the title when that tab is not the active tab and the count
 /// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
-    let p = draw.palette();
-    let (icon, tone) = match entry.kind.as_str() {
-        "success" => (p.ok, None),
-        "warning" => (p.warn, Some(p.warn)),
-        "error" => (p.no, Some(p.no)),
-        "progress" => (p.muted, None),
-        _ => (p.rail, None),
-    };
     let mut title = counted_title(&entry.title, entry.count);
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
     if active.as_deref() != Some(line.tab.as_str()) {
@@ -1007,6 +999,25 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         let label = entry.source["label"].as_str().unwrap_or_default();
         title = format!("{label} · {title}");
     }
+    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
+    CardLineHold::new(draw.frame)
+        .hold(draw.line_hold(&entry.id))
+        .part(notice_card(draw, line.card.clone(), title, entry))
+}
+
+/// notice_card draws the notice line of entry keyed by item, the card or the sidebar whose status line shows it: the generated
+/// NoticeCardLine with the mark of its kind, title, the text, the first action and the close control, tinted in the tone of a warning or
+/// an error ([card status line](../../../docs/spec/notifications.md#card-status-line)).
+fn notice_card(
+    draw: &Draw,
+    item: impl Into<SharedString>,
+    title: String,
+    entry: &Notice,
+) -> NoticeCardLine {
+    let tone = match entry.kind.as_str() {
+        "warning" | "error" => entry.kind.as_str(),
+        _ => "plain",
+    };
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
         tail.push(NoticeCardText::new(entry.text.clone(), draw.frame).into_any_element());
@@ -1038,23 +1049,17 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
             .into_any_element(),
     );
-    let line = notice_card_line(
+    NoticeCardLine::new(
         draw.binder,
-        &draw.look,
-        line.card.clone(),
+        "core.card.notice",
+        item,
+        title.clone(),
         tone,
-        title,
-        notice_icon(
-            &format!("notice-{}", entry.kind),
-            declarations().length("notice-glyph"),
-            icon,
-        ),
-        tail,
-    );
-    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
-    CardLineHold::new(draw.frame)
-        .hold(draw.line_hold(&entry.id))
-        .part(line)
+        draw.frame,
+    )
+    .part(NoticeCardMark::new(entry.kind.clone(), draw.frame))
+    .part(NoticeCardTitle::new(title, draw.frame))
+    .children(tail)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
@@ -1842,41 +1847,16 @@ fn card(
             // The status line of the side shows the newest notice of its sidebar `<card>:<side>` in place of its status text, keyed by
             // that sidebar, as the page paints sidebarLineOf into its footer (F1987-15.12).
             let notice = draw.model.sidebar_line(&key).map(|entry| {
-                let notice = SidebarNotice {
-                    id: entry.id.clone().into(),
-                    kind: entry.kind.clone().into(),
-                    title: counted_title(&entry.title, entry.count).into(),
-                    text: entry.text.clone().into(),
-                    // The line shows the first action only.
-                    action: entry.actions.first().map(|action| {
-                        (
-                            // default: check_action_form requires a text label of each action.
-                            action["label"]
-                                .as_str()
-                                // default: a notice action without a label shows an empty button text, as on the other hosts.
-                                .unwrap_or_default()
-                                .to_string()
-                                .into(),
-                            draw.press(
-                                // default: check_action_form requires a text command of each action.
-                                action["command"].as_str().unwrap_or_default(),
-                                // default: an action without params runs its command with the empty params.
-                                action.get("params").cloned().unwrap_or_else(|| json!({})),
-                            ),
-                        )
-                    }),
-                    close: draw.press("core.notices.close", json!({"id": entry.id})),
-                };
                 // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
                 (
                     SharedString::from(entry.title.clone()),
                     crate::components_sidebar::SidebarLineHold::new(draw.frame)
                         .hold(draw.line_hold(&entry.id))
-                        .part(sidebar_notice_line(
-                            draw.binder,
-                            &notice,
+                        .part(notice_card(
+                            draw,
                             key.clone(),
-                            &sidebar_look,
+                            counted_title(&entry.title, entry.count),
+                            entry,
                         ))
                         .into_any_element(),
                 )

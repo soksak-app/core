@@ -416,7 +416,7 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 		if frame.Notice != nil {
 			// The line stands in sidebarLineHold of the spec, as on the page and in gpuikit (docs/spec/components/sidebar.json).
 			s.sidebarLineHold(c, func() {
-				sidebarNoticeLine(c, binder, frame.Sidebar, frame.Notice, metrics, s.step("u-3"))
+				s.drawNoticeLine(c, frame.Sidebar, frame.Notice.title, frame.Notice)
 			})
 			return
 		}

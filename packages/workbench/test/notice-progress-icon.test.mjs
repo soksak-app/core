@@ -15,8 +15,9 @@ test("the stylesheet turns the progress ring and stops the turn under reduced mo
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   assert.match(css, /\.toast__mark\[data-turning\] > svg\{animation:surface-status-spin var\(--spinner-turn\) linear infinite\}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{:root:not\(\[data-reduce-motion\]\) \.toast__mark\[data-turning\] > svg\{animation:none\}\}/);
-  assert.match(css, /\.notice-center__entry\[data-kind="progress"\] \.notice-center__mark svg \{ animation: surface-status-spin/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\[data-kind="progress"\][^}]*animation: none/);
+  // The mark of an entry of the notice center is noticeEntryMark of the spec, which turns the same way (F1987-33.01).
+  assert.match(css, /\.notice-center__mark\[data-turning\] > svg\{animation:surface-status-spin var\(--spinner-turn\) linear infinite\}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{:root:not\(\[data-reduce-motion\]\) \.notice-center__mark\[data-turning\] > svg\{animation:none\}\}/);
 });
 
 // A progress notice draws the turning ring of the icon table, not the info glyph (docs/spec/notifications.md#notices).

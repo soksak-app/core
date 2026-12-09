@@ -851,7 +851,9 @@ export function readSpec(spec, declaration) {
       || component.parts.kind === "seam" || component.parts.kind === "handle";
     // A text of an optional element name keys its element by the item while the name is given (F1987-30.06).
     const optionalText = component.parts.kind === "text" && params.get(component.element)?.optional === true;
-    if (items.length === 1 && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
+    // A named mark keys its optional name by its item, as the ring of a progress entry is core.notices.ring of its entry (F1987-33.01).
+    const namedMark = component.parts.kind === "mark" && component.element !== null;
+    if (items.length === 1 && !namedMark && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
     const kind = component.parts.kind;
@@ -870,8 +872,8 @@ export function readSpec(spec, declaration) {
     // or the dot of a card head; a button is the element of a parameter of the kind element, as every other named part.
     // A progress bar is no element.
     if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
-    // A mark is no element: the element that holds it names it, as a toast names its kind by its role (F1987-6.33).
-    if (kind === "mark" && component.element !== null) refuse(name, "a mark has no element name");
+    // A mark is no element: the element that holds it names it, as a toast names its kind by its role (F1987-6.33); a mark may take an
+    // element name that its caller gives, as the ring of a progress entry is core.notices.ring (F1987-33.01).
     // A paragraph of runs is no element: the element that holds it names it, as a bubble holds its body (F1987-6.95).
     if (kind === "rich" && component.element !== null) refuse(name, "a paragraph of runs has no element name");
     // A divider is no element: it marks a seam between the parts of its holder, with its label as the name of the separator (F1987-6.98).
@@ -1110,12 +1112,13 @@ export function readSpec(spec, declaration) {
       if (params.get(component.parts.icon)?.kind !== "icon") refuse(name, `its mark draws ${component.parts.icon}, which is no icon parameter`);
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
-      // A mark of an image may be an image of the role image named by its label, as the logo of the home is soksak (F1987-34.07).
+      // A mark of an image may be an image of the role image named by its label, as the logo of the home is soksak (F1987-34.07); a
+      // named mark has the role image (F1987-33.01).
       const { label } = component.parts;
-      if (label !== undefined || component.role !== null) {
+      if (label !== undefined) {
         if (component.role !== "image" || component.look.image !== true) refuse(name, "only a mark of an image has a role, image");
         if (params.get(label)?.kind !== "text" || params.get(label).optional === true) refuse(name, `its image is named by ${label}, which is no text parameter that is always given`);
-      }
+      } else if (component.role !== (component.element === null ? null : "image")) refuse(name, "a mark has no role but image of a name");
     } else if (kind === "divider") {
       // A divider draws the text of its label between two lines; a divider of an empty label draws one line (F1987-6.98).
       onlyKeys(name, "the part", component.parts, ["kind", "label"]);
@@ -1264,7 +1267,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "separator" && kind !== "divider" && kind !== "seam") refuse(name, "the role separator needs a divider or a seam part");
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
-    if (component.role === "image" && kind !== "dot" && kind !== "image" && !(kind === "mark" && component.look.image === true)) refuse(name, "the role image needs a dot, an image part or a mark of an image");
+    if (component.role === "image" && kind !== "dot" && kind !== "image" && kind !== "mark") refuse(name, "the role image needs a dot, an image part or a mark");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -1395,6 +1398,10 @@ export function readSpec(spec, declaration) {
         for (const side of value.padding) {
           if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
             refuse(name, `${where} padding ${side} is no step u- of the scale and no chrome metric`);
+          }
+          // A side is one length: a chrome metric of several lengths is a box of four sides, which the hosts cannot read as a side (F1987-33.05).
+          if (Object.hasOwn(chrome, side) && typeof chrome[side] === "string" && chrome[side].trim().split(/\s+/).length > 1) {
+            refuse(name, `the padding side ${side} is a box of several lengths`);
           }
         }
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
@@ -2107,7 +2114,9 @@ export function readSpec(spec, declaration) {
       // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no state.
       onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
       const { diameter, fill } = component.look;
-      if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
+      // A diameter may be a chrome metric of one length, as the dot of a card status line is notice-dot-size (F1987-33.08).
+      const oneLength = typeof chrome[diameter] === "string" && chrome[diameter].trim().split(/\s+/).length === 1;
+      if (!(steps.has(diameter) && /^u-\d+$/.test(diameter)) && !oneLength) refuse(name, `the look diameter ${diameter} is no step u- of the scale and no chrome metric of one length`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else if (kind === "image") {
@@ -2463,18 +2472,14 @@ export function readSpec(spec, declaration) {
       if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
       if (hidden !== undefined && hidden !== true) refuse(name, "the look hidden is not true");
       // The hover and a state of a flag draw the color of the icon and the background, the hover over the state (F1987-6.73); the state
-      // disabled dims the button by a chrome ratio or an alpha- step and shows the cursor not-allowed (F1987-32.05).
+      // disabled may also dim the button by a chrome ratio or an alpha- step and show the cursor not-allowed (F1987-32.05, F1987-33.12).
       for (const state of component.states) {
-        if (state.state !== "disabled") {
-          onlyKeys(name, `the state ${state.state}`, state.look, ["color", "background"]);
-          continue;
-        }
-        onlyKeys(name, "the state disabled", state.look, ["opacity", "cursor"]);
+        onlyKeys(name, `the state ${state.state}`, state.look, state.state === "disabled" ? ["color", "background", "opacity", "cursor"] : ["color", "background"]);
         const { opacity, cursor } = state.look;
-        if (opacity === undefined || (!(steps.has(opacity) && opacity.startsWith("alpha-")) && !/^\d*\.?\d+$/.test(chrome[opacity] ?? ""))) {
+        if (opacity !== undefined && !(steps.has(opacity) && opacity.startsWith("alpha-")) && !/^\d*\.?\d+$/.test(String(chrome[opacity] ?? "").trim())) {
           refuse(name, `the state disabled opacity ${opacity} is no step alpha- of the scale and no chrome ratio`);
         }
-        if (cursor !== "not-allowed") refuse(name, `the state disabled cursor ${cursor} is not not-allowed`);
+        if (cursor !== undefined && cursor !== "not-allowed") refuse(name, `the state disabled cursor ${cursor} is not not-allowed`);
       }
       if (icon.half !== undefined && (icon.scale !== undefined || !/^\d*\.?\d+$/.test(chrome[icon.half] ?? ""))) refuse(name, `the look icon half ${icon.half} is no chrome ratio of a stroked icon`);
       if ((component.modifiers ?? []).length > 0) refuse(name, "a button of an icon has no modifier");
@@ -2745,7 +2750,10 @@ export function readSpec(spec, declaration) {
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
         // The colors of a modifier of a row are theme tokens; the color and the style of the border recolor the border of the look.
+        // The background may also be a color of a mix or an alpha, as a warning card line tints its background with its tone.
+        if (typeof modifier.look.background === "object" && modifier.look.background !== null) color(`${where} background`, modifier.look.background);
         for (const key of ["background", "border"]) {
+          if (key === "background" && typeof modifier.look.background === "object" && modifier.look.background !== null) continue;
           if (modifier.look[key] !== undefined && !tokens.has(modifier.look[key])) refuse(name, `${where} ${key} ${modifier.look[key]} is no theme token`);
         }
         for (const key of ["border", "dashed", "sides"]) {
@@ -4197,14 +4205,26 @@ const markWords = (component, none) => {
 function pageMarkFactory(component) {
   const tone = markToneOf(component);
   const { icon, turn } = component.parts;
-  const arg = (param) => (param.kind === "tone" ? `${param.name} = null` : param.kind === "flag" ? `${param.name} = false` : param.name);
+  const arg = (param) => (param.kind === "tone" || (param.kind === "element" && param.optional) ? `${param.name} = null` : param.kind === "flag" ? `${param.name} = false`
+    : param.kind === "item" ? `${param.name} = ""` : param.name);
+  // A named mark is the element of its name while the caller gives one, keyed by its item (F1987-33.01).
+  const element = component.element;
+  const item = paramsOf(component, "item")[0]?.name;
+  const named = element === null ? [] : [
+    `  if (${element} !== null) {`,
+    `    el.dataset.expose = ${element};`,
+    `    el.setAttribute("role", ${JSON.stringify(boundRole(component.role))});`,
+    ...(item === undefined ? [] : [`    if (${item} !== "") el.dataset.key = ${item};`]),
+    "  }",
+  ];
   return [
-    `/** Creates ${component.summary} in the document doc${markWords(component, "")}. */`,
+    `/** Creates ${component.summary} in the document doc${markWords(component, "")}${element === null ? "" : `, exposed while ${element} is given`}. */`,
     `export function ${component.name}Element(doc, { ${component.params.map(arg).join(", ")} } = {}) {`,
     '  const el = doc.createElement("span");',
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(tone === undefined ? [] : [`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`]),
     ...(turn === undefined ? [] : [`  if (${turn}) el.dataset.turning = "";`]),
+    ...named,
     ...(component.parts.label === undefined ? [] : ['  el.setAttribute("role", "img");', `  el.setAttribute("aria-label", ${component.parts.label});`]),
     component.look.image === true ? `  el.innerHTML = iconMarkup(${icon});` : `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
     "  return el;",
@@ -4273,7 +4293,15 @@ function goMark(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tcolor = ${goColor(component, token)}`);
     lines.push("\t}");
   }
-  lines.push(`\tsize := ${goLength(size)}`, `\tmark := ui.Icon(c, s.declaredIcon(${icon}, ${JSON.stringify(stroke)})).Size(size, size).Shrink(0).TextColor(color)`);
+  // A named mark draws in the context of its name while the caller gives one, keyed by its item (F1987-33.01).
+  const element = component.element;
+  const item = paramsOf(component, "item")[0]?.name;
+  const at = element === null ? "c" : "at";
+  if (element !== null) {
+    lines.push("\tat := c", `\tif ${element} != "" {`, `\t\tat = s.binder.Name(c, ${element}, ${item ?? '""'})`, "\t}");
+  }
+  lines.push(`\tsize := ${goLength(size)}`, `\tmark := ui.Icon(${at}, s.declaredIcon(${icon}, ${JSON.stringify(stroke)})).Size(size, size).Shrink(0).TextColor(color)`);
+  if (element !== null) lines.push(`\tif ${element} != "" {`, "\t\tmark.Role(ui.RoleImage)", "\t}");
   if (turn !== undefined) {
     lines.push(`\tif ${turn} && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {`,
       `\t\tmark.Rotate(mark.Loop(${JSON.stringify(`${component.name}-turn`)}, s.metrics.spinnerTurn, ui.Linear) * 360)`, "\t}");
@@ -4294,20 +4322,31 @@ function rustMark(component) {
   const { size, stroke, color } = component.look;
   const field = (param) => (param.kind === "color" ? [param.name, "Rgba", "Rgba", param.name] : param.kind === "flag" ? [param.name, "bool", "bool", param.name]
     : [param.name, "SharedString", "impl Into<SharedString>", `${param.name}: ${param.name}.into()`]);
-  const fields = [...component.params.map(field), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
+  // A named mark records its name through named, which the caller gives while the mark is an element, keyed by its item (F1987-33.01).
+  const element = component.element;
+  const item = paramsOf(component, "item")[0]?.name;
+  const fields = [...component.params.filter((param) => param.kind !== "element").map(field), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
   const lines = [
-    ...rustDoc("", `${type} is ${component.summary}${markWords(component, "")}.`),
+    ...rustDoc("", `${type} is ${component.summary}${markWords(component, "")}${element === null ? "" : ", the element of the name that named gives"}.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
+    ...(element === null ? [] : ["    named: Option<(Rc<Binder>, SharedString)>,"]),
     ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
     "}",
     "",
     `impl ${type} {`,
     ...rustSignature(fields.map(([name, , arg]) => `${name}: ${arg}`)),
     "        Self {",
+    ...(element === null ? [] : ["            named: None,"]),
     ...fields.map(([, , , value]) => `            ${value},`),
     "        }",
     "    }",
+    ...(element === null ? [] : ["",
+      "    /// named records the mark as the element name name.",
+      "    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {",
+      "        self.named = Some((binder.clone(), name.into()));",
+      "        self",
+      "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -4331,7 +4370,33 @@ function rustMark(component) {
   }
   lines.push(`        let size = ${rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`)};`,
     `        let icon = crate::components::Icon::new(self.${icon}.clone(), size, color).drawn(${JSON.stringify(stroke)});`);
-  if (turn === undefined) lines.push("        div().flex_none().child(icon)");
+  if (element !== null) {
+    // A named mark draws its icon, turning or still, and wraps it in the Bound of its name while it has one.
+    lines.push(...(turn === undefined ? ["        let mark = div().flex_none().child(icon).into_any_element();"] : [
+      `        let mark = if !self.${turn} || crate::components::reduce_motion(window, cx) {`,
+      "            div().flex_none().child(icon).into_any_element()",
+      "        } else {",
+      '            let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));',
+      "            svg()",
+      "                .path(icon.path())",
+      "                .flex_none()",
+      "                .size(size)",
+      "                .text_color(color)",
+      "                .with_animation(",
+      `                    ElementId::Name(format!(${JSON.stringify(`${component.name}/{}`)}, self.${item ?? icon}).into()),`,
+      "                    Animation::new(turn).repeat(),",
+      "                    |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),",
+      "                )",
+      "                .into_any_element()",
+      "        };"]),
+      "        match self.named {",
+      "            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))",
+      ...(item === undefined ? [] : [`                .item(self.${item}.clone())`]),
+      `                .role(${JSON.stringify(boundRole(component.role))})`,
+      "                .into_any_element(),",
+      "            None => mark,",
+      "        }");
+  } else if (turn === undefined) lines.push("        div().flex_none().child(icon)");
   else {
     lines.push(`        if !self.${turn} || crate::components::reduce_motion(window, cx) {`, "            return div().flex_none().child(icon).into_any_element();", "        }",
       '        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));',
@@ -7335,7 +7400,9 @@ function pageIconRules(component) {
       continue;
     }
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
-      ...(state.look.background === undefined ? [] : [`background:${pageColor(component, state.look.background)}`])];
+      ...(state.look.background === undefined ? [] : [`background:${pageColor(component, state.look.background)}`]),
+      ...(state.look.opacity === undefined ? [] : [`opacity:var(--${state.look.opacity})`]),
+      ...(state.look.cursor === undefined ? [] : [`cursor:${state.look.cursor}`])];
     if (out.length === 0) continue;
     // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
     const enabled = state.state === "hover" && flagOf(component, "disabled") !== undefined ? ":not(:disabled)" : "";
@@ -9446,8 +9513,10 @@ function goIconMethod(component) {
   const overs = [...flagStates(component).filter((state) => state.state !== "disabled").map((state) => [flagOf(component, state.state).name, state.look]),
     ...(hover === undefined ? [] : [[hovered, hover.look, hover]]), ...above];
   for (const [condition, look, state] of overs) {
+    const dim = `${look.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`}${look.cursor === undefined ? "" : `.Cursor(${goCursor(look.cursor)})`}`;
     const inside = [...(look.color === undefined ? [] : [`\t\tcolor = ${goColor(component, look.color)}`]),
-      ...(look.background === undefined ? [] : [`\t\tbutton.Background(${goColor(component, look.background)})`])];
+      ...(look.background === undefined ? [] : [`\t\tbutton.Background(${goColor(component, look.background)})`]),
+      ...(dim === "" ? [] : [`\t\tbutton${dim}`])];
     if (inside.length === 0) continue;
     if (state !== undefined) lines.push(...commentLines("\t//", `The hover draws ${[...(look.color === undefined ? [] : [`the icon in the token ${look.color}`]), ...(look.background === undefined ? [] : [`the background in ${colorWords(look.background)}`])].join(" and ")}${state.design === undefined ? "" : ` (${state.design})`}.`));
     lines.push(`\tif ${condition} {`, ...inside, "\t}");
@@ -11458,6 +11527,12 @@ function rustIconComponent(component) {
       `                button.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`}).cursor_not_allowed()`, "            })"]),
     ...flagStates(component).filter((state) => state.look.background !== undefined)
       .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
+    // The state disabled dims the button and shows its cursor while its flag is set (F1987-33.12).
+    ...flagStates(component).filter((state) => state.look.opacity !== undefined || state.look.cursor !== undefined)
+      .flatMap((state) => [`            .when(self.${flagOf(component, state.state).name}, |button| {`, "                button",
+        ...(state.look.opacity === undefined ? [] : [`                    .opacity(declarations().number(${JSON.stringify(state.look.opacity)}))`]),
+        ...(state.look.cursor === undefined ? [] : [state.look.cursor === "default" ? "                    .cursor_default()" : "                    .cursor_not_allowed()"]),
+        "            })"]),
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .focus_visible(move |style| style.shadow(ring))",

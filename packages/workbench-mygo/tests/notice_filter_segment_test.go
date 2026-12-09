@@ -14,7 +14,7 @@ func TestTheSelectedNoticeFilterIsASegmentChoice(t *testing.T) {
 	}
 	f.settle()
 	tree := f.tester.ElementTree()
-	selected, ok := exposedNode(tree, "core.notices.filter", "all")
+	selected, ok := exposedNode(tree, "core.notices.filter", "filter:all")
 	if !ok {
 		t.Fatal("the notice center has no filter all")
 	}

@@ -89,8 +89,10 @@ test("a notice of the tab that is not active names the tab on the card line and 
   await settle();
   const line = document.querySelector("#plane .notice-line");
   assert.notEqual(line, null, "the card line of the notice is drawn");
-  assert.equal(line.querySelector(".notice-line__tab")?.textContent, "second", "the card line names the tab of the notice");
-  assert.equal(line.querySelector(".notice-line__title")?.textContent, "second tab done");
+  // The tab name and the title are both noticeCardTitle of the spec, the tab name first (F1987-33.06).
+  const [tab, title] = line.querySelectorAll(".notice-line__title");
+  assert.equal(tab?.textContent, "second", "the card line names the tab of the notice");
+  assert.equal(title?.textContent, "second tab done");
   const card = (await status("core.grid")).cards.find((c) => c.id === "main");
   assert.equal(card.notice?.title, "second tab done", "core.grid reports the notice of the card");
   assert.equal(card.notice.kind, "info");
