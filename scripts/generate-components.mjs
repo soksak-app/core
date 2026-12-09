@@ -2535,7 +2535,10 @@ export function readSpec(spec, declaration) {
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
         // The colors of a modifier of a row are theme tokens; the color and the style of the border recolor the border of the look.
+        // The background may also be a color of a mix or an alpha, as a warning card line tints its background with its tone.
+        if (typeof modifier.look.background === "object" && modifier.look.background !== null) color(`${where} background`, modifier.look.background);
         for (const key of ["background", "border"]) {
+          if (key === "background" && typeof modifier.look.background === "object" && modifier.look.background !== null) continue;
           if (modifier.look[key] !== undefined && !tokens.has(modifier.look[key])) refuse(name, `${where} ${key} ${modifier.look[key]} is no theme token`);
         }
         for (const key of ["border", "dashed"]) {
