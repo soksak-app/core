@@ -1,0 +1,175 @@
+package workbench
+
+import (
+	"encoding/json"
+	"os"
+	"reflect"
+	"testing"
+
+	sok "github.com/soksak-app/core/packages/sok/go/src"
+)
+
+// The mygo replay of the shared cases of the generic kinds (docs/spec/cases/spec-kinds.json): the surface resolves each spec to the drawn
+// tree of its case, and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and gpuikit
+// replay the same file.
+
+type specKindCase struct {
+	Name   string          `json:"name"`
+	Member string          `json:"member"`
+	Spec   json.RawMessage `json:"spec"`
+	State  map[string]any  `json:"state"`
+	Lists  map[string]any  `json:"lists"`
+	Row    any             `json:"row"`
+	Drawn  []specKindDrawn `json:"drawn"`
+	Input  []struct {
+		Draft     string `json:"draft"`
+		Key       string `json:"key"`
+		Composing bool   `json:"composing"`
+		Call      *struct {
+			Command string         `json:"command"`
+			Params  map[string]any `json:"params"`
+		} `json:"call"`
+		After *string `json:"after"`
+	} `json:"input"`
+}
+
+type specKindDrawn struct {
+	Kind     string          `json:"kind"`
+	Expose   *string         `json:"expose"`
+	Item     *string         `json:"item"`
+	Props    map[string]any  `json:"props"`
+	Children []specKindDrawn `json:"children"`
+}
+
+func specKindCases(t *testing.T) []specKindCase {
+	t.Helper()
+	text, err := os.ReadFile("../../../docs/spec/cases/spec-kinds.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Cases []specKindCase `json:"cases"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	return file.Cases
+}
+
+// specKindSurface mounts the spec of one case and applies its state and lists.
+func specKindSurface(t *testing.T, each specKindCase) *SpecSurface {
+	t.Helper()
+	surface, err := NewSpecSurface("probe", "tab-1", each.Spec, sok.DefaultUICaps)
+	if err != nil {
+		t.Fatalf("%s: %v", each.Name, err)
+	}
+	state := each.State
+	if state == nil {
+		state = map[string]any{}
+	}
+	lists := each.Lists
+	if lists == nil {
+		lists = map[string]any{}
+	}
+	params, err := json.Marshal(map[string]any{"surface": "tab-1", "revision": 1, "state": state, "lists": lists})
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface.Offer("ui.state", params, func(SpecReply, error) {})
+	surface.Frame()
+	return surface
+}
+
+// sameJSON tells whether a and b encode to one JSON value.
+func sameJSON(a, b any) bool {
+	var x, y any
+	ea, errA := json.Marshal(a)
+	eb, errB := json.Marshal(b)
+	if errA != nil || errB != nil || json.Unmarshal(ea, &x) != nil || json.Unmarshal(eb, &y) != nil {
+		return false
+	}
+	return reflect.DeepEqual(x, y)
+}
+
+func holdsDrawn(t *testing.T, drawn SpecDrawn, want specKindDrawn, at string) {
+	t.Helper()
+	if drawn.Kind != want.Kind {
+		t.Fatalf("%s kind %q, want %q", at, drawn.Kind, want.Kind)
+	}
+	if want.Expose != nil && drawn.Expose != *want.Expose {
+		t.Fatalf("%s expose %q, want %q", at, drawn.Expose, *want.Expose)
+	}
+	if want.Item != nil && drawn.Item != *want.Item {
+		t.Fatalf("%s item %q, want %q", at, drawn.Item, *want.Item)
+	}
+	for name, value := range want.Props {
+		if !sameJSON(drawn.Props[name], value) {
+			t.Fatalf("%s props.%s %v, want %v", at, name, drawn.Props[name], value)
+		}
+	}
+	if len(drawn.Children) != len(want.Children) {
+		t.Fatalf("%s children %d, want %d", at, len(drawn.Children), len(want.Children))
+	}
+	for i, child := range want.Children {
+		holdsDrawn(t, drawn.Children[i], child, at+"/"+child.Kind)
+	}
+}
+
+func TestSpecKindCasesDrawn(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		if each.Drawn == nil {
+			continue
+		}
+		t.Run(each.Name, func(t *testing.T) {
+			surface := specKindSurface(t, each)
+			nodes := 0
+			drawn := surface.resolve(surface.spec, each.Row, "", "0", "", &nodes)
+			if len(drawn) != len(each.Drawn) {
+				t.Fatalf("drawn %d, want %d", len(drawn), len(each.Drawn))
+			}
+			for i, want := range each.Drawn {
+				holdsDrawn(t, drawn[i], want, each.Member)
+			}
+		})
+	}
+}
+
+func TestSpecKindTextAreaCommit(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		if each.Member != "TextArea.commit" {
+			continue
+		}
+		var spec struct {
+			Expose string `json:"expose"`
+		}
+		if err := json.Unmarshal(each.Spec, &spec); err != nil {
+			t.Fatal(err)
+		}
+		for _, step := range each.Input {
+			surface := specKindSurface(t, each)
+			surface.SetDraft(spec.Expose, "", step.Draft)
+			call, ok := surface.CommitKey(spec.Expose, "", step.Key, step.Composing, false)
+			if step.Call == nil {
+				if ok {
+					t.Fatalf("%s: a commit %v, want none", step.Key, call)
+				}
+			} else {
+				if !ok || call.Command != step.Call.Command || !sameJSON(call.Params, step.Call.Params) {
+					t.Fatalf("%s: commit %v %v, want %v", step.Key, call, ok, step.Call)
+				}
+				surface.Committed(spec.Expose, "")
+			}
+			if got := surface.Draft(spec.Expose, ""); step.After != nil && got != *step.After {
+				t.Fatalf("%s: draft %q after, want %q", step.Key, got, *step.After)
+			}
+		}
+		surface := specKindSurface(t, each)
+		surface.SetDraft(spec.Expose, "", "hello")
+		if _, ok := surface.CommitKey(spec.Expose, "", "Enter", false, true); ok {
+			t.Fatal("an open suggestion list takes the Enter")
+		}
+		if got := *surface.DraftOf(spec.Expose, ""); got != "hello" {
+			t.Fatalf("the bound draft %q, want hello", got)
+		}
+	}
+}

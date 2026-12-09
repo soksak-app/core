@@ -394,7 +394,8 @@ function cutAtLength(input, maxLength) {
  * Keeps a field of several lines at least as high as its content, so the field never scrolls and draws one resize handle
  * (docs/spec/settings.md#controls): the minimum height follows the content at each input and after each change of the width, which
  * changes the wrap of the lines; the handle makes the field taller and never shorter than its content. The fit after a change of the
- * width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the width.
+ * width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the width. A
+ * maximum height caps the fit, past which the field scrolls.
  */
 export function fitLines(doc, input) {
   const view = doc.defaultView;
@@ -404,7 +405,12 @@ export function fitLines(doc, input) {
     input.style.height = "0px";
     const content = input.scrollHeight;
     input.style.height = kept;
-    input.style.minHeight = `${content + input.offsetHeight - input.clientHeight}px`;
+    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.
+    const edges = input.offsetHeight - input.clientHeight;
+    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);
+    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;
+    input.style.minHeight = `${fits}px`;
+    input.style.overflowY = fits < content + edges ? "auto" : "";
   };
   input.addEventListener("input", fit);
   let width = null;

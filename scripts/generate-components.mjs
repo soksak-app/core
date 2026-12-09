@@ -7170,8 +7170,8 @@ export function goSpecArg(component, name, type) {
   const prop = JSON.stringify(specPropName(component, name));
   const event = JSON.stringify(specEvent(component));
   if (name === "c" && type === "*ui.Context") return "c";
-  // The value of a field of a spec node is the draft of its text widget, which the renderer keeps (docs/spec/spec-renderer.md#local-input).
-  if (type === "*string" && component.parts.kind === "field" && name === component.parts.value) return "&n.Draft";
+  // The value of a field of a spec node is the draft of its text widget, which the surface keeps (docs/spec/spec-renderer.md#local-input).
+  if (type === "*string" && component.parts.kind === "field" && name === component.parts.value) return "s.specDraft(n)";
   // A number of a field, its rows, is a whole number, 0 while the prop is missing.
   if (type === "int" && specParam(component, name)?.kind === "number") return `specCount(n, ${prop})`;
   if (type === "string") {
@@ -7221,7 +7221,9 @@ function goSpecCall(component) {
     for (const name of [...waiting, piece.slice(0, space)]) args.push(goSpecArg(component, name, type));
     waiting = [];
   }
-  return `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
+  const call = `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
+  // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
+  return component.parts.kind === "field" ? `s.specField(n, ${call})` : call;
 }
 
 const rustCamel = (name) => name.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
