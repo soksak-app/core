@@ -1411,42 +1411,6 @@ pub fn notice_filters(
     group
 }
 
-/// notice_text_button draws the text button kind of the center in the look of `notice_button_look`, named name with the role `button`
-/// and the params params, which runs press when a person or the binder presses it: the button Clear of a group and the button Clear all
-/// of the foot.
-pub fn notice_text_button(
-    binder: &Rc<Binder>,
-    look: &Look,
-    kind: NoticeButton,
-    name: &str,
-    params: serde_json::Value,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let label: SharedString = label.into();
-    let click = press.clone();
-    let drawn = notice_button_look(look, kind);
-    let button = Button::new(SharedString::from(format!("{name}:{params}")))
-        .flex_none()
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .text_size(drawn.size)
-        .when_some(drawn.weight, |button, weight| {
-            button.font_weight(FontWeight(weight))
-        })
-        .text_color(drawn.color)
-        .when_some(drawn.hover, |button, hover| {
-            button.hover(move |button| button.text_color(hover))
-        })
-        .on_click(move |_, window, cx| click(window, cx))
-        .child(label.clone());
-    Bound::new(binder.clone(), SharedString::from(name.to_string()), button)
-        .role("button")
-        .text(label.to_string())
-        .params(params)
-        .on_press(press)
-}
-
 /// notice_kind_color is the color of the mark of a kind ([notices](../../../docs/spec/notifications.md#notices)): the success,
 /// warning and error tokens for their kinds and the accent for info, progress and any other kind.
 pub fn notice_kind_color(palette: &Palette, kind: &str) -> Rgba {

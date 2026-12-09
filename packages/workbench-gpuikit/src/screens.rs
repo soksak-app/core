@@ -35,7 +35,7 @@ use crate::{
         NoticeQuietLabel, NoticeSource, NoticeTime, NoticeUnreadDot, Section, notice_action,
         notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
         notice_head_button, notice_icon, notice_kind_color, notice_meta_row, notice_panel,
-        notice_ring, notice_scroll, notice_spacer, notice_text_button,
+        notice_ring, notice_scroll, notice_spacer,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
