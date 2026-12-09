@@ -116,6 +116,9 @@ const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor",
 const RANGE_THUMB_KEYS = Object.freeze(["diameter", "ring", "color", "ringColor", "edge"]);
 /** The types of a field: the type of the input of the page. */
 const FIELD_TYPES = Object.freeze(["text", "number"]);
+// The alpha at which the input of gpuikit draws its text and its placeholder while it is disabled (gpui-base 0.12.0
+// src/input/base/element.rs:3792), INPUT_DIM of packages/workbench-gpuikit/src/components.rs.
+const INPUT_DIM = 0.5;
 // The look of a field over the look of a text: its height (the line of a text step and twice a space step), its border, its background
 // and its radius, the color of its placeholder, and the end of the line that its text keeps to, as the value box of a slider (F1987-6.12).
 const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder", "align"]);
@@ -242,6 +245,8 @@ export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
   const steps = stepNames(declaration.scale);
+  // The values of the alpha steps, which do not follow the text size or the radius.
+  const alphas = declaration.scale === undefined ? {} : scaleOf({ size: 13, radius: 10 }, declaration.scale);
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
   // not have, is refused.
   const metric = (name, key, value, where = "the look") => {
@@ -587,6 +592,12 @@ export function readSpec(spec, declaration) {
       if (cursor !== undefined) {
         if (cursor !== "not-allowed") refuse(name, `the state ${state.state} cursor ${cursor} is not not-allowed`);
         if (!["field", "range", "button"].includes(kind)) refuse(name, `the state ${state.state} draws a cursor only on a field, a range or a button part`);
+      }
+      // The input of gpuikit draws its text and its placeholder at half their alpha while it is disabled (gpui-base 0.12.0
+      // src/input/base/element.rs:3792 and :4004), which no frame can raise, so a disabled field draws an opacity of at most that half, and
+      // its frame draws the rest of the opacity over the half (F1987-6.14).
+      if (kind === "field" && state.state === "disabled" && !(opacity !== undefined && alphas[opacity] <= INPUT_DIM)) {
+        refuse(name, `the state disabled of a field draws an opacity of at most ${INPUT_DIM}, the alpha at which the input of gpuikit draws its disabled text`);
       }
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
