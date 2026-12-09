@@ -96,11 +96,12 @@ fn item_text(text: &str) -> String {
     joined.chars().take(TEXT_LENGTH).collect()
 }
 
-/// Recorded is an element of the frame with whether it lies in a dialog: the dialog element itself or an element that GPUI
-/// prepainted inside it.
+/// Recorded is an element of the frame with whether it lies in a dialog, the dialog element itself or an element that GPUI
+/// prepainted inside it, and whether it lies above a dialog surface, as an error toast does.
 struct Recorded {
     element: Element,
     in_dialog: bool,
+    above: bool,
 }
 
 /// Report is a value that the component of an element of the name name reported in a frame for the object key that the element
@@ -122,6 +123,9 @@ struct Commanded {
 /// window holds one binder, and every element of the window records into it on the main thread. An open dialog, a dialog element
 /// that the frame lays out, makes every element outside it inert ([exposure](../../../docs/spec/exposure.md)): the binder element of
 /// a dialog opens it before GPUI prepaints its children and closes it after, so the binder knows each element that lies in it.
+/// A dialog surface, the view of the open dialog or of the shown modal, stands over the workbench too, so while the window covers
+/// the workbench with one every element is inert but those above it, the error toasts, which the toast layer opens with open_above
+/// ([exposure](../../../docs/spec/exposure.md)).
 /// The binder also holds the reports of the frame and of the last frame, which the statuses read, and the command and the params of
 /// each press that runs a declared command, which the element of the press records as the page element carries `data-command` and
 /// `data-params`. A press is a closure, which carries no data that an element could read, so the binder keeps them for the address of
@@ -133,6 +137,8 @@ pub struct Binder {
     reports: RefCell<Vec<Report>>,
     last_reports: RefCell<Vec<Report>>,
     dialogs: Cell<usize>,
+    covered: Cell<bool>,
+    above: Cell<usize>,
     commands: RefCell<HashMap<usize, Commanded>>,
 }
 
@@ -148,6 +154,25 @@ impl Binder {
         self.frame.borrow_mut().clear();
         self.reports.borrow_mut().clear();
         self.dialogs.set(0);
+        self.above.set(0);
+    }
+
+    /// cover states whether a dialog surface stands over the workbench in the frame, which makes each element that lies below it
+    /// inert. The window states it before the frame commits.
+    pub fn cover(&self, covered: bool) {
+        self.covered.set(covered);
+    }
+
+    /// open_above starts the elements that lie above a dialog surface: each element that the frame records until close_above.
+    pub fn open_above(&self) {
+        self.above.set(self.above.get() + 1);
+    }
+
+    /// close_above ends the elements above a dialog surface that open_above started.
+    pub fn close_above(&self) {
+        let open = self.above.get();
+        assert!(open > 0, "close_above ran without open_above");
+        self.above.set(open - 1);
     }
 
     /// report adds to the frame the value that the component of the element of the name name reports for the object key.
@@ -202,6 +227,7 @@ impl Binder {
                 },
             },
             in_dialog,
+            above: self.above.get() > 0,
         });
     }
 
@@ -243,6 +269,7 @@ impl Binder {
     }
 
     /// commit makes the tree and the reports of the frame those of the last frame, with each element outside an open dialog inert,
+    /// and while a dialog surface covers the workbench each element that does not lie above it,
     /// and drops the command of each press whose every handle has ended. The root element calls it when its paint begins.
     pub fn commit(&self) {
         self.commands
@@ -253,10 +280,11 @@ impl Binder {
         let open = frame.iter().any(|recorded| {
             recorded.element.role == Some("dialog") && recorded.element.bounds.is_some()
         });
+        let covered = self.covered.get();
         *self.last.borrow_mut() = frame
             .into_iter()
             .map(|recorded| Element {
-                inert: open && !recorded.in_dialog,
+                inert: (open && !recorded.in_dialog) || (covered && !recorded.above),
                 ..recorded.element
             })
             .collect();

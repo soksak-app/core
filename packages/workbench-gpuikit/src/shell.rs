@@ -17,8 +17,8 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render,
-    ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
+    App, Bounds, Context, FocusHandle, Global, InteractiveElement, IntoElement, Keystroke, Pixels,
+    Point, Render, ScrollHandle, SharedString, Size, Styled, Task, WeakEntity, Window, div, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -35,7 +35,7 @@ use crate::{
     chrome::{self, chrome_bar},
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
     components::{FontStack, FrameLook, Look, Palette, accent_foreground_text, read_font_families},
-    components_binder::Root,
+    components_binder::{Above, Root},
     components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
@@ -1843,13 +1843,16 @@ impl Model {
                     return Err(format!("{name}: no tab {id} in the shown project"));
                 }
             }
+            // A dialog refuses the settings tab, as it refuses every modal of the workbench.
             ModelCommand::SettingsOpen => {
+                self.refuse_modal()?;
                 self.settings.open = true;
                 self.settings.front = true;
             }
             // core.plugins.browse opens the settings tab on Installed, and core.plugins.show-updates on Installed with the filter updates
             // ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
             ModelCommand::PluginsBrowse | ModelCommand::PluginsShowUpdates => {
+                self.refuse_modal()?;
                 self.picker = None;
                 self.settings.open = true;
                 self.settings.front = true;
@@ -4017,6 +4020,10 @@ impl Shell {
                 if self.client_status(&request, &surface, cx) {
                     return;
                 }
+                if let Some(refusal) = self.inert_refusal(&request, &surface) {
+                    self.send_reply(request.id, &Err(refusal), cx);
+                    return;
+                }
                 let name = request.params["name"].as_str();
                 match request.method.as_str() {
                     "command.run" if name.is_some_and(view_commands::delivered) => {
@@ -4285,21 +4292,17 @@ impl Shell {
 
     /// snapshot_views fills the groups of part, the part of `exposure.snapshot` that the window answered itself, with answers, the
     /// answer of each forward of forwards, and returns the snapshot. Each item of a view moves by the applied origin of its view and
-    /// is inert while the last frame showed an open dialog.
+    /// is inert while an open dialog stands over its view ([Shell::behind_dialog]).
     fn snapshot_views(
         &self,
         mut part: Value,
         forwards: &[(usize, Value)],
         answers: Vec<Result<Value, Refusal>>,
     ) -> Result<Value, Refusal> {
-        let inert = self
-            .binder
-            .tree()
-            .iter()
-            .any(|element| element.role == Some("dialog") && element.bounds.is_some());
         for ((index, argument), answer) in forwards.iter().zip(answers) {
             // default: each forwarded argument names its surface as text; the empty surface is not reached.
             let surface = argument["surface"].as_str().unwrap_or_default();
+            let inert = self.behind_dialog(surface);
             let origin =
                 view_exposure::applied_origin(&self.held, surface).map_err(|message| Refusal {
                     code: registry::FAILED,
@@ -4309,6 +4312,38 @@ impl Shell {
             part["groups"][*index] = window_snapshot::view_part(group, answer, origin, inert)?;
         }
         Ok(part)
+    }
+
+    /// behind_dialog returns whether an open dialog stands over the view of surface, which makes each element of its document inert
+    /// ([exposure](../../../docs/spec/exposure.md)): a dialog of the workbench, such as the debug view, that the last frame laid out
+    /// stands over every view, and the dialog surface that the window shows, the open dialog or the shown modal, over every view but
+    /// its own.
+    fn behind_dialog(&self, surface: &str) -> bool {
+        let drawn = self
+            .binder
+            .tree()
+            .iter()
+            .any(|element| element.role == Some("dialog") && element.bounds.is_some());
+        drawn
+            || self
+                .model
+                .keyboard_modal()
+                .is_some_and(|shown| shown != surface)
+    }
+
+    /// inert_refusal returns the refusal of the request `element.act` on an element of the view of surface while an open dialog
+    /// stands over that view, with the code 1010 and the text of the page, and None for any other request
+    /// ([exposure](../../../docs/spec/exposure.md)).
+    fn inert_refusal(&self, request: &requests::Request, surface: &str) -> Option<Refusal> {
+        if request.method != "element.act" || !self.behind_dialog(surface) {
+            return None;
+        }
+        // default: an act without a name names the empty element, as the view would refuse it.
+        let name = request.params["name"].as_str().unwrap_or_default();
+        Some(Refusal {
+            code: registry::INERT,
+            message: format!("element {name} is behind the open dialog and takes no action"),
+        })
     }
 
     /// run_request runs command with params for the request `command.run` id and answers it after the next frame that the window
@@ -5078,6 +5113,17 @@ impl Shell {
         surface: String,
         cx: &mut Context<Self>,
     ) {
+        if let Some(refusal) = self.inert_refusal(&request, &surface) {
+            let reply = view_exposure::reply(request.id, &surface, &Err(refusal));
+            self.call_in_order(
+                view_calls::ORDER,
+                "exposure request",
+                move |calls| calls("exposureReply", reply),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+            return;
+        }
         let name = request.params["name"].as_str();
         if request.method == "command.run"
             && let Some(name) = name.filter(|name| view_commands::delivered(name))
@@ -5938,6 +5984,7 @@ impl Shell {
         }
         let (name, items) = (loaded.name.clone(), loaded.menu.clone());
         let at = Bounds::new(Point::new(px(x as f32), px(y as f32)), Size::default());
+        self.model.refuse_modal()?;
         self.model.open_surface_menu(surface, &name, &items, at);
         Ok(true)
     }
@@ -6786,6 +6833,10 @@ impl Shell {
                 )
             }),
             ShellCommand::DebugOpen => {
+                // A dialog refuses the debug view; an open debug view answers again.
+                if !self.model.debug.open {
+                    self.model.refuse_modal()?;
+                }
                 if self.model.debug_opening() {
                     self.record_debug(cx);
                 }
@@ -8418,9 +8469,21 @@ impl Render for Shell {
             _ => root.part(home_page::home(&draw, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
+        // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
+        // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
+        // ([exposure](../../../docs/spec/exposure.md)).
+        let covered = model.keyboard_modal().is_some();
+        self.binder.cover(covered);
+        let root = match covered {
+            true => root.part(div().absolute().top_0().left_0().size_full().occlude()),
+            false => root,
+        };
         let root = match model.toasts().is_empty() {
             true => root,
-            false => root.part(screens::error_toasts(&draw, width, top, height - bar)),
+            false => root.part(Above::new(
+                self.binder.clone(),
+                screens::error_toasts(&draw, width, top, height - bar),
+            )),
         };
         let root = match model.notices.open {
             true => root.part(screens::notice_center(&draw, top, height - top)),

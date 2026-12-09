@@ -249,6 +249,7 @@ installer는 view page가 없는 release를 거부하듯 dialog page가 없는 r
 - **Status.**
   - `core.modal`은 열린 dialog를 `{id, mode: "dialog", document: null, plugin}`로 알린다. `id`는 dialog surface이고 `plugin`은 그 plugin이다([exposure](exposure.ko.md#모달-문서)).
   - `core.surfaces`는 dialog surface를 자기 plugin, `kind` `dialog`, `sidebar` `null`, `dialog` `{name, opener}`로 나열하고, 다른 모든 surface는 `dialog` `null`을 보고한다.
+- **Dialog 뒤.** 창이 dialog나 modal을 보이는 동안 그 surface 밖의 모든 element는 workbench에서도 다른 모든 surface의 문서에서도 inert이고([메서드](exposure.ko.md#메서드)), seat가 비워 두는 title bar를 포함해 pointer를 받지 않는다. error toast만 그 위에 놓인다. 그동안 workbench는 자기 modal을 열지 않는다. picker, card나 surface의 menu, 닫기의 질문 열기, debug view가 닫혀 있을 때의 `core.debug.open`, 그리고 `core.settings.open`, `core.plugins.browse`, `core.plugins.show-updates`는 `the window shows the dialog <name> of <plugin>`으로 거부된다. 이것은 앞머리를 뺀 `runtime.dialog.open`의 거부이고, modal의 name은 `@modal`이다.
 
 규칙의 이유는 다음과 같다.
 - seat가 sidebar를 덮으므로, dialog 뒤의 section view는 pointer를 받지 않는다.

@@ -75,6 +75,13 @@ impl Model {
         }
     }
 
+    /// refuse_modal refuses a modal of the workbench, the picker, the debug view or the settings tab, while the window shows a dialog
+    /// or a modal, with the text of [Model::dialog_refusal], because a dialog surface and a modal of the workbench are never open
+    /// together ([native modals](../../../docs/spec/native-modals.md)).
+    pub fn refuse_modal(&self) -> Result<(), String> {
+        self.dialog_refusal().map_or(Ok(()), Err)
+    }
+
     /// shown_dialog returns the dialog surface that the window shows, the open dialog or else the shown modal, or None. A modal of a
     /// plugin whose surface has no view composition is refused with the text of the placement of a tab of that plugin.
     pub fn shown_dialog(&self) -> Result<Option<Shown>, String> {

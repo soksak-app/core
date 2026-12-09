@@ -417,6 +417,7 @@ impl Model {
             return Err(format!("card {id} cannot {menu}"));
         }
         if !self.toggled(name, id) {
+            self.refuse_modal()?;
             self.plugin_menu(id, key, name, at);
         }
         Ok(Value::Null)
@@ -446,6 +447,7 @@ impl Model {
             .anchor(binder, tree, NAME, id)
             .ok_or_else(|| format!("card {id} has no empty state"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.focus_card(Some((tree, id)))?;
             self.plugin_menu(id, "add", NAME, at);
         }
@@ -549,6 +551,7 @@ impl Model {
                     group: None,
                 }),
         );
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: CARD_TOOLS.to_string(),
             items,
@@ -597,6 +600,7 @@ impl Model {
                 group: None,
             })
             .collect();
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("탭 {}개", items.len()),
             items,
@@ -667,6 +671,7 @@ impl Model {
                 });
             }
         }
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("스페이스 앱 {}개", items.len()),
             items,
@@ -798,6 +803,7 @@ impl Model {
         let at = self
             .tab_anchor(binder, tree, card, &id)
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!(
                 "{} {UNSAVED_ASK}",
@@ -963,6 +969,7 @@ impl Model {
             .anchor(binder, &tree, NAME, id)
             .ok_or_else(|| format!("group {id} has no close button"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.close_menu(id, NAME, at, items);
         }
         Ok(Value::Null)
