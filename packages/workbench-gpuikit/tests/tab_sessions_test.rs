@@ -10,6 +10,7 @@ mod plugin_state;
 mod roles;
 
 use std::{
+    collections::BTreeMap,
     rc::Rc,
     sync::{
         Arc, Mutex,
@@ -68,12 +69,16 @@ fn model() -> Model {
 }
 
 /// Host is what the host of a test window received: the name and the argument of each host call in their order. The session file of
-/// a2 stores [STORED] for its region page, each `documentInteractionState` reads [READ], a put answers the size 42, and an attach
-/// with an interactionState is refused while refuse is set.
+/// a2 stores [STORED] for its region page, the file of another tab holds the regions of its last put, every file is refused while
+/// unreadable is set, each
+/// `documentInteractionState` reads [READ], a put answers the size 42, and an attach with an interactionState is refused while
+/// refuse is set.
 #[derive(Default)]
 struct Host {
     calls: Mutex<Vec<(String, Value)>>,
     refuse: AtomicBool,
+    files: Mutex<BTreeMap<String, Value>>,
+    unreadable: AtomicBool,
 }
 
 impl Host {
@@ -88,11 +93,29 @@ impl Host {
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            "workspace"
+                if argument["kind"] == "tabSession" && self.unreadable.load(Ordering::SeqCst) =>
+            {
+                Err("the file is unreadable".to_string())
+            }
             "workspace" if argument["kind"] == "tabSession" => Ok(match argument["tab"].as_str() {
                 Some("a2") => json!({"format": 1, "regions": {"page": {"session": STORED}}}),
-                _ => Value::Null,
+                // default: a tab without a put has no file.
+                Some(tab) => self.files.lock().expect("the files").get(tab).map_or(
+                    Value::Null,
+                    |regions| json!({"format": 1, "regions": regions}),
+                ),
+                None => Value::Null,
             }),
-            "workspace" if argument["kind"] == "tabSessionPut" => Ok(json!(42)),
+            "workspace" if argument["kind"] == "tabSessionPut" => {
+                if let Some(tab) = argument["tab"].as_str() {
+                    self.files
+                        .lock()
+                        .expect("the files")
+                        .insert(tab.to_string(), argument["regions"].clone());
+                }
+                Ok(json!(42))
+            }
             "documentInteractionState" => Ok(json!(READ)),
             "documentAttach"
                 if argument.get("interactionState").is_some()
@@ -140,6 +163,24 @@ impl Host {
         self.taken("workspace")
             .into_iter()
             .filter(|argument| argument["kind"] == "tabSessionPut")
+            .collect()
+    }
+
+    /// records returns the fields of each logged record `workbench.record.error`.
+    fn records(&self) -> Vec<Value> {
+        self.calls
+            .lock()
+            .expect("the calls")
+            .iter()
+            .filter(|(name, _)| name == "log")
+            .flat_map(|(_, argument)| {
+                argument["request"]["events"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default()
+            })
+            .filter(|event| event["event"] == "workbench.record.error")
+            .map(|event| event["fields"].clone())
             .collect()
     }
 
@@ -395,5 +436,79 @@ fn a_close_writes_the_sessions_before_the_window_closes(app: &mut TestAppContext
         put.is_some() && closed.is_some() && put < closed,
         "the session is stored before the close: {:?}",
         window.host.names()
+    );
+}
+
+/// The restore of an unloaded tab whose file stores a session reads the file when the restore begins, and the end of its mount emits
+/// `workbench.tab.restored` with `history: true`; the first attach of its region then takes that session once.
+#[gpui_kit::test]
+fn a_restore_with_a_stored_session_reports_its_history(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.attach("a1", 1);
+    window.select("a2");
+    window.update(|shell, cx| {
+        shell
+            .unload_tab("a1", "command", cx)
+            .expect("the unload begins")
+    });
+    window.host.taken("");
+    window.select("a1");
+    let events = window.host.events();
+    assert!(
+        events.contains(&(
+            "workbench.tab.restored".to_string(),
+            json!({"tab": "a1", "plugin": "keeper", "history": true})
+        )),
+        "{events:?}"
+    );
+    assert_eq!(window.attach("a1", 2), json!({"history": true}));
+    assert_eq!(
+        window.host.taken("documentAttach"),
+        [json!({"surface": "a1", "document": "page", "interactionState": READ})]
+    );
+}
+
+/// The restore of an unloaded tab whose file stores nothing emits `workbench.tab.restored` with `history: false`.
+#[gpui_kit::test]
+fn a_restore_without_a_stored_session_reports_no_history(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.update(|shell, cx| {
+        shell
+            .unload_tab("a1", "command", cx)
+            .expect("the unload begins")
+    });
+    window.host.taken("");
+    window.select("a1");
+    let events = window.host.events();
+    assert!(
+        events.contains(&(
+            "workbench.tab.restored".to_string(),
+            json!({"tab": "a1", "plugin": "keeper", "history": false})
+        )),
+        "{events:?}"
+    );
+    assert_eq!(window.failures(), Vec::<(String, String)>::new());
+}
+
+/// A read of the file of a tab that fails is written to the log and not shown, as the page and mygo report it, and the region
+/// attaches without a session.
+#[gpui_kit::test]
+fn an_unreadable_file_is_logged_and_attaches_without_a_session(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.host.unreadable.store(true, Ordering::SeqCst);
+    window.host.taken("");
+    assert_eq!(window.attach("a2", 1), json!({"history": false}));
+    assert_eq!(window.failures(), Vec::<(String, String)>::new());
+    assert_eq!(
+        window.host.records(),
+        [
+            json!({"where": "memory saver", "text": "tab a2: session read failed: the file is unreadable"})
+        ]
+    );
+    assert_eq!(
+        window.host.taken("documentAttach"),
+        [json!({"surface": "a2", "document": "page"})]
     );
 }
