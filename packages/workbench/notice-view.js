@@ -63,7 +63,8 @@ export function createBell(document, store) {
 /**
  * The status line of a card notice: the dot of its kind, the tab name when the notice comes from a tab that is not the active tab of its
  * card (tabName, else null), the title, the text, the first action in brackets and the close control, separated by middots
- * (docs/spec/notifications.md#card-status-line). The line is the element core.card.notice.
+ * (docs/spec/notifications.md#card-status-line). The line is the element core.card.notice. The pointer over it and the keyboard focus in it
+ * hold the timers of its notice; the painter calls line.release() before it removes the line.
  */
 export function cardNoticeLine(document, store, notice, tabName = null) {
   const line = noticeLine(document, notice);
@@ -80,6 +81,7 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
     if (index > 0) line.append(noticeSeparator(document));
     line.append(part);
   });
+  line.release = holdWhile(line, store, notice.id);
   return line;
 }
 
@@ -219,14 +221,15 @@ export function mountNoticeView(document, store) {
   }
 
   function drawCenter() {
-    const status = store.status();
-    // The entries with their group: status() reports the entries of core.notices without the group, which the groups need.
-    const entries = store.entries();
-    if (!status.open) {
+    // A closed center copies no list of the entries (docs/spec/notifications.md#notice-center).
+    if (!store.state.open) {
       center?.remove();
       center = null;
       return;
     }
+    const status = store.status();
+    // The entries with their group: status() reports the entries of core.notices without the group, which the groups need.
+    const entries = store.entries();
     if (!center) center = noticeCenter(document);
     center.dataset.style = status.style;
     center.dataset.expose = "core.notices.panel";
@@ -376,7 +379,7 @@ export function mountNoticeView(document, store) {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (store.toastStatus().listOpen) store.setList(false);
-    else if (store.status().open) store.toggle();
+    else if (store.state.open) store.toggle();
   });
 
   return {

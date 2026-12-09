@@ -77,6 +77,7 @@ import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
 import { runPlan, spawnProgram } from './test-app.mjs';
 import { FRAME_RECORDS, traceSettings } from './measure-trace.mjs';
 import { B3_MEASUREMENTS, B3_SETTINGS } from '../e2e/benchmark/measurements.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** The system of the release bundles that the applications run from; the quit and the remaining check of a run use its platform operations. */
@@ -796,7 +797,7 @@ async function main(argv) {
   return failed === 0 && !interrupt.signal.aborted ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
     process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;

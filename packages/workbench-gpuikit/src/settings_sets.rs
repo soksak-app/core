@@ -49,7 +49,8 @@ const LINK_PLACES: [&str; 12] = [
 /// RESERVED_SET_IDS are the values that are no set id: off of a choice of a setting and inherit of a choice of a card.
 const RESERVED_SET_IDS: [&str; 2] = ["off", "inherit"];
 
-/// SET_TITLE_MAX is the most UTF-16 units of the title of a set, as the page counts the length of a text.
+/// SET_TITLE_MAX is the most characters of the title of a set, Unicode scalar values
+/// ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
 const SET_TITLE_MAX: usize = 40;
 
 /// text returns the text of value when it is a text that is not empty.
@@ -100,7 +101,7 @@ pub fn validate_sidebars(
             members,
             &["id", "title", "sections", "layout"],
         )?;
-        let length = title.encode_utf16().count();
+        let length = title.chars().count();
         if !(1..=SET_TITLE_MAX).contains(&length) {
             return Err(format!(
                 "{place}: set {id} title must be 1 to {SET_TITLE_MAX} characters"
@@ -377,6 +378,65 @@ pub(crate) fn side_name(side: &str) -> Result<&'static str, String> {
 }
 
 impl Model {
+    /// link_change checks the parameters of `core.settings.link {place, plugin, set, scope}` and returns the change of the links of the
+    /// scope that they ask for, which changes nothing yet: a set id of the sets of the scope stores the link of the place and the plugin,
+    /// in place of the one that stands, and `off` removes it. The refusals are those of the page, in its order: a set that the scope
+    /// does not hold, a place that no link has, a plugin on a general side or none on another place, and `inherit`, which no default
+    /// link takes ([sidebar choices](../../../docs/spec/settings.md#sidebar-choices)).
+    pub fn link_change(&self, params: &Value) -> Result<SettingChange, String> {
+        const COMMAND: &str = "core.settings.link";
+        let shown = |value: &Value| match value {
+            Value::String(text) => text.clone(),
+            other => other.to_string(),
+        };
+        let choice = params["set"]
+            .as_str()
+            .ok_or_else(|| format!("unknown set {}", shown(&params["set"])))?;
+        let plugin = match &params["plugin"] {
+            Value::Null => None,
+            Value::String(plugin) => Some(plugin.as_str()),
+            other => {
+                return Err(format!(
+                    "{COMMAND}: the plugin {other} is not a text or null"
+                ));
+            }
+        };
+        let project = self.scope_project(COMMAND, params)?;
+        let sets = self.scope_value(project.as_deref(), "sets");
+        let known = sets
+            .as_array()
+            .is_some_and(|sets| sets.iter().any(|set| set["id"] == choice));
+        if choice != "off" && choice != "inherit" && !known {
+            return Err(format!("unknown set {choice}"));
+        }
+        let place = params["place"]
+            .as_str()
+            .filter(|place| LINK_PLACES.contains(place))
+            .ok_or_else(|| format!("unknown place {}", shown(&params["place"])))?;
+        if WINDOW_SIDES.contains(&place) != plugin.is_none() {
+            return Err(format!("invalid plugin for {place}"));
+        }
+        if choice == "inherit" {
+            return Err(format!("{place} has no inherit choice"));
+        }
+        let mut links: Vec<Value> = self
+            .scope_value(project.as_deref(), "links")
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|link| !(link["place"] == place && link["plugin"].as_str() == plugin))
+            .cloned()
+            .collect();
+        if choice != "off" {
+            links.push(json!({"place": place, "plugin": plugin, "set": choice}));
+        }
+        self.patch_change(
+            COMMAND,
+            &Map::from_iter([("links".to_string(), Value::Array(links))]),
+            params,
+        )
+    }
+
     /// scope_value returns the value of the setting key in the scope of project, the project whose overrides a change writes or None
     /// for the common scope: the value of the project where it overrides the key, and else the common value or the default.
     pub(crate) fn scope_value(&self, project: Option<&str>, key: &str) -> Value {

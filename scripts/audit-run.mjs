@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { auditParsed, parseLog, processOf } from '../packages/log-contract/index.js';
 import { eventLine } from '../packages/window-check/event-log.mjs';
 import { catalogOf, eventFiles } from './check-events.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const KINDS = ['start', 'end', 'expect_error', 'expect_event', 'expect_record'];
@@ -286,7 +287,7 @@ export function main(argv, write = (line) => process.stderr.write(`${line}\n`)) 
   return findings.length === 0 ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {

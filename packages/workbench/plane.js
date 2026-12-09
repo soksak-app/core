@@ -23,13 +23,13 @@ import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resol
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
-import { cardNumber, groupName, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { badgeText, cardNumber, GROUP_REQUEST_LIMIT, groupName, isGroupRequest, memberId, readGroupTree, storedGroupName, targetIds } from "./group-tree.js";
 import { onGroupChoice, sendGroupChoice } from "./group-choices.js";
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTabs, layoutTree, sameJson, stateCards } from "./layout-tree.js";
-import { buildTree, planArrangement, readGroupName, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
+import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
@@ -544,6 +544,7 @@ function paintFoot(statusText, card, text) {
   const notice = notificationStore().lineOf(card.id);
   const line = foot.querySelector(":scope > .notice-line");
   if (notice === null) {
+    line?.release();
     line?.remove();
     statusText.hidden = false;
     setText(statusText, text);
@@ -551,6 +552,7 @@ function paintFoot(statusText, card, text) {
   }
   statusText.hidden = true;
   if (line?.dataset.notice === notice.id) return;
+  line?.release();
   line?.remove();
   foot.append(cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice)));
 }
@@ -3525,7 +3527,7 @@ function planScope(group) {
   const unknown = Object.keys(rest).sort()[0];
   if (unknown !== undefined) throw new Error(`group has the unknown member ${unknown}`);
   if (name === undefined || typeof card !== "string") throw new Error(form);
-  const named = readGroupName(name);
+  const named = groupName(name);
   if (grid && tree.isGroup(card)) throw new Error(`card ${card} is a group card; a new group card takes the place of a content card`);
   const place = layoutCard(card).id;
   const holder = tree.path(place).reverse().find((node) => node.name === named);
@@ -3704,7 +3706,7 @@ export function setGroupChoices({ group, choices, choice }, caller) {
   const surface = caller?.kind === "surface" ? caller.surface : null;
   if (surface !== owned.owner) throw new Error(`group ${card} belongs to ${owned.owner}; only its owner changes it`);
   const named = choices === null
-    || (Array.isArray(choices) && choices.length >= 2 && choices.every(groupName) && new Set(choices).size === choices.length);
+    || (Array.isArray(choices) && choices.length >= 2 && choices.every(storedGroupName) && new Set(choices).size === choices.length);
   if (!named) throw new Error("choices must be two or more different names of 1 to 40 characters");
   const held = choices === null ? choice === undefined || choice === null : choices.includes(choice);
   if (!held) throw new Error(`choice ${jsonText(choice)} is not one of the choices`);
@@ -3771,8 +3773,7 @@ export function setCardBadge({ card: id, text, tone }, caller) {
   if (text === null) {
     badges.delete(id);
   } else {
-    const trimmed = typeof text === "string" ? text.trim() : "";
-    if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
+    const trimmed = badgeText(text);
     // default: a badge without a tone takes the accent tone.
     const shade = tone ?? "acc";
     if (!TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");
@@ -4649,7 +4650,7 @@ export const newGroupRequest = () => issueId("request", (id) => groupRequests.ge
 export function createGroup(id, side, kind, params, request) {
   // A request that is no string of 1 to 128 characters is refused after the layout and the drawn minimum, in the order of the refusals
   // (docs/spec/groups.md#commands); no answer is kept under such a request, so it finds none.
-  const validRequest = request === undefined || (typeof request === "string" && request.length > 0 && [...request].length <= 128);
+  const validRequest = request === undefined || isGroupRequest(request);
   const answered = request === undefined || !validRequest ? undefined : groupRequests.get(heldSpace)?.get(request);
   if (answered) return answered;
   if (!SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
@@ -4667,7 +4668,7 @@ export function createGroup(id, side, kind, params, request) {
     if (found) return { group: parent.card, card: other, tab: found.id };
   }
   tree.probe(() => tree.create(card, side, undefined));
-  if (!validRequest) throw new Error("core.group.create: request must be a string of 1 to 128 characters");
+  if (!validRequest) throw new Error(`core.group.create: request must be a string of 1 to ${GROUP_REQUEST_LIMIT} characters`);
   knownPlugin(kind);
   const wanted = checkTabParams(kind, plugin(kind).params, params);
   const t = newTab(kind, wanted, sourceTabOf(card), "split");

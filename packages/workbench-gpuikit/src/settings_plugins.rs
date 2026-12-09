@@ -7,13 +7,11 @@
 use std::collections::HashSet;
 
 use serde_json::{Map, Value};
+use soksak_sok::{is_setting_address, is_setting_folder};
 
 use crate::declarations::declarations;
 use crate::plugins::{LoadedPlugin, is_plugin_id};
 use crate::settings_values::{boolean_text, is_order, number_text};
-
-/// VALUE_MAX is the most UTF-16 units of an address or a folder value, as the page counts the length of a text.
-const VALUE_MAX: usize = 2048;
 
 /// Form is the value form of a plugin setting, which the component of its item fixes.
 #[derive(Clone, Debug, PartialEq)]
@@ -26,7 +24,7 @@ pub enum Form {
     Order,
     /// Integer is the form of a Number or a Slider: an integer from the least to the greatest.
     Integer(f64, f64),
-    /// Text is the form of a Text of kind text: a text of 1 to the most UTF-16 units.
+    /// Text is the form of a Text of kind text: a text of 1 to the most characters.
     Text(usize),
     /// Address is the form of a Text of kind address: empty, or an http or https address.
     Address,
@@ -54,7 +52,7 @@ impl PluginSetting {
     pub fn check(&self, value: &Value) -> Result<(), String> {
         let key = &self.key;
         let text = value.as_str();
-        let length = text.map_or(0, |text| text.encode_utf16().count());
+        let length = text.map_or(0, |text| text.chars().count());
         let refusal = match &self.form {
             Form::Boolean if !value.is_boolean() => {
                 "boolean value is not true or false".to_string()
@@ -80,12 +78,8 @@ impl PluginSetting {
             Form::Address if !text.is_some_and(is_address) => {
                 "address value must be empty or an http or https address".to_string()
             }
-            Form::Folder
-                if !text.is_some_and(|text| {
-                    (1..=VALUE_MAX).contains(&length)
-                        && (text.starts_with('/') || text.starts_with("~/"))
-                }) =>
-            {
+            // The rule of a Folder value is the one of the manifest reader, which takes a Windows path too.
+            Form::Folder if text.is_none() || !is_setting_folder(Some(value)) => {
                 "folder value must be an absolute path or a path that starts with ~/".to_string()
             }
             Form::Plugin(_) if !text.is_some_and(is_plugin_id) => {
@@ -134,18 +128,10 @@ pub fn sides() -> &'static [Value] {
     }
 }
 
-/// is_address returns whether text is an address value: empty, or an http or https address with a host of at most VALUE_MAX UTF-16
-/// units, as isSettingAddress of `@soksak/plugin-api` reads it.
+/// is_address returns whether text is an address value: empty, or an http or https address with a host of at most 2048 characters,
+/// by the rule of the manifest reader (`is_setting_address`).
 pub fn is_address(text: &str) -> bool {
-    if text.is_empty() {
-        return true;
-    }
-    let lower = text.to_ascii_lowercase();
-    let rest = lower
-        .strip_prefix("http://")
-        .or_else(|| lower.strip_prefix("https://"));
-    text.encode_utf16().count() <= VALUE_MAX
-        && rest.is_some_and(|rest| rest.chars().next().is_some_and(|first| first != '/'))
+    is_setting_address(&Value::from(text))
 }
 
 /// form returns the form of the keyed item of plugin, or None for a component that holds no setting of the plugin, such as a Theme,

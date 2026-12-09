@@ -38,7 +38,7 @@ use crate::{
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
-    notices::{Filter, Notice},
+    notices::{Filter, Notice, counted_title},
     shell::Draw,
     toasts::{CARD_SHOWN, Toast},
 };
@@ -92,10 +92,7 @@ pub fn error_toasts(
     // The head of a toast, the mark of its kind and its title in the color of the toast, its text, which the line form and a notice
     // without a text do not show, and the action of a card notice: ToastMark, ToastTitle, ToastText and ToastAction of the spec.
     let parts = |toast: &Toast, line: bool| {
-        let title = match toast.count {
-            1 => toast.title.clone(),
-            count => format!("{} ×{count}", toast.title),
-        };
+        let title = counted_title(&toast.title, toast.count);
         let mark = ToastMark::new(
             format!("notice-{}", toast.kind),
             toast.kind.clone(),
@@ -486,10 +483,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             notice_icon(&format!("notice-{kind}"), glyph, color).into_any_element()
         }
     };
-    let title = match entry.count {
-        1 => entry.title.clone(),
-        count => format!("{} ×{count}", entry.title),
-    };
+    let title = counted_title(&entry.title, entry.count);
     let mut body = vec![NoticeEntryTitle::new(title, draw.frame).into_any_element()];
     if !entry.text.is_empty() {
         body.push(NoticeEntryText::new(entry.text.clone(), draw.frame).into_any_element());

@@ -357,6 +357,27 @@ fn a_viewed_file_shows_its_text_or_its_image_until_the_list_shows() {
     assert_eq!(failures(&shell, cx), Vec::<String>::new());
 }
 
+/// The `length` of a shown text is its number of characters, Unicode scalar values ([status](../../../docs/spec/debug.md#status)),
+/// so a text of a character outside the basic plane and a line break has the length 2.
+#[test]
+fn the_length_of_a_viewed_text_counts_its_characters() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    host.answer(
+        "debugRead",
+        json!({"path": "logs/events.jsonl", "size": 5, "truncated": false, "kind": "text", "text": "\u{1F600}\n"}),
+    );
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.debug.view",
+        json!({"path": "logs/events.jsonl"}),
+    );
+    assert_eq!(status(&shell, cx)["viewing"]["length"], json!(2));
+}
+
 /// A read that the host refuses, or an image that is no PNG data address, is the error of the view and of the command, and the
 /// view keeps what it showed.
 #[test]

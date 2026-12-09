@@ -9,8 +9,9 @@ use std::rc::Rc;
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
     GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
-    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Style,
-    Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
+    ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
+    Style, Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px,
+    relative,
 };
 use serde_json::{Map, Value, json};
 
@@ -1553,6 +1554,9 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// width of the theme in the focus color with the radius of the tab, over the tab inside its box, so it takes no room from the name,
 /// as the page draws `.card[data-focused=true] .tab[data-active=true]`; the tab reports for its key whether it draws that border in
 /// `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
+pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+
 #[derive(IntoElement)]
 pub struct CardTab {
     binder: Rc<Binder>,
@@ -1564,6 +1568,7 @@ pub struct CardTab {
     look: Look,
     press: Option<Press>,
     close: Option<Press>,
+    menu: Option<TabMenu>,
     shown: bool,
     shrinks: bool,
 }
@@ -1586,6 +1591,7 @@ impl CardTab {
             look,
             press: None,
             close: None,
+            menu: None,
             shown: true,
             shrinks: false,
         }
@@ -1644,6 +1650,12 @@ impl CardTab {
     /// on_close sets the handler that a press of the close control runs.
     pub fn on_close(mut self, close: Press) -> Self {
         self.close = Some(close);
+        self
+    }
+
+    /// on_menu sets the handler that a right click on the tab runs with the point of the click.
+    pub fn on_menu(mut self, menu: TabMenu) -> Self {
+        self.menu = Some(menu);
         self
     }
 }
@@ -1736,6 +1748,12 @@ impl RenderOnce for CardTab {
             .tipped(self.title.clone(), self.look)
             .when_some(press, |tab, press| {
                 tab.on_click(move |_, window, cx| press(window, cx))
+            })
+            .when_some(self.menu, |tab, menu| {
+                tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                    cx.stop_propagation();
+                    menu(event.position, window, cx)
+                })
             })
             .when_some(self.activity, |tab, activity| {
                 let (icon, gap) = activity_mark(size);

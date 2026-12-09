@@ -8,6 +8,7 @@ import { runCommand } from './test-command.mjs';
 import { runWithEvidence, persistEvidence } from './test-evidence.mjs';
 import { readNodeTestEvidence, testExecutionErrors, withNodeTestReporters } from './node-test-evidence.mjs';
 import { currentSystem } from './platform/platform.js';
+import { isProgram } from "./program.mjs";
 
 // The languages that a case may name. Each case declares its own timeoutMs in the manifest. A case of a compiled language also
 // declares its build, which runs before the test command under a limit of its own, so the limit of the case measures only the
@@ -305,7 +306,7 @@ function parseCli(argv) {
   return { manifestPath: positional[0], evidenceFile };
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isProgram(import.meta.url)) {
   try {
     const { manifestPath, evidenceFile } = parseCli(process.argv.slice(2));
       const cases = await readLanguageCaseManifest(manifestPath);

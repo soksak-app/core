@@ -2,7 +2,7 @@
 // a card status line, or only the notice center), runs the timers of the shown places and merges the occurrences of a shown notice. It has no
 // element: the views read its state through status() and toasts() and redraw on each change. The application log is written here, one line
 // when a notice appears or merges.
-import { checkNotice } from "@soksak/plugin-api";
+import { checkNotice, NOTICE_TEXT_LIMIT, NOTICE_TITLE_LIMIT, scalarLength } from "@soksak/plugin-api";
 
 export const KINDS = Object.freeze(["success", "info", "warning", "error", "progress"]);
 // The time that a success or an info notice shows as a toast, and on its card status line (docs/spec/notifications.md#places).
@@ -42,7 +42,9 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   // The kind, title and message that each origin showed last. The notice of an origin can hold the message of another origin that merged
   // into it, so a redraw of an origin is judged by what the origin itself showed (docs/spec/notifications.md#notices).
   const originShows = new Map();
+  // seq orders the entries, newest last; ids numbers the ids. A merge moves an entry to the newest without taking an id.
   let seq = 0;
+  let ids = 0;
   let open = false;
   // Set by end(): after the view ends, no timer of a notice starts or runs, so no timer redraws a view that is gone.
   let ended = false;
@@ -142,6 +144,13 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     notice.owners.add(origin);
   }
 
+  // The key of a notice: its kind, its title with each run of digits as one run, and its card or sidebar. Occurrences of one key are one
+  // entry, so a number that changes between occurrences, such as a length or a count, makes no other entry (docs/spec/notifications.md#notices).
+  const cardOf = (src) => (src.kind === "card" ? `card:${src.card}` : src.kind === "sidebar" ? `sidebar:${src.sidebar}` : "");
+  const keyOf = (kind, title, source) => `${kind}\u0000${title.replace(/\d+/g, "0")}\u0000${cardOf(source)}`;
+  // default: a key that no entry holds has no entry.
+  const entryOf = (key) => notices.find((n) => n.kind !== "progress" && keyOf(n.kind, n.base, n.source) === key) ?? null;
+
   const titleOf = (notice) => (notice.count > 1 ? `${notice.base} ×${notice.count}` : notice.base);
   const where = (source) => {
     if (source.kind === "card") return `card ${source.card}`;
@@ -157,11 +166,11 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
 
   function validate({ kind, title, text, source, actions, progress }) {
     if (!KINDS.includes(kind)) throw new TypeError(`a notice kind must be one of ${KINDS.join(", ")}`);
-    if (typeof title !== "string" || title.length < 1 || title.length > 120 || /[\u0000-\u001f\u007f-\u009f]/.test(title)) {
-      throw new TypeError("a notice title must be 1 to 120 characters without control characters");
+    if (typeof title !== "string" || scalarLength(title) < 1 || scalarLength(title) > NOTICE_TITLE_LIMIT || /[\u0000-\u001f\u007f-\u009f]/.test(title)) {
+      throw new TypeError(`a notice title must be 1 to ${NOTICE_TITLE_LIMIT} characters without control characters`);
     }
-    if (typeof text !== "string" || text.length > 1024 || /[\u0000-\u001f\u007f-\u009f]/.test(text)) {
-      throw new TypeError("a notice text must be 0 to 1024 characters without control characters");
+    if (typeof text !== "string" || scalarLength(text) > NOTICE_TEXT_LIMIT || /[\u0000-\u001f\u007f-\u009f]/.test(text)) {
+      throw new TypeError(`a notice text must be 0 to ${NOTICE_TEXT_LIMIT} characters without control characters`);
     }
     if (!SOURCE_KINDS.includes(source.kind)) throw new TypeError(`a notice source kind must be one of ${SOURCE_KINDS.join(", ")}`);
     if (!Array.isArray(actions) || actions.length > 2) throw new TypeError("a notice takes up to two actions");
@@ -175,7 +184,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   }
 
   /**
-   * Shows one occurrence. A shown notice of the same kind and title takes the occurrence (merged), and otherwise a notice is created.
+   * Shows one occurrence. The entry of the same key takes the occurrence (merged), shown or not, and otherwise a notice is created.
    * An occurrence with an origin replaces the notice of that origin; a redraw of the same text leaves a closed notice closed. Returns the notice id,
    * or the id of the redrawn notice when nothing changed.
    */
@@ -192,28 +201,37 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
       if (prior && last && last.kind === kind && last.title === title && last.message === message) return prior.id;
       originShows.set(origin, { kind, title, message });
     }
-    // A card notice merges only within its card; an app notice has no card and merges with app notices of the same kind and title.
-    const cardOf = (src) => (src.kind === "card" ? `card:${src.card}` : src.kind === "sidebar" ? `sidebar:${src.sidebar}` : null);
-    const shown = kind === "progress" ? null : notices.find((n) => n.kind === kind && n.base === title && cardOf(n.source) === cardOf(source) && (n.toast !== null || n.line !== null));
+    // A card notice merges only within its card; an app notice has no card and merges with app notices of the same key. A progress
+    // notice never merges.
+    const entry = kind === "progress" ? null : entryOf(keyOf(kind, title, source));
+    const isShown = entry !== null && shown(entry);
     // A redraw of a shown notice with the same message and no origin is the same occurrence: it adds no count and writes no log line.
-    if (shown && origin === null && shown.message === message) return shown.id;
-    if (shown) {
+    if (isShown && origin === null && entry.message === message) return entry.id;
+    if (entry) {
       // The shown notice of the same origin is the same occurrence with new content: it adds no count (docs/spec/notifications.md#notices).
-      const sameOccurrence = origin !== null && shown === origins.get(origin);
-      // default: an occurrence without log text keeps its title and text as the message, as the notice shows them.
-      Object.assign(shown, { text, source, actions, at: now(), read: false, message: logText ?? (text === "" ? title : `${title}\n${text}`) });
-      if (!sameOccurrence) shown.count += 1;
-      if (origin !== null) own(origin, shown);
-      if (shown.toast !== null) slotFor(shown, "toast", toastMs(kind));
-      if (shown.line !== null) slotFor(shown, "line", lineMs(kind));
+      const sameOccurrence = isShown && origin !== null && entry === origins.get(origin);
+      // The merged entry is the newest: it takes the title and the content of the occurrence, and its place in the order. An entry that
+      // no longer shows shows again under a new id, so a control drawn for its earlier showing does not act on it.
+      Object.assign(entry, { base: title, text, source, actions, at: now(), read: false, message, seq: ++seq });
+      if (!isShown) entry.id = `notice-${++ids}`;
+      if (!sameOccurrence) entry.count += 1;
+      if (origin !== null) own(origin, entry);
+      if (isShown) {
+        if (entry.toast !== null) slotFor(entry, "toast", toastMs(kind));
+        if (entry.line !== null) slotFor(entry, "line", lineMs(kind));
+      } else {
+        // An entry that no longer shows shows again as a new notice would.
+        if (wantsToast(kind, source)) slotFor(entry, "toast", toastMs(kind));
+        if (source.kind === "card" || source.kind === "sidebar") slotFor(entry, "line", lineMs(kind));
+      }
       // default: an error without log text is logged with its text (docs/spec/notifications.md, error: where: text).
-      logOccurrence(shown, detail, logPlace, logText ?? text);
+      logOccurrence(entry, detail, logPlace, logText ?? text);
       changed();
-      return shown.id;
+      return entry.id;
     }
     const notice = {
       // default: an occurrence without log text keeps its title and text as the message, as the notice shows them.
-      id: `notice-${++seq}`, seq, kind, base: title, text, message: logText ?? (text === "" ? title : `${title}\n${text}`), source, actions, progress: progress ?? null,
+      id: `notice-${++ids}`, seq: ++seq, kind, base: title, text, message, source, actions, progress: progress ?? null,
       at: now(), count: 1, read: false, origin, holds: 0, toast: null, line: null, owners: new Set(),
     };
     if (origin !== null) own(origin, notice);
@@ -233,18 +251,20 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   };
 
   // Removes the expired entries of a kind other than error (docs/spec/notifications.md#notice-center).
+  function shown(notice) { return notice.toast !== null || notice.line !== null; }
+
   function expireEntries() {
     const limit = now() - CENTER_MS;
     let removed = false;
-    for (const notice of [...notices]) {
+    // The walk goes from the end, so a removal moves no entry that is still to be read and the list is not copied.
+    for (let index = notices.length - 1; index >= 0; index -= 1) {
+      const notice = notices[index];
       if (notice.kind === "error" || notice.kind === "progress" || notice.at >= limit) continue;
       remove(notice);
       removed = true;
     }
     return removed;
   }
-
-  const shown = (notice) => notice.toast !== null || notice.line !== null;
 
   const store = {
     /** Shows a notice that the workbench or a tab creates; returns its id. */
@@ -422,8 +442,20 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
       for (const entry of entries) {
         const at = Date.parse(entry.at);
         if (Number.isNaN(at)) throw new TypeError(`notice ${String(entry.id)} has no valid time`);
+        // An entry of a key that an earlier entry holds merges into it: the counts add up, the newest gives the content, and the merged
+        // entry is read only when both were (docs/spec/notifications.md#notices).
+        const same = entryOf(keyOf(entry.kind, entry.title, entry.source));
+        if (same) {
+          same.count += entry.count;
+          same.read = same.read && entry.read;
+          if (at >= same.at) {
+            Object.assign(same, { seq: ++seq, base: entry.title, text: entry.text, message: entry.text === "" ? entry.title : `${entry.title}\n${entry.text}`,
+              source: entry.source, actions: entry.actions, at });
+          }
+          continue;
+        }
         notices.push({
-          id: `notice-${++seq}`, seq, kind: entry.kind, base: entry.title, text: entry.text, message: entry.text === "" ? entry.title : `${entry.title}\n${entry.text}`,
+          id: `notice-${++ids}`, seq: ++seq, kind: entry.kind, base: entry.title, text: entry.text, message: entry.text === "" ? entry.title : `${entry.title}\n${entry.text}`,
           source: entry.source, actions: entry.actions, progress: null, at, count: entry.count, read: entry.read, origin: null, holds: 0,
           toast: null, line: null, owners: new Set(),
         });
@@ -498,6 +530,20 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
         at: isoWithOffset(n.at), count: n.count, read: n.read, group: groupOf(n, now()), seq: n.seq,
         ...(n.kind === "progress" ? { progress: n.progress } : {}),
       })).sort((a, b) => b.seq - a.seq);
+    },
+
+    /** The state of the bell: whether the center is open, the unread count and whether an unread entry is a problem, read in place
+     * without a copy of the entries (docs/spec/notifications.md#notice-center). */
+    summary() {
+      expireEntries();
+      let unread = 0;
+      let problems = false;
+      for (const notice of notices) {
+        if (notice.read) continue;
+        unread += 1;
+        if (notice.kind === "warning" || notice.kind === "error") problems = true;
+      }
+      return { open, unread, problems };
     },
 
     /** The state of core.notices. */

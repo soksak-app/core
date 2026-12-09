@@ -35,6 +35,42 @@ function boxIn(n, id) {
 const targetText = (ids) => (ids.length === 1 ? ids[0] : ids);
 
 /** The ids of a target that names one id or a list of ids. */
+/** The most characters of the name of a group card and of a request of core.group.create (docs/spec/groups.md#commands). */
+export const GROUP_NAME_LIMIT = 40;
+export const GROUP_REQUEST_LIMIT = 128;
+
+/** Whether text has 1 to GROUP_NAME_LIMIT characters, Unicode scalar values. */
+const fitsGroupName = (text) => { const count = [...text].length; return count >= 1 && count <= GROUP_NAME_LIMIT; };
+
+/**
+ * The name of a group card that name gives: name with the white space at both ends removed, which holds 1 to GROUP_NAME_LIMIT characters;
+ * another name throws `group name must be 1 to 40 characters: <name>` (docs/spec/groups.md#commands).
+ */
+export function groupName(name) {
+  // default: a name that is no string is named by its String form, with nothing to trim.
+  const trimmed = typeof name === "string" ? name.trim() : String(name);
+  if (typeof name !== "string" || !fitsGroupName(trimmed)) throw new Error(`group name must be 1 to ${GROUP_NAME_LIMIT} characters: ${trimmed}`);
+  return trimmed;
+}
+
+/** Whether request is a request of core.group.create: a string of 1 to GROUP_REQUEST_LIMIT characters (docs/spec/groups.md#idempotency). */
+export const isGroupRequest = (request) => typeof request === "string" && request.length > 0 && [...request].length <= GROUP_REQUEST_LIMIT;
+
+// The most characters of the text of a card badge, Unicode scalar values (docs/spec/groups.md#owned-groups).
+export const BADGE_TEXT_LIMIT = 12;
+
+/**
+ * The text of a card badge that text gives: text with the white space at both ends removed, which holds 1 to BADGE_TEXT_LIMIT
+ * characters; another text throws `badge text must be 1 to 12 characters` (docs/spec/groups.md#owned-groups).
+ */
+export function badgeText(text) {
+  // default: a text that is no string has no characters.
+  const trimmed = typeof text === "string" ? text.trim() : "";
+  const count = [...trimmed].length;
+  if (count < 1 || count > BADGE_TEXT_LIMIT) throw new Error(`badge text must be 1 to ${BADGE_TEXT_LIMIT} characters`);
+  return trimmed;
+}
+
 export const targetIds = (target) => (typeof target === "string" ? [target] : target);
 
 /** The axis of a side and the sides at the start and at the end of an axis. */
@@ -980,9 +1016,7 @@ export class GroupTree {
   /** Sets the name of the group card id to name with the white space at both ends removed, and returns the name. */
   rename(id, name) {
     const node = this.requireGroup(id);
-    const trimmed = name.trim();
-    const count = [...trimmed].length;
-    if (count < 1 || count > 40) throw new Error(`group name must be 1 to 40 characters: ${trimmed}`);
+    const trimmed = groupName(name);
     node.name = trimmed;
     this.grid.setData(id, { name: trimmed, leader: node.leader, ...node.owned });
     return trimmed;
@@ -1442,7 +1476,7 @@ function readLevel(node, seen) {
     throw new Error(`layout stores the group ${id} with the data ${JSON.stringify(data) ?? "undefined"}, which is not {name, leader, owner?, tools?, choices?, choice?}`);
   }
   const { name, leader: _leader, ...owned } = data;
-  if (!groupName(name)) throw new Error(`group ${id} stores the name ${JSON.stringify(name)}, which is not 1 to 40 characters`);
+  if (!storedGroupName(name)) throw new Error(`group ${id} stores the name ${JSON.stringify(name)}, which is not 1 to ${GROUP_NAME_LIMIT} characters`);
   checkOwned(id, owned);
   const members = readLevel(node.inner, seen);
   const side = members.find((member) => typeof member === "string" && isPlace(member));
@@ -1466,8 +1500,8 @@ const BOX_DATA_MEMBERS = ["name", "leader", "owner", "tools", "choices", "choice
 /** The card tools that the owner of a group may show, the actions of the tool row (docs/spec/groups.md#storage). */
 const CARD_TOOLS = ["add", "x", "y", "gx", "gy", "leader", "fullscreen", "close"];
 
-/** Whether value is a group name as stored: 1 to 40 Unicode scalar values without white space at either end. */
-export const groupName = (value) => typeof value === "string" && [...value].length >= 1 && [...value].length <= 40 && value.trim() === value;
+/** Whether value is a group name as stored: 1 to GROUP_NAME_LIMIT characters without white space at either end. */
+export const storedGroupName = (value) => typeof value === "string" && fitsGroupName(value) && value.trim() === value;
 
 /** Whether value is a list of different items of which each passes item. */
 const differentList = (value, item) => Array.isArray(value) && value.every(item) && new Set(value).size === value.length;
@@ -1488,8 +1522,8 @@ function checkOwned(id, owned) {
   if (Object.hasOwn(owned, "tools") && !differentList(owned.tools, (tool) => CARD_TOOLS.includes(tool))) {
     throw new Error(`group ${id} stores the tools ${text(owned.tools)}, which is not a list of different card tools`);
   }
-  if (Object.hasOwn(owned, "choices") && !(differentList(owned.choices, groupName) && owned.choices.length >= 2)) {
-    throw new Error(`group ${id} stores the choices ${text(owned.choices)}, which is not a list of two or more different names of 1 to 40 characters`);
+  if (Object.hasOwn(owned, "choices") && !(differentList(owned.choices, storedGroupName) && owned.choices.length >= 2)) {
+    throw new Error(`group ${id} stores the choices ${text(owned.choices)}, which is not a list of two or more different names of 1 to ${GROUP_NAME_LIMIT} characters`);
   }
   // default: a choice without choices is one of no choices.
   if (Object.hasOwn(owned, "choice") && !(owned.choices ?? []).includes(owned.choice)) {

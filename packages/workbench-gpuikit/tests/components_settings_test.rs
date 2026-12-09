@@ -754,7 +754,7 @@ fn the_key_line_wraps_its_pairs() {
         ];
         div()
             .w(px(150.))
-            .child(key_line(&pane, keys))
+            .child(key_line(&pane, keys, Vec::new()))
             .into_any_element()
     });
     let (first, label) = (
@@ -2511,7 +2511,7 @@ fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
                     },
                     head,
                 ))
-                .child(key_line(&pane, keys))
+                .child(key_line(&pane, keys, Vec::new()))
                 .into_any_element()
         }),
     });

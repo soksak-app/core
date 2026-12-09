@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -39,7 +39,7 @@ use crate::{
         state::{Axis, read_state},
         tree::is_place,
     },
-    notices::{Line, Notice},
+    notices::{Line, Notice, counted_title},
     program_state::ProgramState,
     shell::{Draw, Model, Project, Screen},
     sidebar_sections::DrawnSidebar,
@@ -809,10 +809,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         "progress" => (p.muted, None),
         _ => (p.rail, None),
     };
-    let mut title = match entry.count {
-        1 => entry.title.clone(),
-        count => format!("{} ×{count}", entry.title),
-    };
+    let mut title = counted_title(&entry.title, entry.count);
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
     if active.as_deref() != Some(line.tab.as_str()) {
         // default: a source without a text label shows the empty label before the title.
@@ -856,7 +853,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         )
         .into_any_element(),
     );
-    notice_card_line(
+    let line = notice_card_line(
         draw.binder,
         &draw.look,
         tone,
@@ -867,7 +864,12 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             icon,
         ),
         tail,
-    )
+    );
+    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
+    draw.line_holder(&entry.id)
+        .w_full()
+        .flex_shrink_0()
+        .child(line)
 }
 
 /// status_text returns the footer that the active tab of the card with data reported with `tab.footer`, which its content footer
@@ -1516,7 +1518,8 @@ fn card(
         .on(key == active_id)
         .focused(focused == Some(id))
         .activity(activity)
-        .on_press(draw.press("core.tab.select", json!({"tab": key})));
+        .on_press(draw.press("core.tab.select", json!({"tab": key})))
+        .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),
             false => chip,

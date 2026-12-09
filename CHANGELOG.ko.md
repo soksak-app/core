@@ -4,6 +4,15 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2070: `maxLength`가 있는 settings의 Text 칸은 page처럼 mygo와 gpuikit에서도 그 수의 글자, 곧 Unicode scalar 값까지만 담는다. 더 긴 입력이나 붙여넣은 글은 처음 글자들을 남기고, 입력기가 조합하는 글은 조합이 끝날 때 자른다.
+- F2068: gpuikit workbench가 `core.url.open`을 제공한다. `sok open`과 view의 link가 web 주소를 window의 web plugin에서 target이 고르는 modal이나 tab으로 열고, page와 mygo의 주소와 target 규칙, 거절을 따른다. surface가 연 modal은 page와 mygo처럼 그 surface를 opener로 적는다.
+- F2063: status `core.debug`의 보이는 파일 `length`는 page, mygo, gpuikit에서 UTF-16 단위 대신 글의 글자, 곧 Unicode scalar 값을 센다.
+- F2063: 설정과 view component kit의 Text field는 `maxLength`를 maxlength 속성의 UTF-16 수 대신 글자, 곧 Unicode scalar 값으로 지키고, 입력기가 조합하는 글은 조합이 끝난 뒤에만 잘라 한글 음절이 깨지지 않는다.
+- F2063: page는 `core.url.open`의 주소를, Go host는 `runtime.links.open`으로 여는 URL을 글자, 곧 Unicode scalar 값으로 세므로, 기본 평면 밖의 글자 8192자의 주소를 다른 host처럼 받는다.
+- F2063: Text 설정 값은 page, `@soksak/plugin-api`, gpuikit에서 `maxLength`에 대해 글자, 곧 Unicode scalar 값으로 센다. UTF-16 단위로 세던 mygo와 gpuikit도 2048자까지의 address와 Folder 값을 받는다. 두 workbench는 address와 Folder 값의 규칙을 sok에서 가져오므로, gpuikit도 Windows 경로를 Folder 값으로 받는다.
+- F2063: Manifest reader인 `@soksak/plugin-api`와 Go, Rust의 sok가 plugin 설명, surface menu 제목, 설정 선언의 label, 설명, 경고, Folder, address, Text의 기본값, sidebar set 제목을 UTF-16 단위 대신 글자, 곧 Unicode scalar 값으로 센다. 전에는 기본 평면 밖의 글자로 된 글이 한도의 절반에서 막혔다. `@soksak/plugin-api`도 sok처럼 1~40자의 label이 없거나 1~200자를 벗어난 설명을 가진 설정 section을 거절한다.
+- F2048: sidebar set의 title은 page, mygo, gpuikit에서 글자(Unicode scalar value)로 센다. 저장된 set의 검사가 UTF-16 unit으로 세서 기본 다국어 평면 밖 글자 40자의 title을 거절했다. `@soksak/plugin-api`는 그 한도를 `SET_TITLE_LIMIT`로 export한다.
+- F2048: `@soksak/plugin-api`는 알림 field의 한도 `NOTICE_TITLE_LIMIT`, `NOTICE_TEXT_LIMIT`, `NOTICE_LABEL_LIMIT`를 `NOTICE_KINDS`와 함께 export한다. page, mygo, gpuikit workbench는 각각 알림의 title과 text 한도를 한 번 정하고, tab 오류와 거절된 저장의 자르기에 그것을 쓴다.
 - F1987-7.01: title bar의 옆 스위치와 설정 버튼 사이의 가는 선을 page, mygo, gpuikit workbench가 새 part kind `rule`로 component spec에서 그려요. 길이, 간격, 색은 전과 같아요.
 - F1987-7.00: gpuikit workbench의 작업 화면 status bar도 page와 mygo처럼 끝에 설정의 key hint(macOS에서 `⌘, 설정`)를 보여요. project home status line의 `·`과 그 key hint는 모든 workbench에서 component spec의 status text이고, design의 bar 색으로 그려요.
 - F1987-7.52: gpuikit workbench에서 닫기 control이나 action이 키보드 포커스를 가진 toast는 포인터 아래의 toast처럼 닫히지 않고 남아요. page와 mygo workbench도 그래요.

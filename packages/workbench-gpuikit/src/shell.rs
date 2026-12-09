@@ -14,12 +14,13 @@ use std::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use gpui_kit::{
-    App, Bounds, Context, ElementId, FocusHandle, Global, InteractiveElement, IntoElement, Keystroke,
-    Pixels, Point, Render, ScrollHandle, SharedString, Size, Styled, Task, WeakEntity, Window, div, px,
+    App, Bounds, Context, Div, ElementId, FocusHandle, Global, InteractiveElement, IntoElement,
+    Keystroke, MouseButton, Pixels, Point, Render, ScrollHandle, SharedString, Size, Stateful,
+    StatefulInteractiveElement, Styled, Task, WeakEntity, Window, div, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -41,7 +42,7 @@ use crate::{
         read_font_families,
     },
     components_binder::{Above, Root},
-    components_cards::StageDrag,
+    components_cards::{StageDrag, TabMenu},
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
     components_settings::PaneScroll,
@@ -60,7 +61,7 @@ use crate::{
         tree::is_place,
     },
     modified_tabs::{Settle, Unsettled},
-    notices::{self, Clock, Notices, system_clock},
+    notices::{self, Clock, NoticePlace, Notices, system_clock},
     owned_sessions,
     placement::{self, Held},
     plane_verify::{self, Verifying},
@@ -73,16 +74,16 @@ use crate::{
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
     projects::{
-        Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through, issue_id,
-        open_through, project_color, remove_through, repository_name, system_random,
+        self, Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through,
+        issue_id, open_through, project_color, remove_through, repository_name, system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
     rename::Committed,
-    requests, screens,
+    requests, roles, screens,
     secrets::{self, Secrets},
     session_recovery, settings_plugins,
     settings_plugins::{PluginPage, PluginSetting},
-    settings_sets, settings_tab_view, settings_values,
+    settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
@@ -146,6 +147,17 @@ pub struct SettingsTab {
     /// find is the text of the menu search as typed; a text that is not blank shows the search result
     /// ([search](../../../docs/spec/settings.md#search)).
     pub find: String,
+    /// query is the text of the installed-plugin search that `core.settings-tab.search` keeps
+    /// ([installed](../../../docs/spec/settings.md#installed)).
+    pub query: String,
+    /// browse is the state of Browse that `core.settings-tab.browse` keeps ([browse](../../../docs/spec/settings.md#browse)).
+    pub browse: settings_tab_state::Browse,
+    /// undo is the undo toast of the last change that the tab made, or None
+    /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+    pub undo: Option<settings_tab_state::Undo>,
+    /// opened_once is whether the window has opened its settings tab, so the work screen shows the hint of the closed tab
+    /// ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+    pub opened_once: bool,
 }
 
 /// Confirm is the open confirmation of the settings tab, the status `confirm` `{kind, id}`: the set whose row shows the confirmation
@@ -191,6 +203,9 @@ pub struct SettingChange {
     pub project: Option<String>,
     pub patch: Map<String, Value>,
     pub remove: Vec<String>,
+    /// quiet is true for the change of `core.settings-tab.undo`, which shows no undo toast of its own
+    /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+    pub quiet: bool,
 }
 
 impl SettingChange {
@@ -469,6 +484,14 @@ pub struct Model {
     /// roles holds the role status `{seq, roles}` that the host answered last, or the error of its read, and None before the first
     /// answer ([role status](../../../docs/spec/agent-roles.md#role-status)).
     pub roles: Option<Result<Value, String>>,
+    /// tab_roles holds the role status `{role, generation, state, seq, fingerprint, path}` of each tab that the host answered last,
+    /// by tab, the status `core.tab.role` of its surface ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+    pub tab_roles: HashMap<String, Value>,
+    /// roles_reading holds the tabs whose stored role the window reads now.
+    pub roles_reading: HashSet<String>,
+    /// setup holds the setup parts of the agents of the machine that the host answered last and the kinds of the setup operation
+    /// that runs ([agents](../../../docs/spec/settings.md#agents)).
+    pub setup: crate::setup::Setup,
     /// packages holds the package of each loaded plugin by its id, which the `dependencies` of a plugin name
     /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub packages: BTreeMap<String, String>,
@@ -480,6 +503,10 @@ pub struct Model {
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
     /// such as `secret <plugin>.<key>`, until its request answers with the error of that place.
     pub request_places: HashMap<String, String>,
+    /// request_errors holds, by command, the error that the request of a command answers when the window shows that error at
+    /// another place than its error display, such as the error of a tab, or shows it nowhere, until its request answers with it; it
+    /// comes before the answer and the failures of the command.
+    pub request_errors: HashMap<String, String>,
     /// view_replies holds the answers of the view calls that the store answered, which the shell sends after the next frame.
     pub view_replies: Vec<(Call, Result<Value, Refusal>)>,
     /// data_stored holds the project, the plugin and the key of each write of the project data that the store accepted, whose event
@@ -710,6 +737,10 @@ impl Model {
                 editing: None,
                 confirm: None,
                 find: String::new(),
+                query: String::new(),
+                browse: settings_tab_state::Browse::default(),
+                undo: None,
+                opened_once: false,
             },
             // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
             notices: Notices::new(issue_id("ntc-", &|_| false, Random(system_random))?),
@@ -722,6 +753,7 @@ impl Model {
             plugin_settings,
             plugin_pages,
             secrets: Secrets::default(),
+            setup: crate::setup::Setup::default(),
             defaults,
             overlays_open: HashMap::new(),
             tab_states: crate::tab_state::TabStates::default(),
@@ -738,10 +770,13 @@ impl Model {
             accounts: Default::default(),
             sessions: Default::default(),
             roles: None,
+            tab_roles: HashMap::new(),
+            roles_reading: HashSet::new(),
             packages: BTreeMap::new(),
             answers: HashMap::new(),
             settings_saving: 0,
             request_places: HashMap::new(),
+            request_errors: HashMap::new(),
             view_replies: Vec::new(),
             data_stored: Vec::new(),
             data_held: Vec::new(),
@@ -785,6 +820,7 @@ impl Model {
             next_failure: 0,
         };
         model.show_missing();
+        model.show_rule_errors();
         Ok(model)
     }
 
@@ -1484,6 +1520,7 @@ impl Model {
             project,
             patch: checked,
             remove: Vec::new(),
+            quiet: false,
         };
         // The sets and the links are checked together, after the change, against the loaded plugins
         // ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
@@ -1608,6 +1645,7 @@ impl Model {
             project,
             patch,
             remove: Vec::new(),
+            quiet: false,
         })
     }
 
@@ -1647,6 +1685,7 @@ impl Model {
                 ("diagnostics.log".to_string(), Value::Object(log)),
             ]),
             remove: Vec::new(),
+            quiet: false,
         })
     }
 
@@ -1690,6 +1729,7 @@ impl Model {
             project,
             patch: Map::new(),
             remove,
+            quiet: false,
         };
         // The sets and the links that remain after the removal are checked together against the loaded plugins, as a change checks
         // them ([stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)).
@@ -1709,6 +1749,9 @@ impl Model {
 
     /// apply_setting puts change, which the host stored, into the common settings or into the overrides of its project.
     pub fn apply_setting(&mut self, change: SettingChange) -> Result<(), String> {
+        // A change that a command of the settings tab made while the tab is in front shows the undo toast of its old value
+        // ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+        let before = self.shown_before(&change);
         let settings = match &change.project {
             None => &mut self.common,
             Some(id) => {
@@ -1725,6 +1768,10 @@ impl Model {
             settings.remove(key);
         }
         self.show_missing();
+        self.show_rule_errors();
+        if let Some(before) = before {
+            self.show_undo(before);
+        }
         Ok(())
     }
 
@@ -1846,6 +1893,20 @@ impl Model {
         Ok((project.id.clone(), !project.pinned))
     }
 
+    /// take_move moves the project id by delta in the saved order of the model, as the host moved it; a project that the model does
+    /// not hold and a move past either end move nothing.
+    pub fn take_move(&mut self, id: &str, delta: i64) {
+        let Some(at) = self.projects.iter().position(|project| project.id == id) else {
+            return;
+        };
+        let to = at as i64 + delta;
+        if to < 0 || to >= self.projects.len() as i64 {
+            return;
+        }
+        let project = self.projects.remove(at);
+        self.projects.insert(to as usize, project);
+    }
+
     /// take_pin puts the pin pinned, which the host stored for the project id, into the model.
     pub fn take_pin(&mut self, id: &str, pinned: bool) -> Result<(), String> {
         let project = self
@@ -1945,11 +2006,70 @@ impl Model {
         self.show_failure(place, text);
     }
 
+    /// app_update_failed shows the failure of a step of `core.app.update` as the error of the core update row of Installed, `<version>
+    /// 업데이트하지 못했습니다: <error>` at the place `settings core app`, which the status `core.settings-tab` lists in `errors`, as
+    /// mygo shows it ([plugins](../../../docs/spec/settings.md#plugins)).
+    pub(crate) fn app_update_failed(&mut self, stepped: Result<(), String>) {
+        if let Err(error) = stepped {
+            // default: a failed step names the version of its operation, which the update set before its first step.
+            let version = self
+                .app
+                .operation
+                .as_ref()
+                .map_or_else(String::new, |operation| operation.version.clone());
+            self.fail(
+                APP_UPDATE_PLACE,
+                format!("{version} 업데이트하지 못했습니다: {error}"),
+            );
+        }
+    }
+
+    /// show_held_errors shows the error of each operation that the host holds at the place `settings plugin <id>`, which the status
+    /// `core.settings-tab` lists in `errors`, keeps an error that shows already, and withdraws the error of a plugin whose operation the
+    /// host no longer holds ([plugins](../../../docs/spec/settings.md#plugins)).
+    pub(crate) fn show_held_errors(&mut self) {
+        let held: Vec<(String, String)> = match &self.plugin_state {
+            Some(Ok(read)) => read
+                .held
+                .iter()
+                .filter_map(|entry| {
+                    Some((
+                        format!("{HELD_PLACE}{}", entry["plugin"].as_str()?),
+                        entry["error"].as_str()?.to_string(),
+                    ))
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        self.withdraw(|failure| {
+            failure.place.starts_with(HELD_PLACE)
+                && !held
+                    .iter()
+                    .any(|(place, text)| *place == failure.place && *text == failure.text)
+        });
+        for (place, text) in held {
+            if !self
+                .failures
+                .iter()
+                .any(|failure| failure.place == place && failure.text == text)
+            {
+                self.fail(&place, text);
+            }
+        }
+    }
+
     /// show_failure adds the error text of place to the errors that the window shows without a record: a failure of the event writer
     /// cannot leave through the writer.
     pub(crate) fn show_failure(&mut self, place: &str, text: String) {
         self.next_failure += 1;
         let notice = self.note_error(&text);
+        // An error that shows again keeps its toast, or the lack of one; a new showing takes a toast unless the center is open
+        // ([toasts](../../../docs/spec/notifications.md#toasts)).
+        let new = !self.failures.iter().any(|failure| failure.notice == notice);
+        if new && !self.wants_toast("error", None) {
+            self.notices.untoasted.insert(notice.clone());
+        }
+        self.start_timer(&notice);
         self.failures.push(Failure {
             id: self.next_failure,
             place: place.to_string(),
@@ -1971,8 +2091,15 @@ impl Model {
             return;
         }
         self.failures.retain(|failure| !gone(failure));
+        // A notice that another error of the window still shows stays shown and unread; it is withdrawn with its last error.
+        let failures = &self.failures;
+        let withdrawn: Vec<String> = withdrawn
+            .into_iter()
+            .filter(|id| !failures.iter().any(|failure| &failure.notice == id))
+            .collect();
         self.notices
             .mark_read(|entry| withdrawn.contains(&entry.id));
+        self.forget_timers();
     }
 
     /// run runs the command command of the model with its parameters params and returns its answer, null for a command whose result
@@ -2084,6 +2211,7 @@ impl Model {
             ModelCommand::SettingsOpen => {
                 self.refuse_modal()?;
                 self.settings.open = true;
+                self.settings.opened_once = true;
                 self.settings.front = true;
             }
             // core.plugins.browse opens the settings tab on Installed, and core.plugins.show-updates on Installed with the filter updates
@@ -2092,6 +2220,7 @@ impl Model {
                 self.refuse_modal()?;
                 self.picker = None;
                 self.settings.open = true;
+                self.settings.opened_once = true;
                 self.settings.front = true;
                 self.settings.page = "installed".to_string();
                 self.settings.plugin = None;
@@ -2134,6 +2263,7 @@ impl Model {
                     }
                 }
                 self.settings.open = true;
+                self.settings.opened_once = true;
                 self.settings.front = true;
                 self.settings.page = page;
                 self.settings.plugin = None;
@@ -2193,10 +2323,14 @@ impl Model {
                     }
                 }
                 self.settings.scope = scope;
+                // The rules judge the values of the shown scope.
+                self.show_rule_errors();
             }
             ModelCommand::SettingsTabEdit => self.edit_set(params)?,
             ModelCommand::SettingsTabFind => self.settings.find = text("query")?,
             ModelCommand::SettingsTabFilter => self.filter_installed(params)?,
+            ModelCommand::SettingsTabSearch => self.settings_search(params)?,
+            ModelCommand::SettingsTabBrowse => self.settings_browse(params)?,
             ModelCommand::NoticesToggle => match self.notices.open {
                 true => self.notices.open = false,
                 false => self.open_center(),
@@ -2354,10 +2488,16 @@ pub enum Screen {
 pub struct Fields {
     pub home_search: FieldState,
     pub settings_find: FieldState,
+    /// plugin_query is the search field of Installed and browse_query the search field of Browse
+    /// ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
+    pub plugin_query: FieldState,
+    pub browse_query: FieldState,
     /// settings_numbers holds the value field of each Number and Slider item of the settings pages that the tab showed, by its key.
     pub settings_numbers: HashMap<String, FieldState>,
     /// settings_texts holds the field of each Text item of the settings pages that the tab showed, by its key.
     pub settings_texts: HashMap<String, FieldState>,
+    /// settings_searches holds the field of each Search item of the plugin pages that the tab showed, by its command.
+    pub settings_searches: HashMap<String, FieldState>,
     /// settings_secrets holds the masked field of each secret Text item of the settings pages that the tab showed, by its key.
     pub settings_secrets: HashMap<String, FieldState>,
     /// account_ids holds the identifier field of the row New account of each plugin that declares accounts, by its plugin.
@@ -2384,9 +2524,33 @@ pub struct Draw<'a> {
     pub frame: FrameLook,
     pub look: Look,
     pub shell: WeakEntity<Shell>,
+    /// line_focus holds the focus handle of each shown status line by the id of its notice, which the element of the line tracks.
+    pub line_focus: &'a HashMap<String, FocusHandle>,
 }
 
 impl Draw<'_> {
+    /// line_holder returns the element that holds the status line of the shown notice id: it reports the pointer on it to the shell
+    /// and tracks the focus handle of the line, so the timer of the notice stands while the pointer is on the line or the keyboard
+    /// focus is in it, as a toast holds ([places](../../../docs/spec/notifications.md#places)).
+    pub fn line_holder(&self, id: &str) -> Stateful<Div> {
+        let (shell, owned) = (self.shell.clone(), id.to_string());
+        let held = div()
+            .id(ElementId::Name(format!("line/{id}").into()))
+            // A press on the line outside its controls does not move the keyboard focus into it, as on the page, where the line
+            // takes no focus.
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+            .on_hover(move |hovered: &bool, _: &mut Window, cx: &mut App| {
+                shell
+                    .update(cx, |shell, cx| shell.point_line(&owned, *hovered, cx))
+                    // default: an update fails only for a shell that ended, whose window closed with its lines.
+                    .unwrap_or_default();
+            });
+        match self.line_focus.get(id) {
+            Some(handle) => held.track_focus(handle),
+            None => held,
+        }
+    }
+
     /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an
     /// error of the command shows as a toast of the window. The binder keeps the command and the params of the handler, which the
     /// element that the handler presses records.
@@ -2404,6 +2568,30 @@ impl Draw<'_> {
         });
         self.binder.command_press(&press, command.to_string(), kept);
         press
+    }
+
+    /// tab_menu returns the handler that a right click on the tab button of tab runs at its point in the window: `core.tab.menu` with
+    /// that point when the menu of the tab has an item, as the page and mygo open it; a tab that can never be unloaded has no item, and
+    /// its right click runs nothing ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn tab_menu(&self, tab: &str) -> TabMenu {
+        let (shell, tab) = (self.shell.clone(), tab.to_string());
+        Rc::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                let items = shell.model.memory_reasons(&tab).is_ok_and(|reasons| {
+                    !reasons
+                        .iter()
+                        .any(|reason| crate::memory_saver::NEVER.contains(reason))
+                });
+                if items {
+                    let params = json!({"tab": tab, "x": f32::from(at.x), "y": f32::from(at.y)});
+                    shell.perform("core.tab.menu", &params, cx);
+                    cx.notify();
+                }
+            });
+            if let Err(error) = ran {
+                panic!("core.tab.menu: the shell of a drawn element is gone: {error}");
+            }
+        })
     }
 
     /// drag_begin returns the handler that starts the drag of the header of the group card card
@@ -2450,6 +2638,22 @@ impl Draw<'_> {
             params[field] = json!(text.as_ref());
             let ran = shell.update(cx, |shell, cx| {
                 shell.perform(command, &params, cx);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// query returns the handler that runs command, a command of a plugin, with the text that it gets as `{query}` on the shell and
+    /// draws the window again; an error of the command shows as a toast of the window.
+    pub fn query(&self, command: String) -> Text {
+        let shell = self.shell.clone();
+        Rc::new(move |text: SharedString, _, cx: &mut App| {
+            let params = json!({"query": text.as_ref()});
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(&command, &params, cx);
                 cx.notify();
             });
             if let Err(error) = ran {
@@ -2544,6 +2748,12 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
 
+/// APP_UPDATE_PLACE is the place of the error of a failed `core.app.update`.
+pub const APP_UPDATE_PLACE: &str = "settings core app";
+
+/// HELD_PLACE starts the place of the error of an operation that the host holds, `settings plugin <id>`.
+pub const HELD_PLACE: &str = "settings plugin ";
+
 /// ViewDone is what takes the answer of a request of a command of a view ([view commands](crate::view_commands)).
 type ViewDone = Box<dyn FnOnce(&mut Shell, Result<Value, Refusal>, &mut Context<Shell>)>;
 
@@ -2591,6 +2801,9 @@ pub struct Shell {
     verifying: Verifying,
     /// placement_waits holds the requests `workbench.placement.last` that wait for the end of the running placement.
     placement_waits: Vec<u64>,
+    /// placement_ends holds the ends of the requests `core.tab.unload` that wait for the end of the running placement, which takes
+    /// the surface of their tab.
+    placement_ends: Vec<futures::channel::oneshot::Sender<()>>,
     /// keyboard is the state of the keyboard calls of the window ([keyboard](crate::keyboard)).
     keyboard: Keyboard,
     model: Model,
@@ -2611,12 +2824,19 @@ pub struct Shell {
     /// toast_focus holds the focus handle of each shown toast by its id, which the element of the toast tracks, so the focus of its
     /// close control or of its action is in it.
     toast_focus: HashMap<String, FocusHandle>,
+    /// line_pointer holds the ids of the notices whose status line is under the pointer, and line_focus the focus handle of each
+    /// shown status line by the id of its notice ([hold_toasts](Shell::hold_toasts)).
+    line_pointer: Vec<String>,
+    line_focus: HashMap<String, FocusHandle>,
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
     /// accounts_shown holds the plugins whose accounts the last frame showed, on the agents page or a plugin page, whose appearance
     /// reads the state of their accounts.
     accounts_shown: Vec<String>,
+    /// setup_shown is whether the last frame showed the SetupStatus group of the agents page, whose appearance reads the setup parts
+    /// and while which `window-active` and `setup-changed` read them again ([agents](../../../docs/spec/settings.md#agents)).
+    setup_shown: bool,
     /// statuses holds the watched statuses of the window.
     statuses: Statuses,
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
@@ -2754,6 +2974,7 @@ impl Shell {
             services_failed: false,
             last_placement: Ok(()),
             placement_waits: Vec::new(),
+            placement_ends: Vec::new(),
             keyboard: Keyboard::default(),
             model,
             calls,
@@ -2762,8 +2983,11 @@ impl Shell {
             toast_expiry: None,
             toast_pointer: Vec::new(),
             toast_focus: HashMap::new(),
+            line_pointer: Vec::new(),
+            line_focus: HashMap::new(),
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
+            setup_shown: false,
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
@@ -2801,8 +3025,15 @@ impl Shell {
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
+                plugin_query: FieldState::with_placeholder(window, cx, "설치된 플러그인 찾기"),
+                browse_query: FieldState::with_placeholder(
+                    window,
+                    cx,
+                    "이름, 기능, 만든 이로 찾기",
+                ),
                 settings_numbers: HashMap::new(),
                 settings_texts: HashMap::new(),
+                settings_searches: HashMap::new(),
                 settings_secrets: HashMap::new(),
                 account_ids: HashMap::new(),
                 set_title: FieldState::new(window, cx),
@@ -3098,6 +3329,164 @@ impl Shell {
         );
     }
 
+    /// hold_order makes the order order wait, after its last call, until ended ends, so a request that started before answers
+    /// after it.
+    fn hold_order(
+        &mut self,
+        order: &'static str,
+        ended: futures::channel::oneshot::Receiver<()>,
+        cx: &mut Context<Self>,
+    ) {
+        let previous = self.orders.remove(order);
+        let task = cx.spawn(async move |_, _| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            // default: an end that its holder dropped, also with an ended shell, ends the order as a sent end does.
+            let _ = ended.await;
+        });
+        self.orders.insert(order, task);
+    }
+
+    /// write_role sends request, the role write `rolePut` with the role role or `roleConfirm`, of command for tab through
+    /// `workspace` in the order of the layout writes, and the model takes its answer (`Model::role_written`). hold, when given, ends
+    /// when the answer is taken.
+    fn write_role(
+        &mut self,
+        command: &str,
+        tab: String,
+        request: Value,
+        role: Option<String>,
+        hold: Option<futures::channel::oneshot::Sender<()>>,
+        cx: &mut Context<Self>,
+    ) {
+        let answered = command.to_string();
+        self.call_in_order(
+            "layout",
+            command,
+            move |calls| calls("workspace", request),
+            move |model, answer| {
+                model.role_written(&answered, &tab, role.as_deref(), answer);
+                drop(hold);
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// open_with_role runs `core.layout.open` with params, whose start parameter role names role
+    /// ([start parameters](../../../docs/spec/agent-roles.md#start-parameters)): the window reads the role definitions and refuses
+    /// a role that roles.json does not define before the layout changes, opens the tab, and gives a tab that the open added the
+    /// role through `rolePut` after the write of its layout, so the open answers once the status of the tab is pending. A failed
+    /// role write is the answer of the open, and the added tab stays with the failure as its error. A tab that the open selects
+    /// keeps its role, because the parameter applies to the start of a tab. The request answers after the role write.
+    fn open_with_role(&mut self, params: &Value, role: String, cx: &mut Context<Self>) {
+        const COMMAND: &str = "core.layout.open";
+        let (hold, held) = futures::channel::oneshot::channel::<()>();
+        self.hold_order("role open", held, cx);
+        let (params, caller) = (params.clone(), self.caller.clone());
+        self.then_in_order(
+            "roles",
+            |calls| calls("workspace", json!({"kind": "rolesStatus"})),
+            move |shell, read, cx| {
+                shell.model.take_roles(read.clone());
+                let defined = read.map(|status| {
+                    status["roles"]
+                        .as_array()
+                        .is_some_and(|roles| roles.iter().any(|entry| entry["id"] == role.as_str()))
+                });
+                let refused = match defined {
+                    Ok(true) => None,
+                    Ok(false) => Some(format!("unknown agent role {role}")),
+                    Err(error) => Some(error),
+                };
+                if let Some(refused) = refused {
+                    shell
+                        .model
+                        .request_errors
+                        .insert(COMMAND.to_string(), refused);
+                    cx.notify();
+                    return;
+                }
+                let before: HashSet<String> = shell
+                    .model
+                    .held_tabs()
+                    .iter()
+                    .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+                    .collect();
+                shell.caller = caller;
+                let opened = shell.run_checked(COMMAND, Checked::Layout, &params, cx);
+                shell.caller = json!({"kind": "core"});
+                cx.notify();
+                let placed = match opened {
+                    Ok(placed) => placed,
+                    Err(error) => {
+                        shell
+                            .model
+                            .request_errors
+                            .insert(COMMAND.to_string(), error);
+                        return;
+                    }
+                };
+                shell
+                    .model
+                    .answers
+                    .insert(COMMAND.to_string(), placed.clone());
+                // default: an open answers the tab that it placed.
+                let tab = placed["tab"].as_str().unwrap_or_default().to_string();
+                if before.contains(&tab) {
+                    return;
+                }
+                let request = json!({"kind": "rolePut", "tab": tab, "role": role.clone()});
+                shell.write_role(COMMAND, tab, request, Some(role), Some(hold), cx);
+            },
+            cx,
+        );
+    }
+
+    /// read_tab_role starts the read of the stored role of tab through `workspace {kind: role}` when the window holds no role status
+    /// of the tab and reads none, in the order of the layout writes, so a read after the write of a role finds it. The window keeps
+    /// the answer as the status `core.tab.role` of the surface of the tab, which its watches then receive, and reads the stored
+    /// record at the first read of the status, so a tab whose role was stored before a restart shows it
+    /// ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+    fn read_tab_role(&mut self, tab: &str, cx: &mut Context<Self>) {
+        if self.model.role_unread(tab) {
+            self.reread_tab_role(tab, cx);
+        }
+    }
+
+    /// reread_tab_role reads the stored role of tab through `workspace {kind: role}` in the order of the layout writes.
+    fn reread_tab_role(&mut self, tab: &str, cx: &mut Context<Self>) {
+        self.model.roles_reading.insert(tab.to_string());
+        let (read, request) = (tab.to_string(), json!({"kind": "role", "tab": tab}));
+        self.call_in_order(
+            "layout",
+            roles::TAB_ROLE,
+            move |calls| calls("workspace", request),
+            move |model, answer| {
+                model.role_read(&read, answer);
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// read_tab_roles reads the stored role of each tab whose role status the window holds and does not read now, after a change of
+    /// the stored workspace, because a role change of any window changes it
+    /// ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+    pub fn read_tab_roles(&mut self, cx: &mut Context<Self>) {
+        let held: Vec<String> = self
+            .model
+            .tab_roles
+            .keys()
+            .filter(|tab| !self.model.roles_reading.contains(*tab))
+            .cloned()
+            .collect();
+        for tab in held {
+            self.reread_tab_role(&tab, cx);
+        }
+    }
+
     /// send_retain sends the retain snapshot of every layout with `sidecarsRetain` when a tab, a space or a project left the layouts,
     /// in the order of the layout writes, after the write that dropped them. It waits while a placement runs, because the views of
     /// the tabs that left send to their sidecars until the placement without them ends and a message after the retain opens a new
@@ -3141,6 +3530,8 @@ impl Shell {
             |model, read| {
                 let read = Some(read);
                 if model.plugin_state == read {
+                    // A state that the window holds already shows its held errors; the first read of it shows them.
+                    model.show_held_errors();
                     return Ok(false);
                 }
                 let shown = |state: &Option<Result<StateRead, String>>| match state {
@@ -3172,6 +3563,7 @@ impl Shell {
                         model.fail(&place, text);
                     }
                 }
+                model.show_held_errors();
                 // A plugin page of a plugin that is no longer installed returns to Installed, as the removal of the plugin from its page
                 // does ([plugin page](../../../docs/spec/settings.md#plugin-page)).
                 if let Some(plugin) = model.settings.plugin.clone()
@@ -3293,6 +3685,48 @@ impl Shell {
         for plugin in self.accounts_shown.clone() {
             self.read_accounts(&plugin, cx);
         }
+        if self.setup_shown {
+            self.read_setup(cx);
+        }
+    }
+
+    /// setup_changed reads the setup parts again after the host changed them (`setup-changed`) while the agents page shows them, as
+    /// the page and mygo do ([agents](../../../docs/spec/settings.md#agents)).
+    pub fn setup_changed(&mut self, cx: &mut Context<Self>) {
+        if self.setup_shown {
+            self.read_setup(cx);
+        }
+    }
+
+    /// read_shown_setup reads the setup parts when the SetupStatus group of the agents page appears; a frame that keeps it shown or
+    /// hidden reads nothing, and no timer reads them ([agents](../../../docs/spec/settings.md#agents)).
+    fn read_shown_setup(&mut self, cx: &mut Context<Self>) {
+        let shown = self.model.setup_shown();
+        let appears = shown && !self.setup_shown;
+        self.setup_shown = shown;
+        if appears {
+            self.read_setup(cx);
+        }
+    }
+
+    /// read_setup reads the setup parts through `setupState` without a request to answer: the parts of the answer replace those of
+    /// the window unless a later read or operation started, and a failure shows as `setup: <error>`.
+    fn read_setup(&mut self, cx: &mut Context<Self>) {
+        let call = self.model.setup.read();
+        let (name, argument) = (call.name, call.argument.clone());
+        self.call_in_order(
+            "setup",
+            "core.setup.check",
+            move |calls| calls(name, argument),
+            move |model, answer| {
+                match model.setup.answered(&call, answer) {
+                    Ok(_) => model.show_part_errors(),
+                    Err(error) => model.fail(crate::setup::PLACE, error),
+                }
+                Ok(())
+            },
+            cx,
+        );
     }
 
     /// read_shown_accounts reads the state of the accounts of each plugin that the shown page shows when the agents page or the page
@@ -3577,6 +4011,9 @@ impl Shell {
     /// also shows ([application update](../../../docs/spec/installation.md#application-update)).
     fn update_app(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         let (version, _) = self.model.app.available()?;
+        // A new update withdraws the failure of the last one.
+        self.model
+            .withdraw(|failure| failure.place == APP_UPDATE_PLACE);
         self.model.app.operation = Some(Operation {
             state: "staging",
             version: version.clone(),
@@ -3600,11 +4037,13 @@ impl Shell {
                             format!("appUpdateStage answered {answer}, which names no bundle")
                         })
                 });
-                model.app.step(read.map(|path| {
+                let stepped = model.app.step(read.map(|path| {
                     // default: a lock that a panicking thread poisoned still holds the path; the panic hook records the panic.
                     *bundle.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
                     "applying"
-                }))
+                }));
+                model.app_update_failed(stepped);
+                Ok(())
             },
             cx,
         );
@@ -3616,10 +4055,13 @@ impl Shell {
                 let bundle = staged.lock().unwrap_or_else(PoisonError::into_inner).take();
                 bundle.map(|bundle| calls("appUpdateApply", json!({ "bundle": bundle })))
             },
-            |model, applied| match applied {
-                Some(applied) => model.app.step(applied.map(|_| "applying")),
+            |model, applied| {
                 // A failed stage applies nothing, and its error shows once.
-                None => Ok(()),
+                if let Some(applied) = applied {
+                    let stepped = model.app.step(applied.map(|_| "applying"));
+                    model.app_update_failed(stepped);
+                }
+                Ok(())
             },
             cx,
         );
@@ -3741,9 +4183,13 @@ impl Shell {
             &self.held,
             &self.verifying,
         );
-        let answer = self.statuses.answer(method, params, changed, &|name| {
-            read_status(model, binder, plane, held, verifying, name)
-        });
+        let answer = self.statuses.answer(
+            method,
+            params,
+            changed,
+            &|name| read_status(model, binder, plane, held, verifying, name),
+            &|name, surface| read_surface_status(model, name, surface),
+        );
         self.record_verification();
         answer
     }
@@ -3773,6 +4219,7 @@ impl Shell {
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
+        self.read_shown_setup(cx);
         // The frame showed the end of a text that the debug view opened, and the scroll position of its pane is the distance that
         // the pane scrolled down; the subtraction from 0 keeps an unscrolled pane at 0 rather than -0.
         self.model.debug.tail = false;
@@ -3811,9 +4258,10 @@ impl Shell {
             &self.held,
             &self.verifying,
         );
-        let mut failures = self
-            .statuses
-            .publish(&|name| read_status(model, binder, plane, held, verifying, name));
+        let mut failures = self.statuses.publish(
+            &|name| read_status(model, binder, plane, held, verifying, name),
+            &|name, surface| read_surface_status(model, name, surface),
+        );
         failures.extend(
             self.surfaces
                 .take_failures()
@@ -3831,6 +4279,7 @@ impl Shell {
             self.send_view_reply(&call, &answer, cx);
         }
         self.store_tab_states(cx);
+        self.drive_toasts(cx);
         self.send_recovery(cx);
         for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
             self.send_data_event(&project, &plugin, &key, cx);
@@ -4330,6 +4779,10 @@ impl Shell {
                         for id in std::mem::take(&mut shell.placement_waits) {
                             shell.placement_last(id, cx);
                         }
+                        for end in std::mem::take(&mut shell.placement_ends) {
+                            // default: a request whose answer waits for the end ended with its shell and reads it no more.
+                            let _ = end.send(());
+                        }
                     }
                     cx.notify();
                 })
@@ -4566,13 +5019,25 @@ impl Shell {
             return;
         }
         let changes = self.changes.clone();
-        let changed: Changed =
-            Rc::new(move |name, value| changes.borrow_mut().push(requests::change(name, value)));
+        // A watch that names a surface sends the values of the status of that surface with the surface.
+        let surface = request.params["surface"].as_str().map(str::to_string);
+        let changed: Changed = Rc::new(move |name, value| {
+            changes
+                .borrow_mut()
+                .push(requests::change(name, surface.as_deref(), value))
+        });
         let answer = if request.method == "surface.window" {
             self.model.surface_window(&request.params)
         } else {
             self.status(&request.method, &request.params, &changed)
         };
+        // The first read of the role of a tab reads its stored record, which the watches of the status then receive.
+        if answer.is_ok()
+            && request.params["name"] == roles::TAB_ROLE
+            && let Some(tab) = request.params["surface"].as_str()
+        {
+            self.read_tab_role(tab, cx);
+        }
         self.send_changes(cx);
         self.send_reply(request.id, &answer, cx);
     }
@@ -4596,7 +5061,10 @@ impl Shell {
         );
         let drawn = binder.tree();
         exposure_list::list(model, &|kind, name| match kind {
-            "status" => read_status(model, binder, plane, held, verifying, name).is_some(),
+            "status" => {
+                read_status(model, binder, plane, held, verifying, name).is_some()
+                    || registry::ON_SURFACE.contains(&name)
+            }
             "element" => drawn.iter().any(|element| element.name == name),
             _ => commands::runner(name).is_some(),
         })
@@ -4851,6 +5319,43 @@ impl Shell {
             cx.notify();
             return;
         }
+        // A search text or a choice of Browse of another form is invalid params of the request, as the page refuses it
+        // ([browse](../../../docs/spec/settings.md#browse)).
+        if let Err(message) = settings_tab_state::check_params(&command, &params) {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
+        // A command of the content of the settings tab needs the tab: while the window has no settings tab it is refused after the
+        // params check and changes nothing ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+        if settings_tab_state::NEEDS_THE_TAB.contains(&command.as_str())
+            && !self.model.settings.open
+        {
+            let refusal = Refusal {
+                code: registry::FAILED,
+                message: settings_tab_state::NOT_OPEN.to_string(),
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
+        // A project color that no workbench draws is invalid params of `core.project.open`, as the page and mygo refuse it
+        // ([project folder](../../../docs/spec/projects.md#project-folder)).
+        if command == "core.project.open"
+            && let Err(message) = projects::open_color(&params)
+        {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
         // A command whose effect lands on the workbench behind an open dialog is refused before it runs
         // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
         if let Some(message) = self.dialog_command_refusal(&command) {
@@ -4871,9 +5376,53 @@ impl Shell {
             cx.notify();
             return;
         }
+        // An install of another list than a non-empty list of skill and mcp without repetition is invalid params of the request
+        // ([agents](../../../docs/spec/settings.md#agents)).
+        if command == ShellCommand::SetupInstall.name()
+            && let Err(message) = crate::setup::install_kinds(&params["parts"])
+        {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
+        // A tab of a command of the memory saver that no space of the window holds is invalid params of the request, as the page
+        // and mygo refuse it ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+        if [
+            ShellCommand::TabUnload,
+            ShellCommand::TabKeep,
+            ShellCommand::TabMenu,
+        ]
+        .iter()
+        .any(|memory| memory.name() == command)
+            && let Err(message) = self.model.memory_tab(&params["tab"])
+        {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
+        // The confirmation of a role runs on the surface of its caller, so a caller that is no surface makes a malformed request
+        // ([confirmation](../../../docs/spec/agent-roles.md#confirmation)).
+        if command == ShellCommand::TabRoleConfirm.name() && caller.surface.is_none() {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message: format!("{command} requires the surface of its caller"),
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
         let shown = self.model.next_failure;
         self.model.answers.remove(&command);
         self.model.request_places.remove(&command);
+        self.model.request_errors.remove(&command);
         let started = match commands::runner(&command) {
             None => {
                 let refusal = Refusal {
@@ -4890,10 +5439,13 @@ impl Shell {
             // A key, a scope or a value that the checks of a settings write refuse is invalid params of the request, as the page
             // refuses it ([settings](../../../docs/spec/projects.md#settings)); a write that the host refuses fails as the command.
             Some(Runner::Shell(
-                shell @ (ShellCommand::SettingsChange | ShellCommand::SettingsSet),
+                shell @ (ShellCommand::SettingsChange
+                | ShellCommand::SettingsSet
+                | ShellCommand::SettingsLink),
             )) => {
                 let checked = match shell {
                     ShellCommand::SettingsSet => self.model.set_change(&params),
+                    ShellCommand::SettingsLink => self.model.link_change(&params),
                     _ => self.model.setting_change(&params),
                 };
                 match checked {
@@ -4972,13 +5524,22 @@ impl Shell {
                         .failures
                         .iter()
                         .find(|failure| failure.id > shown && failure.place == place);
-                    let answer = match failed {
-                        Some(failure) => Err(Refusal {
+                    let answer = match (shell.model.request_errors.remove(&command), failed) {
+                        (Some(error), _) => {
+                            shell.model.answers.remove(&command);
+                            Err(Refusal {
+                                code: registry::FAILED,
+                                message: error,
+                            })
+                        }
+                        (None, Some(failure)) => Err(Refusal {
                             code: registry::FAILED,
                             message: failure.text.clone(),
                         }),
                         // default: a command that stored no answer answers null.
-                        None => Ok(shell.model.answers.remove(&command).unwrap_or_default()),
+                        (None, None) => {
+                            Ok(shell.model.answers.remove(&command).unwrap_or_default())
+                        }
                     };
                     shell.replies.push((asker, answer));
                     cx.notify();
@@ -5676,7 +6237,17 @@ impl Shell {
     fn drive_toasts(&mut self, cx: &mut Context<Self>) {
         let now = Instant::now();
         self.model.sync_toast_deadlines(now);
-        let Some(wait) = self.model.next_toast_expiry(now) else {
+        // The timers of the success and info toasts, of the status lines and of the undo toast of the settings tab run on the clock
+        // of the model ([places](../../../docs/spec/notifications.md#places)).
+        let timers = self
+            .model
+            .next_timer_end()
+            .map(|remaining| Duration::from_millis(remaining.unsigned_abs()));
+        let wait = match (self.model.next_toast_expiry(now), timers) {
+            (Some(deadline), Some(timer)) => Some(deadline.min(timer)),
+            (deadline, timer) => deadline.or(timer),
+        };
+        let Some(wait) = wait else {
             self.toast_expiry = None;
             return;
         };
@@ -5691,7 +6262,8 @@ impl Shell {
             shell
                 .update(cx, |shell, cx| {
                     shell.toast_expiry = None;
-                    if shell.model.expire_toasts(Instant::now()) {
+                    let expired = shell.model.expire_toasts(Instant::now());
+                    if shell.model.end_timers() || expired {
                         cx.notify();
                     }
                 })
@@ -5733,9 +6305,40 @@ impl Shell {
             let handle = part_focus_handle(name, false, window, cx);
             let held = self.toast_pointer.contains(&id) || handle.contains_focused(window, cx);
             self.model.hold_toast(&id, held, now);
+            self.model.hold_notice(&id, NoticePlace::Toast, held);
             focus.insert(id, handle);
         }
         self.toast_focus = focus;
+        let lines: Vec<String> = self
+            .model
+            .notices
+            .lines
+            .iter()
+            .map(|line| line.id.clone())
+            .collect();
+        self.line_pointer.retain(|id| lines.contains(id));
+        let mut focus = HashMap::with_capacity(lines.len());
+        for id in lines {
+            let name = ElementId::Name(format!("line-focus/{id}").into());
+            let handle = part_focus_handle(name, false, window, cx);
+            let held = self.line_pointer.contains(&id) || handle.contains_focused(window, cx);
+            self.model.hold_notice(&id, NoticePlace::Line, held);
+            focus.insert(id, handle);
+        }
+        self.line_focus = focus;
+    }
+
+    /// point_line records that the pointer is on the status line of the notice id while on holds and that it left the line otherwise,
+    /// and draws the window again, whose frame holds the notice ([hold_toasts](Shell::hold_toasts)).
+    pub fn point_line(&mut self, id: &str, on: bool, cx: &mut Context<Self>) {
+        if self.line_pointer.iter().any(|item| item == id) == on {
+            return;
+        }
+        match on {
+            true => self.line_pointer.push(id.to_string()),
+            false => self.line_pointer.retain(|item| item != id),
+        }
+        cx.notify();
     }
 
     /// toast_focus returns the focus handle of the shown toast id, which its element tracks.
@@ -6493,7 +7096,14 @@ impl Shell {
         let owner = self.model.watched_status(&call.plugin, name)?;
         let named = status_watches::named_surface(&call.params, &call.plugin, &owner, &self.held)?;
         let core = owner == Owner::Core;
+        // A core status of a surface has no value without one, so its watch is refused before any read, and a refused watch leaves
+        // no watcher ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+        let on_surface = core && registry::ON_SURFACE.contains(&name);
+        if on_surface && named.is_none() {
+            return Err(format!("status.watch for {name} requires a surface"));
+        }
         if core
+            && !on_surface
             && read_status(
                 &self.model,
                 &self.binder,
@@ -6817,10 +7427,22 @@ impl Shell {
         let mut events = Vec::new();
         let mut failures = Vec::new();
         let mut cancels = Vec::new();
+        let mut unread = Vec::new();
         for index in 0..self.status_watches.views.len() {
             let watch = &self.status_watches.views[index];
-            let read = match watch.core {
-                true => read_status(
+            let read = match (watch.core, &watch.named) {
+                // A core status of a surface is read for the surface that the watch names, and its first read reads the stored
+                // record of the tab.
+                (true, Some(named)) if registry::ON_SURFACE.contains(&watch.name.as_str()) => {
+                    if self.model.role_unread(named) {
+                        unread.push(named.clone());
+                    }
+                    read_surface_status(&self.model, &watch.name, named)
+                        // default: a status that is not registered is the error of its read.
+                        .unwrap_or_else(|| Err(format!("status {} is not registered", watch.name)))
+                        .map(Some)
+                }
+                (true, _) => read_status(
                     &self.model,
                     &self.binder,
                     self.plane,
@@ -6883,6 +7505,9 @@ impl Shell {
         for (place, error) in failures {
             self.model.fail(&place, error);
             cx.notify();
+        }
+        for tab in unread {
+            self.read_tab_role(&tab, cx);
         }
         for (plugin, surface) in cancels {
             self.model
@@ -7480,10 +8105,20 @@ impl Shell {
     /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)). A command that calls the host changes the model
     /// when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
-        if let Some(refusal) = declarations()
-            .params_refusal(command, params)
-            .or_else(|| self.dialog_command_refusal(command))
-        {
+        // A command of a plugin, which an element of a plugin page runs, is checked by the schema that its plugin declares.
+        let refusal = match (
+            declarations().is_command(command),
+            self.model.command_schema(command),
+        ) {
+            (false, Some(schema)) => match params {
+                Value::Object(members) => {
+                    soksak_host::command_params::command_params_refusal(command, &schema, members)
+                }
+                _ => Some(format!("command.run for {command} requires params")),
+            },
+            _ => declarations().params_refusal(command, params),
+        };
+        if let Some(refusal) = refusal.or_else(|| self.dialog_command_refusal(command)) {
             self.model.fail(command, refusal);
             return;
         }
@@ -7497,6 +8132,51 @@ impl Shell {
             self.read_secrets(cx);
         }
         self.tell_following(cx);
+    }
+
+    /// run_view_command runs command, which no runner of the window knows, as a command of a plugin from an element of the window:
+    /// a command that a view of the window registered goes to the view that the visible surfaces choose through the host call
+    /// `exposureForward` without an origin, as a request of the window itself, and a refusal of the view shows at the command; any
+    /// other command is refused as unregistered ([relay](../../../docs/spec/exposure.md#relay)).
+    fn run_view_command(
+        &mut self,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let visible: Vec<String> = self
+            .held
+            .surfaces
+            .iter()
+            .filter(|placed| placed["visible"] == true)
+            .filter_map(|placed| placed["id"].as_str().map(str::to_string))
+            .collect();
+        let request = json!({"name": command, "params": params});
+        let surface = match self.model.forward_target("command.run", &request, &visible) {
+            Ok(Some(surface)) => surface,
+            Ok(None) => return Err(commands::unregistered(command)),
+            Err(refusal) => return Err(refusal.message),
+        };
+        let argument = view_exposure::start(&surface, "command.run", &request);
+        let calls = self.calls.clone();
+        let place = command.to_string();
+        cx.spawn(async move |shell, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn(async move { calls("exposureForward", argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(refusal) = view_exposure::forwarded(answer) {
+                        shell.model.fail(&place, refusal.message);
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed with its views.
+                .unwrap_or_default();
+        })
+        .detach();
+        Ok(())
     }
 
     /// run_session runs the command command of an owned session with params for the calling surface caller: the model checks it and
@@ -7882,8 +8562,17 @@ impl Shell {
         params: &Value,
         cx: &mut Context<Self>,
     ) -> Result<Option<Value>, String> {
+        // An open of a tab with the start parameter role gives the tab that it adds that role; a modal is no tab and takes no role
+        // ([start parameters](../../../docs/spec/agent-roles.md#start-parameters)).
+        if command == "core.layout.open"
+            && params["presentation"] != "modal"
+            && let Some(role) = roles::start_role(params)?
+        {
+            self.open_with_role(params, role, cx);
+            return Ok(None);
+        }
         let shell = match commands::runner(command) {
-            None => return Err(commands::unregistered(command)),
+            None => return self.run_view_command(command, params, cx).map(|()| None),
             Some(Runner::Shell(shell)) => shell,
             Some(Runner::Text) => {
                 let before = self.model.layout_write();
@@ -7950,6 +8639,10 @@ impl Shell {
                 .model
                 .set_change(params)
                 .map(|change| self.store_setting(command, change, cx)),
+            ShellCommand::SettingsLink => self
+                .model
+                .link_change(params)
+                .map(|change| self.store_setting(command, change, cx)),
             ShellCommand::SetsCreate
             | ShellCommand::SetsUpdate
             | ShellCommand::SetsRow
@@ -7974,6 +8667,14 @@ impl Shell {
                 }
                 None => Ok(()),
             },
+            // The undo removes the toast and runs the change of the toast with the old value through the same store, without a
+            // toast of its own; without a toast it changes nothing ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+            ShellCommand::SettingsTabUndo => {
+                if let Some(change) = self.model.take_undo()? {
+                    self.store_setting(command, change, cx);
+                }
+                Ok(())
+            }
             ShellCommand::SettingsChooseFolder => {
                 self.choose_folder(params, cx);
                 Ok(())
@@ -8137,6 +8838,42 @@ impl Shell {
                         cx,
                     )
                 })
+            }
+            // The host reads, installs and changes the setup parts and answers `{parts}`; a refused or failed operation shows
+            // `setup: <error>` and keeps the parts of the last answer, and its request answers the error
+            // ([agents](../../../docs/spec/settings.md#agents)).
+            ShellCommand::SetupCheck | ShellCommand::SetupInstall | ShellCommand::SetupChange => {
+                self.model
+                    .request_places
+                    .insert(command.to_string(), crate::setup::PLACE.to_string());
+                let started = match shell {
+                    ShellCommand::SetupCheck => Ok(self.model.setup.read()),
+                    _ => self.model.setup.operation(command, params),
+                };
+                match started {
+                    Err(error) => self.model.fail(crate::setup::PLACE, error),
+                    Ok(call) => {
+                        let answered = command.to_string();
+                        let (name, argument) = (call.name, call.argument.clone());
+                        self.call_in_order(
+                            "setup",
+                            command,
+                            move |calls| calls(name, argument),
+                            move |model, answer| {
+                                match model.setup.answered(&call, answer) {
+                                    Ok(value) => {
+                                        model.answers.insert(answered, value);
+                                        model.show_part_errors();
+                                    }
+                                    Err(error) => model.fail(crate::setup::PLACE, error),
+                                }
+                                Ok(())
+                            },
+                            cx,
+                        );
+                    }
+                }
+                Ok(())
             }
             // A press of Apply has no request to answer.
             ShellCommand::PluginsApply => {
@@ -8447,6 +9184,136 @@ impl Shell {
                     })
                 })
             }
+            // An endpoint client opens a folder as the project home form does for a person: the folder becomes a project of the color,
+            // `#ffb36b` when it names none and a refusal when no workbench draws it, opens, and the request answers the stored project, as the page and mygo run it.
+            ShellCommand::ProjectOpen => {
+                // default: the declared schema requires a text root.
+                let root = params["root"].as_str().unwrap_or_default().to_string();
+                if root.trim().is_empty() {
+                    return Err("Project directory is empty".to_string());
+                }
+                let color = projects::open_color(params)?;
+                let answered = command.to_string();
+                self.add_folder_then(
+                    command,
+                    Some(color),
+                    cx,
+                    move |calls| calls("projectFolder", json!(root)).map(Some),
+                    move |model, added| {
+                        let record = match &added {
+                            Ok(Some(added)) => Some(added.project.record.clone()),
+                            _ => None,
+                        };
+                        model.take_added(added)?;
+                        if let Some(record) = record {
+                            model.answers.insert(answered, record);
+                        }
+                        Ok(())
+                    },
+                )
+            }
+            // The move and the pin store the project record through `workspace move` and `workspace patch`, as the page and mygo
+            // store them, and the model takes them when the host answers; a move past either end moves nothing.
+            ShellCommand::ProjectMove => {
+                // default: the declared schema requires a text id and an integer delta.
+                let id = params["id"].as_str().unwrap_or_default().to_string();
+                let delta = params["delta"].as_i64().unwrap_or_default();
+                let request = json!({"kind": "move", "id": id, "delta": delta});
+                self.call_in_order(
+                    "projects",
+                    command,
+                    move |calls| calls("workspace", request),
+                    move |model, answer| answer.map(|_| model.take_move(&id, delta)),
+                    cx,
+                );
+                Ok(())
+            }
+            // An unload by request answers once the host took the placement without the tab, with the failure of the unload when
+            // the host refused that placement, and a tab that is unloaded already answers at once, as the page and mygo answer it
+            // ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+            ShellCommand::TabUnload => {
+                const ORDER: &str = "surface placement";
+                // default: the request refused a tab that is no text (memory_tab), and the unload refuses the empty id.
+                let tab = params["tab"].as_str().unwrap_or_default();
+                if self.model.tab_unloaded(tab) {
+                    return Ok(None);
+                }
+                self.model
+                    .request_places
+                    .insert(command.to_string(), "memory saver".to_string());
+                self.unload_tab(tab, "command", cx)?;
+                if self.placing {
+                    let (end, ended) = futures::channel::oneshot::channel();
+                    self.placement_ends.push(end);
+                    self.hold_order(ORDER, ended, cx);
+                }
+                Ok(())
+            }
+            // The host assigns the role in the order of the layout writes, so it finds a tab whose layout the window stored, and a
+            // refused role is the answer of the request and the error of the tab
+            // ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+            ShellCommand::TabRole => {
+                // default: the declared schema requires a text tab and a role that is a text or null, which names the role null.
+                let tab = params["tab"].as_str().unwrap_or_default().to_string();
+                let role = params["role"].as_str().unwrap_or("null").to_string();
+                let request = json!({"kind": "rolePut", "tab": tab, "role": params["role"]});
+                self.write_role(command, tab, request, Some(role), None, cx);
+                Ok(())
+            }
+            // default: the declared schema requires a text tab.
+            ShellCommand::TabRead => self
+                .model
+                .tab_read(params["tab"].as_str().unwrap_or_default())
+                .map(drop),
+            // The confirmation names no tab: it runs on the surface of its caller, and its error is the answer of its request
+            // ([confirmation](../../../docs/spec/agent-roles.md#confirmation)).
+            ShellCommand::TabRoleConfirm => {
+                let surface = self.caller["surface"]
+                    .as_str()
+                    .filter(|_| self.caller["kind"] == "surface")
+                    .ok_or_else(|| format!("{command} requires the surface of its caller"))?
+                    .to_string();
+                let request = json!({"kind": "roleConfirm", "tab": surface, "fingerprint": params["fingerprint"]});
+                self.write_role(command, surface, request, None, None, cx);
+                Ok(())
+            }
+            // default: the request refused a tab that is no text (memory_tab), the declared schema requires a boolean keep and
+            // numbers x and y, and the memory saver refuses the empty id.
+            ShellCommand::TabKeep => self.model.keep_tab(
+                params["tab"].as_str().unwrap_or_default(),
+                params["keep"].as_bool().unwrap_or_default(),
+            ),
+            ShellCommand::TabMenu => {
+                let tab = params["tab"].as_str().unwrap_or_default();
+                let (x, y) = match (params["x"].as_f64(), params["y"].as_f64()) {
+                    (Some(x), Some(y)) if x.is_finite() && y.is_finite() => (x, y),
+                    _ => return Err(format!("the menu of tab {tab} needs x and y as numbers")),
+                };
+                let at = Bounds::new(Point::new(px(x as f32), px(y as f32)), Size::default());
+                self.model.tab_menu(tab, at).map(|()| cx.notify())
+            }
+            ShellCommand::ProjectPin => {
+                // default: the declared schema requires a text id and a boolean pinned.
+                let id = params["id"].as_str().unwrap_or_default().to_string();
+                let pinned = params["pinned"].as_bool().unwrap_or_default();
+                let request = json!({"kind": "patch", "id": id, "patch": {"pinned": pinned}});
+                self.call_in_order(
+                    "projects",
+                    command,
+                    move |calls| calls("workspace", request),
+                    // The host refuses a project that it does not hold; a project that the window does not hold takes nothing.
+                    move |model, answer| {
+                        answer.map(|_| {
+                            if model.project(&id).is_some() {
+                                // default: take_pin fails only for a project that the window does not hold.
+                                model.take_pin(&id, pinned).unwrap_or_default();
+                            }
+                        })
+                    },
+                    cx,
+                );
+                Ok(())
+            }
             ShellCommand::HomeOpenFolder => self.add_folder(command, cx, |calls| {
                 match calls("folderChoose", Value::Null)? {
                     Value::Null => Ok(None),
@@ -8488,6 +9355,7 @@ impl Shell {
                     };
                     let cloning = self.add_folder_then(
                         command,
+                        None,
                         cx,
                         move |calls| {
                             let destination = match calls("folderChoose", Value::Null)? {
@@ -8582,9 +9450,13 @@ impl Shell {
             Checked::Card => self
                 .model
                 .card_command(command, params, &self.binder, self.plane),
-            Checked::Layout => self
+            Checked::Layout => {
+                self.model
+                    .layout_command(command, params, &self.caller, &self.binder, self.plane)
+            }
+            Checked::Url => self
                 .model
-                .layout_command(command, params, &self.binder, self.plane),
+                .url_command(command, params, &self.caller, self.plane),
             Checked::Move => self.model.move_command(command, params, self.plane),
             // A plan answers the frames of its cards in the window, so it reads the place of the plane that the last frame drew.
             Checked::Plan => self.model.plan_command(
@@ -9397,18 +10269,23 @@ impl Shell {
         cx: &mut Context<Self>,
         choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
     ) -> Result<(), String> {
-        self.add_folder_then(command, cx, choose, Model::take_added)
+        self.add_folder_then(command, None, cx, choose, Model::take_added)
     }
 
-    /// add_folder_then is add_folder whose answer answered puts into the model.
+    /// add_folder_then is add_folder whose answer answered puts into the model; a new project takes the color color, or the color
+    /// that the window issues when it is None.
     fn add_folder_then(
         &mut self,
         command: &str,
+        color: Option<String>,
         cx: &mut Context<Self>,
         choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
         answered: impl FnOnce(&mut Model, Result<Option<Added>, String>) -> Result<(), String> + 'static,
     ) -> Result<(), String> {
-        let new = self.model.new_project()?;
+        let mut new = self.model.new_project()?;
+        if let Some(color) = color {
+            new.color = color;
+        }
         let separate = self.model.separate();
         let before = self.model.before();
         let command = command.to_string();
@@ -9698,7 +10575,16 @@ fn focus_handle_of(binder: &Binder, params: &Value) -> Result<FocusHandle, Strin
         .ok_or_else(|| format!("element {name} has no element at index {index}"))?;
     element
         .focus
-        .ok_or_else(|| format!("element {name} takes no keyboard focus"))
+        .ok_or_else(|| format!("element {name} at index {index} takes no keyboard focus"))
+}
+
+/// read_surface_status reads the status name of the surface surface of the window that shows model: its value, and None for a status
+/// that the gpuikit workbench does not serve on a surface ([ON_SURFACE](registry::ON_SURFACE)).
+fn read_surface_status(model: &Model, name: &str, surface: &str) -> Option<Result<Value, String>> {
+    match name {
+        "core.tab.role" => Some(Ok(model.tab_role(surface))),
+        _ => None,
+    }
 }
 
 /// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the
@@ -9752,7 +10638,10 @@ fn read_status(
         "core.accounts" => Some(model.accounts_status()),
         "core.sessions" => Some(Ok(model.sessions_status())),
         "core.roles" => Some(model.roles_status()),
+        "core.setup" => Some(Ok(model.setup.status())),
         "core.settings.secret" => Some(Ok(model.secrets.status())),
+        "core.settings-tab" => Some(Ok(model.settings_tab_status(binder))),
+        "core.tab.memory" => Some(model.tab_memory_status()),
         "core.plugins" => Some(model.plugins_status()),
         "core.contributions" => Some(Ok(contributions::status(&model.contributions))),
         "core.debug" => Some(Ok(model.debug_status())),
@@ -9856,6 +10745,12 @@ impl Render for Shell {
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
             }
+            for command in settings_tab_view::search_commands(model) {
+                self.fields
+                    .settings_searches
+                    .entry(command)
+                    .or_insert_with(|| FieldState::new(window, cx));
+            }
             for key in settings_tab_view::text_keys(model, true) {
                 self.fields
                     .settings_secrets
@@ -9912,6 +10807,7 @@ impl Render for Shell {
             frame,
             look,
             shell: cx.entity().downgrade(),
+            line_focus: &self.line_focus,
         };
         let viewport = window.viewport_size();
         let (width, height) = (viewport.width, viewport.height);
@@ -9939,6 +10835,17 @@ impl Render for Shell {
             )),
             (Screen::Work, Some(project)) => {
                 let root = root.part(cards::work(&draw, project, width, content));
+                // After the settings tab of the window was closed, the work screen shows the hint that opens it again
+                // ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+                let root = match !model.settings.open && model.settings.opened_once {
+                    true => root.part(crate::components_settings::closed_hint(
+                        draw.binder,
+                        &draw.look,
+                        bar,
+                        draw.press("core.settings.open", json!({})),
+                    )),
+                    false => root,
+                };
                 let anchor = model.picker_anchor(&self.binder, self.plane);
                 match card_commands::layer(&draw, anchor, height) {
                     Some(layer) => root.part(layer),

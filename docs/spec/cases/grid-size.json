@@ -1,0 +1,25 @@
+{
+  "description": "core.grid.size {card, axis, size} on the shown space (docs/spec/example-model.md#card-tools). root is the stored tree of the space without card data: a test gives each card one tab of a plugin with a surface of its own fixture, the first card focused. The steps run in order on one window. A step without error answers null, and sizes is then the width and the height of each card in the stored layout of the space, null for a size that the card does not store; a step with error fails with that message and changes no stored size.",
+  "root": {
+    "cut": "y",
+    "kids": [
+      { "share": 0.5, "node": { "cut": "x", "kids": [
+        { "share": 0.5, "node": { "card": "a" } },
+        { "share": 0.5, "node": { "card": "b" } }
+      ] } },
+      { "share": 0.5, "node": { "card": "c" } }
+    ]
+  },
+  "steps": [
+    { "name": "a card below two cards side by side takes its width", "params": { "card": "c", "axis": "x", "size": 300 }, "error": null,
+      "sizes": { "a": { "width": null, "height": null }, "b": { "width": null, "height": null }, "c": { "width": 300, "height": null } } },
+    { "name": "a card beside another takes its height and the other keeps none", "params": { "card": "a", "axis": "y", "size": 200 }, "error": null,
+      "sizes": { "a": { "width": null, "height": 200 }, "b": { "width": null, "height": null }, "c": { "width": 300, "height": null } } },
+    { "name": "a card takes its width while the card of its row keeps none", "params": { "card": "b", "axis": "x", "size": 250 }, "error": null,
+      "sizes": { "a": { "width": null, "height": 200 }, "b": { "width": 250, "height": null }, "c": { "width": 300, "height": null } } },
+    { "name": "a card that the grid does not hold fails", "params": { "card": "nope", "axis": "x", "size": 10 }, "error": "cannot size nope on x",
+      "sizes": { "a": { "width": null, "height": 200 }, "b": { "width": 250, "height": null }, "c": { "width": 300, "height": null } } },
+    { "name": "a size below zero fails", "params": { "card": "a", "axis": "y", "size": -1 }, "error": "cannot size a on y",
+      "sizes": { "a": { "width": null, "height": 200 }, "b": { "width": 250, "height": null }, "c": { "width": 300, "height": null } } }
+  ]
+}

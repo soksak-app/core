@@ -17,13 +17,8 @@ const workbenchErrorPlace = "workbench"
 // homeErrorPlace is the place of the error line of the project home.
 const homeErrorPlace = "home"
 
-// The limits of a notice of packages/workbench/notices.js: the title has at most toastTitleMax characters and the text toastTextMax (splitNotice).
-const (
-	toastTitleMax = 120
-	toastTextMax  = 1024
-	// toastCardLimit is the number of toasts that the card form shows before it counts the rest (TOAST_LIMIT of notice-view.js).
-	toastCardLimit = 3
-)
+// toastCardLimit is the number of toasts that the card form shows before it counts the rest (TOAST_LIMIT of notice-view.js).
+const toastCardLimit = 3
 
 // ShownErrors records the error of an origin when it appears and holds the error notices that the window displays.
 type ShownErrors struct {
@@ -42,10 +37,16 @@ type ShownErrors struct {
 	schedule func(ms int64, expire func()) (cancel func())
 	expired  func()
 	now      func() time.Time
+	// timerNow is the time in milliseconds of the clock that runs schedule (UseTimerClock), and nil the time of now.
+	timerNow func() int64
+	// drawnHolds holds the places that the frame being drawn reported to HoldAt, from BeginHolds to EndHolds.
+	drawnHolds map[holdPlace]struct{}
 	// autoDismiss states whether a toast closes by its own deadline, and deadline the delay in milliseconds; the settings of
 	// the workbench hold both and ConfigureToastDeadline applies their change.
 	autoDismiss bool
 	deadline    int64
+	// quietToasts is the setting 조용히, which shows only error notices as toasts; ConfigureQuietToasts applies its change.
+	quietToasts bool
 	// noticeOpen is whether the notice center is open, and noticeFilter its filter (notice_store.go).
 	noticeOpen   bool
 	noticeFilter string
@@ -65,6 +66,7 @@ type errorOrigin struct {
 
 // errorToast is a shown error notice. Its count is the number of occurrences that merged into it (docs/spec/notifications.md#notices).
 // A toast with a deadline runs its timer for span milliseconds from startedAt; a held toast keeps span as its remaining time and runs no timer.
+// A notice is held while one of its drawn places holds it: its toast or its status line, with the pointer over it or the keyboard focus in it.
 type errorToast struct {
 	id      string
 	title   string
@@ -72,10 +74,11 @@ type errorToast struct {
 	count   int
 	origins map[errorOrigin]struct{}
 	timed   bool
-	held    bool
+	// holders holds the drawn places that hold the notice (HoldAt).
+	holders map[string]struct{}
 	cancel  func()
-	// startedAt and span are the start and the length of the running deadline.
-	startedAt time.Time
+	// startedAt and span are the start, in milliseconds of the timer clock, and the length of the running deadline.
+	startedAt int64
 	span      int64
 	// full is the span that the deadline last started with, which a hold does not change: the bar of the toast shows the share of the
 	// remaining time in it (toastBar of docs/spec/components/toast.json).
@@ -107,37 +110,61 @@ func (e *ShownErrors) SetInform(inform func(line string)) {
 	e.inform = inform
 }
 
-// UseClock sets the clock that the deadlines of the toasts read.
+// UseClock sets the clock of the times of the notices, which the deadlines of the toasts also read while no timer clock is set.
 func (e *ShownErrors) UseClock(now func() time.Time) {
 	e.now = now
 }
 
+// UseTimerClock sets the clock, in milliseconds, of the timers that StartToastExpiry runs, so the remaining time of a deadline is
+// measured on the clock that ends it.
+func (e *ShownErrors) UseTimerClock(now func() int64) {
+	e.timerNow = now
+}
+
+// timerTime returns the time of the timer clock in milliseconds.
+func (e *ShownErrors) timerTime() int64 {
+	if e.timerNow != nil {
+		return e.timerNow()
+	}
+	return e.now().UnixMilli()
+}
+
+// holdPlace is a drawn place of a notice: its toast or its status line.
+type holdPlace struct {
+	id, place string
+}
+
+// held reports whether a drawn place holds the notice.
+func (toast *errorToast) held() bool {
+	return len(toast.holders) > 0
+}
+
 // splitNotice returns the title and the text of an error, as titleAndText of packages/workbench/shown-errors.js does
 // (docs/spec/notifications.md#notices): the control characters, the line breaks included, become " · "; the title is the text before the
-// first ": " when it has 1 to toastTitleMax characters, else the words of the line that fit in toastTitleMax characters, or its first
-// toastTitleMax characters when its first word is longer; the text is the rest after the title and its separator, cut to toastTextMax.
+// first ": " when it has 1 to noticeTitleLimit characters, else the words of the line that fit in noticeTitleLimit characters, or its first
+// noticeTitleLimit characters when its first word is longer; the text is the rest after the title and its separator, cut to noticeTextLimit.
 func splitNotice(message string) (title, text string) {
 	line := []rune(controlRuns.ReplaceAllString(message, " · "))
 	if len(line) == 0 {
 		return "error", ""
 	}
 	cut := func(runes []rune) string {
-		return string(runes[:min(len(runes), toastTextMax)])
+		return string(runes[:min(len(runes), noticeTextLimit)])
 	}
 	if colon := strings.Index(string(line), ": "); colon > 0 {
-		if at := utf8.RuneCountInString(string(line)[:colon]); at <= toastTitleMax {
+		if at := utf8.RuneCountInString(string(line)[:colon]); at <= noticeTitleLimit {
 			return string(line[:at]), cut(line[at+2:])
 		}
 	}
-	if len(line) <= toastTitleMax {
+	if len(line) <= noticeTitleLimit {
 		return string(line), ""
 	}
-	for space := toastTitleMax; space > 0; space-- {
+	for space := noticeTitleLimit; space > 0; space-- {
 		if line[space] == ' ' {
 			return string(line[:space]), cut(line[space+1:])
 		}
 	}
-	return string(line[:toastTitleMax]), cut(line[toastTitleMax:])
+	return string(line[:noticeTitleLimit]), cut(line[noticeTitleLimit:])
 }
 
 // controlRuns matches each run of control characters of an error, which the notice shows as " · ".
@@ -171,15 +198,17 @@ func (e *ShownErrors) ShowToast(where, text, detail string) {
 
 func (e *ShownErrors) showToast(origin errorOrigin, text, detail string) {
 	title, body := splitNotice(text)
+	key := noticeKey("error", title, NoticeSource{Kind: "core"})
 	if previous, ok := e.occurrences[origin]; ok {
 		if previous == text {
 			return
 		}
-		// The same origin with a new text of the same title merges into its notice.
-		if at := e.toastIndex(title); at != -1 && slices.Contains(e.originsOf(e.toasts[at]), origin) {
+		// A new text of the same key from the origin of a shown notice is the same occurrence with new content: it adds no count
+		// (docs/spec/notifications.md#notices).
+		if at := e.entryOf(key); at != -1 && !e.toasts[at].closed && slices.Contains(e.originsOf(e.toasts[at]), origin) {
 			e.occurrences[origin] = text
-			e.toasts[at].text = body
-			e.toasts[at].count++
+			toast := e.toNewest(at)
+			toast.title, toast.text, toast.at, toast.read = title, body, e.now(), false
 			e.report(origin.where + ": " + text + detail)
 			return
 		}
@@ -188,17 +217,23 @@ func (e *ShownErrors) showToast(origin errorOrigin, text, detail string) {
 		}
 	}
 	e.occurrences[origin] = text
-	at := e.toastIndex(title)
-	if at == -1 {
+	// The entry of the same key, shown or not, takes the occurrence; an entry that no longer shows shows again under a new id.
+	if at := e.entryOf(key); at != -1 {
+		toast := e.toNewest(at)
+		if toast.closed {
+			e.reopen(toast)
+			e.scheduleToast(toast)
+		}
+		toast.title, toast.text, toast.at, toast.read = title, body, e.now(), false
+		toast.count++
+		toast.origins[origin] = struct{}{}
+	} else {
 		e.seq++
 		toast := &errorToast{id: fmt.Sprintf("notice-%d", e.seq), kind: "error", title: title, text: body, count: 1,
 			origins: map[errorOrigin]struct{}{origin: {}}, source: NoticeSource{Kind: "core"}, actions: []NoticeAction{}, at: e.now()}
+		toast.quiet = e.quietFor(toast.kind, toast.source)
 		e.toasts = append(e.toasts, toast)
 		e.scheduleToast(toast)
-	} else {
-		e.toasts[at].text = body
-		e.toasts[at].count++
-		e.toasts[at].origins[origin] = struct{}{}
 	}
 	e.report(origin.where + ": " + text + detail)
 }
@@ -212,12 +247,8 @@ func (e *ShownErrors) originsOf(toast *errorToast) []errorOrigin {
 	return origins
 }
 
-func (e *ShownErrors) toastIndex(title string) int {
-	return slices.IndexFunc(e.toasts, func(toast *errorToast) bool { return !toast.closed && toast.kind == "error" && toast.title == title })
-}
-
 // CloseNotice closes the toast with the id and reports whether it was shown. Its occurrences stay active, so a redraw of the same
-// text does not show it again; a new text of its origin shows a new toast.
+// text does not show it again; a new text of its origin shows its entry again under a new id (docs/spec/notifications.md#notices).
 func (e *ShownErrors) CloseNotice(id string) bool {
 	at := slices.IndexFunc(e.toasts, func(toast *errorToast) bool { return !toast.closed && toast.id == id })
 	if at == -1 {
@@ -232,20 +263,37 @@ func (e *ShownErrors) SetFocusSource(focusOf func() string) {
 	e.focusOf = focusOf
 }
 
-// quietFor reports whether a new notice of source shows no toast: a card sidebar's notice while its card has the focus, which keeps the entry
-// and the status line of the sidebar.
-func (e *ShownErrors) quietFor(source NoticeSource) bool {
-	if source.Kind != "sidebar" {
+// quietFor reports whether a new notice of kind from source shows no toast, which keeps its entry and its status line: no notice while the
+// center is open, only an error while the setting 조용히 is on, a notice of a card or of a card sidebar only when it is a warning or an error
+// and its card does not have the focus, and never a window sidebar's notice (docs/spec/notifications.md#toasts,
+// docs/spec/notifications.md#places, docs/spec/notifications.md#sidebar-notice).
+func (e *ShownErrors) quietFor(kind string, source NoticeSource) bool {
+	if e.noticeOpen || (e.quietToasts && kind != "error") {
+		return true
+	}
+	if source.Kind != "card" && source.Kind != "sidebar" {
 		return false
 	}
-	// A window sidebar has no card, and its notice shows on its status line only (docs/spec/notifications.md#sidebar-notice).
-	if source.Card == "" {
+	// A window sidebar has no card, and its notice shows on its status line only.
+	if source.Card == "" || (kind != "warning" && kind != "error") {
 		return true
 	}
 	if e.focusOf == nil {
 		return false
 	}
 	return source.Card == e.focusOf()
+}
+
+// endShowing ends the time of the record at: a warning or an error of a card or a sidebar leaves its toast and stays on its status line
+// until the person closes it, and any other notice leaves its place (docs/spec/notifications.md#places).
+func (e *ShownErrors) endShowing(at int) {
+	toast := e.toasts[at]
+	if onLine(toast.source) && (toast.kind == "warning" || toast.kind == "error") {
+		toast.stopTimer()
+		toast.quiet, toast.timed = true, false
+		return
+	}
+	e.closeToast(at)
 }
 
 func (e *ShownErrors) closeToast(at int) {
@@ -261,36 +309,91 @@ func (toast *errorToast) stopTimer() {
 	}
 }
 
-// Hold pauses the deadline of the toast with the id while held is true, and resumes it with its remaining time when held is false.
-// The window calls it with the pointer or the keyboard focus on the toast, so a person who reads the toast keeps it open.
+// Hold is HoldAt for the toast of the notice.
 func (e *ShownErrors) Hold(id string, held bool) {
+	e.HoldAt(id, "toast", held)
+}
+
+// HoldAt reports whether the drawn place of the notice with the id, "toast" or "line", holds it: the pointer is over the place or the
+// keyboard focus is in it (docs/spec/notifications.md#places). The deadline pauses while a place holds the notice and resumes with its
+// remaining time when none does, so a person who reads the notice keeps it open. The frame calls it for each drawn place.
+func (e *ShownErrors) HoldAt(id, place string, held bool) {
+	if e.drawnHolds != nil {
+		e.drawnHolds[holdPlace{id, place}] = struct{}{}
+	}
 	toast := e.recordOf(id)
 	if toast == nil || toast.closed {
 		return
 	}
-	if toast.held == held {
+	if _, on := toast.holders[place]; on == held {
 		return
 	}
-	if !toast.timed {
-		toast.held = held
-		return
-	}
+	remaining := e.remainingOf(toast)
+	was := toast.held()
 	if held {
-		toast.span = e.remainingOf(toast)
-		toast.stopTimer()
-		toast.held = true
+		if toast.holders == nil {
+			toast.holders = map[string]struct{}{}
+		}
+		toast.holders[place] = struct{}{}
+	} else {
+		delete(toast.holders, place)
+	}
+	e.applyHold(toast, was, remaining)
+}
+
+// applyHold pauses or resumes the deadline of the toast when its holders changed from was, with remaining the time it had left.
+func (e *ShownErrors) applyHold(toast *errorToast, was bool, remaining int64) {
+	if toast.held() == was || !toast.timed {
 		return
 	}
-	toast.held = false
+	if toast.held() {
+		toast.span = remaining
+		toast.stopTimer()
+		return
+	}
 	e.scheduleSpan(toast, toast.span)
+}
+
+// BeginHolds starts the holds of a frame: each drawn place reports itself to HoldAt.
+func (e *ShownErrors) BeginHolds() {
+	e.drawnHolds = map[holdPlace]struct{}{}
+}
+
+// EndHolds ends the holds of a frame: a place that the frame did not draw no longer holds its notice, as the page releases the hold of an
+// element that it removes.
+func (e *ShownErrors) EndHolds() {
+	drawn := e.drawnHolds
+	e.drawnHolds = nil
+	if drawn == nil {
+		return
+	}
+	for _, toast := range e.toasts {
+		for place := range toast.holders {
+			if _, ok := drawn[holdPlace{toast.id, place}]; ok {
+				continue
+			}
+			remaining := e.remainingOf(toast)
+			was := toast.held()
+			delete(toast.holders, place)
+			e.applyHold(toast, was, remaining)
+		}
+	}
 }
 
 // StartToastExpiry also starts the clocks of any errors found before the window connected its ports.
 func (e *ShownErrors) StartToastExpiry(schedule func(int64, func()) func(), expired func()) {
 	e.schedule, e.expired = schedule, expired
-	for _, toast := range e.shownToasts() {
-		e.scheduleNotice(toast)
+	// A notice on a status line only has the timer of its line too.
+	for _, toast := range e.toasts {
+		if !toast.closed {
+			e.scheduleNotice(toast)
+		}
 	}
+}
+
+// ConfigureQuietToasts applies the setting 조용히 to the notices that appear after it; a shown toast stays, as on the page.
+func (e *ShownErrors) ConfigureQuietToasts(quiet bool) {
+	e.quietToasts = quiet
 }
 
 // ConfigureToastDeadline applies the automatic-dismissal settings: without autoDismiss no toast closes by itself, and the
@@ -299,7 +402,7 @@ func (e *ShownErrors) ConfigureToastDeadline(auto bool, milliseconds int64) {
 	e.autoDismiss, e.deadline = auto, milliseconds
 	for _, toast := range e.shownToasts() {
 		toast.stopTimer()
-		toast.timed, toast.held = false, false
+		toast.timed = false
 		e.scheduleNotice(toast)
 	}
 }
@@ -318,14 +421,14 @@ func (e *ShownErrors) scheduleToast(toast *errorToast) {
 // scheduleSpan runs the deadline of the toast for span milliseconds, unless the toast is held or no clock is connected.
 func (e *ShownErrors) scheduleSpan(toast *errorToast, span int64) {
 	toast.stopTimer()
-	toast.span, toast.startedAt, toast.timed = span, e.now(), true
-	if e.schedule == nil || toast.held {
+	toast.span, toast.startedAt, toast.timed = span, e.timerTime(), true
+	if e.schedule == nil || toast.held() {
 		return
 	}
 	// timer clock error toast: a toast shows its error for its span, so elapsed time hides it and the screen is drawn again.
 	toast.cancel = e.schedule(span, func() {
 		if at := slices.Index(e.toasts, toast); at >= 0 {
-			e.closeToast(at)
+			e.endShowing(at)
 			e.expired()
 		}
 	})
@@ -334,10 +437,10 @@ func (e *ShownErrors) scheduleSpan(toast *errorToast, span int64) {
 // remainingOf returns the milliseconds left before the toast closes: the span while it is held or waits for a clock, and the
 // span less the time that the running timer has taken otherwise.
 func (e *ShownErrors) remainingOf(toast *errorToast) int64 {
-	if toast.held || toast.cancel == nil {
+	if toast.held() || toast.cancel == nil {
 		return toast.span
 	}
-	return max(0, toast.span-e.now().Sub(toast.startedAt).Milliseconds())
+	return max(0, toast.span-(e.timerTime()-toast.startedAt))
 }
 
 // barOf returns the share of the remaining time of the toast in the full span that its deadline last started with and the milliseconds

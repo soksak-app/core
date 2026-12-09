@@ -15,6 +15,7 @@ import { createSecretSettings } from "./settings-secret.js";
 import { setSecretRefusal, setSecretStates } from "./settings-state.js";
 import { createPluginApply } from "./plugin-apply.js";
 import { trace } from "./performance.js";
+import { openColor } from "./home.js";
 import { focusName, focusState } from "./focus-state.js";
 import { onFocusSourceChange, setResponder } from "./view-focus.js";
 import { trackPointer } from "./pointer-state.js";
@@ -978,7 +979,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   const showHome = async () => { settingsScreen?.sendSettingsTabBack(); await projects.showHome(); };
   registry.command("core.projects.browse", showHome);
   registry.command("core.projects.flush", async () => { await projects.flush(); });
-  registry.command("core.project.open", ({ root, color = "#ffb36b" }) => {
+  registry.command("core.project.open", (params) => {
+    const { root } = params;
+    const color = openColor(params);
     // The resize marker registered below covers the window size, and this command covers opening a project (V5-104).
     trace("action", { kind: "project.open", root });
     return projects.open({ root, color, layout: fresh() });
@@ -1173,7 +1176,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     }
   });
   registry.command("core.tab.role.confirm", ({ fingerprint }, { surface }) => {
-    if (surface === undefined) throw new Error("core.tab.role.confirm requires the surface of its caller");
+    // A caller without a surface makes a malformed confirmation (docs/spec/agent-roles.md#confirmation).
+    if (surface === undefined) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "core.tab.role.confirm requires the surface of its caller");
     return projects.roleConfirm(surface, fingerprint);
   });
   registry.command("core.tab.close", ({ tab }) => closeTabById(tab));

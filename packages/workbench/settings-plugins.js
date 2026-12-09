@@ -19,6 +19,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
+import { APP_UPDATE_PLACE, appUpdateError, heldError, heldPlace } from "./settings-error-places.js";
 import { categoryChips, controlLine, search as searchField, segmented, select } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 import { dayLabel } from "./day-label.js";
@@ -136,8 +137,8 @@ const HELD_ACTIONS = { install: "설치", update: "업데이트", enable: "사�
 function heldOf(id) {
   // default: a plugin with no held operation has no held entry.
   const held = pluginOperations.status().held.find((entry) => entry.plugin === id) ?? null;
-  if (held === null) hideTabError(`plugin ${id} held`);
-  else showTabError(`plugin ${id} held`, held.error);
+  if (held === null) hideTabError(heldPlace(id));
+  else showTabError(heldError(held).key, heldError(held).text);
   return held;
 }
 
@@ -225,8 +226,8 @@ function appRows(release, update) {
   const app = appUpdate.status();
   if (app.available === null) return [];
   const busyUpdate = app.operation !== null && (app.operation.state === "staging" || app.operation.state === "applying");
-  if (app.operation?.state === "failed") showTabError("core update", app.operation.error);
-  else hideTabError("core update");
+  if (app.operation?.state === "failed") showTabError(appUpdateError(app.operation).key, appUpdateError(app.operation).text);
+  else hideTabError(APP_UPDATE_PLACE);
   // The core row is a plugin row with the same parts: the lead, the name with its badge, the meta line and the actions (docs/spec/settings.md#plugins).
   const head = [plugLab([plugName("core"), badge({ text: `업데이트 ${app.available.version}`, tone: "acc" })]), plugMeta(`core · v${app.version}`)];
   if (busyUpdate) head.push(caption(`${app.available.version} 업데이트 진행 중`));
