@@ -630,3 +630,24 @@ fn core_tab_menu_opens_the_keep_item_whose_pick_toggles_the_mark(app: &mut TestA
         )]
     );
 }
+
+/// The request `core.tab.read` refuses a tab that no layout of the window holds, and a tab of the window without a background
+/// session, which every tab of a window that opens no background session is, as the page and mygo refuse them
+/// ([background sessions](../../../docs/spec/plugins.md#background-sessions)).
+#[gpui_kit::test]
+fn core_tab_read_refuses_a_tab_that_is_not_open_or_has_no_background_session(
+    app: &mut TestAppContext,
+) {
+    let mut window = open(app);
+    assert_eq!(
+        window.request(1, "core.tab.read", json!({"tab": "x9"})),
+        Err((-32000, "core.tab.read: tab x9 is not open".to_string()))
+    );
+    assert_eq!(
+        window.request(2, "core.tab.read", json!({"tab": "a2"})),
+        Err((
+            -32000,
+            "core.tab.read: tab a2 has no background session".to_string()
+        ))
+    );
+}
