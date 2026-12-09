@@ -1385,6 +1385,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-8.66",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a maxHeight of a chrome length besides a share of the window, and refuses another name" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "every host draws a maxHeight of a chrome length at the frame factor of the row" },
+    ],
+    expected: "A row is at most a chrome length high, at the frame factor of a row of the frame, in the page, mygo and gpuikit, besides a share of the window.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-8.64",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },

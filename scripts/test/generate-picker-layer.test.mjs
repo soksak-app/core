@@ -56,3 +56,23 @@ test("every host draws a shadow of steps at the frame factor of the row", () => 
     assert.ok(rust.includes(line), `the component lacks ${line}:\n${rust}`);
   }
 });
+
+test("the reader takes a maxHeight of a chrome length besides a share of the window, and refuses another name", () => {
+  assert.equal(readOne(card({ maxHeight: "picker-max-h" })).look.maxHeight, "picker-max-h");
+  assert.equal(readOne(card({ maxHeight: "set-card-max-h" })).look.maxHeight, "set-card-max-h");
+  assert.throws(() => readOne(card({ maxHeight: "picker-shadow-alpha" })), /the look maxHeight picker-shadow-alpha is no chrome length and no chrome share vh of the window/);
+  assert.throws(() => readOne(card({ maxHeight: "u-6" })), /the look maxHeight u-6 is no chrome length and no chrome share vh of the window/);
+});
+
+test("every host draws a maxHeight of a chrome length at the frame factor of the row", () => {
+  const rules = writerOf("page", 1)(readOne(card({ maxHeight: "picker-max-h" })));
+  assert.ok(rules.includes("max-height:calc(var(--picker-max-h) * var(--frame-text))"), rules);
+  const go = writerOf("mygo")(readOne(card({ maxHeight: "picker-max-h" })));
+  assert.ok(go.includes('.MaxHeight(s.frameLength(float32(s.options.Declared.ChromeNumber("picker-max-h", "px"))))'), go);
+  const rust = writerOf("gpuikit")(readOne(card({ maxHeight: "picker-max-h" })));
+  assert.ok(rust.includes('.max_h(self.look.length("picker-max-h"))'), rust);
+  assert.ok(rust.includes("fn render(self, _: &mut Window, _: &mut App)"), `a height of a length reads no window:\n${rust}`);
+  // A share of the window stays as the dialog card draws it.
+  const share = writerOf("gpuikit")(readOne(card({ maxHeight: "set-card-max-h" })));
+  assert.ok(share.includes('.max_h(window.viewport_size().height * (d.unit("set-card-max-h", "vh") / 100.))'), share);
+});
