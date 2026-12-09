@@ -1,5 +1,5 @@
 {
-  "description": "The overlay row (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a row placed over its holder at an anchor, a top or bottom edge at its start, center or end, inside the holder or beyond its edge, at an inset step from the edge and both sides, with no coordinate. The page places it absolutely in a holder that a rule of no specificity positions, mygo takes it out of the layout with Absolute and PassThrough, and gpuikit places its div absolutely. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "description": "The overlay row (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a row placed over its holder at an anchor, a top or bottom edge at its start, center or end, inside the holder or beyond its edge, at an inset step from the edge and both sides, with no coordinate. The page places it absolutely in a holder that a rule of no specificity positions, mygo takes it out of the layout with Absolute and PassThrough, and gpuikit places its div absolutely. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader. A case may give node, the Overlay node of a surface tree that the case draws: a plugin composes the kind Overlay {anchor, over, inset, children}, and the writers draw it as the row of children whose look overlay holds its anchor, over and inset.",
   "kind": "overlay",
   "since": "F1987-6.90",
   "cases": [
@@ -50,6 +50,13 @@
           ".bottom(self.look.step(\"u-2\"))",
           ".justify_center()"
         ]
+      },
+      "node": {
+        "kind": "Overlay",
+        "anchor": "bottom",
+        "over": "inside",
+        "inset": "u-2",
+        "children": "/children"
       }
     },
     {
@@ -97,6 +104,13 @@
           ".pb(self.look.step(\"u-1\"))",
           ".justify_start()"
         ]
+      },
+      "node": {
+        "kind": "Overlay",
+        "anchor": "top-start",
+        "over": "outside",
+        "inset": "u-1",
+        "children": "/children"
       }
     },
     {
