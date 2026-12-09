@@ -759,3 +759,152 @@ func TestShowSetsTheRequestedFoldOfASideAndChangesNothingWhenItHolds(t *testing.
 		t.Fatal("a refused show changed the stored layout")
 	}
 }
+
+// partsEntry is the installed plugin of the sections of the section cases, which has no surface (docs/spec/plugins.md#sections).
+const partsEntry = `{"id": "fixture-parts", "package": "@fixture/parts", "version": "0.0.1", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "fixture-parts", "name": "fixture-parts", "description": "parts", "sections": [
+		{"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "view", "page": "ui/marks.html"}, "height": "fill", "caption": true},
+		{"id": "fixture-parts.notes", "name": "메모", "composition": {"kind": "view", "page": "ui/notes.html"}, "height": 80}]}}`
+
+// sectionSets are the sets of the section cases, of the sections of partsEntry, with no link.
+var sectionSets = map[string]any{"links": []any{}, "sets": []any{
+	map[string]any{"id": "fixture-list", "title": "Fixture list", "layout": "list", "sections": []string{"fixture-parts.marks", "fixture-parts.notes"}},
+	map[string]any{"id": "fixture-tabs", "title": "Fixture tabs", "layout": "tabs", "sections": []string{"fixture-parts.marks", "fixture-parts.notes"}},
+}}
+
+// sectionShell returns a shell whose environment holds the sets of the section cases and no window sidebar, and its first card with
+// tabs.
+func sectionShell(t *testing.T) (*shellFixture, string) {
+	t.Helper()
+	var read map[string]any
+	if err := json.Unmarshal(environment(t), &read); err != nil {
+		t.Fatal(err)
+	}
+	read["sidebars"] = sectionSets
+	text, err := json.Marshal(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	installed := strings.Replace(installedDocument, "\n]}", ",\n"+partsEntry+"\n]}", 1)
+	stored := &surfaceHost{window: workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}, storedHost: storedHost{environment: text}}
+	f := surfaceShellOn(t, installed, stored)
+	return f, f.tabbedCards()[0]
+}
+
+// drawnSidebars returns core.sidebars as JSON values.
+func (f *shellFixture) drawnSidebars() []any {
+	f.t.Helper()
+	value, err := f.shell.Registry().Read("core.sidebars")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	sidebars, _ := jsonOf(f.t, value).([]any)
+	return sidebars
+}
+
+// reportedSidebar is a sidebar of core.sidebars with the members that every host reports alike: no rectangle and no mount progress
+// of a section view.
+func reportedSidebar(sidebar any) map[string]any {
+	read, _ := sidebar.(map[string]any)
+	kept := map[string]any{}
+	for key, value := range read {
+		if key != "rect" && key != "sections" {
+			kept[key] = value
+		}
+	}
+	sections := []any{}
+	listed, _ := read["sections"].([]any)
+	for _, section := range listed {
+		entry, _ := section.(map[string]any)
+		sections = append(sections, map[string]any{"id": entry["id"], "name": entry["name"], "surfaceId": entry["surfaceId"],
+			"surface": entry["surface"], "height": entry["height"]})
+	}
+	kept["sections"] = sections
+	return kept
+}
+
+// spaceLayout returns the stored layout of the active space of the first project.
+func (f *shellFixture) spaceLayout() map[string]any {
+	f.t.Helper()
+	project, _ := jsonOf(f.t, f.host.projects[0]).(map[string]any)
+	spaces, _ := project["spaces"].([]any)
+	for _, space := range spaces {
+		entry, _ := space.(map[string]any)
+		if entry["id"] == project["activeSpaceId"] {
+			layout, _ := entry["layout"].(map[string]any)
+			return layout
+		}
+	}
+	f.t.Fatalf("no active space in %v", project)
+	return nil
+}
+
+// contract: sidebars.card-sidebar.reports-its-sections
+func TestCoreSidebarsReportsTheSideOfACardWithItsSetAndItsSections(t *testing.T) {
+	f, card := sectionShell(t)
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "fixture-list"})
+	space, _ := f.host.projects[0]["activeSpaceId"].(string)
+	tab := f.activeOf(card)
+	section := func(id, name string, height any) map[string]any {
+		return map[string]any{"id": id, "name": name, "surfaceId": space + "/" + card + ":left/" + id, "surface": tab, "height": height}
+	}
+	left := map[string]any{"sidebar": card + ":left", "set": "fixture-list", "layout": "list", "orientation": "vertical",
+		"status": "왼쪽 사이드바 · Fixture list", "notice": nil, "tab": nil, "card": card, "surface": tab, "placement": "card",
+		"plugin": nil, "side": nil, "sections": []any{section("fixture-parts.marks", "표시", "fill"), section("fixture-parts.notes", "메모", float64(80))}}
+	reported := func() []any {
+		sidebars := []any{}
+		for _, sidebar := range f.drawnSidebars() {
+			sidebars = append(sidebars, reportedSidebar(sidebar))
+		}
+		return sidebars
+	}
+	if got := reported(); !reflect.DeepEqual(got, []any{left}) {
+		t.Fatalf("core.sidebars reports %v, want %v", got, left)
+	}
+	f.run("core.card.sidebar.toggle", map[string]string{"card": card, "side": "left"})
+	if got := reported(); !reflect.DeepEqual(got, []any{left}) {
+		t.Fatalf("a folded side: core.sidebars reports %v, want %v", got, left)
+	}
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "off"})
+	if got := f.drawnSidebars(); len(got) != 0 {
+		t.Fatalf("the side off: core.sidebars reports %v", got)
+	}
+}
+
+// contract: sidebars.section-select.keeps-the-tab-of-the-sidebar
+func TestSectionSelectShowsOneSectionOfATabsSetAndTheSpaceKeepsIt(t *testing.T) {
+	f, card := sectionShell(t)
+	sidebar := card + ":left"
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "fixture-tabs"})
+	tabOf := func() any {
+		sidebars := f.drawnSidebars()
+		if len(sidebars) != 1 {
+			t.Fatalf("core.sidebars reports %v", sidebars)
+		}
+		return sidebars[0].(map[string]any)["tab"]
+	}
+	if got := tabOf(); got != "fixture-parts.marks" {
+		t.Fatalf("a new tabs sidebar shows %v", got)
+	}
+	f.run("core.sidebar.section.select", map[string]string{"sidebar": sidebar, "section": "fixture-parts.notes"})
+	if got := tabOf(); got != "fixture-parts.notes" {
+		t.Fatalf("the selected tab is %v", got)
+	}
+	choices, _ := f.spaceLayout()["sidebars"].(map[string]any)
+	if got := choices[sidebar]; !reflect.DeepEqual(got, map[string]any{"tab": "fixture-parts.notes"}) {
+		t.Fatalf("the space stores %v for %s", got, sidebar)
+	}
+	refused := func(params map[string]string, want string) {
+		t.Helper()
+		kept := jsonOf(t, f.spaceLayout())
+		if _, err := f.answer("core.sidebar.section.select", params); err == nil || err.Error() != want {
+			t.Fatalf("%v failed with %v, want %s", params, err, want)
+		}
+		if got := jsonOf(t, f.spaceLayout()); !reflect.DeepEqual(got, kept) {
+			t.Fatalf("the refused %v changed the space", params)
+		}
+	}
+	refused(map[string]string{"sidebar": card + ":right", "section": "fixture-parts.marks"}, "no sidebar "+card+":right is drawn")
+	refused(map[string]string{"sidebar": sidebar, "section": "fixture-parts.gone"}, "sidebar "+sidebar+" has no section fixture-parts.gone")
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "fixture-list"})
+	refused(map[string]string{"sidebar": sidebar, "section": "fixture-parts.notes"}, "sidebar "+sidebar+" does not use the tabs layout")
+}

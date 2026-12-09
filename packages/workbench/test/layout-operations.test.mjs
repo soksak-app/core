@@ -35,6 +35,8 @@ const EDITOR = "fixture-editor";
 const PLAIN = "fixture-plain";
 const WINDOW = "main";
 const SIDEBAR_SET = "fixture-set";
+const PARTS = "fixture-parts";
+const SECTIONS = ["fixture-parts.marks", "fixture-parts.notes"];
 const manifest = (id, surface) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" }, ...surface } });
 
@@ -43,13 +45,22 @@ assert.deepEqual(installEnvironment({
   runtime: "runtime",
   workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: PLAIN, title: "t" }] } } },
   // The set that a card sidebar of a case shows (docs/spec/example-model.md#example-model).
-  sidebars: { sets: [{ id: SIDEBAR_SET, title: "Fixture", layout: "list", sections: [] }], links: [] },
+  sidebars: { sets: [{ id: SIDEBAR_SET, title: "Fixture", layout: "list", sections: [] },
+    // The sets of the section cases (docs/spec/plugins.md#sections).
+    { id: "fixture-list", title: "Fixture list", layout: "list", sections: SECTIONS },
+    { id: "fixture-tabs", title: "Fixture tabs", layout: "tabs", sections: SECTIONS }], links: [] },
 }, { plugins: [
   { id: SESSION, package: "@fixture/session", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(SESSION, {
     params: { type: "object", properties: { name: { type: "string" }, size: { type: "number" }, flags: { type: "object" } } } }) },
   { id: EDITOR, package: "@fixture/editor", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(EDITOR, {
     params: { type: "object", properties: { path: { type: "string" } } }, opens: { extensions: ["html"] } }) },
   { id: PLAIN, package: "@fixture/plain", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(PLAIN, {}) },
+  // The plugin of the sections of the section cases, which has no surface.
+  { id: PARTS, package: "@fixture/parts", version: "0.0.1", folder: "/installed/plugin", manifest: { id: PARTS, name: PARTS,
+    description: "검사용 section.", maker: "soksak fixtures", sections: [
+      { id: SECTIONS[0], name: "표시", height: "fill", caption: true, composition: { kind: "view", page: "ui/marks.html" } },
+      { id: SECTIONS[1], name: "메모", height: 80, composition: { kind: "view", page: "ui/notes.html" } },
+    ] } },
 ] }), [], "the fixture environment refused a plugin");
 const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
@@ -637,6 +648,7 @@ test("exposure.snapshot holds the layout of the description as a tree of splits 
       flags: { type: "object" } } }, opens: [] } },
     { plugin: EDITOR, name: EDITOR, description, surface: { params: { type: "object", properties: { path: { type: "string" } } }, opens: ["html"] } },
     { plugin: PLAIN, name: PLAIN, description, surface: { params: null, opens: [] } },
+    { plugin: PARTS, name: PARTS, description: "검사용 section.", surface: null },
   ]);
 });
 
@@ -1362,6 +1374,52 @@ test("core.card.sidebar.show sets the requested fold of a side and changes nothi
   await refuses(run("core.card.sidebar.show", { card: "main", side: "right", shown: true }), "card main has no right sidebar");
   await refuses(run("core.card.sidebar.show", { card: "main", side: "left", shown: "yes" }), "shown must be true or false");
   assert.equal(plane.storedLayoutText(), stored, "a refused show changed the stored layout");
+});
+
+/** The drawn sidebars as core.sidebars reports them. */
+async function drawnSidebars() {
+  return (await registry.handle({ id: 1, method: "status.get", params: { name: "core.sidebars" } })).result;
+}
+
+/** The members of a reported sidebar that every host reports alike: no rectangle and no mount progress of a section view. */
+const reportedSidebar = ({ rect, sections, ...sidebar }) => ({ ...sidebar,
+  sections: sections.map(({ id, name, surfaceId, surface, height }) => ({ id, name, surfaceId, surface, height })) });
+
+// contract: sidebars.card-sidebar.reports-its-sections
+test("core.sidebars reports the side of a card with its set and its sections", { timeout: 10000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-list" });
+  const section = (id, name, height) => ({ id, name, surfaceId: `spc-aaaaaa/main:left/${id}`, surface: "tab-aaaaa1", height });
+  const left = {
+    sidebar: "main:left", set: "fixture-list", layout: "list", orientation: "vertical", status: "왼쪽 사이드바 · Fixture list",
+    notice: null, tab: null, card: "main", surface: "tab-aaaaa1", placement: "card", plugin: null, side: null,
+    sections: [section(SECTIONS[0], "표시", "fill"), section(SECTIONS[1], "메모", 80)],
+  };
+  assert.deepEqual((await drawnSidebars()).map(reportedSidebar), [left]);
+  await run("core.card.sidebar.toggle", { card: "main", side: "left" });
+  assert.deepEqual((await drawnSidebars()).map(reportedSidebar), [left], "a folded side is reported");
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "off" });
+  assert.deepEqual(await drawnSidebars(), []);
+});
+
+// contract: sidebars.section-select.keeps-the-tab-of-the-sidebar
+test("core.sidebar.section.select shows one section of a tabs set and the space keeps it", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-tabs" });
+  assert.equal((await drawnSidebars())[0].tab, SECTIONS[0]);
+  await run("core.sidebar.section.select", { sidebar: "main:left", section: SECTIONS[1] });
+  assert.equal((await drawnSidebars())[0].tab, SECTIONS[1]);
+  assert.deepEqual(plane.capture().sidebars["main:left"], { tab: SECTIONS[1] });
+  const kept = JSON.stringify(plane.capture());
+  await refuses(run("core.sidebar.section.select", { sidebar: "main:right", section: SECTIONS[0] }), "no sidebar main:right is drawn");
+  await refuses(run("core.sidebar.section.select", { sidebar: "main:left", section: "fixture-parts.gone" }),
+    "sidebar main:left has no section fixture-parts.gone");
+  assert.equal(JSON.stringify(plane.capture()), kept, "a refused select changed the space");
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-list" });
+  const listed = JSON.stringify(plane.capture());
+  await refuses(run("core.sidebar.section.select", { sidebar: "main:left", section: SECTIONS[1] }),
+    "sidebar main:left does not use the tabs layout");
+  assert.equal(JSON.stringify(plane.capture()), listed, "a refused select changed the space");
 });
 
 // contract: layout.apply.weights

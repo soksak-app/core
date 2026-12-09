@@ -17,6 +17,10 @@ use soksak_workbench_gpuikit::{
 
 /// SET is the set of the common settings that a side of a case shows.
 const SET: &str = "fixture-set";
+/// MARKS and NOTES are the sections of the sets `fixture-list` and `fixture-tabs`: a fill section with a caption and a section of 80
+/// points without one.
+const MARKS: &str = "fixture-parts.marks";
+const NOTES: &str = "fixture-parts.notes";
 
 /// model returns the model of a window that shows the project p, whose active space holds the card main with the tab tab-aaaaa1,
 /// and whose common settings hold the set SET without links.
@@ -26,11 +30,20 @@ fn model() -> Model {
     }}});
     let manifests = vec![
         json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+        // The plugin of the sections of the section cases, which has no surface (docs/spec/plugins.md#sections).
+        json!({"id": "fixture-parts", "name": "fixture-parts", "sections": [
+            {"id": MARKS, "name": "표시", "composition": {"kind": "view", "page": "ui/marks.html"}, "height": "fill", "caption": true},
+            {"id": NOTES, "name": "메모", "composition": {"kind": "view", "page": "ui/notes.html"}, "height": 80},
+        ]}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.common.insert(
         "sets".into(),
-        json!([{"id": SET, "title": "Fixture", "sections": [], "layout": "list"}]),
+        json!([
+            {"id": SET, "title": "Fixture", "sections": [], "layout": "list"},
+            {"id": "fixture-list", "title": "Fixture list", "sections": [MARKS, NOTES], "layout": "list"},
+            {"id": "fixture-tabs", "title": "Fixture tabs", "sections": [MARKS, NOTES], "layout": "tabs"},
+        ]),
     );
     model.common.insert("links".into(), json!([]));
     model.projects = vec![Project {
@@ -98,6 +111,32 @@ fn run(
         cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
     redraw(cx);
     answered
+}
+
+/// space_layout returns the stored layout of the space s1 as another host reads it: read back from the text that the host writes to
+/// projects.json for it.
+fn space_layout(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let layout =
+        cx.update(|_, cx| shell.read(cx).model().projects[0].record["spaces"][0]["layout"].clone());
+    let text = stored_text(&layout).expect("the stored text of the space layout");
+    serde_json::from_str(&text).expect("the stored text reads as JSON")
+}
+
+/// read returns the status name as a client reads it: read back from the text of the reply that the host passes on.
+fn read(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    let value = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": name}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .unwrap_or_else(|error| panic!("the status {name}: {error}"));
+    let text = reply(0, &Ok(value));
+    let read: Value = serde_json::from_str(text.as_str().expect("the reply is a text"))
+        .expect("the reply reads as JSON");
+    read["result"].clone()
 }
 
 /// stored returns the stored card main as another host reads it: the root of the layout read back from the text that the host
@@ -406,4 +445,226 @@ fn the_stored_text_in_the_build_of_gpuikit_writes_the_members_in_the_order_of_th
                 .to_string()
         )
     );
+}
+
+/// reported returns core.sidebars with the members of each sidebar that every host reports alike: no rectangle and no mount progress
+/// of a section view.
+fn reported(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Value> {
+    read(shell, cx, "core.sidebars")
+        .as_array()
+        .expect("core.sidebars is a list")
+        .iter()
+        .map(|sidebar| {
+            let mut kept = sidebar.clone();
+            let members = kept.as_object_mut().expect("a sidebar is an object");
+            members.remove("rect");
+            let sections: Vec<Value> = sidebar["sections"]
+                .as_array()
+                .expect("the sections of a sidebar are a list")
+                .iter()
+                .map(|section| {
+                    json!({"id": section["id"], "name": section["name"], "surfaceId": section["surfaceId"],
+                        "surface": section["surface"], "height": section["height"]})
+                })
+                .collect();
+            members.insert("sections".into(), Value::Array(sections));
+            kept
+        })
+        .collect()
+}
+
+/// set_left sets the left side of the card main to set.
+fn set_left(shell: &Entity<Shell>, cx: &mut VisualTestContext, set: &str) {
+    run(
+        shell,
+        cx,
+        "core.card.sidebar.set",
+        json!({"card": "main", "side": "left", "set": set}),
+    )
+    .unwrap_or_else(|error| panic!("the set {set} of the left side: {error}"));
+}
+
+// contract: sidebars.card-sidebar.reports-its-sections
+#[test]
+fn core_sidebars_reports_the_side_of_a_card_with_its_set_and_its_sections() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app);
+    set_left(&shell, cx, "fixture-list");
+    let section = |id: &str, name: &str, height: Value| {
+        let surface = format!("s1/main:left/{id}");
+        json!({"id": id, "name": name, "surfaceId": surface, "surface": "tab-aaaaa1", "height": height})
+    };
+    let left = json!({
+        "sidebar": "main:left", "set": "fixture-list", "layout": "list", "orientation": "vertical",
+        "status": "왼쪽 사이드바 · Fixture list", "notice": null, "tab": null, "card": "main", "surface": "tab-aaaaa1",
+        "placement": "card", "plugin": null, "side": null,
+        "sections": [section(MARKS, "표시", json!("fill")), section(NOTES, "메모", json!(80))],
+    });
+    assert_eq!(reported(&shell, cx), vec![left.clone()]);
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.toggle",
+        json!({"card": "main", "side": "left"}),
+    )
+    .expect("the fold of the left side");
+    assert_eq!(
+        reported(&shell, cx),
+        vec![left],
+        "a folded side is reported"
+    );
+    set_left(&shell, cx, "off");
+    assert_eq!(read(&shell, cx, "core.sidebars"), json!([]));
+}
+
+// contract: sidebars.section-select.keeps-the-tab-of-the-sidebar
+#[test]
+fn section_select_shows_one_section_of_a_tabs_set_and_the_space_keeps_it() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app);
+    set_left(&shell, cx, "fixture-tabs");
+    let tab = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        read(shell, cx, "core.sidebars")[0]["tab"].clone()
+    };
+    assert_eq!(tab(&shell, cx), json!(MARKS));
+    run(
+        &shell,
+        cx,
+        "core.sidebar.section.select",
+        json!({"sidebar": "main:left", "section": NOTES}),
+    )
+    .expect("the select");
+    assert_eq!(tab(&shell, cx), json!(NOTES));
+    assert_eq!(
+        space_layout(&shell, cx)["sidebars"]["main:left"],
+        json!({"tab": NOTES})
+    );
+    let refused = |shell: &Entity<Shell>, cx: &mut VisualTestContext, params: Value, want: &str| {
+        let before = space_layout(shell, cx);
+        assert_eq!(
+            run(shell, cx, "core.sidebar.section.select", params.clone()),
+            Err(want.to_string()),
+            "{params}"
+        );
+        assert_eq!(
+            space_layout(shell, cx),
+            before,
+            "the refused select {params}"
+        );
+    };
+    refused(
+        &shell,
+        cx,
+        json!({"sidebar": "main:right", "section": MARKS}),
+        "no sidebar main:right is drawn",
+    );
+    refused(
+        &shell,
+        cx,
+        json!({"sidebar": "main:left", "section": "fixture-parts.gone"}),
+        "sidebar main:left has no section fixture-parts.gone",
+    );
+    set_left(&shell, cx, "fixture-list");
+    refused(
+        &shell,
+        cx,
+        json!({"sidebar": "main:left", "section": NOTES}),
+        "sidebar main:left does not use the tabs layout",
+    );
+}
+
+/// slots returns the bounds of each surface slot that the last frame that drew other lines recorded, by surface id.
+fn slots(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+) -> Vec<(String, gpui_kit::Bounds<gpui_kit::Pixels>)> {
+    cx.update(|_, cx| shell.read(cx).surfaces().lines())
+        .into_iter()
+        .map(|slot| (slot.surface.to_string(), slot.bounds))
+        .collect()
+}
+
+/// The body of each shown section is the slot of its section surface, keyed by the section surface id, beside the slot of the tab
+/// ([section seats](../../../docs/spec/native-surfaces.md#section-seats)): in a list set the caption of a section that declares one
+/// stands above its body, a section of 80 points has 80 points and the fill section takes the rest of the set; in a tabs set only
+/// the selected section has a slot, and a folded side has none, so the placement holds their seats hidden.
+#[test]
+fn the_body_of_each_shown_section_records_the_slot_of_its_section_surface() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, binder) = open_bound(&mut app);
+    set_left(&shell, cx, "fixture-list");
+    let marks = "s1/main:left/fixture-parts.marks";
+    let notes = "s1/main:left/fixture-parts.notes";
+    let held = slots(&shell, cx);
+    let at = |id: &str| {
+        held.iter()
+            .find(|(held, _)| held == id)
+            .map(|(_, bounds)| *bounds)
+            .unwrap_or_else(|| panic!("no slot of {id} in {held:?}"))
+    };
+    assert_eq!(held.len(), 3, "the tab and the two sections: {held:?}");
+    let set = drawn(&binder, "core.sidebar")
+        .first()
+        .and_then(|element| element.bounds)
+        .expect("the set of the left side");
+    let caption = drawn(&binder, "core.sidebar.section.header");
+    assert_eq!(
+        caption.len(),
+        1,
+        "only the section that declares caption has one"
+    );
+    let caption = caption[0].bounds.expect("the caption of marks");
+    let (marks_slot, notes_slot) = (at(marks), at(notes));
+    assert_eq!(
+        caption.origin.y, set.origin.y,
+        "the set starts with the caption"
+    );
+    assert_eq!(marks_slot.origin.y, caption.origin.y + caption.size.height);
+    assert_eq!(notes_slot.size.height, px(80.));
+    assert_eq!(
+        marks_slot.size.height,
+        set.size.height - caption.size.height - px(80.),
+        "the fill section takes the rest of the set"
+    );
+    assert_eq!(
+        notes_slot.origin.y,
+        marks_slot.origin.y + marks_slot.size.height
+    );
+    assert_eq!(
+        [marks_slot.size.width, notes_slot.size.width],
+        [set.size.width, set.size.width]
+    );
+    let rect = &read(&shell, cx, "core.sidebars")[0]["rect"];
+    assert_eq!(
+        [&rect["x"], &rect["y"], &rect["w"], &rect["h"]],
+        [
+            &json!(f32::from(set.origin.x)),
+            &json!(f32::from(set.origin.y)),
+            &json!(f32::from(set.size.width)),
+            &json!(f32::from(set.size.height))
+        ],
+        "core.sidebars reports the rectangle of the set"
+    );
+    set_left(&shell, cx, "fixture-tabs");
+    let mut ids: Vec<String> = slots(&shell, cx).into_iter().map(|(id, _)| id).collect();
+    ids.sort();
+    assert_eq!(
+        ids,
+        [marks, "tab-aaaaa1"],
+        "a tabs set seats its selected section"
+    );
+    let tabs: Vec<Option<String>> = drawn(&binder, "core.sidebar.section.tab")
+        .into_iter()
+        .map(|element| element.facts.text)
+        .collect();
+    assert_eq!(tabs, [Some("표시".to_string()), Some("메모".to_string())]);
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.toggle",
+        json!({"card": "main", "side": "left"}),
+    )
+    .expect("the fold of the left side");
+    let ids: Vec<String> = slots(&shell, cx).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(ids, ["tab-aaaaa1"], "a folded side seats no section");
 }
