@@ -38,12 +38,14 @@ const readOne = (component) => {
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 const written = (target, component, index = 0) => writerOf(target, index)(readOne(component)[0]);
 
-test("the reader keeps hold out of the look and refuses it when it is not true or not on an object of the top layer", () => {
+test("the reader keeps hold out of the look and refuses it when it is not true or not on a row", () => {
   const [read] = readOne(sampleBox());
   assert.equal(read.hold, true);
   assert.equal(read.look.hold, undefined);
   assert.match(readOne(sampleBox({ hold: "yes" })), /the look hold is not true/);
-  assert.match(readOne(sampleBox({ topItem: undefined })), /the look hold needs topItem/);
+  assert.equal(readOne(sampleBox({ topItem: undefined }))[0].hold, true);
+  const text = { ...sampleBox(), parts: { kind: "text", text: "label" }, params: [{ name: "label", kind: "text" }] };
+  assert.match(readOne(text), /the look hold needs a row/);
 });
 
 test("gpuikit keeps the hold and gives it the div of the object, which it draws inside TopShape", () => {
@@ -63,4 +65,17 @@ test("the page and mygo draw a held component as without the mark", () => {
   for (const [target, index] of [["page", 0], ["page", 1], ["mygo", 0]]) {
     assert.equal(written(target, sampleBox(), index), written(target, sampleBox({ hold: undefined }), index), target);
   }
+});
+
+test("gpuikit gives the hold the div of a held row of the base layer, which it draws without TopShape", () => {
+  const block = written("gpuikit", sampleBox({ topItem: undefined }));
+  for (const line of ["    hold: Option<crate::components::Hold>,", "            hold: None,",
+    "    pub fn hold(mut self, hold: crate::components::Hold) -> Self {",
+    "    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {",
+    "        let hold = self.hold.take();",
+    "        let object = self.object(window, cx);",
+    "        crate::components::Hold::on(hold, object)"]) {
+    assert.ok(block.includes(line), `the block lacks ${line}:\n${block}`);
+  }
+  assert.ok(!block.includes("TopShape"), `a row of the base layer draws no TopShape:\n${block}`);
 });
