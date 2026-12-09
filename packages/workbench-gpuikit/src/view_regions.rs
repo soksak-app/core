@@ -1,8 +1,14 @@
 //! The composition and region calls of the views of a window
 //! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions): `composition.declaration` answers the declared
 //! composition of the surface of the view, `composition.place` places one complete snapshot through `compositionPlace` with the next
-//! composition revision of the window, and `composition.report` records a failure of the composition, as the page and the mygo
-//! workbench answer them (packages/plugin-api/view-answer.js, packages/workbench-mygo/src/view_calls.go).
+//! composition revision of the window, `composition.report` records a failure of the composition, the `document.*` calls run the
+//! document operations of the surface, `document.attach` through the region record, and the window passes each region event of the
+//! host to the view of its surface that subscribed to it through `runtime.native.on`, as the page and the mygo workbench answer them
+//! (packages/plugin-api/view-answer.js, packages/workbench-mygo/src/view_calls.go). The window stores no session history of a tab,
+//! so a document region attaches without an interactionState and its attach answers `{history: false}`
+//! ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
 
@@ -13,9 +19,78 @@ use crate::{placement::Held, view_calls::Call};
 /// again after its process ended places above the revisions of the view before it: the window numbers every place with one
 /// increasing number, as the main page numbers them for its document
 /// ([revisions and atomicity](../../../docs/spec/surface-composition.md#revisions-and-atomicity)).
+/// documents is the region record: by surface, the document regions whose attach answered, each with the generation of the view
+/// document that attached it. events holds `(surface, generation, event)` for each region event that a view document subscribed to,
+/// and ended the last ended generation of the view of each surface, so an attach that answers after the end of its view records
+/// nothing.
 #[derive(Debug, Default)]
 pub struct ViewRegions {
     revision: u64,
+    documents: BTreeMap<String, BTreeMap<String, u64>>,
+    events: BTreeSet<(String, u64, String)>,
+    ended: BTreeMap<String, u64>,
+}
+
+/// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
+/// `runtime.native.on` ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+pub const REGION_EVENTS: [&str; 5] = [
+    "document-state",
+    "document-message",
+    "document-stream",
+    "document-capture",
+    "image-event",
+];
+
+/// Request is the host call of a region call: its name, its argument with the surface of the view and the named fields of the call
+/// only, and the name of the region.
+#[derive(Debug, PartialEq)]
+pub struct Request {
+    pub host: &'static str,
+    pub argument: Value,
+    pub region: String,
+}
+
+/// request returns the host call of the region call call: the surface of the view, the region as `document` of a document call, and
+/// each named field of the call that its params hold, as the page passes them; a field such as surface in the params reaches no
+/// host call. Params that are no object or name no region are refused with the text of the page.
+pub fn request(call: &Call) -> Result<Request, String> {
+    let fields = object(call)?;
+    let region = fields
+        .get("name")
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| {
+            format!(
+                "view call {} requires a non-empty region name",
+                call.command
+            )
+        })?;
+    let (host, named): (&str, &[&str]) = match call.command.as_str() {
+        "document.attach" => ("documentAttach", &[] as &[&str]),
+        "document.load" => ("documentLoad", &["url"] as &[&str]),
+        "document.zoom" => ("documentZoom", &["zoom"] as &[&str]),
+        "document.go" => ("documentGo", &["action", "offset"] as &[&str]),
+        "document.capture" => ("documentCapture", &["options"] as &[&str]),
+        "document.boxes" => ("documentBoxes", &["selector", "properties"] as &[&str]),
+        "document.post" => ("documentPost", &["message"] as &[&str]),
+        "document.subscribe" => ("documentSubscribe", &["stream"] as &[&str]),
+        "document.unsubscribe" => ("documentUnsubscribe", &["handle"] as &[&str]),
+        "document.detach" => ("documentDetach", &[] as &[&str]),
+        command => return Err(format!("view call {command} is no region call")),
+    };
+    let mut argument = Map::new();
+    argument.insert("surface".into(), json!(call.surface));
+    argument.insert("document".into(), json!(region));
+    for field in named {
+        if let Some(value) = fields.get(*field) {
+            argument.insert((*field).into(), value.clone());
+        }
+    }
+    Ok(Request {
+        host,
+        argument: Value::Object(argument),
+        region: region.to_string(),
+    })
 }
 
 /// object returns the params of call as an object, and refuses another value with the text of the page.
@@ -84,5 +159,84 @@ impl ViewRegions {
         Ok(
             json!({"surface": call.surface, "revision": self.revision, "regions": regions, "overlays": overlays}),
         )
+    }
+
+    /// answered returns the answer of the region call call of the region region from reply, the reply of its host call: an attach
+    /// enters the region record and answers `{history: false}`, a detach leaves it, a subscription answers the handle of the reply,
+    /// and every other call answers the reply.
+    pub fn answered(&mut self, call: &Call, region: &str, reply: Value) -> Result<Value, String> {
+        match call.command.as_str() {
+            "document.attach" => {
+                let ended = self
+                    .ended
+                    .get(&call.surface)
+                    .is_some_and(|ended| *ended >= call.generation);
+                if !ended {
+                    self.documents
+                        .entry(call.surface.clone())
+                        .or_default()
+                        .insert(region.to_string(), call.generation);
+                }
+                Ok(json!({"history": false}))
+            }
+            "document.detach" => {
+                if let Some(documents) = self.documents.get_mut(&call.surface) {
+                    documents.remove(region);
+                }
+                Ok(reply)
+            }
+            "document.subscribe" => reply["handle"].as_u64().map(Value::from).ok_or_else(|| {
+                let stream = &call.params["stream"];
+                let stream = stream
+                    .as_str()
+                    .map_or_else(|| stream.to_string(), str::to_string);
+                format!(
+                    "document.subscribe {region} {stream}: the host reply has no handle: {reply}"
+                )
+            }),
+            _ => Ok(reply),
+        }
+    }
+
+    /// documents returns the names of the document regions that the region record holds for surface, in order.
+    pub fn documents(&self, surface: &str) -> Vec<String> {
+        self.documents
+            .get(surface)
+            .map(|documents| documents.keys().cloned().collect())
+            .unwrap_or_default()
+    }
+
+    /// subscribe subscribes the view document of call to the region event event.
+    pub fn subscribe(&mut self, call: &Call, event: &str) {
+        self.events
+            .insert((call.surface.clone(), call.generation, event.to_string()));
+    }
+
+    /// subscriber returns the generation of the last view document of surface that subscribed to the region event event, None when
+    /// no view document of surface subscribed to it.
+    pub fn subscriber(&self, surface: &str, event: &str) -> Option<u64> {
+        self.events
+            .iter()
+            .filter(|(held, _, name)| held == surface && name == event)
+            .map(|(_, generation, _)| *generation)
+            .max()
+    }
+
+    /// view_ended forgets the regions and the subscriptions of the view documents of surface up to generation, whose process ended.
+    pub fn view_ended(&mut self, surface: &str, generation: u64) {
+        if let Some(documents) = self.documents.get_mut(surface) {
+            documents.retain(|_, attached| *attached > generation);
+        }
+        self.events
+            .retain(|(held, at, _)| held != surface || *at > generation);
+        let ended = self.ended.entry(surface.to_string()).or_default();
+        *ended = (*ended).max(generation);
+    }
+
+    /// keep forgets the regions and the subscriptions of each surface that placed does not hold: the host closed its regions.
+    pub fn keep(&mut self, placed: impl Fn(&str) -> bool) {
+        self.documents.retain(|surface, _| placed(surface));
+        self.events.retain(|(surface, _, _)| placed(surface));
+        self.ended.retain(|surface, _| placed(surface));
     }
 }

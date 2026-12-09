@@ -4,8 +4,10 @@
 //! hidden, and `media`, `media-unknown`, `capture` and `form` are the result of a decision that reads the document regions of the tab
 //! ([memory saver](../../../docs/spec/plugins.md#memory-saver)). It also holds the unload and the restore of a tab: an unload marks
 //! a hidden tab unloaded, which leaves its surface out of the next placement, and ends when the host took that placement; a show of
-//! the unloaded tab places its surface again, and the restore ends when the host took that placement. The gpuikit workbench places
-//! no document region, so an unload reads no session history and a restore carries `history` false.
+//! the unloaded tab places its surface again, and the restore ends when the host took that placement. The gpuikit workbench keeps a
+//! record of the document regions of each view ([view regions](crate::view_regions)) but stores no session history and does not
+//! query the regions yet, so an unload reads no session history, a restore carries `history` false, and no tab holds `media`,
+//! `media-unknown`, `capture` or `form`.
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -3339,12 +3339,41 @@ impl Shell {
     }
 
     /// document_regions returns the names of the document regions that the region record holds for surface.
-    pub fn document_regions(&self, _surface: &str) -> Vec<String> {
-        Vec::new()
+    pub fn document_regions(&self, surface: &str) -> Vec<String> {
+        self.view_regions.documents(surface)
     }
 
-    /// region_event takes payload, the value of the region event name of the host.
-    pub fn region_event(&mut self, _name: &str, _payload: &Value, _cx: &mut Context<Self>) {}
+    /// region_event takes payload, the value `{surface, ...}` of the region event name of the host, or that value in an array of
+    /// one, and passes it through `viewEvent` to the last view document of its surface that subscribed to the event, in the order of
+    /// the calls of the views, so a later delivery starts after an earlier one; an event that no view document of its surface
+    /// subscribed to reaches no view, and an event without a surface shows its error
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+    pub fn region_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
+        let data = match payload {
+            Value::Array(items) if items.len() == 1 => &items[0],
+            data => data,
+        };
+        let Some(surface) = data["surface"].as_str() else {
+            self.model.fail(
+                "region event",
+                format!("the event {name} {payload} names no surface"),
+            );
+            cx.notify();
+            return;
+        };
+        let Some(generation) = self.view_regions.subscriber(surface, name) else {
+            return;
+        };
+        let event =
+            json!({"surface": surface, "generation": generation, "event": name, "data": data});
+        self.call_in_order(
+            view_calls::ORDER,
+            "region event",
+            move |calls| calls("viewEvent", event),
+            |_, sent| sent.map(drop),
+            cx,
+        );
+    }
 
     /// fields returns the text fields of the window.
     pub fn fields(&self) -> &Fields {
@@ -4634,8 +4663,14 @@ impl Shell {
             },
             Route::NativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
-                    self.request_watches
-                        .insert((call.surface.clone(), call.generation));
+                    // default: native_on accepts only a text name, so the empty name is not reached.
+                    match call.params["name"].as_str().unwrap_or_default() {
+                        view_calls::REQUEST_EVENT => {
+                            self.request_watches
+                                .insert((call.surface.clone(), call.generation));
+                        }
+                        event => self.view_regions.subscribe(&call, event),
+                    }
                     Value::Null
                 })
                 .map_err(view_calls::failed),
@@ -4786,6 +4821,28 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
+            // The host runs the operations of the regions in the order of the calls of the views.
+            Route::Region => match view_regions::request(&call) {
+                Ok(view_regions::Request {
+                    host,
+                    argument,
+                    region,
+                }) => {
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| calls(host, argument),
+                        move |shell, replied, cx| {
+                            let answer = replied.and_then(|reply| {
+                                shell.view_regions.answered(&call, &region, reply)
+                            });
+                            shell.send_view_reply(&call, &answer.map_err(view_calls::failed), cx)
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
@@ -5334,6 +5391,7 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        self.view_regions.view_ended(surface, generation);
         let released = self
             .view_sidecars
             .forget(&self.model, |held, at| held == surface && at <= generation);
@@ -5496,6 +5554,7 @@ impl Shell {
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.status_watches.keep(|surface| placed.contains(surface));
+        self.view_regions.keep(|surface| placed.contains(surface));
         self.view_scales
             .views
             .retain(|surface, _| placed.contains(surface.as_str()));

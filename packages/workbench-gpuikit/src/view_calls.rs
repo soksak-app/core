@@ -10,6 +10,7 @@ use crate::{
     registry::{FAILED, Refusal},
     shell::Model,
     tab_overlays::{active_tabs, active_tabs_mut},
+    view_regions::REGION_EVENTS,
 };
 
 /// ORDER is the order of the host calls that answer the views: the replies of the calls of a view arrive in the order of the answers.
@@ -79,7 +80,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 
 /// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
 /// the window, which the features list tracks (F2092).
-pub const NOT_ROUTED: [&str; 37] = [
+pub const NOT_ROUTED: [&str; 27] = [
     "runtime.clipboard.read",
     "runtime.clipboard.persistPNG",
     "runtime.clipboard.writeText",
@@ -102,16 +103,6 @@ pub const NOT_ROUTED: [&str; 37] = [
     "runtime.log.levels.on",
     "runtime.settings.read",
     "runtime.settings.on",
-    "document.attach",
-    "document.load",
-    "document.zoom",
-    "document.go",
-    "document.capture",
-    "document.boxes",
-    "document.post",
-    "document.subscribe",
-    "document.unsubscribe",
-    "document.detach",
     "image.attach",
     "image.focus",
     "image.caret",
@@ -150,6 +141,7 @@ pub enum Route {
     CompositionDeclaration,
     CompositionPlace,
     CompositionReport,
+    Region,
     Refused(String),
 }
 
@@ -168,7 +160,7 @@ pub enum Route {
 /// `runtime.session.watch` and `runtime.session.unwatch` start and end the screen watch of an owned session of the view, and
 /// `runtime.files.watch` and `runtime.files.unwatch` start and end a file watch of the view ([view sidecars](crate::view_sidecars)),
 /// and `composition.declaration`, `composition.place` and `composition.report` read, place and report the composition of the view
-/// ([view regions](crate::view_regions)).
+/// ([view regions](crate::view_regions)), and the `document.*` calls run the document operations of the surface of the view.
 /// `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
@@ -203,6 +195,16 @@ pub fn route(command: &str) -> Route {
         "composition.declaration" => Route::CompositionDeclaration,
         "composition.place" => Route::CompositionPlace,
         "composition.report" => Route::CompositionReport,
+        "document.attach"
+        | "document.load"
+        | "document.zoom"
+        | "document.go"
+        | "document.capture"
+        | "document.boxes"
+        | "document.post"
+        | "document.subscribe"
+        | "document.unsubscribe"
+        | "document.detach" => Route::Region,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
@@ -293,19 +295,9 @@ pub const DOCUMENT_COMMANDS: [&str; 2] = ["core.surface.hit", "core.surface.cloc
 /// and not through `runtime.native.call`.
 const COMPOSITION_CALLS: [&str; 2] = ["compositionDeclare", "compositionPlace"];
 
-/// REQUEST_EVENT is the host event that carries a request of the exposure to a view: the one host event that a view of the gpuikit
-/// workbench subscribes to through `runtime.native.on`.
+/// REQUEST_EVENT is the host event that carries a request of the exposure to a view, which a view subscribes to through
+/// `runtime.native.on` beside the region events.
 pub const REQUEST_EVENT: &str = "exposure-request";
-
-/// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
-/// `runtime.native.on` and which the gpuikit workbench does not serve yet, because it places no region.
-const REGION_EVENTS: [&str; 5] = [
-    "document-stream",
-    "document-state",
-    "document-message",
-    "image-event",
-    "document-capture",
-];
 
 /// Registration is an entry that the view of a surface registered: the generation of its document, the kind and the name.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -404,19 +396,16 @@ fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
     Ok(Value::String(reply.to_string()))
 }
 
-/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` is
-/// served, the events of the regions are refused as not implemented in the gpuikit workbench, and every other name is refused as
-/// not served, as the native handle of a plugin page refuses it.
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` and the
+/// events of the regions ([REGION_EVENTS]) are served, and every other name is refused as not served, as the native handle of a
+/// plugin page refuses it.
 pub fn native_on(params: &Value) -> Result<(), String> {
     let name = params["name"]
         .as_str()
         .filter(|name| !name.is_empty())
         .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
     match name {
-        REQUEST_EVENT => Ok(()),
-        _ if REGION_EVENTS.contains(&name) => Err(format!(
-            "view call runtime.native.on {name} is not implemented in the gpuikit workbench"
-        )),
+        _ if name == REQUEST_EVENT || REGION_EVENTS.contains(&name) => Ok(()),
         _ => Err(format!("native event {name} is not served")),
     }
 }

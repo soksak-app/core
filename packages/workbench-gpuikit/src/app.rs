@@ -56,12 +56,8 @@ pub const EVENTS_LEFT: &[&str] = &[
     "diagnostics-tick",
     "diagnostics-unlistened",
     "document-event",
-    "document-message",
-    "document-state",
-    "document-stream",
     "exit-request",
     "exposure-registered",
-    "image-event",
     "log-policy",
     "memory-pressure",
     "modal-content",
@@ -249,6 +245,12 @@ impl App {
             }
             "sidecar-failure" => {
                 shell.sidecar_failure(payload, cx);
+                Ok(())
+            }
+            // The events of the regions go to the view of their surface that subscribed to them
+            // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+            _ if crate::view_regions::REGION_EVENTS.contains(&name) => {
+                shell.region_event(name, payload, cx);
                 Ok(())
             }
             "plugins-changed" => {
