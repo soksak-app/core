@@ -574,10 +574,13 @@ impl RenderOnce for Badge {
                     .on_press(press)
                     .into_any_element()
             }
-            (Some((binder, name)), None) => {
-                Bound::new(binder, name, pill(div(), measures, color, self.icon, label))
-                    .into_any_element()
-            }
+            (Some((binder, name)), None) => Bound::new(
+                binder,
+                name,
+                pill(div(), measures, color, self.icon, label.clone()),
+            )
+            .text(label)
+            .into_any_element(),
             (None, Some(_)) => panic!("the badge {label} takes a press without a name"),
             (None, None) => pill(div(), measures, color, self.icon, label).into_any_element(),
         }
@@ -1966,6 +1969,7 @@ pub struct ControlsLink {
     url: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ControlsLink {
@@ -1983,6 +1987,7 @@ impl ControlsLink {
             url: url.into(),
             look: look.unframed(),
             press: None,
+            command: None,
         }
     }
 
@@ -1990,10 +1995,31 @@ impl ControlsLink {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl ControlsLink {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         if let Some(press) = &self.press {
             let opens = self.binder.pressed_command(press);
             assert!(
@@ -2054,6 +2080,7 @@ pub struct ControlsOverlayToggle {
     pressed: bool,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ControlsOverlayToggle {
@@ -2073,6 +2100,7 @@ impl ControlsOverlayToggle {
             pressed,
             look: look.unframed(),
             press: None,
+            command: None,
         }
     }
 
@@ -2080,10 +2108,31 @@ impl ControlsOverlayToggle {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl ControlsOverlayToggle {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -2192,6 +2241,12 @@ impl ControlsValue {
             mono,
             look: look.unframed(),
         }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
@@ -2890,6 +2945,15 @@ impl ControlsSectionTitle {
     pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
         self.named = Some((binder.clone(), name.into()));
         self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
     }
 }
 

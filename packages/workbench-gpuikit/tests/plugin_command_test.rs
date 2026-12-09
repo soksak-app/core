@@ -15,6 +15,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    placement::service_id,
     shell::{Model, Project, Shell},
     view_calls::Registration,
 };
@@ -22,12 +23,21 @@ use soksak_workbench_gpuikit::{
 /// model returns a window that shows the project p with the card a and its tab a1 of the plugin notes, focused, whose plugin declares
 /// the command notes.find with the text parameter query, and whose view of a1 registered the commands of registered.
 fn model(registered: &[&str]) -> Model {
-    let notes = json!({
+    service_model(registered, false)
+}
+
+/// service_model returns the window of [model], whose plugin notes also declares a service when service holds; the service then
+/// registered the commands of registered as well.
+fn service_model(registered: &[&str], service: bool) -> Model {
+    let mut notes = json!({
         "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
         "surface": {"composition": {"kind": "view", "page": "index.html"}},
         "exposes": {"commands": [{"name": "notes.find",
             "params": {"type": "object", "properties": {"query": {"type": "string"}}}}]},
     });
+    if service {
+        notes["service"] = json!({"page": "service.html"});
+    }
     let environment =
         json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
     let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
@@ -46,13 +56,19 @@ fn model(registered: &[&str]) -> Model {
     }];
     model.open = vec!["p".to_string()];
     model.shown = Some("p".to_string());
-    model.registrations = registered
+    let surfaces = match service {
+        true => vec!["a1".to_string(), service_id("main", "notes")],
+        false => vec!["a1".to_string()],
+    };
+    model.registrations = surfaces
         .iter()
-        .map(|name| Registration {
-            surface: "a1".to_string(),
-            generation: 1,
-            kind: "command".to_string(),
-            name: name.to_string(),
+        .flat_map(|surface| {
+            registered.iter().map(move |name| Registration {
+                surface: surface.clone(),
+                generation: 1,
+                kind: "command".to_string(),
+                name: name.to_string(),
+            })
         })
         .collect();
     model
@@ -130,4 +146,32 @@ fn a_plugin_command_that_no_view_registered_is_refused() {
     cx.run_until_parked();
     assert_eq!(failures(&shell, cx).len(), 1);
     assert!(forwards.lock().expect("the forwards").is_empty());
+}
+
+/// A command of a plugin with a service goes from an element of the window to the service, which answers a request without `surface`
+/// for a name of its plugin first, so the command does not depend on the layout
+/// ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)).
+#[test]
+fn a_plugin_command_of_an_element_goes_to_the_service_of_its_plugin() {
+    let mut app = TestAppContext::single();
+    let forwards = Arc::new(Mutex::new(Vec::new()));
+    let (shell, cx) = open(
+        &mut app,
+        service_model(&["notes.find"], true),
+        forwards.clone(),
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform("notes.find", &json!({"query": "x"}), cx)
+        })
+    });
+    cx.run_until_parked();
+    assert_eq!(failures(&shell, cx), []);
+    assert_eq!(
+        *forwards.lock().expect("the forwards"),
+        [
+            json!({"surface": service_id("main", "notes"), "method": "command.run",
+            "params": {"name": "notes.find", "params": {"query": "x"}}})
+        ]
+    );
 }

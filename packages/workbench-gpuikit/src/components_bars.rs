@@ -216,6 +216,15 @@ impl StatusText {
         self.named = Some((binder.clone(), name.into()));
         self
     }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl StatusText {
@@ -257,6 +266,7 @@ pub struct StatusButton {
     color: Rgba,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl StatusButton {
@@ -274,6 +284,7 @@ impl StatusButton {
             color,
             look: look.unframed(),
             press: None,
+            command: None,
         }
     }
 
@@ -281,10 +292,31 @@ impl StatusButton {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl StatusButton {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);

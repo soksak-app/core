@@ -264,6 +264,14 @@ impl StatusText {
         self.named = Some((binder.clone(), name.into()));
         self
     }
+
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl StatusText {
@@ -299,6 +307,7 @@ pub struct StatusButton {
     color: Rgba,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl StatusButton {
@@ -316,6 +325,7 @@ impl StatusButton {
             color,
             look: look.unframed(),
             press: None,
+            command: None,
         }
     }
 
@@ -323,10 +333,26 @@ impl StatusButton {
         self.press = Some(press);
         self
     }
+
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl StatusButton {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self.command.as_ref().and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -627,6 +653,14 @@ impl ${type} {
     pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
         self.named = Some((binder.clone(), name.into()));
         self
+    }
+
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
@@ -1116,4 +1150,57 @@ test("gpuikit draws every add button of the strips and of the column through Chr
   assert.ok(!files[0].includes("pub struct BarAdd"), "gpuikit keeps the hand-written BarAdd");
   assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
   for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
+});
+
+// F2083: a generated press part of gpuikit holds the command that it runs as data, as MenuItem holds it, lists the control that it shows
+// for the status walk of the settings tab, and makes its press from the command when it draws; a press that its caller gives stays.
+test("every gpuikit press part holds its command, lists its controls and makes its press from the command at draw", () => {
+  const missing = [];
+  for (const component of repositorySpec()) {
+    const rust = writerOf("gpuikit")(component);
+    if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {")) continue;
+    for (const line of [
+      "    command: Option<crate::settings_controls::Command>,",
+      "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
+      "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {",
+      "        control.command = self.command.clone();",
+      "        if self.press.is_none() {",
+    ]) {
+      if (!rust.includes(line)) missing.push(`${component.name}: ${line.trim()}`);
+    }
+    if (!/fn (render|drawn)\(mut self, window: &mut Window, cx: &mut App\)/.test(rust)) missing.push(`${component.name}: render(mut self)`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+test("StatusButton lists the control of its name and label with its command, disabled with neither a press nor a command", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "statusButton"));
+  const controls = rust.slice(rust.indexOf("    pub fn controls("), rust.indexOf("\n    }\n", rust.indexOf("    pub fn controls(")) + 6);
+  assert.equal(rustTokens(controls), rustTokens(`    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }`));
+  assert.ok(rustTokens(rust).includes("ifself.press.is_none(){self.press=self.command.as_ref().and_then(|command|self.binder.press(command));}"));
+});
+
+// F2083: the status walk lists every named element of a settings page, so a named text part of gpuikit lists its control too: its element
+// name and its text, with no command; an item of an optional element name and no name lists none.
+test("every named gpuikit text part lists the control of its name and its text", () => {
+  const missing = [];
+  for (const component of repositorySpec()) {
+    const rust = writerOf("gpuikit")(component);
+    if (!rust.includes("gpui_kit::base::TestTextExt::test_text(self.drawn(")) continue;
+    if (!rust.includes("    binder: Rc<Binder>,") && !rust.includes("    named: Option<(Rc<Binder>, SharedString)>,")) continue;
+    if (!rust.includes("    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {")) missing.push(component.name);
+  }
+  assert.deepEqual(missing, []);
+  const title = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsPageTitle"));
+  const controls = title.slice(title.indexOf("    pub fn controls("), title.indexOf("\n    }\n", title.indexOf("    pub fn controls(")) + 6);
+  assert.equal(rustTokens(controls), rustTokens(`    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
+    }`));
 });

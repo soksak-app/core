@@ -11,6 +11,7 @@ use crate::{
     components_binder::Bound,
     components_cards::CardHeadDot,
     declarations::declarations,
+    settings_controls::{Command, Control},
 };
 use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
@@ -535,29 +536,29 @@ pub struct MenuItem {
     id: SharedString,
     label: SharedString,
     icon: SharedString,
-    press: Press,
+    command: Command,
     selected: bool,
     count: Option<SharedString>,
     dot: bool,
-    badge: Option<AnyElement>,
+    badge: Option<SharedString>,
 }
 
 impl MenuItem {
     /// new returns the item of the element name name whose button has the identity id among the items, with its label, the asset
-    /// path of its icon and the handler of its press.
+    /// path of its icon and the command that its press runs.
     pub fn new(
         name: impl Into<SharedString>,
         id: impl Into<SharedString>,
         label: impl Into<SharedString>,
         icon: impl Into<SharedString>,
-        press: Press,
+        command: Command,
     ) -> Self {
         Self {
             name: name.into(),
             id: id.into(),
             label: label.into(),
             icon: icon.into(),
-            press,
+            command,
             selected: false,
             count: None,
             dot: false,
@@ -583,26 +584,52 @@ impl MenuItem {
         self
     }
 
-    /// badge ends the item with a count with a tone, the Badge of the component set.
-    pub fn badge(mut self, badge: impl IntoElement) -> Self {
-        self.badge = Some(badge.into_any_element());
+    /// badge ends the item with the neutral badge text, the element core.settings-tab.badge.
+    pub fn badge(mut self, text: impl Into<SharedString>) -> Self {
+        self.badge = Some(text.into());
         self
     }
+
+    /// controls returns the controls that the item shows in document order: its button, then the dot of an enabled plugin or the
+    /// badge of a disabled one.
+    pub fn controls(&self) -> Vec<Control> {
+        let mut controls =
+            vec![Control::new(self.name.clone(), self.label.clone()).command(self.command.clone())];
+        if self.dot {
+            controls.push(Control::new(MENU_DOT, MENU_DOT_LABEL));
+        }
+        if let Some(badge) = &self.badge {
+            controls.push(Control::new(MENU_BADGE, badge.clone()));
+        }
+        controls
+    }
 }
+
+/// MENU_DOT and MENU_DOT_LABEL are the element name and the label of the dot of an enabled plugin, MENU_BADGE the element name of the
+/// badge of a menu item.
+const MENU_DOT: &str = "core.settings-tab.dot";
+const MENU_DOT_LABEL: &str = "사용 중";
+const MENU_BADGE: &str = "core.settings-tab.badge";
 
 /// menu_item draws an item of the menu, the .set-button--nav of the design: a button of the role menuitem, set-menu-item-h high, with
 /// its icon, its label at set-text and its end, u-4 apart; the label and the icon are fg2, and fg under the pointer on bg4
 /// (.c-nav-i:hover); the shown page is bold in fg on acc-soft (.c-nav-i.on). The dot of an enabled plugin is the element
 /// core.settings-tab.dot in the ok color ([menu](../../../docs/spec/settings.md#menu)).
-fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl IntoElement {
+fn menu_item(
+    binder: &Rc<Binder>,
+    pane: &SettingsPane,
+    look: Look,
+    press: Press,
+    item: MenuItem,
+) -> impl IntoElement {
     let hovered = SharedString::from(format!("menu-item-{}", item.id));
     let color = if item.selected { pane.fg } else { pane.fg2 };
     let hover = pane.fg;
-    let press = item.press.clone();
+    let pressed = press.clone();
     let button = Button::new(ElementId::Name(item.id.clone()))
         .role(Role::MenuItem)
         .accessibility_label(item.label.clone())
-        .on_click(move |_, window, cx| press(window, cx))
+        .on_click(move |_, window, cx| pressed(window, cx))
         .group(hovered.clone())
         .flex()
         .flex_row()
@@ -639,12 +666,17 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         .when(item.dot, |button| {
             button.child(SettingsMenuDot::new(
                 binder,
-                "core.settings-tab.dot",
-                "사용 중",
+                MENU_DOT,
+                MENU_DOT_LABEL,
                 pane.parts,
             ))
         })
-        .children(item.badge)
+        .when_some(item.badge, |button, badge| {
+            button.child(
+                controls::Badge::new(badge, controls::Tone::Neutral, look)
+                    .named(binder, MENU_BADGE),
+            )
+        })
         .when_some(item.count.clone(), |button, count| {
             button.child(
                 div()
@@ -659,7 +691,7 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         .role("menuitem")
         .text(item.label)
         .disabled(false)
-        .on_press(item.press)
+        .on_press(press)
 }
 
 /// MenuGroup is a group of the menu: its label and its items.
@@ -675,6 +707,8 @@ pub struct MenuGroup {
 pub fn menu(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
+    look: Look,
+    press: &dyn Fn(&Command) -> Press,
     search: impl IntoElement,
     groups: Vec<MenuGroup>,
 ) -> impl IntoElement {
@@ -694,7 +728,8 @@ pub fn menu(
     for group in groups {
         column = column.child(SettingsMenuLabel::new(group.label, pane.parts));
         for item in group.items {
-            column = column.child(menu_item(binder, pane, item));
+            let pressed = press(&item.command);
+            column = column.child(menu_item(binder, pane, look, pressed, item));
         }
     }
     column
@@ -834,6 +869,12 @@ impl SettingsPageTitle {
             look: look.unframed(),
         }
     }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl SettingsPageTitle {
@@ -885,6 +926,15 @@ impl SettingsPageDescription {
     pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
         self.named = Some((binder.clone(), name.into()));
         self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
     }
 }
 

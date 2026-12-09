@@ -6078,6 +6078,52 @@ function rustLetLines(name, value) {
  * the named stroke and the size of its look, both at the frame factor of the frame look; the hover is read with hovered, since the icon
  * takes its color as a value, and the element records its text as its name, its tooltip and a flag state as checked.
  */
+/**
+ * The lines of a press part of gpuikit that holds the command that it runs as data, as a MenuItem holds it (F2083): the builder command,
+ * and controls, the control that the part shows for the status walk of the settings tab ([status](docs/spec/settings.md#status)): its
+ * element name, its label, its command and whether it is disabled, disabled too while it has neither a press nor a command. An item of
+ * an optional element name and no name lists no control. disabled is the flag that disables the part, or undefined.
+ */
+function rustCommandMethods({ name, label, disabled, named }) {
+  return ["", "    /// command makes the part run command, whose press the part makes from the command when it draws.",
+    "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {", "        self.command = Some(command);", "        self", "    }",
+    ...rustControlLines({ name, label, disabled, named, press: true })];
+}
+
+/**
+ * The lines of controls of a named part of gpuikit (F2083): the control that it shows for the status walk of the settings tab, its element
+ * name and its label, and for a press part its command, disabled while it has neither a press nor a command; a part of a disabled flag is
+ * disabled while the flag is set. An item of an optional element name and no name lists no control.
+ */
+function rustControlLines({ name, label, disabled, named, press = false }) {
+  const changed = press || disabled !== undefined;
+  const local = changed ? "mut control" : "control";
+  const value = `crate::settings_controls::Control::new(${named ? "name" : `self.${name}`}.clone(), self.${label}.clone())`;
+  // The formatter keeps the let on one line while it fits, else breaks it after the equals sign, else after the open parenthesis.
+  const lets = `        let ${local} = ${value};`.length <= 100 ? [`        let ${local} = ${value};`]
+    : `            ${value};`.length <= 100 ? [`        let ${local} =`, `            ${value};`] : rustLetLines(local, value);
+  const off = `self.press.is_none() && self.command.is_none()`;
+  const states = press ? ["        control.command = self.command.clone();", `        control.disabled = ${disabled === undefined ? off : `self.${disabled} || (${off})`};`]
+    : disabled === undefined ? [] : [`        control.disabled = self.${disabled};`];
+  return ["", "    /// controls returns the control that the part shows for the status walk of the settings tab.",
+    "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {",
+    ...(named ? ["        let Some((_, name)) = &self.named else {", "            return Vec::new();", "        };"] : []),
+    ...lets, ...states, "        vec![control]", "    }"];
+}
+
+/**
+ * The lines that begin the draw of a press part that holds a command (F2083): a part without a press of its caller makes the press of its
+ * command through its binder, which keeps the command and the params of the press.
+ */
+function rustCommandPress(named) {
+  return ["        if self.press.is_none() {",
+    // The formatter breaks each chain one call a line, as it is wider than a chain of one line.
+    ...(named ? ["            let binder = self.named.as_ref().map(|(binder, _)| binder.clone());", "            let command = self.command.as_ref();",
+      "            self.press = binder", "                .zip(command)", "                .and_then(|(binder, command)| binder.press(command));"]
+      : ["            self.press = self", "                .command", "                .as_ref()", "                .and_then(|command| self.binder.press(command));"]),
+    "        }"];
+}
+
 function rustIconComponent(component) {
   const type = rustType(component.name);
   const element = component.params.find((param) => param.name === component.element);
@@ -6110,13 +6156,14 @@ function rustIconComponent(component) {
     "    look: FrameLook,",
     "    press: Option<Press>,",
     ...(badge === undefined ? [] : [`    ${badge}: Option<gpui_kit::AnyElement>,`]),
+    "    command: Option<crate::settings_controls::Command>,",
     "}",
     "",
     `impl ${type} {`,
     ...rustSignature(["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, ...texts.map((name) => `${name}: impl Into<SharedString>`),
       ...flags.map((name) => `${name}: bool`), "look: FrameLook"]),
     "        Self {",
-    ...["binder: binder.clone()", `${element.name}: ${element.name}.into()`, ...texts.map((name) => `${name}: ${name}.into()`), ...flags, "look", "press: None", ...(badge === undefined ? [] : [`${badge}: None`])]
+    ...["binder: binder.clone()", `${element.name}: ${element.name}.into()`, ...texts.map((name) => `${name}: ${name}.into()`), ...flags, "look", "press: None", "command: None", ...(badge === undefined ? [] : [`${badge}: None`])]
       .map((value) => `            ${value},`),
     "        }",
     "    }",
@@ -6126,10 +6173,12 @@ function rustIconComponent(component) {
     "        self",
     "    }",
     ...(badge === undefined ? [] : ["", `    pub fn ${badge}(mut self, ${badge}: impl IntoElement) -> Self {`, `        self.${badge} = Some(${badge}.into_any_element());`, "        self", "    }"]),
+    ...rustCommandMethods({ name: element.name, label: text.name, disabled: off?.name, named: false }),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    ...rustCommandPress(false),
     `        let id = ElementId::Name(${key});`,
     // A disabled button is no stop of the keys and takes no press, as every disabled press part (F1987-6.18).
     `        let focus = crate::components::part_focus_handle(id.clone(), ${off === undefined ? "true" : `!self.${off.name}`}, window, cx);`,
@@ -6509,6 +6558,8 @@ function rustTextComponent(component) {
   // A text of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === undefined;
   const named = element?.optional === true;
+  // A press part of an element name holds the command that it runs (F2083).
+  const commanded = press && !bare;
   const binding = (items) => (bare ? [] : items);
   const fields = [
     ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : binding(["binder: Rc<Binder>", `${element?.name}: SharedString`])),
@@ -6520,6 +6571,7 @@ function rustTextComponent(component) {
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
     ...(press ? ["press: Option<Press>"] : []),
+    ...(commanded ? ["command: Option<crate::settings_controls::Command>"] : []),
     // A button of the behavior focus tracks the focus handle that its caller gives, which moves the focus of the keys (F1987-6.35).
     ...(focus ? ["focus: Option<FocusHandle>"] : []),
   ];
@@ -6544,6 +6596,7 @@ function rustTextComponent(component) {
     ...depths,
     rustLookValue(look),
     ...(press ? ["press: None"] : []),
+    ...(commanded ? ["command: None"] : []),
     ...(focus ? ["focus: None"] : []),
   ];
   const exposed = bare ? "It is no element." : named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
@@ -6571,9 +6624,13 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
   }
+  if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
+  else if (!bare) lines.push(...rustControlLines({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
   if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   lines.push("}", "", `impl RenderOnce for ${type} {`,
-    press ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+    commanded ? "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+      : press ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  if (commanded) lines.push(...rustCommandPress(named));
   // A press part keeps a focus handle of the window under its id, so the keys stop at it, and draws the focus of a part while they focus
   // it; a disabled part is no stop of the keys, as the page and mygo pass over a disabled button.
   // The press of a link is the press of core.url.open with its address, which the binder keeps for the press (Binder::command_press), as
@@ -7444,6 +7501,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "named") return { call: ".named(&binder, n.expose.clone())" };
   if (method === "on_press") return { call: `.on_press(spec_press(&press, n, ${JSON.stringify(specEvent(component))}))` };
   if (method === "on_choose") return { call: ".on_choose(spec_choose(&press, n))" };
+  // A command is data that a host model gives (F2083); a spec node runs its press through on_press.
+  if (method === "command") return null;
   // The focus handle of a part is the keyboard focus of a host list; a spec node shows its highlight by its flag.
   if (method === "focus" && type === "FocusHandle") return null;
   const param = component.params.find((each) => each.name === rustCamel(name));

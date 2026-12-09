@@ -19,6 +19,7 @@ use soksak_workbench_gpuikit::{
         pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
     },
     declarations::declarations,
+    settings_controls::Command,
 };
 
 /// The width and the height of the window of the sheet condition (docs/spec/cases/form-components-sheet.json).
@@ -408,15 +409,21 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
         SHEET_WINDOW.1,
         move |binder| {
             let item = |name: &str, id: &str, label: &str| {
-                let log = log.clone();
-                let id = id.to_string();
                 MenuItem::new(
                     name.to_string(),
-                    id.clone(),
+                    id.to_string(),
                     label.to_string(),
                     "icons/settings-look.svg",
-                    Rc::new(move |_, _| log.borrow_mut().push(id.clone())),
+                    Command::new(name.to_string(), serde_json::json!({"id": id})),
                 )
+            };
+            let press = |command: &Command| -> Press {
+                let log = log.clone();
+                let id = command.params["id"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_string();
+                Rc::new(move |_, _| log.borrow_mut().push(id.clone()))
             };
             let groups = vec![
                 MenuGroup {
@@ -440,7 +447,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
             div()
                 .size_full()
                 .flex()
-                .child(menu(binder, &drawn_pane, search, groups))
+                .child(menu(binder, &drawn_pane, look(), &press, search, groups))
                 .into_any_element()
         },
         &["core.settings-tab.plugin-item", "core.settings-tab.nav"],
@@ -714,7 +721,19 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
                 Some(toast(binder, pane, "theme changed", undo)),
             ),
         );
-        settings_tab(pane, menu(binder, pane, search, Vec::new()), column).into_any_element()
+        settings_tab(
+            pane,
+            menu(
+                binder,
+                pane,
+                look(),
+                &|_| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
+                search,
+                Vec::new(),
+            ),
+            column,
+        )
+        .into_any_element()
     });
     let (head, pane_box, page) = (
         bounds(&tree, "head"),
@@ -3102,13 +3121,15 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
             id.to_string(),
             label.to_string(),
             "icons/chevron.svg",
-            none(),
+            Command::new(name.to_string(), serde_json::json!({})),
         )
     };
     let row = || div().h(px(20.));
     let menu = menu(
         binder,
         &pane,
+        look(),
+        &|_| none(),
         div(),
         vec![MenuGroup {
             label: "일반".into(),

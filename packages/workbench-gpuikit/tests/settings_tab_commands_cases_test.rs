@@ -19,6 +19,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    settings_controls, settings_tab_view,
     shell::{Model, Project, Shell},
 };
 
@@ -302,6 +303,52 @@ fn each_shared_behind_case_runs_the_command_and_the_status_reports_it() {
         let member = item["member"].as_str().expect("the member of the case");
         assert_eq!(status[member], item["value"], "{}", item["name"]);
     }
+}
+
+/// The members of `core.settings-tab` that list the elements of the page list them while the tab stands behind the project home as
+/// the page shows them in front: `controls` comes from the state of the tab, not from the frame of the home
+/// ([status](../../../docs/spec/settings.md#status)).
+#[test]
+fn the_tab_behind_the_home_reports_the_controls_that_it_shows_in_front() {
+    let cases = cases();
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app, &cases);
+    window.apply("core.settings.open", json!({}));
+    let front = window.status()["controls"].clone();
+    assert_ne!(front, json!([]), "the page in front shows controls");
+    window.apply("core.projects.browse", json!({}));
+    assert_eq!(window.status()["controls"], front);
+}
+
+/// The menu lists its controls from the page model: its find field, then each item of each group with the dot of an enabled plugin
+/// or the badge of a disabled one, which are the controls that the drawn menu names
+/// ([menu](../../../docs/spec/settings.md#menu), [status](../../../docs/spec/settings.md#status)).
+#[test]
+fn the_menu_model_lists_the_controls_that_the_menu_shows() {
+    let cases = cases();
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app, &cases);
+    window.apply("core.settings.open", json!({}));
+    let menu = [
+        "core.settings-tab.find",
+        "core.settings-tab.nav",
+        "core.settings-tab.plugin-item",
+        "core.settings-tab.dot",
+        "core.settings-tab.badge",
+    ];
+    let shown: Vec<Value> = window.status()["controls"]
+        .as_array()
+        .expect("the controls")
+        .iter()
+        .filter(|control| menu.contains(&control["name"].as_str().unwrap_or_default()))
+        .cloned()
+        .collect();
+    let shell = window.shell.clone();
+    let listed = window.cx.update(|_, cx| {
+        settings_controls::status(&settings_tab_view::menu_controls(shell.read(cx).model()))
+    });
+    assert!(!listed.is_empty(), "the menu lists controls");
+    assert_eq!(listed, shown);
 }
 
 // contract: settings-tab.undo.follows-the-shown-values

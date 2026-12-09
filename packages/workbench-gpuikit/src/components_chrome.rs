@@ -395,6 +395,7 @@ pub struct ChromeBrand {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ChromeBrand {
@@ -412,6 +413,7 @@ impl ChromeBrand {
             icon: icon.into(),
             look,
             press: None,
+            command: None,
         }
     }
 
@@ -419,10 +421,31 @@ impl ChromeBrand {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for ChromeBrand {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(self.name.clone());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -477,6 +500,7 @@ pub struct ChromeAct {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ChromeAct {
@@ -494,6 +518,7 @@ impl ChromeAct {
             icon: icon.into(),
             look,
             press: None,
+            command: None,
         }
     }
 
@@ -501,10 +526,31 @@ impl ChromeAct {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for ChromeAct {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(self.name.clone());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -567,6 +613,7 @@ pub struct ChromeSwitch {
     pressed: bool,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ChromeSwitch {
@@ -586,6 +633,7 @@ impl ChromeSwitch {
             pressed,
             look,
             press: None,
+            command: None,
         }
     }
 
@@ -593,10 +641,31 @@ impl ChromeSwitch {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for ChromeSwitch {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(self.name.clone());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -707,6 +776,7 @@ pub struct ChromeBell {
     look: FrameLook,
     press: Option<Press>,
     count: Option<gpui_kit::AnyElement>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ChromeBell {
@@ -726,6 +796,7 @@ impl ChromeBell {
             pressed,
             look,
             press: None,
+            command: None,
             count: None,
         }
     }
@@ -739,10 +810,31 @@ impl ChromeBell {
         self.count = Some(count.into_any_element());
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for ChromeBell {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(self.name.clone());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -918,6 +1010,7 @@ pub struct ChromeSettingsChipOpen {
     active: bool,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ChromeSettingsChipOpen {
@@ -937,6 +1030,7 @@ impl ChromeSettingsChipOpen {
             active,
             look,
             press: None,
+            command: None,
         }
     }
 
@@ -944,10 +1038,31 @@ impl ChromeSettingsChipOpen {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl ChromeSettingsChipOpen {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1024,6 +1139,7 @@ pub struct ChromeSettingsChipClose {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ChromeSettingsChipClose {
@@ -1041,6 +1157,7 @@ impl ChromeSettingsChipClose {
             icon: icon.into(),
             look,
             press: None,
+            command: None,
         }
     }
 
@@ -1048,10 +1165,31 @@ impl ChromeSettingsChipClose {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for ChromeSettingsChipClose {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(self.name.clone());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1111,6 +1249,7 @@ pub struct ChromeBarAdd {
     place: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl ChromeBarAdd {
@@ -1128,6 +1267,7 @@ impl ChromeBarAdd {
             place: place.into(),
             look,
             press: None,
+            command: None,
         }
     }
 
@@ -1135,10 +1275,31 @@ impl ChromeBarAdd {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl ChromeBarAdd {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1265,6 +1426,7 @@ pub struct PickerItem {
     depth: u32,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
     focus: Option<FocusHandle>,
 }
 
@@ -1296,6 +1458,7 @@ impl PickerItem {
             depth,
             look,
             press: None,
+            command: None,
             focus: None,
         }
     }
@@ -1305,6 +1468,21 @@ impl PickerItem {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
+
     pub fn focus(mut self, focus: FocusHandle) -> Self {
         self.focus = Some(focus);
         self
@@ -1312,7 +1490,13 @@ impl PickerItem {
 }
 
 impl PickerItem {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
         let focus = self
             .focus
