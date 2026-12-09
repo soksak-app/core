@@ -25,6 +25,7 @@ test("mygo draws a filter field as controlsTextInput, and the plain field is gon
 test("gpuikit grows a filter field from twice dbg-act-w", () => {
   const body = rust.slice(rust.indexOf("pub fn debug_filter_field("), rust.indexOf("/// debug_save_row"));
   assert.match(body, /\.flex_basis\(style\.act_w \* 2\.\)/);
-  assert.match(body, /\.flex_grow\(\)/);
+  // Styled::flex_grow takes the grow factor (gpui-pre 0.3.15 src/styled.rs:224).
+  assert.match(body, /\.flex_grow\(1\.\)/);
   assert.match(body, /\.min_w_0\(\)/);
 });
