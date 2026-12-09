@@ -8109,8 +8109,8 @@ impl Render for Shell {
                 &draw,
                 &self.toast_focus,
                 width,
-                top,
                 height - bar,
+                height,
             )),
         };
         let root = match model.notices.open {

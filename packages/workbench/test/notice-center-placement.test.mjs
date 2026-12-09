@@ -7,7 +7,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-const dom = new JSDOM(`<style>${css}</style><header class="chrome-bar"></header><div id="toasts"></div><section class="notice-center"></section><section class="notice-center" data-style="drawer"></section>`);
+const dom = new JSDOM(`<style>${css}</style><header class="chrome-bar"></header><div id="toasts" class="toasts"></div><section class="notice-center"></section><section class="notice-center" data-style="drawer"></section>`);
 const style = (selector, index = 0) => dom.window.getComputedStyle(dom.window.document.querySelectorAll(selector)[index]);
 
 test("the title bar row height is a value of the root, which every element below the bar reads", () => {
@@ -20,5 +20,6 @@ test("the popover and the drawer start below the drawn title bar row, and the to
   assert.equal(style(".notice-center", 0).top, "var(--chrome-row)", "the popover starts at the unscaled title bar height");
   assert.equal(style(".notice-center", 1).top, "var(--chrome-row)", "the drawer starts at the unscaled title bar height");
   assert.equal(style("#toasts").top, "auto", "the toasts keep no distance from the top of the window");
-  assert.equal(style("#toasts").bottom, "calc(var(--statusbar-h) + var(--toast-bottom))", "the toasts end at a fixed distance above the status bar");
+  // The stack is widened and padded by the blur of the shadow of a toast, so its toasts end toast-bottom above the status bar.
+  assert.equal(style("#toasts").bottom, "calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur))", "the toasts end at a fixed distance above the status bar");
 });

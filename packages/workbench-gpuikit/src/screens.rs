@@ -7,8 +7,8 @@ use std::{collections::HashMap, rc::Rc};
 use std::time::Instant;
 
 use gpui_kit::{
-    App, Bounds, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Point, SharedString, Size, StatefulInteractiveElement, Styled, Window, div, px,
+    App, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    SharedString, StatefulInteractiveElement, Styled, Window, div,
 };
 use jiff::ZonedDateTime;
 use serde_json::json;
@@ -23,9 +23,9 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
-        ToastLine, ToastLineClose, ToastMark, ToastMore, ToastText, ToastTitle, toast_close,
-        toast_deck_behind, toast_popup, toast_stack,
+        ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
+        ToastLine, ToastLineClose, ToastMark, ToastMore, ToastStack, ToastText, ToastTitle,
+        toast_close,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
@@ -44,8 +44,8 @@ use crate::{
 };
 
 /// error_toasts draws the toasts of the window in the form of the setting `toastStyle`
-/// ([toasts](../../../docs/spec/notifications.md#toasts)), in the room from top to above the status bar at bottom of a window width
-/// wide, the newest lowest. The card form shows the three newest toasts toast-right from the right edge and toast-bottom above the
+/// ([toasts](../../../docs/spec/notifications.md#toasts)) in the stack ToastStack of the spec, above the status bar at bottom of a
+/// window width wide and height high, the newest lowest. The card form shows the three newest toasts toast-right from the right edge and toast-bottom above the
 /// status bar, under the line +`<n>` more that counts the rest; the deck form shows every toast there, each behind the toast below it;
 /// and the line form shows the newest toast as a line at the centre, toast-line-bottom above the status bar, with the count of the
 /// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
@@ -55,8 +55,8 @@ pub fn error_toasts(
     draw: &Draw,
     focus: &HashMap<String, FocusHandle>,
     width: Pixels,
-    top: Pixels,
     bottom: Pixels,
+    height: Pixels,
 ) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
@@ -249,35 +249,17 @@ pub fn error_toasts(
         if rest > 0 && style.as_str() == Some("card") {
             column.push(more(format!("+{rest}개 더"), ""));
         }
-        let front = toasts[..shown].iter().rev().map(card);
-        match style.as_str() {
-            Some("card") => column.extend(front),
-            _ => {
-                let count = shown;
-                column.extend(front.enumerate().map(|(at, toast)| match at + 1 == count {
-                    true => toast,
-                    false => toast_deck_behind(toast).into_any_element(),
-                }));
-            }
-        }
+        // The stack lifts each toast of the deck form behind its front one (docs/spec/components/toast.json).
+        column.extend(toasts[..shown].iter().rev().map(card));
     }
-    let (left, wide, gap, align) = match line {
-        true => (px(0.), width, d.length("toast-line-bottom"), Align::Center),
-        false => (
-            (width - d.length("toast-right") - toast_width).max(px(0.)),
-            toast_width,
-            d.length("toast-bottom"),
-            Align::End,
-        ),
-    };
-    let rect = Bounds {
-        origin: Point { x: left, y: top },
-        size: Size {
-            width: wide,
-            height: (bottom - gap - top).max(px(0.)),
-        },
-    };
-    toast_popup(rect, toast_stack(align, column))
+    // The pointer or the focus on a toast spreads the deck form.
+    let spread = toasts.iter().any(|toast| model.toast_held(&toast.id));
+    // default: a setting that holds no text is the card form, the default of toastStyle.
+    let form = style.as_str().unwrap_or("card").to_string();
+    let stack = ToastStack::new(form, spread, width, bottom, height, draw.look.unframed());
+    column
+        .into_iter()
+        .fold(stack, |stack, item| stack.part(item))
 }
 
 /// notice_center draws the notice center below the title bar of height top, in the body of height body, as the popover or the drawer

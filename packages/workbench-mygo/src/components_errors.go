@@ -55,10 +55,47 @@ func (s *Shell) toastCloseColor(hovered bool) ui.Color {
 	return s.palette.Fg2
 }
 
-// drawToastPopup draws the absolute box that holds the toast stack at its place in the window.
-func drawToastPopup(c *ui.Context, top, left, width, height float32) ui.Element {
-	return ui.Box(c).Absolute().Top(top).Left(left).Size(width, height)
+// The stack of the toasts is toastStack of docs/spec/components/toast.json.
+// generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastStack draws the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right
+// edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and
+// toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by
+// toast-deck-lift at the scale toast-deck-scale until spread spreads them; content is the height of its items, and children draws them from
+// the top, the newest last.
+func (s *Shell) toastStack(c *ui.Context, form string, content float32, children func()) {
+	width, height := c.Size()
+	wide := min(s.metrics.toastWidth, width-2*s.metrics.toastRight)
+	bottom := s.statusBarHeight() + s.metrics.toastBottom
+	left := width - s.metrics.toastRight - wide
+	align := ui.End
+	if form == "line" {
+		bottom = s.statusBarHeight() + s.metrics.toastLineBottom
+		left = (width - wide) / 2
+		align = ui.Center
+	}
+	visible := min(content, height*float32(s.options.Declared.ChromeNumber("toast-stack-share", "")))
+	var stack ui.Element
+	if content > visible {
+		stack = ui.Scroll(c)
+	} else {
+		stack = ui.Box(c)
+	}
+	stack.Absolute().Top(height-bottom-visible).Left(left).Size(wide, visible).PassThrough().Column().AlignItems(align).Gap(s.metrics.toastGap).Children(children)
 }
+
+// toastStackBehind lifts item, an item behind the front one of the deck, by toast-deck-lift at the scale toast-deck-scale, or spreads it
+// toast-gap apart while spread is set.
+func (s *Shell) toastStackBehind(item ui.Element, spread bool) {
+	if spread {
+		item.Margin(0, 0, s.metrics.toastGap, 0)
+		return
+	}
+	scale := float32(s.options.Declared.ChromeNumber("toast-deck-scale", ""))
+	item.Margin(0, 0, s.metrics.toastDeckLift, 0).Scale(scale, scale)
+}
+
+// generated:end toastStack
 
 // generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
@@ -211,11 +248,6 @@ func (s *Shell) toastBar(c *ui.Context, left *float64, time float64, held bool, 
 
 // generated:end toastBar
 
-// drawToastScroll draws the scroll area of a toast stack that is taller than its popup.
-func drawToastScroll(c *ui.Context, s *Shell, children func()) {
-	ui.Scroll(c).Fill().Column().AlignItems(ui.End).Gap(s.metrics.toastGap).Children(children)
-}
-
 // toastMeasure measures the text of the toasts in the font of the theme at the line height of the workbench, in the locale and the
 // direction of the window.
 type toastMeasure struct {
@@ -243,14 +275,4 @@ func (t toastMeasure) blockAt(text string, width, size float32) float32 {
 	font.Size = size
 	_, height := ui.ShapeRichTextWith([]ui.Span{{Text: text}}, font, ui.TextShape{Direction: t.c.Direction(), Width: width}).Size()
 	return height
-}
-
-// toastStack lays out the toasts in popup as a column gap apart, which passes the pointer through outside the toasts: at the end of the
-// window for the card and the deck forms, and at the center for the line form.
-func toastStack(popup ui.Element, line bool, gap float32, children func()) {
-	align := ui.End
-	if line {
-		align = ui.Center
-	}
-	popup.PassThrough().Column().AlignItems(align).Gap(gap).Children(children)
 }

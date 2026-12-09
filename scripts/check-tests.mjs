@@ -6182,7 +6182,7 @@ const FEATURE_LINKS = [
   {
     id: "F1033-5",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: "width: max-content" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(root" },
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (s *Shell) drawErrorToasts(" },
     ],
     tests: [
@@ -23603,8 +23603,8 @@ const FEATURE_LINKS = [
   {
     id: "F1788",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: "#toasts { position: fixed; bottom: calc(var(--statusbar-h) + var(--toast-bottom));" },
-      { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "bottom := s.statusBarHeight() + m.toastBottom" },
+      { file: "packages/workbench/app.css", symbol: ".toasts{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom)" },
+      { file: "packages/workbench-mygo/src/components_errors.go", symbol: "bottom := s.statusBarHeight() + s.metrics.toastBottom" },
     ],
     tests: [
       { file: "packages/workbench/test/error-display.test.mjs", id: "the toast stack floats above the status bar at the bottom right of the window and of a dialog, newest lowest (F1788)" },

@@ -116,7 +116,7 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select", "mark", "countdown"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -189,6 +189,10 @@ const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color"]);
 // The look of a countdown: the height of its bar (a chrome metric), its color (a theme token or a color parameter) and its opacity (a
 // chrome number) (F1987-6.34).
 const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
+// The look of a stack: its width, its distance from the side and from the status bar, the distance of its centered form, the gap of its
+// items, the lift of an item behind the front one, its scale, the share of the height of the window that it takes at most and the bleed of
+// the shadow of an item, each a chrome metric; the scale and the share are chrome numbers (F1987-7.53).
+const STACK_LOOK_KEYS = Object.freeze(["width", "side", "bottom", "centerBottom", "gap", "lift", "scale", "share", "bleed"]);
 // The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
 const TONE_FIELDS = Object.freeze(["fill", "color"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
@@ -426,8 +430,10 @@ export function readSpec(spec, declaration) {
     if (kind === "mark" && component.element !== null) refuse(name, "a mark has no element name");
     // A countdown is no element: it is the bar of the time left of the element that holds it (F1987-6.34).
     if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
+    // A stack is no element: it places the toasts of the window above its status bar (F1987-7.53).
+    if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
-      || kind === "countdown");
+      || kind === "countdown" || kind === "stack");
     if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
@@ -532,6 +538,17 @@ export function readSpec(spec, declaration) {
       if (params.get(time)?.kind !== "number") refuse(name, `its countdown runs for ${time}, which is no number parameter`);
       if (params.get(hold)?.kind !== "flag" || params.get(hold).state !== undefined) refuse(name, `its countdown stands by ${hold}, which is no flag parameter`);
       if (component.role !== null) refuse(name, "a countdown has no role");
+    } else if (kind === "stack") {
+      // A stack places its children in the form of a choice parameter: the form center centers it and its children, the form deck lifts
+      // each child behind the front one until a flag parameter spreads them (F1987-7.53).
+      onlyKeys(name, "the part", component.parts, ["kind", "form", "center", "deck", "spread", "children"]);
+      const { form, center, deck, spread, children } = component.parts;
+      if (params.get(form)?.kind !== "choice") refuse(name, `its stack takes its form from ${form}, which is no choice parameter`);
+      if (!params.get(form).values.includes(center)) refuse(name, `its stack centers the form ${center}, which is no value of ${form}`);
+      if (!params.get(form).values.includes(deck) || deck === center) refuse(name, `its stack stacks the form ${deck}, which is no other value of ${form}`);
+      if (params.get(spread)?.kind !== "flag" || params.get(spread).state !== undefined) refuse(name, `its stack spreads by ${spread}, which is no flag parameter`);
+      if (params.get(children)?.kind !== "children") refuse(name, `its stack holds ${children}, which is no children parameter`);
+      if (component.role !== null) refuse(name, "a stack has no role");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
@@ -876,6 +893,18 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "stack") {
+      // Every length of a stack is a chrome metric, and its scale and its share are chrome numbers, the share above none and below one.
+      onlyKeys(name, "the look", component.look, STACK_LOOK_KEYS);
+      if (STACK_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a stack needs ${STACK_LOOK_KEYS.join(", ")}`);
+      for (const key of STACK_LOOK_KEYS.filter((each) => each !== "scale" && each !== "share")) {
+        if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
+      }
+      const { scale, share } = component.look;
+      if (!(Number(chrome[scale]) > 0)) refuse(name, `the look scale ${scale} is no chrome number`);
+      if (!(Number(chrome[share]) > 0 && Number(chrome[share]) < 1)) refuse(name, `the look share ${share} is no chrome number below one`);
+      if (component.states.length > 0) refuse(name, "a stack has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a stack has no modifier");
     } else if (kind === "progress") {
       // A progress bar has one height, a space step, and the tokens of its track and its fill; it has no state.
       onlyKeys(name, "the look", component.look, PROGRESS_LOOK_KEYS);
@@ -1227,16 +1256,18 @@ export function readSpec(spec, declaration) {
       if (stated && modified(param)) refuse(name, `the flag parameter ${param.name} is read by both a state and a modifier`);
       // The flag of the turn of a mark is read by the mark (F1987-6.33).
       // The flag of the hold of a countdown is read by the countdown (F1987-6.34).
-      if (!stated && !modified(param) && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "countdown" && component.parts.hold === param.name)) {
+      if (!stated && !modified(param) && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
+        && !(kind === "stack" && component.parts.spread === param.name)) {
         refuse(name, `the flag parameter ${param.name} is read by no state and no modifier`);
       }
     }
-    for (const param of paramsOf(component, "choice")) if (!modified(param)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    for (const param of paramsOf(component, "choice")) if (!modified(param) && !(kind === "stack" && component.parts.form === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
+      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []),
+        ...(kind === "stack" ? ["stretch"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -1317,6 +1348,7 @@ function pageFactory(component) {
   if (component.parts.kind === "range") return pageRangeFactory(component);
   if (component.parts.kind === "mark") return pageMarkFactory(component);
   if (component.parts.kind === "countdown") return pageCountdownFactory(component);
+  if (component.parts.kind === "stack") return pageStackFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -2100,6 +2132,195 @@ function rustCountdown(component) {
   ].join("\n");
 }
 
+/** The words of a stack in a comment: its forms, its share of the window and its deck (F1987-7.53). */
+const stackWords = (component) => {
+  const { form, center, deck, spread } = component.parts;
+  return `, in the form ${form}: ${component.look.side} from the right edge and ${component.look.bottom} above the status bar, or in the form ${center}`
+    + ` centered ${component.look.centerBottom} above it; at most ${component.look.width} wide and ${component.look.share} of the height of the window high,`
+    + ` scrolled when taller; in the form ${deck} each item behind the front one rises by ${component.look.lift} at the scale ${component.look.scale}`
+    + ` until ${spread} spreads them`;
+};
+
+/**
+ * The factory of a stack on the page (F1987-7.53): it sets the class of root and marks it by its form and by its spread, which the rules
+ * read; the pointer or the focus in the stack spreads it too.
+ */
+function pageStackFactory(component) {
+  const { form, spread } = component.parts;
+  const fallback = component.params.find((param) => param.name === form).default;
+  return [
+    `/** Sets the class of root to ${component.summary}${stackWords(component)}, and returns root. */`,
+    `export function ${component.name}Element(root, { ${form} = ${JSON.stringify(fallback)}, ${spread} = false } = {}) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  root.dataset.form = ${form};`,
+    `  if (${spread}) root.dataset.spread = "";`,
+    "  else delete root.dataset.spread;",
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a stack on the page: a reversed column fixed above the status bar (absolute in a native modal dialog), the first child the
+ * lowest, at most its share of the height of the window high and scrolled when taller, wider by the bleed on each side and padded by it so
+ * the box that scrolls does not clip the shadows of its items; it passes the pointer through outside its items, and its items of the class
+ * stretch fill its width. The centered form lies at the center; the deck lifts and scales each item behind the first one until the pointer,
+ * the focus or data-spread spreads them.
+ */
+function pageStackRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { center, deck } = component.parts;
+  const v = (key) => `var(--${component.look[key]})`;
+  const bleed = v("bleed");
+  return [
+    `${selector}{position:fixed;bottom:calc(var(--statusbar-h) + ${v("bottom")} - ${bleed});right:calc(${v("side")} - ${bleed});z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:${v("gap")};width:calc(${v("width")} + 2 * ${bleed});max-width:calc(var(--fill) - 2 * ${v("side")} + 2 * ${bleed});max-height:calc(100vh * ${v("share")} + 2 * ${bleed});padding:${bleed};overflow-y:auto;pointer-events:none}`,
+    `${selector}[data-form="${center}"]{bottom:calc(var(--statusbar-h) + ${v("centerBottom")} - ${bleed});right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}`,
+    `${selector} > *{flex:none;pointer-events:auto}`,
+    ...(component.targets.page.stretch === undefined ? [] : [`${selector} > .${component.targets.page.stretch}{align-self:stretch}`]),
+    `${selector}[data-form="${deck}"] > :first-child{z-index:1}`,
+    `${selector}[data-form="${deck}"] > :not(:first-child){margin-bottom:${v("lift")};transform:scale(${v("scale")})}`,
+    `${selector}[data-form="${deck}"]:is(:hover,:focus-within,[data-spread]) > :not(:first-child){margin-bottom:${v("gap")};transform:none}`,
+    `[data-native-modal="dialog"] > ${selector}{position:absolute}`,
+  ].join("\n");
+}
+
+/**
+ * The draw methods of a stack on the Shell of mygo (F1987-7.53): the stack is an absolute column of the height content of its items, which
+ * mygo measures, at most its share of the height of the window, a scroll when its items are taller, that passes the pointer through; the
+ * method <name>Behind lifts and scales one item behind the front one of the deck, or spreads it while spread is set. A box of mygo that
+ * does not scroll does not clip, so the stack takes no bleed.
+ */
+function goStack(component) {
+  const { form, center, spread, children } = component.parts;
+  const { width, side, bottom, centerBottom, gap, lift, scale, share } = component.look;
+  const number = (key) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(key)}, ""))`;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}${stackWords(component)}; content is the height of its items, and ${children} draws them from the top, the newest last.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${form} string, content float32, ${children} func()) {`,
+    "\twidth, height := c.Size()",
+    `\twide := min(${goLength(width)}, width-2*${goLength(side)})`,
+    `\tbottom := s.statusBarHeight() + ${goLength(bottom)}`,
+    `\tleft := width - ${goLength(side)} - wide`,
+    "\talign := ui.End",
+    `\tif ${form} == ${JSON.stringify(center)} {`,
+    `\t\tbottom = s.statusBarHeight() + ${goLength(centerBottom)}`,
+    "\t\tleft = (width - wide) / 2",
+    "\t\talign = ui.Center",
+    "\t}",
+    `\tvisible := min(content, height*${number(share)})`,
+    "\tvar stack ui.Element",
+    "\tif content > visible {",
+    "\t\tstack = ui.Scroll(c)",
+    "\t} else {",
+    "\t\tstack = ui.Box(c)",
+    "\t}",
+    `\tstack.Absolute().Top(height-bottom-visible).Left(left).Size(wide, visible).PassThrough().Column().AlignItems(align).Gap(${goLength(gap)}).Children(${children})`,
+    "}",
+    "",
+    ...commentLines("//", `${component.name}Behind lifts item, an item behind the front one of the deck, by ${lift} at the scale ${scale}, or spreads it ${gap} apart while ${spread} is set.`),
+    `func (s *Shell) ${component.name}Behind(item ui.Element, ${spread} bool) {`,
+    `\tif ${spread} {`,
+    `\t\titem.Margin(0, 0, ${goLength(gap)}, 0)`,
+    "\t\treturn",
+    "\t}",
+    `\tscale := ${number(scale)}`,
+    `\titem.Margin(0, 0, ${goLength(lift)}, 0).Scale(scale, scale)`,
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a stack in gpuikit (F1987-7.53): a struct of its form, its spread, the width of the window, the top of its status bar,
+ * the height of the window and its items, whose render draws an absolute column that scrolls, at most its share of the height of the
+ * window high, widened and padded by the bleed so the scroll does not clip the shadows of its items. In the deck form each item behind the
+ * last, the front one, rises by the lift, or spreads by the gap; gpui gives no element a transform, so it draws no scale.
+ */
+function rustStackComponent(component) {
+  const type = rustType(component.name);
+  const { form, center, deck, spread } = component.parts;
+  const look = component.look;
+  const length = (key) => `self.look.length(${JSON.stringify(look[key])})`;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}${stackWords(component)}; gpui gives no element a transform, so the items behind the front one rise without the scale. Its items are its children from the top, the newest last.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    `    ${form}: SharedString,`,
+    `    ${spread}: bool,`,
+    "    width: Pixels,",
+    "    bottom: Pixels,",
+    "    height: Pixels,",
+    "    items: Vec<AnyElement>,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary}, in the form ${form}, in a window width wide and height high whose status bar starts at bottom.`),
+    ...rustSignature([`${form}: impl Into<SharedString>`, `${spread}: bool`, "width: Pixels", "bottom: Pixels", "height: Pixels", "look: FrameLook"]),
+    "        Self {",
+    `            ${form}: ${form}.into(),`,
+    `            ${spread},`,
+    "            width,",
+    "            bottom,",
+    "            height,",
+    "            items: Vec::new(),",
+    `            ${rustLookValue(look)},`,
+    "        }",
+    "    }",
+    "",
+    "    /// part adds item as its next item, below the items before it.",
+    "    pub fn part(mut self, item: impl IntoElement) -> Self {",
+    "        self.items.push(item.into_any_element());",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    `        let center = self.${form}.as_ref() == ${JSON.stringify(center)};`,
+    `        let deck = self.${form}.as_ref() == ${JSON.stringify(deck)};`,
+    `        let bleed = ${length("bleed")};`,
+    `        let side = ${length("side")};`,
+    `        let wide = ${length("width")}.min(self.width - side * 2.);`,
+    `        let centered = ${length("centerBottom")};`,
+    `        let above = ${length("bottom")};`,
+    "        let (left, above) = match center {",
+    "            true => ((self.width - wide) / 2., centered),",
+    "            false => (self.width - side - wide, above),",
+    "        };",
+    `        let rise = match self.${spread} {`,
+    `            true => ${length("gap")},`,
+    `            false => ${length("lift")},`,
+    "        };",
+    "        let count = self.items.len();",
+    "        let mut items = Vec::with_capacity(count);",
+    "        for (at, item) in self.items.into_iter().enumerate() {",
+    "            items.push(match deck && at + 1 < count {",
+    "                true => div().flex_none().mb(rise).child(item).into_any_element(),",
+    "                false => item,",
+    "            });",
+    "        }",
+    "        let stack = div()",
+    `            .id(${JSON.stringify(component.targets.page.class)})`,
+    "            .absolute()",
+    "            .left(left - bleed)",
+    "            .bottom(self.height - self.bottom + above - bleed)",
+    "            .w(wide + bleed * 2.)",
+    `            .max_h(self.height * declarations().number(${JSON.stringify(look.share)}) + bleed * 2.)`,
+    "            .p(bleed)",
+    "            .overflow_y_scroll()",
+    "            .flex()",
+    "            .flex_col()",
+    `            .gap(${length("gap")});`,
+    "        match center {",
+    "            true => stack.items_center(),",
+    "            false => stack.items_end(),",
+    "        }",
+    "        .children(items)",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 /** The factory of a space on the page: an empty span of its class. */
 function pageSpaceFactory(component) {
   return [
@@ -2507,6 +2728,7 @@ function pageRules(component) {
   if (component.parts.kind === "range") return pageRangeRules(component);
   if (component.parts.kind === "mark") return pageMarkRules(component);
   if (component.parts.kind === "countdown") return pageCountdownRules(component);
+  if (component.parts.kind === "stack") return pageStackRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
@@ -3137,6 +3359,7 @@ function goMethod(component) {
   if (component.parts.kind === "range") return goRange(component);
   if (component.parts.kind === "mark") return goMark(component);
   if (component.parts.kind === "countdown") return goCountdown(component);
+  if (component.parts.kind === "stack") return goStack(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
 }
@@ -4625,6 +4848,7 @@ function rustComponent(component) {
   if (component.parts.kind === "range") return rustRange(component);
   if (component.parts.kind === "mark") return rustMark(component);
   if (component.parts.kind === "countdown") return rustCountdown(component);
+  if (component.parts.kind === "stack") return rustStackComponent(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
 }
