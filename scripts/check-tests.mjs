@@ -820,6 +820,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.18",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustIconComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon of a disabled state takes no press and no focus in each host" },
+    ],
+    expected: "A button of an icon of a disabled state takes no press and is no stop of the keys in each host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
