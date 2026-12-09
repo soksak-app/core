@@ -9,8 +9,8 @@
 //   node scripts/check-parity.mjs --out <folder>       also write the facts of each workbench and the report to the folder
 //   node scripts/check-parity.mjs --write-drawing      write docs/spec/drawing-sites.json from the facts
 //   node scripts/check-parity.mjs --languages <list>   read only the workbenches of these languages (comma separated)
-//   node scripts/check-parity.mjs --roots <folders>    also read the drawing of these repositories (comma separated), such as a
-//                                                      plugin repository, each named by its folder
+//   node scripts/check-parity.mjs --roots <folders>    also report the drawing of these repositories (comma separated), such
+//                                                      as a plugin repository, each named by its folder; they are not judged
 //
 // The Go facts come from `go run scripts/parity-go.go` and the Rust facts from `cargo run -q --locked -p soksak-rust-syntax -- --parity`;
 // a run with --languages JavaScript needs neither. The report holds no time and no absolute path, so two runs on one tree give the same
@@ -274,17 +274,17 @@ if (process.argv[1]?.endsWith("check-parity.mjs")) {
   let failures = [];
   const gaps = await collectGaps(async () => {
     facts = repositoryFacts(ROOT, languages);
-    const extra = [
-      ...DRAWING_KITS.map((dir) => rootFacts(join(ROOT, dir), dir)),
-      ...(option("--roots") ?? "").split(",").filter(Boolean).map((root) => rootFacts(root)),
-    ];
+    // The plugin kit is core's own drawing and joins the gate; a plugin repository may bring pages with their own CSS, so
+    // --roots only reports its drawing.
+    const extra = DRAWING_KITS.map((dir) => rootFacts(join(ROOT, dir), dir));
+    const roots = (option("--roots") ?? "").split(",").filter(Boolean).map((root) => rootFacts(root));
     if (args.includes("--write-drawing")) {
       const stored = existsSync(join(ROOT, DRAWING_SITES)) ? JSON.parse(readFileSync(join(ROOT, DRAWING_SITES), "utf8")) : {};
       writeFileSync(join(ROOT, DRAWING_SITES), drawingSitesText(drawingSummary([...facts, ...extra]).sites, stored));
     }
     const judged = parityFailures(ROOT, facts, extra);
-    facts.push(...extra);
-    summary = judged.drawing;
+    facts.push(...extra, ...roots);
+    summary = roots.length === 0 ? judged.drawing : drawingSummary(facts);
     failures.push(...judged.failures);
     if (languages.length === 3) {
       // The kinds that the other checks judge join the report: the host calls, the declared names and the workbench cases.
