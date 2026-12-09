@@ -323,7 +323,12 @@ export function mountNoticeView(document, store) {
     body.append(meta);
     const actions = noticeCenterActions(document);
     // default: an action without parameters runs its command with none.
-    for (const action of entry.actions) actions.append(noticeButton(document, "toast__action", action.label, "core.notices.action", action.command, action.params ?? {}));
+    // The action is toastAction of the spec, which the binder binds to the command of the action.
+    for (const action of entry.actions) {
+      const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
+      bind(button, action.command, action.params ?? {});
+      actions.append(button);
+    }
     body.append(actions);
     // The side column holds the time and, except for a progress entry, the close control of the entry.
     const side = noticeCenterSide(document);

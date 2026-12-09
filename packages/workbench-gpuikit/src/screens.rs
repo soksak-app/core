@@ -31,9 +31,9 @@ use crate::{
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
         NoticeGroupName, NoticeHeading, NoticeProgressBar, NoticeQuietLabel, NoticeSource,
-        NoticeTime, NoticeUnreadDot, Section, notice_action, notice_bar, notice_column,
-        notice_empty, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
-        notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_spacer,
+        NoticeTime, NoticeUnreadDot, Section, notice_bar, notice_column, notice_empty,
+        notice_entry, notice_entry_parts, notice_filters, notice_head_button, notice_icon,
+        notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_spacer,
         notice_text_button,
     },
     debug::{Content, megabytes, size_text},
@@ -491,21 +491,23 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     // An entry of a card that no longer exists has no action ([notice center](../../../docs/spec/notifications.md#notice-center)).
     let acting = entry.source["kind"] != "card" || card.is_some();
     for action in entry.actions.iter().filter(|_| acting) {
+        // default: the check of an action admits only a text label and a text command, so the defaults are not reached.
+        let label = action["label"].as_str().unwrap_or_default().to_string();
+        // The action is ToastAction of the spec, the action of a toast, told apart by the id of the notice and its label.
         meta.push(
-            notice_action(
+            ToastAction::new(
                 draw.binder,
-                &draw.look,
-                NoticeButton::Action,
-                entry.id.clone(),
-                // default: the check of an action admits only a text label and a text command, so the defaults are not reached.
-                action["label"].as_str().unwrap_or_default().to_string(),
-                draw.press(
-                    // default: as the label above; an action without params runs its command with an empty object.
-                    action["command"].as_str().unwrap_or_default(),
-                    // default: an action without params runs its command with an empty object.
-                    action.get("params").cloned().unwrap_or_else(|| json!({})),
-                ),
+                "core.notices.action",
+                label.clone(),
+                format!("{}:{label}", entry.id),
+                draw.frame,
             )
+            .on_press(draw.press(
+                // default: as the label above; an action without params runs its command with an empty object.
+                action["command"].as_str().unwrap_or_default(),
+                // default: an action without params runs its command with an empty object.
+                action.get("params").cloned().unwrap_or_else(|| json!({})),
+            ))
             .into_any_element(),
         );
     }

@@ -133,7 +133,6 @@ pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
 pub enum NoticeButton {
     Clear,
     ClearAll,
-    Action,
     /// The action of the status line of a card, which keeps its look until the line moves to the page.
     LineAction,
 }
@@ -172,12 +171,6 @@ pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook
             size: caption,
             weight: None,
             color: p.rail,
-            hover: None,
-        },
-        NoticeButton::Action => NoticeButtonLook {
-            size: look.text("text-small-at-base"),
-            weight: Some(600.),
-            color: p.focus,
             hover: None,
         },
     }
