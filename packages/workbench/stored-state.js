@@ -8,14 +8,14 @@
 export function storedState(store, id, owner, { format, maxBytes }, isDisposed) {
   let refused = false;
   return {
-    // read({entry}) answers the stored entry {format, value} of a format up to the declared one with entry true, and the value of the
-    // declared format without it (docs/spec/plugins.md#older-stored-formats).
+    // read({entry}) answers the stored entry {format, declared, value} of a format up to the declared one with entry true, and the value
+    // of the declared format without it (docs/spec/plugins.md#older-stored-formats).
     // default: a read without options asks for the value of the declared format.
     read({ entry = false } = {}) {
       // default: a surface without an entry or without a state reads null (docs/spec/plugins.md#memory-saver).
       const stored = store.entry(id)?.state ?? null;
       if (stored === null) return null;
-      if (entry && stored.format <= format) return { format: stored.format, value: stored.value };
+      if (entry && stored.format <= format) return { format: stored.format, declared: format, value: stored.value };
       if (stored.format !== format) throw new Error(`${owner} state format ${JSON.stringify(stored.format)} is not ${format}`);
       return stored.value;
     },

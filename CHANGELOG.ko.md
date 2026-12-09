@@ -6,6 +6,7 @@
 ## 2026-12-09
 - F2055: `entry: true`인 main page의 읽기는 더 낮은 형식으로 저장된 tab state, overlay state, data 항목을 `{format, value}`로 답하고, `runtime.data.migrate`는 plugin이 읽은 항목 위에만 옮긴 data 값을 저장하며, Go와 Rust host의 operation `pluginData`는 그 비교를 위해 `from`을 받는다. mygo와 gpuikit workbench, SDK가 뒤따른다.
 - F2055: mygo workbench가 main page처럼 `entry: true`인 읽기와 `runtime.data.migrate`에 답한다.
+- F2055: main page의 `entry: true`인 읽기가 저장 항목을 `{format, declared, value}`로 답하므로, SDK는 한 답으로 더 낮은 형식과 선언한 형식을 가른다.
 - F2055: gpuikit workbench가 main page처럼 프로젝트 key의 `entry: true`인 읽기와 `runtime.data.migrate`에 답하고, 저장된 프로젝트 key를 spec의 문구로 거부한다.
 
 ## 2026-12-08

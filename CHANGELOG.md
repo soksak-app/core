@@ -6,6 +6,7 @@
 ## 2026-12-09
 - F2055: A read of the main page with `entry: true` answers a stored tab state, overlay state or data entry of a lower format as `{format, value}`, `runtime.data.migrate` stores a migrated data value only over the entry that the plugin read, and the operation `pluginData` of the Go and Rust hosts takes `from` for that compare; the mygo and gpuikit workbenches and the SDK follow.
 - F2055: The mygo workbench answers the reads with `entry: true` and `runtime.data.migrate` as the main page does.
+- F2055: A read with `entry: true` of the main page answers the stored entry as `{format, declared, value}`, so the SDK tells a lower format from the declared one by the one answer.
 - F2055: The gpuikit workbench answers the reads with `entry: true` and `runtime.data.migrate` of a project key as the main page does, and refuses a stored project key with the texts of the spec.
 
 ## 2026-12-08

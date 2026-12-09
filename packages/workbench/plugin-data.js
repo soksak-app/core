@@ -116,8 +116,8 @@ function sameValue(one, other) {
  * of the plugin call with the same checks. failures holds the stored-format failures of the keys (checkStored).
  */
 function dataOf(project, plugin, declared, failures) {
-  // With entry, the read answers the stored entry {format, value} of a format up to the declared one, or null when the key stores none
-  // (docs/spec/plugins.md#older-stored-formats).
+  // With entry, the read answers the stored entry {format, declared, value} of a format up to the declared one, or null when the key
+  // stores none (docs/spec/plugins.md#older-stored-formats).
   // default: a read without options asks for the value of the declared format.
   const read = (key, { entry = false } = {}) => {
     if (!Object.hasOwn(declared, key)) throw new Error(`${plugin} data ${key} is not declared`);
@@ -199,9 +199,9 @@ function readPluginKey(plugin, declared, key, entry) {
 }
 
 /**
- * The stored entry {format, value} of the key in the stored keys of the plugin, of a format up to the declared one, or null when the key
- * stores none; where names the key in the refusal of a higher format and of a value stored without an entry. The schema states the
- * declared form, so it is checked on an entry of the declared format only (docs/spec/plugins.md#older-stored-formats).
+ * The stored entry {format, declared, value} of the key in the stored keys of the plugin, of a format up to the declared one, or null
+ * when the key stores none; where names the key in the refusal of a higher format and of a value stored without an entry. The schema
+ * states the declared form, so it is checked on an entry of the declared format only (docs/spec/plugins.md#older-stored-formats).
  */
 function entryOf(plugin, declared, key, stored, where) {
   if (!Object.hasOwn(stored, key)) return null;
@@ -211,8 +211,8 @@ function entryOf(plugin, declared, key, stored, where) {
     const found = isEntry(held) ? `stored format ${held.format}` : "stored without a format";
     throw new Error(`${where}: ${found} is not declared format ${want}`);
   }
-  if (held.format < want) return structuredClone(held);
-  return { format: want, value: checkProjectData(plugin, declared, key, held.value) };
+  if (held.format < want) return { format: held.format, declared: want, value: structuredClone(held.value) };
+  return { format: want, declared: want, value: checkProjectData(plugin, declared, key, held.value) };
 }
 
 /**

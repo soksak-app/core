@@ -1,6 +1,6 @@
 // Checks the older stored formats of the main page (docs/spec/plugins.md#older-stored-formats): a read that asks for the stored entry
-// answers an entry of a lower format as {format, value}, and runtime.data.migrate stores the migrated value only over the entry that the
-// plugin read. Each row of docs/spec/cases/stored-format/entries.json runs through the view call answer of the page.
+// answers an entry of a lower format as {format, declared, value}, and runtime.data.migrate stores the migrated value only over the
+// entry that the plugin read. Each row of docs/spec/cases/stored-format/entries.json runs through the view call answer of the page.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
