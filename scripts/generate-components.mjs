@@ -390,7 +390,7 @@ const IMAGE_LOOK_KEYS = Object.freeze(["border", "radius"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
 const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
-const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted", "pressed", "selected"]);
+const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted", "pressed", "selected", "missing"]);
 
 // The states of a flag: each draws its look while the flag parameter of its name is set. page is how the page marks the element by the
 // flag and the selector of that mark, mygo the mark of the pressed element, and button whether the state needs a button part. checked
@@ -410,7 +410,17 @@ const FLAG_STATES = Object.freeze({
   // The item of a menu that the tab shows is selected, which the page marks by data-on, the mark that the element tree reads as on
   // (docs/spec/settings.md#menu). A selected item draws no hover, as the design draws .c-nav-i.on after .c-nav-i:hover (F1987-7.38).
   selected: { mark: (flag) => `el.dataset.on = String(${flag});`, selector: '[data-on="true"]', mygo: () => "", button: true, quiet: true },
+  // A missing part names a thing that is gone, as a tab of a set that no longer exists, which the page marks by data-missing (F1987-25.05).
+  missing: { mark: (flag) => `el.toggleAttribute("data-missing", ${flag});`, selector: "[data-missing]", mygo: () => "", button: false },
 });
+
+// A tab is selected by aria-selected, as the tab pattern of WAI-ARIA names it and as the option of a select hears it (docs/spec/
+// host-parity.md); mygo tells it by AccessSelected, which paints nothing, and gpuikit by aria_selected (F1987-25.05).
+const TAB_SELECTED = Object.freeze({ ...FLAG_STATES.selected, mark: (flag) => `el.setAttribute("aria-selected", String(${flag}));`,
+  selector: '[aria-selected="true"]', mygo: (flag) => `.AccessSelected(${flag})` });
+
+/** The marks of a state of component: those of FLAG_STATES, but selected of a tab is aria-selected. */
+const flagState = (component, state) => (state === "selected" && component?.role === "tab" ? TAB_SELECTED : FLAG_STATES[state]);
 
 /** The states of a flag of a component during which the part draws no hover: disabled, and a state of a quiet flag (F1987-7.38). */
 const quietStates = (component) => flagStates(component).filter((state) => state.state === "disabled" || FLAG_STATES[state.state].quiet === true);
@@ -436,7 +446,7 @@ function overLooks(component) {
       ? { page: `.${page}--${modifier.modifier}`, go: modifier.modifier, rust: `self.${modifier.modifier}` }
       : { page: `[data-${modifier.modifier}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
         rust: `&*self.${modifier.modifier} == ${JSON.stringify(modifier.value)}` }) }));
-  const states = flagStates(component).map((state) => ({ look: state.look, page: FLAG_STATES[state.state].selector, go: flagOf(component, state.state).name,
+  const states = flagStates(component).map((state) => ({ look: state.look, page: flagState(component, state.state).selector, go: flagOf(component, state.state).name,
     rust: `self.${flagOf(component, state.state).name}`, state }));
   return [...modifiers, ...states];
 }
@@ -481,7 +491,7 @@ const GESTURES = Object.freeze([["press", "command", "Press"], ["doublePress", "
 // A row is a named row of a list of cells, as a file of the debug list, and a tablist is the strip of the tabs of a set (F1987-8.46).
 // A dialog is the card of a dialog, a named row of a label (F1987-8.64).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox", "listbox", "listitem", "status", "list", "spinbutton", "separator", "row", "tablist", "dialog"]);
+  "combobox", "listbox", "listitem", "status", "list", "spinbutton", "separator", "row", "tablist", "dialog", "tab"]);
 /** The roles of a row of an element name. */
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
@@ -523,7 +533,7 @@ export function holderMark(holder, flag, value) {
   const param = holder.params.find((each) => each.name === flag);
   if (param?.kind === "choice") return `[data-${flag}=${JSON.stringify(value)}]`;
   const state = holder.states.find((each) => (param?.state ?? flag) === each.state && Object.hasOwn(FLAG_STATES, each.state));
-  return state !== undefined ? FLAG_STATES[state.state].selector : `.${holder.targets.page.class}--${flag}`;
+  return state !== undefined ? flagState(holder, state.state).selector : `.${holder.targets.page.class}--${flag}`;
 }
 
 /**
@@ -1091,6 +1101,7 @@ export function readSpec(spec, declaration) {
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
     if (component.role === "image" && kind !== "dot" && kind !== "image") refuse(name, "the role image needs a dot or an image part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
+    if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     if (component.role === "radiogroup" && kind !== "radios") refuse(name, "the role radiogroup needs the part radios");
     if (component.role === "combobox" && kind !== "select") refuse(name, "the role combobox needs the part select");
@@ -1133,7 +1144,7 @@ export function readSpec(spec, declaration) {
         if (param?.kind !== "text" || param.optional || param.into !== undefined) refuse(name, `the title names ${named}, which is no text parameter`);
       }
     }
-    if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
+    if (kind === "button" && component.role !== "button" && component.role !== "radio" && component.role !== "tab") refuse(name, "a button part needs the role button");
     if (kind === "field" && component.role !== "textbox" && component.role !== "spinbutton") refuse(name, "a field part needs the role textbox or spinbutton");
     if (component.role === "spinbutton" && (kind !== "field" || component.parts.type !== "number")) refuse(name, "the role spinbutton needs a field part of the type number");
     if (component.role === "textbox" && kind !== "field") refuse(name, "the role textbox needs a field part");
@@ -2294,7 +2305,7 @@ export function readSpec(spec, declaration) {
     if (focus && paramsOf(component, "item").length === 0) refuse(name, "the behavior focus needs an item parameter");
     if (focus && !component.states.some((state) => state.state === "highlighted")) refuse(name, "the behavior focus needs the flag highlighted");
     if (!focus && kind === "button" && component.states.some((state) => state.state === "highlighted")) refuse(name, "the state highlighted of a button needs the behavior focus");
-    const pressed = ["button", "radio", "radiogroup", "link", "combobox", "separator"].includes(component.role);
+    const pressed = ["button", "radio", "tab", "radiogroup", "link", "combobox", "separator"].includes(component.role);
     if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button or link, and a button or a link needs press");
     // A radio draws the state checked while its flag checked is set, and a flag is read by its state.
     const checked = component.states.some((state) => state.state === "checked");
@@ -5617,7 +5628,7 @@ function pageTextFactory(component, kit = false) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   );
   if (tag === "button") lines.push(`  el.type = "button";`);
-  if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`);
+  if (component.role === "radio" || component.role === "tab") lines.push(`  el.setAttribute("role", ${JSON.stringify(component.role)});`);
   lines.push(...pageMarks(component));
   // The tone of a box is its data attribute, which a rule of each value of the tone fills (F1987-6.23).
   const tone = toneOf(component);
@@ -5817,7 +5828,7 @@ function pageTitleFunction(component) {
 }
 
 function pageMarks(component) {
-  const lines = flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name)}`);
+  const lines = flagStates(component).map((state) => `  ${flagState(component, state.state).mark(flagOf(component, state.state).name)}`);
   // A flag of a modifier marks the element by the class <class>--<flag>, and a choice by its data attribute.
   // A flag of a holder rule is the context of the part on the page, which marks nothing (F1987-12).
   for (const param of component.params.filter((each) => each.held !== true && (component.modifiers ?? []).some((modifier) => modifier.modifier === each.name))) {
@@ -5921,7 +5932,7 @@ function pageIconFactory(component) {
     '  const el = doc.createElement("button");',
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     '  el.type = "button";',
-    ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name)}`),
+    ...flagStates(component).map((state) => `  ${flagState(component, state.state).mark(flagOf(component, state.state).name)}`),
     `  el.dataset.expose = ${element.name};`,
     `  el.title = ${text.name};`,
     `  el.setAttribute("aria-label", ${text.name});`,
@@ -6060,7 +6071,7 @@ function pageIconRules(component) {
     if (out.length === 0) continue;
     // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
     const enabled = state.state === "hover" && flagOf(component, "disabled") !== undefined ? ":not(:disabled)" : "";
-    rules.push(`${selector}${Object.hasOwn(FLAG_STATES, state.state) ? FLAG_STATES[state.state].selector : `:${state.state}${enabled}`}{${out.join(";")}}`);
+    rules.push(`${selector}${Object.hasOwn(FLAG_STATES, state.state) ? flagState(component, state.state).selector : `:${state.state}${enabled}`}{${out.join(";")}}`);
   }
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
@@ -6245,7 +6256,7 @@ function pagePartRules(component) {
     const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)]
       : look.focusWithin === "field" ? [`${selector}:focus-within{outline:none;border-color:var(--${FOCUS.edge});box-shadow:0 0 0 var(--${FOCUS.width}) var(--${FOCUS.ring})}`] : [];
     // A state of a flag frames the row while the flag marks it: its background and a line of bw on every side.
-    const states = flagStates(component).map((state) => `${selector}${state.state === "disabled" ? ROW_DISABLED.selector : FLAG_STATES[state.state].selector}{${[
+    const states = flagStates(component).map((state) => `${selector}${state.state === "disabled" ? ROW_DISABLED.selector : flagState(component, state.state).selector}{${[
       ...(state.look.opacity === undefined ? [] : [`opacity:var(--${state.look.opacity})`]),
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
@@ -6381,7 +6392,7 @@ function pageTextRules(component) {
       const { turn } = child.look;
       rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none${
         child.look.color === undefined ? "" : `;color:${pageColor(component, child.look.color)}`}${turn?.duration === undefined ? "" : `;transition:transform var(--${turn.duration})`}}`);
-      if (turn !== undefined) rules.push(`${selector}${FLAG_STATES[turn.state].selector} > svg{transform:rotate(${turn.angle}deg)}`);
+      if (turn !== undefined) rules.push(`${selector}${flagState(component, turn.state).selector} > svg{transform:rotate(${turn.angle}deg)}`);
       continue;
     }
     // A slot child lays its parts in a row at its center at the end of the button (.c-nav-i .end of the design), a gap apart; its lead
@@ -6393,7 +6404,7 @@ function pageTextRules(component) {
       if (lead !== undefined) {
         const own = [...pageDeclarations(component, lead.look ?? {}), ...(pageColor(component, lead.look?.color) === null ? [] : [`color:${pageColor(component, lead.look.color)}`])];
         if (own.length > 0) rules.push(`.${childClass(component, lead)}{${own.join(";")}}`);
-        rules.push(`.${childClass(component, lead)}:empty{display:none}`, `${selector}${FLAG_STATES[lead.unless].selector} .${childClass(component, lead)}{display:none}`);
+        rules.push(`.${childClass(component, lead)}:empty{display:none}`, `${selector}${flagState(component, lead.unless).selector} .${childClass(component, lead)}{display:none}`);
       }
       continue;
     }
@@ -6438,13 +6449,13 @@ function pageTextRules(component) {
   // (.br-row:hover before .br-row.sel, F1987-6.35).
   // A disabled part draws no hover, as the design draws its hover by :hover:not(:disabled) (F1987-6.15).
   // A selected part draws no hover either, as the design draws .c-nav-i.on after .c-nav-i:hover (F1987-7.38).
-  const enabled = quietStates(component).map((state) => `:not(${FLAG_STATES[state.state].selector})`).join("");
+  const enabled = quietStates(component).map((state) => `:not(${flagState(component, state.state).selector})`).join("");
   // The highlighted state of a button of the behavior focus is the focus of the keys, which it draws without an outline in place of the
   // focus of a part.
   const focus = component.behaviors.includes("focus");
   for (const state of component.states) {
     const keys = focus && state.state === "highlighted";
-    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}${keys ? `,${selector}:focus-visible` : ""}`
+    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${flagState(component, state.state).selector}${keys ? `,${selector}:focus-visible` : ""}`
       : `${selector}:${state.state}${state.state === "hover" ? enabled : ""}`;
     // A state that draws nothing over the look, as the state expanded that only turns an icon, writes no rule.
     if (keys || over(state.look) !== "") rules.push(`${stateSelector}{${keys ? "outline:0;" : ""}${over(state.look)}}`);
@@ -6762,7 +6773,7 @@ function goField(component) {
   // A field of no border is bare in the row that holds it, which draws its focus (F1987-6.12).
   const bare = border === undefined;
   if (bare) chain += ".FocusRing(false)";
-  chain += flagStates(component).map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
+  chain += flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
   // An explicit cursor of the element takes the place of the text cursor of an editable element (mygo ui/runtime.go:1471).
   const cursors = [...(hover === undefined ? [] : [{ go: `field.Hovered() && !field.Focused()${free}`, look: hover.look }]), ...overs];
@@ -7694,7 +7705,7 @@ function goTextMethod(component) {
     // A button of no box that centers its label holds its width and centers the label in it (F1987-7.81).
     const middle = look.align === "center" && look.fill === undefined
       ? `${holdsWidth ? `.Width(${length(look.width)})` : ""}.AlignItems(ui.Center).Justify(ui.Center)` : "";
-    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${spoken === undefined ? text.name : "spoken"})${tip}.Cursor(ui.CursorPointer)${middle}`;
+    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link", tab: "Tab" }[component.role] ?? "Button"}).Label(${spoken === undefined ? text.name : "spoken"})${tip}.Cursor(ui.CursorPointer)${middle}`;
     const local = href === undefined ? "button" : "link";
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
@@ -7702,7 +7713,7 @@ function goTextMethod(component) {
     if (look.scale !== undefined) font += `.FontSize(${sized ? "size" : scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
-    const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
+    const marked = flagged.map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
     // A part of a height, a width or a square box of a modifier centers its label in the box, as a button of the page does; a button of
     // children already centers its row across.
     const centered = !boxed(component) ? "" : childrenOf(component) === undefined ? ".AlignItems(ui.Center).Justify(ui.Center)" : ".Justify(ui.Center)";
@@ -7886,7 +7897,7 @@ function goIconMethod(component) {
   const flags = paramsOf(component, "flag").map((param) => param.name);
   // The radius of a part of the frame follows the frame factor, as its box does.
   const radiusValue = radius === undefined ? "0" : length(radius);
-  const marked = flagStates(component).map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
+  const marked = flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   const hover = component.states.find((state) => state.state === "hover");
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
@@ -8210,6 +8221,7 @@ function rustAccessibleLines(component, local, label, calls) {
   const facts = [...flagStates(component).filter((state) => state.state === "pressed" || state.state === "checked")
     .map((state) => `.aria_toggled(crate::components::toggled(self.${flagOf(component, state.state).name}))`),
   ...flagStates(component).filter((state) => state.state === "expanded").map((state) => `.aria_expanded(self.${flagOf(component, state.state).name})`),
+  ...(component.role === "tab" ? flagStates(component).filter((state) => state.state === "selected").map((state) => `.aria_selected(self.${flagOf(component, state.state).name})`) : []),
   ...(component.role === "heading" ? [`.aria_level(${component.level})`] : [])];
   const role = JSON.stringify(boundRole(component.role));
   const head = `        let ${local} = crate::components::accessible(div().id(id), ${role}, ${label})`;

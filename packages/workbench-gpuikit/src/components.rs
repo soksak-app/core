@@ -287,6 +287,7 @@ pub fn accessible(
         "separator" => Role::Splitter,
         "row" => Role::Row,
         "tablist" => Role::TabList,
+        "tab" => Role::Tab,
         "dialog" => Role::Dialog,
         _ => Role::Unknown,
     };
