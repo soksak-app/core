@@ -1168,6 +1168,109 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(d.number("u-4"), sheet("Select", "gap"));
 }
 
+/// select draws the select of a_select_opens_its_options_and_runs_only_a_choice for the pointer and key tests, and returns its
+/// binder, its window and the record of its choices.
+fn select(
+    app: &mut TestAppContext,
+) -> (Rc<Binder>, &mut VisualTestContext, Rc<RefCell<Vec<String>>>) {
+    let (chosen, choose) = texts();
+    let (binder, _, cx) = draw_fields(app, 0, move |binder, _| {
+        let options = ["auto", "always", "never"]
+            .into_iter()
+            .map(|value| SelectOption {
+                value: value.into(),
+                text: value.to_uppercase().into(),
+                hint: None,
+            })
+            .collect();
+        vec![
+            ControlsSelect::new(
+                binder,
+                "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
+                options,
+                look().unframed(),
+            )
+            .item("update")
+            .now("always")
+            .label("업데이트")
+            .on_choose(choosing(choose.clone()))
+            .into_any_element(),
+        ]
+    });
+    (binder, cx, chosen)
+}
+
+/// open clicks the box of the select with the pointer and returns the elements of the open list, the box first.
+fn open_by_pointer(binder: &Binder, cx: &mut VisualTestContext) -> Vec<Element> {
+    let boxes = named(binder, "core.settings-tab.choice");
+    cx.simulate_click(
+        boxes[0].bounds.unwrap().center(),
+        gpui_kit::Modifiers::none(),
+    );
+    redraw(cx);
+    let open = named(binder, "core.settings-tab.choice");
+    assert_eq!(open.len(), 4, "a click on the box opens the list");
+    open
+}
+
+/// A click of the pointer on an option chooses it, although the option takes no focus, and closes the list
+/// (docs/spec/components/controls.json controlsSelect).
+#[gpui_kit::test]
+fn a_click_on_an_option_chooses_it(app: &mut TestAppContext) {
+    let (binder, cx, chosen) = select(app);
+    let open = open_by_pointer(&binder, cx);
+    cx.simulate_click(
+        open[3].bounds.unwrap().center(),
+        gpui_kit::Modifiers::none(),
+    );
+    redraw(cx);
+    assert_eq!(*chosen.borrow(), ["never"]);
+    assert_eq!(
+        named(&binder, "core.settings-tab.choice").len(),
+        1,
+        "a choice closes the list"
+    );
+}
+
+/// leave opens the select, moves the focus off its box by leave and asserts that the list closed and nothing was chosen
+/// (docs/spec/components/controls.json controlsSelect).
+fn leave_closes_the_list(app: &mut TestAppContext, leave: &str) {
+    let (binder, cx, chosen) = select(app);
+    open_by_pointer(&binder, cx);
+    match leave {
+        "command" => cx.update(|window, _| window.blur()),
+        keys => cx.simulate_keystrokes(keys),
+    }
+    redraw(cx);
+    assert_eq!(
+        named(&binder, "core.settings-tab.choice").len(),
+        1,
+        "{leave} left the list open"
+    );
+    assert!(
+        chosen.borrow().is_empty(),
+        "{leave} chose {:?}",
+        chosen.borrow()
+    );
+}
+
+#[gpui_kit::test]
+fn tab_closes_the_open_list(app: &mut TestAppContext) {
+    leave_closes_the_list(app, "tab");
+}
+
+#[gpui_kit::test]
+fn shift_tab_closes_the_open_list(app: &mut TestAppContext) {
+    leave_closes_the_list(app, "shift-tab");
+}
+
+#[gpui_kit::test]
+fn a_focus_command_closes_the_open_list(app: &mut TestAppContext) {
+    leave_closes_the_list(app, "command");
+}
+
 /// The controls draw the values of code in the UI mono font of the declaration (ui-mono-font), where the settings of the page
 /// workbench set it: the text of a mono Text field (`.set-input--mono`), the value of a Number (`.set-num`) and the value box of a
 /// Slider (`.set-num-box`), the key hint of a Search (`.set-kbd`) and the hint of a Select option (`.set-opt__hint`), each in the
