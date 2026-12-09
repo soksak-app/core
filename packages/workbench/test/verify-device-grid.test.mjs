@@ -19,6 +19,8 @@ const firstWire = placedWire("verify-device-grid-v7c-thirds", { scale: 3, x: 210
 const page = await openVerifyPlane();
 after(() => page.close());
 const { compositor, verify } = page;
+// The page module reads the document when it is imported, so it is imported once the page is open.
+const { fittedInward } = await import("../verify.js");
 
 // The card of the plane at 202,354.333 762×315.667 with the insets 1,33,1,23 of its surface.
 const CARD = { x: 202, y: 354 + 1 / 3, w: 762, h: 315 + 2 / 3 };
@@ -113,4 +115,12 @@ test("V7c judges a prediction on the grid that its layout was made on when the d
 
 test("V7c refuses a predicted surface without the grid that its layout was made on", { timeout: 5000 }, async () => {
   await assert.rejects(verifyThirds(placedWire("verify-device-grid-v7c-no-grid", { scale: 3, x: 210, y: 470.3333333333333, w: 760, h: 259.6666666666667 }), { grid: null }), /verify: predicted surface probe has no grid scale/);
+});
+
+// The fit of the page keeps an edge that lies on a device pixel up to a remainder of 1e-6 device pixel, as the mygo and gpuikit
+// workbenches do: the subtraction of the plane origin leaves 2014.0000000000002 device pixels for an edge on device pixel 2014.
+test("the page fits a rectangle inward with the remainder rule of every workbench", () => {
+  const fit = fittedInward({ x: 1007.0000000000001, y: 10.25, w: 99.99999999999999, h: 20 }, 2);
+  assert.deepEqual(fit, { x: 1007, y: 10.5, w: 100, h: 19.5 });
+  assert.deepEqual(fittedInward({ x: 0.1, y: 0.5, w: 0.2, h: 1 }, 2), { x: 0.5, y: 0.5, w: 0.5, h: 1 });
 });

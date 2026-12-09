@@ -21,14 +21,18 @@ const maxDelta = (a, b) =>
 /**
  * The rectangle r fitted inward to the device pixels of scale, as both hosts fit a declared surface: the left and top edges
  * move to the next device pixel and the right and bottom edges to the previous one, and the size stays at least one
- * device pixel.
+ * device pixel. An edge within 1e-6 device pixel of a device pixel stays on it, as in the mygo and gpuikit workbenches: the
+ * plane coordinates carry the remainders of the subtraction of the plane origin, such as 2014.0000000000002 device pixels,
+ * which are no part of a device pixel.
  */
-const fitted = (r, scale) => {
+export const fittedInward = (r, scale) => {
+  const remainder = 1e-6;
   const step = 1 / scale;
-  const left = Math.ceil(r.x * scale) / scale;
-  const top = Math.ceil(r.y * scale) / scale;
-  return { x: left, y: top, w: Math.max(Math.floor((r.x + r.w) * scale) / scale - left, step),
-    h: Math.max(Math.floor((r.y + r.h) * scale) / scale - top, step) };
+  const next = (value) => Math.ceil(value * scale - remainder) / scale;
+  const previous = (value) => Math.floor(value * scale + remainder) / scale;
+  const left = next(r.x);
+  const top = next(r.y);
+  return { x: left, y: top, w: Math.max(previous(r.x + r.w) - left, step), h: Math.max(previous(r.y + r.h) - top, step) };
 };
 
 /**
@@ -288,7 +292,7 @@ export function verify(controls = null) {
   else {
     const onScreen = (drawn, declared, s) => {
       if (!(s.grid > 0)) throw new Error(`verify: predicted surface ${s.id} has no grid scale (${s.grid})`);
-      return gridDelta(painted(drawn, s.grid), fitted(declared, s.grid), s.grid);
+      return gridDelta(painted(drawn, s.grid), fittedInward(declared, s.grid), s.grid);
     };
     const { worst, at, dim, gone, missed, goneIds, missedIds } = compare(guess.surfaces, true, undefined, onScreen);
     add("V7c 미리 게시한 자리 == 그려진 자리",
@@ -315,7 +319,7 @@ export function verify(controls = null) {
     const seat = seatScale(s);
     // Both rectangles lie on the device pixels of the seat, so they are compared in whole device pixels; the fitted declared
     // rectangle is the largest one on that grid inside the declared one, so an applied edge outside it leaves the declared rectangle.
-    const fit = fitted(s.declared, seat);
+    const fit = fittedInward(s.declared, seat);
     const delta = gridDelta(fit, s.applied, seat);
     if (delta > land) landedAt = ` · ${s.id} declared ${frameText(s.declared)} applied ${frameText(s.applied)}`;
     land = Math.max(land, delta);
