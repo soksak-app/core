@@ -90,7 +90,19 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
     {
         let column = catalog_column(draw, &look, page);
-        return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
+        return tab(
+            &look,
+            menu(
+                draw.binder,
+                &look,
+                draw.look,
+                &|command| draw.press(&command.name, command.params.clone()),
+                find,
+                groups,
+            ),
+            column,
+        )
+        .into_any_element();
     }
     let shown = shown_page(model);
     let count = shown.sections.len();
