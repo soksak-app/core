@@ -1135,7 +1135,9 @@ export function readSpec(spec, declaration) {
     const spoken = intoOf(component, "label");
     const pressPart = component.behaviors.includes("press") && component.element !== null && !params.get(component.element)?.optional && kind === "button";
     if (spoken !== undefined && !pressPart) refuse(name, "a parameter into label needs a button part of an element name and a press");
-    if (title?.optional && !pressPart) refuse(name, "an optional parameter into title needs a button part of an element name and a press");
+    // A named row takes a title that may be absent too, as a chip of a missing plugin names the plugin in its tooltip (F1987-25.32).
+    const namedRowPart = kind === "row" && component.element !== null && !params.get(component.element)?.optional;
+    if (title?.optional && !pressPart && !namedRowPart) refuse(name, "an optional parameter into title needs a button part of an element name and a press, or a named row");
     if (title !== undefined && component.look.wrap === "elide-start") refuse(name, "a text cut at its start has its text as its title");
     // A title of the component is the tooltip of a pressed element, a template whose {<param>} names a text parameter that is always
     // given; one state of a flag may hold its own title, which the element shows while its flag is set, as the toggle of a tab overlay
@@ -3414,7 +3416,8 @@ function pageRowFactory(component) {
   // A named row of a label other than a listbox is a group of that accessible name (F1987-7.83).
   const labelled = component.element !== null && !listbox && label !== undefined;
   const choices = rowChoices(component);
-  const options = [...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...flags.map((flag) => `${flag.name} = false`),
+  const rowTitle = component.element === null ? undefined : intoOf(component, "title");
+  const options = [...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
@@ -3425,6 +3428,8 @@ function pageRowFactory(component) {
     // A named row of a label is a group of that accessible name, as the box of a Stepper (F1987-7.83); the element name that its caller
     // gives is its exposure, as a tab of the debug view is the element of its name (F1987-8.46).
     ...(labelled ? [`  if (${component.element} !== undefined) root.dataset.expose = ${component.element};`,`  root.setAttribute("role", ${JSON.stringify(component.role ?? "group")});`, `  root.setAttribute("aria-label", ${label});`] : []),
+    // The optional title of a named row is its tooltip while it is given (F1987-25.32).
+    ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${label});`] : []),
     // A dialog card is modal (F1987-8.64).
@@ -7349,6 +7354,8 @@ function goRow(component) {
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
   const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
   if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
+  // The optional title of a named row is its tooltip, which mygo shows for a text that is not empty (F1987-25.32).
+  if (!bare && intoOf(component, "title") !== undefined) chain += `.Tooltip(${intoOf(component, "title").name})`;
   else if (component.parts.label !== undefined) chain += `.Role(${component.role === "list" ? "ui.RoleList" : "ui.RoleGroup"}).Label(${component.parts.label})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin !== undefined;
@@ -8241,6 +8248,20 @@ function rustLook(component, look, indent) {
  * u-0 draws no call. An indent grows the left side by its step for each level of the field depth: gpuikit has no writing direction, so
  * the start side is the left.
  */
+/**
+ * The lines of the block of a closure of when on a row, as rustfmt writes them in a chain at the indent 12: the calls on the line of row
+ * while they fit in 100 columns, else row with its first call and each other call on a line of its own, and a call of one call of
+ * several arguments, which is wider than its line, with each argument on a line of its own.
+ */
+function rustRowBlock(over) {
+  if (16 + `row${over.join("")}`.length <= 100) return [`    row${over.join("")}`];
+  return [`    row${over[0]}`, ...over.slice(1).flatMap((call) => {
+    const nested = call.match(/^\.(\w+)\(([\w:.]+)\((.*)\)\)$/);
+    if (20 + call.length <= 100 || nested === null) return [`        ${call}`];
+    return [`        .${nested[1]}(${nested[2]}(`, ...nested[3].split(/, (?![^(]*\))/).map((arg) => `            ${arg},`), "        ))"];
+  })];
+}
+
 function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = "depth") {
   const calls = [];
   const step = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
@@ -9845,7 +9866,8 @@ function rustRow(component) {
   const bareLabel = bare && label !== undefined ? rustSnake(label) : null;
   const labelled = (items) => (bareLabel === null ? [] : items);
   const item = paramsOf(component, "item")[0]?.name;
-  const strings = component.params.filter((param) => (param.kind === "text" && param.name === label) || param.kind === "item").map((param) => rustSnake(param.name));
+  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (component.element !== null && param.into?.includes("title"))))
+    || param.kind === "item").map((param) => rustSnake(param.name));
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
@@ -9989,7 +10011,7 @@ function rustRow(component) {
     if (over.length === 0) continue;
     const args = `${each.rust}, |row| row${over.join("")}`;
     if (args.length <= 60) calls.push(`.when(${args})`);
-    else calls.push(`.when(${each.rust}, |row| {`, `    row${over.join("")}`, "})");
+    else calls.push(`.when(${each.rust}, |row| {`, ...rustRowBlock(over), "})");
   }
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
@@ -10057,6 +10079,11 @@ function rustRow(component) {
       "            let next = steps", "                .iter()", "                .filter(|step| width > gpui_kit::px(0.) && width < **step)", "                .count();",
       "            measured.update(cx, |below, cx| {", "                if *below != next {", "                    *below = next;", "                    cx.notify();", "                }",
       "            });", "        },", "        |_, _, _, _| {},", "    )", "    .absolute()", "    .size_full(),", ")");
+  }
+  // The optional title of a named row is its tooltip while it is given (F1987-25.32).
+  const rowTip = component.element === null ? undefined : intoOf(component, "title");
+  if (rowTip !== undefined) {
+    calls.push(`.when(!self.${rustSnake(rowTip.name)}.is_empty(), |row| {`, `    row.tipped(self.${rustSnake(rowTip.name)}.clone(), self.look.look())`, "})");
   }
   // gpuikit lays a grid of one auto-fill track with AutoFillGrid, which takes its count of columns from its width.
   const fill = fillTrackOf(look);

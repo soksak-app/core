@@ -1662,3 +1662,20 @@ test("a row modifier fades, strikes through and shortens the end padding, on eve
   assert.match(rust, /\.when\(self\.removable,\|row\|\{row\.pr\(self\.look\.length\("set-chip-rm-pad"\)\)\}\)/);
   assert.throws(() => readSpec({ components: [{ ...chip, modifiers: [{ modifier: "missing", look: { opacity: "nowhere" } }] }] }, DECLARATION), /opacity nowhere/);
 });
+
+// A named row takes a title that may be absent, its tooltip while it is given, as a chip of a missing plugin names the plugin
+// (F1987-25.32); and a block of when that is wider than its line breaks as rustfmt breaks it.
+test("a named row shows its optional title as its tooltip on every host", () => {
+  const chip = { ...bareRow({ padding: ["u-0", "u-4"] }), element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
+      { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children", label: "label" } };
+  const [row] = readSpec({ components: [chip] }, DECLARATION);
+  assert.match(writerOf("page")(row), /\{ name, label = "", tip = "" \} = \{\}\) \{[^]*if \(tip !== ""\) root\.title = tip;/);
+  assert.match(writerOf("mygo")(row), /\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Tooltip\(tip\)/);
+  const rust = writerOf("gpuikit")(row);
+  assert.ok(rust.includes("tip: impl Into<SharedString>,"), rust);
+  assert.ok(rust.includes(".when(!self.tip.is_empty(), |row| {\n                row.tipped(self.tip.clone(), self.look.look())\n            })"), rust);
+  const unnamed = { ...bareRow(), params: [{ name: "tip", kind: "text", optional: true, into: ["title"] }, { name: "children", kind: "children" }] };
+  assert.throws(() => readSpec({ components: [unnamed] }, DECLARATION), /a parameter into title needs an element name/);
+});
