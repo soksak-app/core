@@ -228,3 +228,18 @@ test("a mygo field reads its checked flag from the value after the edit", () => 
   assert.ok(base >= 0 && read > base && read < drawn.indexOf("\tif field.Hovered()"), drawn);
   assert.throws(() => readSpec({ components: [{ ...checked, parts: { ...checked.parts, check: "value" } }] }, DECLARATION), /check/);
 });
+
+// A framed row of the focus of a field (focusWithin "field") draws the focus of a field while an item holds it: its border in the edge of
+// the focus and the ring outside it, as .c-stepper:focus-within of the design (docs/design/settings-projects-plugins.html:226) (F1987-7.80).
+test("a framed row draws the focus of a field while an item holds the focus", () => {
+  const [row] = readSpec({ components: [box("sampleFramed", { focusWithin: "field", radius: "set-r" })] }, DECLARATION);
+  assert.ok(css(row).includes(".sample-framed:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}"),
+    css(row).join("\n"));
+  const drawn = go(row);
+  assert.ok(drawn.includes("\tif row.FocusWithin() {\n\t\trow.BorderColor(s.palette.Rail)\n\t}") && drawn.includes("s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)")
+    && !drawn.includes("partFocus"), drawn);
+  const native = rust(row);
+  assert.ok(native.includes("row.border_color(p.rail)") && native.includes('.shadow(crate::components::edge_ring(p.acc_soft, d.length("set-focus-ring")))')
+    && !native.includes("part_focus"), native);
+  assert.throws(() => readSpec({ components: [box("sampleBad", { focusWithin: "ring" })] }, DECLARATION), /focusWithin/);
+});
