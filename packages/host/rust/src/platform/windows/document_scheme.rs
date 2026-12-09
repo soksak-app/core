@@ -3,7 +3,8 @@
 //! environment of every region registers the scheme as secure, with an authority and no other origin that may request it, and each
 //! region answers the requests of the scheme in `WebResourceRequested` with a stream of the file, so the host holds no whole copy of it.
 //! An address of another plugin, a path with an empty, `.` or `..` segment, a segment with a backslash or a colon, a bad escape and a
-//! missing file answer 404 with an error record that names the address.
+//! missing file answer 404 with an error record that names the address. The binary path of the region (document_binary.rs) is answered
+//! before a file is looked up.
 
 use std::path::PathBuf;
 
@@ -20,7 +21,7 @@ use webview2_com::{
     WebResourceRequestedEventHandler,
 };
 
-use super::{Region, read_text, region_of};
+use super::{Region, binary, read_text, region_of};
 use crate::platform::Handle;
 use crate::platform::windows::application_log::log_error;
 use crate::platform::windows::ui_thread::error;
@@ -195,7 +196,12 @@ pub(super) fn serve(document: Handle, core: &ICoreWebView2) -> Result<(), String
         let request = unsafe { args.Request() }?;
         let url = read_text(|text| unsafe { request.Uri(text) })?;
         let environment = unsafe { sender.cast::<ICoreWebView2_2>()?.Environment() }?;
-        let response = answer(&environment, &region, &url)?;
+        // The binary path is answered before a file is looked up.
+        let response = match binary::answer(&environment, &region, &sender, &args, &request, &url)?
+        {
+            Some(response) => response,
+            None => answer(&environment, &region, &url)?,
+        };
         unsafe { args.SetResponse(&response) }
     }));
     let mut token = 0i64;

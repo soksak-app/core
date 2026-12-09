@@ -512,7 +512,7 @@ impl Platform for Windows {
         unsupported::set_view_responsiveness(document, responsiveness)
     }
     fn take_document_binary(&self, document: Handle, id: &str) -> Result<Vec<u8>, String> {
-        unsupported::take_document_binary(document, id)
+        document::take_document_binary(document, id)
     }
     fn put_document_binary(
         &self,
@@ -520,7 +520,7 @@ impl Platform for Windows {
         bytes: &[u8],
         content_type: &str,
     ) -> Result<String, String> {
-        unsupported::put_document_binary(document, bytes, content_type)
+        document::put_document_binary(document, bytes, content_type)
     }
     fn add_document_script(&self, document: Handle, source: &str) -> Result<(), String> {
         unsupported::add_document_script(document, source)
