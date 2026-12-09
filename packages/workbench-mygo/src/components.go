@@ -75,16 +75,6 @@ func (s *Shell) drawDividers(c *ui.Context, inset float32) []dividerGrip {
 	return grips
 }
 
-// drawStageEdge draws the line around the stage of width by height at x, y of the box it is drawn in, under the cards. Its corners are
-// those of the rail, and a stage without a padding has square corners.
-func (s *Shell) drawStageEdge(c *ui.Context, x, y, width, height float32) {
-	border, radius := s.palette.BorderWidth, s.palette.Radius+s.palette.StagePad()
-	if s.palette.Seam() {
-		radius = 0
-	}
-	ui.Box(c).Absolute().Left(x).Top(y).Size(width, height).BorderWidth(border, border, border, border).BorderColor(s.palette.Rule).Radius(radius).PassThrough()
-}
-
 // overlayLayer draws children in a layer over the window, above the workbench and its native views.
 func overlayLayer(c *ui.Context, children func()) {
 	ui.Overlay(c, children)

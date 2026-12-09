@@ -384,3 +384,13 @@ export function planeDividerElement(root, { name, grip = false } = {}) {
   return root;
 }
 // generated:end planeDivider
+
+// generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the edge of the stage around the plane, and returns root; its caller places root and fills it.
+ */
+export function planeStageElement(root) {
+  root.className = "stage";
+  return root;
+}
+// generated:end planeStage

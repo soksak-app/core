@@ -15,9 +15,9 @@ use crate::{
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
         GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneDivider,
-        PlaneDropPreview, PlaneFocusMark, PlaneRule, SideColumn, card_body, card_frame, card_place,
-        card_status, card_status_row, dragged, group_card, group_focus_color, head_dot_look, sided,
-        stage, status_note,
+        PlaneDropPreview, PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, card_body, card_frame,
+        card_place, card_status, card_status_row, dragged, group_card, group_focus_color,
+        head_dot_look, sided, stage, status_note,
     },
     components_chrome::ChromeBarAdd,
     components_errors::toast_close,
@@ -148,11 +148,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     let p = draw.palette();
     let gap = draw.applied.gap;
     let seam = gap == 0.;
-    let edge = Frame {
-        border: p.bw,
-        radius: if seam { px(0.) } else { p.r + px(gap / 2.) },
-        color: p.rule,
-    };
+    let edge = PlaneStage::new(px(gap), head_dot_look(draw.look));
     let share = if seam { p.bw } else { px(0.) };
     let height = height + share;
     let inset = draw.applied.stage_inset(&p);

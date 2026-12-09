@@ -3280,7 +3280,40 @@
     {
       "name": "planeStage",
       "family": "card",
-      "summary": "the stage around the plane: gutter padding and its rule-colored edge line",
+      "summary": "the edge of the stage around the plane: its rule-colored line with the radius of the rail",
+      "spec": "planeStage",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".stage"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ":root[data-seam=line] .stage"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeStageElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeStage"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneStage"
+        }
+      ]
+    },
+    {
+      "name": "planeGutter",
+      "family": "card",
+      "summary": "the gutter of the stage around the plane: its padding by the gap and the device grid, and the plane element",
       "spec": null,
       "design": [
         {
@@ -3302,22 +3335,14 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".stage"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .stage"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".plane"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".stage"
         }
       ],
       "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components.go",
-          "symbol": "drawStageEdge"
-        },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "stageBox"

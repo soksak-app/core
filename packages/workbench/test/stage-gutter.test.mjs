@@ -7,8 +7,9 @@ import test from "node:test";
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
 
 test("the stage pads the plane by the gap less its border", () => {
-  const rule = /\.stage\{([^}]*)\}/.exec(css)?.[1];
-  assert.ok(rule, "app.css has no .stage rule");
+  // The generated planeStage draws the edge of .stage in a rule of its own; the hand rule pads it.
+  const rule = /\.stage\{([^}]*--stage-pad:[^}]*)\}/.exec(css)?.[1];
+  assert.ok(rule, "app.css has no .stage rule of its padding");
   assert.match(rule, /--stage-pad:calc\(var\(--half-gap\) \+ var\(--half-gap\) - var\(--bw\)\)/, "the stage pad is not the gap less the border");
 });
 

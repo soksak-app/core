@@ -100,7 +100,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 		}, s.planeUnder(inset, rules), s.planeOver(inset, rules, &grips), func() {
 			// The line around the stage stands where the stage does, outside the box that holds the plane on the grid, and at the seam over
 			// the lines of the bars that it shares.
-			s.drawStageEdge(c, -shiftX, -shiftY, width+shareLeft, stage+shareTop)
+			s.planeStage(c, ui.Rect{X: -shiftX, Y: -shiftY, W: width + shareLeft, H: stage + shareTop})
 			// The plane is the element core.plane below every card. The element tree holds only an element with a role, so the role group
 			// shows it there and in the window snapshot.
 			blur = s.binder.Control(c, "core.plane", "core.card.focus", "")

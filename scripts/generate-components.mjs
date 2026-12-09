@@ -130,7 +130,8 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "corners", "plate", "divider"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "corners", "plate", "divider", "border"]);
+// A border draws the edge of the box that holds it, which its caller places and sizes, as the line around the stage (F1987-8.35).
 // A divider is the grab area of a boundary of the plane of the role separator over the edges of the cards beside it, with its grip at its
 // center; a press and a double press center the boundary and a drag moves it, so a divider has the three gestures (F1987-8.32).
 // A plate fills a rectangle that the caller places, as a stretch of a boundary line of the plane; a flag modifier changes its fill
@@ -234,6 +235,14 @@ const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 // The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share; a border of a chrome metric in the theme
 // color edge and the radius r of a card; and the look at the seam, square: the border width bw and no radius (F1987-8.29).
 const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam"]);
+// The look of a border: the theme token of its line of the theme border width, its radius and the look at the seam, square (F1987-8.35).
+const BORDER_LOOK_KEYS = Object.freeze(["edge", "radius", "seam"]);
+// The radius of a border by its name, in each workbench: r of a card, and r-rail of the rail around the cards, r and half the gap, which
+// --r-rail of the page is (docs/spec/settings.md#values).
+const BORDER_RADII = Object.freeze({
+  r: { page: "var(--r)", mygo: "s.palette.Radius", gpuikit: "self.look.palette.r" },
+  "r-rail": { page: "var(--r-rail)", mygo: "s.palette.Radius+s.palette.HalfGap()", gpuikit: "self.look.palette.r + self.gap / 2." },
+});
 // The look of a divider: the chrome lengths of its grip across and along the line, the fill of the grip at rest and its color while the
 // pointer is over it, the keys focus it or a drag holds it, and the chrome time of the change between the two.
 const DIVIDER_LOOK_KEYS = Object.freeze(["thick", "length", "fill", "active", "transition"]);
@@ -504,9 +513,12 @@ export function readSpec(spec, declaration) {
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
     // Corners are no element: they mark the rectangle of another element and take no pointer (F1987-8.25).
     if (kind === "corners" && component.element !== null) refuse(name, "corners have no element name");
+    // A border is no element: it is the edge of the box that holds it (F1987-8.35).
+    if (kind === "border" && component.element !== null) refuse(name, "a border has no element name");
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
-      || kind === "countdown" || kind === "stack" || kind === "corners" || kind === "plate");
+      || kind === "countdown" || kind === "stack" || kind === "corners" || kind === "plate"
+      || kind === "border");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -671,6 +683,10 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.role !== null) refuse(name, "corners have no role");
       if (component.params.length > 0) refuse(name, "corners take no parameter: the caller gives the rectangle");
+    } else if (kind === "border") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.role !== null) refuse(name, "a border has no role");
+      if (component.params.length > 0) refuse(name, "a border takes no parameter: the caller places its box");
     } else if (kind === "plate") {
       onlyKeys(name, "the part", component.parts, ["kind", "label", "shape"]);
       const named = component.element !== null;
@@ -1117,6 +1133,15 @@ export function readSpec(spec, declaration) {
       for (const key of ["length", "thick"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
       if (component.states.length > 0) refuse(name, "corners have no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "corners have no modifier");
+    } else if (kind === "border") {
+      // The line of a border is of a theme token, the theme border width wide, with the radius of a card or of the rail, square at the seam.
+      onlyKeys(name, "the look", component.look, BORDER_LOOK_KEYS);
+      if (BORDER_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a border needs ${BORDER_LOOK_KEYS.join(", ")}`);
+      if (!tokens.has(component.look.edge)) refuse(name, `the look edge ${component.look.edge} is no theme token`);
+      if (!Object.hasOwn(BORDER_RADII, component.look.radius)) refuse(name, `the look radius of a border is ${Object.keys(BORDER_RADII).join(" or ")}`);
+      if (component.look.seam !== "square") refuse(name, "the seam look of a border is square: no radius");
+      if (component.states.length > 0) refuse(name, "a border has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a border has no modifier");
     } else if (kind === "divider") {
       // The grip of a divider is two chrome lengths, a fill at rest and an active color, which a chrome time changes (F1987-8.32).
       onlyKeys(name, "the look", component.look, DIVIDER_LOOK_KEYS);
@@ -1955,6 +1980,7 @@ function pageFactory(component) {
   if (component.parts.kind === "countdown") return pageCountdownFactory(component);
   if (component.parts.kind === "stack") return pageStackFactory(component);
   if (component.parts.kind === "corners") return pageCornersFactory(component);
+  if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.kind === "divider") return pageDividerFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
@@ -2902,6 +2928,87 @@ function rustCorners(component) {
     "            .children(arms.map(|(x, y, width, height)| {",
     "                div().absolute().left(x).top(y).w(width).h(height).bg(color)",
     "            }))",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+// ---- border (F1987-8.35) ----------------------------------------------------------------------------------------------------------------
+
+/** Sets the class of root, the box whose edge a border draws (F1987-8.35), and returns root; its caller places root and fills it. */
+function pageBorderFactory(component) {
+  return [
+    "/**",
+    ...commentLines(" *", `Sets the class of root to ${component.summary}, and returns root; its caller places root and fills it.`),
+    " */",
+    `export function ${component.name}Element(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a border on the page: the border of its box, the theme border width in its edge color with its radius, square at the seam. */
+function pageBorderRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  return [
+    `${selector}{border:var(--bw) solid ${cssColor(component.look.edge)};border-radius:${BORDER_RADII[component.look.radius].page}}`,
+    `:root[data-seam=line] ${selector}{border-radius:0}`,
+  ].join("\n");
+}
+
+/** The method of a border on the Shell of mygo (F1987-8.35): a box at rect in c that draws only its line and takes no pointer. */
+function goBorder(component) {
+  const { edge, radius } = component.look;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary} along the edge of rect in c: a line of the border width in ${edge} with the radius ${radius}, none at the seam. It takes no pointer.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, rect ui.Rect) {`,
+    `\tborder, radius := s.palette.BorderWidth, ${BORDER_RADII[radius].mygo}`,
+    "\tif s.palette.Seam() {",
+    "\t\tradius = 0",
+    "\t}",
+    "\tui.Box(c).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).BorderWidth(border, border, border, border).",
+    `\t\tBorderColor(${goColor(component, edge)}).Radius(radius).PassThrough()`,
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a border in gpuikit (F1987-8.35): a struct of the gap of the plane, 0 at the seam, whose render fills the box that holds
+ * it with its line.
+ */
+function rustBorder(component) {
+  const type = rustType(component.name);
+  const { edge, radius } = component.look;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: a line of the border width in ${edge} along the edge of the box that holds it, with the radius ${radius}, none at the seam, the gap 0.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    gap: Pixels,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary} at the gap of the plane gap.`),
+    "    pub fn new(gap: Pixels, look: FrameLook) -> Self {",
+    "        Self { gap, look }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "        let radius = match self.gap == Pixels::ZERO {",
+    "            true => Pixels::ZERO,",
+    `            false => ${BORDER_RADII[radius].gpuikit},`,
+    "        };",
+    "        div()",
+    "            .absolute()",
+    "            .top_0()",
+    "            .left_0()",
+    "            .size_full()",
+    "            .border(self.look.palette.bw)",
+    `            .border_color(${rustColor(component, edge)})`,
+    "            .rounded(radius)",
     "    }",
     "}",
   ].join("\n");
@@ -4096,6 +4203,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "countdown") return pageCountdownRules(component);
   if (component.parts.kind === "stack") return pageStackRules(component);
   if (component.parts.kind === "corners") return pageCornersRules(component);
+  if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.kind === "divider") return pageDividerRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
@@ -4787,6 +4895,7 @@ function goMethod(component) {
   if (component.parts.kind === "countdown") return goCountdown(component);
   if (component.parts.kind === "stack") return goStack(component);
   if (component.parts.kind === "corners") return goCorners(component);
+  if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.kind === "divider") return goDivider(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
@@ -6456,6 +6565,7 @@ function rustComponent(component) {
   if (component.parts.kind === "countdown") return rustCountdown(component);
   if (component.parts.kind === "stack") return rustStackComponent(component);
   if (component.parts.kind === "corners") return rustCorners(component);
+  if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.kind === "divider") return rustDivider(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
@@ -8081,7 +8191,7 @@ function pageSpecKinds(components) {
 // the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "corners"
-  && component.parts.kind !== "plate" && component.parts.kind !== "divider";
+  && component.parts.kind !== "plate" && component.parts.kind !== "divider" && component.parts.kind !== "border";
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme

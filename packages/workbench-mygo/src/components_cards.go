@@ -617,3 +617,18 @@ func planeDividerGrip(p *ui.Painter, grip ui.Rect, color ui.Color, dx, dy float3
 }
 
 // generated:end planeDivider
+
+// generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeStage draws the edge of the stage around the plane along the edge of rect in c: a line of the border width in rule with the radius
+// r-rail, none at the seam. It takes no pointer.
+func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
+	border, radius := s.palette.BorderWidth, s.palette.Radius+s.palette.HalfGap()
+	if s.palette.Seam() {
+		radius = 0
+	}
+	ui.Box(c).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).BorderWidth(border, border, border, border).
+		BorderColor(s.palette.Rule).Radius(radius).PassThrough()
+}
+
+// generated:end planeStage

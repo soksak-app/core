@@ -192,7 +192,7 @@ test("the edge of the stage is the generated planeStage border in the three work
   assert.ok(css.includes(":root[data-seam=line] .stage{--stage-pad:0px}"), "the hand rule of the seam keeps only the padding");
   assert.match(read("packages/workbench/components-shell.js"), /planeStageElement\(part\("main", null, null, \{\}, doc\)\)/);
   // Every host rounds the stage by r and half the gap, as the page does.
-  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /s\.palette\.Radius \+ s\.palette\.HalfGap\(\)/);
+  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /s\.palette\.Radius\+s\.palette\.HalfGap\(\)/);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.planeStage\(c, ui\.Rect\{/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components.go"), /func \(s \*Shell\) drawStageEdge/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /self\.look\.palette\.r \+ self\.gap \/ 2\./);

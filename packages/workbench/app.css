@@ -254,13 +254,16 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:end statusButton */
 
 /* Plane */
-/* The stage holds the gutter around the plane with its border, as .cards of docs/design/settings-projects-plugins.html pads the cards by --gut, and pads it
-   by the insets that put the plane on the device pixel grid (alignPlane of device-grid.js). At the seam the inset is the border. */
+/* The stage holds the gutter around the plane inside its edge, the generated planeStage, as .cards of
+   docs/design/settings-projects-plugins.html pads the cards by --gut, and pads it by the insets that put the plane on the device pixel grid (alignPlane of device-grid.js). At the seam the inset is the border. */
+/* generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}
+:root[data-seam=line] .stage{border-radius:0}
+/* generated:end planeStage */
 .stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;
   position:relative;flex:1 1 auto;min-height:0;
   padding:calc(var(--stage-pad) + var(--plane-grid-top)) calc(var(--stage-pad) + var(--plane-grid-right))
-    calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left));
-  border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}
+    calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left))}
 .plane{position:relative;width:var(--fill);height:var(--fill)}
 
 /* There is one kind of card and only the roles differ: whether it takes a ratio or px, and whether it can be moved.
@@ -331,7 +334,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 
    The drop zone of a tab drag has the shape of the seam: no radius and a border of the border width, the width of
    the focus line. A wider border would draw a line thicker than the seam around the place where the tab lands. */
-:root[data-seam=line] .stage{--stage-pad:0px;border-radius:0}
+:root[data-seam=line] .stage{--stage-pad:0px}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
 :root[data-seam=line] .status{border-top-color:var(--rule)}
 :root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{

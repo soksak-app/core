@@ -403,6 +403,30 @@
           "class": "sp-divider"
         }
       }
+    },
+    {
+      "name": "planeStage",
+      "family": "card",
+      "summary": "the edge of the stage around the plane",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "border"
+      },
+      "look": {
+        "edge": "rule",
+        "radius": "r-rail",
+        "seam": "square"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "stage"
+        }
+      }
     }
   ]
 }

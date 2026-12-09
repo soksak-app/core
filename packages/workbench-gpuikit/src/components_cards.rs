@@ -1316,7 +1316,7 @@ pub fn group_frame(
 /// so the stage draws its top line over the bottom line of the space bar and the edge of the plane is one line
 /// ([values](../../../docs/spec/settings.md#values)).
 pub fn stage(
-    edge: Frame,
+    edge: PlaneStage,
     share: Pixels,
     width: Pixels,
     height: Pixels,
@@ -1329,16 +1329,7 @@ pub fn stage(
         .w(width)
         .h(height)
         .overflow_hidden()
-        .child(
-            div()
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-                .border(edge.border)
-                .border_color(edge.color)
-                .rounded(edge.radius),
-        )
+        .child(edge)
         .children(parts)
 }
 
@@ -2780,3 +2771,39 @@ impl RenderOnce for PlaneDivider {
 }
 
 // generated:end planeDivider
+
+// generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneStage is the edge of the stage around the plane: a line of the border width in rule along the edge of the box that holds it, with
+/// the radius r-rail, none at the seam, the gap 0.
+#[derive(IntoElement)]
+pub struct PlaneStage {
+    gap: Pixels,
+    look: FrameLook,
+}
+
+impl PlaneStage {
+    /// new returns the edge of the stage around the plane at the gap of the plane gap.
+    pub fn new(gap: Pixels, look: FrameLook) -> Self {
+        Self { gap, look }
+    }
+}
+
+impl RenderOnce for PlaneStage {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let radius = match self.gap == Pixels::ZERO {
+            true => Pixels::ZERO,
+            false => self.look.palette.r + self.gap / 2.,
+        };
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.rule)
+            .rounded(radius)
+    }
+}
+
+// generated:end planeStage
