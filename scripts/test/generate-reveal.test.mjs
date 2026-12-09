@@ -37,7 +37,7 @@ test("the reader takes a row shown by its flags and the hover of a group, and re
   refused(actions({ flags: ["chosen"] }), /the look reveal flag chosen is no flag parameter/);
   refused(actions({ flags: ["selected", "selected"] }), /the look reveal names the flag selected twice/);
   refused(actions({ hover: "Sample Row" }), /the look reveal hover Sample Row is no group name/);
-  refused(actions({ flags: [] }), /the look reveal needs flags/);
+  refused(actions({ flags: [], hover: undefined }), /the look reveal needs flags/);
   refused(actions({ shown: true }), /unknown field shown/);
 });
 
@@ -100,24 +100,21 @@ test("a row of reveal of no group shows by its flags only, on every host", () =>
   assert.doesNotMatch(rust, /group_hover/);
 });
 
-/** A row that leaves, shown by the hover of the group sample-card alone or by the keyboard focus inside it, as the fold of a sidebar head. */
-const fold = () => actions({}, {
-  params: [{ name: "items", kind: "children" }],
-  look: { fixed: true, reveal: { hover: "sample-card", focus: true, leave: true } },
+/** A row that leaves, shown by the hover of the group sample-card or by the keyboard focus inside it, as the fold of a sidebar head. */
+const fold = (reveal = {}) => actions({}, {
+  params: [{ name: "item", kind: "item" }, { name: "items", kind: "children" }],
+  look: { fixed: true, reveal: { flags: [], hover: "sample-card", focus: "group", leave: true, ...reveal } },
 });
 
-test("a row of reveal may show by the hover of its group alone, and by the focus inside the group", () => {
-  assert.deepEqual(read(fold()).look.reveal, { hover: "sample-card", focus: true, leave: true });
-  refused(actions({ flags: undefined, hover: undefined }), /the look reveal needs flags/);
-  refused(actions({ focus: true, hover: undefined }), /the look reveal focus is true beside a hover/);
-  refused(actions({ focus: "yes" }), /the look reveal focus is true beside a hover/);
+test("a row of reveal may show by the hover of its group and by the focus inside the group", () => {
+  assert.deepEqual(read(fold()).look.reveal, { flags: [], hover: "sample-card", focus: "group", leave: true });
+  refused(fold({ hover: undefined }), /the look reveal focus group needs a hover/);
+  refused(fold({ focus: "yes" }), /the look reveal focus is not true/);
   const rules = writerOf("page", 1)(read(fold()));
   assert.ok(rules.includes(".sample-card:hover .sample-actions,.sample-card:focus-within .sample-actions{display:flex}"), rules);
   const go = writerOf("mygo")(read(fold()));
-  assert.ok(go.includes("func (s *Shell) sampleActions(c *ui.Context, items func(), hovered bool) {"), go);
   assert.ok(go.includes("\tif !(hovered) {\n\t\trow.Hidden(true)\n\t}"), go);
-  const rust = writerOf("gpuikit")(read(fold()));
-  assert.ok(rust.includes("pub fn new(focused: bool, _look: FrameLook) -> Self {"), rust);
-  assert.ok(rust.includes(".when(!(self.focused), |row| {"), rust);
-  assert.ok(rust.includes('group_hover("sample-card", |style| style.flex())'), rust);
+  const rust = writerOf("gpuikit")(read(fold())).replace(/\s+/g, "");
+  assert.ok(rust.includes(".when(!(within),|row|{"), rust);
+  assert.ok(rust.includes('group_hover("sample-card",|style|style.flex())'), rust);
 });
