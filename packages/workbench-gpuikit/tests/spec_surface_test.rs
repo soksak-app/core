@@ -439,6 +439,37 @@ fn a_spec_surface_emits_the_ui_events() {
 }
 
 #[test]
+fn a_spec_surface_commits_the_value_on_enter_and_blur_by_default() {
+    let spec = r#"{"kind": "TextArea", "expose": "note.body", "commit": {"command": "note.save", "params": {"room": "/room"}}}"#;
+    let mut surface = SpecSurface::new("notes", "tab-1", spec, DEFAULT_UI_CAPS).unwrap();
+    let answers = Rc::default();
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "", 0, vec![]),
+        &answers,
+    );
+    surface.frame();
+    surface.set_draft("note.body", "", "메모");
+    let params = json!({"room": "r1", "value": "메모"})
+        .as_object()
+        .unwrap()
+        .clone();
+    let want = SpecCall {
+        command: "note.save".into(),
+        params,
+        revision: 1,
+    };
+    for trigger in ["blur", "enter"] {
+        assert_eq!(
+            surface.commit("note.body", "", trigger, false),
+            Some(want.clone()),
+            "commit on {trigger}"
+        );
+    }
+}
+
+#[test]
 fn a_spec_surface_is_inert_after_the_service_ends() {
     let mut surface = room();
     let answers = Rc::default();

@@ -304,6 +304,24 @@ func TestSpecSurfaceKeepsDraftsAndCommitsOnEnterOutsideComposition(t *testing.T)
 	}
 }
 
+func TestSpecSurfaceCommitsTheValueOnEnterAndBlurByDefault(t *testing.T) {
+	spec := `{"kind": "TextArea", "expose": "note.body", "commit": {"command": "note.save", "params": {"room": "/room"}}}`
+	surface, err := NewSpecSurface("notes", "tab-1", json.RawMessage(spec), sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answers []string
+	offer(surface, "ui.state", roomState(1, "", 0), &answers)
+	surface.Frame()
+	surface.SetDraft("note.body", "", "메모")
+	want := SpecCall{Command: "note.save", Params: map[string]any{"room": "r1", "value": "메모"}, Revision: 1}
+	for _, trigger := range []string{"blur", "enter"} {
+		if call, ok := surface.Commit("note.body", "", trigger, false); !ok || !reflect.DeepEqual(call, want) {
+			t.Fatalf("commit on %s %+v %v, want %+v", trigger, call, ok, want)
+		}
+	}
+}
+
 func TestSpecSurfaceIsInertAfterTheServiceEnds(t *testing.T) {
 	surface := newSpecRoom(t)
 	var answers []string
