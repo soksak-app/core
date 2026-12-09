@@ -117,6 +117,8 @@ fn open(
             "exposureForward" if argument["method"] == "exposure.snapshot" => {
                 Ok(json!({"result": snapshot.clone()}))
             }
+            // The host answers a layout preparation with its ticket and placements, which the placement needs to hold the surfaces.
+            "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             _ => Ok(Value::Null),
         }
     });

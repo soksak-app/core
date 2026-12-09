@@ -5726,7 +5726,13 @@ impl Shell {
             Route::Command => {
                 // Params that the schema of the command refuses are invalid params in every registry
                 // ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
-                if let Some(message) = declarations().params_refusal(&call.command, &call.params) {
+                // A name that the declaration does not hold has no schema: it runs as runtime.command
+                // runs it, which refuses it as not registered.
+                let schema_refusal = match declarations().is_command(&call.command) {
+                    true => declarations().params_refusal(&call.command, &call.params),
+                    false => None,
+                };
+                if let Some(message) = schema_refusal {
                     Err(Refusal {
                         code: registry::INVALID_PARAMS,
                         message,
