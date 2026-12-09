@@ -283,7 +283,7 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
     for text in ["/work/alpha", "git@host:alpha.git", "Enter"] {
         assert_eq!(fonts.line(text), mono, "{text}");
     }
-    for text in ["alpha", "open"] {
+    for text in ["alpha", "day"] {
         assert_ne!(fonts.line(text), mono, "{text}");
     }
 }
