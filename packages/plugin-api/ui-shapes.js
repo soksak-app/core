@@ -302,8 +302,9 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
 
 // generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Sets the class of root to the undo toast of the foot of a settings tab: its text and its undo button, a group labelled by text and returns root. */
-export function toastUndoElement(root, { text = "" } = {}) {
+export function toastUndoElement(root, { name, text = "" } = {}) {
   root.className = "set-toast";
+  if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");
   root.setAttribute("aria-label", text);
   return root;
@@ -408,8 +409,9 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label and returns root. */
-export function controlsNumberElement(root, { label = "", disabled = false } = {}) {
+export function controlsNumberElement(root, { name, label = "", disabled = false } = {}) {
   root.className = "set-stepper";
+  if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
@@ -474,8 +476,9 @@ export function controlsStepUnitTextElement(doc, { text } = {}) {
 
 // generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Sets the class of root to the box of the value of a slider: the number and its unit in one field-high frame of the design width, a group labelled by label and returns root. */
-export function controlsSliderValueBoxElement(root, { label = "", disabled = false } = {}) {
+export function controlsSliderValueBoxElement(root, { name, label = "", disabled = false } = {}) {
   root.className = "set-num-w";
+  if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
@@ -511,8 +514,9 @@ export function controlsSliderUnitElement(doc, { text } = {}) {
 
 // generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Sets the class of root to the box of a search field: the search icon, the field and the key hint in one field-high frame, a group labelled by label and returns root. */
-export function controlsSearchBoxElement(root, { label = "" } = {}) {
+export function controlsSearchBoxElement(root, { name, label = "" } = {}) {
   root.className = "set-search-c";
+  if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", label);
   return root;

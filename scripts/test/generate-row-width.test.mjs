@@ -30,7 +30,7 @@ test("a row of one auto-fill track takes as many columns of its least width as f
   assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fr", "fill:theme-swatch-min-w"] } }] }, declaration),
     /an auto-fill track is the only track of its row/);
   assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fill:probe-width"] } }] }, declaration),
-    /the look columns track fill:probe-width is not fr, auto, a width w- of the scale or fill:<chrome metric>/);
+    /the look columns track fill:probe-width is not fr, auto, a width w- of the scale, a chrome metric or fill:<chrome metric>/);
   const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
   assert.match(read("packages/workbench/settings.css"), /\.set-themes\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
   assert.match(read("packages/workbench-mygo/src/components_settings.go"), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);

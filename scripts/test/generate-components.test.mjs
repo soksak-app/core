@@ -50,7 +50,7 @@ test("each family of the inventory names the target files of the page, mygo and 
   const families = [...new Set(inventory.parts.map((part) => part.family))];
   for (const family of families) assert.ok(Object.hasOwn(generator.FAMILIES, family), `the family ${family} of the inventory has no files`);
   assert.deepEqual(Object.keys(generator.FAMILIES).sort(),
-    ["card", "controls", "debug", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
+    ["card", "controls", "debug", "generic", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
   for (const [family, files] of Object.entries(generator.FAMILIES)) {
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
     for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
@@ -446,7 +446,10 @@ test("the gpuikit writer draws StatusBar and StatusSpacer with the style chains 
   const rust = files["packages/workbench-gpuikit/src/components_bars.rs"];
   const block = (name) => {
     const { start, end } = blocksOf(rust, "components_bars.rs").get(name);
-    return rust.split("\n").slice(start, end + 1).join("\n");
+    const text = rust.split("\n").slice(start, end + 1).join("\n");
+    // The block of StatusBar also holds the bars that it composes (F1987-7.05), from their values struct on.
+    const bars = text.indexOf("\n#[derive(Clone, Debug, Default)]");
+    return bars < 0 ? text : text.slice(0, bars);
   };
   // The hand-written components of components_bars.rs before F1990, with the local bar named row.
   const hand = `#[derive(IntoElement)]
@@ -508,11 +511,8 @@ impl RenderOnce for StatusBar {
         Bound::new(self.binder, self.name, bar).role("group")
     }
 }`.replace("let bar = div()", 'let id = ElementId::Name(self.name.clone());\n        let row = crate::components::accessible(div().id(id), "group", self.name.clone())').replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
-  // The block of statusBar holds the bars of the row after the row (F1987-7.05): the row is the text before the first values struct.
-  const bar = block("statusBar");
-  const bars = bar.indexOf("#[derive(Clone, Debug, Default)]\npub struct WorkStatusBarValues");
-  assert.ok(bars > 0, "statusBar holds no bars");
-  assert.equal(rustTokens(bar.slice(0, bars)), rustTokens(hand));
+  // The block of statusBar holds the bars of the row after the row (F1987-7.05); block reads the row before the first values struct.
+  assert.equal(rustTokens(block("statusBar")), rustTokens(hand));
   assert.equal(rustTokens(block("statusSpacer")), rustTokens(`#[derive(IntoElement)]
 pub struct StatusSpacer;
 
@@ -552,13 +552,13 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
     [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
     [{ ...CHIP_LOOK, wrap: "clip" }, undefined, /the look wrap clip is not none or wrap/],
-    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, padding and radius/],
+    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs a fill or a border, padding and radius/],
     [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
-    [{ ...CHIP_LOOK, size: undefined, scale: "text-caption-at-base", line: "line-height" }, undefined, /the look line needs a size/],
+    [{ ...CHIP_LOOK, size: undefined, line: "line-height" }, undefined, /the look line needs a size or a scale/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
   ]) {
-    assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal);
+    assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal, String(refusal));
   }
 });
 
@@ -954,7 +954,7 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   assert.match(rust, /pubfnkeyed\(mutself,key:implInto<SharedString>\)->Self\{self\.key=Some\(key\.into\(\)\);self\}/);
   assert.match(rust, /letid=ElementId::Name\(self\.key\.unwrap_or_else\(\|\|self\.label\.clone\(\)\)\);/);
   assert.match(rust, /\.rounded\(d\.length\("set-box-r"\)\)\.children\(self\.children\)\}\}/);
-  assert.throws(() => readSpec({ components: [{ ...labelledBox(), role: null }] }, DECLARATION), /a row of a label needs the role group/);
+  assert.throws(() => readSpec({ components: [{ ...labelledBox(), role: null }] }, DECLARATION), /a row of a label needs the role group or list/);
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
 });
 
@@ -1017,7 +1017,7 @@ test("the hover of a button of children underlines its text children, and after 
   assert.match(rust, /\.mb\(declarations\(\)\.length\("set-back-space"\)\)\.hover\(move\|style\|style\.underline\(\)\)/);
   const { components } = JSON.parse(read("docs/spec/components/settings.json"));
   const pressed = { ...components.find((component) => component.name === "settingsBackLink"), states: [{ state: "hover", look: { weight: 600 } }] };
-  assert.throws(() => readSpec({ components: [pressed] }, DECLARATION), /the state hover of a button of children draws only color, background, border, underline/);
+  assert.throws(() => readSpec({ components: [pressed] }, DECLARATION), /the state hover of a button of children draws only color, background, border, underline, opacity and cursor/);
 });
 
 test("a column of scroll scrolls its items in the height of its container, and a row may be as wide as a chrome metric", () => {
@@ -1055,7 +1055,7 @@ test("a row of wrap lays its items on lines that wrap, at least as high as its m
   const [lab] = readSpec({ components: [bareRow({ align: "center", gap: "set-plugin-lab-gap", wrap: true, minHeight: "set-plugin-lab-min-h" })] }, DECLARATION);
   assert.match(writerOf("page", 1)(lab), /\.sample-tools\{display:flex;align-items:center;gap:var\(--set-plugin-lab-gap\);flex-wrap:wrap;min-height:var\(--set-plugin-lab-min-h\)\}/);
   // mygo stretches the lines of a wrapping row to its height, as WebKit does (align-content: normal), so its items stand in the middle.
-  assert.match(writerOf("mygo")(lab), /ui\.Row\(c\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.MinHeight\(s\.metrics\.setPluginLabMinH\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.setPluginLabGap\)/);
+  assert.match(writerOf("mygo")(lab), /ui\.Row\(c\)\.MinHeight\(s\.metrics\.setPluginLabMinH\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.setPluginLabGap\)/);
   assert.match(rustTokens(writerOf("gpuikit")(lab)), /div\(\)\.flex\(\)\.items_center\(\)\.flex_wrap\(\)\.min_h\(d\.length\("set-plugin-lab-min-h"\)\)\.gap\(d\.length\("set-plugin-lab-gap"\)\)/);
   assert.throws(() => readSpec({ components: [bareRow({ wrap: true, direction: "column" })] }, DECLARATION), /the look wrap is true on a row only/);
   assert.throws(() => readSpec({ components: [bareRow({ minHeight: "u-9x" })] }, DECLARATION), /minHeight/);
@@ -1277,7 +1277,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
   const css = writerOf("page", 1)(add);
   for (const rule of ['button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}', 'button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}',
     'button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}',
-    "button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}"]) {
+    "button.bar-tab-add:hover{background:var(--bg4)}"]) {
     assert.ok(css.split("\n").includes(rule), `${rule} in ${css}`);
   }
   for (const part of ["font-family:var(--font-mono)", "font-size:var(--size-title)", "padding:0 var(--u-4)", "border-radius:var(--bar-tab-radius)", "color:var(--muted)"]) {
@@ -1286,7 +1286,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
   assert.ok(!css.includes("zoom"), css);
   const go = writerOf("mygo")(add);
   for (const part of ['.Radius(s.frameLength(s.metrics.barTabRadius))', 'Font(s.fontStack("mono-system"))', '.Height(s.frameLength(s.metrics.spaceTabH))',
-    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', 's.alpha(s.palette.Fg, "alpha-2")']) {
+    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', "background = s.palette.Bg4"]) {
     assert.ok(go.includes(part), `${part} in ${go}`);
   }
   const rust = rustTokens(writerOf("gpuikit")(add));

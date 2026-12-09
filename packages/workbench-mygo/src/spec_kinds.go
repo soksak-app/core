@@ -130,6 +130,42 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugTitle(c, specText(n, "text"))
 	}
+	kinds["debugActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugActions(c, children)
+	}
+	kinds["debugSaveRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugSaveRow(c, children)
+	}
+	kinds["debugRows"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugRows(c, n.Expose, specText(n, "label"), children)
+	}
+	kinds["debugFileActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugFileActions(c, children)
+	}
+	kinds["debugFileSpace"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		debugFileSpace(c)
+	}
+	kinds["debugFileRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugFileRow(c, n.Expose, n.Item, specText(n, "label"), children)
+	}
+	kinds["debugHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugHead(c, children)
+	}
+	kinds["debugFilterRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugFilterRow(c, children)
+	}
+	kinds["debugBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugBar(c, children)
+	}
+	kinds["debugChoiceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugChoiceRow(c, children)
+	}
+	kinds["debugFileText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugFileText(c, n.Expose, specText(n, "text"))
+	}
+	kinds["debugTimelineRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugTimelineRow(c, children)
+	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
 	}
@@ -265,11 +301,17 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["chromeBarAdd"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBarAdd(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"), specTextOr(n, "place", "project"))
 	}
+	kinds["pickerHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.pickerHead(c, specText(n, "text"))
+	}
 	kinds["pickerGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerGroup(c, children, specDepth(n, "depth"))
 	}
 	kinds["pickerItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerItem(c, n.Expose, specCommand(n, "press"), specText(n, "key"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
+	}
+	kinds["closedHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.closedHint(c, children)
 	}
 	kinds["noticeHeading"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeading(c, n.Expose, specText(n, "text"))
@@ -336,9 +378,6 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["settingsMain"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsMain(c, children)
-	}
-	kinds["settingsBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsBody(c, children, &ui.ScrollState{})
 	}
 	kinds["settingsPluginHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginHead(c, children)
@@ -564,6 +603,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugRows"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["debugFileRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["debugFileText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["ChoiceGroup"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
@@ -590,6 +632,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["chromeSettingsChipOpen"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSettingsChipClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
 	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
 	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -610,7 +653,6 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSectionNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsBackLink"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsMenuItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
-	props["settingsBody"] = []SpecProp{{Name: "position", Kind: "scroll", Required: true}}
 	props["settingsStatusList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

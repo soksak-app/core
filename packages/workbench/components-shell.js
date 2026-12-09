@@ -81,7 +81,7 @@ export function workArea(doc = document) {
   const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
-  const hint = part("div", "closedHint", "closed-hint", {}, doc);
+  const hint = closedHintElement(part("div", "closedHint", null, {}, doc));
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
@@ -139,11 +139,20 @@ export function layerSeat() {
   return element("div", "layer-seat slot");
 }
 
-/** The question of a picker, shown above its groups; a layer with no question has no head. */
-export function pickerHead(ask, doc) {
-  return element("div", "picker__head", ask, doc);
+/** The question of a picker, the generated pickerHead, shown above its groups; a layer with no question has no head. */
+export function pickerHead(ask, doc = document) {
+  return pickerHeadElement(doc, { text: ask });
 }
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
+export function pickerHeadElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "picker__head";
+  el.textContent = text;
+  return el;
+}
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Sets the class of root to the heading of a group of the picker, the map of its plane and its name at the depth of the group and returns root. */
 export function pickerGroupElement(root, { depth = 0 } = {}) {
@@ -180,6 +189,13 @@ export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 1
   return el;
 }
 // generated:end pickerItem
+// generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button and returns root. */
+export function closedHintElement(root) {
+  root.className = "closed-hint";
+  return root;
+}
+// generated:end closedHint
 
 /** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
 export function pickerGroup(heading, doc) {

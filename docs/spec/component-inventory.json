@@ -4551,20 +4551,12 @@
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "chromeBrand"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawImageIcon"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "ChromeBrand"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components.rs",
-          "symbol": "ImageIcon"
         }
       ]
     },
@@ -5055,7 +5047,7 @@
       "name": "pickerHead",
       "family": "menu",
       "summary": "The question line at the top of a picker layer; absent when the layer has no question.",
-      "spec": null,
+      "spec": "pickerHead",
       "design": [],
       "page": [
         {
@@ -5064,19 +5056,19 @@
         },
         {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "pickerHead"
+          "symbol": "pickerHeadElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerHead"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerHead"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_head"
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "PickerHead"
         }
       ]
     },
@@ -5253,7 +5245,7 @@
       "name": "closedHint",
       "family": "menu",
       "summary": "The floating hint at the bottom right of the work screen after the settings tab was closed: text and a primary sm reopen button.",
-      "spec": null,
+      "spec": "closedHint",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -5265,6 +5257,10 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".closed-hint"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "closedHintElement"
         },
         {
           "file": "packages/workbench/settings-components.js",
@@ -5279,9 +5275,18 @@
         {
           "file": "packages/workbench-mygo/src/closed_hint.go",
           "symbol": "drawClosedSettingsHint"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "closedHint"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "ClosedHint"
+        }
+      ]
     },
     {
       "name": "controlsButton",
@@ -7102,31 +7107,6 @@
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "Folder"
-        }
-      ]
-    },
-    {
-      "name": "controlsPlainField",
-      "family": "controls",
-      "summary": "the text field of a filter of the debug view: the text field of the component set (controlsTextInput), which grows from twice dbg-act-w",
-      "spec": "controlsTextInput",
-      "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formField"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "controlsTextInput"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "ControlsTextInput"
         }
       ]
     },
@@ -11377,8 +11357,8 @@
     {
       "name": "debugHead",
       "family": "debug",
-      "summary": "head row of the card: the title and the close control, a drag handle",
-      "spec": null,
+      "summary": "head row of the card: the title and the close control over the edge line",
+      "spec": "debugHead",
       "design": [],
       "page": [
         {
@@ -11387,19 +11367,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugCard"
+          "symbol": "debugHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugHead"
+          "symbol": "debugHead"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_head"
+          "symbol": "DebugHead"
         }
       ]
     },
@@ -11498,24 +11478,28 @@
       "name": "debugActions",
       "family": "debug",
       "summary": "wrapping row of the list actions (save all, timeline)",
-      "spec": null,
+      "spec": "debugActions",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__actions"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugActionRow"
+          "symbol": "debugActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_actions"
+          "symbol": "DebugActions"
         }
       ]
     },
@@ -11523,28 +11507,24 @@
       "name": "debugButton",
       "family": "debug",
       "summary": "text button of the view (.ui-button): list actions, bar actions, file actions, timeline select/context/save",
-      "spec": null,
+      "spec": "cardButton",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugButton"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardButtonElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugButton"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "cardButton"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "DebugButton"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "CardButton"
         }
       ]
     },
@@ -11577,7 +11557,7 @@
       "name": "debugFileRow",
       "family": "debug",
       "summary": "a file of the list (core.debug.file): path, size/time facts and three actions",
-      "spec": null,
+      "spec": "debugFileRow",
       "design": [],
       "page": [
         {
@@ -11586,23 +11566,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugRow"
+          "symbol": "debugFileRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileRow"
+          "symbol": "debugFileRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_rows"
+          "symbol": "DebugFileRow"
         }
       ]
     },
@@ -11610,7 +11586,7 @@
       "name": "debugFileActions",
       "family": "debug",
       "summary": "the three fixed action columns of a file row: state (or an empty spacer), view, save",
-      "spec": null,
+      "spec": "debugFileActions",
       "design": [],
       "page": [
         {
@@ -11619,27 +11595,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugRowActions"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSpacer"
+          "symbol": "debugFileActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileActions"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugSpacer"
+          "symbol": "debugFileActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_row"
+          "symbol": "DebugFileActions"
         }
       ]
     },
@@ -11705,24 +11673,28 @@
       "name": "debugBar",
       "family": "debug",
       "summary": "head of a shown file, a state file or the timeline: list button, other buttons, path, note; stays at the top of the pane",
-      "spec": null,
+      "spec": "debugBar",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__bar"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugBar"
+          "symbol": "debugBar"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_bar"
+          "symbol": "DebugBar"
         }
       ]
     },
@@ -11730,32 +11702,28 @@
       "name": "debugFileText",
       "family": "debug",
       "summary": "the text of a shown file (core.debug.text), selectable, opened at its end",
-      "spec": null,
+      "spec": "debugFileText",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__text"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFileTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileText"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "mono"
+          "symbol": "debugFileText"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_text"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "line"
+          "symbol": "DebugFileText"
         }
       ]
     },
@@ -11813,24 +11781,28 @@
       "name": "debugChoiceRow",
       "family": "debug",
       "summary": "row of the choice of the compared state file, as wide as the view, u-6 above the differences (the page rule .dbg-card__filters,.dbg-card__choice that the filter row shares)",
-      "spec": null,
+      "spec": "debugChoiceRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters"
+          "symbol": ".dbg-card__choice"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugChoiceRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugChoiceRow"
+          "symbol": "debugChoiceRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_choice_row"
+          "symbol": "DebugChoiceRow"
         }
       ]
     },
@@ -11838,24 +11810,28 @@
       "name": "debugRows",
       "family": "debug",
       "summary": "monospace group of lines: state differences, state tree, timeline rows",
-      "spec": null,
+      "spec": "debugRows",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__rows"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugRowsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugGroup"
+          "symbol": "debugRows"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_group"
+          "symbol": "DebugRows"
         }
       ]
     },
@@ -11904,7 +11880,7 @@
       "name": "debugTimelineRow",
       "family": "debug",
       "summary": "a row of the timeline: select mark button, context button and the row text",
-      "spec": null,
+      "spec": "debugTimelineRow",
       "design": [],
       "page": [
         {
@@ -11913,23 +11889,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugPick"
+          "symbol": "debugTimelineRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugTimelineRow"
+          "symbol": "debugTimelineRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_timeline_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "DebugRow"
+          "symbol": "DebugTimelineRow"
         }
       ]
     },
@@ -11937,24 +11909,28 @@
       "name": "debugFilterRow",
       "family": "debug",
       "summary": "wrapping row of the timeline filter controls",
-      "spec": null,
+      "spec": "debugFilterRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__filters"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFilterRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFilterRow"
+          "symbol": "debugFilterRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_filter_row"
+          "symbol": "DebugFilterRow"
         }
       ]
     },
@@ -11986,29 +11962,25 @@
     {
       "name": "debugFilterField",
       "family": "debug",
-      "summary": "text field of a timeline filter member (text, class, event, surface, session, cid, run, from, to); runs on submit or blur",
-      "spec": null,
+      "summary": "text field of a timeline filter member (text, class, event, surface, session, cid, run, from, to), controlsTextInput filling its line of the filter row; runs on submit or blur (F1987-7.13)",
+      "spec": "controlsTextInput",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters .set-input"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formField"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFilterField"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextInput"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_filter_field"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsTextInput"
         }
       ]
     },
@@ -12016,24 +11988,28 @@
       "name": "debugSaveRow",
       "family": "debug",
       "summary": "save button of the selected timeline rows with its warning note",
-      "spec": null,
+      "spec": "debugSaveRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__save"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugSaveRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugSaveRow"
+          "symbol": "debugSaveRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_save_row"
+          "symbol": "DebugSaveRow"
         }
       ]
     },
@@ -12755,6 +12731,35 @@
         {
           "file": "src/room/components.ts",
           "symbol": ".ch-dot[data-state=\"work\"]"
+        }
+      ]
+    },
+    {
+      "name": "debugFileSpace",
+      "family": "debug",
+      "summary": "the empty column of the state action of a file row without a state file",
+      "spec": "debugFileSpace",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-row__space"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFileSpaceElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_debug.go",
+          "symbol": "debugFileSpace"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_debug.rs",
+          "symbol": "DebugFileSpace"
         }
       ]
     }

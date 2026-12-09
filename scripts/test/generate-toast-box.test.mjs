@@ -83,7 +83,7 @@ test("mygo returns the placed row, which grows, casts the shadow, clips and take
 
 test("gpuikit grows the row, clips it, takes its height and its chrome radius and casts the shadow", () => {
   const component = written("gpuikit", sampleBox());
-  for (const call of [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".relative()", ".overflow_hidden()", '.h(d.length("toast-line-h"))', '.rounded(d.length("toast-line-h"))',
+  for (const call of [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()", ".relative()", ".overflow_hidden()", '.h(d.length("toast-line-h"))', '.rounded(d.length("toast-line-h"))',
     ".shadow(vec![gpui_kit::BoxShadow {", 'color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),',
     'offset: gpui_kit::point(gpui_kit::px(0.), d.length("toast-shadow-y")),', 'blur_radius: d.length("toast-shadow-blur"),']) {
     assert.ok(component.includes(call), `the component lacks ${call}:\n${component}`);

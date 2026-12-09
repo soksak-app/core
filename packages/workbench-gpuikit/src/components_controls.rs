@@ -847,7 +847,7 @@ pub(crate) type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
 /// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value, and limit the
 /// most characters that the field holds, or none.
 pub(crate) struct FieldEvents {
-    submit: Slot<SharedString>,
+    pub(crate) submit: Slot<SharedString>,
     pub(crate) change: Slot<SharedString>,
     pub(crate) sent: Rc<RefCell<SharedString>>,
     pub(crate) limit: Rc<Cell<Option<usize>>>,

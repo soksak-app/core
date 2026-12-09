@@ -117,8 +117,8 @@ impl HomeRowMissing {
     }
 }
 
-impl RenderOnce for HomeRowMissing {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl HomeRowMissing {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.step("size-caption"))
             .line_height(self.look.step("line-caption"))
@@ -131,7 +131,15 @@ impl RenderOnce for HomeRowMissing {
             None => text.into_any_element(),
         }
     }
+}
+
+impl RenderOnce for HomeRowMissing {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
 }`;
+  // The render records the text of the part for the tests (F1987-7.02, a45b2f0520) around the drawn text.
   assert.equal(rustTokens(blockOf(GPUIKIT, "homeRowMissing")), rustTokens(want));
   const rust = read(GPUIKIT);
   assert.equal(rust.includes("fn home_missing("), false, "gpuikit keeps the hand-written home_missing");
@@ -390,7 +398,7 @@ test("every host draws the key hints of the footer from the spec, and homeHint, 
   assert.match(read("packages/workbench-mygo/src/home_page.go"), /s\.homeFoot\(c, func\(\) \{/);
   assert.equal(read(GPUIKIT).includes("pub fn home_keys("), false, "gpuikit keeps home_keys");
   assert.equal(read(GPUIKIT).includes("pub foot_gap: f32,"), false, "HomeLook keeps foot_gap");
-  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeFoot::new(look.frame)")));
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeFoot::new()")));
 });
 
 // The buttons of a project row (F1987-6.72): homeRowActions, a row of the pin and remove buttons kept in its place at no opacity and shown

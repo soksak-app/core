@@ -31,7 +31,7 @@ const row = (look = {}) => ({
 
 test("the reader takes a row that wraps, and refuses a wrap of a column or of another value", () => {
   assert.equal(read(row()).look.wrap, true);
-  assert.throws(() => read(row({ wrap: "yes" })), /the look wrap is not true/);
+  assert.throws(() => read(row({ wrap: "yes" })), /the look wrap is not true and no basis/);
   assert.throws(() => read(row({ direction: "column" })), /a column does not wrap/);
 });
 

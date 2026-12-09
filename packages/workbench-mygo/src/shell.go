@@ -137,8 +137,13 @@ type metrics struct {
 	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon                                                           float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
 	setTextKbd                                                                                                         float32
-	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                float32
-	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH                                                 float32
+	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
+	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
+	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
+	// The height, the gap and the side padding of the head of the debug card (.set-card__head).
+	setCardHeadH, setCardHeadGap, setCardHeadPadEnd, setCardHeadPadStart float32
+	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight  float32
+	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH   float32
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
 	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
@@ -184,8 +189,12 @@ type metrics struct {
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
 	toastShadowY, toastShadowBlur float32
+	// The declared shadow of the closed settings hint (closed-hint-shadow-y and closed-hint-shadow-blur; closed-hint-shadow-opacity is a chrome number).
+	closedHintShadowY, closedHintShadowBlur float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, orderBadgeMin float32
+	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, orderBadgeMin, noticeBadgeOffset float32
+	// The gap of the bar of the debug view, which the generated debugBar reads (dbg-bar-gap).
+	dbgBarGap float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -363,6 +372,15 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-text-help", &m.setTextHelp)
 	read("set-text-xs", &m.setTextXs)
 	read("set-text-kbd", &m.setTextKbd)
+	read("set-actions-gap", &m.setActionsGap)
+	read("set-actions-margin", &m.setActionsMargin)
+	read("dbg-act-w", &m.dbgActW)
+	read("dbg-row-gap", &m.dbgRowGap)
+	read("dbg-row-h", &m.dbgRowH)
+	read("set-card-head-h", &m.setCardHeadH)
+	read("set-card-head-gap", &m.setCardHeadGap)
+	read("set-card-head-pad-end", &m.setCardHeadPadEnd)
+	read("set-card-head-pad-start", &m.setCardHeadPadStart)
 	read("home-group-pad-top", &m.homeGroupPadTop)
 	read("home-group-pad-x", &m.homeGroupPadX)
 	read("home-group-pad-bottom", &m.homeGroupPadBottom)
@@ -477,12 +495,16 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-shadow-y", &m.toastShadowY)
 	read("toast-shadow-blur", &m.toastShadowBlur)
 	read("toast-more-pad-x", &m.toastMorePadX)
+	read("closed-hint-shadow-y", &m.closedHintShadowY)
+	read("closed-hint-shadow-blur", &m.closedHintShadowBlur)
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
 	read("notice-badge-min", &m.noticeBadgeMin)
 	read("order-badge-min", &m.orderBadgeMin)
 	read("notice-badge-radius", &m.noticeBadgeRadius)
+	read("notice-badge-offset", &m.noticeBadgeOffset)
+	read("dbg-bar-gap", &m.dbgBarGap)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
 	read("notice-shadow-alpha", &m.noticeShadowAlpha)

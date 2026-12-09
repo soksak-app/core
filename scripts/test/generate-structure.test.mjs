@@ -172,7 +172,8 @@ test("a radius of a row that is no radius step and no chrome metric is outside t
 test("the widths take a width step w- of the scale only, and a row with a size parameter refuses its own width", () => {
   assert.deepEqual(read(text({ maxWidth: "w-reading" })).look.maxWidth, "w-reading");
   refused(text({ width: "u-4" }), /the look width u-4 is no width step w- of the scale/);
-  refused(row({ minWidth: "set-menu-w" }), /the look minWidth set-menu-w is no width step w- of the scale/);
+  // A row may be as wide as a chrome metric (F1987-7.37); a text may not.
+  refused(text({ minWidth: "set-menu-w" }), /the look minWidth set-menu-w is no width step w- of the scale/);
   refused(text({ maxWidth: 600 }), /the look maxWidth 600 is no width step w- of the scale/);
   const sized = row({ width: "w-menu" });
   sized.params = [...sized.params, { name: "size", kind: "size" }];

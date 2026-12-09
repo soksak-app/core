@@ -5,10 +5,13 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, WindowControlArea, base::Button, div,
-    prelude::FluentBuilder, px, svg,
+    AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window, WindowControlArea,
+    base::{Button, TextSelection, TextSelectionLayer, input::Copy},
+    div,
+    prelude::FluentBuilder,
+    px, svg,
 };
 
 use crate::{
@@ -343,6 +346,18 @@ impl RenderOnce for WindowRoot {
             .bg(p.bg)
             .text_color(p.fg)
             .stack_font(&self.font)
+            // The window holds the selection of its selectable texts (F1987-8.61): the text selection layer of gpui-base, and the copy
+            // key that gpui_kit::init binds in the key context Root, which copies the selected text, as the Root of gpui-base does.
+            .key_context("Root")
+            .on_action(|_: &Copy, window, cx| {
+                let text = TextSelection::selected_text(window, cx).trim().to_string();
+                if text.is_empty() {
+                    cx.propagate();
+                    return;
+                }
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+            })
+            .child(TextSelectionLayer)
             .when_some(self.down, |root, down| {
                 root.capture_any_mouse_down(move |event, window, cx| {
                     down(event.position, window, cx)
@@ -870,6 +885,7 @@ impl RenderOnce for ChromeBell {
             .w(self.look.length("act-w"))
             .h(self.look.length("act-h"))
             .rounded(self.look.step("r-2"))
+            .ml(self.look.step("u-1"))
             .tipped(self.label.clone(), self.look.look())
             .when(hover, |button| button.bg(background))
             .on_hover(on_hover)
@@ -879,7 +895,8 @@ impl RenderOnce for ChromeBell {
             })
             .child(icon)
             .when_some(self.count, |button, count| {
-                button.child(div().absolute().top_0().right_0().child(count))
+                let offset = self.look.length("notice-badge-offset");
+                button.child(div().absolute().top(offset).right(offset).child(count))
             });
         let bound = Bound::new(self.binder, self.name, button)
             .focus(&focus)
@@ -1370,6 +1387,50 @@ impl RenderOnce for ChromeBarAdd {
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
+/// the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct PickerHead {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl PickerHead {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+impl PickerHead {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("section-tracking", "em"),
+            )
+            .text_color(self.look.palette.muted)
+            .pt(self.look.step("u-2"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for PickerHead {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
@@ -1618,3 +1679,67 @@ impl RenderOnce for PickerItem {
 }
 
 // generated:end pickerItem
+// generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ClosedHint {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ClosedHint {
+    /// new returns the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ClosedHint {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ClosedHint {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .pt(self.look.step("u-4"))
+            .pr(self.look.step("u-6"))
+            .pb(self.look.step("u-4"))
+            .pl(self.look.step("u-8"))
+            .bg(p.bg2)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.line2)
+            .rounded(self.look.step("r-1"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("closed-hint-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), d.length("closed-hint-shadow-y")),
+                blur_radius: d.length("closed-hint-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .children(self.children)
+    }
+}
+
+// generated:end closedHint

@@ -32,5 +32,7 @@ test("every workbench draws the path with the generated part and keeps no hand p
   assert.equal(go.match(/s\.debugPath\(c, /g)?.length, 3);
   const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
   assert.doesNotMatch(rust, /\nfn path\(/);
-  assert.equal(rust.match(/DebugPath::new\(/g)?.length, 2);
+  // The file row draws one path; the bars of a shown file and of a state file, DebugBar since F1987-7.16, draw theirs in screens.rs.
+  const paths = (rust + read("packages/workbench-gpuikit/src/screens.rs")).match(/DebugPath::new\(/g)?.length;
+  assert.equal(paths, 3);
 });

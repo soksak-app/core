@@ -97,12 +97,12 @@ test("a named row takes an item, a label and the role listitem or status, which 
 
 test("the roles listitem and status belong to a named row, and the label of a row is a text parameter", () => {
   for (const [component, refusal] of [
-    [sampleRow("button"), /a row of an element needs the role group, listbox, listitem or status/],
+    [sampleRow("button"), /a row of an element needs the role group, listbox, listitem, status, row or tablist/],
     [sampleName({ role: "status" }), /the role status needs a row of an element name/],
     [sampleName({ role: "listitem" }), /the role listitem needs a row of an element name/],
     [sampleRow("listitem", { parts: { kind: "row", children: "children", label: "missing" } }), /its row is labelled by missing, which is no text parameter/],
     [sampleRow("listitem", { element: null, role: null, params: [{ name: "label", kind: "text" }, { name: "children", kind: "children" }] }),
-      /a row of no element name has no label/],
+      /a row of a label needs the role group or list/],
   ]) {
     assert.throws(() => readOne(component), refusal);
   }

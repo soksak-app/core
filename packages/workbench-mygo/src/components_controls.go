@@ -76,11 +76,6 @@ func (p PlainControls) ringColor(c *ui.Context) ui.Color {
 	return p.Focus
 }
 
-// textWidth is the width of text in the font of the controls.
-func (p PlainControls) textWidth(c *ui.Context, text string) float32 {
-	return textWidth(c, text, p.Size, p.Font)
-}
-
 // generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsLink draws the link of a web address, showing text in the color rail. It opens url with core.url.open under the element name

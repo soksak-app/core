@@ -173,7 +173,7 @@ fn the_lines_that_stand_in_for_rows_record_their_names() {
                     .named(binder, "core.home.no-results"),
             )
             .child(
-                HomeEntry::new(look.frame)
+                HomeEntry::new()
                     .child(HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame))
                     .child(HomeEntryValue::new("~/work", look.frame))
                     .child(
@@ -268,7 +268,7 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
                 ]),
             )
             .child(
-                HomeEntry::new(look.frame)
+                HomeEntry::new()
                     .child(HomeEntryValue::new("git@host:alpha.git", look.frame))
                     .child(div()),
             )

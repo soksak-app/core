@@ -243,6 +243,7 @@ func (s *Shell) chromeToolSeparator(c *ui.Context) {
 func (s *Shell) chromeBell(c *ui.Context, name, command, label, icon string, params any, pressed bool, count func()) {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
+	button.MarginStart(s.frameLength(s.step("u-1")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
 	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
@@ -255,7 +256,8 @@ func (s *Shell) chromeBell(c *ui.Context, name, command, label, icon string, par
 		size := s.frameLength(s.metrics.actIcon)
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
 		if count != nil {
-			ui.Box(c).Absolute().Top(0).Right(0).Children(count)
+			offset := s.frameLength(s.metrics.noticeBadgeOffset)
+			ui.Box(c).Absolute().Top(offset).Right(offset).Children(count)
 		}
 	})
 }
@@ -366,6 +368,15 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
+// the color muted. It is no element.
+func (s *Shell) pickerHead(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))).FontSize(s.frameLength(s.textCaption())).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber("section-tracking", "em"))).TextColor(s.palette.Muted)
+}
+
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
@@ -417,3 +428,12 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 }
 
 // generated:end pickerItem
+// generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// closedHint draws the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
+// element name, and children draws its items. It returns the row, which its caller places.
+func (s *Shell) closedHint(c *ui.Context, children func()) ui.Element {
+	return ui.Row(c).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-8")).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg2).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Line2).Radius(s.step("r-1")).Shadow(0, s.metrics.closedHintShadowY, s.metrics.closedHintShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-opacity", "")))).Children(children)
+}
+
+// generated:end closedHint

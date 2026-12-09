@@ -2,7 +2,7 @@
 // The settings module supplies the content and its state: mount(container) draws the content, front() tells whether the settings tab is in front,
 // and open() tells whether the window has a settings tab. Each is injected so that the chip depends on no module that does not yet export it.
 import { bind } from "./commands.js";
-import { chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement } from "./components-shell.js";
+import { chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, closedHintElement } from "./components-shell.js";
 import { closedHintContent } from "./settings-components.js";
 
 /**
@@ -36,7 +36,7 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   let opened = false;
   let closed = false;
   if (hint) {
-    hint.className = "closed-hint";
+    closedHintElement(hint);
     const hintContent = closedHintContent();
     hint.replaceChildren(...hintContent);
     bind(hintContent[1], "core.settings.open", {});

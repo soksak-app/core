@@ -24,8 +24,9 @@ function bindCommand(el, command, params) {
 
 // generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Sets the class of root to the box of the project home search: the search icon, the field and the key hint in one frame of the launcher, a group labelled by label and returns root. */
-export function homeSearchBoxElement(root, { label = "" } = {}) {
+export function homeSearchBoxElement(root, { name, label = "" } = {}) {
   root.className = "home__search";
+  if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", label);
   return root;

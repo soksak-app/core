@@ -113,7 +113,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 "core.home.open-path",
                 json!({"path": query}),
             );
-            HomeEntry::new(look.frame)
+            HomeEntry::new()
                 .child(HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame))
                 .child(HomeEntryValue::new(query.to_string(), look.frame))
                 .child(open)
@@ -125,7 +125,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 "core.home.clone",
                 json!({"address": query}),
             );
-            HomeEntry::new(look.frame)
+            HomeEntry::new()
                 .child(HomeEntryValue::new(query.to_string(), look.frame))
                 .child(clone)
                 .into_any_element()
@@ -155,8 +155,8 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         (settings.as_str(), "설정 · 플러그인"),
     ];
     let shown = pairs.iter().filter(|(key, _)| !key.is_empty());
-    let keys = HomeFoot::new(look.frame).children(shown.map(|(key, label)| {
-        HomeFootKey::new(look.frame)
+    let keys = HomeFoot::new().children(shown.map(|(key, label)| {
+        HomeFootKey::new()
             .child(HomeFootCap::new(key.to_string(), look.frame))
             .child(HomeFootLabel::new(label.to_string(), look.frame))
     }));

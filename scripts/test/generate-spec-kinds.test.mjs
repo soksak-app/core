@@ -47,6 +47,8 @@ test("a drawer of gpuikit builds the component with the binder, the props, the p
   assert.match(rust, /\.named\(&binder, n\.expose\.clone\(\)\)/);
   assert.match(rust, /StatusBar::new\(\s*&binder,\s*n\.expose\.clone\(\),\s*spec_size\(n, "size"\),\s*spec_length_or\(n, "topLine", look\.palette\.bw\),\s*look,?\s*\)\s*\.children\(children\)/);
   assert.match(rust, /\.on_choose\(spec_choose\(&press, n\)\)/);
+  // A children param that a builder takes as one element gets the children of the node in a box.
+  assert.match(rust, /ChromeBell::new\([^\n]*\.count\(gpui_kit::div\(\)\.children\(children\)\)/);
 });
 
 test("only the renderer and the generated kinds hold drawers of a kind", () => {

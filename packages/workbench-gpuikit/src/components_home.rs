@@ -861,7 +861,7 @@ pub fn home_row(
     .text(project.title.clone())
     .disabled(false)
     .on_press(press.open.clone());
-    let meta = HomeRowMeta::new(look.frame)
+    let meta = HomeRowMeta::new()
         .child(HomeRowMetaLine::new(
             format!("스페이스 {}", project.spaces),
             look.frame,
@@ -922,7 +922,7 @@ pub fn home_row(
         )
         .child(meta)
         .child(
-            HomeRowActions::new(selected, project.pinned, look.frame)
+            HomeRowActions::new(selected, project.pinned)
                 .child(pin)
                 .child(remove),
         )
