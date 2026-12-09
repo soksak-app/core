@@ -48,13 +48,18 @@ export function noticeSeparator(document) {
 
 // The stack of the toasts above the status bar: toastStack of docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
 // generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them, and returns root. */
-export function toastStackElement(root, { form = "card", spread = false } = {}) {
-  root.className = "toasts";
-  root.dataset.form = form;
-  if (spread) root.dataset.spread = "";
-  else delete root.dataset.spread;
-  return root;
+/** Creates the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them in the document doc. */
+export function toastStackElement(doc, { form = "card", spread = false } = {}) {
+  return toastStackUpdate(doc.createElement("div"), { form, spread });
+}
+
+/** Sets the class of el to the stack toastStack, its form form and its spread spread, and returns el. */
+export function toastStackUpdate(el, { form = "card", spread = false } = {}) {
+  el.className = "toasts";
+  el.dataset.form = form;
+  if (spread) el.dataset.spread = "";
+  else delete el.dataset.spread;
+  return el;
 }
 // generated:end toastStack
 

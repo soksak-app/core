@@ -4856,14 +4856,22 @@ const stackWords = (component) => {
 function pageStackFactory(component) {
   const { form, spread } = component.parts;
   const fallback = component.params.find((param) => param.name === form).default;
+  const options = `{ ${form} = ${JSON.stringify(fallback)}, ${spread} = false } = {}`;
+  // The caller keeps the stack it creates once, so the toasts in it keep their identity, and updates its form and spread on each draw
+  // (F1987-36.03).
   return [
-    `/** Sets the class of root to ${component.summary}${stackWords(component)}, and returns root. */`,
-    `export function ${component.name}Element(root, { ${form} = ${JSON.stringify(fallback)}, ${spread} = false } = {}) {`,
-    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
-    `  root.dataset.form = ${form};`,
-    `  if (${spread}) root.dataset.spread = "";`,
-    "  else delete root.dataset.spread;",
-    "  return root;",
+    `/** Creates ${component.summary}${stackWords(component)} in the document doc. */`,
+    `export function ${component.name}Element(doc, ${options}) {`,
+    `  return ${component.name}Update(doc.createElement("div"), { ${form}, ${spread} });`,
+    "}",
+    "",
+    `/** Sets the class of el to the stack ${component.name}, its form ${form} and its spread ${spread}, and returns el. */`,
+    `export function ${component.name}Update(el, ${options}) {`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.dataset.form = ${form};`,
+    `  if (${spread}) el.dataset.spread = "";`,
+    "  else delete el.dataset.spread;",
+    "  return el;",
     "}",
   ].join("\n");
 }

@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardTextElement, noticeCenter, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterSpacer, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeTab, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardTextElement, noticeCenter, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterSpacer, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeTab, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastStackUpdate, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -91,7 +91,7 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
 /** Draws the toasts, the center and the bell of the document. The page redraws them on each change of the notices. */
 export function mountNoticeView(document, store) {
   // The holder is toastStack of the spec, which the form of the setting toastStyle places (docs/spec/notifications.md#toasts).
-  const holder = toastStackElement(document.createElement("div"));
+  const holder = toastStackElement(document);
   holder.id = "toasts";
   const toastNodes = new Map();
   // The counter of the toasts that do not show, made at the first draw, when the core commands are declared: a press opens the notice
@@ -199,7 +199,7 @@ export function mountNoticeView(document, store) {
       node.remove();
       toastNodes.delete(id);
     }
-    toastStackElement(holder, { form: style });
+    toastStackUpdate(holder, { form: style });
     // card shows three toasts and counts the rest; line shows one; deck shows the stack, which the rules spread on hover.
     const shownCount = style === "card" ? Math.min(toasts.length, TOAST_LIMIT) : style === "line" ? Math.min(toasts.length, 1) : toasts.length;
     const rest = toasts.length - shownCount;

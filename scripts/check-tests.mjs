@@ -7424,7 +7424,7 @@ const FEATURE_LINKS = [
   {
     id: "F1033-5",
     implementation: [
-      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(root" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(doc" },
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (s *Shell) drawErrorToasts(" },
     ],
     tests: [
