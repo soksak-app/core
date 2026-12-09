@@ -1261,8 +1261,11 @@ function goTextMethod(component) {
     for (const each of overs.filter((item) => item.state === undefined)) {
       const calls = [];
       const height = each.look.height;
-      if (height !== undefined) calls.push(`.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
-      if (each.look.width !== undefined) calls.push(`.Width(${length(each.look.width)})`);
+      // A height of a chrome metric is the metric of the shell, and the width fill fills the width of the container.
+      if (typeof height === "string") calls.push(`.Height(${length(height)})`);
+      else if (height !== undefined) calls.push(`.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
+      if (each.look.width === "fill") calls.push(".FillWidth()");
+      else if (each.look.width !== undefined) calls.push(`.Width(${length(each.look.width)})`);
       if (each.look.square === true) calls.push(".AspectRatio(1)");
       if (calls.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${local}${calls.join("")}`, "\t}");
     }
