@@ -166,7 +166,16 @@ fn check_plugin_categories(
 }
 
 /// The keywords that a schema may hold (checkSchema of packages/plugin-api).
-const SCHEMA_KEYWORDS: [&str; 6] = ["type", "properties", "required", "items", "enum", "secret"];
+const SCHEMA_KEYWORDS: [&str; 8] = [
+    "type",
+    "properties",
+    "required",
+    "items",
+    "enum",
+    "minimum",
+    "maximum",
+    "secret",
+];
 
 /// The names that a schema type may use (SCHEMA_TYPES of packages/plugin-api).
 const SCHEMA_TYPES: [&str; 7] = [
@@ -491,6 +500,21 @@ pub fn matches_schema(schema: &Map<String, Value>, value: &Value) -> bool {
             return false;
         }
     }
+    // The range limits a number only; a value of another kind is not limited by it. check_schema refused a bound that is no number
+    // before a value is matched.
+    if let Some(number) = value.as_f64() {
+        if schema
+            .get("minimum")
+            .and_then(Value::as_f64)
+            .is_some_and(|minimum| number < minimum)
+            || schema
+                .get("maximum")
+                .and_then(Value::as_f64)
+                .is_some_and(|maximum| number > maximum)
+        {
+            return false;
+        }
+    }
     if let (Some(properties), Some(object)) = (
         schema.get("properties").and_then(Value::as_object),
         value.as_object(),
@@ -582,6 +606,21 @@ fn check_schema(at: &str, value: Option<&Value>) -> Result<(), String> {
         && !raw.as_array().is_some_and(|list| !list.is_empty())
     {
         return Err(format!("{at}: enum must be a non-empty array"));
+    }
+    let mut bounds = [None, None];
+    for (bound, name) in bounds.iter_mut().zip(["minimum", "maximum"]) {
+        if let Some(raw) = schema.get(name) {
+            *bound = Some(
+                raw.as_f64()
+                    .filter(|number| raw.is_number() && number.is_finite())
+                    .ok_or_else(|| format!("{at}: {name} must be a number"))?,
+            );
+        }
+    }
+    if let [Some(minimum), Some(maximum)] = bounds
+        && minimum > maximum
+    {
+        return Err(format!("{at}: minimum must not be greater than maximum"));
     }
     Ok(())
 }
