@@ -11515,7 +11515,7 @@
       "name": "debugTimelineRow",
       "family": "debug",
       "summary": "a row of the timeline: select mark button, context button and the row text",
-      "spec": null,
+      "spec": "debugTimelineRow",
       "design": [],
       "page": [
         {
@@ -11524,23 +11524,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugPick"
+          "symbol": "debugTimelineRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugTimelineRow"
+          "symbol": "debugTimelineRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_timeline_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "DebugRow"
+          "symbol": "DebugTimelineRow"
         }
       ]
     },

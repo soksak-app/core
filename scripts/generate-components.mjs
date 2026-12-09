@@ -837,7 +837,9 @@ export function readSpec(spec, declaration) {
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height !== undefined) textHeight(value.height);
-      if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
+      // A row aligns its items at their center, or at its start, so a text of several lines stands beside its buttons from their top
+      // (F1987-7.19).
+      if (value.align !== undefined && !["center", "start"].includes(value.align)) refuse(name, `the look align ${value.align} is not center or start`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
@@ -2681,6 +2683,7 @@ function pageRulesOf(component) {
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.wrap !== undefined) out.push("flex-wrap:wrap");
     if (look.align === "center") out.push("align-items:center");
+    if (look.align === "start") out.push("align-items:flex-start");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     // A sticky row stays at the top of its scrolling pane, above the rows that scroll under it (F1987-7.16).
@@ -3385,6 +3388,7 @@ function goRow(component) {
   if (look.sticky === true) chain += ".Sticky().Top(0)";
   if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
+  if (look.align === "start") chain += ".AlignItems(ui.Start)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
@@ -5134,6 +5138,7 @@ function rustRow(component) {
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.wrap !== undefined) calls.push(".flex_wrap()");
   if (look.align === "center") calls.push(".items_center()");
+  if (look.align === "start") calls.push(".items_start()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.

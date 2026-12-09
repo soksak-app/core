@@ -686,7 +686,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__rows{font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}
-.dbg-card__pick{display:flex;gap:var(--u-4);align-items:flex-start}
+/* generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__pick{display:flex;align-items:flex-start;gap:var(--u-4);width:var(--fill)}
+/* generated:end debugTimelineRow */
 .dbg-card__pick .ui-button{flex:none}
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}

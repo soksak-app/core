@@ -35,14 +35,6 @@ export function debugSpacer() {
   return document.createElement("span");
 }
 
-/** The selection cell of a timeline row. */
-export function debugPick(selected) {
-  const el = document.createElement("div");
-  el.className = "dbg-card__pick";
-  el.dataset.selected = String(selected);
-  return el;
-}
-
 /** A line of text of the view: a timeline row, a difference or a line of a state tree. */
 export function debugLine(expose) {
   const el = document.createElement("div");
@@ -172,6 +164,14 @@ export function debugFileTextElement(doc, { name, text } = {}) {
   return el;
 }
 // generated:end debugFileText
+
+// generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons and returns root. */
+export function debugTimelineRowElement(root) {
+  root.className = "dbg-card__pick";
+  return root;
+}
+// generated:end debugTimelineRow
 
 // generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to the wrapping row of the controls of the timeline filter, whose items share its lines and returns root. */

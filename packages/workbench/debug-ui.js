@@ -13,7 +13,7 @@ import { MODAL_KEY } from "./card.js";
 import { designIcon } from "./icons.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugLine, debugNoteElement, debugPick, debugRow, debugPathElement, debugRowActions, debugScrim, debugSpacer } from "./components-debug.js";
+import { debugButton, debugCard, debugLine, debugNoteElement, debugRow, debugPathElement, debugRowActions, debugScrim, debugSpacer, debugTimelineRowElement } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
@@ -214,7 +214,8 @@ function drawTimeline() {
   omittedLabel.textContent = `앞쪽 ${timeline.omitted}행은 보관하지 않음`;
   timeline.rows.forEach((row, index) => {
     const selected = timeline.selected.has(rowId(row));
-    const pick = debugPick(selected);
+    const pick = debugTimelineRowElement(document.createElement("div"));
+    pick.dataset.selected = String(selected);
     const choose = debugButton(`select:${index}`, "core.debug.timeline.select", selected ? "●" : "○", "core.debug.timeline.select", { row: index, selected: !selected });
     choose.setAttribute("aria-label", selected ? "행 선택 해제" : "행 선택");
     const around = debugButton(`context:${index}`, "core.debug.timeline.context", "주변", "core.debug.timeline.context", { row: index });

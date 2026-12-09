@@ -278,6 +278,35 @@
           "tag": "pre"
         }
       }
+    },
+    {
+      "name": "debugTimelineRow",
+      "family": "debug",
+      "summary": "a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "start",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__pick"
+        }
+      }
     }
   ]
 }

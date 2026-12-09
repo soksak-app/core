@@ -725,6 +725,52 @@ impl RenderOnce for DebugFileText {
 
 // generated:end debugFileText
 
+// generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugTimelineRow is a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long
+/// row text wraps beside the buttons: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugTimelineRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugTimelineRow {
+    /// new returns a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugTimelineRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugTimelineRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_start()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end debugTimelineRow
+
 /// debug_line draws one line of a state file or of a difference, the element of the name name, in the text color.
 pub fn debug_line(
     binder: &Rc<Binder>,
@@ -867,15 +913,10 @@ pub fn debug_timeline_row(
     row: DebugRow,
 ) -> impl IntoElement {
     let color = if row.context { style.muted } else { style.fg };
-    div()
-        .flex()
-        .flex_row()
-        .items_start()
-        .w_full()
-        .gap(style.space2)
-        .child(debug_button(binder, style, select, None))
-        .child(debug_button(binder, style, context, None))
-        .child(
+    DebugTimelineRow::new(style.look.unframed())
+        .part(debug_button(binder, style, select, None))
+        .part(debug_button(binder, style, context, None))
+        .part(
             Bound::new(
                 binder.clone(),
                 "core.debug.timeline.row",

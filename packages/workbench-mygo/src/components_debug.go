@@ -163,6 +163,16 @@ func (s *Shell) debugFileText(c *ui.Context, name, text string) ui.Element {
 
 // generated:end debugFileText
 
+// generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugTimelineRow draws a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long
+// row text wraps beside the buttons: a row of no element name, and items draws its items.
+func (s *Shell) debugTimelineRow(c *ui.Context, items func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end debugTimelineRow
+
 // drawDebugLineText draws one line of a state file or of a difference.
 func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
@@ -193,7 +203,7 @@ func (s *Shell) drawDebugSaveRow(c *ui.Context, st DebugStyle) {
 
 // drawDebugTimelineRow draws a row of the timeline: its selection and context controls and its text.
 func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, row DebugRow) {
-	ui.Row(c).FillWidth().Gap(st.Space2).Children(func() {
+	s.debugTimelineRow(c, func() {
 		mark, label := "○", "행 선택"
 		if row.Selected {
 			mark, label = "●", "행 선택 해제"
