@@ -88,7 +88,8 @@ func (d *Declarations) CardMinimumWidth() (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	dot, err := metric("card-head-dot")
+	// The accent dot of a head is cardHeadDot of the components spec, of the step u-3.
+	dot, err := metric("u-3")
 	if err != nil {
 		return 0, err
 	}

@@ -926,15 +926,6 @@ export function navButton({ label, iconName, expose, command, params = {}, key, 
   return item;
 }
 
-/** The dot that an enabled plugin shows at the end of its menu item. */
-export function menuDot(title, key) {
-  const dot = element("span", "set-dot");
-  dot.dataset.expose = "core.settings-tab.dot";
-  dot.dataset.key = key;
-  dot.title = title;
-  return dot;
-}
-
 /** The count at the end of a menu item. */
 export function menuCount(text) {
   return element("span", "set-count", text);

@@ -151,17 +151,16 @@ type metrics struct {
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
-	cardTabAtBase                                                                                                                                                                                                                                                                                                                                                                       float32
-	cardTabFont                                                                                                                                                                                                                                                                                                                                                                         string
-	cardHeadGap, cardHeadPad, cardHeadDot, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
+	cardTabAtBase                                                                                                                                                                                                                                                                                                                                                          float32
+	cardTabFont                                                                                                                                                                                                                                                                                                                                                            string
+	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
-	// noticeEntryDot, noticeProgH and noticeProgRadius are the unread dot of an entry and the height and radius of its progress bar
-	// (notice-entry-dot-size, notice-prog-h and notice-prog-radius).
-	noticeEntryDot, noticeProgH, noticeProgRadius float32
+	// noticeProgH and noticeProgRadius are the height and the radius of the progress bar of an entry (notice-prog-h and notice-prog-radius).
+	noticeProgH, noticeProgRadius float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -358,7 +357,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("tab-min-w", &m.tabMinW)
 	read("tab-grab-w", &m.tabGrabW)
 	read("card-head-gap", &m.cardHeadGap)
-	read("card-head-dot", &m.cardHeadDot)
 	read("card-tab-at-base", &m.cardTabAtBase)
 	m.cardTabFont = declared.ChromeValue("card-tab-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -400,7 +398,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
-	read("notice-entry-dot-size", &m.noticeEntryDot)
 	read("notice-prog-h", &m.noticeProgH)
 	read("notice-prog-radius", &m.noticeProgRadius)
 	read("notice-shadow-y", &m.noticeShadowY)

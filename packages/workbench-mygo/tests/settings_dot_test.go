@@ -3,7 +3,7 @@ package workbench_test
 import "testing"
 
 // The dot at the end of the menu item of an enabled plugin is the element core.settings-tab.dot with the item plugin:<id>, and it is
-// 6 points square as the design's .set-dot (docs/spec/settings.md#menu).
+// 6 points square, the step u-3 of settingsMenuDot, as the design's .c-dot (docs/spec/settings.md#menu).
 func TestTheEnabledPluginDotIsSixPointsSquare(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
 	f.clickQuiet("core.chrome.settings", "")

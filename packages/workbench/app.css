@@ -748,8 +748,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
 /* The entry that core.notices.show marked as the shown entry (docs/spec/notifications.md#commands-and-statuses). */
 .notice-center__entry[data-shown="true"] { background: var(--bg); }
-.notice-center__entry[data-read="false"]::before { content: ""; position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); width: var(--notice-entry-dot-size); height: var(--notice-entry-dot-size); border-radius: var(--circle); background: var(--rail); }
-.notice-center__entry[data-read="false"][data-kind="error"]::before { background: var(--no); }
+/* The unread dot (noticeUnreadDot) stands at notice-dot-left and notice-dot-top of its entry; the spec has no field of a place yet. */
+.notice-center__entry > .notice-center__dot { position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); }
 .notice-center__entry[data-kind="error"] .notice-center__mark { color: var(--no); }
 .notice-center__entry[data-kind="warning"] .notice-center__mark { color: var(--warn); }
 .notice-center__entry[data-kind="success"] .notice-center__mark { color: var(--ok); }

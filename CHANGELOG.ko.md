@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-6.8: 알림 항목의 안 읽은 점, 설정 menu에서 켜진 plugin의 점, 카드 머리와 look 미리보기의 강조 점을 page, mygo, gpuikit workbench가 component spec에서 단계 u-3, 6 point로 그린다. 안 읽은 점은 5에서 6 point로 커지고 모든 workbench에서 rail(오류는 no)로 그린다. 카드 머리 점은 7에서 6 point로 작아져서 content card의 최소 너비는 127 대신 126 point다. 설정 menu의 점은 각 workbench에서 role image, label 사용 중인 element `core.settings-tab.dot`이다.
 - F2011-4: mygo와 gpuikit notice center는 panel 테두리와 filter 아래, 각 entry와 foot 위의 선을 그리고, 지우기, 모두 지우기, action button을 page의 글 button으로 그린다.
 - F2011-5: page와 mygo notice center의 스위치 조용히는 label 뒤의 component set 공용 Toggle이 되어, 켜졌는지 보인다.
 - F2011-3: gpuikit notice center의 filter는 page처럼 감싸는 box와 바탕 없이 muted 글로, 선택된 것은 fg와 굵기 600으로 그린다.

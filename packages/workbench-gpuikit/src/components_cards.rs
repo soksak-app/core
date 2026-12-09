@@ -93,6 +93,16 @@ fn points(name: &str) -> f64 {
     f64::from(f32::from(declarations().length(name)))
 }
 
+/// head_dot_look returns the look of the accent dot of a card head, CardHeadDot: the palette and the size of look at the frame factor 1,
+/// as the head of a card draws its lengths without a factor ([rendering](../../../docs/spec/text-size.md#rendering)).
+fn head_dot_look(look: Look) -> FrameLook {
+    FrameLook {
+        palette: look.palette,
+        size: look.size,
+        frame: 1.,
+    }
+}
+
 /// HeadTool is a tool of the head of a content card ([card tools](../../../docs/spec/example-model.md#card-tools)): its element name,
 /// the declared command that it runs, its member of the `acts` of `core.grid`, its declared icon, its title, which is also its
 /// accessible name, whether it is enabled, its pressed state for a switch, the fullscreen toggle and the leader tool, and its press.
@@ -281,7 +291,7 @@ pub struct HeadPresses {
 
 /// CardHead is the head of a content card, the `.card-h` of the design: a band of width and height named `core.card.header` with the
 /// role `group`, with the side padding `card-head-pad`, the gap `card-head-gap` and the line of the theme border width in line under
-/// it (edge, and rule at the seam). It draws the accent dot of `card-head-dot` in the rail color, ≡ (`core.card.tab-list`), the tabs
+/// it (edge, and rule at the seam). It draws the accent dot CardHeadDot in the rail color, ≡ (`core.card.tab-list`), the tabs
 /// of the card, the toggles of the overlays of its shown tab and its tools, and folds them through the head fold by the widths that
 /// it draws: the widths of its tabs and of its toggles as they lay out, and the tool row, the kept tools and ⋯ of `card-button`
 /// ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the stage `bar` the tools stand in their row, the two group split
@@ -365,7 +375,7 @@ impl CardHead {
             width: f64::from(f32::from(self.size.0)),
             padding_left: points("card-head-pad"),
             padding_right: points("card-head-pad"),
-            lead: points("card-head-dot") + gap + button,
+            lead: points("u-3") + gap + button,
             overlays_width: overlays_width(&self.overlays, window),
             gap,
             tools_width: tools_width(&self.look, &self.tools),
@@ -409,7 +419,6 @@ impl RenderOnce for CardHead {
             HeadButton::new(&binder, names, key.clone(), (icon, title), look, press)
         };
         let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
-        let dot = d.length("card-head-dot");
         let row = div()
             .w(self.size.0)
             .h(self.size.1)
@@ -422,13 +431,7 @@ impl RenderOnce for CardHead {
             .overflow_hidden()
             .border_b(look.palette.bw)
             .border_color(self.line)
-            .child(
-                div()
-                    .size(dot)
-                    .flex_shrink_0()
-                    .rounded(dot / 2.)
-                    .bg(look.palette.rail),
-            )
+            .child(CardHeadDot::new(head_dot_look(look)))
             .child(
                 button(
                     ("core.card.space-apps", "core.space.apps"),

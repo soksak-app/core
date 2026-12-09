@@ -277,7 +277,7 @@
       "name": "statusDot",
       "family": "status",
       "summary": "canvas only: the round run-state dot of a member or work item: working (rail), waiting for confirmation (warn), idle (edge)",
-      "spec": null,
+      "spec": "statusDot",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -290,9 +290,28 @@
           "selector": ".d-work"
         }
       ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": []
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".status-dot"
+        },
+        {
+          "file": "packages/workbench/components-bars.js",
+          "symbol": "statusDotElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "statusDot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "StatusDot"
+        }
+      ]
     },
     {
       "name": "activityIcon",
@@ -905,24 +924,28 @@
       "name": "noticeUnreadDot",
       "family": "notice",
       "summary": "unread dot at the left of an unread entry",
-      "spec": null,
+      "spec": "noticeUnreadDot",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__entry[data-read=\"false\"]::before"
+          "symbol": ".notice-center__dot"
+        },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeUnreadDotElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeDot"
+          "symbol": "noticeUnreadDot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_entry"
+          "symbol": "NoticeUnreadDot"
         }
       ]
     },
@@ -2240,7 +2263,7 @@
       "name": "cardHeadDot",
       "family": "card",
       "summary": "the accent dot at the start of a card head",
-      "spec": null,
+      "spec": "cardHeadDot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -2252,18 +2275,22 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".chrome__dot"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardHeadDotElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardHeader"
+          "symbol": "cardHeadDot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "CardHead"
+          "symbol": "CardHeadDot"
         }
       ]
     },
@@ -6956,7 +6983,7 @@
       "name": "settingsMenuDot",
       "family": "settings",
       "summary": "the ok dot at the end of a menu item of an enabled plugin",
-      "spec": null,
+      "spec": "settingsMenuDot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6971,19 +6998,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "menuDot"
+          "symbol": "settingsMenuDotElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsNavItem"
+          "symbol": "settingsMenuDot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu_item"
+          "symbol": "SettingsMenuDot"
         }
       ]
     },

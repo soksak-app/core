@@ -768,8 +768,8 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		}
 		ui.Box(c).Grow(1)
 		if control.dot {
-			// The dot of an enabled plugin is in the ok token, as .c-dot of the design and .set-dot of the web tab; it stands at the end.
-			s.exposedBox(c, "core.settings-tab.dot", "", control.item()).Role(ui.RoleImage).Label("사용 중").Size(pane.navDot, pane.navDot).Radius(pane.navDot / 2).Background(s.palette.Ok)
+			// The dot of an enabled plugin, settingsMenuDot, stands at the end.
+			s.settingsMenuDot(c, "core.settings-tab.dot", "사용 중", control.item())
 		}
 		switch {
 		case control.Badge != "" && control.tone != "":
@@ -867,7 +867,6 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	headH := float32(s.options.Declared.ChromeNumber("head-h", "px"))
 	headPad := float32(s.options.Declared.ChromeNumber("card-head-pad", "px"))
 	headGap := float32(s.options.Declared.ChromeNumber("card-head-gap", "px"))
-	dot := float32(s.options.Declared.ChromeNumber("card-head-dot", "px"))
 	padY := float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px"))
 	padX := float32(s.options.Declared.ChromeNumber("u-6", "px"))
 	lineHeight, err := strconv.ParseFloat(s.options.Declared.ChromeValue("set-preview-line-height"), 64)
@@ -891,7 +890,7 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	card := func(name string, lines ...[]span) {
 		ui.Column(c).Grow(1).MinWidth(0).Border(bw, look.CardBorder).Radius(radius).Background(look.CardBackground).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(headH).Gap(headGap).Padding(0, headPad, 0, headPad).Children(func() {
-				ui.Box(c).Size(dot, dot).Radius(dot / 2).Background(s.palette.Rail).AlignSelf(ui.Center)
+				s.cardHeadDot(c).AlignSelf(ui.Center)
 				ui.Text(c, name).Font(look.HeadFont).FontSize(look.HeadSize).TextColor(look.HeadColor).AlignSelf(ui.Center)
 			})
 			ui.Box(c).FillWidth().Height(bw).Background(look.HeadRule)

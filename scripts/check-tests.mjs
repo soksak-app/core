@@ -6382,7 +6382,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },
       { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics)," },
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := m.cardHeadDot + m.cardHeadGap + m.cardButton" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := s.step(\"u-3\") + m.cardHeadGap + m.cardButton" },
     ],
     tests: [
       { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold edges follow the declared chrome metrics in a table" },

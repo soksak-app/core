@@ -8,12 +8,11 @@ import { minimumCardWidth } from "../head-fit.js";
 test("the minimum card width follows each declared metric in a table", () => {
   const borders = [1, 2];
   const rows = [
-    { name: "the declared metrics", change: {}, want: 127 },
-    { name: "a wider head padding", change: { "card-head-pad": "12px" }, want: 131 },
-    { name: "a wider head gap", change: { "card-head-gap": "10px" }, want: 133 },
-    { name: "a wider button", change: { "card-button": "24px" }, want: 135 },
-    { name: "a wider grab width", change: { "tab-grab-w": "40px" }, want: 135 },
-    { name: "a wider accent dot", change: { "card-head-dot": "9px" }, want: 129 },
+    { name: "the declared metrics", change: {}, want: 126 },
+    { name: "a wider head padding", change: { "card-head-pad": "12px" }, want: 130 },
+    { name: "a wider head gap", change: { "card-head-gap": "10px" }, want: 132 },
+    { name: "a wider button", change: { "card-button": "24px" }, want: 134 },
+    { name: "a wider grab width", change: { "tab-grab-w": "40px" }, want: 134 },
   ];
   const mismatches = [];
   for (const row of rows) {
@@ -24,8 +23,8 @@ test("the minimum card width follows each declared metric in a table", () => {
 });
 
 test("the minimum card width takes the widest declared theme border", () => {
-  assert.equal(minimumCardWidth(CHROME, [1]), 125);
-  assert.equal(minimumCardWidth(CHROME, THEME_BORDER_WIDTHS), 127);
+  assert.equal(minimumCardWidth(CHROME, [1]), 124);
+  assert.equal(minimumCardWidth(CHROME, THEME_BORDER_WIDTHS), 126);
 });
 
 test("a declared metric that is not a length is refused by name", () => {

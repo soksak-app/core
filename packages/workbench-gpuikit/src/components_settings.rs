@@ -9,6 +9,7 @@ use crate::{
     binder::{Binder, Press},
     components::{FrameLook, Palette, Tipped},
     components_binder::Bound,
+    components_cards::CardHeadDot,
     declarations::declarations,
 };
 use gpui_kit::{
@@ -76,9 +77,11 @@ pub struct SettingsPane {
     pub menu_item_h: Pixels,
     pub menu_item_pad_start: Pixels,
     pub menu_icon: Pixels,
-    /// The corner of a menu item (set-r) and the side of the dot of an enabled plugin (set-dot).
+    /// The corner of a menu item (set-r).
     pub menu_item_r: Pixels,
-    pub dot: Pixels,
+    /// The look of the dot of an enabled plugin, SettingsMenuDot: the palette and the size setting at the frame factor 1, as the
+    /// settings tab draws its lengths without a factor.
+    pub dot: FrameLook,
     /// The spaces of the design (u-2, u-4, u-6).
     pub space1: Pixels,
     pub space2: Pixels,
@@ -194,7 +197,11 @@ impl SettingsPane {
             menu_item_pad_start: declared.length("set-menu-item-pad-start"),
             menu_icon: declared.length("set-menu-icon"),
             menu_item_r: declared.length("set-r"),
-            dot: declared.length("set-dot"),
+            dot: FrameLook {
+                palette,
+                size,
+                frame: 1.,
+            },
             space1: declared.length("u-2"),
             space2: declared.length("u-4"),
             space3: declared.length("u-6"),
@@ -613,14 +620,12 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         )
         .child(div().flex_grow(1.))
         .when(item.dot, |button| {
-            button.child(
-                Bound::new(
-                    binder.clone(),
-                    "core.settings-tab.dot",
-                    div().size(pane.dot).rounded(pane.dot / 2.).bg(pane.ok),
-                )
-                .role("img"),
-            )
+            button.child(SettingsMenuDot::new(
+                binder,
+                "core.settings-tab.dot",
+                "사용 중",
+                pane.dot,
+            ))
         })
         .children(item.badge)
         .when_some(item.count.clone(), |button, count| {
@@ -1149,11 +1154,12 @@ pub struct PreviewLook {
     /// The height and the corner of the preview box (set-preview-height, set-preview-radius).
     pub height: Pixels,
     pub radius: Pixels,
-    /// The head of a card: its height, its padding, its gap and its dot (head-h, card-head-pad, card-head-gap, card-head-dot).
+    /// The head of a card: its height, its padding and its gap (head-h, card-head-pad, card-head-gap), and the look of its dot,
+    /// CardHeadDot: the applied palette and size at the frame factor 1, as the preview draws its lengths without a factor.
     pub head_h: Pixels,
     pub head_pad: Pixels,
     pub head_gap: Pixels,
-    pub dot: Pixels,
+    pub dot: FrameLook,
     /// The padding of the body of a card and the line height of its text (set-preview-pad-y, u-6, set-preview-line-height).
     pub pad_y: Pixels,
     pub pad_x: Pixels,
@@ -1169,8 +1175,8 @@ pub struct PreviewLook {
     pub card_radius: Pixels,
     pub half_gap: Pixels,
     pub border: Pixels,
-    /// The colors of the applied theme: the box bg0 with the line edge, each card bg1 with the line2 edge, the head rule line, the dot
-    /// rail, the head and body text fg2 and the bold text fg.
+    /// The colors of the applied theme: the box bg0 with the line edge, each card bg1 with the line2 edge, the head rule line, the
+    /// accent text rail, the head and body text fg2 and the bold text fg.
     pub background: Hsla,
     pub edge: Hsla,
     pub card: Hsla,
@@ -1201,7 +1207,11 @@ impl PreviewLook {
             head_h: declared.length("head-h"),
             head_pad: declared.length("card-head-pad"),
             head_gap: declared.length("card-head-gap"),
-            dot: declared.length("card-head-dot"),
+            dot: FrameLook {
+                palette,
+                size,
+                frame: 1.,
+            },
             pad_y: declared.length("set-preview-pad-y"),
             pad_x: declared.length("u-6"),
             line_height: declared.number("set-preview-line-height"),
@@ -1275,7 +1285,7 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
                 .flex_shrink_0()
                 .gap(look.head_gap)
                 .px(look.head_pad)
-                .child(div().size(look.dot).rounded(look.dot / 2.).bg(look.rail))
+                .child(CardHeadDot::new(look.dot))
                 .child(
                     div()
                         .whitespace_nowrap()
