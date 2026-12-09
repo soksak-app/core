@@ -536,3 +536,55 @@ fn the_binder_element_records_the_command_and_the_params_of_its_press() {
         (None, None)
     );
 }
+
+/// Keyed draws two bound rows of one name with their row keys as items, in the order b, a, and a row of the name without an item.
+struct Keyed {
+    binder: Rc<Binder>,
+}
+
+impl Render for Keyed {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            div()
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div().w(px(30.)).h(px(10.)),
+                    )
+                    .item("b"),
+                )
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div().w(px(30.)).h(px(10.)),
+                    )
+                    .item("a"),
+                )
+                .child(Bound::new(
+                    self.binder.clone(),
+                    "core.card.tab",
+                    div().w(px(30.)).h(px(10.)),
+                )),
+        )
+    }
+}
+
+/// The binder element records the item of its element, the row key of a keyed list, as mygo keys the element Exposed{Name, Item} and
+/// the page sets data-key: the same row has the same item on every host whatever its index, and an element without one records "" (F2117).
+#[test]
+fn the_binder_element_records_the_item_of_its_element() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Keyed {
+        binder: binder.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
+    let items: Vec<(usize, &str)> = tree
+        .iter()
+        .map(|element| (element.index, element.item.as_ref()))
+        .collect();
+    assert_eq!(items, vec![(0, "b"), (1, "a"), (2, "")]);
+}
