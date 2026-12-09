@@ -22,6 +22,20 @@ pub const SECTION_COMMANDS: [&str; 1] = ["core.sidebar.section.select"];
 /// The report name under which the set of a sidebar records the rectangle that it draws in, keyed by the sidebar id.
 pub const SET_RECT: &str = "core.sidebar";
 
+/// The report name under which a shown section records the rectangle that it draws in, keyed by its section surface id, where the
+/// question about a modified section stands ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub const SECTION_RECT: &str = "core.sidebar.section";
+
+/// section_rect returns the bounds in the window of the section of the section surface surface that the last frame drew, or None.
+pub fn section_rect(binder: &Binder, surface: &str) -> Option<gpui_kit::Bounds<Pixels>> {
+    let rect = binder.reported(SECTION_RECT, surface)?;
+    let at = |key: &str| rect[key].as_f64().map(|value| gpui_kit::px(value as f32));
+    Some(gpui_kit::Bounds::new(
+        gpui_kit::Point::new(at("x")?, at("y")?),
+        Size::new(at("w")?, at("h")?),
+    ))
+}
+
 /// DrawnSection is a section of the set of a drawn sidebar that a loaded plugin declares: its declaration, the plugin that declares
 /// it, its section surface id and whether its surface reported changes that are not saved.
 #[derive(Clone, Debug, PartialEq)]
@@ -149,7 +163,7 @@ struct Focused {
 
 impl Model {
     /// loaded_section returns the section id that a loaded plugin declares, with that plugin.
-    fn loaded_section(&self, id: &str) -> Option<(&str, &Section)> {
+    pub(crate) fn loaded_section(&self, id: &str) -> Option<(&str, &Section)> {
         self.plugins.iter().find_map(|plugin| {
             plugin
                 .sections
@@ -328,13 +342,24 @@ impl Model {
     /// right, then each window sidebar of a side with a choice that the frame does not draw, because its switch is off or a fullscreen
     /// card hides it. A window that shows no work screen or no space, or has drawn no plane, has no sidebar.
     pub fn drawn_sidebars(&self, plane: Option<Size<Pixels>>) -> Result<Vec<DrawnSidebar>, String> {
+        if self.screen() != Screen::Work {
+            return Ok(Vec::new());
+        }
+        self.space_sidebars(plane)
+    }
+
+    /// space_sidebars returns the sidebars of the shown space as [drawn_sidebars](Self::drawn_sidebars) does, whatever screen the
+    /// window shows in front of it, or none while the window shows no space or has drawn no plane.
+    pub(crate) fn space_sidebars(
+        &self,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Vec<DrawnSidebar>, String> {
         let space = self
             .opened()
             .and_then(|project| project.active_space())
             .and_then(|space| space["id"].as_str())
             .map(str::to_string);
-        let (Some(space), Some(_)) = (space.filter(|_| self.screen() == Screen::Work), plane)
-        else {
+        let (Some(space), Some(_)) = (space, plane) else {
             return Ok(Vec::new());
         };
         let tree = self.plane_tree(plane)?;

@@ -434,6 +434,9 @@ pub struct Model {
     /// the section surface whose question turned a switch on already, so it waits for the frame that draws the sidebar.
     pub settle_toggle: Option<String>,
     pub settle_toggled: Option<String>,
+    /// card_settle is the card whose close waits for the questions about the modified sections of its sides, which the shell runs
+    /// after the command ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub card_settle: Option<String>,
     /// responder is the first responder of the window that the last event `window-responder` gave, `{owner, surface, document}`,
     /// or None before the first one ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub responder: Option<Value>,
@@ -644,6 +647,7 @@ impl Model {
             settled: None,
             settle_toggle: None,
             settle_toggled: None,
+            card_settle: None,
             responder: None,
             view_focus: HashMap::new(),
             tab_errors: HashMap::new(),
@@ -5428,6 +5432,36 @@ impl Shell {
         });
     }
 
+    /// run_card_settle asks about the modified sections of the sides of the card whose close found them, after its tabs, and closes
+    /// the card when each question proceeds: their changes are discarded or saved, so the close asks about them no more
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    fn run_card_settle(&mut self, cx: &mut Context<Self>) {
+        let Some(card) = self.model.card_settle.take() else {
+            return;
+        };
+        let scope = Settle::Card(card.clone());
+        self.settle_modified(
+            scope.clone(),
+            move |shell, settled, cx| {
+                if !settled {
+                    return;
+                }
+                // default: the sections that the questions settled are those of the scope; a scope that no longer reads has none.
+                let asked = shell
+                    .model
+                    .unsettled(&scope, shell.plane)
+                    .unwrap_or_default();
+                for at in asked {
+                    shell.model.set_modified(&at.tab, false);
+                }
+                if let Err(error) = shell.answer("core.card.close", &json!({ "card": card }), cx) {
+                    shell.model.fail("core.card.close", error);
+                }
+            },
+            cx,
+        );
+    }
+
     /// run_on_view runs command with params on the view of surface as a core caller: the window forwards the request `command.run`
     /// to the view through the host call `exposureForward` without an origin, because no request of the exposure started it, and
     /// runs ended with the result of the command or the message of its refusal ([relay](../../../docs/spec/exposure.md#relay)).
@@ -6627,6 +6661,8 @@ impl Shell {
         self.run_surface_pick(cx);
         // A pick of the save answer of the question of a modified tab runs the save command on its surface.
         self.run_surface_save(cx);
+        // A card close that found modified sections asks about them, and closes the card after the last answer.
+        self.run_card_settle(cx);
         // A tab that the command took out of the window ends its program state and the error of its value.
         self.model.forget_left_programs();
         self.write_layout(before, command, cx);
@@ -6837,13 +6873,28 @@ impl Shell {
                 if !self.model.unsettled_shown(&at) {
                     return;
                 }
-                match self.model.ask_settle(&at, then, &self.binder, self.plane) {
+                // The question of a section can open its side or select it in its set, which the layout stores.
+                let before = self.model.layout_write();
+                let asked = self.model.ask_settle(&at, then, &self.binder, self.plane);
+                self.write_layout(before, "tabs", cx);
+                match asked {
                     Ok(true) => {
                         if let Some(settling) = self.settling.as_mut() {
                             settling.step = SettleStep::Asked(at);
                         }
                     }
-                    Ok(false) => {}
+                    // The question of a section of a window sidebar whose switch is off turns the switch on, as its tool does.
+                    Ok(false) => {
+                        if let Some(side) = self.model.settle_toggle.take() {
+                            match self.model.sidebar_toggle(&json!({ "side": side })) {
+                                Ok(change) => self.store_setting("core.sidebar.toggle", change, cx),
+                                Err(error) => {
+                                    self.model.fail("tabs", error);
+                                    self.end_settling(false, cx);
+                                }
+                            }
+                        }
+                    }
                     Err(error) => {
                         self.model.fail("tabs", error);
                         self.end_settling(false, cx);

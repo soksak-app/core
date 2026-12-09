@@ -18,7 +18,7 @@ use crate::{
     components::{FontStack, FrameLook, StackFont},
     components_binder::{Bound, Measured},
     declarations::declarations,
-    sidebar_sections::{DrawnSection, DrawnSidebar, SET_RECT, height_of},
+    sidebar_sections::{DrawnSection, DrawnSidebar, SECTION_RECT, SET_RECT, height_of},
 };
 
 /// faded is color with its alpha multiplied by share, as the workbench mixes a color into transparency.
@@ -1112,19 +1112,21 @@ pub fn sidebar_set(
         return Some(folded_set(binder, sidebar, calls.select).into_any_element());
     }
     let (width, room) = (width.max(0.), room.max(0.));
-    let content =
-        match (sidebar.tabs(), sidebar.orientation()) {
-            (true, _) => tabs_set(binder, look, sidebar, (width, room), rail, &calls),
-            (false, "horizontal") => {
-                let share = match sidebar.sections.len() {
-                    0 => 0.,
-                    count => width / count as f32,
-                };
-                section_row(
-                    width,
-                    room,
-                    sidebar.sections.iter().map(|section| {
-                        let body = room - caption_h(section, look);
+    let content = match (sidebar.tabs(), sidebar.orientation()) {
+        (true, _) => tabs_set(binder, look, sidebar, (width, room), rail, &calls),
+        (false, "horizontal") => {
+            let share = match sidebar.sections.len() {
+                0 => 0.,
+                count => width / count as f32,
+            };
+            section_row(
+                width,
+                room,
+                sidebar.sections.iter().map(|section| {
+                    let body = room - caption_h(section, look);
+                    measured_section(
+                        binder,
+                        section,
                         section_column_wide(
                             binder,
                             section.section.name.clone(),
@@ -1137,22 +1139,26 @@ pub fn sidebar_set(
                                     [(calls.seat)(&section.surface_id)],
                                 )
                                 .into_any_element()]),
-                        )
-                    }),
-                )
-                .into_any_element()
-            }
-            (false, _) => {
-                let heights = section_heights(&sidebar.sections, look, room);
-                list_column(
-                    SharedString::from(format!("core.sidebar/{}", sidebar.sidebar)),
-                    width,
-                    room,
-                    sidebar
-                        .sections
-                        .iter()
-                        .zip(heights)
-                        .map(|(section, height)| {
+                        ),
+                    )
+                }),
+            )
+            .into_any_element()
+        }
+        (false, _) => {
+            let heights = section_heights(&sidebar.sections, look, room);
+            list_column(
+                SharedString::from(format!("core.sidebar/{}", sidebar.sidebar)),
+                width,
+                room,
+                sidebar
+                    .sections
+                    .iter()
+                    .zip(heights)
+                    .map(|(section, height)| {
+                        measured_section(
+                            binder,
+                            section,
                             section_column(
                                 binder,
                                 section.section.name.clone(),
@@ -1160,16 +1166,32 @@ pub fn sidebar_set(
                                     seat_box(width, height, [(calls.seat)(&section.surface_id)])
                                         .into_any_element(),
                                 ]),
-                            )
-                        }),
-                )
-                .into_any_element()
-            }
-        };
+                            ),
+                        )
+                    }),
+            )
+            .into_any_element()
+        }
+    };
     Some(
         sidebar_named_set(binder, width, room, SetInsets::default(), [content])
             .measure(sidebar.sidebar.clone())
             .into_any_element(),
+    )
+}
+
+/// measured_section reports the rectangle of element, the shown section section, under its section surface id ([SECTION_RECT]),
+/// where the question about a modified section stands.
+fn measured_section(
+    binder: &Rc<Binder>,
+    section: &DrawnSection,
+    element: impl IntoElement,
+) -> Measured {
+    Measured::new(
+        binder.clone(),
+        SECTION_RECT,
+        section.surface_id.clone(),
+        element,
     )
 }
 
@@ -1216,11 +1238,15 @@ fn tabs_set(
         if sidebar.tab.as_deref() != Some(section.section.id.as_str()) {
             return absent_section(binder).into_any_element();
         }
-        set_section(
+        measured_section(
             binder,
-            section.section.name.clone(),
-            height_of(&section.section),
-            [(calls.seat)(&section.surface_id)],
+            section,
+            set_section(
+                binder,
+                section.section.name.clone(),
+                height_of(&section.section),
+                [(calls.seat)(&section.surface_id)],
+            ),
         )
         .into_any_element()
     });

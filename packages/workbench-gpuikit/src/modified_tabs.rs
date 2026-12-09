@@ -10,19 +10,21 @@ use serde_json::json;
 
 use crate::{
     binder::Binder,
-    card_commands::{Pick, Unsaved, card_data_of},
+    card_commands::{Pick, SECTION_ASK, Unsaved, card_data_of},
     commands::ModelCommand,
-    layout::{card_data, state::read_state},
-    shell::Model,
+    layout::{card_data, groups::GroupTree, state::read_state},
+    shell::{Model, Screen},
+    sidebar_sections::section_rect,
 };
 
 /// Settle is what an operation removes or closes, whose modified tabs the window asks about before it proceeds: a space of a
-/// project, a project, or every project of the window.
+/// project, a project, every project of the window, or a card, whose close asks about the sections of its sides after its tabs.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Settle {
     Space { project: String, space: String },
     Project(String),
     Window,
+    Card(String),
 }
 
 /// Unsettled is a modified surface that a settle asks about: its project, its space and its id, a tab id or a section surface id,
@@ -49,10 +51,12 @@ impl Model {
     pub fn unsettled(
         &self,
         scope: &Settle,
-        _plane: Option<Size<Pixels>>,
+        plane: Option<Size<Pixels>>,
     ) -> Result<Vec<Unsettled>, String> {
         let projects: Vec<&str> = match scope {
             Settle::Window => self.open.iter().map(String::as_str).collect(),
+            // The close of a card asks about its tabs itself, and the settle asks about the sections of its sides.
+            Settle::Card(_) => Vec::new(),
             Settle::Project(id) | Settle::Space { project: id, .. } => self
                 .open
                 .iter()
@@ -115,7 +119,107 @@ impl Model {
         }
         // The sort is stable, so the tabs keep their order within the shown space and within the others.
         found.sort_by_key(|at| shown != Some((at.project.as_str(), at.space.as_str())));
+        let first = found
+            .iter()
+            .take_while(|at| shown == Some((at.project.as_str(), at.space.as_str())))
+            .count();
+        let sections = self.unsettled_sections(scope, plane)?;
+        found.splice(first..first, sections);
         Ok(found)
+    }
+
+    /// holds_modified_sections returns whether a side of a content card inside the card id of tree holds a modified section surface
+    /// of the shown space.
+    pub(crate) fn holds_modified_sections(&self, tree: &GroupTree, id: &str) -> bool {
+        let Some(space) = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .and_then(|space| space["id"].as_str())
+        else {
+            return false;
+        };
+        let cards = tree.content_inside(id);
+        self.modified.iter().any(|surface| {
+            surface
+                .strip_prefix(space)
+                .and_then(|rest| rest.strip_prefix('/'))
+                .and_then(|rest| rest.split_once(':'))
+                .is_some_and(|(card, _)| cards.iter().any(|inside| inside == card))
+        })
+    }
+
+    /// unsettled_sections returns the modified section surfaces of the shown space that scope removes or closes, in the order of the
+    /// sidebars that the plane draws: every section of the shown space for the window, its project or the space, and the sections
+    /// of the sides of the content cards inside the card of a card close. Only the shown space holds section surfaces, whose ids are
+    /// `<space id>/<sidebar id>/<section id>` ([sections](../../../docs/spec/plugins.md#sections)).
+    fn unsettled_sections(
+        &self,
+        scope: &Settle,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Vec<Unsettled>, String> {
+        let Some((project, space)) = self.opened().and_then(|project| {
+            project
+                .active_space()
+                .and_then(|space| space["id"].as_str())
+                .map(|space| (project.id.clone(), space.to_string()))
+        }) else {
+            return Ok(Vec::new());
+        };
+        let cards: Option<Vec<String>> = match scope {
+            Settle::Window => self.open.contains(&project).then(Vec::new),
+            Settle::Project(id) => (*id == project).then(Vec::new),
+            Settle::Space {
+                project: id,
+                space: only,
+            } => (*id == project && *only == space).then(Vec::new),
+            Settle::Card(card) => Some(self.plane_tree(plane)?.content_inside(card)),
+        };
+        let Some(cards) = cards else {
+            return Ok(Vec::new());
+        };
+        // The order of the sidebars is the order that the plane draws; while the project home stands in front of the space, no plane
+        // orders them, and the sections keep the order of their ids.
+        let order: Vec<String> = match self.screen() {
+            Screen::Work => self
+                .space_sidebars(plane)?
+                .into_iter()
+                .map(|sidebar| sidebar.sidebar)
+                .collect(),
+            _ => Vec::new(),
+        };
+        let prefix = format!("{space}/");
+        let mut sections: Vec<(String, String)> = self
+            .modified
+            .iter()
+            .filter_map(|surface| {
+                let (sidebar, section) = surface.strip_prefix(&prefix)?.split_once('/')?;
+                (!section.contains('/')).then(|| (sidebar.to_string(), surface.clone()))
+            })
+            .filter(|(sidebar, _)| match scope {
+                Settle::Card(_) => sidebar
+                    .split_once(':')
+                    .is_some_and(|(card, _)| cards.iter().any(|inside| inside == card)),
+                _ => true,
+            })
+            .collect();
+        sections.sort_by_key(|(sidebar, surface)| {
+            (
+                order
+                    .iter()
+                    .position(|drawn| drawn == sidebar)
+                    .unwrap_or(usize::MAX),
+                surface.clone(),
+            )
+        });
+        Ok(sections
+            .into_iter()
+            .map(|(sidebar, surface)| Unsettled {
+                project: project.clone(),
+                space: space.clone(),
+                tab: surface,
+                sidebar: Some(sidebar),
+            })
+            .collect())
     }
 
     /// window_tab returns the stored tab tab of a space of a project tab of the window, or None for a tab that the window does not
@@ -183,6 +287,9 @@ impl Model {
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<bool, String> {
+        if at.sidebar.is_some() {
+            return self.ask_section(at, then, binder, plane);
+        }
         let tree = self.plane_tree(plane)?;
         let (card, tab) = tree
             .cards()
@@ -211,12 +318,78 @@ impl Model {
     /// section that the shown space does not hold is refused.
     pub fn ask_section(
         &mut self,
-        _at: &Unsettled,
-        _then: Unsaved,
-        _binder: &Binder,
-        _plane: Option<Size<Pixels>>,
+        at: &Unsettled,
+        then: Unsaved,
+        binder: &Binder,
+        plane: Option<Size<Pixels>>,
     ) -> Result<bool, String> {
-        Ok(false)
+        let sidebars = self.space_sidebars(plane)?;
+        let held = sidebars
+            .iter()
+            .find(|sidebar| Some(&sidebar.sidebar) == at.sidebar.as_ref())
+            .and_then(|sidebar| {
+                sidebar
+                    .sections
+                    .iter()
+                    .find(|section| section.surface_id == at.tab)
+                    .map(|section| (sidebar, section))
+            });
+        // A card that presents across the plane hides the other cards with their sides and the window sidebars.
+        let hidden = held.is_none_or(|(sidebar, _)| sidebar.window && !sidebar.drawn);
+        if hidden && self.fullscreen.is_some() {
+            self.fullscreen = None;
+            return Ok(false);
+        }
+        let (sidebar, section) =
+            held.ok_or_else(|| format!("no section {} in the shown space", at.tab))?;
+        if hidden {
+            // The switch of the side turns on once; the frames that follow its change draw the sidebar.
+            if self.settle_toggled.as_deref() != Some(at.tab.as_str()) {
+                self.settle_toggled = Some(at.tab.clone());
+                self.settle_toggle = Some(sidebar.side.to_string());
+            }
+            return Ok(false);
+        }
+        if !sidebar.open {
+            let card = sidebar
+                .card
+                .clone()
+                .ok_or_else(|| format!("sidebar {} is folded", sidebar.sidebar))?;
+            self.sidebar_command(
+                "core.card.sidebar.show",
+                &json!({"card": card, "side": sidebar.side, "shown": true}),
+                plane,
+            )?;
+            return Ok(false);
+        }
+        if sidebar.tabs() && sidebar.tab.as_deref() != Some(section.section.id.as_str()) {
+            self.section_command(
+                "core.sidebar.section.select",
+                &json!({"sidebar": sidebar.sidebar, "section": section.section.id}),
+                plane,
+            )?;
+            return Ok(false);
+        }
+        // The question stands at the section that the last frame drew.
+        let Some(rect) = section_rect(binder, &at.tab) else {
+            return Ok(false);
+        };
+        let (name, plugin, card) = (
+            section.section.name.clone(),
+            section.plugin.clone(),
+            sidebar.card.clone(),
+        );
+        self.settled = None;
+        self.ask_surface(
+            format!("{name} {SECTION_ASK}"),
+            &plugin,
+            // default: a window sidebar stands in no card, and the layer of its question names none.
+            card.unwrap_or_default(),
+            rect,
+            at.tab.clone(),
+            then,
+        );
+        Ok(true)
     }
 
     /// settle_answer returns the answer to the question then of the tab tab: None while the question is open, true after its
@@ -252,5 +425,7 @@ impl Model {
             self.picker = None;
         }
         self.settled = None;
+        self.settle_toggle = None;
+        self.settle_toggled = None;
     }
 }

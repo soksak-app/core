@@ -73,6 +73,9 @@ const TAB: &str = "core.card.tab";
 /// The question of a close of a tab with changes that are not saved, after the name of the tab.
 const UNSAVED_ASK: &str = "탭에 저장하지 않은 변경이 있습니다";
 
+/// The question about a section surface with changes that are not saved, after the name of the section.
+pub(crate) const SECTION_ASK: &str = "섹션에 저장하지 않은 변경이 있습니다";
+
 /// UNSAVED_ANSWERS are the keys and the names of the answers of the question of a modified tab: Close without saving closes the tab and
 /// discards its changes, and Do not close keeps it; Save and close comes first for a plugin that declares `surface.save`
 /// ([SAVE_ANSWER], [tab reports](../../../docs/spec/plugins.md#tab-reports)).
@@ -379,7 +382,10 @@ impl Model {
         // silent: a plane whose tree does not read has no anchor bounds; the drawing of the plane reports the error of the tree.
         let tree = self.plane_tree(plane).ok()?;
         match &picker.pick {
-            Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
+            // The question about a section stands at the section.
+            Pick::Unsaved { tab, .. } => self
+                .tab_anchor(binder, &tree, &picker.card, tab)
+                .or_else(|| section_rect(binder, tab)),
             // The context menu of a surface stands at the point of the right click.
             Pick::Surface(_) => Some(picker.opened_at),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
@@ -759,6 +765,12 @@ impl Model {
         }) {
             return self.ask_unsaved(&tree, card, tab, Unsaved::Card(id.to_string()), binder);
         }
+        // The modified sections of the sides of those cards are asked about after the tabs, by a settle that the shell runs, which
+        // closes the card when each question proceeds.
+        if self.holds_modified_sections(&tree, id) {
+            self.card_settle = Some(id.to_string());
+            return Ok(json!({"closed": false}));
+        }
         let tabs: Vec<String> = held
             .iter()
             .filter_map(|(_, tab)| tab["id"].as_str().map(str::to_string))
@@ -794,17 +806,33 @@ impl Model {
         let at = self
             .tab_anchor(binder, tree, card, &id)
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
+        let title = format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false));
+        // default: a tab without a plugin offers no save answer.
+        let plugin = tab["plugin"].as_str().unwrap_or_default().to_string();
+        self.ask_surface(title, &plugin, card.to_string(), at, id, then);
+        Ok(json!({"closed": false}))
+    }
+
+    /// ask_surface opens the question title about the modified surface surface of plugin at the bounds at, in the card card or none
+    /// (empty) for a window sidebar: Save and close first when plugin declares `surface.save`, then Close without saving and Do not
+    /// close, or the answers of the apply of a plugin change for then [Unsaved::Apply]; its discard runs then.
+    pub(crate) fn ask_surface(
+        &mut self,
+        title: String,
+        plugin: &str,
+        card: String,
+        at: Bounds<Pixels>,
+        surface: String,
+        then: Unsaved,
+    ) {
         let (answers, save_answer) = match then {
             Unsaved::Apply => (APPLY_ANSWERS, APPLY_SAVE_ANSWER),
             _ => (UNSAVED_ANSWERS, SAVE_ANSWER),
         };
         // The save answer comes first and only for a plugin that declares surface.save.
-        let save = tab["plugin"]
-            .as_str()
-            .and_then(|plugin| self.save_of(plugin))
-            .map(|_| save_answer);
+        let save = self.save_of(plugin).map(|_| save_answer);
         self.picker = Some(Picker {
-            title: format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false)),
+            title,
             items: save
                 .into_iter()
                 .chain(answers)
@@ -818,14 +846,24 @@ impl Model {
                 })
                 .collect(),
             groups: Vec::new(),
-            card: card.to_string(),
+            card,
             anchor: TAB,
             start: true,
             opened_at: at,
-            pick: Pick::Unsaved { tab: id, then },
+            pick: Pick::Unsaved { tab: surface, then },
             focus: None,
         });
-        Ok(json!({"closed": false}))
+    }
+
+    /// surface_plugin returns the plugin of the surface surface: the plugin of a tab that the window holds, or the plugin that
+    /// declares the section of a section surface `<space id>/<sidebar id>/<section id>`, or None.
+    pub(crate) fn surface_plugin(&self, surface: &str) -> Option<String> {
+        if let Some(tab) = self.window_tab(surface) {
+            return tab["plugin"].as_str().map(str::to_string);
+        }
+        let (_, section) = surface.rsplit_once('/')?;
+        self.loaded_section(section)
+            .map(|(plugin, _)| plugin.to_string())
     }
 
     /// save_of returns the save command that the plugin plugin declares with `surface.save`, or None for a plugin without one.
@@ -851,22 +889,32 @@ impl Model {
         if self.saving.as_deref() == Some(save.tab.as_str()) {
             self.saving = None;
         }
-        let present = self.window_tab(&save.tab).is_some();
+        let tab = self.window_tab(&save.tab).is_some();
+        // A section surface stays while the shown space draws its section.
+        let section = !tab
+            && self.space_sidebars(plane)?.iter().any(|sidebar| {
+                sidebar
+                    .sections
+                    .iter()
+                    .any(|section| section.surface_id == save.tab)
+            });
+        let present = tab || section;
         let failure = match ran {
             Err(cause) => Some(save_failed(&save.command, &cause)),
             Ok(_) if present && self.modified.contains(&save.tab) => Some(TabError {
-                text: unsaved_text(&save.command, "tab"),
+                text: unsaved_text(&save.command, if tab { "tab" } else { "section" }),
                 cause: None,
             }),
             Ok(_) => None,
         };
         match (failure, present) {
-            (Some(error), true) => {
+            (Some(error), true) if tab => {
                 self.set_tab_error(&save.tab, Some(error));
                 return Ok(Value::Null);
             }
-            // The tab left the window while it saved, so no card shows the failure, which the error display of the window shows.
-            (Some(error), false) => {
+            // A section has no card, and a tab that left the window while it saved has none any more, so the error display of the
+            // window shows the failure.
+            (Some(error), _) => {
                 return Err(match error.cause {
                     Some(cause) => format!("{}; full cause: {cause}", error.text),
                     None => error.text,
@@ -1282,13 +1330,9 @@ impl Model {
                 // The shell runs the save command on the surface of the tab, and its answer runs what follows the save.
                 ("save", then) => {
                     let command = self
-                        .window_tab(&tab)
-                        .and_then(|held| {
-                            held["plugin"]
-                                .as_str()
-                                .and_then(|plugin| self.save_of(plugin))
-                        })
-                        .ok_or_else(|| format!("tab {tab} has no save command"))?;
+                        .surface_plugin(&tab)
+                        .and_then(|plugin| self.save_of(&plugin))
+                        .ok_or_else(|| format!("surface {tab} has no save command"))?;
                     self.saving = Some(tab.clone());
                     self.surface_save = Some(SurfaceSave { tab, command, then });
                     Ok(Value::Null)
