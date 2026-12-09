@@ -84,7 +84,7 @@ test("the reader takes a mark of a declared icon in a token or a tone that turns
   refused(sampleMark({ look: { size: "notice-glyph", stroke: "bold", color: "kind" } }), /the look stroke bold is no named stroke of iconStrokes/);
   refused(sampleMark({ look: { size: "notice-glyph", stroke: "icon", color: "kind", diameter: "u-3" } }), /the look has the unknown field diameter/);
   refused(sampleMark({ states: [{ state: "hover", look: { color: "fg" } }] }), /a mark has no state/);
-  refused(sampleMark({ parts: { kind: "mark", icon: "icon" } }), /the flag parameter turning is read by no state and no modifier/);
+  refused(sampleMark({ parts: { kind: "mark", icon: "icon" } }), /the flag parameter turning is read by no state/);
 });
 
 // The page draws the declared icon in a span of its class, the tone as data-kind, and the turn as data-turning, which no rule turns while the
