@@ -953,6 +953,16 @@ test("a row of grow takes the room of its container, and a column of scroll keep
   assert.throws(() => readSpec({ components: [bareRow({ grow: 1 })] }, DECLARATION), /the look grow is not true/);
 });
 
+test("a row of wrap lays its items on lines that wrap, at least as high as its minHeight", () => {
+  const [lab] = readSpec({ components: [bareRow({ align: "center", gap: "set-plugin-lab-gap", wrap: true, minHeight: "set-plugin-lab-min-h" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(lab), /\.sample-tools\{display:flex;align-items:center;gap:var\(--set-plugin-lab-gap\);flex-wrap:wrap;min-height:var\(--set-plugin-lab-min-h\)\}/);
+  // mygo stretches the lines of a wrapping row to its height, as WebKit does (align-content: normal), so its items stand in the middle.
+  assert.match(writerOf("mygo")(lab), /ui\.Row\(c\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.MinHeight\(s\.metrics\.setPluginLabMinH\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.setPluginLabGap\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(lab)), /div\(\)\.flex\(\)\.items_center\(\)\.flex_wrap\(\)\.min_h\(d\.length\("set-plugin-lab-min-h"\)\)\.gap\(d\.length\("set-plugin-lab-gap"\)\)/);
+  assert.throws(() => readSpec({ components: [bareRow({ wrap: true, direction: "column" })] }, DECLARATION), /the look wrap is true on a row only/);
+  assert.throws(() => readSpec({ components: [bareRow({ minHeight: "u-9x" })] }, DECLARATION), /minHeight/);
+});
+
 test("a slot child holds a children parameter at the end, and a selected button draws its weight and no hover", () => {
   const [item] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsMenuItem")] }, DECLARATION);
   const page = writerOf("page", 1)(item);
