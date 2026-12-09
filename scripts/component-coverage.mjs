@@ -128,6 +128,12 @@ export function families(states) {
   return [...out.values()].map(({ seen, ...family }) => family);
 }
 
+/**
+ * The theme shape radii: r of a card and r-rail of the rail around the cards, which the settings write from the theme and the gap
+ * (docs/spec/settings.md#values). They are tokens, as a color is, so a radius of them is on the scale.
+ */
+const THEME_RADII = new Set(["r", "r-rail"]);
+
 /** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
 const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
 
@@ -147,7 +153,8 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
   // A named ratio of a step or a chrome metric is on the scale when the scale declares the ratio.
   const onScale = (field, value) => (value !== null && typeof value === "object"
     ? steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of)
-    : typeof value === "string" && (chrome.has(value) || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))));
+    : typeof value === "string" && (chrome.has(value) || (field === "radius" && THEME_RADII.has(value))
+      || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))));
   const width = (value) => chrome.has(value) || (steps.has(value) && String(value).startsWith("w-"));
   const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
   const check = (component, place, look) => {

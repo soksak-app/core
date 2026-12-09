@@ -232,7 +232,7 @@ const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 // The look of corners: the theme token of the arms, the chrome metric of the length of an arm and that of its thickness.
 const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 // The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share; a border of a chrome metric in the theme
-// color edge and the radius r of a card; and the look at the seam, the border width bw and no radius (F1987-8.29).
+// color edge and the radius r of a card; and the look at the seam, square: the border width bw and no radius (F1987-8.29).
 const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam"]);
 // The look of a divider: the chrome lengths of its grip across and along the line, the fill of the grip at rest and its color while the
 // pointer is over it, the keys focus it or a drag holds it, and the chrome time of the change between the two.
@@ -1136,8 +1136,8 @@ export function readSpec(spec, declaration) {
       if ((border === undefined) !== (edge === undefined)) refuse(name, "a plate of a border needs its edge color, and an edge a border");
       if (edge !== undefined) color("the look edge", edge);
       if (radius !== undefined && radius !== "r") refuse(name, "the look radius of a plate is r, the radius of a card");
-      if (seam !== undefined && !(Object.keys(seam).length === 2 && seam.border === "bw" && seam.radius === 0 && border !== undefined)) {
-        refuse(name, "the seam look of a plate is the border bw and the radius 0, of a plate of a border");
+      if (seam !== undefined && !(seam === "square" && border !== undefined)) {
+        refuse(name, "the seam look of a plate is square: the border width bw and no radius, of a plate of a border");
       }
       if (component.states.length > 0) refuse(name, "a plate has no state");
       for (const modifier of component.modifiers ?? []) {
@@ -3178,7 +3178,7 @@ function pagePlateRules(component) {
   const box = [...(border === undefined ? [] : [`border:var(--${border}) solid ${cssColor(edge)}`]), ...(radius === undefined ? [] : [`border-radius:var(--${radius})`])];
   return [
     `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box].join(";")}}`,
-    ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--${seam.border})}`]),
+    ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--bw)}`]),
     ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
       .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),
   ].join("\n");

@@ -331,10 +331,7 @@
         "border": "drop-border",
         "edge": "focus",
         "radius": "r",
-        "seam": {
-          "border": "bw",
-          "radius": 0
-        }
+        "seam": "square"
       },
       "states": [],
       "behaviors": [],
