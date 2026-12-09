@@ -28,6 +28,9 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const stepNames = (scale) => new Set(scale === undefined ? [] : Object.keys(scaleOf({ size: 13, radius: 10 }, scale)));
 /** The steps of the scale of the workbench, which the writers tell from the chrome metrics. */
 const STEPS = stepNames(JSON.parse(readFileSync(join(ROOT, "packages/workbench/workbench.json"), "utf8")).scale);
+// The one focus of a part (docs/spec/cases/part-focus.json): the theme tokens of its edge and its ring, the width of the edge and the
+// chrome length of the ring, which a focused press part and a row of the look focusWithin draw.
+const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
@@ -113,7 +116,9 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+// A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
+  ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
 const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted"]);
@@ -331,6 +336,9 @@ export function readSpec(spec, declaration) {
         color("the look borderTop", value.borderTop.color);
       }
       if (value.text !== undefined) look("the look text", value.text);
+      // The focus of a row is that of its element, so a row of no element name takes none.
+      if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
+      if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -544,10 +552,18 @@ function pageRules(component) {
     }
     // A row of the frame zooms by the frame text factor while the root holds it.
     const frame = look.frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
-    return [`${selector}{${out.join(";")}}`, ...frame].join("\n");
+    const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)] : [];
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus].join("\n");
   }
   return pageTextRules(component);
 }
+
+/**
+ * The rule of the focus of a part at selector: the edge as the outline around the box, which the page draws over the ring, a shadow as
+ * wide as the edge and the ring together, as the focus of a settings slider draws them.
+ */
+const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
+  + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
 
 /** The rules of a text or a button on the page. */
 function pageTextRules(component) {
@@ -569,6 +585,8 @@ function pageTextRules(component) {
     const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}` : `${selector}:${state.state}`;
     rules.push(`${stateSelector}{${stateDeclarations.join(";")}}`);
   }
+  // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
+  if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
 }
 
@@ -697,6 +715,9 @@ function goRow(component) {
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
+  const focused = look.focusWithin === true;
+  if (focused) chain = `row := ${chain}\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   chain += `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
@@ -774,6 +795,8 @@ function goTextMethod(component) {
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo).join("");
     lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}`);
+    // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
+    lines.push("\ts.partFocus(button, button.FocusVisible(), 0)");
     if (hover === undefined) {
       lines.push(`\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
     } else {
@@ -918,7 +941,9 @@ function rustRow(component) {
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, "look",
     "children: Vec::new()"];
-  const calls = [".flex()"];
+  // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
+  const focused = look.focusWithin === true;
+  const calls = [...(focused ? [`.id(ElementId::Name(self.${element}.clone()))`, ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
@@ -939,6 +964,9 @@ function rustRow(component) {
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
   if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  // The row draws the focus of a part while an item holds the focus, and not while it holds it itself, as a press on the row gives the
+  // focus to the row in gpuikit and to no element on the page.
+  if (focused) calls.push(".when(within, |row| row.shadow(part_focus(&self.look)))");
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
@@ -983,7 +1011,9 @@ function rustRow(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    ...(focused ? [`        let focus = part_focus_handle(ElementId::Name(self.${element}.clone()), false, window, cx);`,
+      "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
@@ -1081,13 +1111,23 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
   }
-  lines.push("}", "", `impl RenderOnce for ${type} {`, "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  lines.push("}", "", `impl RenderOnce for ${type} {`,
+    press ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  // A press part keeps a focus handle of the window under its id, so the keys stop at it, and draws the focus of a part while they focus
+  // it; a disabled part is no stop of the keys, as the page and mygo pass over a disabled button.
+  if (press) {
+    const id = `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
+    const one = `        let id = ElementId::Name(${id});`;
+    lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
+      `        let focus = part_focus_handle(id.clone(), ${disabled ? "!self.disabled" : "true"}, window, cx);`,
+      "        let ring = part_focus(&self.look);");
+  }
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
   const local = press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
-  if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
+  if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   lines.push(...rustLook(component, look, "            "));
   if (hover !== undefined) {
     const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : [])];
@@ -1105,6 +1145,7 @@ function rustTextComponent(component) {
     const body = one.length <= 100 ? [one] : [`                ${local}`, ...calls.map((call) => `                    ${call}`)];
     lines.push(`            .when(self.${state.state}, |${local}| {`, ...body, "            })");
   }
+  if (press) lines.push("            .focus_visible(move |style| style.shadow(ring))");
   // A disabled button takes no press, as the page and mygo give a disabled button none.
   if (press && disabled) {
     // The formatter puts the two arguments on their own lines, as the call is wider than a chain item may be.
@@ -1115,12 +1156,13 @@ function rustTextComponent(component) {
   }
   lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (named) {
-    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`,
+    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, ...(press ? ["                .focus(&focus)"] : []),
       ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []),
       ...(component.role === "paragraph" ? ['                .role("paragraph")'] : []), `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else if (!bare) {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
+    if (press) lines.push("            .focus(&focus)");
     if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
     if (component.role === "heading") lines.push(`            .level(${component.level})`);
     if (component.role === "radio") lines.push("            .checked(self.checked)");

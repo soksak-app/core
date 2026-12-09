@@ -78,6 +78,8 @@ look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme toke
 
 - flag의 state(`checked`, `expanded`, `disabled`, `active`, `highlighted`)는 같은 이름의 flag parameter가 켜진 동안 자기 `color`와 `weight`를 그린다. reader는 그 flag가 없는 state와 어떤 state도 읽지 않는 flag를 거부한다. `expanded`와 `disabled`는 button part가 필요하고, `checked`는 role `radio`가 필요하다. page는 요소에 `aria-checked`, `aria-expanded`, `disabled`, `data-active`, `data-highlighted`를 표시하고 그 표시로 state를 그린다. mygo는 누르는 요소에 `Checked`, `Expanded`, `Disabled`를 표시한다. gpuikit은 flag가 켜진 동안 state를 그리고, `checked`와 `expanded`를 binder element의 facts에 기록한다. 꺼진 button은 누름을 실행하지 않고 `disabled`를 기록한다.
 
+- press part와 look `focusWithin: true`인 row는 부품의 focus 하나를 그린다. `docs/spec/cases/part-focus.json`이 설정 칸의 focus와 같은 값으로 그것을 적는다: 상자 둘레의 `bw` 너비 `rail` 선과 그 밖의 `set-focus-ring` 너비 `acc-soft` ring이다. press part는 키가 focus한 동안, row는 항목이 focus를 가진 동안 그것을 그리고, element name이 없는 row는 focus를 받지 않는다. page는 `:focus-visible`과 `:focus-within`으로 그리며, 선과 ring을 합한 너비의 shadow 위에 outline을 그린다. mygo는 누르는 요소(`FocusVisible`)와 row(`FocusWithin`)에 shell의 `partFocus`를 부르고, 이것은 system의 ring을 끄고 두 선을 부품의 radius로 그린다. gpuikit은 부품의 id로 window의 focus handle(`part_focus_handle`)을 두고, div가 그것을 track하고 `Bound`가 기록하며, press part에는 `focus_visible`로 `part_focus`의 shadow를 그린다. row는 자기 handle이 항목의 focus를 가진 동안 그리고 자기 focus를 가진 동안은 그리지 않는다. gpuikit에서는 row를 누르면 row가 focus를 받지만 page에서는 어떤 요소도 받지 않기 때문이다. 꺼진 press part는 키가 멈추는 자리가 아니다.
+
 coverage는 그 종류의 단계가 아닌 padding 변, track, 폭, row radius를 scale 밖으로 센다.
 
 ### 생성기의 target

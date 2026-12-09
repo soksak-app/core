@@ -204,6 +204,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 button.statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
 button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
+button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end statusButton */
 
 /* Plane */
