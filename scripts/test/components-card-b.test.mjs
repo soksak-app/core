@@ -70,3 +70,33 @@ test("corners refuse an element, a parameter and a look of no metric", async () 
   refused({ look: { ...mark.look, thick: "no-such-metric" } }, /the look thick no-such-metric is no chrome metric/);
   refused({ look: { color: "focus", length: "focus-mark-len" } }, /the look of corners needs color, length, thick/);
 });
+
+test("a stretch of a boundary line is the generated planeRule plate in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeRule");
+  // A plate fills the rectangle that the caller gives: the rule color where cards meet, and the rule color at sp-line-crossing-mix where
+  // a card crosses the line, the flag virtual of the view (docs/spec/groups.md#drawing).
+  assert.equal(component.parts.kind, "plate");
+  assert.deepEqual(component.look, { fill: "rule" });
+  assert.deepEqual(component.modifiers, [{ modifier: "virtual", look: { fill: { of: "rule", alpha: "sp-line-crossing-mix" } } }]);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".sp-rule{position:absolute;pointer-events:none;background:var(--rule)}"), "the page fills .sp-rule");
+  assert.ok(css.includes(".sp-rule[data-virtual=true]{background:color-mix(in srgb, var(--rule) var(--sp-line-crossing-mix), transparent)}"));
+  assert.doesNotMatch(css, /--sp-line:|--sp-line-crossing:/);
+  assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRule\(p, ruleRect\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /faded\(color, s\.metrics\.lineCrossingMix\)/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRule::new\(rect, false, head_dot_look\(draw\.look\)\)/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn rule\(/);
+});
+
+test("a plate refuses a role, a parameter of no flag, a look of no fill and a modifier of an unknown field", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const rule = card.components.find((item) => item.name === "planeRule");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...rule, ...change }] }, declaration), pattern);
+  refused({ role: "group" }, /a plate has no role/);
+  refused({ params: [{ name: "virtual", kind: "text" }] }, /a plate takes flag parameters only, and virtual is no flag/);
+  refused({ look: {} }, /the look of a plate needs a fill/);
+  refused({ look: { fill: "rule", color: "fg" } }, /the look has the unknown field color/);
+  refused({ modifiers: [{ modifier: "virtual", look: { fill: "no-such-token" } }] }, /the modifier virtual color no-such-token is no color parameter and no theme token/);
+});
