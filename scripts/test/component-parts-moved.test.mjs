@@ -76,3 +76,7 @@ test("the warning of a missing plugin of a sidebar is a notice, so no workbench 
   for (const host of ["page", "mygo", "gpuikit"]) assert.equal(states[at].hosts[host], "none", `sidebarMissingNote in ${host}`);
   assert.ok(states[at].fromSpec, "sidebarMissingNote is written from the spec");
 });
+
+test("the head row of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarHead");
+});
