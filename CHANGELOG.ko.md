@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-16.00: spec surface의 text area 제안 목록이 page와 gpuikit처럼 mygo에서도 caret 자리에 서고, caret에서 field 끝까지의 너비를 가진다. field가 caret을 그리지 않는 동안은 field에 선다.
 - F2070: `maxLength`가 있는 settings의 Text 칸은 page처럼 mygo와 gpuikit에서도 그 수의 글자, 곧 Unicode scalar 값까지만 담는다. 더 긴 입력이나 붙여넣은 글은 처음 글자들을 남기고, 입력기가 조합하는 글은 조합이 끝날 때 자른다.
 - F2068: gpuikit workbench가 `core.url.open`을 제공한다. `sok open`과 view의 link가 web 주소를 window의 web plugin에서 target이 고르는 modal이나 tab으로 열고, page와 mygo의 주소와 target 규칙, 거절을 따른다. surface가 연 modal은 page와 mygo처럼 그 surface를 opener로 적는다.
 - F2063: status `core.debug`의 보이는 파일 `length`는 page, mygo, gpuikit에서 UTF-16 단위 대신 글의 글자, 곧 Unicode scalar 값을 센다.

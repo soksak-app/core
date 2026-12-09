@@ -539,7 +539,15 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 	for i, row := range shown.Rows {
 		keys[i] = row.Key
 	}
-	suggest(c, field, specSuggestName(expose), keys, shown.Mark, func(index int) {
+	// The list stands at the caret of the last frame, at a box of the top layer in its place, or at the field while it drew no caret.
+	anchor := field
+	if caret, drawn := field.CaretBounds(); drawn {
+		at := specSuggestAnchor(field.Bounds(), caret, drawn)
+		ui.Overlay(c, func() {
+			anchor = ui.Box(c).Absolute().Left(at.X).Top(at.Y).Size(at.W, at.H)
+		})
+	}
+	suggest(c, anchor, specSuggestName(expose), keys, shown.Mark, func(index int) {
 		s.spec.dispatcher.Draw(s, c, id, shown.Rows[index].Nodes)
 	}, func(row string) {
 		if call, ok := surface.SuggestPick(expose, item, row, caret()); ok {
@@ -550,6 +558,15 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 			s.options.Invalidate()
 		}
 	})
+}
+
+// specSuggestAnchor is the box that the suggestion list of a text area stands at, in window DIPs: the caret, as high as the caret and as
+// wide as field from it, while drawn tells that the field draws the caret, else field, as gpuikit (spec_suggest_field) places it.
+func specSuggestAnchor(field, caret ui.Rect, drawn bool) ui.Rect {
+	if !drawn {
+		return field
+	}
+	return ui.Rect{X: caret.X, Y: caret.Y, W: max(field.X+field.W-caret.X, 0), H: caret.H}
 }
 
 // runSpecSuggest runs the suggestion call of the text widget name in the row item; its answer {text, caret} sets the draft, and the next
