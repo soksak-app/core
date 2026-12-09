@@ -617,3 +617,102 @@ fn surfaces_without_a_frame_origin_is_refused() {
         );
     }
 }
+
+/// facts_at returns window facts whose main web view lies at (x, y).
+fn facts_at(x: f64, y: f64) -> Value {
+    json!({"webviews": [{"view": 5, "x": x, "y": y, "width": 800, "height": 576, "main": true}]})
+}
+
+// Each sum of a page coordinate and the place of the main web view that JSON cannot carry is refused with the path of its member,
+// never written as null (docs/spec/hosts.md#rules). f64::MAX + f64::MAX is Infinity.
+#[test]
+fn element_rect_refuses_a_document_origin_json_cannot_carry_with_its_path() {
+    let reply = json!({"x": 0, "y": 0, "width": 1, "height": 1, "zoom": 1, "role": null, "document": {"x": 0, "y": f64::MAX}});
+    assert_eq!(
+        element_rect_in_window(reply, &facts_at(0.0, f64::MAX)),
+        Err("document.y is Infinity, which JSON cannot carry".to_string())
+    );
+}
+
+#[test]
+fn snapshot_refuses_an_item_rect_json_cannot_carry_with_its_path() {
+    let reply = json!({"layout": null, "plugins": [], "unregistered": [], "groups": [
+        {"owner": "core", "status": [], "commands": [], "element": [
+            {"name": "core.none", "items": []},
+            {"name": "core.button", "items": [
+                {"index": 0, "rect": {"x": 1, "y": 1, "width": 1, "height": 1}},
+                {"index": 1, "rect": {"x": f64::MAX, "y": 1, "width": 1, "height": 1}},
+            ]},
+        ]},
+    ]});
+    assert_eq!(
+        snapshot_in_window(reply, &facts_at(f64::MAX, 0.0)),
+        Err(
+            "groups[0].element[1].items[1].rect.x is Infinity, which JSON cannot carry".to_string()
+        )
+    );
+}
+
+#[test]
+fn snapshot_refuses_a_layout_frame_json_cannot_carry_with_its_path() {
+    let frame = |y: f64| json!({"x": 0, "y": y, "width": 10, "height": 10});
+    let snapshot =
+        |layout: Value| json!({"plugins": [], "unregistered": [], "groups": [], "layout": layout});
+    for (layout, want) in [
+        (
+            json!({"root": {"direction": "row", "size": 1, "frame": frame(0.0), "children": [
+                {"card": "crd-aaaaaa", "size": 0.5, "tabs": [], "frame": frame(0.0)},
+                {"card": "crd-bbbbbb", "size": 0.5, "tabs": [], "frame": frame(f64::MAX)},
+            ]}, "groups": []}),
+            "layout.root.children[1].frame.y is Infinity, which JSON cannot carry",
+        ),
+        (
+            json!({"root": {"card": "crd-gggggg", "size": 1, "frame": frame(0.0), "leader": false,
+                "group": {"name": "G", "level": 1, "leader": true,
+                    "root": {"card": "crd-aaaaaa", "size": 1, "tabs": [], "frame": frame(f64::MAX)}}}, "groups": []}),
+            "layout.root.group.root.frame.y is Infinity, which JSON cannot carry",
+        ),
+        (
+            json!({"root": null, "groups": [{"card": "crd-gggggg", "name": "G", "frame": frame(f64::MAX)}]}),
+            "layout.groups[0].frame.y is Infinity, which JSON cannot carry",
+        ),
+    ] {
+        assert_eq!(
+            snapshot_in_window(snapshot(layout.clone()), &facts_at(0.0, f64::MAX)),
+            Err(want.to_string()),
+            "exposure.snapshot with the layout {layout}"
+        );
+    }
+}
+
+#[test]
+fn layout_plan_refuses_a_card_frame_json_cannot_carry_with_its_path() {
+    let card = |y: f64| json!({"card": "crd-aaaaaa", "frame": {"x": 0, "y": y, "width": 10, "height": 10}});
+    for (plan, want) in [
+        (
+            json!({"feasible": true, "cards": [card(0.0), card(f64::MAX)], "proposal": null}),
+            "cards[1].frame.y is Infinity, which JSON cannot carry",
+        ),
+        (
+            json!({"feasible": false, "cards": [], "proposal": {"cards": [card(f64::MAX)]}}),
+            "proposal.cards[0].frame.y is Infinity, which JSON cannot carry",
+        ),
+    ] {
+        assert_eq!(
+            layout_plan_in_window("core.layout.plan", plan.clone(), &facts_at(0.0, f64::MAX)),
+            Err(want.to_string()),
+            "core.layout.plan {plan}"
+        );
+    }
+}
+
+#[test]
+fn surfaces_refuse_a_frame_json_cannot_carry_with_its_path() {
+    let value = json!([
+        {"surface": "tab-aaaaaa", "declared": {"x": 0, "y": 0, "w": 1, "h": 1}, "applied": {"x": f64::MAX, "y": 0, "w": 1, "h": 1}},
+    ]);
+    assert_eq!(
+        surfaces_in_window(value, &facts_at(f64::MAX, 0.0)),
+        Err("[0].applied.x is Infinity, which JSON cannot carry".to_string())
+    );
+}
