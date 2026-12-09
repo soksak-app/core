@@ -634,6 +634,8 @@ type Shell struct {
 	metrics  metrics
 	palette  Palette
 	registry *Registry
+	// spec holds the mounted spec surfaces of the window (spec_host.go), nil until the first mounts.
+	spec *specHost
 	// owned holds the owned sessions of the window (owned_sessions.go).
 	owned *OwnedSessions
 	// cardFrames are the frames of the cards that the last layout change reported to the owned sessions.
@@ -908,6 +910,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.pointer = NewPointerSequence(options.Elements, func() { s.options.Invalidate() }, s.fail)
 	s.pointer.released = s.keyboardPressed
 	s.binder.Attach(s.pointer, s.exposedFocus)
+	s.binder.Route(s)
 	s.starter = environment.pluginStarter
 	s.pluginOperations = NewPluginOperations(s.calls, s.events.BeginOperation, func() []LoadedPlugin { return s.plugins }, func() map[string]bool { return s.refused }, func() map[string]string { return s.requirers }, s.settingsInputsChanged)
 	s.outdatedNotices = NewOutdatedNotices(s.errors)
@@ -1404,6 +1407,8 @@ func (s *Shell) View(c *ui.Context) {
 	}()
 	// The step after the frame gives the statuses of the frame, and an answer that the frame releases (a placement commit) waits for it.
 	s.statusesAfterFrame()
+	// The spec surfaces apply the messages of their services once before the frame draws them (docs/spec/spec-renderer.md).
+	s.specFrame()
 	s.exposedFocus.Frame(c)
 	s.binder.Frame()
 	s.sidebars.Begin()

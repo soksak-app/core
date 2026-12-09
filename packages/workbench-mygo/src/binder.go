@@ -21,6 +21,9 @@ type Binder struct {
 	// pointer takes the clicks of the elements, and focus holds the elements that a command can focus, when the binder belongs to a window.
 	pointer *PointerSequence
 	focus   *Focus
+	// spec routes the elements of the spec surfaces of the window: their presses run through the surface, which keeps the drawn
+	// revision and runs nothing while it is inert (docs/spec/plugin-ui.md#events-of-the-tree).
+	spec specRoute
 }
 
 // NewBinder returns the binder of registry. failed receives each command of an element that fails.
@@ -30,6 +33,12 @@ func NewBinder(registry *Registry, failed func(command string, err error)) *Bind
 
 // Attach gives the binder the pointer sequence and the focus of its window.
 func (b *Binder) Attach(pointer *PointerSequence, focus *Focus) { b.pointer, b.focus = pointer, focus }
+
+// Route gives the binder the spec surfaces of its window.
+func (b *Binder) Route(spec specRoute) { b.spec = spec }
+
+// specElement reports whether name is an element of a spec surface of the window.
+func (b *Binder) specElement(name string) bool { return b.spec != nil && b.spec.specDeclares(name) }
 
 // Watched gives the presses in element, a root of the workbench or an overlay, to the pointer sequence of the window.
 func (b *Binder) Watched(element ui.Element) ui.Element {
@@ -54,6 +63,9 @@ func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}
+		if b.specElement(name) && b.spec.specPress(name, item, params) {
+			return
+		}
 		b.run(command, params)
 	}), name)
 }
@@ -63,6 +75,9 @@ func (b *Binder) PressWith(c *ui.Context, name, command, item string, params fun
 	return b.Bound(pressElement(b.next(c, name, command, item, nil)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
+		}
+		if b.specElement(name) && b.spec.specPress(name, item, params()) {
+			return
 		}
 		b.run(command, params())
 	}), name)
@@ -99,7 +114,12 @@ func (b *Binder) Absent(c *ui.Context, name, command, item string, params any) u
 // the function that runs the command with the value of the widget.
 func (b *Binder) Control(c *ui.Context, name, command, item string) func(params any) {
 	b.next(c, name, command, item, nil)
-	return func(params any) { b.run(command, params) }
+	return func(params any) {
+		if b.specElement(name) && b.spec.specPress(name, item, params) {
+			return
+		}
+		b.run(command, params)
+	}
 }
 
 // Frame starts the elements of a frame: the params of the elements of the last frame are dropped, and each element that the frame keys
@@ -110,6 +130,12 @@ func (b *Binder) Frame() { clear(b.registry.params) }
 // and refuses a name or a command that is not declared. A command is declared by core or by a plugin, whose settings page names its own
 // commands (docs/spec/settings.md#declarations).
 func (b *Binder) next(c *ui.Context, name, command, item string, params any) *ui.Context {
+	// An element of a spec surface is declared by its spec, and its command is a command of its plugin, none while the surface is inert.
+	if b.specElement(name) {
+		key := Exposed{Name: name, Command: command, Item: item}
+		b.registry.params[key] = params
+		return c.Key(key)
+	}
 	if !b.registry.declared.Elements[name] {
 		panic(fmt.Sprintf("element name %s is not declared", name))
 	}

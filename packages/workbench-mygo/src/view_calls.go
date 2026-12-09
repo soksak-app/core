@@ -462,6 +462,10 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			call, service = *spec, false
 		}
 	}
+	// The messages of the spec surfaces are served to a service only (docs/spec/plugin-ui.md#messages).
+	if served, err := s.runSpecCall(call, service, answer); served || err != nil {
+		return err
+	}
 	if service {
 		if err := serviceRefusal(call.Command); err != nil {
 			return err
@@ -1042,7 +1046,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 // runViewCommand sends a command that the view of surface registered to that view. The reply arrives as the event view-reply, and
 // the post may instead settle the command, for a view whose source was replaced. The command has no time limit: the reply, the
 // post that settles it or the end of the view ends it (docs/spec/exposure.md, command timeout).
-func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids, caller json.RawMessage, answer viewAnswer) {
+func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids, caller, marks json.RawMessage, answer viewAnswer) {
 	s.surfaces.command++
 	id := s.surfaces.command
 	ended := false
@@ -1066,6 +1070,10 @@ func (s *Shell) runViewCommand(surface string, view *viewState, name string, par
 	request := map[string]any{"surface": surface, "generation": view.generation, "id": id, "command": name, "params": rawOrNull(params), "caller": caller}
 	if len(cids) > 0 {
 		request["cids"] = cids
+	}
+	// A run of an event of a spec surface carries ui {surface, revision}, the drawn revision (docs/spec/plugin-ui.md#events-of-the-tree).
+	if len(marks) > 0 {
+		request["ui"] = marks
 	}
 	s.calls.CallInOrder("view:"+surface, "viewRequest", request, func(value any, err error) {
 		if err != nil {
@@ -1136,6 +1144,7 @@ func (s *Shell) viewExposure(data []any) bool {
 			Params json.RawMessage `json:"params"`
 			Cids   json.RawMessage `json:"cids"`
 			Caller json.RawMessage `json:"caller"`
+			UI     json.RawMessage `json:"ui"`
 		} `json:"params"`
 	}](data[0])
 	if err != nil || request.Surface == "" {
@@ -1143,7 +1152,7 @@ func (s *Shell) viewExposure(data []any) bool {
 	}
 	answer := func(result any, err error) { s.requests.ReplyFor(request.Surface, request.ID, result, err) }
 	if view := s.surfaces.views[request.Surface]; view != nil && request.Method == "command.run" && view.commands[request.Params.Name] {
-		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, request.Params.Caller, answer)
+		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, request.Params.Caller, request.Params.UI, answer)
 		return true
 	}
 	if !s.viewEvent("exposure-request", data) {
@@ -1731,6 +1740,10 @@ func (s *Shell) viewEnded(data []any) {
 		return
 	}
 	s.forgetView(event.Surface, view)
+	// The spec surfaces that the service served stay drawn and become inert (docs/spec/plugin-ui.md#service-end).
+	if held := s.surfaces.held[event.Surface]; held != nil && held.service {
+		s.specServiceEnded(held.tab.Plugin)
+	}
 }
 
 // forgetView ends what the page of a view held, its registrations among them.
