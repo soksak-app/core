@@ -128,6 +128,8 @@ pub struct SettingsTab {
     /// find is the text of the menu search as typed; a text that is not blank shows the search result
     /// ([search](../../../docs/spec/settings.md#search)).
     pub find: String,
+    /// browse is the state of 찾아보기 that `core.settings-tab.browse` sets ([browse](../../../docs/spec/settings.md#browse)).
+    pub browse: crate::settings_catalog::Browse,
 }
 
 /// Confirm is the open confirmation of the settings tab, the status `confirm` `{kind, id}`: the set whose row shows the confirmation
@@ -656,6 +658,7 @@ impl Model {
                 editing: None,
                 confirm: None,
                 find: String::new(),
+                browse: crate::settings_catalog::Browse::default(),
             },
             // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
             notices: Notices::new(issue_id("ntc-", &|_| false, Random(system_random))?),
@@ -1904,7 +1907,8 @@ impl Model {
                 self.clear_new_ids();
             }
             // A plugin page is opened from Browse with the back link to Browse, and from every other page with the back link to
-            // Installed; a null plugin returns to Installed ([page head](../../../docs/spec/settings.md#page-head)).
+            // Installed; a null plugin returns to Installed. Every plugin of the plugin state has a page, an installed one and a catalog
+            // plugin that is not installed ([menu](../../../docs/spec/settings.md#menu)).
             ModelCommand::SettingsTabPlugin => match &params["plugin"] {
                 Value::Null => {
                     self.settings.page = "installed".to_string();
@@ -1912,12 +1916,14 @@ impl Model {
                     self.clear_new_ids();
                 }
                 Value::String(plugin) => {
-                    if !self
-                        .installed_plugins()
-                        .iter()
-                        .any(|installed| installed.id == *plugin)
+                    let catalog = self.catalog_rows()?.iter().any(|row| row["id"] == *plugin);
+                    if !catalog
+                        && !self
+                            .installed_plugins()
+                            .iter()
+                            .any(|installed| installed.id == *plugin)
                     {
-                        return Err(format!("{name}: no installed plugin {plugin}"));
+                        return Err(format!("{name}: plugin {plugin} is not listed"));
                     }
                     if self.settings.page != "plugin" {
                         self.settings.back = match self.settings.page.as_str() {
@@ -1961,6 +1967,7 @@ impl Model {
             ModelCommand::SettingsTabEdit => self.edit_set(params)?,
             ModelCommand::SettingsTabFind => self.settings.find = text("query")?,
             ModelCommand::SettingsTabFilter => self.filter_installed(params)?,
+            ModelCommand::SettingsTabBrowse => self.browse(params)?,
             ModelCommand::NoticesToggle => match self.notices.open {
                 true => self.notices.open = false,
                 false => self.open_center(),
@@ -2099,6 +2106,8 @@ pub enum Screen {
 pub struct Fields {
     pub home_search: FieldState,
     pub settings_find: FieldState,
+    /// browse_search is the search field of 찾아보기 ([browse](../../../docs/spec/settings.md#browse)).
+    pub browse_search: FieldState,
     /// settings_numbers holds the value field of each Number and Slider item of the settings pages that the tab showed, by its key.
     pub settings_numbers: HashMap<String, FieldState>,
     /// settings_texts holds the field of each Text item of the settings pages that the tab showed, by its key.
@@ -2482,6 +2491,7 @@ impl Shell {
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
+                browse_search: FieldState::new(window, cx),
                 settings_numbers: HashMap::new(),
                 settings_texts: HashMap::new(),
                 settings_secrets: HashMap::new(),
