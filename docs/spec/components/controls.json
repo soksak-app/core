@@ -1630,6 +1630,193 @@
           "class": "set-kbd__text"
         }
       }
+    },
+    {
+      "name": "controlsChip",
+      "family": "controls",
+      "summary": "a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is dashed, faded and struck through when its plugin is missing",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "tip",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "missing",
+          "kind": "flag"
+        },
+        {
+          "name": "removable",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "fixed": true,
+        "gap": "set-chip-gap",
+        "height": "set-chip-h",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "border": {
+          "color": "rule",
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "radius": "set-r-chip",
+        "background": "bg4",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "missing",
+          "look": {
+            "dashed": true,
+            "opacity": "set-miss-opacity",
+            "strike": {
+              "alpha": "set-miss-line-mix",
+              "of": "fg"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-chip.miss"
+        },
+        {
+          "modifier": "removable",
+          "look": {
+            "padEnd": "set-chip-rm-pad"
+          },
+          "design": "canvas/Components.dc.html, .set-chip--rm"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-chip"
+        }
+      }
+    },
+    {
+      "name": "controlsChipText",
+      "family": "controls",
+      "summary": "the text of a value chip, on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-chip__text"
+        }
+      }
+    },
+    {
+      "name": "controlsChipRemove",
+      "family": "controls",
+      "summary": "the remove button at the end of a removable chip",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "set-menu-icon",
+          "stroke": "design",
+          "width": "set-chip-x",
+          "height": "set-chip-x"
+        },
+        "radius": "set-r-in",
+        "color": "muted"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "edge"
+          },
+          "design": "canvas/Components.dc.html, .set-chip__x:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-chip__x"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
     }
   ]
 }

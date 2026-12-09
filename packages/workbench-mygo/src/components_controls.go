@@ -361,7 +361,7 @@ func (s *Shell) controlsBox(c *ui.Context, label string, rows func()) {
 // toastUndo draws the undo toast of the foot of a settings tab: its text and its undo button as the element name labelled by text: a row,
 // and children draws its items.
 func (s *Shell) toastUndo(c *ui.Context, name, text string, children func()) {
-	ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.setToastH).Padding(0, s.step("u-2"), 0, s.metrics.setToastPadL).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg4).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleStatus).Label(text).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.setToastH).Padding(0, s.step("u-2"), 0, s.metrics.setToastPadL).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg4).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleStatus).Label(text).Role(ui.RoleGroup).Label(text).Children(children)
 }
 
 // generated:end toastUndo
@@ -459,12 +459,62 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 
 // generated:end controlsTextInput
 
+// generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChip draws a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is
+// dashed, faded and struck through when its plugin is missing as the element name labelled by label of the item item: a row, and children
+// draws its items.
+func (s *Shell) controlsChip(c *ui.Context, name, item, label, tip string, children func(), missing, removable bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.setChipH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).AlignItems(ui.Center).Gap(s.metrics.setChipGap).Background(s.palette.Bg4).TextColor(s.palette.Fg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setRChip).Role(ui.RoleGroup).Label(label).Tooltip(tip)
+	if missing {
+		row.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber("set-miss-opacity", ""))).Strikethrough().DecorationColor(faded(s.palette.Fg, s.chromePercent("set-miss-line-mix")))
+	}
+	if removable {
+		row.PaddingEnd(s.metrics.setChipRmPad)
+	}
+	row.Children(children)
+}
+
+// generated:end controlsChip
+
+// generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChipText draws the text of a value chip, on one line, showing text in the color fg. It is no element.
+func (s *Shell) controlsChipText(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsChipText
+
+// generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChipRemove draws the remove button at the end of a removable chip: the declared icon icon at the named stroke design in the color
+// muted, and label is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) controlsChipRemove(c *ui.Context, name, command, item, label, icon string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setRIn)
+	button.Size(s.metrics.setChipX, s.metrics.setChipX).Shrink(0).Center().Radius(s.metrics.setRIn)
+	color := s.palette.Muted
+	// The hover draws the icon in the token fg and the background in edge (canvas/Components.dc.html, .set-chip__x:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(s.palette.Edge)
+	}
+	button.Children(func() {
+		size := s.metrics.setMenuIcon
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
+	})
+	return button
+}
+
+// generated:end controlsChipRemove
+
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name labelled by label of the
 // item item: a row, and children draws its items.
 func (s *Shell) controlsNumber(c *ui.Context, name, item string, children func(), label string, disabled bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Clip().Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Clip().Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label)
 	if row.FocusWithin() {
 		row.BorderColor(s.palette.Rail)
 	}
@@ -562,7 +612,7 @@ func (s *Shell) controlsStepUnitText(c *ui.Context, text string) {
 // controlsSliderValueBox draws the box of the value of a slider: the number and its unit in one field-high frame of the design width as the
 // element name labelled by label of the item item: a row, and children draws its items.
 func (s *Shell) controlsSliderValueBox(c *ui.Context, name, item string, children func(), label string, disabled bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).Padding(0, s.step("u-4"), 0, 0).Width(s.step("w-number-box")).AlignItems(ui.Center).Gap(s.step("u-1")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).Padding(0, s.step("u-4"), 0, 0).Width(s.step("w-number-box")).AlignItems(ui.Center).Gap(s.step("u-1")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label)
 	if row.Hovered() && !disabled {
 		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
 	}
@@ -619,7 +669,7 @@ func (s *Shell) controlsSliderUnit(c *ui.Context, text string) {
 // controlsSearchBox draws the box of a search field: the search icon, the field and the key hint in one field-high frame as the element
 // name labelled by label of the item item: a row, and children draws its items.
 func (s *Shell) controlsSearchBox(c *ui.Context, name, item string, children func(), label string) {
-	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Padding(0, s.step("u-3"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Padding(0, s.step("u-3"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label)
 	if row.Hovered() {
 		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
 	}

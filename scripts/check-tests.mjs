@@ -602,7 +602,7 @@ const FEATURE_LINKS = [
   {
     id: "F2009-1",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "chip.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber(\"set-miss-opacity\", \"\"))).Tooltip(control.missingTip)" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "row.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber(\"set-miss-opacity\", \"\")))" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_missing_chip_test.go", id: "TestAMissingSectionChipDrawsAtTheMissOpacity" },

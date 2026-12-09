@@ -256,6 +256,53 @@ declare global {
 }
 // generated:end controlsTextInput
 
+// generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-chip>: a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is dashed, faded and struck through when its plugin is missing. */
+export interface SokControlsChipElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  tip: string | null;
+  missing: boolean;
+  removable: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-chip": SokControlsChipElement;
+  }
+}
+// generated:end controlsChip
+
+// generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-chip-text>: the text of a value chip, on one line. */
+export interface SokControlsChipTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-chip-text": SokControlsChipTextElement;
+  }
+}
+// generated:end controlsChipText
+
+// generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-chip-remove>: the remove button at the end of a removable chip. */
+export interface SokControlsChipRemoveElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  addEventListener<K extends keyof SokControlsChipRemoveEventMap>(type: K, listener: (this: SokControlsChipRemoveElement, event: SokControlsChipRemoveEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-chip-remove>: press, when the person presses it. */
+export interface SokControlsChipRemoveEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-chip-remove": SokControlsChipRemoveElement;
+  }
+}
+// generated:end controlsChipRemove
+
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
 export interface SokControlsNumberElement extends HTMLElement {

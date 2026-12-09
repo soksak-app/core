@@ -165,6 +165,9 @@ type metrics struct {
 	setSegPad, fieldH, setR, setRIn, setSegBPad, setSegBGap, setMenuIcon float32
 	// The undo toast of the settings foot (toastUndo of the spec): its height and its start padding.
 	setToastH, setToastPadL float32
+	// The chip of the component set and its remove button, which the generated controlsChip and controlsChipRemove read
+	// (docs/spec/components/controls.json): the height, the gap, the end padding of a removable chip and the side of its button.
+	setChipH, setChipGap, setChipRmPad, setChipX float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
@@ -440,6 +443,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-pop-shadow-blur", &m.setPopShadowBlur)
 	read("set-btn-gap", &m.setBtnGap)
 	read("set-r-chip", &m.setRChip)
+	read("set-chip-h", &m.setChipH)
+	read("set-chip-gap", &m.setChipGap)
+	read("set-chip-rm-pad", &m.setChipRmPad)
+	read("set-chip-x", &m.setChipX)
 	read("set-opt-pad-start", &m.setOptPadStart)
 	read("set-opt-hint-gap", &m.setOptHintGap)
 	read("set-unit-in-pad-start", &m.setUnitInPadStart)
