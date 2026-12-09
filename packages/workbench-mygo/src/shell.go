@@ -912,7 +912,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		HeadText:       func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
 		SectionCapText: s.textSidebarSection,
 		Palette:        func() Palette { return s.palette },
-		Environment:    options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
+		Environment:    options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat, Modified: s.tabModified,
 		Progress: s.sectionProgress, Plugin: s.missingPluginLine, Notices: s.errors})
 	if err != nil {
 		return nil, err

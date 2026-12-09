@@ -3,6 +3,7 @@
 // Each section is a section surface: a view of its plugin whose slot is the body of the section, with the surface id
 // <space id>/<sidebar id>/<section id>. The sidebar draws only the frame (headers, tabs, heights); the plugin draws the body.
 // This module holds the tab selection and the section collapse for each sidebar.
+import { tabName } from "./card-data.js";
 import { bind } from "./commands.js";
 import { clearSlotSurface, setSlotSurface } from "./compositor.js";
 import { icon } from "./icons.js";
@@ -12,7 +13,7 @@ import { hideError, showError } from "./shown-errors.js";
 import { hasSection, section } from "./registry.js";
 import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./section-surfaces.js";
 import { mountSurface } from "./surface-modules.js";
-import { notificationStore, onTabReports } from "./tab-reports.js";
+import { notificationStore, onTabReports, tabModified } from "./tab-reports.js";
 import * as parts from "./components-sidebar.js";
 
 /* Selected tab, collapsed sections and dragged section heights for each sidebar id. */
@@ -325,6 +326,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       record.entries.push(entry);
       container.append(element);
     }
+    paintSectionNames();
     notify();
   } else if (container.dataset.orientation !== context.orientation) {
     container.dataset.orientation = context.orientation;
@@ -448,10 +450,20 @@ function paintFooter(footer, sidebar, text) {
  * Writes the name of each section of the drawn sets in its tab and its caption, with the dot of a modified tab before the name while its
  * section surface reports tab.modified true (docs/spec/plugins.md#tab-reports).
  */
-function paintSectionNames() {}
+function paintSectionNames() {
+  for (const record of drawn.values()) {
+    for (const entry of record.entries) {
+      const name = tabName({ title: entry.section.name }, undefined, tabModified(entry.surface.surfaceId));
+      if (entry.tab !== null && entry.tab.textContent !== name) entry.tab.textContent = name;
+      const caption = entry.header?.querySelector(".set__name");
+      if (caption && caption.textContent !== name) caption.textContent = name;
+    }
+  }
+}
 
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.
 onTabReports(() => {
+  paintSectionNames();
   for (const container of document.querySelectorAll(".set[data-sidebar]")) {
     const status = statuses.get(container);
     if (status && status.footer.isConnected) paintFooter(status.footer, status.sidebar, status.text);

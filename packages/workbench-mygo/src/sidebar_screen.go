@@ -35,6 +35,8 @@ type SidebarSection struct {
 	Unload *surfaceUnload
 	// Caption is the declared caption row of the section in a list set.
 	Caption bool
+	// Modified tells that the section surface of the section reports tab.modified true (docs/spec/plugins.md#tab-reports).
+	Modified bool
 }
 
 // SidebarFrame is what a sidebar draws.
@@ -199,6 +201,9 @@ type seatDrawer func(c *ui.Context, seat SidebarSeat)
 // sectionLabel is the name that the tab and the caption of section show, with the dot of a modified tab before it while its section
 // surface reports tab.modified true (docs/spec/plugins.md#tab-reports).
 func sectionLabel(section SidebarSection) string {
+	if section.Modified {
+		return "● " + section.Name
+	}
 	return section.Name
 }
 
@@ -285,7 +290,7 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 				hiddenTabList(c, binder, frame, func() {
 					for _, section := range frame.Sections {
 						binder.Absent(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section),
-							sectionParam{frame.Sidebar, section.ID}).Role(ui.RoleTab).Label(section.Name)
+							sectionParam{frame.Sidebar, section.ID}).Role(ui.RoleTab).Label(sectionLabel(section))
 					}
 				})
 			}
@@ -295,8 +300,8 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 					if frame.Layout == "tabs" {
 						return
 					}
-					hiddenSection(c, binder, item, section.Name, func() {
-						hiddenSectionName(c, binder, item, section.Name)
+					hiddenSection(c, binder, item, sectionLabel(section), func() {
+						hiddenSectionName(c, binder, item, sectionLabel(section))
 					})
 				})
 			}
@@ -318,8 +323,8 @@ func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, sectio
 		return
 	}
 	item := sectionItem(frame, section)
-	sectionHeader(c, binder, item, section.Name, metrics, func() {
-		sectionTitle(c, binder, item, section.Name, metrics)
+	sectionHeader(c, binder, item, sectionLabel(section), metrics, func() {
+		sectionTitle(c, binder, item, sectionLabel(section), metrics)
 	})
 }
 

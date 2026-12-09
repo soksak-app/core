@@ -478,7 +478,7 @@ func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, w
 	for _, id := range frame.Order {
 		name, weight := id, int(metrics.SectionHeadWeight)
 		if section, ok := sectionOf(frame, id); ok {
-			name = section.Name
+			name = sectionLabel(section)
 			if section.ID == frame.Tab {
 				weight = 600
 			}
@@ -508,7 +508,7 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 		Role(ui.RoleTab).Selected(selected)
 	weight := styleSectionTab(tab, selected, frame, metrics, theme)
 	tab.Children(func() {
-		setTabLabel(c, section.Name, color, weight, metrics)
+		setTabLabel(c, sectionLabel(section), color, weight, metrics)
 	})
 }
 
