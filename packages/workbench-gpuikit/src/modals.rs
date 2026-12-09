@@ -2,8 +2,9 @@
 //! `modal` adds a modal of a plugin that declares it, `core.modal.place` turns a modal into a tab at its place or at a card and side,
 //! `core.modal.close` ends a modal, and `core.modals` and `core.modal` report them. The modals wait in the order of their opens and the
 //! first is shown while the window shows no dialog ([dialogs](crate::dialogs)); the gpuikit workbench opens no native modal that would
-//! hide it. A modal is a dialog surface whose view draws its frame; the placement does not place the view of a modal yet, so a modal
-//! reports no title and no tab state of its view.
+//! hide it. A modal is a dialog surface whose view draws its frame: the placement places the view of the shown modal in the seat of a
+//! dialog ([Model::shown_dialog]), the title that the view reports with `tab.title` is the title of the modal, and the close of its
+//! view ends it.
 
 use gpui_kit::{Pixels, Size};
 use serde_json::{Value, json};
@@ -15,7 +16,7 @@ pub const MODAL_COMMANDS: [&str; 3] =
     ["core.modal.place", "core.modal.close", "core.modal.dismiss"];
 
 /// MODAL_NAME is the dialog name of a modal in its surface id and its start value `dialog`.
-const MODAL_NAME: &str = "@modal";
+pub(crate) const MODAL_NAME: &str = "@modal";
 
 /// SIDES are the sides toward which a modal places its tab.
 const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
@@ -104,7 +105,7 @@ impl Model {
     }
 
     /// modals_status returns the value of `core.modals`: the modals of the window, the shown one first and then the waiting ones in
-    /// their order, each with its title, null while no view reported one.
+    /// their order, each with the title that its view reported, null while it reported none.
     pub fn modals_status(&self) -> Value {
         Value::Array(
             self.modals
@@ -112,7 +113,7 @@ impl Model {
                 .enumerate()
                 .map(|(at, modal)| {
                     json!({
-                        "tab": modal.tab, "plugin": modal.plugin, "params": modal.params, "title": null,
+                        "tab": modal.tab, "plugin": modal.plugin, "params": modal.params, "title": self.labels.get(&modal.tab),
                         "place": modal.place, "opener": modal.opener, "shown": at == 0 && self.dialog.is_none(),
                     })
                 })
@@ -198,10 +199,26 @@ impl Model {
             .ok_or_else(|| format!("tab {tab} is no modal of window {}", self.window))
     }
 
-    /// end_modal ends the modal at the position at, which a close answers again, and shows the next waiting modal.
+    /// end_modal ends the modal at the position at, which a close answers again, forgets the title of its view and shows the next
+    /// waiting modal.
     fn end_modal(&mut self, at: usize) {
         let modal = self.modals.remove(at);
+        self.labels.remove(&modal.tab);
         self.ended_modals.insert(modal.tab);
+    }
+
+    /// end_shown_modal ends the shown modal when its surface is surface, the close or the stop of its view, and returns whether it
+    /// ended: a modal shows while the window shows no dialog.
+    pub(crate) fn end_shown_modal(&mut self, surface: &str) -> bool {
+        let shown = self.dialog.is_none()
+            && self
+                .modals
+                .first()
+                .is_some_and(|modal| modal.tab == surface);
+        if shown {
+            self.end_modal(0);
+        }
+        shown
     }
 }
 

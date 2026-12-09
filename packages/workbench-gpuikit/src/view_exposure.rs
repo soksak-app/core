@@ -83,9 +83,9 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
 
 /// surfaces_status returns the status `core.surfaces` of the window whose placement held holds and whose views registered the
 /// entries of model ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)): each surface of the placement in its
-/// order as a surface of a view composition, with its kind, `tab`, `service` or `overlay`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
-/// of its slot, and its applied frame, the frame of the request, both in window points, the entries that it registered as
-/// `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
+/// order as a surface of a view composition, with its kind, `tab`, `service`, `overlay`, `dialog` or `modal`, its plugin, whether
+/// it is visible and dimmed, its declared frame, the bounds of its slot, and its applied frame, the frame of the request, both in
+/// window points, the entries that it registered as `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
 /// placement. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
 pub fn surfaces_status(model: &Model, held: &Held) -> Value {
     let entries: Vec<Value> = held
@@ -101,13 +101,23 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
                 .map(|entry| format!("{} {}", entry.kind, entry.name))
                 .collect();
             exposes.sort();
+            // default: a surface without start values, or of a tab, a section or a service, reports the dialog null.
+            let dialog = held
+                .starts
+                .get(id)
+                .map_or(Value::Null, |start| start["dialog"].clone());
+            // The shown modal is a dialog surface whose dialog is named `@modal`, and core.surfaces reports its kind `modal`
+            // ([presentations](../../../docs/spec/plugins.md#presentations)).
+            let kind = match dialog["name"] == crate::modals::MODAL_NAME {
+                true => "modal",
+                false => model.surface_kind(id).name(),
+            };
             json!({
                 "surface": id,
                 "plugin": placed["plugin"],
-                "kind": model.surface_kind(id).name(),
+                "kind": kind,
                 "sidebar": null,
-                // default: a surface without start values, or of a tab, a section or a service, reports the dialog null.
-                "dialog": held.starts.get(id).map_or(Value::Null, |start| start["dialog"].clone()),
+                "dialog": dialog,
                 "composition": placed["composition"]["kind"],
                 "state": "loaded",
                 "visible": placed["visible"],

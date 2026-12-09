@@ -3611,14 +3611,13 @@ impl Shell {
     /// ([the keyboard follows the focus ring](../../../docs/spec/exposure.md#the-keyboard-follows-the-focus-ring)). before is whether
     /// a placement may follow: the call for the workbench and for a surface that the host holds goes before that placement, and the
     /// call for a surface that the host did not hold when the ring moved to it waits until the placements that show it ended. While
-    /// a modal is open the keyboard stays in it, and an open dialog takes the keyboard after the placement that shows it, so the keys
-    /// that waited go to it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    /// the window shows a dialog or a modal the keyboard stays in it, and it takes the keyboard after the placement that shows it,
+    /// so the keys that waited go to it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     fn follow_keyboard(&mut self, before: bool, cx: &mut Context<Self>) -> bool {
-        let target = match (&self.model.dialog, self.model.keyboard_modal()) {
-            (Some(dialog), _) => Some(dialog.surface.clone()),
-            (None, Some(_)) => return false,
-            (None, None) => self.model.keyboard_surface(),
-        };
+        let target = self
+            .model
+            .keyboard_modal()
+            .or_else(|| self.model.keyboard_surface());
         if target == self.keyboard.sent {
             self.keyboard.after = None;
             return false;
@@ -4776,9 +4775,12 @@ impl Shell {
             },
             // The close replies before the open call, as the dialog view ends after its close.
             Route::DialogClose => match self.model.close_dialog(&call) {
-                Ok((open, result)) => {
+                Ok(open) => {
                     self.send_view_reply(&call, &Ok(Value::Null), cx);
-                    self.send_view_reply(&open, &Ok(result), cx);
+                    // The close of a modal answers no open call, because nothing waits for it.
+                    if let Some((open, result)) = open {
+                        self.send_view_reply(&open, &Ok(result), cx);
+                    }
                     cx.notify();
                     return;
                 }
@@ -5530,9 +5532,11 @@ impl Shell {
     /// open call fails with it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub fn view_stopped(&mut self, payload: &Value, cx: &mut Context<Self>) {
         match self.model.stop_dialog(payload) {
-            Some((open, reason)) => {
+            Some((Some(open), reason)) => {
                 self.send_view_reply(&open, &Err(view_calls::failed(reason)), cx)
             }
+            // A modal whose view stopped ended, and no open call waits for it.
+            Some((None, _)) => {}
             None => self.model.view_stopped(payload),
         }
         cx.notify();

@@ -506,11 +506,12 @@ pub fn layers_pending(model: &Model, held: &Held) -> bool {
     })
 }
 
-/// dialog_pending returns whether the window holds an open dialog whose surface held does not hold, or held holds the surface of a
-/// dialog that is not the open one, so the window places the dialog also when no frame drew other lines: an open and an end of a
-/// dialog change no line of the frame.
+/// dialog_pending returns whether the window shows a dialog surface, the open dialog or the shown modal, that held does not hold, or
+/// held holds the surface of a dialog that is not the shown one, so the window places the dialog also when no frame drew other lines:
+/// an open and an end of a dialog or a modal change no line of the frame.
 pub fn dialog_pending(model: &Model, held: &Held) -> bool {
-    let open = model.dialog.as_ref().map(|dialog| dialog.surface.as_str());
+    let shown = model.keyboard_modal();
+    let open = shown.as_deref();
     open.is_some_and(|id| !held.declared.contains(id))
         || held
             .starts
@@ -722,9 +723,9 @@ pub fn build(
         next.declared.insert(id);
         surfaces.push(entry);
     }
-    // The open dialog stands at the content of the window below the title bar, sidebars included, above every other surface
-    // ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)).
-    if let Some(dialog) = &model.dialog {
+    // The open dialog, or else the shown modal, stands at the content of the window below the title bar, sidebars included, above
+    // every other surface ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)).
+    if let Some(dialog) = &model.shown_dialog()? {
         let id = dialog.surface.clone();
         let plugin = model
             .plugins
