@@ -259,6 +259,15 @@ func (s *Shell) specElementOf(name string) (string, *SpecSurface) {
 	return "", nil
 }
 
+// specInertRefusal refuses an action on the element name of a spec surface whose service is not running, and is nil for any other
+// element (docs/spec/plugin-ui.md#service-end).
+func (s *Shell) specInertRefusal(name string) error {
+	if id, surface := s.specElementOf(name); surface != nil && surface.Inert() {
+		return Refuse(Inert, "element %s of %s is inert: the service of %s is not running", name, id, surface.plugin)
+	}
+	return nil
+}
+
 // specPress runs the event of the element name in the row item of a spec surface, and tells whether name is an element of one. The
 // surface gives the command, its params and the drawn revision, and runs nothing while it is inert; params, the params that the drawn
 // part gives at the press (the value of a select), replace those of the slot.

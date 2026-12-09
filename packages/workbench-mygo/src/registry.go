@@ -113,6 +113,8 @@ type Registry struct {
 	follow func(name string, answer func(value any, err error)) func(value any, err error)
 	// awaitDrawn runs a step once the window drew the frame that is due, at once when none is due (AwaitDrawn).
 	awaitDrawn func(run func())
+	// specInert refuses an action on an element of an inert spec surface (SpecInert).
+	specInert func(name string) error
 	// caller is the caller of the later command whose handler runs now, which Caller gives it
 	// (docs/spec/exposure.md#the-caller-of-a-command), and nil outside such a run.
 	caller json.RawMessage
@@ -478,6 +480,12 @@ func (r *Registry) AwaitDrawn(drawn func(run func())) {
 	r.awaitDrawn = drawn
 }
 
+// SpecInert installs what refuses an action on an element of a spec surface whose service is not running
+// (docs/spec/plugin-ui.md#service-end).
+func (r *Registry) SpecInert(refuse func(name string) error) {
+	r.specInert = refuse
+}
+
 // followed is answer of the command name that starts now.
 func (r *Registry) followed(name string, answer func(value any, err error)) func(value any, err error) {
 	if r.follow == nil {
@@ -665,6 +673,11 @@ func (r *Registry) element(name string, index json.RawMessage) (ui.ElementNode, 
 // act performs the action of a request on element. The action works as assistive technology performs it, in the next frame. An
 // element behind an open dialog takes no action.
 func (r *Registry) act(name string, element ui.ElementNode, fields map[string]json.RawMessage) error {
+	if r.specInert != nil {
+		if err := r.specInert(name); err != nil {
+			return err
+		}
+	}
 	if element.Inert {
 		return inertRefusal(name)
 	}
