@@ -215,6 +215,10 @@ test("the head of a layer draws one toggle for each overlay of its tab, which ru
   const { view, ran, exposed } = await open({ grid: overlayGrid(false) });
   const head = headOf(view);
   assert.deepEqual(toggles(head), [["LOG", "LOG", "false", "LOG 보기"]]);
+  // The toggle is the OverlayToggle of the kit, which the stylesheet of the kit draws; the head adds no look of its own.
+  assert.equal(head.querySelector('[data-expose="core.tab.overlay"]').className, "set-overlay-toggle");
+  assert.ok(![...head.getRootNode().querySelectorAll("style")].some((style) => style.textContent.includes("toggle")),
+    "the head styles the toggle itself");
   assert.ok(exposed.has("core.tab.overlay"), "the toggles are not exposed");
   assert.equal(exposed.get("core.tab.overlay")().length, 1);
   await press(view, head.querySelector('[data-expose="core.tab.overlay"]'));
