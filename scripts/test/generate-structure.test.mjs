@@ -636,3 +636,46 @@ test("gpuikit keeps the depth and grows the left side of the padding by the inde
   assert.ok(drawn.includes('.pl(self.look.step("u-4")+self.look.step("u-6")*self.depthasf32)'), drawn);
   assert.ok(squeezed(rust(read(indented({ padding: ["u-2", "u-0"] })))).includes('.pl(self.look.step("u-6")*self.depthasf32)'));
 });
+
+// ---- a text or a button of the frame --------------------------------------------------------------------------------------------------
+
+// An item of the picker stands in a layer of the frame chrome and in no row of the frame, so the part itself follows the frame text
+// factor: the page zooms it as a row of the frame, mygo reads each length and text size through frameLength, and gpuikit reads a chrome
+// metric through length of the frame look, as it reads a step through step.
+const framedButton = (look = {}) => read({
+  ...modified([SIZED], [SMALL]),
+  look: { wrap: "none", color: "muted", size: "size-base", padding: ["u-0", "u-6"], frame: true, ...look },
+});
+const framedText = () => read(text({ size: "statusbar-text", line: "line-height", color: "fg", frame: true }));
+
+test("a text or a button part takes the look frame, and a state and a modifier take none", () => {
+  assert.equal(framedButton().look.frame, true);
+  assert.equal(framedText().look.frame, true);
+  assert.throws(() => framedButton({ frame: false }), /the look frame is not true/);
+  refused(modified([{ modifier: "sm", look: { frame: true } }], [SMALL]), /the modifier sm draws only/);
+  refused({ ...modified([], []), states: [{ state: "hover", look: { frame: true } }] }, /the state hover has the unknown field frame/);
+});
+
+test("the page zooms a text or a button part of the frame by the frame text factor", () => {
+  assert.ok(css(framedButton()).split("\n").includes(":root[data-frame-text] button.sample-button{zoom:var(--frame-text)}"), css(framedButton()));
+  assert.ok(css(framedText()).split("\n").includes(":root[data-frame-text] .sample-text{zoom:var(--frame-text)}"), css(framedText()));
+});
+
+test("mygo reads each length and text size of a part of the frame and of its modifiers through frameLength", () => {
+  const drawn = go(framedButton());
+  assert.ok(drawn.includes('s.frameLength(s.step("size-base"))'), drawn);
+  assert.ok(drawn.includes('[4]float32{0, s.frameLength(s.step("u-6")), 0, s.frameLength(s.step("u-6"))}'), drawn);
+  assert.ok(drawn.includes('size, pad = s.frameLength(s.step("size-control")), [4]float32{0, s.frameLength(s.step("u-4")), 0, s.frameLength(s.step("u-4"))}'), drawn);
+  assert.ok(drawn.includes('.Height(s.frameLength(s.step("line-small") + 2*s.step("u-2")))'), drawn);
+  assert.doesNotMatch(drawn, /FontSize\(s\.step\(/);
+  const label = go(framedText());
+  assert.ok(label.includes(".FontSize(s.frameLength(s.metrics.statusbarText))"), label);
+  assert.ok(label.includes(".FixedLineHeight(lineBox(s.frameLength(s.metrics.statusbarText), s.metrics.lineHeight))"), label);
+});
+
+test("gpuikit reads a chrome metric of a part of the frame through length of the frame look", () => {
+  const drawn = squeezed(rust(framedText()));
+  assert.ok(drawn.includes('.text_size(self.look.length("statusbar-text"))'), drawn);
+  assert.ok(drawn.includes('.line_height(self.look.line(self.look.length("statusbar-text")))'), drawn);
+  assert.doesNotMatch(drawn, /declarations\(\)\.length\("statusbar-text"\)/);
+});
