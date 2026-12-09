@@ -158,7 +158,7 @@ func (s *Shell) drawDebugImage(c *ui.Context, st DebugStyle, file DebugShown) {
 // debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
 // color fg. It is the element name.
 func (s *Shell) debugFileText(c *ui.Context, name, text string) ui.Element {
-	return ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg)
+	return ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg).Label(text)
 }
 
 // generated:end debugFileText

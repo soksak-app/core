@@ -161,6 +161,9 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
         }
     };
     application.run(move |cx: &mut App| {
+        // The primitives of gpui-base take their theme, their global state and their key bindings here, the copy key of a text
+        // selection among them (docs/spec/hosts.md#gpuikit-component-set).
+        gpui_kit::init(cx);
         workbench::set(workbench);
         service::start(cx);
         report_setup(soksak_host::startup::exit_on_failure(

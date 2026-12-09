@@ -137,6 +137,9 @@ const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius
 // and no box.
 const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono", ...STRUCTURE_KEYS]);
 // A text of the look selectable lets the pointer select its text, as the text of a shown file (F1987-7.18).
+// The selection of a selectable text is the focus color mixed into bg at rename-selection-mix, the selection of the rename field, so
+// every selection of the workbench shows one color (F1987-8.61).
+const SELECTION = Object.freeze({ of: "focus", mix: "rename-selection-mix", with: "bg" });
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", "selectable", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
@@ -2765,6 +2768,7 @@ function pageTextRules(component) {
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
+  if (component.look.selectable === true) rules.push(`${selector}::selection{background:${cssColor(SELECTION)}}`);
   // A rule fills the box for each value of its tone.
   const tone = toneOf(component);
   if (tone !== undefined) {
@@ -2890,7 +2894,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.wrap === "anywhere") chain += ".Wrap().MinWidth(0).Shrink(1)";
   // A text pre keeps its lines, which ui.Text does, and wraps each as anywhere.
   if (look.wrap === "pre") chain += ".Wrap().MinWidth(0).Shrink(1)";
-  if (look.selectable === true) chain += ".Selectable()";
+  if (look.selectable === true) chain += `.Selectable().SelectionColor(${goColor(component, SELECTION)})`;
   if (look.underline === true) chain += ".Underline()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
   if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
@@ -3732,7 +3736,8 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
-    if (look.fill === undefined) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}`);
+    // A selectable text is a container of mygo whose accessible name is its text, as the page names the pre by its text.
+    if (look.fill === undefined) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}${selectable ? `.Label(${text.name})` : ""}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
       // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
@@ -3981,8 +3986,8 @@ function rustLook(component, look, indent) {
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   // A text anywhere wraps, as every text of GPUI, and shrinks to any width, where its lines break a word that no line holds.
   if (look.wrap === "anywhere") calls.push(".min_w_0()");
-  // A text pre keeps its lines, as every text of GPUI does, and wraps each as anywhere. GPUI has no selection of a text, so gpuikit
-  // draws the look selectable as no call: docs/spec/host-parity.md names it a missing capability of the framework.
+  // A text pre keeps its lines, as every text of GPUI does, and wraps each as anywhere. A selectable text is the SelectableText of
+  // gpui-base (rustComponent), whose selection the text selection layer of the window holds (WindowRoot, F1987-8.61).
   if (look.wrap === "pre") calls.push(".min_w_0()");
   if (look.underline === true) calls.push(".underline()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
@@ -5693,6 +5698,12 @@ function rustTextComponent(component) {
       if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
       else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
     });
+  } else if (component.look.selectable === true) {
+    if (bare || component.element === null) throw new Error(`${SPEC}: component ${component.name}: a selectable text is a named text`);
+    const [focus, share, bg] = [rustColor(component, SELECTION.of), `declarations().share(${JSON.stringify(SELECTION.mix)})`, rustColor(component, SELECTION.with)];
+    lines.push("            .child(", "                gpui_kit::base::SelectableText::new(", `                    ElementId::Name(self.${component.element}.clone()),`,
+      `                    self.${text.name}.clone(),`, "                )", "                .selection_color(", "                    crate::components::mix(",
+      `                        ${focus},`, `                        ${share},`, `                        ${bg},`, "                    )", "                    .into(),", "                ),", "            );");
   } else lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (broken) lines.splice(chainStart, lines.length - chainStart, ...lines.slice(chainStart).map((line) => line.slice(4)));
   if (named && !press && component.role !== null) {

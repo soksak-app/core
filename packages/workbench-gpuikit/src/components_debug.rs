@@ -711,7 +711,20 @@ impl DebugFileText {
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg)
-            .child(self.text.clone());
+            .child(
+                gpui_kit::base::SelectableText::new(
+                    ElementId::Name(self.name.clone()),
+                    self.text.clone(),
+                )
+                .selection_color(
+                    crate::components::mix(
+                        self.look.palette.focus,
+                        declarations().share("rename-selection-mix"),
+                        self.look.palette.bg,
+                    )
+                    .into(),
+                ),
+            );
         Bound::new(self.binder, self.name, text).text(self.text)
     }
 }

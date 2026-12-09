@@ -5,10 +5,13 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, WindowControlArea, base::Button, div,
-    prelude::FluentBuilder, px, svg,
+    AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window, WindowControlArea,
+    base::{Button, TextSelection, TextSelectionLayer, input::Copy},
+    div,
+    prelude::FluentBuilder,
+    px, svg,
 };
 
 use crate::{
@@ -327,6 +330,18 @@ impl RenderOnce for WindowRoot {
             .bg(p.bg)
             .text_color(p.fg)
             .stack_font(&self.font)
+            // The window holds the selection of its selectable texts (F1987-8.61): the text selection layer of gpui-base, and the copy
+            // key that gpui_kit::init binds in the key context Root, which copies the selected text, as the Root of gpui-base does.
+            .key_context("Root")
+            .on_action(|_: &Copy, window, cx| {
+                let text = TextSelection::selected_text(window, cx).trim().to_string();
+                if text.is_empty() {
+                    cx.propagate();
+                    return;
+                }
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+            })
+            .child(TextSelectionLayer)
             .when_some(self.down, |root, down| {
                 root.capture_any_mouse_down(move |event, window, cx| {
                     down(event.position, window, cx)

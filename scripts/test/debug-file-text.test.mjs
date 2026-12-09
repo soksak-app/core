@@ -72,7 +72,7 @@ test("mygo names the selectable file text by its text and selects it in the work
 test("gpuikit draws the file text as the selectable text of gpui-base", () => {
   const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
   const block = rust.slice(rust.indexOf("generated:begin debugFileText"), rust.indexOf("generated:end debugFileText"));
-  assert.match(block, /gpui_kit::base::SelectableText::new\(ElementId::Name\(self\.name\.clone\(\)\), self\.text\.clone\(\)\)/);
+  assert.match(block, /gpui_kit::base::SelectableText::new\(\s*ElementId::Name\(self\.name\.clone\(\)\),\s*self\.text\.clone\(\),?\s*\)/);
   assert.match(block, /\.selection_color\(\s*crate::components::mix\(\s*self\.look\.palette\.focus,\s*declarations\(\)\.share\("rename-selection-mix"\),\s*self\.look\.palette\.bg,?\s*\)\s*\.into\(\),?\s*\)/);
 });
 
@@ -82,5 +82,5 @@ test("a gpuikit window holds the text selection layer and copies the selection",
   assert.match(root, /\.key_context\("Root"\)/);
   assert.match(root, /\.child\(TextSelectionLayer\)/);
   assert.match(root, /TextSelection::selected_text\(window, cx\)/);
-  assert.match(read("packages/host/gpuikit/src/host.rs"), /application\.run\(move \|cx: &mut App\| \{\n\s+gpui_kit::init\(cx\);/);
+  assert.match(read("packages/host/gpuikit/src/host.rs"), /application\.run\(move \|cx: &mut App\| \{\n(\s+\/\/[^\n]*\n)*\s+gpui_kit::init\(cx\);/);
 });
