@@ -412,7 +412,6 @@ impl Model {
             return Value::Null;
         }
         let tree = binder.tree();
-        let named = |name: &str| tree.iter().filter(|element| element.name == name).count();
         let results = self.search_results();
         let controls: Vec<Value> = tree
             .iter()
@@ -552,7 +551,12 @@ impl Model {
                 "maker": browse.maker,
                 "category": browse.category,
                 "sort": browse.sort,
-                "shown": named("core.settings-tab.browse-row"),
+                // Browse shows its rows while no search replaces the page; the count comes from the state of the tab, so the tab
+                // behind reports the rows that it shows in front ([status](../../../docs/spec/settings.md#status)).
+                "shown": match (results.is_some(), self.settings.page.as_str()) {
+                    (false, "browse") => self.browse_shown().len(),
+                    _ => 0,
+                },
             }),
         );
         status.insert("listed".into(), json!(listed));
