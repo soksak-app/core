@@ -100,7 +100,7 @@ func (s *Shell) noticeHeading(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)
+	ui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeHeading
@@ -114,7 +114,7 @@ func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
 }
 
 // generated:end noticeGroupName
@@ -128,7 +128,7 @@ func (s *Shell) noticeEntryTitle(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)
+	ui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeEntryTitle

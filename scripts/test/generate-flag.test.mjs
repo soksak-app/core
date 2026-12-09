@@ -52,7 +52,7 @@ test("the page draws the state of a flag by the name of the flag", () => {
 test("mygo and gpuikit draw the state of a flag by the name of the flag", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const go = writerOf("mygo")(component);
-  assert.ok(go.includes("label string, now bool) {"), go);
+  assert.ok(go.includes("label string, params any, now bool) {"), go);
   assert.ok(go.includes("\tif now {\n"), go);
   assert.ok(go.includes(".Checked(now)"), go);
   assert.ok(!/\bchecked\b/.test(go.replace(/\.Checked\(/g, "")), go);

@@ -180,8 +180,8 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
         if (look.icon[field] !== undefined && !width(look.icon[field])) findings.push(`${component.family} ${component.name}: ${place} icon ${field} ${look.icon[field]}`);
       }
     }
-    // scale names the text size of a caption or a small text by a chrome ratio; size-caption and size-small replace it.
-    if (look.scale !== undefined) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
+    // scale names the chrome metric of a text size at the base size, which follows the size setting; a keyword is a finding.
+    if (look.scale !== undefined && !chrome.has(look.scale)) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
   };
   for (const component of components) {
     if (component.parts.kind === "space") continue;

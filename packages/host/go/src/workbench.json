@@ -1399,6 +1399,7 @@
     "notice-drawer-shadow-alpha": ".25",
     "notice-head-pad": "10px 8px 8px 14px",
     "notice-title-size": "13.5px",
+    "notice-title-weight": "650",
     "notice-icon-box": "26px",
     "notice-bar-pad": "0 12px 10px 14px",
     "notice-seg-h": "26px",

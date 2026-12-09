@@ -56,11 +56,12 @@ const text = (look, extra = {}) => ({
 
 // padding is the CSS shorthand of one to four space steps, top, right, bottom and left, where u-0 is no space. A row, a text and the
 // box of a text take it, and a row keeps padX for its two sides only.
-test("padding takes one to four space steps or u-0, and refuses another kind, five sides and a second padding", () => {
+test("padding takes one to four space steps, chrome metrics or u-0, and refuses another kind, five sides and a second padding", () => {
   assert.deepEqual(read(row({ padding: ["u-6", "u-6", "u-2", "u-6"] })).look.padding, ["u-6", "u-6", "u-2", "u-6"]);
   assert.deepEqual(read(text({ padding: ["u-0", "u-4"], color: "fg" })).look.padding, ["u-0", "u-4"]);
-  refused(row({ padding: ["r-1"] }), /the look padding r-1 is no step u- of the scale/);
-  refused(row({ padding: ["set-row-pad-y"] }), /the look padding set-row-pad-y is no step u- of the scale/);
+  assert.deepEqual(read(row({ padding: ["set-row-pad-y"] })).look.padding, ["set-row-pad-y"]);
+  refused(row({ padding: ["r-1"] }), /the look padding r-1 is no step u- of the scale and no chrome metric/);
+  refused(row({ padding: ["no-such-pad"] }), /the look padding no-such-pad is no step u- of the scale and no chrome metric/);
   refused(row({ padding: [] }), /the look padding holds one to four sides/);
   refused(row({ padding: ["u-1", "u-1", "u-1", "u-1", "u-1"] }), /the look padding holds one to four sides/);
   refused(row({ padding: ["u-2"], padX: "u-4" }), /the look has both padding and padX/);

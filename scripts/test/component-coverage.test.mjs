@@ -139,10 +139,13 @@ test("a value of a look that is no step of the scale and no chrome metric is a f
     look: { height: { text: "small", space: "u-2" }, padX: "statusbar-pad", gap: "u-4", text: { size: "statusbar-text", weight: 650 } } };
   const drift = { ...text, name: "sampleDrift", look: { ...look, line: "line-height", radius: "notice-radius-xs", padding: ["no-such-pad"] },
     states: [{ state: "hover", look: { weight: 600 } }] };
-  assert.deepEqual(coverageModule.outsideScale([text, row, drift]), [
+  const scaled = { ...text, name: "sampleScaled", look: { scale: "text-caption-at-base", weight: "notice-title-weight", color: "fg" }, states: [] };
+  const keyword = { ...text, name: "sampleKeyword", look: { scale: "caption", color: "fg" }, states: [] };
+  assert.deepEqual(coverageModule.outsideScale([text, row, drift, scaled, keyword]), [
     "status sampleRow: the look text weight 650",
     "notice sampleDrift: the look padding no-such-pad",
     "notice sampleDrift: the state hover weight 600",
+    "notice sampleKeyword: the look scale caption",
   ]);
 });
 
