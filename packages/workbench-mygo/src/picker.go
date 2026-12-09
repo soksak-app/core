@@ -70,24 +70,35 @@ type pickerMetrics struct {
 	caption, control                                                                                                                              float32
 }
 
-// pickerChrome names the chrome metric of each length of the layer by its name in the case docs/spec/cases/picker-lengths.json.
-var pickerChrome = map[string]string{"minW": "min-w", "maxW": "max-w", "groupedMaxW": "grouped-max-w", "maxH": "max-h", "groupedMaxH": "grouped-max-h",
-	"groupedMargin": "grouped-margin", "anchorGap": "anchor-gap", "outerPad": "outer-pad", "shadowY": "shadow-y", "shadowBlur": "shadow-blur",
-	"headTop": "head-pad-top", "headX": "head-pad-x", "headBottom": "head-pad-bottom", "gap": "gap", "groupTop": "group-pad-top",
-	"groupBottom": "group-pad-bottom", "pad": "pad", "indent": "indent", "icon": "icon", "iconH": "icon-h", "groupedIcon": "grouped-icon",
-	"itemPadY": "item-pad-y", "noteGap": "item-note-gap"}
+// pickerSteps names the step of the scale of each length of the layer by its name in the case docs/spec/cases/picker-lengths.json, and
+// pickerHeights the chrome metric of each height limit, which stays a metric until the scale has height roles.
+var (
+	pickerSteps = map[string]string{"minW": "w-picker-min", "maxW": "w-picker", "groupedMaxW": "w-picker-grouped", "groupedMargin": "u-12",
+		"anchorGap": "u-3", "outerPad": "u-2", "shadowY": "u-6", "shadowBlur": "u-16", "headTop": "u-2", "headX": "u-4", "headBottom": "u-3",
+		"gap": "u-4", "groupTop": "u-3", "groupBottom": "u-2", "pad": "u-4", "indent": "u-6", "icon": "size-lead", "iconH": "size-lead",
+		"groupedIcon": "u-12", "itemPadY": "u-3", "noteGap": "u-4"}
+	pickerHeights = map[string]string{"maxH": "picker-max-h", "groupedMaxH": "picker-grouped-max-h"}
+)
 
 // pickerLengths returns the lengths and the texts of the layer by their names in the case docs/spec/cases/picker-lengths.json at the
-// text size size, the radius radius and the frame factor frame: the chrome metric picker-<name> of each length, and the size setting
-// times the chrome ratio of the caption and of the control text.
+// text size size, the radius radius and the frame factor frame: the picker is chrome in no card, so each is its step of the scale, its
+// chrome metric or the size setting times the chrome ratio of its text, times the frame factor (docs/spec/text-size.md#rendering).
 func pickerLengths(declared *Declarations, size, radius, frame float64) map[string]float32 {
+	steps := declared.Scale.Steps(size, radius)
 	out := map[string]float32{}
-	for name, metric := range pickerChrome {
-		out[name] = float32(declared.ChromeNumber("picker-"+metric, "px"))
+	for name, step := range pickerSteps {
+		value, ok := steps[step]
+		if !ok {
+			panic(fmt.Sprintf("the scale has no step %s of the picker length %s", step, name))
+		}
+		out[name] = float32(value * frame)
+	}
+	for name, metric := range pickerHeights {
+		out[name] = float32(declared.ChromeNumber(metric, "px") * frame)
 	}
 	base := declared.ChromeNumber("text-base", "")
-	out["caption"] = float32(size * declared.ChromeNumber("text-caption-at-base", "") / base)
-	out["control"] = float32(size * declared.ChromeNumber("text-control-at-base", "") / base)
+	out["caption"] = float32(size * declared.ChromeNumber("text-caption-at-base", "") / base * frame)
+	out["control"] = float32(size * declared.ChromeNumber("text-control-at-base", "") / base * frame)
 	return out
 }
 
