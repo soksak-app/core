@@ -26,7 +26,7 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     cards,
     commands::ModelCommand,
-    notices::{CardNotice, Clock},
+    notices::{CardNotice, Clock, SideNotice},
     registry::{Changed, INVALID_PARAMS},
     shell::{Model, Project, Shell},
 };
@@ -1019,4 +1019,51 @@ fn the_window_draws_the_center_with_its_filter_groups_and_entries(app: &mut Test
     });
     assert_eq!(opened, (true, "behavior".to_string()));
     assert_eq!(window.failures(), []);
+}
+
+/// side_notice returns the warning with title of the sidebar sidebar of the card card from the plugin acme.
+fn side_notice(sidebar: &str, card: Option<&str>, kind: &str, title: &str) -> SideNotice {
+    SideNotice {
+        sidebar: sidebar.into(),
+        card: card.map(str::to_string),
+        plugin: "acme".into(),
+        kind: kind.into(),
+        title: title.into(),
+        text: String::new(),
+        actions: Vec::new(),
+    }
+}
+
+#[test]
+fn a_sidebar_notice_shows_on_the_status_line_of_its_sidebar_until_it_is_closed() {
+    // The model holds the shown notices of each sidebar, as it holds those of each card, and the status line of the sidebar
+    // `<card>:<side>` shows the newest of them (docs/spec/notifications.md#sidebar-notice, F1987-15.12).
+    let mut model = model();
+    let first = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "warning", "gone"))
+        .expect("the notice");
+    let newer = model
+        .give_sidebar_notice(side_notice("a:left", Some("a"), "error", "broken"))
+        .expect("the newer notice");
+    model
+        .give_sidebar_notice(side_notice("a:right", Some("a"), "warning", "other"))
+        .expect("the notice of the other side");
+    let shown =
+        |model: &Model, sidebar: &str| model.sidebar_line(sidebar).map(|entry| entry.id.clone());
+    assert_eq!(shown(&model, "a:left"), Some(newer.clone()));
+    assert_eq!(
+        entry(&model, &first)["source"],
+        json!({"kind": "sidebar", "sidebar": "a:left", "card": "a", "plugin": "acme"})
+    );
+    assert_eq!(
+        model.card_line("a").map(|(_, entry)| entry.id.clone()),
+        None,
+        "a sidebar notice is not on the card line"
+    );
+    model.close_notice(&newer).expect("the close");
+    assert_eq!(shown(&model, "a:left"), Some(first.clone()));
+    model.close_notice(&first).expect("the close");
+    assert_eq!(shown(&model, "a:left"), None);
+    assert!(shown(&model, "a:right").is_some());
+    assert_eq!(entries(&model).len(), 3, "a closed notice keeps its entry");
 }

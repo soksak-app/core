@@ -164,3 +164,34 @@ test("the sidebar notice line exposes core.card.notice keyed by its sidebar on e
   // The page keys the notice line of a sidebar by the sidebar, the item that mygo and gpuikit give it.
   assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
 });
+
+test("gpuikit draws the notice line of a card sidebar from the notices that its model holds per sidebar", () => {
+  // The page paints sidebarLineOf(sidebar) into the footer and mygo draws sidebarNotice(frame.Sidebar); gpuikit holds the shown
+  // sidebar notices per sidebar and its side column draws sidebar_notice_line in its status line, keyed by `<card>:<side>`.
+  const notices = gpuikit("notices.rs");
+  assert.match(notices, /pub sidebar_lines: Vec<SidebarLine>/);
+  assert.match(notices, /pub fn give_sidebar_notice\(/);
+  assert.match(notices, /pub fn sidebar_line\(&self, sidebar: &str\)/);
+  const cards = gpuikit("cards.rs");
+  assert.match(cards, /\.sidebar_line\(&key\)/);
+  assert.match(cards, /sidebar_notice_line\(/);
+  const column = gpuikit("components_cards.rs");
+  const line = column.slice(column.indexOf("fn status_line(&self)"), column.indexOf("\n    }\n", column.indexOf("fn status_line(&self)")));
+  assert.match(line, /self\.notice/);
+});
+
+test("the sidebar status row is a status and its notice line is an alert for an error and a status otherwise on every host", () => {
+  // Page: the footer is the generated sidebarStatus with role status, and noticeLine gives role alert to an error, status otherwise.
+  assert.match(page("components-sidebar.js"), /root\.setAttribute\("role", "status"\);/);
+  assert.match(page("components-notice.js"), /line\.setAttribute\("role", notice\.kind === "error" \? "alert" : "status"\);/);
+  const goSource = mygo("components_sidebar.go");
+  assert.match(block(goSource, "sidebarStatus"), /\.Role\(ui\.RoleStatus\)/);
+  const goLine = goSource.slice(goSource.indexOf("func sidebarNoticeLine("), goSource.indexOf("\n}\n", goSource.indexOf("func sidebarNoticeLine(")));
+  assert.match(goLine, /\.Role\(noticeLineRole\(notice\.kind\)\)/);
+  assert.doesNotMatch(goLine, /\.Role\(ui\.RoleStatus\)/);
+  assert.match(goSource, /func noticeLineRole\(kind string\) ui\.Role \{\n\tif kind == "error" \{\n\t\treturn ui\.RoleAlert\n\t\}\n\treturn ui\.RoleStatus\n\}/);
+  const rsSource = gpuikit("components_sidebar.rs");
+  const rsLine = rsSource.slice(rsSource.indexOf("pub fn sidebar_notice_line("), rsSource.indexOf("\n}\n", rsSource.indexOf("pub fn sidebar_notice_line(")));
+  assert.match(rsLine, /\.role\(if notice\.kind == "error" \{ "alert" \} else \{ "status" \}\)/);
+  assert.match(block(rsSource, "sidebarStatus"), /\.role\("status"\)/);
+});

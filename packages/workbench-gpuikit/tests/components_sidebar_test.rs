@@ -283,6 +283,7 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
     let presses = Rc::new(Cell::new(0));
     let notice = SidebarNotice {
         id: "n1".into(),
+        kind: "error".into(),
         title: "플러그인 없음".into(),
         text: "files".into(),
         action: Some(("설치".into(), counted(&presses))),
@@ -311,7 +312,7 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
                     frame.palette.bw,
                     frame,
                 )
-                .part(sidebar_notice_line(binder, &notice, &look)),
+                .part(sidebar_notice_line(binder, &notice, "c1:right", &look)),
             )
             .into_any_element()
     });
@@ -325,6 +326,14 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
     assert_eq!(
         rect(&find(&binder, "core.card.sidebar.status", 1)).origin.y,
         px(22.)
+    );
+    // The notice line is the element core.card.notice keyed by its sidebar, an alert for an error notice as the page gives it, inside
+    // the status row, which stays a status (F1987-15.12).
+    let line = find(&binder, "core.card.notice", 0);
+    assert_eq!((line.item.as_ref(), line.role), ("c1:right", Some("alert")));
+    assert_eq!(
+        find(&binder, "core.card.sidebar.status", 1).role,
+        Some("status")
     );
     for (name, text) in [("core.notices.action", "설치"), ("core.notices.close", "×")] {
         let element = find(&binder, name, 0);
