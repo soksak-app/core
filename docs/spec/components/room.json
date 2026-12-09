@@ -1,0 +1,41 @@
+{
+  "family": "room",
+  "components": [
+    {
+      "name": "roomStateDot",
+      "family": "room",
+      "summary": "the state dot of a member row: work while the room waits for its answer, wait while its program asks, idle while its session is open, none without an open session",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "state",
+          "kind": "tone",
+          "tones": {
+            "work": "rail",
+            "wait": "warn",
+            "idle": "edge",
+            "none": {
+              "ring": "muted"
+            }
+          },
+          "default": "edge"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "state"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "room-dot"
+        }
+      }
+    }
+  ]
+}

@@ -86,3 +86,14 @@ declare global {
   }
 }
 // generated:end controlsSegmented
+// generated:begin roomStateDot by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-state-dot>: the state dot of a member row: work while the room waits for its answer, wait while its program asks, idle while its session is open, none without an open session. */
+export interface SokRoomStateDotElement extends HTMLElement {
+  state: "work" | "wait" | "idle" | "none" | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-room-state-dot": SokRoomStateDotElement;
+  }
+}
+// generated:end roomStateDot

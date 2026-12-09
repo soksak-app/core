@@ -372,13 +372,20 @@ export function readSpec(spec, declaration) {
         if (param.tones === null || typeof param.tones !== "object" || Array.isArray(param.tones) || Object.keys(param.tones).length === 0) {
           refuse(name, `the tone parameter ${param.name} names no tones`);
         }
+        // A value may instead be a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81).
         for (const [value, token] of Object.entries(param.tones)) {
           if (!/^[a-z][a-z0-9-]*$/.test(value)) refuse(name, `the tone parameter ${param.name} has the value ${value}`);
-          if (!tokens.has(token)) refuse(name, `the tone ${value} of ${param.name} is ${token}, which is no theme token`);
+          if (isRing(token)) {
+            onlyKeys(name, `the tone ${value} of ${param.name}`, token, ["ring"]);
+            if (!tokens.has(token.ring)) refuse(name, `the tone ${value} of ${param.name} is a ring of ${token.ring}, which is no theme token`);
+          } else if (!tokens.has(token)) refuse(name, `the tone ${value} of ${param.name} is ${token}, which is no theme token`);
         }
         if (param.default === undefined) refuse(name, `the tone parameter ${param.name} has no default`);
       }
-      if (param.kind === "tone" && !tokens.has(param.default)) {
+      if (param.kind === "tone" && isRing(param.default)) {
+        onlyKeys(name, `the default of ${param.name}`, param.default, ["ring"]);
+        if (!tokens.has(param.default.ring)) refuse(name, `the parameter ${param.name} defaults to a ring of ${param.default.ring}, which is no theme token`);
+      } else if (param.kind === "tone" && !tokens.has(param.default)) {
         refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
       }
       if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
@@ -982,6 +989,7 @@ export function readSpec(spec, declaration) {
     // A tone is read by the fill of a dot or of the box of a text (F1987-6.23).
     for (const param of paramsOf(component, "tone")) {
       if ((kind !== "dot" && kind !== "text") || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
+      if (kind !== "dot" && [...Object.values(param.tones), param.default].some(isRing)) refuse(name, `the tone parameter ${param.name} draws a ring, which only a dot draws`);
     }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "title", "design"]);
@@ -1528,6 +1536,17 @@ function pageRowFactory(component) {
   ].join("\n");
 }
 
+/** Whether a value of a tone is a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81). */
+const isRing = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** Refuses a dot whose tone holds a ring in a writer that does not draw a ring yet (F1987-6.81). */
+function ringUnwritten(component, host) {
+  const tone = toneOf(component);
+  if (tone !== undefined && [...Object.values(tone.tones), tone.default].some(isRing)) {
+    throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a ring tone is not written yet (F1987-6.81)`);
+  }
+}
+
 /** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
 const toneOf = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.fill);
 
@@ -1571,9 +1590,13 @@ function pageDotRules(component) {
   const selector = `.${component.targets.page.class}`;
   const tone = toneOf(component);
   const { diameter, fill } = component.look;
-  const base = tone === undefined ? pageColor(component, fill) : cssColor(tone.default);
-  const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)", ...(base === null ? [] : [`background:${base}`])];
-  const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
+  // A ring is an inset shadow of the width bw, which takes no room, and no background; a fill after a ring of the default clears the ring.
+  const paint = (token) => (isRing(token) ? ["background:none", `box-shadow:inset 0 0 0 var(--bw) ${cssColor(token.ring)}`]
+    : [`background:${cssColor(token)}`, ...(tone !== undefined && isRing(tone.default) ? ["box-shadow:none"] : [])]);
+  const base = tone === undefined ? pageColor(component, fill) : null;
+  const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)",
+    ...(tone !== undefined ? (isRing(tone.default) ? paint(tone.default) : [`background:${cssColor(tone.default)}`]) : base === null ? [] : [`background:${base}`])];
+  const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{${paint(token).join(";")}}`);
   return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
 }
 
@@ -2795,6 +2818,7 @@ function goRow(component) {
  * color parameter; it returns the box, so a caller places it (F1987-6.8).
  */
 function goDot(component) {
+  ringUnwritten(component, "mygo");
   const tone = toneOf(component);
   // The parameters in the order of the spec: an element name, a label, an item and a tone are strings.
   const params = goParams([["c", "*ui.Context"], ...component.params.map((param) => [param.name, param.kind === "color" ? "ui.Color" : "string"])]);
@@ -4428,6 +4452,7 @@ function rustRow(component) {
  * rounded in full, that a match on the tone fills, or its token or color parameter (F1987-6.8).
  */
 function rustDot(component) {
+  ringUnwritten(component, "gpuikit");
   const type = rustType(component.name);
   const tone = toneOf(component);
   const { label, item } = component.parts;
