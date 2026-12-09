@@ -45,6 +45,7 @@ pub fn missing_lines(sidebar: &DrawnSidebar, rows: &[Value]) -> Vec<MissingLine>
             let name = row
                 .and_then(|row| row["name"].as_str())
                 .filter(|name| !name.is_empty())
+                // default: a plugin without a name in its row is named by its id.
                 .unwrap_or(plugin.as_str())
                 .to_string();
             let title = match name == plugin {
@@ -106,6 +107,7 @@ impl Model {
             let key = sidebar.sidebar.clone();
             // A window sidebar's notice has no card.
             let card = sidebar.card.clone().filter(|_| !sidebar.window);
+            // default: a sidebar that showed no missing notice before has none to withdraw.
             let before = self.missing_sidebars.shown.remove(&key).unwrap_or_default();
             let mut next = BTreeMap::new();
             let mut errors = BTreeSet::new();
@@ -158,6 +160,7 @@ impl Model {
                 .missing_sidebars
                 .errors
                 .remove(&key)
+                // default: a sidebar without recorded errors has none that are gone.
                 .unwrap_or_default()
                 .into_iter()
                 .filter(|place| !errors.contains(place))

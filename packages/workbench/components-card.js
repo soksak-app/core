@@ -328,8 +328,9 @@ export function cardButtonElement(doc, { name, label, item = "", title = null, a
 // generated:end cardButton
 
 // generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
-/** Sets the class of root to the rounded frame around the two group split buttons inside the tool row of a card or group head, a group named label, and returns root. */
-export function cardToolPairElement(root, { label = "" } = {}) {
+/** Creates the span of the rounded frame around the two group split buttons inside the tool row of a card or group head in the document doc, sets its class and returns it. */
+export function cardToolPairElement(doc, { label = "" } = {}) {
+  const root = doc.createElement("span");
   root.className = "chrome__pair";
   if (label !== "") {
     root.setAttribute("role", "group");
@@ -464,3 +465,11 @@ export function cardTabCloseElement(doc, { name, label = "✕", item = "", title
   return el;
 }
 // generated:end cardTabClose
+
+// generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds and returns root. */
+export function cardLineHoldElement(root) {
+  root.className = "card__line-hold";
+  return root;
+}
+// generated:end cardLineHold

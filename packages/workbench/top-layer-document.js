@@ -32,6 +32,7 @@ export function renderTopLayer(doc, content) {
 
 /** The pick of a click on target in doc: {part, path}, or null outside every copy. */
 export function pickOf(doc, target) {
+  // silent: a target that is no element (a text node) holds no part.
   const copy = target?.closest?.("[data-part]");
   if (!copy || copy.parentElement !== doc.body) return null;
   const path = pathOf(copy, target);

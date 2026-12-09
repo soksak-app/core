@@ -6,6 +6,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { parse } from "acorn";
 import { JSDOM } from "jsdom";
+import { backgroundScript } from "../chrome-metrics.js";
 
 /** The names of a binding pattern. */
 function bindingNames(pattern) {
@@ -150,7 +151,7 @@ function namesOf(object) {
 const pageNames = new Set([
   ...namesOf(runInNewContext("globalThis")),
   ...namesOf(new JSDOM("", { pretendToBeVisual: true }).window),
-  "ResizeObserver", "IntersectionObserver", "matchMedia", "structuredClone", "MessageChannel",
+  "ResizeObserver", "IntersectionObserver", "matchMedia", "structuredClone", "MessageChannel", "fetch",
 ]);
 
 test("the check finds a name that no scope declares, as a page finds it when it opens", () => {
@@ -201,6 +202,8 @@ for (const page of ["index.html", "overlay.html"]) {
 test("every shipped module declares the names that it reads", () => {
   const modules = JSON.parse(text("package.json")).files.filter((name) => name.endsWith(".js"));
   assert.ok(modules.includes("bar-tabs.js"));
-  const failures = Object.fromEntries(modules.map((file) => [file, unresolvedNames(text(file), pageNames)]).filter(([, names]) => names.length));
+  // background.js is shipped as backgroundScript stages it, with the chrome metric SCRIM_BLUR declared before it (chrome-metrics.js).
+  const shipped = (file) => (file === "background.js" ? backgroundScript(text(file)) : text(file));
+  const failures = Object.fromEntries(modules.map((file) => [file, unresolvedNames(shipped(file), pageNames)]).filter(([, names]) => names.length));
   assert.deepEqual(failures, {});
 });

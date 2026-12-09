@@ -77,6 +77,7 @@ export function formSection(doc, { label = null, titleName = null, description =
     if (typeof fold.folded !== "boolean") throw new Error(`the folded Section ${label} shows ${String(fold.folded)}, which is not a boolean`);
     const title = part(doc, "h3", "set-group__name set-group__name--fold");
     // The head is the generated settingsFold element that the caller passes (F1987-8.100); a caller without one draws it here.
+    // default: a fold that brings no head of its own gets the drawn head of its label.
     head = fold.head ?? foldHead(doc, label, fold);
     head.setAttribute("aria-controls", fold.id);
     title.append(head);
@@ -96,18 +97,21 @@ export function formSection(doc, { label = null, titleName = null, description =
   return { el, head };
 }
 
+/** The text of the summary of a fold: a text, the text of a node, or empty for none. */
+export function foldSummaryText(summary) {
+  return summary === null ? "" : typeof summary === "string" ? summary : summary.textContent;
+}
+
 /** The head of a folded Section drawn here, for a caller that passes no head: the button with its chevron, label and end. */
 function foldHead(doc, label, fold) {
   const head = part(doc, "button", "set-fold");
   head.type = "button";
   head.insertAdjacentHTML("afterbegin", fold.chevron);
   const end = part(doc, "span", "set-fold__end");
-  if (fold.summary !== null) {
-    const summary = part(doc, "span", "set-fold__summary");
-    summary.append(fold.summary);
-    end.append(summary);
-  }
-  end.append(...fold.end);
+  // The summary is the text of the head while the box is folded, as the generated settingsFold draws it: an empty summary shows none.
+  const summary = part(doc, "span", "set-fold__summary");
+  summary.textContent = foldSummaryText(fold.summary);
+  end.append(summary, ...fold.end);
   head.append(part(doc, "span", "set-fold__label", label), end);
   return head;
 }
@@ -230,6 +234,7 @@ export function formBadge(doc, { text, tone = "neutral", icon = null, title = nu
 export function formChip(doc, { text, missing = null, remove = null }) {
   // The chip and its remove button are controlsChip and controlsChipRemove of the spec (docs/spec/components/controls.json); the caller
   // gives the button its element name and its command.
+  // default: a chip that misses nothing shows no tip, the empty text.
   const el = controlsChipElement(doc.createElement("span"), { label: text, tip: missing ?? "", missing: missing !== null, removable: remove !== null });
   el.append(controlsChipTextElement(doc, { text }));
   let x = null;

@@ -257,7 +257,9 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
             assert_eq!(card.role, Some("dialog"));
             let place = card.bounds.expect("the card in the layout");
             assert_eq!(place.origin.y, metric("set-card-top"));
-            assert_eq!(place.size.width, metric("dbg-card-w"));
+            // The width of the card is the step w-debug-card of the scale, which the generated card draws.
+            let steps = declarations().scale_steps(declarations().number("text-base"), 10.);
+            assert_eq!(place.size.width, px(steps["w-debug-card"]));
             assert_eq!(place.origin.x, (px(WINDOW.0) - place.size.width) / 2.);
             assert_eq!(
                 place.size.height,
@@ -486,6 +488,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                     binder,
                     "core.debug.text",
                     "first line",
+                    false,
                     style.look.unframed(),
                 ))
                 .child(Control {

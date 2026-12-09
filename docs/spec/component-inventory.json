@@ -662,26 +662,26 @@
       "name": "noticeFilter",
       "family": "notice",
       "summary": "one filter choice (전체 n, 오류·경고 n, 진행 중 n) as a text radio",
-      "spec": null,
+      "spec": "noticeCenterFilter",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button"
+          "symbol": "button.notice-center__filter"
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button[aria-checked=\"true\"]"
+          "symbol": "button.notice-center__filter[aria-checked=\"true\"]"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeCenterFilterElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeFilterChoice"
+          "symbol": "noticeCenterFilter"
         }
       ],
       "gpuikit": [

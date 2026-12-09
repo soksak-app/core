@@ -28,6 +28,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardTabClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), n.Item, specTextOr(n, "title", "닫기"), specTextOr(n, "accessible", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
 	}
+	kinds["cardLineHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardLineHold(c, children)
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -84,6 +87,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["controlsStepValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
+			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
 			field, _ := s.controlsStepValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
@@ -99,6 +103,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["controlsSliderValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
+			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
 			field, _ := s.controlsSliderValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
@@ -179,7 +184,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.debugChoiceRow(c, children)
 	}
 	kinds["debugFileText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.debugFileText(c, n.Expose, specText(n, "text"))
+		s.debugFileText(c, n.Expose, specText(n, "text"), specFlag(n, "tail"))
 	}
 	kinds["debugTimelineRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugTimelineRow(c, children)
@@ -439,6 +444,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeClearButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeClearButton(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
 	}
+	kinds["noticeCenterFilter"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCenterFilter(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"), specFlag(n, "checked"))
+	}
 	kinds["noticeCardAction"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeCardAction(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
 	}
@@ -616,6 +624,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPageHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPageHead(c, children)
 	}
+	kinds["settingsBrowseColumn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseColumn(c, children)
+	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
 	}
@@ -642,6 +653,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["sidebarTabStrip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarTabStrip(c, n.Expose, specText(n, "key"), children)
+	}
+	kinds["sidebarLineHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarLineHold(c, children)
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
@@ -796,6 +810,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
 	props["noticeClearAllButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeClearButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeCenterFilter"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardAction"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

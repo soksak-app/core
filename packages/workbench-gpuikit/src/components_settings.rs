@@ -93,10 +93,9 @@ pub struct SettingsPane {
     pub head_pad_b: Pixels,
     pub head_desc_gap: Pixels,
     pub head_side_gap: Pixels,
-    /// The back link of a plugin page: the space above and below it, the gap of its icon and the space under it (set-back-pad-y,
-    /// set-back-gap, set-back-space).
+    /// The back link of a plugin page: the space above and below it and the space under it (set-back-pad-y, set-back-space); the gap
+    /// of its icon is the step u-4 of the generated settingsBack.
     pub back_pad_y: Pixels,
-    pub back_gap: Pixels,
     pub back_space: Pixels,
     /// The title size and the extra small text size, chrome metrics (set-head-title, set-text-xs).
     pub head_title: Pixels,
@@ -179,7 +178,6 @@ impl SettingsPane {
             head_desc_gap: declared.length("set-head-desc-gap"),
             head_side_gap: declared.length("u-8"),
             back_pad_y: declared.length("set-back-pad-y"),
-            back_gap: declared.length("set-back-gap"),
             back_space: declared.length("set-back-space"),
             head_title: declared.length("set-head-title"),
             text_xs: declared.length("set-text-xs"),
@@ -3251,6 +3249,7 @@ impl ParentElement for SettingsSideList {
 
 impl RenderOnce for SettingsSideList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()
@@ -6445,6 +6444,7 @@ impl ParentElement for SettingsStatusList {
 impl RenderOnce for SettingsStatusList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()
@@ -6690,3 +6690,49 @@ impl RenderOnce for SettingsPageHead {
 }
 
 // generated:end settingsPageHead
+
+// generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseColumn is the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that
+/// shows more, u-6 apart across the width of the pane: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseColumn {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseColumn {
+    /// new returns the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseColumn {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseColumn {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-6"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseColumn

@@ -654,8 +654,10 @@ func TestTheDebugViewIsDrawnAsThePage(t *testing.T) {
 		}
 		return float32(value)
 	}
+	// The width of the card is the step w-debug-card of the scale, which the generated card draws.
+	width := float32(declared.Scale.Steps(float64(metric("text-base")), 10)["w-debug-card"])
 	card := f.box("core.debug.card", "")
-	if card.Y != metric("set-card-top") || card.W != metric("dbg-card-w") {
+	if card.Y != metric("set-card-top") || card.W != width {
 		t.Fatalf("the card is at %v wide %v", card.Y, card.W)
 	}
 	closing := f.box("core.debug.close", "")

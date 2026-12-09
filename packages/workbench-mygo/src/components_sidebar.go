@@ -471,9 +471,9 @@ type SidebarMetrics struct {
 	// the pointer.
 	SectionHeadMix      float32
 	SectionHeadHoverMix float32
-	// StatusGap and StatusPad are the gap and the side padding of a status line. BorderWidth and StatusText follow the settings of the
-	// window: the width of a line and the size of a caption.
-	StatusGap, StatusPad, BorderWidth, StatusText float32
+	// StatusPad is the side padding of a status line; its gap is the step u-3 of the generated sidebarStatus. BorderWidth and
+	// StatusText follow the settings of the window: the width of a line and the size of a caption.
+	StatusPad, BorderWidth, StatusText float32
 	// CardHeadGap and CardHeadPad are the gap and the side padding of a card header, which the head of a window sidebar takes.
 	CardHeadGap, CardHeadPad float32
 	// Warn is the color of a warning in a status line, and Rail the color of the selected tab of a tabs set, its background at ChipOnMix
@@ -570,3 +570,13 @@ func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children fu
 }
 
 // generated:end sidebarHead
+
+// generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarLineHold draws the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard
+// focus holds: a row of no element name, and children draws its items.
+func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end sidebarLineHold

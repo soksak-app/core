@@ -672,3 +672,13 @@ func (s *Shell) cardTabClose(c *ui.Context, name, command, label, item, title, a
 }
 
 // generated:end cardTabClose
+
+// generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardLineHold draws the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds: a
+// row of no element name, and children draws its items.
+func (s *Shell) cardLineHold(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).FillWidth().Children(children)
+}
+
+// generated:end cardLineHold

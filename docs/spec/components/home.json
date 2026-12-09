@@ -361,7 +361,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "home__list"
+          "class": "home__list",
+          "tag": "div"
         }
       }
     },
@@ -430,7 +431,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "home-entry"
+          "class": "home-entry",
+          "tag": "div"
         }
       }
     },
@@ -679,7 +681,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "home-row__meta"
+          "class": "home-row__meta",
+          "tag": "div"
         }
       }
     },
@@ -753,7 +756,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "home-row__actions"
+          "class": "home-row__actions",
+          "tag": "div"
         }
       }
     },
@@ -913,7 +917,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "home__hint"
+          "class": "home__hint",
+          "tag": "div"
         }
       }
     },
@@ -941,7 +946,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "home__hint-pair"
+          "class": "home__hint-pair",
+          "tag": "span"
         }
       }
     },

@@ -640,6 +640,7 @@ fn declared_dialog_radius() -> Result<f64, String> {
     declaration["chrome"]["scrim-blur"]
         .as_str()
         .and_then(|text| text.strip_suffix("px"))
+        // silent: a number that does not parse becomes the error of ok_or_else below, which names the declaration.
         .and_then(|number| number.parse::<f64>().ok())
         .ok_or_else(|| "workbench.json: chrome scrim-blur is not a length in px".to_string())
 }

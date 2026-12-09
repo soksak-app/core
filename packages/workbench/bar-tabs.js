@@ -17,8 +17,8 @@ const PLACES = ["top", "bottom", "left", "right"];
  */
 export function createBarTabs({ projects, projectBar, projectRow, spaceBar, workarea, bind, run, redraw, keyboardOwed, changed, activities, groups }) {
   // The bottom row stands in its holder only in the bottom mode, so it leaves the holder until a draw in that mode puts it back.
-  const rowHolder = projectRow.parentElement;
-  projectRow.remove();
+  const rowHolder = projectRow?.parentElement;
+  projectRow?.remove();
   /**
    * Creates one tab. A click switches, a double click renames, and ✕ closes. All three are commands.
    *

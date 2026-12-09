@@ -355,6 +355,7 @@ export function genericRichTextElement(doc, { blocks = [], onAccent = false } = 
     if (block.block === "code") {
       const pre = doc.createElement("pre");
       pre.className = "spec-rich-pre";
+      // default: a run without its text shows the empty text.
       pre.textContent = runsOf(block).map((run) => String(run.text ?? "")).join("");
       el.append(pre);
       continue;
@@ -370,6 +371,7 @@ export function genericRichTextElement(doc, { blocks = [], onAccent = false } = 
       if (run.mention) span.classList.add("spec-rich-mention");
       if (href !== null) span.classList.add("spec-rich-link");
       if (href !== null) span.href = href;
+      // default: a run without its text shows the empty text.
       span.textContent = String(run.text ?? "");
       p.append(span);
     }
@@ -405,8 +407,9 @@ export function genericListRowElement(root) {
 // generated:end genericListRow
 
 // generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Sets the class of root to the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them and returns root. */
-export function genericListScrollElement(root) {
+/** Creates the div of the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them in the document doc, sets its class and returns it. */
+export function genericListScrollElement(doc) {
+  const root = doc.createElement("div");
   root.className = "spec-list__scroll";
   return root;
 }

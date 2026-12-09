@@ -26,7 +26,7 @@ test("the frame of the group split buttons is the generated cardToolPair in the 
   assert.equal(component.role, "group");
   assert.equal(component.parts.label, "label");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
-  assert.match(read("packages/workbench/card-tools.js"), /cardToolPairElement\(toolbar\.ownerDocument\.createElement\("span"\)/);
+  assert.match(read("packages/workbench/card-tools.js"), /cardToolPairElement\(toolbar\.ownerDocument, /);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardToolPair\(c, names\["group-x"\]\+", "\+names\["group-y"\]/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardToolPair::new\(pair_label\(\)/);
   assert.doesNotMatch(read("packages/workbench/components-bars.js"), /cardFramePairElement/);

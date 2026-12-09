@@ -711,6 +711,7 @@ impl RenderOnce for Chip {
             self.name,
             self.key,
             self.text.clone(),
+            // default: a chip that misses nothing shows no tip, the empty text.
             self.missing.unwrap_or_default(),
             missing,
             remove.is_some(),
@@ -1357,7 +1358,7 @@ impl RenderOnce for Number {
         };
         let down = step("−", "down", lower.clone(), value <= self.min);
         let up = step("+", "up", higher.clone(), value >= self.max);
-        let on_step: crate::components::Step = Rc::new(move |action, window, cx| {
+        let on_step = crate::components::Step::new(move |action, window, cx| {
             let press = match action {
                 gpui_kit::base::StepAction::Decrement => &lower,
                 gpui_kit::base::StepAction::Increment => &higher,
@@ -1640,10 +1641,11 @@ impl RenderOnce for Slider {
         // docs/spec/components/controls.json; Slider only composes them and runs the change. The keys Up and Down of the value run the
         // value one step away inside the range, as the arrows of an input of the type number on the page do.
         let look = self.look.unframed();
+        // default: a step starts from the dragged value while a drag runs and from the value otherwise.
         let stepped = dragged.unwrap_or(value);
-        let on_step: crate::components::Step = {
+        let on_step = {
             let (enter, step, min, max) = (enter.clone(), self.step, self.min, self.max);
-            Rc::new(move |action, window, cx| {
+            crate::components::Step::new(move |action, window, cx| {
                 let next = match action {
                     gpui_kit::base::StepAction::Decrement => (stepped - step).max(min),
                     gpui_kit::base::StepAction::Increment => (stepped + step).min(max),
@@ -2361,6 +2363,7 @@ impl RenderOnce for ControlsSelect {
         let shown: SharedString = if failed {
             SharedString::default()
         } else {
+            // default: an absent value shows the text of the first choice, as the comment above states.
             self.options[checked.unwrap_or_default()].text.clone()
         };
         let id = format!("{}/{}", self.name, self.item);
@@ -2386,6 +2389,7 @@ impl RenderOnce for ControlsSelect {
             move |open, _, cx| {
                 state.update(cx, |state, cx| {
                     state.open = open;
+                    // default: the list opens on the first option when no option is checked.
                     state.at = checked.unwrap_or_default();
                     cx.notify();
                 })
@@ -2929,6 +2933,7 @@ impl ParentElement for ControlsBox {
 impl RenderOnce for ControlsBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
@@ -3921,7 +3926,7 @@ impl RenderOnce for ControlsStepValue {
                     .disabled(disabled)
                     .size_full()
                     .when_some(self.step, |number, step| {
-                        number.on_step(move |action, window, cx| step(action, window, cx))
+                        number.on_step(move |action, window, cx| step.run(action, window, cx))
                     })
                     .input(gpui_kit::base::input::Input::new(&self.state)),
             );
@@ -4220,7 +4225,7 @@ impl RenderOnce for ControlsSliderValue {
                     .disabled(disabled)
                     .size_full()
                     .when_some(self.step, |number, step| {
-                        number.on_step(move |action, window, cx| step(action, window, cx))
+                        number.on_step(move |action, window, cx| step.run(action, window, cx))
                     })
                     .input(gpui_kit::base::input::Input::new(&self.state)),
             );
