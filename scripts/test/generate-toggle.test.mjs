@@ -31,3 +31,13 @@ test("mygo and gpuikit draw controlsToggle from the spec", () => {
   assert.match(read("packages/workbench-mygo/src/components_controls.go"), /func \(s \*Shell\) controlsToggle\(/);
   assert.match(read("packages/workbench-gpuikit/src/components_controls.rs"), /pub struct ControlsToggle\b/);
 });
+
+test("the disabled state of controlsToggle is read from the spec in each host", () => {
+  const go = read("packages/workbench-mygo/src/components_controls.go");
+  assert.match(go, /func \(s \*Shell\) controlsToggle\(c \*ui\.Context, name, label string, on, disabled bool\) ui\.Element \{/);
+  assert.match(go, /if disabled \{\n\t\tbody\.DimDisabled\(false\)\.Opacity\(/);
+  const settings = read("packages/workbench-mygo/src/components_settings.go");
+  const draw = settings.slice(settings.indexOf("func (s *Shell) drawSwitch("), settings.indexOf("// toggleLook") > 0 ? settings.length : settings.length);
+  assert.doesNotMatch(draw.slice(0, draw.indexOf("\n}\n")), /DimDisabled|Opacity\(/);
+  assert.match(read("packages/workbench-gpuikit/src/components_controls.rs"), /pub fn disabled\(mut self, disabled: bool\) -> Self/);
+});
