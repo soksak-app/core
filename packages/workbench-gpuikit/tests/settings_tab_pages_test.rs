@@ -391,3 +391,81 @@ fn the_setup_parts_show_their_error_lines() {
         json!([])
     );
 }
+
+/// open_held opens a window like open whose host lists the core release 1.1.0 above the running 1.0.0, holds the update of notes
+/// for the two sessions of its sidecar notes-db, and reports notes-db outdated and the sidecar old no longer declared.
+fn open_held(app: &mut TestAppContext) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let mut state = plugins_state();
+    state["held"] = json!([{"plugin": "notes", "action": "update", "error": "notes-db is in use",
+        "sidecars": [{"sidecar": "notes-db", "sessions": 2}]}]);
+    let outdated = json!([
+        {"sidecar": "notes-db", "installed": "1.1.0", "running": "1.0.0", "sessions": 2},
+        {"sidecar": "old", "installed": null, "running": null, "sessions": 1}
+    ]);
+    let calls: Calls = Arc::new({
+        let (state, outdated) = (state.clone(), outdated.clone());
+        move |name, argument| match name {
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": {"version": "1.1.0",
+                "release": {"url": "https://github.com/acme/core/releases/download/v1.1.0/core.zip"}}})),
+            "pluginsState" => Ok(state.clone()),
+            "sidecarsOutdated" => Ok(outdated.clone()),
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            _ => Ok(Value::Null),
+        }
+    });
+    let mut model = model();
+    model.plugin_state = Some(StateRead::read(&state, &outdated));
+    let (shell, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
+    });
+    cx.simulate_resize(size(px(1200.), px(1600.)));
+    redraw(cx);
+    (shell, binder, cx)
+}
+
+/// Installed draws before the plugin rows the core update row with its badge, its release link and its button Update, and a row for
+/// each outdated sidecar whose button ends its sessions and applies the installed version or ends a sidecar that is no longer
+/// declared; the row of a plugin whose operation the host holds has the button that ends the sessions and runs the held action with
+/// `end` ([installed](../../../docs/spec/settings.md#installed)).
+#[test]
+fn installed_draws_the_core_update_the_outdated_sidecars_and_the_held_operation() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open_held(&mut app);
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "installed"}),
+    );
+    assert_eq!(named(&binder, "core.settings-tab.plugins.app").len(), 1);
+    assert_eq!(
+        named(&binder, "core.settings-tab.plugins.app-release").len(),
+        1
+    );
+    let update = named(&binder, "core.settings-tab.plugins.app-update");
+    assert_eq!(update.len(), 1);
+    assert_eq!(update[0].facts.text.as_deref(), Some("업데이트"));
+    assert_eq!(
+        named(&binder, "core.settings-tab.plugins.outdated").len(),
+        2
+    );
+    let replace: Vec<String> = named(&binder, "core.settings-tab.plugins.replace")
+        .into_iter()
+        .map(|element| element.facts.text.unwrap_or_default())
+        .collect();
+    assert_eq!(
+        replace,
+        ["세션 2개를 끝내고 적용", "세션 1개를 끝내고 종료"]
+    );
+    let end = named(&binder, "core.settings-tab.plugins.end");
+    assert_eq!(end.len(), 1, "the held update of notes");
+    assert_eq!(
+        end[0].facts.text.as_deref(),
+        Some("세션 2개를 끝내고 업데이트")
+    );
+    assert!(end[0].press.is_some());
+}
