@@ -6044,14 +6044,14 @@
               "description": "State.",
               "schema": {
                 "type": "object",
-                "minimum": 1
+                "pattern": "^a"
               }
             }
           ]
         }
       },
       "accepted": false,
-      "error": "probe exposes probe.s schema: unknown field minimum",
+      "error": "probe exposes probe.s schema: unknown field pattern",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
