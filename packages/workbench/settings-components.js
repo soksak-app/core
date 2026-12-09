@@ -8,7 +8,7 @@ import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
-  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
 import { setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
@@ -55,7 +55,7 @@ export function section({ id = null, label = null, description = null, rows = nu
   const box = content !== null ? null : card !== null ? [card] : rows.length > 0 ? rows : null;
   // default: a fold without end or summary shows none in its head.
   const { end = [], summary = null } = fold === null ? {} : fold;
-  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, head: settingsFoldElement(document, { name: fold.expose, label, chevron: designIcon("chevron-right", "icon"), expanded: !fold.folded, summary, end }) };
+  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, head: settingsFoldElement(document, { name: fold.expose, label, chevron: designIcon("chevron-right", "icon"), expanded: !fold.folded, summary: foldSummaryText(summary), end }) };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
   // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
   const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
@@ -185,6 +185,8 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
+  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
+  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
   const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
   if (title !== null) el.title = title;
