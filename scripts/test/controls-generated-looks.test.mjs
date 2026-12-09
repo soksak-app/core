@@ -48,3 +48,18 @@ test("the segments and the overlay toggle reset the font in their generated rule
   assert.match(block(css, "controlsSegmented"), /\.set-segmented__b\{font:inherit;letter-spacing:inherit;/);
   assert.match(block(css, "controlsOverlayToggle"), /button\.set-overlay-toggle\{font:inherit;letter-spacing:inherit;/);
 });
+
+// The range of a Slider runs the change that its parts name: the value at each move and once more, done, at the release (F1987-30.12).
+// Each host draws the Slider from controlsSlider and controlsSliderRange, and gpuikit subscribes to no slider event by hand.
+test("the Slider and its range are drawn from the spec in every host and run their change", async () => {
+  const { repositoryCoverage } = await import("../component-coverage.mjs");
+  for (const name of ["controlsSlider", "controlsSliderRange"]) {
+    const state = repositoryCoverage().find((each) => each.name === name);
+    assert.ok(state.fromSpec, `${name} is drawn by hand: ${JSON.stringify(state.hosts)}`);
+  }
+  const rust = read("packages/workbench-gpuikit/src/components_controls.rs");
+  assert.match(block(rust, "controlsSliderRange"), /crate::components::range_change\(&self\.state, change, window, cx\)/);
+  assert.doesNotMatch(rust.replace(block(rust, "controlsSliderRange"), ""), /SliderEvent::/);
+  assert.match(block(read("packages/workbench-mygo/src/components_controls.go"), "controlsSliderRange"), /change func\(value float64, done bool\)/);
+  assert.match(block(read("packages/workbench/components-form.js"), "controlsSliderRange"), /el\.addEventListener\("change", \(\) => change\(Number\(el\.value\), true\)\);/);
+});
