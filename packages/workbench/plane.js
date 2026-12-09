@@ -2720,14 +2720,27 @@ export function closeCard(id, settled = new Set()) {
 }
 
 /**
- * Shows the refusal of the save command `save` of the tab tabId. The shown text names the operation and keeps the cause up to the
- * tab error limit, which cuts the cause by characters with an ellipsis; the full cause goes to the application log (docs/spec/plugins.md#tab-reports).
+ * Shows the refusal of the save command `save` of the surface surfaceId of kind tab or section through failed, which shows the error of
+ * that surface. The shown text names the operation and keeps the cause up to the tab error limit, which cuts the cause by characters with an
+ * ellipsis; the full cause goes to the application log (docs/spec/plugins.md#tab-reports).
  */
-function reportSaveError(tabId, save, error) {
+function reportSaveError(surfaceId, kind, save, error, failed) {
   // default: a thrown value that is not an Error has no message, so its String form is the cause.
   const cause = String(error?.message ?? error).replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
-  report(`${save} failed on tab ${tabId}: ${cause}`);
-  reportError(tabId, refusalText(`저장하지 못했습니다 · ${save}: `, cause));
+  report(`${save} failed on ${kind} ${surfaceId}: ${cause}`);
+  failed(refusalText(`저장하지 못했습니다 · ${save}: `, cause));
+}
+
+/**
+ * Shows the error text of the section surface surfaceId of the section entry ({plugin, name}) of the sidebar sidebar as an error notice of
+ * that sidebar, because a section surface has no card (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#sidebar-notice).
+ */
+function reportSectionError(sidebar, surfaceId, entry, text) {
+  const split = sidebar.lastIndexOf(":");
+  // default: a window sidebar has no card, as docs/spec/notifications.md states: "null for a window sidebar".
+  const card = split < 0 ? null : sidebar.slice(0, split);
+  notificationStore().show({ kind: "error", title: entry.name, text, source: { kind: "sidebar", sidebar, card, plugin: entry.plugin }, actions: [],
+    origin: `section-error:${surfaceId}` });
 }
 
 /**
@@ -2749,7 +2762,7 @@ function askBeforeClose(cardId, t, then) {
       try {
         await registry.run(save, {}, t.id);
       } catch (error) {
-        reportSaveError(t.id, save, error);
+        reportSaveError(t.id, "tab", save, error, (text) => reportError(t.id, text));
         settle();
         return;
       }
@@ -2836,7 +2849,8 @@ function askCardSections(cards, settled, then) {
 function askModified(cardId, t, words) {
   // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card.
   const anchor = cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
-  return askSurface(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, t.id, plugin(t.plugin).save, "tab", words);
+  return askSurface(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, t.id, plugin(t.plugin).save, "tab", words,
+    (text) => reportError(t.id, text));
 }
 
 /**
@@ -2872,14 +2886,15 @@ async function askSection(sidebar, surfaceId, words) {
   if (held.layout === "tabs") selectSection(sidebar, entry.section);
   // default: a section that no plugin with a surface declares has no save command (null).
   return askSurface(sectionAnchor(surfaceId), `${entry.name} 섹션에 저장하지 않은 변경이 있습니다`, surfaceId, saveCommands()[entry.plugin] ?? null, "section",
-    words);
+    words, (text) => reportSectionError(sidebar, surfaceId, entry, text));
 }
 
 /**
  * Opens the question ask at anchor about the modified surface surfaceId of kind tab or section, whose plugin saves with the command save or
- * has none (null), and resolves true when its changes were saved or discarded.
+ * has none (null), and resolves true when its changes were saved or discarded. failed shows the error text of a save that failed or left the
+ * surface modified: the error of a tab, or the error notice of the sidebar of a section.
  */
-function askSurface(anchor, ask, surfaceId, save, kind, words) {
+function askSurface(anchor, ask, surfaceId, save, kind, words, failed) {
   const items = [
     ...(save ? [{ key: "save", name: words.save, mark: "", svg: "" }] : []),
     { key: "discard", name: words.discard, mark: "", svg: "" },
@@ -2892,12 +2907,12 @@ function askSurface(anchor, ask, surfaceId, save, kind, words) {
         try {
           await registry.run(save, {}, surfaceId);
         } catch (error) {
-          reportSaveError(surfaceId, save, error);
+          reportSaveError(surfaceId, kind, save, error, failed);
           settle();
           return resolve(false);
         }
         if (tabModified(surfaceId)) {
-          reportError(surfaceId, unsavedText(save, kind));
+          failed(unsavedText(save, kind));
           settle();
           return resolve(false);
         }

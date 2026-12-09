@@ -137,14 +137,30 @@ func (s *Shell) saveSurface(surface, save, kind string, answered func(settled bo
 			s.report(surface).errorDetail = detail
 			s.options.Invalidate()
 			s.settle()
+		case present:
+			s.sectionError(s.surfaces.seated[surface], failure)
+			s.settle()
 		default:
-			// No card shows the failure: a section has no card status line, and a tab that left with its plane lost the work of the
+			// The surface left with its plane or its sidebar, so no card or sidebar shows the failure, which lost the work of the
 			// person. The error display of the window shows it and records it.
 			s.errors.Show(surface, failure, detail)
 			s.settle()
 		}
 		answered(failure == "" && present)
 	})
+}
+
+// sectionError shows text, the error of an operation of the section surface of seat, as an error notice of its sidebar with the name of
+// the section as its title, because a section surface has no card (docs/spec/plugins.md#tab-reports,
+// docs/spec/notifications.md#sidebar-notice). The notice of a later error of the same surface takes the place of the earlier one.
+func (s *Shell) sectionError(seat SidebarSeat, text string) {
+	// A window sidebar has no card, and its notice names none.
+	card := ""
+	if before, _, onCard := strings.Cut(seat.Sidebar, ":"); onCard {
+		card = before
+	}
+	s.errors.NotifyFrom("section-error:"+seat.SurfaceID, NoticeFields{Kind: "error", Title: seat.Title, Text: text},
+		NoticeSource{Kind: "sidebar", Card: card, Sidebar: seat.Sidebar, Plugin: seat.Plugin})
 }
 
 // askedCloseTab closes the tab id when it is not modified and asks about it otherwise. It tells whether the tab closed. While the
