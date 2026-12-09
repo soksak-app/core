@@ -243,3 +243,50 @@ fn the_settings_status_reports_the_values_the_common_values_and_the_overrides() 
     assert_eq!(settings["overridden"], json!([]));
     assert_eq!(settings["values"]["left"], true);
 }
+
+/// `core.window.workbench` reports the start of the workbench, a UUID that each build of the workbench renews, with its start time,
+/// `complete` after the first presented frame, the visibility, the color scheme and the backing scale of the window, whether a
+/// modal blurs the workbench, and the content size of the window in points
+/// ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
+#[test]
+fn the_workbench_status_reports_the_start_and_the_window() {
+    let mut app = TestAppContext::single();
+    let before = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("the clock")
+        .as_millis() as f64;
+    let (shell, cx) = open(&mut app, model(Some("p")));
+    let workbench =
+        status(&shell, cx, "core.window.workbench").expect("the status core.window.workbench");
+    let (visible, scale) = cx.update(|window, _| (window.is_visible(), window.scale_factor()));
+    let start = workbench["start"].as_str().expect("the start");
+    let parts: Vec<usize> = start.split('-').map(str::len).collect();
+    assert_eq!(parts, [8, 4, 4, 4, 12], "{workbench}");
+    let started_at = workbench["startedAt"].as_f64().expect("the start time");
+    assert!(started_at >= before, "{workbench}");
+    assert_eq!(workbench["readyState"], "complete");
+    assert_eq!(
+        workbench["visibility"],
+        if visible { "visible" } else { "hidden" }
+    );
+    assert_eq!(workbench["scheme"], "dark");
+    assert_eq!(workbench["background"], false);
+    assert_eq!(workbench["scale"], json!(scale));
+    assert_eq!(workbench["width"], json!(1200.0));
+    assert_eq!(workbench["height"], json!(800.0));
+    assert_eq!(
+        run(&shell, cx, "core.debug.open", json!({})),
+        Ok(Value::Null)
+    );
+    let workbench =
+        status(&shell, cx, "core.window.workbench").expect("the status core.window.workbench");
+    assert_eq!(
+        workbench["background"], true,
+        "the debug view blurs the workbench"
+    );
+    let mut app = TestAppContext::single();
+    let (other, cx) = open(&mut app, model(Some("p")));
+    let again =
+        status(&other, cx, "core.window.workbench").expect("the status core.window.workbench");
+    assert_ne!(again["start"], json!(start), "a new build of the workbench");
+}
