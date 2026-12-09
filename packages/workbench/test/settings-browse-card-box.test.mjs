@@ -53,9 +53,15 @@ test("only the browse card takes the dashed box; an account row and a setup cont
   const rules = [...plain.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, list, body]) => ({ list: list.split(",").map((s) => s.trim()), body }));
   const dashed = rules.filter((rule) => /dashed/.test(rule.body) && rule.list.includes(".set-browse-card__box"));
   assert.deepEqual(dashed.map((rule) => rule.list), [[".set-browse-card__box"]], "the dashed box of the browse card is shared");
-  for (const [selector, gap] of [[".set-account", "var(--u-4)"], [".set-setup", "var(--set-caption-gap)"]]) {
+  for (const [selector, gap] of [[".set-account", "var(--u-4)"]]) {
     const own = rules.filter((rule) => rule.list.includes(selector)).map((rule) => rule.body).join(";");
     assert.match(own, /flex-direction:\s*column/, `${selector} does not stack its parts`);
     assert.ok(own.replace(/:\s+/g, ":").includes(`gap:${gap}`), `${selector} does not take the gap ${gap}`);
   }
+  // The control of a setup part is the generated setupControl of home.css (F1987-34.14).
+  const home = readFileSync(new URL("../home.css", import.meta.url), "utf8");
+  const setup = home.match(/(?:^|\n)\.set-setup\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(setup, /flex-direction:column/, ".set-setup does not stack its parts");
+  assert.ok(setup.includes("gap:var(--set-caption-gap)"), ".set-setup does not take the gap var(--set-caption-gap)");
+  assert.doesNotMatch(setup, /dashed/, ".set-setup takes a dashed box");
 });

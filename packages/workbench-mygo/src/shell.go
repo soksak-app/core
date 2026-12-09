@@ -279,8 +279,8 @@ type metrics struct {
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
-	// debugW is the width of the debug view, and debugH its largest share of the window height.
-	debugW, debugH float32
+	// debugH is the largest share of the window height of the debug view; its width is the step w-debug-card of the generated card.
+	debugH float32
 	// The grip of a divider and the dots of a folded side (.sp-divider and .card-sidebar__grip of packages/workbench/app.css).
 	spGripThickness, spGripLength, gripMix, gripDot, gripDotSpacing float32
 	gripTransition                                                  time.Duration
@@ -362,7 +362,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("bar-tab-x-opacity", &m.barXOpacity)
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
-	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
 	if !ok {
 		failed = errors.New("the chrome metric set-card-max-h has no share of the height")

@@ -126,6 +126,15 @@ func faded(color ui.Color, share float32) ui.Color {
 	return color
 }
 
+// colorOr is drawn when the caller gave the color given, the zero color when it gave none, and fallback otherwise: the default of a
+// color parameter replaces the whole color that reads it (F1987-34.29).
+func colorOr(given, drawn, fallback ui.Color) ui.Color {
+	if given == (ui.Color{}) {
+		return fallback
+	}
+	return drawn
+}
+
 // mixed is a color with share of color and the rest of base, as color-mix in srgb.
 func mixed(color, base ui.Color, share float32) ui.Color {
 	blend := func(a, b uint8) uint8 {
@@ -176,4 +185,13 @@ func (s *Shell) mix(color ui.Color, name string, base ui.Color) ui.Color {
 // alpha returns color at the alpha step name of the scale.
 func (s *Shell) alpha(color ui.Color, name string) ui.Color {
 	return stepAlpha(s.steps(), color, name)
+}
+
+// SeamColor is seam while the cards share one line, and color with a gap, the color of a line that a generated component names for
+// the seam (F1987-32.10).
+func (p Palette) SeamColor(color, seam ui.Color) ui.Color {
+	if p.Seam() {
+		return seam
+	}
+	return color
 }

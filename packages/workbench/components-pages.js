@@ -22,7 +22,8 @@ export function themeGridOf(themes, { mode, now, scope }) {
   return theme({ themes, now, mode, scope });
 }
 
-/** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). */
+/** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). Its class is not set-folder,
+ * the class of the folder caption of the page head (settingsHeadFolder), whose rule is the look of the caption. */
 export function folderBox(children) {
   const wrap = controlsFolderElement(document);
   wrap.append(...children);
@@ -81,13 +82,6 @@ export function previewHead(name) {
   const head = element("div", "set-preview__head");
   head.append(cardHeadDotElement(document), name);
   return head;
-}
-
-/** The control of one setup part: its state and its file (docs/spec/settings.md#agents). */
-export function setupControl(children) {
-  const control = element("span", "set-setup");
-  control.append(...children);
-  return control;
 }
 
 /** The buttons of the agent page below its rows (docs/spec/settings.md#agents). */

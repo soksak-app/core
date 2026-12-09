@@ -37,7 +37,7 @@ test("the reader takes a row shown by its flags and the hover of a group, and re
   refused(actions({ flags: ["chosen"] }), /the look reveal flag chosen is no flag parameter/);
   refused(actions({ flags: ["selected", "selected"] }), /the look reveal names the flag selected twice/);
   refused(actions({ hover: "Sample Row" }), /the look reveal hover Sample Row is no group name/);
-  refused(actions({ flags: [] }), /the look reveal needs flags/);
+  refused(actions({ flags: [], hover: undefined }), /the look reveal needs flags/);
   refused(actions({ shown: true }), /unknown field shown/);
 });
 
@@ -48,7 +48,7 @@ test("the page marks the flags of the row and hides it at no opacity until a fla
   assert.ok(factory.includes("  root.dataset.pinned = String(pinned);"), factory);
   const rules = writerOf("page", 1)(read(actions()));
   assert.ok(rules.includes(".sample-actions{") && rules.includes("opacity:0"), rules);
-  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:1}'), rules);
+  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:var(--opaque)}'), rules);
 });
 
 test("mygo takes the hover of the group and draws the row at no opacity until a flag or the hover shows it", () => {

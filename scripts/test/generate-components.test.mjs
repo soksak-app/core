@@ -1978,3 +1978,203 @@ test("a top line with skipFirst is no line of the first child on the page", () =
   const css = writerOf("page", 1)(row);
   assert.match(css, /\.sample-top-row:first-child\{border-top-style:none\}/);
 });
+
+test("a row of scroll x scrolls its items along its line with no bar and keeps its position in a scroll parameter", () => {
+  const strip = { ...bareRow({ align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" }),
+    params: [{ name: "children", kind: "children" }, { name: "strip", kind: "scroll" }] };
+  const [row] = readSpec({ components: [strip] }, DECLARATION);
+  const page = writerOf("page", 1)(row);
+  assert.match(page, /flex:1 1 0;min-width:0;min-height:0[^}]*overflow-x:auto;overflow-y:hidden;scrollbar-width:none\}/);
+  assert.match(page, /\.sample-tools::-webkit-scrollbar\{display:none\}/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /ui\.ScrollHorizontal\(c\)\.Scrollbars\(false\)\.TrackScroll\(strip\)\.Grow\(1\)\.Basis\(0\)\.MinWidth\(0\)\.MinHeight\(0\)\.Children\(func\(\) \{\n\t\tui\.Row\(c\)[^\n]*\.Gap\(s\.metrics\.cardTabsGap\)\.FillHeight\(\)\.Children\(children\)\n\t\}\)/);
+  const rust = rustTokens(writerOf("gpuikit")(row));
+  assert.match(rust, /div\(\)\.id\("sampleTools"\)\.flex\(\)\.items_center\(\)\.flex_grow\(1\.\)[^;]*\.overflow_x_scroll\(\)\.track_scroll\(&self\.strip\)/);
+  assert.throws(() => readSpec({ components: [{ ...strip, look: { ...strip.look, direction: "column" } }] }, DECLARATION), /the look scroll x is a flex row/);
+  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x is a bare row of one scroll parameter/);
+});
+
+test("a row takes the colors of its caller and a padding of its metric and the border of a card, none at the seam", () => {
+  const spec = { name: "sampleHead", family: "card", summary: "a head", element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "height", kind: "length" }, { name: "head", kind: "color" },
+      { name: "line", kind: "color" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" },
+    look: { align: "center", gap: "card-head-gap", fixed: true, padX: { metric: "card-head-pad", border: "card" }, clip: true, height: "height",
+      background: "head", border: { sides: ["bottom"], color: "line" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-head" } } };
+  const [head] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(head);
+  // The caller gives the colors per instance, which the rule reads from the custom properties of the row (F1987-40.02).
+  assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid var\(--sample-head-line\);background:var\(--sample-head-head\)\}/);
+  assert.doesNotMatch(page, /null/);
+  assert.match(page, /:root\[data-seam=line\] \.sample-head\{padding:0 var\(--card-head-pad\)\}/);
+  const go = writerOf("mygo")(head);
+  assert.match(go, /func \(s \*Shell\) sampleHead\(c \*ui\.Context, name, item string, height float32, head, line ui\.Color, children func\(\)\)/);
+  assert.match(go, /\.Padding\(0, s\.metrics\.cardHeadPad\W+s\.palette\.CardBorder\(\), 0, s\.metrics\.cardHeadPad\W+s\.palette\.CardBorder\(\)\)/);
+  assert.match(go, /\.Background\(head\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, 0\)\.BorderColor\(line\)/);
+  const rust = rustTokens(writerOf("gpuikit")(head));
+  assert.match(rust, /head:Rgba,line:Rgba,seam:bool,look:FrameLook/);
+  assert.match(rust, /\.px\(self\.look\.length\("card-head-pad"\)\+ifself\.seam\{px\(0\.\)\}else\{p\.bw\}\)/);
+  assert.match(rust, /\.bg\(self\.head\)\.border_b\(p\.bw\)\.border_color\(self\.line\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, padX: { metric: "card-head-pad", border: "bw" } } }] }, DECLARATION),
+    /the look padX border bw is not card, the border of a card/);
+});
+
+test("a border of a seam color takes that color while the cards share one line", () => {
+  const spec = { name: "sampleFoot", family: "card", summary: "a foot", element: "name", role: "status",
+    params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" }, look: { align: "center", border: { sides: ["top"], color: "edge", seam: "rule" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-foot" } } };
+  const [foot] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(foot);
+  assert.match(page, /\.sample-foot\{[^}]*border-top:var\(--bw\) solid var\(--edge\)/);
+  assert.match(page, /:root\[data-seam=line\] \.sample-foot\{border-color:var\(--rule\)\}/);
+  assert.match(writerOf("mygo")(foot), /\.BorderColor\(s\.palette\.SeamColor\(s\.palette\.Edge, s\.palette\.Rule\)\)/);
+  const rust = rustTokens(writerOf("gpuikit")(foot));
+  assert.match(rust, /seam:bool,look:FrameLook/);
+  assert.match(rust, /\.border_color\(ifself\.seam\{p\.rule\}else\{p\.edge\}\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, border: { ...spec.look.border, seam: "nothing" } } }] }, DECLARATION), /seam/);
+});
+
+test("an outline strokes the path of its caller in a line of the theme border width over the plane", () => {
+  const spec = { name: "sampleRail", family: "card", summary: "a rail", element: null, role: null, params: [], parts: { kind: "outline" },
+    look: { color: "rail", layer: "rail-z" }, states: [], behaviors: [], targets: { page: { class: "sample-rail" } } };
+  const [rail] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page")(rail), /createElementNS\("http:\/\/www\.w3\.org\/2000\/svg", "path"\)/);
+  const page = writerOf("page", 1)(rail);
+  assert.match(page, /\.sample-rail\{position:absolute;inset:0;z-index:var\(--rail-z\);pointer-events:none;overflow:visible\}/);
+  assert.match(page, /\.sample-rail path\{fill:none;stroke:var\(--rail\);stroke-width:var\(--bw\)/);
+  assert.match(writerOf("mygo")(rail), /p\.StrokePath\(path, s\.palette\.BorderWidth, s\.palette\.Rail\)/);
+  const rust = rustTokens(writerOf("gpuikit")(rail));
+  assert.match(rust, /PathBuilder::stroke\(width\);build\(&mutpath,bounds\.origin\);/);
+  assert.match(rust, /window\.paint_path\(path,color\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, layer: "bw" } }] }, DECLARATION), /the look layer bw is no chrome z-index/);
+});
+
+test("a body is the slot of a card, whose page target draws the simulated surface and its stand-in in one look", () => {
+  const spec = { name: "sampleBody", family: "card", summary: "a body", element: null, role: null, params: [{ name: "children", kind: "children" }],
+    parts: { kind: "body", children: "children" },
+    look: { fill: "card", color: "fg", text: "text-small", padding: ["surface-pad-y", "surface-pad-x"], layer: "surface-z", dim: "dim-opacity" },
+    states: [], behaviors: [], targets: { page: { class: "sample-slot", surface: "sample-surface", standIn: "sample-standin" } } };
+  const [body] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(body);
+  assert.match(factory, /export function sampleBodySurfaceElement\(doc, \{ id \}\)/);
+  assert.match(factory, /export function sampleBodyStandInElement\(doc, \{ html \}\)/);
+  const page = writerOf("page", 1)(body);
+  assert.match(page, /\.sample-surface\{position:absolute;z-index:var\(--surface-z\);background:var\(--card\);color:var\(--fg\);font-size:var\(--text-small\)/);
+  assert.match(page, /\.sample-standin\{position:absolute;inset:0;background:var\(--card\)/);
+  assert.match(writerOf("mygo")(body), /ui\.Box\(c\)\.Size\(width, height\)\.Children\(children\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(body)), /div\(\)\.relative\(\)\.w_full\(\)\.flex_grow\(1\.\)\.min_h\(px\(0\.\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, targets: { page: { class: "sample-slot" } } }] }, DECLARATION), /names its surface and its standIn/);
+});
+
+test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
+  const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
+      { name: "icon", kind: "icon" }, { name: "item", kind: "item" }, { name: "pressed", kind: "flag" }, { name: "disabled", kind: "flag" }],
+    parts: { kind: "button", text: "label", icon: "icon" },
+    look: { icon: { size: "card-icon", stroke: "icon", width: "card-button", height: "card-button", half: "card-act-half-opacity" }, radius: "r-2", color: "muted", hidden: true },
+    states: [{ state: "pressed", look: { color: "focus" }, over: "hover" }, { state: "hover", look: { color: "fg", background: "inset" } },
+      { state: "disabled", look: { opacity: "disabled-opacity", cursor: "not-allowed" } }],
+    behaviors: ["press"], targets: { page: { class: "sample-tool" } } };
+  const [tool] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(tool);
+  assert.match(page, /button\.sample-tool\[hidden\]\{display:none\}/);
+  assert.match(page, /button\.sample-tool:disabled\{opacity:var\(--disabled-opacity\);cursor:not-allowed\}/);
+  assert.match(page, /button\.sample-tool:hover:not\(:disabled\)\{color:var\(--fg\);background:var\(--inset\)\}\nbutton\.sample-tool\[aria-pressed="true"\]:hover\{color:var\(--focus\)\}/);
+  assert.match(page, /button\.sample-tool \.half\{fill:currentColor;stroke:none;opacity:var\(--card-act-half-opacity\)\}/);
+  assert.match(writerOf("page")(tool), /el\.title = tip \|\| label;/);
+  const go = writerOf("mygo")(tool);
+  assert.match(go, /if disabled \{\n\t\tbutton\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("disabled-opacity", ""\)\)\)\.Cursor\(ui\.CursorNotAllowed\)\n\t\}/);
+  assert.match(go, /if button\.Hovered\(\) && !disabled \{[^}]*\}\n\tif pressed \{\n\t\tcolor = s\.palette\.Focus\n\t\}\n\tbutton\.Children/);
+  assert.match(go, /s\.halfIcon\(icon, "icon", "card-act-half-opacity"\)/);
+  assert.match(go, /tooltip := label\n\tif tip != "" \{/);
+  const rust = rustTokens(writerOf("gpuikit")(tool));
+  assert.match(rust, /letcolor=ifself\.pressed\{self\.look\.palette\.focus\}elseifhover\{self\.look\.palette\.fg\}/);
+  assert.match(rust, /\.head\("icon"\)/);
+  assert.match(rust, /\.when\(self\.disabled,\|button\|\{button\.opacity\(declarations\(\)\.number\("disabled-opacity"\)\)\.cursor_not_allowed\(\)\}\)/);
+  assert.match(rust, /\.tipped\(ifself\.tip\.is_empty\(\)\{self\.label\.clone\(\)\}else\{self\.tip\.clone\(\)\},self\.look\.look\(\)\)/);
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...spec, ...change }] }, DECLARATION), pattern);
+  refused({ look: { ...spec.look, icon: { ...spec.look.icon, half: "card-icon" } } }, /the look icon half card-icon is no chrome ratio/);
+  refused({ states: [{ state: "hover", look: { color: "fg" }, over: "hover" }, spec.states[0], spec.states[2]] }, /the state hover over hover is no colored flag state/);
+  refused({ look: { ...spec.look, hidden: 1 } }, /the look hidden is not true/);
+});
+
+test("a row of the look hidden keeps its hidden attribute over its display on the page", () => {
+  const spec = { name: "sampleState", family: "card", summary: "a state", element: null, role: null,
+    params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { align: "center", hidden: true }, states: [], behaviors: [], targets: { page: { class: "sample-state" } } };
+  const [state] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(state), /^\.sample-state\[hidden\]\{display:none\}$/m);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, hidden: false } }] }, DECLARATION), /the look hidden of a row is not true/);
+});
+
+test("a rename commits on Enter and on the loss of the focus and cancels on Escape in its hosts", () => {
+  const spec = { name: "sampleRename", family: "card", summary: "a rename", element: "name", role: "textbox",
+    params: [{ name: "name", kind: "element" }, { name: "value", kind: "text" }], parts: { kind: "rename", value: "value" },
+    look: { height: "bar-tab-root-h", width: "bar-tab-root-w", padX: "bar-tab-root-pad", border: "focus", radius: "r-2", background: "bg", color: "fg",
+      text: "text-control", selection: "focus", selectionMix: "rename-selection-mix", grow: { start: "tab-pad-x", text: "text-small" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-rename", grow: "sample-rename--grow" } } };
+  const [rename] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(rename);
+  assert.match(factory, /if \(event\.key === "Enter"\) commit\(\);/);
+  assert.match(factory, /else if \(event\.key === "Escape"\) cancel\(\);/);
+  assert.match(factory, /el\.addEventListener\("focusout", \(\) => commit\(\)\);/);
+  const page = writerOf("page", 1)(rename);
+  assert.match(page, /\.sample-rename::selection\{background:color-mix\(in srgb,var\(--focus\) var\(--rename-selection-mix\),var\(--bg\)\)/);
+  assert.match(page, /\.sample-rename--grow\{flex:1 1 0px;min-width:0;width:auto;font-size:var\(--text-small\);margin-left:calc\(var\(--tab-pad-x\) - var\(--bw\) - var\(--bar-tab-root-pad\)\)\}/);
+  assert.match(writerOf("mygo")(rename), /event\.Key != ui\.KeyEscape[\s\S]*cancel\(\)/);
+  const rust = rustTokens(writerOf("gpuikit")(rename));
+  assert.match(rust, /InputEvent::PressEnter\{\.\.\}\|InputEvent::Blur=>/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a rename is r-2/);
+});
+
+test("a chip is the button of a tab of a bar with its close control over its end, inside the scope of its strip", () => {
+  const close = { name: "sampleClose", family: "card", summary: "a close", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }], parts: { kind: "chipClose" }, look: { gap: "bar-tab-gap", padX: "bar-tab-x-pad", opacity: "bar-tab-x-opacity" },
+    states: [], targets: { page: { class: "sample-x", scope: "sample-strip" } } };
+  const chip = { name: "sampleChip", family: "card", summary: "a chip", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "on", kind: "flag" }], parts: { kind: "chip", text: "text", on: "on", close: "sampleClose" },
+    look: { height: "space-tab-h", pad: "space-tab-pad", gap: "bar-tab-gap", radius: "bar-tab-radius", maxWidth: "bar-tab-max-w", color: "fg3", on: { color: "fg", fill: "acc-soft" }, hover: "chip" },
+    states: [], targets: { page: { class: "sample-chip", scope: "sample-strip", name: "sample-chip__name" } } };
+  const [tab, x] = readSpec({ components: [chip, close] }, DECLARATION);
+  const page = writerOf("page", 1)(tab);
+  assert.match(page, /^\.sample-strip \.sample-chip\[data-on=true\]\{background:var\(--acc-soft\);color:var\(--fg\)\}$/m);
+  assert.match(writerOf("page", 1)(x), /^\.sample-strip \.sample-x:hover\{opacity:var\(--opaque\)\}$/m);
+  assert.match(writerOf("mygo")(tab), /s\.sampleClose\(c, close\(\), color, size, high, pad\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /close:Option<SampleClose>/);
+  assert.match(rustTokens(writerOf("gpuikit")(x)), /cx\.stop_propagation\(\);press\(window,cx\)/);
+  assert.throws(() => readSpec({ components: [{ ...chip, parts: { ...chip.parts, close: "nothing" } }, close] }, DECLARATION), /its close nothing is no chipClose/);
+});
+
+test("a gutter pads the stage by the gap less its line and puts the plane at the gap, at the line at the seam", () => {
+  const spec = { name: "sampleGutter", family: "card", summary: "a gutter", element: null, role: null, params: [], parts: { kind: "gutter" },
+    look: { gap: "half-gap" }, states: [], behaviors: [], targets: { page: { class: "sample-plane", stage: "sample-stage" } } };
+  const [gutter] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(gutter), /^\.sample-stage\{--stage-pad:calc\(var\(--half-gap\) \+ var\(--half-gap\) - var\(--bw\)\);/m);
+  assert.match(writerOf("mygo")(gutter), /if s\.palette\.Seam\(\) \{\n\t\treturn s\.palette\.BorderWidth\n\t\}\n\treturn s\.palette\.Gap/);
+  assert.match(rustTokens(writerOf("gpuikit")(gutter)), /0\.=>f32::from\(palette\.bw\),gap=>gap\}/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { gap: "gap" } }] }, DECLARATION), /the look gap of a gutter is half-gap/);
+});
+
+test("a frame boxes a content card in its border and rings its focus, by the outline at the seam", () => {
+  const spec = { name: "sampleFrame", family: "card", summary: "a frame", element: null, role: null, params: [], parts: { kind: "frame" },
+    look: { fill: "card", edge: "edge", focus: "focus", rows: ["head-h", "foot-h"] }, states: [], behaviors: [], targets: { page: { class: "sample-card", focused: "focused" } } };
+  const [frame] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(frame), /^:root\[data-seam=line\]\[data-focus-ind=border\] \.sample-card\[data-focused=true\]\{outline:var\(--bw\) solid var\(--focus\)\}$/m);
+  assert.match(writerOf("mygo")(frame), /if !s\.palette\.Seam\(\) \{\n\t\treturn\n\t\}/);
+  assert.match(rustTokens(writerOf("gpuikit")(frame)), /border:ifseam\{px\(0\.\)\}else\{palette\.bw\}/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, rows: ["head-h"] } }] }, DECLARATION), /the look rows of a frame/);
+});
+
+test("a tab of a card head takes its colors in front, under the pointer and at rest, and rings the focus of its card", () => {
+  const spec = { name: "sampleTab", family: "card", summary: "a tab", element: null, role: null, params: [], parts: { kind: "tab", close: "cardTabClose" },
+    look: { color: "fg2", hover: "fg", on: { color: "fg", fill: { of: "fg", alpha: "alpha-2" } }, focus: "focus", padY: "tab-pad-y", padX: "tab-pad-x", gap: "tab-gap",
+      radius: "r-2", maxWidth: "tab-max-w", text: "card-tab-at-base", dragging: "tab-dragging-opacity" },
+    states: [], behaviors: [], targets: { page: { class: "sample-tab", name: "sample-tab__name", card: "sample-card" } } };
+  const [tab] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(tab), /^\.sample-card\[data-focused=true\] \.sample-tab\[data-active=true\]\{box-shadow:inset 0 0 0 var\(--bw\) var\(--focus\)\}$/m);
+  assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
+});

@@ -1,10 +1,11 @@
 // The drawing of the group cards of a space (docs/spec/groups.md#drawing): each group card is one container, its frame of the card
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
-import { framePair } from "./card-tools.js";
-import { groupNameDraw } from "./components-card.js";
+import { framePair, iconOf } from "./card-tools.js";
+import { bind } from "./commands.js";
+import { cardHeadButtonElement, groupHeadApply, groupNameDraw } from "./components-card.js";
 import {
-  drawGroupFocus, drawGroupHead, groupCardElement, groupChoices, groupToolButton, markOwnedGroup, placeGroupCard, setToolIcon,
+  drawGroupFocus, groupCardElement, groupChoices, markOwnedGroup, placeGroupCard,
 } from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
@@ -66,7 +67,13 @@ function drawTools(acts, tools) {
   const key = tools.map((tool) => tool.do).join(",");
   if (acts.dataset.tools !== key) {
     acts.dataset.tools = key;
-    acts.replaceChildren(...tools.map((tool) => groupToolButton(tool)));
+    acts.replaceChildren(...tools.map((tool) => {
+      const button = cardHeadButtonElement(document, { name: tool.expose, label: tool.title, icon: tool.icon });
+      button.dataset.do = tool.do;
+      button.dataset.icon = tool.icon;
+      bind(button, tool.command, tool.params);
+      return button;
+    }));
     framePair(acts);
   }
   const buttons = acts.querySelectorAll(".chrome__act");
@@ -79,9 +86,10 @@ function drawTools(acts, tools) {
     }
     const pressed = tool.do === "fullscreen" || tool.do === "leader" ? String(tool.pressed) : null;
     if (pressed !== null && button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+    // A tool whose icon changed takes the icon of a head button of that icon, as the fullscreen toggle turns into the restore tool.
     if (button.dataset.icon !== tool.icon) {
       button.dataset.icon = tool.icon;
-      setToolIcon(button, tool.icon);
+      button.querySelector(":scope > svg").replaceWith(iconOf(tool.icon));
     }
   });
 }
@@ -106,8 +114,7 @@ function drawChoices(header, id, owned) {
 function drawRename(header, name, editing, renameField) {
   const field = header.querySelector(":scope > [data-expose=\"core.rename.input\"]");
   if (editing && !field) {
-    const input = renameField();
-    input.classList.add("group__rename");
+    const input = renameField({ grow: true });
     name.hidden = true;
     name.after(input);
   } else if (!editing && field) {
@@ -171,7 +178,9 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     markOwnedGroup(el, owned);
     markHeldFocus(el, tree.focusDistance(id, focused));
     const header = el.querySelector(".group__head");
-    drawGroupHead(header, { height: head, background: look.head, line: look.line });
+    // The height and the colors of groupHead are its parameters, which its group gives (docs/spec/groups.md#headers).
+    header.style.height = `${head}px`;
+    groupHeadApply(header, { head: look.head, line: look.line });
     const name = header.querySelector(".group__name");
     groupNameDraw(name, { text: node.name });
     drawRename(header, name, renaming?.kind === "group" && renaming.id === id, renameField);

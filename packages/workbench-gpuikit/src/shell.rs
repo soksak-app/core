@@ -266,10 +266,7 @@ impl Applied {
     /// the stage to the plane on each side, the border of the stage included, which is the gap setting, or at a gap of 0, where the
     /// stage has no margin, the border width of the theme ([values](../../../docs/spec/settings.md#values)).
     pub fn stage_inset(&self, palette: &Palette) -> f32 {
-        match self.gap {
-            0. => f32::from(palette.bw),
-            gap => gap,
-        }
+        crate::components_cards::PlaneGutter::inset(self.gap, palette)
     }
 
     /// page_theme returns the theme that the views of the window read, `{scheme, tokens}`, as the page workbench sends it with
@@ -2712,7 +2709,7 @@ impl Draw<'_> {
     /// its right click runs nothing ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
     pub fn tab_menu(&self, tab: &str) -> TabMenu {
         let (shell, tab) = (self.shell.clone(), tab.to_string());
-        TabMenu::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
+        Rc::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
                 let items = shell.model.memory_reasons(&tab).is_ok_and(|reasons| {
                     !reasons

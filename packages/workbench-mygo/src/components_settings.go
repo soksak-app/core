@@ -2427,7 +2427,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 		s.drawLabelArea(c, row.name, "", pane)
 		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
 		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Grow(1).Basis(0).Gap(pane.captionGap).Children(func() {
+			s.setupControl(c, func() {
 				// A failed part keeps a state label; the error text shows in the error toast.
 				// The state is the badge of the design: its label and tone come from the part (docs/spec/settings.md#agents).
 				label, tone := row.state, row.tone
@@ -2437,7 +2437,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 				if label != "" {
 					s.controlsBadge(c, "", "", label, "", tone, "", false)
 				}
-				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+				s.setupFile(c, row.file)
 			})
 			if row.action != nil {
 				s.settingsButton(c, row.action)

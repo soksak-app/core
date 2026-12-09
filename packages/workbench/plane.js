@@ -44,7 +44,7 @@ import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceh
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
-import { layerSeat, pickerLayerElement } from "./components-shell.js";
+import { layerSeat, pickerLayerApply, pickerLayerElement } from "./components-shell.js";
 import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -377,20 +377,22 @@ function updateCard(el, card, rect) {
   const key = tabs.map((t) => `${t.id}\u0000${tabName(t)}`).join("\u0001");
   let ham = chrome.querySelector(".chrome__ham");
   if (!ham) {
-    ham = parts.chromeHam("card-tabs");
+    ham = parts.cardHeadButtonElement(document, { name: "core.card.tab-list", label: "탭 목록", icon: "card-tabs" });
+    ham.classList.add("chrome__ham");
     bind(ham, "core.card.tab-list", () => ({ card: el.dataset.cardId }));
     // The head begins with the accent dot (cardHead), so the buttons stand after it, as the design .card-h orders them.
     chrome.querySelector(":scope > .chrome__dot").after(ham);
   }
   // The space app button at the very start of the head of a fullscreen card. CSS hides it when the card is not fullscreen (docs/spec/example-model.md).
   if (!chrome.querySelector(".chrome__apps")) {
-    const apps = parts.chromeApps("card-tabs");
+    const apps = parts.cardHeadButtonElement(document, { name: "core.card.space-apps", label: "스페이스 앱", icon: "card-tabs" });
+    apps.classList.add("chrome__apps");
     bind(apps, "core.space.apps", () => ({ card: el.dataset.cardId }));
     ham.before(apps);
   }
   let strip = chrome.querySelector(".chrome__tabs");
   if (!strip) {
-    strip = parts.chromeTabs();
+    strip = parts.cardTabStripApply(document.createElement("div"));
     ham.after(strip);                                 // Arranged in the order ≡, tab list, tools
   }
   let acts = chrome.querySelector(".chrome__acts");
@@ -431,7 +433,8 @@ function updateCard(el, card, rect) {
     acts = createCardTools(card.id);
     chrome.appendChild(acts);
     // The menu button that replaces the tools in a narrow head where the tools do not fit in one row. It is placed after the tools.
-    const more = parts.chromeMore("card-more");
+    const more = parts.cardHeadButtonElement(document, { name: "core.card.tools", label: "카드 도구", icon: "card-more" });
+    more.classList.add("chrome__more");
     bind(more, "core.card.tools", () => ({ card: el.dataset.cardId }));
     chrome.appendChild(more);
   }
@@ -1859,11 +1862,13 @@ function fitChrome(chrome, strip) {
 function fitGroupHead(head) {
   head.dataset.fit = "strip";
   head.dataset.tools = "bar";
-  // The name grows over the room of the header, so it is measured at the width of its text while data-measure holds its growth, as a
-  // tab is measured; no render happens between the two writes.
-  head.dataset.measure = "";
-  const name = head.querySelector(".group__name").getBoundingClientRect().width;
-  delete head.dataset.measure;
+  // The name grows over the room of the header, so it is measured unfolded at the width of its text while its own style holds its growth,
+  // as a tab is measured; no render happens between the writes.
+  const nameEl = head.querySelector(".group__name");
+  parts.groupNameDraw(nameEl, { fold: false });
+  nameEl.style.flex = "0 0 auto";
+  const name = nameEl.getBoundingClientRect().width;
+  nameEl.style.removeProperty("flex");
   const acts = head.querySelector(".chrome__acts");
   const edges = chromeEdges(CHROME, {
     width: head.clientWidth,
@@ -1880,10 +1885,12 @@ function fitGroupHead(head) {
   // that lead it do (docs/spec/groups.md#owned-groups).
   const choices = head.querySelector(':scope > [data-expose="core.group.choices"]');
   const offered = choices ? choices.getBoundingClientRect().width + edges.gap : 0;
-  // The padding of the header is card-head-pad plus the theme border width on each side, the rule of .group__head; both are read from the
-  // declared metrics, so the fold reads no computed style (docs/spec/groups.md#headers).
-  const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();
+  // The padding of the header is card-head-pad plus the border of a card on each side, none at the seam, the padding of groupHead; both
+  // are read from the declared metrics, so the fold reads no computed style (docs/spec/groups.md#drawing).
+  const padding = parseFloat(CHROME["card-head-pad"]) + (seam() === "line" ? 0 : borderWidth());
   foldHead(head, { ...edges, lead: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  // In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places.
+  parts.groupNameDraw(nameEl, { fold: head.dataset.fit === "ham" });
 }
 
 /**
@@ -2299,7 +2306,7 @@ function build(kept) {
       drawLayerSeats();
       const fullscreen = view.fullscreenCard;
       drawGroupCards(plane, tree, drawnRects(fullscreen), { head: HEADER, fullscreen, focused: focusedId,
-        renaming: groupRename.state(), renameField: () => groupRename.field() });
+        renaming: groupRename.state(), renameField: (options) => groupRename.field(options) });
       drawActivities();
       markFocus();
       // A placeholder error that this draw does not show again is withdrawn: its surface left, or its plugin state was read again (F217).
@@ -4118,7 +4125,9 @@ function drawSideToggles(acts, el, cardId) {
       continue;
     }
     if (!button) {
-      button = parts.sideToggle(side, `panel-${side}`);
+      button = parts.cardHeadButtonElement(document, { name: "core.card.sidebar.fold", label: "", icon: `panel-${side}` });
+      button.classList.add("chrome__side");
+      button.dataset.side = side;
       bind(button, "core.card.sidebar.toggle", { card: cardId, side });
     }
     button.setAttribute("aria-pressed", String(shown === "open"));

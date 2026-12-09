@@ -662,26 +662,26 @@
       "name": "noticeFilter",
       "family": "notice",
       "summary": "one filter choice (전체 n, 오류·경고 n, 진행 중 n) as a text radio",
-      "spec": null,
+      "spec": "noticeCenterFilter",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button"
+          "symbol": "button.notice-center__filter"
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button[aria-checked=\"true\"]"
+          "symbol": "button.notice-center__filter[aria-checked=\"true\"]"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeCenterFilterElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeFilterChoice"
+          "symbol": "noticeCenterFilter"
         }
       ],
       "gpuikit": [
@@ -2135,7 +2135,7 @@
       "name": "cardFrame",
       "family": "card",
       "summary": "the frame of a content card: fill, border, radius, clip; rows head / body / foot; focus ring by border color (or outline at the seam)",
-      "spec": null,
+      "spec": "cardFrame",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2164,20 +2164,8 @@
           "symbol": ".card"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-focus-ind=border] .card[data-focused=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .card"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardArticle"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "updateCard"
+          "symbol": "cardFrameElement"
         }
       ],
       "mygo": [
@@ -2191,11 +2179,7 @@
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "focusFrame"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawCard"
+          "symbol": "cardFrameRing"
         }
       ],
       "gpuikit": [
@@ -2206,14 +2190,6 @@
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "Frame"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_place"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "card"
         }
       ]
     },
@@ -2272,6 +2248,10 @@
         {
           "file": "packages/workbench-mygo/src/cards.go",
           "symbol": "drawToolRow"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "cardLine"
         }
       ],
       "gpuikit": [
@@ -2336,7 +2316,7 @@
       "name": "cardHeadButton",
       "family": "card",
       "summary": "an icon button of a card or group head: ≡ tab list, space apps, ⋯ tools, and each card tool (split, group, fullscreen, side, leader...)",
-      "spec": null,
+      "spec": "cardHeadButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2347,83 +2327,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".chrome__act"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__ham"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__apps"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__more"
+          "symbol": "button.chrome__act"
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeHam"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "chromeApps"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "chromeMore"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sideToggle"
-        },
-        {
-          "file": "packages/workbench/components-bars.js",
-          "symbol": "cardToolElement"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "groupToolButton"
+          "symbol": "cardHeadButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "dressHeadButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headButtonLook"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headIconColor"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "iconMark"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawTabList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawSpaceApps"
+          "symbol": "cardHeadButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "HeadButton"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "HeadTool"
+          "symbol": "CardHeadButton"
         }
       ]
     },
@@ -2547,7 +2467,7 @@
       "name": "cardTabStrip",
       "family": "card",
       "summary": "the horizontally scrolling strip of the tabs of a card head",
-      "spec": null,
+      "spec": "cardTabStrip",
       "design": [],
       "page": [
         {
@@ -2556,23 +2476,19 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeTabs"
+          "symbol": "cardTabStripElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabStrip"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabRow"
+          "symbol": "cardTabStrip"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_tabs"
+          "symbol": "CardTabStrip"
         }
       ]
     },
@@ -2580,7 +2496,7 @@
       "name": "cardTab",
       "family": "card",
       "summary": "one tab of a card head: activity icon, name cut with ellipsis, close mark; active fill; focus border on the active tab of the focused card",
-      "spec": null,
+      "spec": "cardTab",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2600,37 +2516,21 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".tab[data-active=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card[data-focused=true] .tab[data-active=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".tab__name"
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeTab"
+          "symbol": "cardTabElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawTab"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "cardTab"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabPill"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabPillLook"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "focusRing"
+          "symbol": "cardTabPillLook"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
@@ -2673,7 +2573,7 @@
       "name": "cardBody",
       "family": "card",
       "summary": "the body (slot) of a content card where the surface of the active tab stands; placeholder/empty state: status family",
-      "spec": null,
+      "spec": "cardBody",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2693,39 +2593,35 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".standin"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".surface"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSlot"
+          "file": "packages/workbench/app.css",
+          "symbol": ".standin"
         },
         {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "standInElement"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodyElement"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodySurfaceElement"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodyStandInElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "cardBody"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardSlot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_body"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "NativeView"
+          "symbol": "CardBody"
         }
       ]
     },
@@ -2733,7 +2629,7 @@
       "name": "cardStatus",
       "family": "card",
       "summary": "the status line (foot) of a content card: surface state, then the status text (the notice line inside it is the notice family's)",
-      "spec": null,
+      "spec": "cardStatus",
       "design": [],
       "page": [
         {
@@ -2741,44 +2637,20 @@
           "symbol": ".status"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .status"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardStatus"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "paintFoot"
+          "symbol": "cardStatusElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardStatusRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardStatusColumn"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardLine"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawStatus"
+          "symbol": "cardStatus"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status"
+          "symbol": "CardStatus"
         }
       ]
     },
@@ -2815,7 +2687,7 @@
       "name": "cardSurfaceStatus",
       "family": "card",
       "summary": "the state of the shown surface in the card status line: spinner (dot when failed), label, reload button",
-      "spec": null,
+      "spec": "cardSurfaceStatus",
       "design": [],
       "page": [
         {
@@ -2823,40 +2695,20 @@
           "symbol": ".surface-status"
         },
         {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "surfaceStatusIndicator"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "surfaceReloadButton"
-        },
-        {
-          "file": "packages/workbench/surface-status.js",
-          "symbol": "setSurfaceStatus"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardSurfaceStatusElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "surfaceStatusRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "surfaceSpinner"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "statusLabel"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawSurfaceStatus"
+          "symbol": "cardSurfaceStatus"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status"
+          "symbol": "CardSurfaceStatus"
         }
       ]
     },
@@ -2926,6 +2778,10 @@
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "frameColor"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "groupHeadBox"
         }
       ],
       "gpuikit": [
@@ -2955,7 +2811,7 @@
       "name": "groupHead",
       "family": "card",
       "summary": "the header band of a group card: activity icon, name, tool row or ⋯; drag handle of the group",
-      "spec": null,
+      "spec": "groupHead",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2969,26 +2825,14 @@
           "symbol": ".group__head"
         },
         {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "drawGroupHead"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "fitGroupHead"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupHeader"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupHeadBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/group_cards.go",
-          "symbol": "drawGroupHead"
+          "symbol": "groupHead"
         }
       ],
       "gpuikit": [
@@ -3027,7 +2871,7 @@
       "name": "tabRenameField",
       "family": "card",
       "summary": "the rename field that replaces a space (or project) tab or a group name while it is renamed",
-      "spec": null,
+      "spec": "tabRenameField",
       "design": [],
       "page": [
         {
@@ -3043,32 +2887,20 @@
           "symbol": ".group__rename"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barRenameField"
-        },
-        {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "renameField"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "tabRenameFieldElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_rename.go",
-          "symbol": "drawRenameInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/rename.go",
-          "symbol": "drawRenameField"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "tabRenameField"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_rename.rs",
-          "symbol": "RenameField"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/chrome.rs",
-          "symbol": "rename_field"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "TabRenameField"
         }
       ]
     },
@@ -3076,7 +2908,7 @@
       "name": "spaceRow",
       "family": "card",
       "summary": "the row of the space tabs above the plane",
-      "spec": null,
+      "spec": "spaceRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3095,28 +2927,20 @@
           "symbol": ".tabs--space"
         },
         {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "createBarTabs"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceRowElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_spaces.go",
-          "symbol": "drawSpaces"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceRow"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_spaces.rs",
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "SpaceRow"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_spaces.rs",
-          "symbol": "space_row_height"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "spaces"
         }
       ]
     },
@@ -3124,7 +2948,7 @@
       "name": "spaceTab",
       "family": "card",
       "summary": "a space tab chip (the shared bar tab; its project-chip variant is the bar family's): activity icon, name, close",
-      "spec": null,
+      "spec": "spaceTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3144,51 +2968,27 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".tabs--space .bar-tab[data-on=true]"
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab__name"
+          "symbol": ".tabs--space .bar-tab__name"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTab"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabName"
-        },
-        {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "tab"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceTabElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_spaces.go",
-          "symbol": "drawSpaceTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawBarTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "barTabColors"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceTab"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "BarTab"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "tab_colors"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "SpaceTab"
         }
       ]
     },
@@ -3196,28 +2996,28 @@
       "name": "spaceTabClose",
       "family": "card",
       "summary": "the ✕ close mark of a space tab (shown while the project has more than one space)",
-      "spec": null,
+      "spec": "spaceTabClose",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab__x"
+          "symbol": ".tabs--space .bar-tab__x"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabClose"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceTabCloseElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawBarTab"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceTabClose"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "BarTab"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "SpaceTabClose"
         }
       ]
     },
@@ -3258,7 +3058,7 @@
       "name": "planeGutter",
       "family": "card",
       "summary": "the gutter of the stage around the plane: its padding by the gap and the device grid, and the plane element",
-      "spec": null,
+      "spec": "planeGutter",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3282,36 +3082,28 @@
           "symbol": ".plane"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".stage"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeGutterElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "stageBox"
+          "symbol": "planeGutter"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "planeElement"
+          "symbol": "planeGutterInset"
         },
         {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawWork"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeGutterPlane"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "stage"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "plane_element"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "plane"
+          "symbol": "PlaneGutter"
         }
       ]
     },
@@ -3369,7 +3161,7 @@
       "name": "planeRail",
       "family": "card",
       "summary": "the rail outline that joins the focused card with its window sidebars",
-      "spec": null,
+      "spec": "planeRail",
       "design": [],
       "page": [
         {
@@ -3381,21 +3173,22 @@
           "symbol": ".rail path"
         },
         {
-          "file": "packages/workbench/plane.js",
-          "symbol": "drawRail"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeRailElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "drawRail"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "outlinePath"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeRail"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneRail"
+        }
+      ]
     },
     {
       "name": "planeFocusMark",
@@ -5324,32 +5117,28 @@
       "name": "homeActionButton",
       "family": "home",
       "summary": "The buttons of the home launcher: the workbench button with an icon before its label, the primary tone and the height of the home actions",
-      "spec": null,
+      "spec": "homeActionButton",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button"
+          "symbol": "button.home-action"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeButton"
+          "symbol": "homeActionButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiIconButton"
+          "symbol": "homeActionButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_actions"
+          "symbol": "HomeActionButton"
         }
       ]
     },
@@ -8132,12 +7921,20 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawSettingsRow"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "drawSetupRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "settings_row"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_setup.rs",
+          "symbol": "setup_row"
         }
       ]
     },
@@ -10527,8 +10324,8 @@
     {
       "name": "homeScreen",
       "family": "home",
-      "summary": "the project home frame: scroll area on bg1 with the centred launcher column (max 660) whose parts stand u-6 apart",
-      "spec": null,
+      "summary": "the screen of the project home on bg1, which scrolls the launcher column homePad",
+      "spec": "homeScreen",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10544,39 +10341,89 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": "#home"
+          "symbol": ".home-screen"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeScreenElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeScreen"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeScreen"
+        }
+      ]
+    },
+    {
+      "name": "homePad",
+      "family": "home",
+      "summary": "the column that centres the launcher inside the home padding",
+      "spec": "homePad",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homePadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homePad"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomePad"
+        }
+      ]
+    },
+    {
+      "name": "homePanel",
+      "family": "home",
+      "summary": "the launcher column of the home width, whose parts stand u-6 apart",
+      "spec": "homePanel",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home__panel"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeScreen"
+          "symbol": "homePanelElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeFrame"
+          "symbol": "homePanel"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_frame"
+          "symbol": "HomePanel"
         }
       ]
     },
     {
       "name": "homeBrand",
       "family": "home",
-      "summary": "the brand line: soksak logo and the question 'where to start'",
-      "spec": null,
+      "summary": "the brand line of the launcher: a row of the logo homeLogo and the question homeQuestion",
+      "spec": "homeBrand",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10600,28 +10447,78 @@
           "symbol": ".home__brand"
         },
         {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeBrandElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeBrand"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeBrand"
+        }
+      ]
+    },
+    {
+      "name": "homeLogo",
+      "family": "home",
+      "summary": "the soksak logo of the title bar in the brand text color of the mode, home-brand-mark high",
+      "spec": "homeLogo",
+      "design": [],
+      "page": [
+        {
           "file": "packages/workbench/home.css",
           "symbol": ".home__logo"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeLogoElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeLogo"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeLogo"
+        }
+      ]
+    },
+    {
+      "name": "homeQuestion",
+      "family": "home",
+      "summary": "the question of the launcher, where to start, muted at set-text",
+      "spec": "homeQuestion",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home__question"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeBrand"
+          "symbol": "homeQuestionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeStart"
+          "symbol": "homeQuestion"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_start"
+          "symbol": "HomeQuestion"
         }
       ]
     },
@@ -10749,7 +10646,7 @@
       "name": "homeActions",
       "family": "home",
       "summary": "the row of launcher buttons: primary New project, Open folder, Import git repository, each with an icon",
-      "spec": null,
+      "spec": "homeActions",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10768,36 +10665,20 @@
           "symbol": ".home__actions"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__actions .ui-button.primary"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeButton"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRegion"
+          "symbol": "homeActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeButtons"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiIconButton"
+          "symbol": "homeActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_actions"
+          "symbol": "HomeActions"
         }
       ]
     },
@@ -10875,7 +10756,7 @@
       "name": "homeRow",
       "family": "home",
       "summary": "one project row: mark, name/path column, meta, row buttons; selected, hovered and separated states",
-      "spec": null,
+      "spec": "homeRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10904,40 +10785,20 @@
           "symbol": ".home-row"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row:first-child"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row[data-selected=true]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row:not([data-selected=true]):hover"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row__main"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRow"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowMain"
+          "symbol": "homeRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_row"
+          "symbol": "HomeRow"
         }
       ]
     },
@@ -10945,7 +10806,7 @@
       "name": "homeRowName",
       "family": "home",
       "summary": "the name button of a row with the Open badge of an open project",
-      "spec": null,
+      "spec": "homeRowName",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10966,27 +10827,23 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home-row__name"
+          "symbol": "button.home-row__name"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowName"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowBadge"
+          "symbol": "homeRowNameElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowName"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_row"
+          "symbol": "HomeRowName"
         }
       ]
     },
@@ -11203,7 +11060,7 @@
       "name": "homeRowConfirm",
       "family": "home",
       "summary": "a row in its removal-confirm state: the question on a faded error fill with Cancel and Remove buttons",
-      "spec": null,
+      "spec": "homeRowConfirm",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11219,35 +11076,23 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home-row[data-confirm]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row__confirm"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row__buttons"
+          "symbol": ".home-row-confirm"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowConfirmText"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowConfirmButtons"
+          "symbol": "homeRowConfirmElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowConfirm"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_confirm_row"
+          "symbol": "HomeRowConfirm"
         }
       ]
     },
@@ -11423,7 +11268,7 @@
       "name": "projectMark",
       "family": "home",
       "summary": "the letter square of a project (and a plugin): capital first letter on the hue of the id",
-      "spec": null,
+      "spec": "projectMark",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11433,32 +11278,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".mark"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "letterMark"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectMarkElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawMark"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "markColor"
+          "symbol": "projectMark"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "mark"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "mark_color"
+          "symbol": "ProjectMark"
         }
       ]
     },
@@ -11466,7 +11303,7 @@
       "name": "projectColumn",
       "family": "home",
       "summary": "the column of project tabs at the left or right of the work area",
-      "spec": null,
+      "spec": "projectColumn",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11486,28 +11323,101 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".project-column"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".project-column--right"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "projectColumn"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectColumnElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_projects.go",
-          "symbol": "drawProjectColumn"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectColumn"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_projects.rs",
-          "symbol": "project_column"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectColumn"
+        }
+      ]
+    },
+    {
+      "name": "projectTab",
+      "family": "home",
+      "summary": "a project tab chip of the title bar: activity icon, name, close; in front on its project color at project-tab-mix, or on the rail at alpha-3 for a project of no color",
+      "spec": "projectTab",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 64,
+          "selector": ".ptab"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 65,
+          "selector": ".ptab.on"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab"
+        },
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab[data-on=true]"
+        },
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab__name"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectTabElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectTab"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectTab"
+        }
+      ]
+    },
+    {
+      "name": "projectTabClose",
+      "family": "home",
+      "summary": "the close mark of a project tab chip",
+      "spec": "projectTabClose",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab__x"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectTabCloseElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectTabClose"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectTabClose"
         }
       ]
     },
@@ -11515,7 +11425,7 @@
       "name": "projectColumnTab",
       "family": "home",
       "summary": "a project tab in the column: name centred (with the activity mark), close × over the top right on hover/focus",
-      "spec": null,
+      "spec": "projectColumnTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11535,36 +11445,61 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".project-column .bar-tab"
         },
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
+          "symbol": ".project-column .bar-tab[data-on=true]"
+        },
+        {
+          "file": "packages/workbench/home.css",
           "symbol": ".project-column .bar-tab__name"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".project-column .bar-tab__x"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTab"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabClose"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectColumnTabElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_projects.go",
-          "symbol": "drawColumnTab"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectColumnTab"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_projects.rs",
-          "symbol": "column_tab"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectColumnTab"
+        }
+      ]
+    },
+    {
+      "name": "projectColumnTabClose",
+      "family": "home",
+      "summary": "the close mark of a project tab in the column, over its top right corner on hover or focus",
+      "spec": "projectColumnTabClose",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".project-column .bar-tab__x"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectColumnTabCloseElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectColumnTabClose"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectColumnTabClose"
         }
       ]
     },
@@ -11572,7 +11507,7 @@
       "name": "projectRow",
       "family": "home",
       "summary": "the row of project tabs under the work area (projectTabs = bottom), tabs in one line then the add button",
-      "spec": null,
+      "spec": "projectRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11587,28 +11522,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".tabs--bottom"
+          "file": "packages/workbench/home.css",
+          "symbol": ".project-row"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".tabs"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "workArea"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectRowElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_projects.go",
-          "symbol": "drawProjectRow"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectRow"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_projects.rs",
-          "symbol": "project_row"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectRow"
         }
       ]
     },
@@ -11687,8 +11618,8 @@
     {
       "name": "setupRow",
       "family": "home",
-      "summary": "the row of one setup part: name, state badge over the file path, and its action (Install / Repair / On / Off)",
-      "spec": null,
+      "summary": "the control of the row of one setup part: the state badge over the file path, a column in the control area of the settings row, which the action follows",
+      "spec": "setupControl",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11713,44 +11644,61 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".set-setup"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-setup > .set-caption"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-setup__state"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "setupControl"
-        },
-        {
-          "file": "packages/workbench/settings-declared.js",
-          "symbol": "setupRow"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "setupControlElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSetupRow"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "setupControl"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_row"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "SetupControl"
+        }
+      ]
+    },
+    {
+      "name": "setupFile",
+      "family": "home",
+      "summary": "the file of a setup part under its state, muted at the small text, which wraps anywhere",
+      "spec": "setupFile",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".set-setup__file"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "setupFileElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "setupFile"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "SetupFile"
         }
       ]
     },
     {
       "name": "setupStateBadge",
       "family": "home",
-      "summary": "the state badge of a setup part: Error err, Off neutral, Installed ok, Differs warn, None err",
-      "spec": null,
+      "summary": "the state badge of a setup part: a placement of controlsBadge, the Badge of the view kit, whose label and tone each host picks from its table of the state (Error err, Off neutral, Installed ok, Differs warn, None err)",
+      "spec": "controlsBadge",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11763,24 +11711,9 @@
           "selector": ".set-badge"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/setup-badge.js",
-          "symbol": "setupStateBadge"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_setup.go",
-          "symbol": "setupStateTone"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_state_tone"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "debugScrim",

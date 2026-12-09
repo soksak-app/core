@@ -90,7 +90,7 @@ test("a stack of the page is a fixed reversed column above the status bar that s
     "}",
   ], "the page factory");
   assert.equal(written("page", component, 1), [
-    ".sample-stack{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur));right:calc(var(--toast-right) - var(--toast-shadow-blur));z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--toast-gap);width:calc(var(--toast-width) + 2 * var(--toast-shadow-blur));max-width:calc(var(--fill) - 2 * var(--toast-right) + 2 * var(--toast-shadow-blur));max-height:calc(100vh * var(--toast-stack-share) + 2 * var(--toast-shadow-blur));padding:var(--toast-shadow-blur);overflow-y:auto;pointer-events:none}",
+    ".sample-stack{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur));right:calc(var(--toast-right) - var(--toast-shadow-blur));z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--toast-gap);width:calc(var(--toast-width) + var(--toast-shadow-blur) + var(--toast-shadow-blur));max-width:calc(var(--fill) - var(--toast-right) - var(--toast-right) + var(--toast-shadow-blur) + var(--toast-shadow-blur));max-height:calc(var(--viewport-h) * var(--toast-stack-share) + var(--toast-shadow-blur) + var(--toast-shadow-blur));padding:var(--toast-shadow-blur);overflow-y:auto;pointer-events:none}",
     '.sample-stack[data-form="line"]{bottom:calc(var(--statusbar-h) + var(--toast-line-bottom) - var(--toast-shadow-blur));right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}',
     ".sample-stack > *{flex:none;pointer-events:auto}",
     ".sample-stack > .toast{align-self:stretch}",

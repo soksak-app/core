@@ -27,8 +27,9 @@ const DESIGN = {
 };
 // Existing metrics that carry a design value: the design value of each is checked, and home.css uses the existing name.
 const REUSED = { "set-text": "12.5px", "set-text-help": "11.5px", "set-text-kbd": "10.5px", "set-text-xs": "11px", "mark": "28px", "pixel": "1px" };
-// The space steps of the scale that carry a design value (docs/spec/host-parity.md#the-scale).
-const STEPS = { "u-4": 8, "u-6": 12, "u-8": 16 };
+// The space steps of the scale that carry a design value (docs/spec/host-parity.md#the-scale). The search icon, 16 in the design, is the
+// metric home-search-icon of its place (homeSearchIcon), not the step u-8.
+const STEPS = { "u-4": 8, "u-6": 12 };
 // The look of the search box names the metrics of the design's places, not the space steps beside them.
 const box = JSON.parse(readFileSync(new URL("../../../docs/spec/components/home.json", import.meta.url), "utf8")).components
   .find((component) => component.name === "homeSearchBox").look;

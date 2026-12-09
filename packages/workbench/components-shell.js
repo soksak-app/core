@@ -1,7 +1,8 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement } from "./components-card.js";
+import { planeDropPreviewElement, planeFocusMarkElement, planeGutterElement, planeRailElement, planeStageElement, spaceRowApply } from "./components-card.js";
+import { projectRowApply } from "./components-home.js";
 import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -12,7 +13,6 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
 
 /** Creates an element with its id, its class and its attributes. */
 function part(tag, id, className, attributes = {}, doc = document) {
@@ -51,13 +51,12 @@ export function chromeBar(doc = document) {
 
 /** The plane: the rail of the card outline, the drop preview, the picker and the focus mark, over which plane.js places the cards. */
 export function plane(doc = document) {
-  const el = part("div", "plane", "plane", {}, doc);
-  const rail = doc.createElementNS(SVG, "svg");
-  rail.setAttribute("class", "rail");
+  // The plane is planeGutter of the spec, which the stage pads by its gap and the insets of the device grid.
+  const el = planeGutterElement(part("div", "plane", null, {}, doc));
+  // The rail outline is planeRail of the spec, whose path plane.js sets; it draws no fill, which the native surface would hide.
+  const rail = planeRailElement(doc);
   rail.id = "rail";
-  const path = doc.createElementNS(SVG, "path");
-  path.id = "railPath";
-  rail.append(path);
+  rail.firstChild.id = "railPath";
   // The drop preview is planeDropPreview of the spec; the host repeats it over the surface hosts as the shape drop
   // (docs/spec/hosts.md#platform-interface).
   const drop = planeDropPreviewElement(part("div", "drop", null, {}, doc), { name: "core.drop", label: "놓을 자리" });
@@ -85,9 +84,9 @@ export function workArea(doc = document) {
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
-  const bottom = part("div", "projectRow", "tabs tabs--project tabs--bottom", {}, doc);
-  bottom.hidden = true;
-  work.append(hint, part("div", "spaceBar", "tabs tabs--space", {}, doc), stage, bottom);
+  // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
+  const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
+  work.append(hint, spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);
   area.append(settingsTab, work);
   return area;
 }
@@ -107,13 +106,6 @@ export function shell(doc = document) {
   const fragment = doc.createDocumentFragment();
   fragment.append(appBackground(doc), projectHome(doc), chromeBar(doc), workArea(doc), ...statusBars(doc));
   return fragment;
-}
-
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
-export function drawBrandLogo(logo) {
-  const { svg, box } = declaredIcon("brand-logo");
-  logo.setAttribute("viewBox", box);
-  logo.innerHTML = svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
@@ -265,23 +257,6 @@ export function pickerItem(item, heading, doc, grouped = false) {
     mark: item.mark, depth: heading?.depth ?? 0, active: item.active === true, grouped });
   if (heading) b.dataset.group = heading.id;
   return b;
-}
-
-/** The state indicator of a surface, in the status row of its card. It is shown while the surface is not ready. */
-export function surfaceStatusIndicator() {
-  const indicator = element("span", "surface-status");
-  indicator.dataset.surfaceStatus = "loading";
-  indicator.setAttribute("aria-live", "polite");
-  return indicator;
-}
-
-/** The reload button of a surface that shows its error; it runs core.tab.reload of its tab. */
-export function surfaceReloadButton(surface) {
-  const reload = element("button", "surface-status__reload", "다시 불러오기");
-  reload.type = "button";
-  reload.dataset.surfaceReload = surface;
-  reload.dataset.expose = "core.tab.reload";
-  return reload;
 }
 
 /** The placeholder of a surface without a native host: its plugin name and the reason, over the slot. */

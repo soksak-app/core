@@ -284,7 +284,9 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	s.heads[id] = fit
 	kept = shownKept(fit, kept)
 	target := renameTarget{Kind: "group", ID: id}
-	s.groupHeader(c, id, width, height, pad, func() {
+	// The header is groupHead of the spec in the head color of its level and the line under it (docs/spec/groups.md#drawing).
+	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
+	s.groupHead(c, "core.group.header", id, height, look.Head, look.Line, func() {
 		absentSlots(c, func() {
 			if fit.Tools == "bar" {
 				s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
@@ -301,7 +303,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			// The field takes the place of the name: its text starts where the text of the name started, so it starts its outline and its
 			// padding less the padding of the name before the name, grows to the end of the name, and keeps the size of the name
 			// (docs/spec/groups.md#headers).
-			s.drawRenameField(c, 0, size).Grow(1).Shrink(1).MarginStart(m.tabPadX - s.palette.BorderWidth - s.frameLength(m.barTabRootPad))
+			s.drawRenameField(c, 0, size, true)
 		} else {
 			if activity != "" {
 				s.drawActivity(c, "core.activity.group", id, activity, icon).MarginEnd(iconGap - m.cardHeadGap)
@@ -320,7 +322,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 		s.drawGroupChoices(c, id)
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
-			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)
+			s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))
 			return
 		}
 		s.cardToolRow(c, func() {
