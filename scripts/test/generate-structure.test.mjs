@@ -292,7 +292,7 @@ test("the page marks the element by its flag and draws each state by that mark",
     highlighted: ['el.toggleAttribute("data-highlighted", highlighted);', "button.sample-button[data-highlighted]{color:var(--fg)}"] };
   for (const [state, [mark, rule]] of Object.entries(marks)) {
     const component = read(flagged(state));
-    assert.ok(page(component).includes(`export function sampleButtonElement(doc, label, name, ${state}) {`), page(component));
+    assert.ok(page(component).includes(`export function sampleButtonElement(doc, { name, label, ${state} = false } = {}) {`), page(component));
     assert.ok(page(component).includes(mark), page(component));
     assert.ok(css(component).split("\n").includes(rule), css(component));
   }
@@ -476,7 +476,7 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
 
 test("the page marks the element by the class of a flag modifier and the data of a choice, and draws each modifier before the states", () => {
   const factory = page(both());
-  assert.ok(factory.includes('export function sampleButtonElement(doc, label, name, sm, variant = "plain") {'), factory);
+  assert.ok(factory.includes('export function sampleButtonElement(doc, { name, label, sm = false, variant = "plain" } = {}) {'), factory);
   assert.ok(factory.includes('  el.classList.toggle("sample-button--sm", sm);'), factory);
   assert.ok(factory.includes("  el.dataset.variant = variant;"), factory);
   const rules = css(both()).split("\n");

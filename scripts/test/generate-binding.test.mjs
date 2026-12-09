@@ -62,7 +62,7 @@ ELEMENTS.set("sok-sample-button", (Base) => class extends Base {
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
-    return this.pressOn(shapes.sampleButtonElement(doc, this.label, this.name));
+    return this.pressOn(shapes.sampleButtonElement(doc, { name: this.name, label: this.label }));
   }
 });`);
 });
@@ -80,7 +80,7 @@ ELEMENTS.set("sok-sample-radio", (Base) => class extends Base {
   get checked() { return this.hasAttribute("checked"); }
   set checked(value) { this.toggleAttribute("checked", Boolean(value)); }
   draw(doc) {
-    return this.pressOn(room.sampleRadioElement(doc, this.label, this.name, this.checked));
+    return this.pressOn(room.sampleRadioElement(doc, { name: this.name, label: this.label, checked: this.checked }));
   }
 });`);
 });
@@ -113,7 +113,7 @@ test("a text of no element name has an element with no press, and a color parame
     parts: { kind: "text", text: "text" }, behaviors: [], targets: { page: { class: "sample-note" } } };
   const [text] = readSpec({ components: [note] }, DECLARATION);
   const element = plugin(0).write(text);
-  assert.ok(element.includes("    return shapes.sampleNoteElement(doc, this.text);\n"), element);
+  assert.ok(element.includes("    return shapes.sampleNoteElement(doc, { text: this.text });\n"), element);
   assert.ok(!plugin(1).write(text).includes("EventMap"), "a text without a behavior declares no events");
   const [tinted] = readSpec({ components: [{ ...note, params: [...note.params, { name: "tone", kind: "color", default: "fg" }], look: { ...note.look, color: "tone" } }] }, DECLARATION);
   assert.throws(() => plugin(0).write(tinted), /sampleNote: the plugin binding takes no color parameter tone yet/);

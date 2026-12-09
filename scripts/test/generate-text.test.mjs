@@ -53,7 +53,7 @@ test("a button of mygo states the size and the weight of its look on the element
 test("a radio draws its checked state from its flag parameter on the page", async () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const factory = writerOf("page", 0)(component);
-  assert.ok(factory.includes("export function sampleRadioElement(doc, label, name, checked) {"), factory);
+  assert.ok(factory.includes("export function sampleRadioElement(doc, { name, label, checked = false } = {}) {"), factory);
   assert.ok(factory.includes('el.setAttribute("role", "radio");'), factory);
   assert.ok(factory.includes('el.setAttribute("aria-checked", String(checked));'), factory);
   const rules = writerOf("page", 1)(component).split("\n");

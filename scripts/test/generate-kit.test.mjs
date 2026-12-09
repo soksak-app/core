@@ -96,5 +96,5 @@ test("a choice of a modifier is an option of the kit factory and an attribute of
   assert.ok(types.includes('  variant: "plain" | "primary";\n'), types);
   const [positional] = readSpec({ components: [{ ...button, targets: { page: { class: "sample-button" } } }] }, DECLARATION);
   const drawn = generator.TARGETS.filter((entry) => entry.target === "plugin")[0].write(positional);
-  assert.ok(drawn.includes("shapes.sampleButtonElement(doc, this.label, this.name, this.variant)"), drawn);
+  assert.ok(drawn.includes("shapes.sampleButtonElement(doc, { name: this.name, label: this.label, variant: this.variant })"), drawn);
 });
