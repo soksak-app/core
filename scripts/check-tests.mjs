@@ -2047,7 +2047,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/scale.js", symbol: "for (const [name, value] of Object.entries(ratio)) steps[`ratio-${name}`] = value;" },
     ],
     tests: [
-      { file: "packages/workbench/test/scale.test.mjs", id: "the scale gives two weights and the named ratios, and a weight goes to the nearer of the two" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "the scale gives three weights and the named ratios, and a weight goes to the nearest of them" },
     ],
     expected: "scaleOf gives weight-regular 400, weight-strong 600 and a ratio-<name> for each declared ratio, and nearestStep sends a weight to the nearer of the two.",
     levels: ["unit"],
