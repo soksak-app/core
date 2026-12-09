@@ -45,11 +45,18 @@ fn tab(id: &str) -> Value {
 /// model returns the window main that shows the project p, whose card a holds the tabs a1 and b1 of notes, a plugin that declares
 /// the dialog edit, the presentation modal and the element notes.editor.
 fn model() -> Model {
+    model_of(
+        json!({"composition": {"kind": "view", "page": "index.html"}, "presentations": ["tab", "modal"]}),
+    )
+}
+
+/// model_of returns the window of [model] whose plugin notes declares surface.
+fn model_of(surface: Value) -> Model {
     let environment =
         json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
     let manifests = vec![json!({
         "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
-        "surface": {"composition": {"kind": "view", "page": "index.html"}, "presentations": ["tab", "modal"]},
+        "surface": surface,
         "dialogs": {"edit": {"page": "ui/edit.html"}},
         "exposes": {"element": [{"name": "notes.editor"}]},
     })];
@@ -961,4 +968,80 @@ fn the_items_of_another_view_are_inert_behind_the_dialog() {
         .iter()
         .any(|(name, argument)| name == "exposureForward" && argument["method"] == "element.act");
     assert!(!forwarded, "the act reached the view behind the dialog");
+}
+
+/// The view of a modal reads and writes the tab state under the surface id of the modal while its plugin declares `surface.unload`,
+/// the place of the modal starts the new tab with the state that the view wrote last, and the end of the modal removes its entry
+/// ([presentations](../../../docs/spec/plugins.md#presentations)).
+#[test]
+fn the_view_of_a_modal_keeps_its_tab_state_and_its_place_carries_it() {
+    let mut app = TestAppContext::single();
+    let declaring = model_of(json!({
+        "composition": {"kind": "view", "page": "index.html"}, "presentations": ["tab", "modal"],
+        "unload": {"format": 1, "maxBytes": 256},
+    }));
+    let (shell, cx, record, _) = open_model(&mut app, declaring);
+    let opened = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "a", "plugin": "notes", "presentation": "modal"}),
+    );
+    assert_eq!(opened, Ok(json!({"card": null, "tab": MODAL})));
+    let state = json!({"address": "https://example.test/"});
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (MODAL, 1),
+            "tab.state.read",
+            Value::Null
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (MODAL, 2),
+            "tab.state.write",
+            state.clone()
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (MODAL, 3),
+            "tab.state.read",
+            Value::Null
+        ),
+        Ok(state.clone())
+    );
+    let placed = answer(&shell, cx, "core.modal.place", json!({"tab": MODAL})).expect("the place");
+    let tab = placed["tab"].as_str().expect("the new tab").to_string();
+    let mut stored = |key: &str| {
+        cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .model()
+                .tab_states
+                .state(key)
+                .map(|state| state.cloned())
+        })
+    };
+    assert_eq!(
+        stored(&tab),
+        Ok(Some(json!({"format": 1, "value": state}))),
+        "the new tab starts with the state of the modal"
+    );
+    assert_eq!(
+        stored(MODAL),
+        Ok(None),
+        "the end of the modal removes its entry"
+    );
 }
