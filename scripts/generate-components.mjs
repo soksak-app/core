@@ -2862,7 +2862,7 @@ const eachChild = (list) => (list ?? []).flatMap((child) => [child, ...(child.ki
 const partChildren = (component) => eachChild(childrenOf(component) ?? rowChildren(component));
 
 // The look of a nested row: the fields that every host draws alike (F1987-18.00); its roles and their names.
-const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed"]);
+export const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed"]);
 const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.

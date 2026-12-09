@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
-import { DECLARATION, FAMILIES, holderMark, LAYERS, readSpec, specFile } from "./generate-components.mjs";
+import { DECLARATION, FAMILIES, holderMark, LAYERS, NESTED_ROW_LOOK_KEYS, readSpec, specFile } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const readRepo = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -924,6 +924,12 @@ function innerPart(cls, sheets, code) {
   // A nested row is named by its key, the last word of its class, and holds the parts that the page code appends to it, which its caller
   // gives through a slot of a children parameter of that key (F1987-18.02).
   const key = camel(cls.replace(/^.*__/, ""));
+  // A nested row takes the look keys of a nested row only; any other key of its look, as shrink, is a todo of its part.
+  const outside = kind === "row" ? Object.keys(look).filter((field) => !NESTED_ROW_LOOK_KEYS.includes(field)) : [];
+  for (const field of outside) {
+    todo.push({ kind: "generator", where, what: `look ${field}`, why: `a nested row takes no look field ${field}` });
+    delete look[field];
+  }
   const part = kind === "text" ? { kind, text, look } : { kind, key, look, children: [{ kind: "slot", children: key }] };
   if (rules.own.length === 0) todo.push({ kind: "source", where: `.${cls}`, what: "CSS rule", why: "no stylesheet of the page has a rule of the class alone" });
   for (const [modifier] of rules.modifiers) todo.push({ kind: "generator", where: `.${cls}--${modifier}`, what: "modifier of a nested part", why: "a nested part takes no modifier" });
