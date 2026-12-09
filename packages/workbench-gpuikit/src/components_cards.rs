@@ -1685,32 +1685,9 @@ impl RenderOnce for CardTab {
         let color = if self.on || hover { p.fg } else { p.fg3 };
         let radius = radius_xs(&self.look);
         let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
-        let hover_fill = mix(p.no, d.share("tab-x-hover-mix"), transparent());
+        // The close mark is the generated CardTabClose of the spec; the tab presses it with its own Press (on_press).
         let closing = self.close.clone().map(|close| {
-            let click = close.clone();
-            let mark = div()
-                .id(ElementId::Name(
-                    format!("core.card.tab-close/{}", self.key).into(),
-                ))
-                .flex_none()
-                .ml(d.length("tab-gap"))
-                .px(d.length("tab-x-pad"))
-                .rounded(radius)
-                .text_size(size)
-                .line_height(px(f32::from(size).floor()))
-                .text_color(color)
-                .opacity(d.number("tab-x-opacity"))
-                .hover(move |mark| mark.opacity(1.).bg(hover_fill))
-                .tipped(TAB_CLOSE_TIP, self.look)
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    click(window, cx)
-                })
-                .child(TAB_CLOSE_MARK);
-            Bound::new(self.binder.clone(), "core.card.tab-close", mark)
-                .role("button")
-                .text(TAB_CLOSE_MARK)
-                .disabled(false)
+            CardTabClose::new(&self.binder, "core.card.tab-close", TAB_CLOSE_MARK, self.key.clone(), TAB_CLOSE_TIP, color, self.look.clone())
                 .on_press(close)
         });
         let press = self.press.clone();
@@ -3025,6 +3002,7 @@ pub struct CardTabClose {
     binder: Rc<Binder>,
     name: SharedString,
     label: SharedString,
+    item: SharedString,
     title: SharedString,
     color: Rgba,
     look: FrameLook,
@@ -3037,6 +3015,7 @@ impl CardTabClose {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
         title: impl Into<SharedString>,
         color: Rgba,
         look: FrameLook,
@@ -3045,6 +3024,7 @@ impl CardTabClose {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
+            item: item.into(),
             title: title.into(),
             color,
             look: look.unframed(),
@@ -3084,7 +3064,7 @@ impl CardTabClose {
                 .press()
                 .and_then(|command| self.binder.press(command));
         }
-        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let p = self.look.palette;
@@ -3114,6 +3094,7 @@ impl CardTabClose {
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)

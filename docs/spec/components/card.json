@@ -532,6 +532,10 @@
           "default": "✕"
         },
         {
+          "name": "item",
+          "kind": "item"
+        },
+        {
           "name": "title",
           "kind": "text",
           "default": "닫기",
