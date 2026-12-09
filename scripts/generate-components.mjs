@@ -578,6 +578,16 @@ function onlyKeys(component, where, object, keys) {
  * Reads the spec against the declaration: every field is known, every metric is a chrome metric, every color a parameter of the
  * component or a theme token, and each name is a component once. Returns the components in the order of the spec.
  */
+/** A tone with a mix gives each value of it the share of its fill at the mix, as the color {alpha, of} of the fill (F1987-28.10). */
+const mixedTone = (param) => {
+  const { mix, ...rest } = param;
+  const share = (token) => (token !== null && typeof token === "object" ? { ...token, fill: { alpha: mix, of: token.fill } } : { fill: { alpha: mix, of: token } });
+  return { ...rest, tones: Object.fromEntries(Object.entries(param.tones).map(([value, token]) => [value, share(token)])), default: share(param.default) };
+};
+/** The component with each tone that has a mix normalized, after its checks, so the writers read the fill of each value as its share. */
+const withMixTones = (component) => (component.params.some((param) => param.kind === "tone" && param.mix !== undefined)
+  ? { ...component, params: component.params.map((param) => (param.kind === "tone" && param.mix !== undefined ? mixedTone(param) : param)) } : component);
+
 export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
@@ -641,7 +651,7 @@ export function readSpec(spec, declaration) {
     for (const param of component.params) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
-      const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
+      const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default", "mix"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
         : param.kind === "depth" || param.kind === "item" || param.kind === "svg" || param.kind === "scroll" ? ["name", "kind"]
         // A number of a field, its rows or its maximum length, may be absent, which the page reads as null (F1987-6.39).
         : param.kind === "number" ? ["name", "kind", "default", "optional"] : param.kind === "options" ? ["name", "kind", "default"]
@@ -705,6 +715,10 @@ export function readSpec(spec, declaration) {
           refuse(name, `the tone parameter ${param.name} names no tones`);
         }
         if (param.default === undefined) refuse(name, `the tone parameter ${param.name} has no default`);
+        // A mix is the share of the fill of each value at a chrome percent, as set-badge-mix gives the tone of a badge its 15% (F1987-28.10).
+        if (param.mix !== undefined && (typeof param.mix !== "string" || !/%$/.test(chrome[param.mix] ?? ""))) {
+          refuse(name, `the tone parameter ${param.name} mix ${param.mix} is no chrome share`);
+        }
         const objects = typeof param.default === "object" && param.default !== null;
         const toneValue = (where, value) => {
           if (!objects) {
@@ -2207,7 +2221,7 @@ export function readSpec(spec, declaration) {
         }
       } else if (typeof param.default === "object") {
         if ([...Object.values(param.tones), param.default].some(isRing)) refuse(name, `the tone parameter ${param.name} draws a ring, which only a dot draws`);
-        if (kind !== "button") refuse(name, `the tone parameter ${param.name} of objects needs the box of a button`);
+        if (kind !== "button" && kind !== "text") refuse(name, `the tone parameter ${param.name} of objects needs the box of a button or a text`);
         const named = TONE_FIELDS.filter((field) => component.look[field] === param.name);
         for (const [value, token] of [...Object.entries(param.tones), ["default", param.default]]) {
           const fields = TONE_FIELDS.filter((field) => token[field] !== undefined);
@@ -2507,7 +2521,7 @@ export function readSpec(spec, declaration) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
     return placed === undefined ? component : { ...component, look: placed };
-  }), tokens);
+  }).map(withMixTones), tokens);
 }
 
 // ---- bars ----------------------------------------------------------------------------------------------------------------------------
@@ -7801,9 +7815,15 @@ function goTextMethod(component) {
       const frame = look.frame === true;
       const tone = toneOf(component);
       if (tone !== undefined) {
-        lines.push(`\tfill := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
-        for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
+        lines.push(`\tfill := ${goColor(component, fillOf(tone.default))}`, `\tswitch ${tone.name} {`);
+        for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, fillOf(token))}`);
         lines.push("\t}");
+        // A tone that also names the color of the text gives the text the color of its value (F1987-28.13).
+        if (toneColored(component)) {
+          lines.push(`\tcolor := ${goColor(component, toneToken(tone.default, "color"))}`, `\tswitch ${tone.name} {`);
+          for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tcolor = ${goColor(component, toneToken(token, "color"))}`);
+          lines.push("\t}");
+        }
       }
       if (look.height !== undefined) lines.push(`\theight := ${goLength(look.height, frame)}`);
       lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side, frame))).join(", ")}}`);

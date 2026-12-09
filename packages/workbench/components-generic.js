@@ -330,6 +330,17 @@ export function genericProgressElement(doc, fraction) {
 }
 // generated:end genericProgress
 
+// generated:begin genericBadge by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and neutral in the document doc, showing text, in the tone of tone. */
+export function genericBadgeElement(doc, { text = "", tone = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-badge";
+  if (tone !== null) el.dataset.tone = tone;
+  el.textContent = text;
+  return el;
+}
+// generated:end genericBadge
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link in the document doc: the blocks of blocks, each a paragraph, an item of a list or a block of code of its runs. */
 export function genericRichTextElement(doc, { blocks = [], onAccent = false } = {}) {

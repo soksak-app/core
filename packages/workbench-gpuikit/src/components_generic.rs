@@ -1512,6 +1512,67 @@ impl RenderOnce for GenericProgress {
 
 // generated:end genericProgress
 
+// generated:begin genericBadge by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericBadge is a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and
+/// neutral, showing text in the color tone, in the tone of tone. It is no element.
+#[derive(IntoElement)]
+pub struct GenericBadge {
+    text: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+}
+
+impl GenericBadge {
+    pub fn new(
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            tone: tone.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl GenericBadge {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (fill, color) = match self.tone.as_ref() {
+            "ok" => (crate::components::mix(self.look.palette.ok, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.ok),
+            "acc" => (crate::components::mix(self.look.palette.rail, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.rail),
+            "warn" => (crate::components::mix(self.look.palette.warn, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.warn),
+            "err" => (crate::components::mix(self.look.palette.no, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.no),
+            "neutral" => (crate::components::mix(self.look.palette.fg2, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.fg2),
+            _ => (crate::components::mix(self.look.palette.fg2, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.fg2),
+        };
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(color)
+            .pr(declarations().length("set-badge-pad"))
+            .pl(declarations().length("set-badge-pad"))
+            .h(declarations().length("set-badge-h"))
+            .line_height(declarations().length("set-badge-h"))
+            .flex()
+            .justify_center()
+            .rounded(declarations().length("set-r-pill"))
+            .bg(fill)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for GenericBadge {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end genericBadge
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,

@@ -1345,6 +1345,77 @@
           "class": "spec-progress"
         }
       }
+    },
+    {
+      "name": "genericBadge",
+      "kind": "Badge",
+      "family": "generic",
+      "summary": "a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and neutral",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "tone",
+          "kind": "tone",
+          "mix": "set-badge-mix",
+          "tones": {
+            "ok": {
+              "fill": "ok",
+              "color": "ok"
+            },
+            "acc": {
+              "fill": "rail",
+              "color": "rail"
+            },
+            "warn": {
+              "fill": "warn",
+              "color": "warn"
+            },
+            "err": {
+              "fill": "no",
+              "color": "no"
+            },
+            "neutral": {
+              "fill": "fg2",
+              "color": "fg2"
+            }
+          },
+          "default": {
+            "fill": "fg2",
+            "color": "fg2"
+          }
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "height": "set-badge-h",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
+        "radius": "set-r-pill",
+        "fill": "tone",
+        "color": "tone",
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "spec-badge"
+        }
+      }
     }
   ]
 }

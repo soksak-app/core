@@ -447,6 +447,46 @@ func (s *Shell) genericProgress(c *ui.Context, fraction *float64) ui.Element {
 
 // generated:end genericProgress
 
+// generated:begin genericBadge by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericBadge draws a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and
+// neutral, showing text in the color tone, in the tone of tone. It is no element.
+func (s *Shell) genericBadge(c *ui.Context, text, tone string) {
+	fill := faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	switch tone {
+	case "ok":
+		fill = faded(s.palette.Ok, s.chromePercent("set-badge-mix"))
+	case "acc":
+		fill = faded(s.palette.Rail, s.chromePercent("set-badge-mix"))
+	case "warn":
+		fill = faded(s.palette.Warn, s.chromePercent("set-badge-mix"))
+	case "err":
+		fill = faded(s.palette.No, s.chromePercent("set-badge-mix"))
+	case "neutral":
+		fill = faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	}
+	color := s.palette.Fg2
+	switch tone {
+	case "ok":
+		color = s.palette.Ok
+	case "acc":
+		color = s.palette.Rail
+	case "warn":
+		color = s.palette.Warn
+	case "err":
+		color = s.palette.No
+	case "neutral":
+		color = s.palette.Fg2
+	}
+	height := s.metrics.setBadgeH
+	pad := [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Center().Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FixedLineHeight(height).TextColor(color)
+	})
+}
+
+// generated:end genericBadge
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
