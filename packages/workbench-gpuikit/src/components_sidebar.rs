@@ -1676,3 +1676,66 @@ impl RenderOnce for SidebarHead {
 }
 
 // generated:end sidebarHead
+
+// generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarLineHold is the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard
+/// focus holds: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarLineHold {
+    children: Vec<gpui_kit::AnyElement>,
+    hold: Option<crate::components::Hold>,
+}
+
+impl SidebarLineHold {
+    /// new returns the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard focus holds.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+            hold: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarLineHold {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl SidebarLineHold {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
+        div()
+            .flex()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+impl SidebarLineHold {
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for SidebarLineHold {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let hold = self.hold.take();
+        let object = self.object(window, cx);
+        crate::components::Hold::on(hold, object)
+    }
+}
+
+// generated:end sidebarLineHold

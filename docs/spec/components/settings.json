@@ -1993,6 +1993,35 @@
           "class": "set-head"
         }
       }
+    },
+    {
+      "name": "settingsBrowseColumn",
+      "family": "settings",
+      "summary": "the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-6",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-column"
+        }
+      }
     }
   ]
 }

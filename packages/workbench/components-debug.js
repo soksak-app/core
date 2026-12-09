@@ -159,6 +159,7 @@ export function debugImageElement(doc, { name, label } = {}) {
 export function debugFileTextElement(doc, { name, text, tail = false } = {}) {
   const el = doc.createElement("pre");
   el.className = "dbg-card__text";
+  // silent: a DOM without scrollIntoView only skips the scroll to the tail.
   if (tail) queueMicrotask(() => el.scrollIntoView?.({ block: "end" }));
   el.dataset.expose = name;
   el.textContent = text;

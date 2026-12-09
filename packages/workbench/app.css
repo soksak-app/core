@@ -1205,3 +1205,11 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .work-empty{display:flex;flex-direction:column-reverse;align-content:flex-start;justify-content:center;gap:var(--placeholder-gap);flex-wrap:wrap;position:relative;overflow:hidden;color:var(--muted)}
 /* generated:end workEmptyState */
+
+/* generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card__line-hold{display:flex;flex:0 0 auto;width:var(--fill)}
+/* generated:end cardLineHold */
+
+/* generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar__line-hold{display:flex;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end sidebarLineHold */

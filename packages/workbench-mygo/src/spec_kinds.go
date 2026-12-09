@@ -28,6 +28,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardTabClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), n.Item, specTextOr(n, "title", "닫기"), specTextOr(n, "accessible", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
 	}
+	kinds["cardLineHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardLineHold(c, children)
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -579,6 +582,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPageHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPageHead(c, children)
 	}
+	kinds["settingsBrowseColumn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseColumn(c, children)
+	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
 	}
@@ -605,6 +611,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["sidebarTabStrip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarTabStrip(c, n.Expose, specText(n, "key"), children)
+	}
+	kinds["sidebarLineHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarLineHold(c, children)
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)

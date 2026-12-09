@@ -607,6 +607,35 @@
           "class": "tab__x"
         }
       }
+    },
+    {
+      "name": "cardLineHold",
+      "family": "card",
+      "summary": "the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true,
+        "width": "fill",
+        "hold": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card__line-hold"
+        }
+      }
     }
   ]
 }

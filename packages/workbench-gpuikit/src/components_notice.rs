@@ -20,9 +20,9 @@ use crate::{
     binder::{Binder, Press},
     components::{FontStack, FrameLook, Icon, Look, Palette, StackFont, mix, transparent},
     components_binder::Bound,
+    components_top::TopShape,
     declarations::declarations,
     surfaces::SurfaceSlots,
-    top_layer::TopShape,
 };
 
 /// edges returns the declared box name, the padding shorthand of CSS, as its four edges.

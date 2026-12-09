@@ -1358,7 +1358,7 @@ impl RenderOnce for Number {
         };
         let down = step("−", "down", lower.clone(), value <= self.min);
         let up = step("+", "up", higher.clone(), value >= self.max);
-        let on_step: crate::components::Step = Rc::new(move |action, window, cx| {
+        let on_step = crate::components::Step::new(move |action, window, cx| {
             let press = match action {
                 gpui_kit::base::StepAction::Decrement => &lower,
                 gpui_kit::base::StepAction::Increment => &higher,
@@ -1643,9 +1643,9 @@ impl RenderOnce for Slider {
         let look = self.look.unframed();
         // default: a step starts from the dragged value while a drag runs and from the value otherwise.
         let stepped = dragged.unwrap_or(value);
-        let on_step: crate::components::Step = {
+        let on_step = {
             let (enter, step, min, max) = (enter.clone(), self.step, self.min, self.max);
-            Rc::new(move |action, window, cx| {
+            crate::components::Step::new(move |action, window, cx| {
                 let next = match action {
                     gpui_kit::base::StepAction::Decrement => (stepped - step).max(min),
                     gpui_kit::base::StepAction::Increment => (stepped + step).min(max),
@@ -3926,7 +3926,7 @@ impl RenderOnce for ControlsStepValue {
                     .disabled(disabled)
                     .size_full()
                     .when_some(self.step, |number, step| {
-                        number.on_step(move |action, window, cx| step(action, window, cx))
+                        number.on_step(move |action, window, cx| step.run(action, window, cx))
                     })
                     .input(gpui_kit::base::input::Input::new(&self.state)),
             );
@@ -4225,7 +4225,7 @@ impl RenderOnce for ControlsSliderValue {
                     .disabled(disabled)
                     .size_full()
                     .when_some(self.step, |number, step| {
-                        number.on_step(move |action, window, cx| step(action, window, cx))
+                        number.on_step(move |action, window, cx| step.run(action, window, cx))
                     })
                     .input(gpui_kit::base::input::Input::new(&self.state)),
             );
