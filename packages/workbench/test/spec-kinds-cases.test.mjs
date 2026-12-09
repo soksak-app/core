@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SpecSurface, specElapsedLabel, specListMeasure, specStickEnd, specSuggestSide, specSuggestWord } from "../spec-surface.js";
+import { SpecSurface, specElapsedLabel, specListMeasure, specListRows, specStickEnd, specSuggestSide, specSuggestWord } from "../spec-surface.js";
 
 const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/spec-kinds.json", import.meta.url), "utf8"));
 
@@ -155,5 +155,20 @@ test("page: a list measures its view from its scroll and sizes the space of the 
   for (const step of each.measure) {
     const { want, ...measure } = step;
     assert.deepEqual(specListMeasure(measure), want, JSON.stringify(measure));
+  }
+});
+
+test("page: a list of rows of their own heights scrolls the sum of the heights and keeps its end row whole at the end", () => {
+  const each = CASES.cases.find((one) => one.member === "List.heights");
+  for (const step of each.rows) {
+    const { want, ...rows } = step;
+    const got = specListRows(rows);
+    assert.deepEqual(got, want, JSON.stringify(rows));
+    const known = rows.heights.map((height) => (height > 0 ? height : got.estimate));
+    assert.equal(got.content, known.reduce((sum, height) => sum + height, 0));
+    if (known.length > 0 && got.atEnd) {
+      const last = got.content - known[known.length - 1];
+      assert.ok(last >= rows.top && got.content <= rows.top + rows.viewport, "the end row is whole in the viewport");
+    }
   }
 });

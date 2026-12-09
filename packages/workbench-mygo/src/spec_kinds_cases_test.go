@@ -72,6 +72,10 @@ type specKindCase struct {
 		SpecListMeasure
 		Want SpecListView `json:"want"`
 	} `json:"measure"`
+	Rows []struct {
+		SpecListHeights
+		Want SpecListPlaced `json:"want"`
+	} `json:"rows"`
 }
 
 type specKindDrawn struct {
@@ -406,6 +410,12 @@ func TestSpecKindList(t *testing.T) {
 			for _, step := range each.Measure {
 				if got := specListMeasure(step.SpecListMeasure); got != step.Want {
 					t.Fatalf("%s: %+v measures %+v, want %+v", each.Name, step.SpecListMeasure, got, step.Want)
+				}
+			}
+		case "List.heights":
+			for _, step := range each.Rows {
+				if got := specListRows(step.SpecListHeights); got != step.Want {
+					t.Fatalf("%s: %+v places %+v, want %+v", each.Name, step.SpecListHeights, got, step.Want)
 				}
 			}
 		}

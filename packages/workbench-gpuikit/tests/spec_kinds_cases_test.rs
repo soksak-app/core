@@ -7,8 +7,8 @@
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::spec_surface::{
-    SpecClock, SpecDrawn, SpecListMeasure, SpecSurface, spec_elapsed_label, spec_elapsed_label_at,
-    spec_list_measure, spec_stick_end, spec_suggest_side,
+    SpecClock, SpecDrawn, SpecListHeights, SpecListMeasure, SpecSurface, spec_elapsed_label,
+    spec_elapsed_label_at, spec_list_measure, spec_list_rows, spec_stick_end, spec_suggest_side,
 };
 
 fn cases() -> Vec<Value> {
@@ -311,6 +311,55 @@ fn a_list_measures_its_view_from_its_scroll_and_the_space_of_the_rows_it_does_no
                 want["atEnd"].as_bool().unwrap(),
                 number(want, "before"),
                 number(want, "after"),
+            ),
+            "{step}"
+        );
+    }
+}
+
+#[test]
+fn a_list_of_rows_of_their_own_heights_scrolls_the_sum_of_the_heights_and_keeps_its_end_row_whole()
+{
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.heights")
+        .unwrap();
+    for step in each["rows"].as_array().unwrap() {
+        let count = |field: &str| step[field].as_u64().unwrap() as usize;
+        let heights: Vec<f32> = step["heights"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|height| height.as_f64().unwrap() as f32)
+            .collect();
+        let got = spec_list_rows(&SpecListHeights {
+            heights: heights.clone(),
+            from: count("from"),
+            count: count("count"),
+            top: number(step, "top"),
+            viewport: number(step, "viewport"),
+        });
+        let want = &step["want"];
+        assert_eq!(
+            (
+                got.estimate,
+                got.content,
+                got.before,
+                got.after,
+                got.first,
+                got.visible,
+                got.at_end,
+                got.end_top
+            ),
+            (
+                number(want, "estimate"),
+                number(want, "content"),
+                number(want, "before"),
+                number(want, "after"),
+                want["first"].as_u64().unwrap() as usize,
+                want["visible"].as_u64().unwrap() as usize,
+                want["atEnd"].as_bool().unwrap(),
+                number(want, "endTop"),
             ),
             "{step}"
         );
