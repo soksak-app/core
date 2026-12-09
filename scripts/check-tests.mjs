@@ -403,6 +403,22 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2053-3",
+    implementation: [
+      { file: "packages/workbench/sidebar-sections.js", symbol: "function paintSectionNames() {" },
+      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func sectionLabel(section SidebarSection) string {" },
+      { file: "packages/workbench-gpuikit/src/sidebar_sections.rs", symbol: "    pub fn label(&self) -> String {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/section-modified-dot.test.mjs", id: "the caption of a modified list section shows the dot before its name until the section reports no changes" },
+      { file: "packages/workbench/test/section-modified-dot.test.mjs", id: "the tab of a modified section of a tabs set shows the dot before its name" },
+      { file: "packages/workbench-mygo/tests/modified_sections_test.go", id: "TestAModifiedSectionShowsTheDotBeforeItsName" },
+      { file: "packages/workbench-gpuikit/tests/card_sidebars_test.rs", id: "a_modified_section_shows_the_dot_before_its_name_in_its_tab_and_its_caption" },
+    ],
+    expected: "A modified section surface shows the dot of a modified tab before its name in its tab of a tabs set and in its caption on the page, mygo and gpuikit, and the dot leaves when the surface reports no changes.",
+    levels: ["unit"],
+  },
+  {
     id: "F2006",
     implementation: [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func (m SidebarMetrics) captionH(section SidebarSection) float32 {" },

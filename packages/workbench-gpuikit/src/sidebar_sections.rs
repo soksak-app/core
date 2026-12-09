@@ -36,7 +36,10 @@ impl DrawnSection {
     /// label returns the name that the section shows in its tab of a `tabs` set and in its caption: its name after the dot of a
     /// modified tab while its surface is modified ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub fn label(&self) -> String {
-        self.section.name.clone()
+        match self.modified {
+            true => format!("{} {}", card_data::MODIFIED_MARK, self.section.name),
+            false => self.section.name.clone(),
+        }
     }
 }
 
@@ -194,11 +197,14 @@ impl Model {
         let sections: Vec<DrawnSection> = order
             .iter()
             .filter_map(|id| self.loaded_section(id))
-            .map(|(plugin, section)| DrawnSection {
-                surface_id: format!("{space}/{sidebar}/{}", section.id),
-                section: section.clone(),
-                plugin: plugin.to_string(),
-                modified: false,
+            .map(|(plugin, section)| {
+                let surface_id = format!("{space}/{sidebar}/{}", section.id);
+                DrawnSection {
+                    modified: self.modified.contains(&surface_id),
+                    surface_id,
+                    section: section.clone(),
+                    plugin: plugin.to_string(),
+                }
             })
             .collect();
         let tabs = shown.as_ref().is_some_and(|set| set.layout == "tabs");

@@ -1066,7 +1066,8 @@ fn section_caption(
     section: &DrawnSection,
     look: &SidebarLook,
 ) -> Option<AnyElement> {
-    let name = section.section.name.clone();
+    // The caption shows the dot of a modified section before its name ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    let name = section.label();
     section.section.caption.then(|| {
         section_header(
             binder,
@@ -1192,7 +1193,7 @@ fn tabs_set(
         Some(section) => section_tab(
             binder,
             SharedString::from(format!("{}/{id}", sidebar.sidebar)),
-            section.section.name.clone(),
+            section.label(),
             sidebar.tab.as_deref() == Some(id.as_str()),
             rail,
             look,
@@ -1238,12 +1239,8 @@ fn folded_set(
     if sidebar.tabs() {
         parts.push(hidden_tab_list(binder).into_any_element());
         parts.extend(sidebar.sections.iter().map(|section| {
-            hidden_section_tab(
-                binder,
-                section.section.name.clone(),
-                select(&section.section.id),
-            )
-            .into_any_element()
+            hidden_section_tab(binder, section.label(), select(&section.section.id))
+                .into_any_element()
         }));
     }
     for section in &sidebar.sections {
