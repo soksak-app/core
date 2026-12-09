@@ -63,13 +63,27 @@ pub struct SpecRowsRequest {
     pub revision: u64,
 }
 
+/// SpecScrolled is the event ui.scrolled: the visible rows of a drawn list, the length of the list and whether its last row is
+/// visible ([plugin UI](../../../docs/spec/plugin-ui.md#messages)).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct SpecScrolled {
+    pub surface: String,
+    pub list: String,
+    pub first: usize,
+    pub visible: usize,
+    pub length: usize,
+    #[serde(rename = "atEnd")]
+    pub at_end: bool,
+}
+
 /// SpecFrame is what a frame of a surface did: whether a message applied, whether a reply asked the service for the whole state, the
-/// windows to ask for and the refusals.
+/// windows to ask for, the views of the lists that changed and the refusals.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SpecFrame {
     pub applied: bool,
     pub need_state: bool,
     pub rows: Vec<SpecRowsRequest>,
+    pub scrolled: Vec<SpecScrolled>,
     pub refused: Vec<String>,
 }
 
@@ -181,6 +195,9 @@ pub struct SpecSurface {
     dirty: bool,
     builds: usize,
     views: BTreeMap<String, (usize, usize)>,
+    /// scrolled holds the last ui.scrolled of each list, and scrolls the ui.scroll of each list that its drawer has not taken.
+    scrolled: HashMap<String, SpecScrolled>,
+    scrolls: HashMap<String, String>,
     asked: HashMap<String, SpecRowsRequest>,
     in_flight: BTreeSet<String>,
     drafts: HashMap<(String, String), String>,
@@ -235,6 +252,8 @@ impl SpecSurface {
             dirty: false,
             builds: 0,
             views: BTreeMap::new(),
+            scrolled: HashMap::new(),
+            scrolls: HashMap::new(),
             asked: HashMap::new(),
             in_flight: BTreeSet::new(),
             drafts: HashMap::new(),
@@ -408,7 +427,64 @@ impl SpecSurface {
             }
         }
         frame.rows = self.ask();
+        frame.scrolled = self.scrolled_views();
         frame
+    }
+
+    /// scrolled_views returns the ui.scrolled of each drawn list whose view or length changed since its last ui.scrolled, by list
+    /// name.
+    fn scrolled_views(&mut self) -> Vec<SpecScrolled> {
+        let mut changed = Vec::new();
+        let views: Vec<(String, (usize, usize))> = self
+            .views
+            .iter()
+            .map(|(list, view)| (list.clone(), *view))
+            .collect();
+        for (list, (first, visible)) in views {
+            let length = self.held(&list).length;
+            let now = SpecScrolled {
+                surface: self.surface.clone(),
+                list: list.clone(),
+                first,
+                visible,
+                length,
+                at_end: first + visible >= length,
+            };
+            if self.scrolled.get(&list) != Some(&now) {
+                self.scrolled.insert(list, now.clone());
+                changed.push(now);
+            }
+        }
+        changed
+    }
+
+    /// unview forgets the view of list, which the host no longer draws; its next view is reported again.
+    pub fn unview(&mut self, list: &str) {
+        self.views.remove(list);
+        self.scrolled.remove(list);
+        self.scrolls.remove(list);
+    }
+
+    /// scroll keeps the ui.scroll of the service to the start or the end of the drawn list for its drawer, which takes it with
+    /// scroll_request at the next frame ([plugin UI](../../../docs/spec/plugin-ui.md#messages)).
+    pub fn scroll(&mut self, list: &str, to: &str) -> Result<(), String> {
+        if to != "start" && to != "end" {
+            return Err(
+                "view call ui.scroll params must be {surface, list, to} with to start or end"
+                    .to_string(),
+            );
+        }
+        if !self.views.contains_key(list) {
+            return Err(format!("ui {}: list {list} is not drawn", self.surface));
+        }
+        self.scrolls.insert(list.into(), to.into());
+        self.dirty = true;
+        Ok(())
+    }
+
+    /// scroll_request takes the scroll that the service asked for list, "start" or "end", and None when it asked none.
+    pub fn scroll_request(&mut self, list: &str) -> Option<String> {
+        self.scrolls.remove(list)
     }
 
     /// requested reports whether a rows reply has the range of the latest request of its list, or the shorter tail of that range at

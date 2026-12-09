@@ -96,3 +96,19 @@ test("a service sends a value of a status of a spec surface of its plugin with s
   { message: "view call changed status fieldprobe.rows surface tab-view1 is not a spec surface of fieldprobe" });
   assert.deepEqual(calls, [["changed", { name: "fieldprobe.rows", surface: SPEC, value: [1], version: 1 }]]);
 });
+
+// contract: service.records-spec-statuses-with-the-service
+test("a window snapshot asks no document of a spec surface that holds only statuses of its service", async () => {
+  const { made, calls } = specRegistry();
+  made.configure({
+    snapshotParts: () => ({ layout: null, plugins: [], surfaces: [
+      { surface: SPEC, plugin: "fieldprobe", kind: "tab", state: "loaded", visible: true },
+    ] }),
+  });
+  made.registered({ surface: SERVICE, kind: "status", name: "fieldprobe.rows", served: SPEC });
+  const { result: snapshot, error } = await made.handle({ method: "exposure.snapshot", params: {} });
+  assert.equal(error, undefined);
+  assert.deepEqual(calls.filter(([name, arg]) => name === "exposureForward" && arg.method === "exposure.snapshot"), []);
+  const group = snapshot.groups.find((entry) => entry.surface === SPEC);
+  assert.deepEqual([group.status, group.commands, group.element], [[], [], []]);
+});

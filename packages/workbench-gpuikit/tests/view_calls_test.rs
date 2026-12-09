@@ -8,8 +8,8 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Project},
     view_calls::{
         Call, Incoming, Native, Registration, Route, changed, changed_surface, directory,
-        menu_point, modified, native, native_on, not_served, read, registration, reply, route,
-        spec_tab_call, status_surface, title,
+        holds_view_entries, menu_point, modified, native, native_on, not_served, read,
+        registration, reply, route, spec_tab_call, status_surface, title,
     },
     view_exposure::forward_served,
 };
@@ -23,6 +23,7 @@ fn call(command: &str, params: Value) -> Call {
         command: command.to_string(),
         params,
         cids: None,
+        caller: None,
     }
 }
 
@@ -608,9 +609,68 @@ fn a_service_serves_the_spec_surfaces_of_its_plugin() {
         spec_tab_call(&service("tab.state.read", Value::Null), spec),
         Ok(None)
     );
+    for (command, params, own) in [
+        (
+            "tab.title",
+            json!({"surface": "tab-spec1", "title": "Room"}),
+            json!("Room"),
+        ),
+        (
+            "tab.keep",
+            json!({"surface": "tab-spec1", "reason": "busy", "on": true}),
+            json!({"reason": "busy", "on": true}),
+        ),
+        (
+            "runtime.data.get",
+            json!({"surface": "tab-spec1", "key": "rooms"}),
+            json!({"key": "rooms"}),
+        ),
+        (
+            "runtime.data.on",
+            json!({"surface": "tab-spec1"}),
+            json!({}),
+        ),
+    ] {
+        let target = spec_tab_call(&service(command, params), spec)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (target.surface.as_str(), &target.params),
+            ("tab-spec1", &own),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        spec_tab_call(&service("runtime.data.get", json!({"key": "rooms"})), spec),
+        Ok(None)
+    );
+    // The reply of a call for a spec surface goes to the service that called.
+    let target = spec_tab_call(
+        &service(
+            "tab.title",
+            json!({"surface": "tab-spec1", "title": "Room"}),
+        ),
+        spec,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        reply("main", &target, &Ok(Value::Null))["surface"],
+        json!("service/main/notes")
+    );
     assert_eq!(
         spec_tab_call(&service("tab.title", json!({"surface": "tab-spec1"})), spec),
-        Ok(None)
+        Err("view call tab.title takes only surface and title".to_string())
+    );
+    assert_eq!(
+        spec_tab_call(
+            &service(
+                "runtime.data.set",
+                json!({"surface": "tab-view1", "key": "rooms", "value": 1})
+            ),
+            spec
+        ),
+        Err("ui tab-view1: not a mounted spec surface of notes".to_string())
     );
     for (command, params, error) in [
         (
@@ -698,4 +758,30 @@ fn a_service_answers_the_statuses_of_its_spec_surfaces() {
         json!({"surface": "service/main/notes", "served": "tab-spec1", "method": "status.watch",
             "params": {"name": "notes.rows"}, "origin": 7})
     );
+}
+
+/// A window snapshot asks the document of a surface only for the entries of its own view: a spec surface whose registrations are
+/// the statuses of its service has no view to ask, and a view that registered an entry of its own is asked
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.records-spec-statuses-with-the-service
+#[test]
+fn a_snapshot_asks_no_document_of_a_spec_surface_with_only_served_statuses() {
+    let entry = |surface: &str, kind: &str, name: &str| Registration {
+        surface: surface.to_string(),
+        generation: 1,
+        kind: kind.to_string(),
+        name: name.to_string(),
+    };
+    let served = vec![(
+        "tab-spec1".to_string(),
+        "service/main/notes".to_string(),
+        "notes.rows".to_string(),
+    )];
+    let registrations = vec![
+        entry("tab-spec1", "status", "notes.rows"),
+        entry("tab-view1", "element", "notes.editor"),
+    ];
+    assert!(!holds_view_entries(&registrations, &served, "tab-spec1"));
+    assert!(holds_view_entries(&registrations, &served, "tab-view1"));
+    assert!(!holds_view_entries(&registrations, &served, "tab-other"));
 }

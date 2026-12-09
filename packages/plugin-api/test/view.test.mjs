@@ -1120,6 +1120,37 @@ test("runtime.data.get and runtime.data.on name a dependency's plugin, and its c
   assert.deepEqual(seen, ["note"], "a change of the own data does not reach a listener of a dependency");
 });
 
+// contract: service.serves-its-spec-surfaces
+test("a service names a spec surface in its project data calls, and the changes of that surface arrive with it", async (t) => {
+  const { posted, host } = setup(t);
+  const { runtime } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
+  const read = runtime.data.get("rooms", { surface: "tab-spec1" });
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.get", params: { key: "rooms", surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: 1 });
+  assert.equal(await read, 1);
+  const write = runtime.data.set("rooms", 2, { surface: "tab-spec1" });
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.set", params: { key: "rooms", value: 2, surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: null });
+  await write;
+  const changing = runtime.data.change("rooms", (value) => value + 1, { surface: "tab-spec1" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.get", params: { key: "rooms", surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: 2 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.replace", params: { key: "rooms", base: 2, value: 3, surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: true });
+  assert.equal(await changing, 3);
+  const seen = [];
+  const subscribed = runtime.data.on((change) => seen.push(change), { surface: "tab-spec1" });
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.on", params: { surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: null });
+  await subscribed;
+  host({ sok: 1, event: "data", data: { key: "rooms", surface: "tab-spec1" } });
+  host({ sok: 1, event: "data", data: { key: "rooms", surface: "tab-spec2" } });
+  host({ sok: 1, event: "data", data: { key: "marks" } });
+  assert.deepEqual(seen, [{ key: "rooms", surface: "tab-spec1" }], "a listener of a spec surface hears that surface only");
+});
+
 test("runtime.data.on subscribes once and passes the key of each change of the project data to every listener", async (t) => {
   const { posted, host } = setup(t);
   const { runtime } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });

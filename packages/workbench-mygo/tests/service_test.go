@@ -295,6 +295,13 @@ func TestTheServiceServesTheSpecSurfacesOfItsPlugin(t *testing.T) {
 	refused("tab.state.read", nil, "view call tab.state.read is not served to a service")
 	refused("runtime.native.call", map[string]any{"name": "registered", "payload": map[string]any{"kind": "status", "name": "boxprobe.page", "surface": "tab-none"}},
 		"view call registered status boxprobe.page surface tab-none is not a spec surface of boxprobe")
+	w.mustCall(boxService, "boxprobe", "tab.title", map[string]any{"surface": tab, "title": "Room"})
+	w.mustCall(boxService, "boxprobe", "tab.keep", map[string]any{"surface": tab, "reason": "busy", "on": true})
+	refused("tab.title", map[string]any{"surface": tab}, "view call tab.title takes only surface and title")
+	refused("tab.keep", map[string]any{"surface": tab, "on": true}, "view call tab.keep takes only surface and reason and on")
+	refused("tab.title", map[string]any{"surface": "tab-none", "title": "Room"}, "ui tab-none: not a mounted spec surface of boxprobe")
+	refused("runtime.data.get", map[string]any{"surface": "tab-none", "key": "rooms"}, "ui tab-none: not a mounted spec surface of boxprobe")
+	refused("runtime.data.on", map[string]any{"surface": "tab-none"}, "ui tab-none: not a mounted spec surface of boxprobe")
 }
 
 // contract: service.reload

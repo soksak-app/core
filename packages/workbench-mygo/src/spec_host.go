@@ -43,7 +43,7 @@ type specHost struct {
 }
 
 // specCalls are the view calls of the protocol that a service makes.
-var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": true, "ui.rows.reply": true}
+var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": true, "ui.rows.reply": true, "ui.scroll": true}
 
 func (s *Shell) specs() *specHost {
 	if s.spec == nil {
@@ -201,6 +201,23 @@ func (s *Shell) runSpecCall(call viewCallEvent, service bool, answer viewAnswer)
 	if err != nil {
 		return true, err
 	}
+	// A scroll applies to the drawn list at once and is drawn at the next frame (docs/spec/plugin-ui.md#messages).
+	if call.Command == "ui.scroll" {
+		var scroll struct {
+			List *string `json:"list"`
+			To   *string `json:"to"`
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(call.Params, &fields) != nil || len(fields) != 3 || json.Unmarshal(call.Params, &scroll) != nil || scroll.List == nil || scroll.To == nil {
+			return true, fmt.Errorf("view call ui.scroll params must be {surface, list, to} with to start or end")
+		}
+		if err := surface.Scroll(*scroll.List, *scroll.To); err != nil {
+			return true, err
+		}
+		answer(nil, nil)
+		s.options.Invalidate()
+		return true, nil
+	}
 	surface.Offer(call.Command, call.Params, func(reply SpecReply, err error) {
 		if err != nil {
 			answer(nil, err)
@@ -226,6 +243,9 @@ func (s *Shell) specFrame() {
 	clear(s.spec.drawn)
 	for _, surface := range s.spec.surfaces {
 		frame := surface.Frame()
+		for _, scrolled := range frame.Scrolled {
+			s.pushService(surface.plugin, "ui.scrolled", scrolled)
+		}
 		for _, rows := range frame.Rows {
 			s.pushService(surface.plugin, "ui.rows", rows)
 		}

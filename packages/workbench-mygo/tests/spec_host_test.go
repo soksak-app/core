@@ -296,3 +296,28 @@ func TestASpecSurfaceIsOneSnapshotGroupInertAfterItsService(t *testing.T) {
 		t.Fatalf("an element of an inert spec surface snapshots inert %v", inert)
 	}
 }
+
+// A service asks for the start or the end of a drawn list with ui.scroll; a list that the surface does not draw and params of another
+// form are refused (docs/spec/plugin-ui.md#messages).
+func TestAServiceScrollsOnlyADrawnListOfItsSpecSurface(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	for _, refused := range []struct {
+		params map[string]any
+		want   string
+	}{
+		{map[string]any{"surface": tab, "list": "lines", "to": "end"}, "ui " + tab + ": list lines is not drawn"},
+		{map[string]any{"surface": tab, "list": "lines", "to": "middle"}, "view call ui.scroll params must be {surface, list, to} with to start or end"},
+		{map[string]any{"surface": "tab-none", "list": "lines", "to": "end"}, "ui tab-none: not a mounted spec surface of boxprobe"},
+	} {
+		reply := w.callOf(boxService, "boxprobe", "ui.scroll", refused.params)
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != refused.want {
+			t.Errorf("ui.scroll %v replied %v, want the error %q", refused.params, reply, refused.want)
+		}
+	}
+	if reply := w.callOf(tab, "boxprobe", "ui.scroll", map[string]any{"surface": tab, "list": "lines", "to": "end"}); reply["error"] == nil ||
+		reply["error"].(map[string]any)["message"] != "view call ui.scroll is served only to a service" {
+		t.Fatalf("a view other than the service was served ui.scroll: %v", reply)
+	}
+}

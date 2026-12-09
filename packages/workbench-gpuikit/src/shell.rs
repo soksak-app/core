@@ -2969,6 +2969,10 @@ pub struct Shell {
     /// data_watches holds the surface and the generation of each view that follows project data with `runtime.data.on`, and the
     /// dependency whose project data it follows, None for the project data of its own plugin.
     data_watches: HashSet<(String, u64, Option<String>)>,
+    /// spec_data_watches holds the service, its generation, the spec surface and the followed dependency (None for its own plugin) of
+    /// each `runtime.data.on {surface}` of a service
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    spec_data_watches: HashSet<(String, u64, String, Option<String>)>,
     /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
     /// `runtime.native.on {name: "exposure-request"}`.
     request_watches: HashSet<(String, u64)>,
@@ -3125,6 +3129,7 @@ impl Shell {
             spec_services: HashMap::new(),
             spec_answers: Rc::default(),
             spec_gaps: Rc::default(),
+            spec_data_watches: HashSet::new(),
             request_watches: HashSet::new(),
             choice_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
@@ -5353,11 +5358,11 @@ impl Shell {
                 .filter_map(|tab| tab["tab"].as_str())
                 .filter(|tab| {
                     self.held.surfaces.iter().any(|placed| placed["id"] == *tab)
-                        && self
-                            .model
-                            .registrations
-                            .iter()
-                            .any(|entry| entry.surface == *tab)
+                        && view_calls::holds_view_entries(
+                            &self.model.registrations,
+                            &self.model.served,
+                            tab,
+                        )
                 })
                 .map(|tab| {
                     let argument = view_exposure::start(tab, "exposure.snapshot", &json!({}));
@@ -5445,10 +5450,9 @@ impl Shell {
             if chosen.as_deref().is_some_and(|chosen| chosen != name) {
                 continue;
             }
-            let registered = model
-                .registrations
-                .iter()
-                .any(|entry| entry.surface == name);
+            // A spec surface has no view, so the statuses of its service alone ask no document of it.
+            let registered =
+                view_calls::holds_view_entries(&model.registrations, &model.served, name);
             // A spec surface is one group whose elements the window registered from its drawn tree.
             if let Some(names) = self.spec.elements().groups().remove(name) {
                 let drawn = names
@@ -5887,6 +5891,14 @@ impl Shell {
             match view_calls::spec_tab_call(&call, |surface| {
                 self.model.is_spec_surface(&call.plugin, surface)
             }) {
+                Ok(Some(spec)) if spec.command == "runtime.data.on" => {
+                    let answer = self
+                        .spec_data_on(&spec)
+                        .map(|()| Value::Null)
+                        .map_err(view_calls::failed);
+                    self.send_view_reply(&spec, &answer, cx);
+                    return;
+                }
                 Ok(Some(spec)) => spec,
                 Ok(None) => call,
                 Err(refusal) => {
@@ -7170,6 +7182,8 @@ impl Shell {
         self.model.forget_busy(|busy| busy != surface);
         self.data_watches
             .retain(|(watched, held, _)| watched != surface || *held > generation);
+        self.spec_data_watches
+            .retain(|(watched, held, _, _)| watched != surface || *held > generation);
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.choice_watches
@@ -7205,6 +7219,41 @@ impl Shell {
             .ok_or_else(|| format!("view call {command} requires a project"))
     }
 
+    /// call_project returns the start project of the surface of call, and for a call of a service for its spec surface, which has no
+    /// view and no start values of its own, the start project of that service: the window places a spec surface only in the shown
+    /// project, which is the project that its service starts with
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    fn call_project(&self, call: &Call) -> Result<String, String> {
+        match (&call.caller, self.held.starts.contains_key(&call.surface)) {
+            (Some(service), false) => self.start_project(&call.command, service),
+            _ => self.start_project(&call.command, &call.surface),
+        }
+    }
+
+    /// spec_data_on answers `runtime.data.on {surface, plugin?}` of a service, call being retargeted to the spec surface: the service
+    /// follows the project data of that surface, of its plugin or of the dependency that `plugin` names.
+    fn spec_data_on(&mut self, call: &Call) -> Result<(), String> {
+        let command = &call.command;
+        let followed = match call.params.get("plugin") {
+            None => None,
+            Some(named) => {
+                // default: a plugin member that is no text is refused below as the empty plugin.
+                let named = named.as_str().unwrap_or_default();
+                if named.is_empty() {
+                    return Err(format!("view call {command} requires a non-empty plugin"));
+                }
+                self.model.data_dependency(command, &call.plugin, named)?;
+                Some(named.to_string())
+            }
+        };
+        self.call_project(call)?;
+        // default: a retargeted call always names its service.
+        let service = call.caller.clone().unwrap_or_default();
+        self.spec_data_watches
+            .insert((service, call.generation, call.surface.clone(), followed));
+        Ok(())
+    }
+
     /// data_call answers the view call `runtime.data.get`, `set` or `replace` of call for the project of the start values of its view
     /// ([project data](../../../docs/spec/plugins.md#project-data)): a read answers at once, and a write that the window holds is
     /// stored through the host, in the order of the writes, and answered when the store answers, so it returns None. A replace whose
@@ -7212,7 +7261,7 @@ impl Shell {
     /// and takes the value back out.
     fn data_call(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<Option<Value>, String> {
         let request = project_data::request(&call.command, &call.plugin, &call.params)?;
-        let project = self.start_project(&call.command, &call.surface)?;
+        let project = self.call_project(call)?;
         let (key, value, answer) = match request {
             DataRequest::Get { key, plugin } => {
                 let owner = match plugin {
@@ -7336,6 +7385,39 @@ impl Shell {
                 Some((surface.clone(), *generation, event))
             })
             .collect();
+        let mut spec_watches: Vec<(String, u64, String, String)> = self
+            .spec_data_watches
+            .iter()
+            .filter_map(|(service, generation, spec, followed)| {
+                let start = self
+                    .held
+                    .starts
+                    .get(spec)
+                    .or_else(|| self.held.starts.get(service))?;
+                if start["project"]["id"].as_str() != Some(project) {
+                    return None;
+                }
+                let event = match followed {
+                    None if self.surface_plugin(service).as_deref() == Some(plugin) => {
+                        "data".to_string()
+                    }
+                    Some(followed) if followed == plugin => format!("data:{plugin}"),
+                    _ => return None,
+                };
+                Some((service.clone(), *generation, event, spec.clone()))
+            })
+            .collect();
+        spec_watches.sort();
+        for (service, generation, name, spec) in spec_watches {
+            let event = json!({"surface": service, "generation": generation, "event": name, "data": {"key": key, "surface": spec}});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
         watches.sort();
         for (surface, generation, name) in watches {
             let event = json!({"surface": surface, "generation": generation, "event": name, "data": {"key": key}});
@@ -7366,6 +7448,9 @@ impl Shell {
         });
         self.data_watches
             .retain(|(surface, _, _)| placed.contains(surface.as_str()));
+        self.spec_data_watches.retain(|(service, _, spec, _)| {
+            placed.contains(service.as_str()) && placed.contains(spec.as_str())
+        });
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.choice_watches
