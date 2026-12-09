@@ -245,3 +245,26 @@ test("gpuikit writes a select on the Select of gpui-base with the look, the keys
   ]) assert.ok(written.includes(flat(part)), `the gpuikit writer does not write ${part}\n${rust}`);
   assert.doesNotMatch(rust, /panic!|unwrap\(\)|expect\(/);
 });
+
+/** The sample select with the element parameter current of the text of the chosen choice (F1987-6.30). */
+const valued = () => select({ params: [...select().params, { name: "current", kind: "element" }], parts: parts({ value: { element: "current" } }) });
+
+// The text of the chosen choice in the box is an element of its own in every host when the select names it in value, as the settings
+// expose core.settings-tab.select-value and their tests read and press it (F1987-6.30).
+test("a select of a value element exposes the text of the chosen choice under that element name in every host", () => {
+  const [component] = read(valued());
+  const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write(component);
+  assert.ok(write("page").includes("  shown.dataset.expose = current;"), write("page"));
+  assert.ok(write("mygo").includes("ui.Text(s.binder.Name(c, current, item), shown)"), write("mygo"));
+  assert.ok(write("mygo").includes("func (s *Shell) sampleSelect(c *ui.Context, name, option, current, label, item string,"), write("mygo"));
+  const rust = flat(write("gpuikit"));
+  for (const part of ["current: SharedString,", "current: impl Into<SharedString>,", "Bound::new(self.binder.clone(), self.current.clone(), div()",
+    ".text(shown.clone())"]) assert.ok(rust.includes(flat(part)), `the gpuikit writer does not write ${part}\n${write("gpuikit")}`);
+  // A select without value keeps its text no element.
+  assert.ok(!writtenBy("mygo").includes("s.binder.Name(c, current"));
+  for (const [change, refusal] of [
+    [{ value: { element: "label" } }, /the element label of its value is no other parameter of the kind element/],
+    [{ value: { element: "option" } }, /the element option of its value is no other parameter of the kind element/],
+    [{ value: { element: "current", look: {} } }, /the value has the unknown field look/],
+  ]) assert.throws(() => read(select({ params: valued().params, parts: parts(change) })), refusal);
+});
