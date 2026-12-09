@@ -437,3 +437,121 @@ fn core_settings_link_stores_a_link_or_removes_it_with_off() {
         );
     }
 }
+
+/// role returns the elements of name with the role role in the last frame.
+fn role(binder: &Binder, name: &str, role: &str) -> Vec<Element> {
+    named(binder, name)
+        .into_iter()
+        .filter(|element| element.role == Some(role))
+        .collect()
+}
+
+/// choose chooses value in the select of name at index in the last frame and draws the next frame.
+fn choose(binder: &Rc<Binder>, cx: &mut VisualTestContext, name: &str, index: usize, value: &str) {
+    let fields = json!({"name": name, "index": index, "action": "input", "value": value});
+    cx.update(|window, cx| registry::answer(binder, "element.act", &fields, window, cx))
+        .unwrap_or_else(|refusal| panic!("{name} {index}: {refusal:?}"));
+    redraw(cx);
+}
+
+/// last_write returns the last settings write of host.
+fn last_write(host: &Shared) -> Option<Value> {
+    host.lock().expect("the host").writes.last().cloned()
+}
+
+/// The group Sidebar of the workspace page draws its Order as the side list: one row core.settings-tab.side for each side in the
+/// stored order, each with the set select core.settings-tab.link of its place, disabled while the switch of the side is off, the
+/// switch of the side and the buttons ↑ and ↓. A choice of the select runs `core.settings.link` and a move writes the whole new order
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+#[test]
+fn the_workspace_sidebar_order_draws_each_side_with_its_set_select() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let (shell, binder, cx) = open(&mut app, host.clone());
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "workspace"}),
+    );
+    assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 4);
+    assert_eq!(role(&binder, "core.settings-tab.side", "switch").len(), 4);
+    let links = role(&binder, "core.settings-tab.link", "combobox");
+    assert_eq!(links.len(), 4, "one set select for each side");
+    assert_eq!(
+        links[0].facts.text.as_deref(),
+        Some("기본"),
+        "left links set-1"
+    );
+    assert_eq!(links[1].facts.text.as_deref(), Some("사용 안 함"));
+    assert_eq!(links[0].facts.disabled, Some(false));
+    assert_eq!(
+        links[2].facts.disabled,
+        Some(true),
+        "the select of top, which is off, is disabled"
+    );
+    assert_eq!(named(&binder, "core.settings-tab.order").len(), 8);
+
+    choose(&binder, cx, "core.settings-tab.link", 1, "set-1");
+    assert_eq!(
+        last_write(&host),
+        Some(json!({"kind": "settings", "patch": {"links": [
+            {"place": "left", "plugin": null, "set": "set-1"},
+            {"place": "right", "plugin": null, "set": "set-1"}
+        ]}}))
+    );
+    click(&binder, cx, "core.settings-tab.order", 1);
+    assert_eq!(
+        last_write(&host),
+        Some(
+            json!({"kind": "settings", "patch": {"sidebarOrder": ["right", "left", "top", "bottom"]}})
+        ),
+        "↓ of the first row moves left under right"
+    );
+}
+
+/// The page of a plugin with a surface draws the groups Window sidebars and Card sidebar, each a side list of four rows without
+/// switches whose set select links the place `window-<side>` or `card-<side>` of the plugin, and whose moves write
+/// `<plugin>.win.order` or `<plugin>.card.order` ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+#[test]
+fn a_plugin_page_draws_its_window_and_card_orders_with_their_set_selects() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let (shell, binder, cx) = open(&mut app, host.clone());
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.plugin",
+        json!({"plugin": "acme"}),
+    );
+    assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 8);
+    assert!(
+        role(&binder, "core.settings-tab.side", "switch").is_empty(),
+        "a plugin list has no switches"
+    );
+    let links = role(&binder, "core.settings-tab.link", "combobox");
+    assert_eq!(links.len(), 8);
+    assert!(
+        links.iter().all(|link| link.facts.disabled == Some(false)),
+        "a plugin select has no switch that disables it"
+    );
+
+    choose(&binder, cx, "core.settings-tab.link", 4, "set-1");
+    assert_eq!(
+        last_write(&host),
+        Some(json!({"kind": "settings", "patch": {"links": [
+            {"place": "left", "plugin": null, "set": "set-1"},
+            {"place": "card-left", "plugin": "acme", "set": "set-1"}
+        ]}}))
+    );
+    click(&binder, cx, "core.settings-tab.order", 3);
+    assert_eq!(
+        last_write(&host),
+        Some(
+            json!({"kind": "settings", "patch": {"acme.win.order": ["left", "top", "right", "bottom"]}})
+        ),
+        "↓ of the second row of the window list moves right under top"
+    );
+}
