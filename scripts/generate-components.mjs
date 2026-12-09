@@ -1109,8 +1109,11 @@ export function readSpec(spec, declaration) {
       // The input of gpuikit draws its text and its placeholder at half their alpha while it is disabled (gpui-base 0.12.0
       // src/input/base/element.rs:3792 and :4004), which no frame can raise, so a disabled field draws an opacity of at most that half, and
       // its frame draws the rest of the opacity over the half (F1987-6.14).
-      if (kind === "field" && state.state === "disabled" && !(opacity !== undefined && alphas[opacity] <= INPUT_DIM)) {
-        refuse(name, `the state disabled of a field draws an opacity of at most ${INPUT_DIM}, the alpha at which the input of gpuikit draws its disabled text`);
+      // A bare field, which draws no border and no background in the row that holds it, may draw no opacity of its own: it shows at the
+      // opacity of its row, which dims once at the alpha of the design, and gpuikit raises its frame over the half of its input (F1987-7.85).
+      const bareField = kind === "field" && component.look.border === undefined && component.look.background === undefined;
+      if (kind === "field" && state.state === "disabled" && !(opacity === undefined ? bareField : alphas[opacity] <= INPUT_DIM)) {
+        refuse(name, `the state disabled of a field draws an opacity of at most ${INPUT_DIM}, the alpha at which the input of gpuikit draws its disabled text, or none on a bare field`);
       }
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
@@ -3887,6 +3890,8 @@ function rustFieldComponent(component) {
     if (each.id !== undefined && rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
     if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)})${dimming ? " / crate::components::INPUT_DIM" : ""})`);
+    // A bare field of no opacity of its own raises its frame over the half of its input, so its text shows at the opacity of its row.
+    else if (each.state === disabled) calls.push(".opacity(1. / crate::components::INPUT_DIM)");
     if (dimming && frameColors.includes("background")) calls.push(".bg(crate::components::input_dim(background))");
     if (dimming && frameColors.includes("border")) calls.push(".border_color(crate::components::input_dim(border))");
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.

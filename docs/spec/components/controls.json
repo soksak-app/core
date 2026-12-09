@@ -795,10 +795,9 @@
         {
           "state": "disabled",
           "look": {
-            "opacity": "alpha-5",
             "cursor": "not-allowed"
           },
-          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled"
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled, dimmed once by its box"
         }
       ],
       "targets": {
@@ -1010,10 +1009,9 @@
         {
           "state": "disabled",
           "look": {
-            "opacity": "alpha-5",
             "cursor": "not-allowed"
           },
-          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled"
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled, dimmed once by its box"
         }
       ],
       "targets": {

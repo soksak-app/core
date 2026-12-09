@@ -474,7 +474,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 비활성 컨트롤은 누름을 받지 않으며, 자기 비활성 불투명도로 흐려지고 행의 불투명도로 흐려지지 않는다: Button과 Toggle은 `set-disabled-opacity`(.45), Select는 `set-input-disabled-opacity`(.5). 비활성 컨트롤의 행은 흐려지지 않으므로 그 label은 전체 불투명도를 유지한다.
 비활성 Stepper는 상자 전체를 `set-input-disabled-opacity`(.5)로 흐리게 한다.
-값이 경계에 있는 Stepper 버튼은 비활성이며 `controlsStepButton`의 alpha step `alpha-7`(.35)로 흐려진다([component](components/controls.json)). 비활성 Stepper 안에서는 상자의 `alpha-5` 위에 그 step으로 흐려지며, 이는 design이 `.c-stepper.is-disabled` 안의 `.c-step:disabled`를 그리는 방식과 같다.
+값이 경계에 있는 Stepper 버튼은 비활성이며 `controlsStepButton`의 alpha step `alpha-7`(.35)로 흐려진다([component](components/controls.json)). 비활성 Stepper 안에서는 상자의 `alpha-5` 위에 그 step으로 흐려지며, 이는 design이 `.c-stepper.is-disabled` 안의 `.c-step:disabled`를 그리는 방식과 같다. 비활성 Stepper와 비활성 Slider 값 상자의 숫자는 자기 opacity를 그리지 않고 상자의 `alpha-5`로 보이므로, 상자는 design의 `.c-stepper.is-disabled`와 `.c-input:disabled`처럼 한 번 흐려진다.
 
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |

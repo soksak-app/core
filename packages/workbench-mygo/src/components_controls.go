@@ -436,11 +436,7 @@ func (s *Shell) controlsStepValue(c *ui.Context, name string, value *string, lab
 	if label != "" {
 		field.Label(label)
 	}
-	opacity := float32(1)
-	if disabled {
-		opacity = s.step("alpha-5")
-	}
-	field.Padding(0, s.step("u-1"), 0, s.step("u-1")).Width(s.step("w-step-number")).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).Opacity(opacity).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
+	field.Padding(0, s.step("u-1"), 0, s.step("u-1")).Width(s.step("w-step-number")).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
 	if disabled {
 		field.Cursor(ui.CursorNotAllowed)
 	}
@@ -506,11 +502,7 @@ func (s *Shell) controlsSliderValue(c *ui.Context, name string, value *string, l
 	if label != "" {
 		field.Label(label)
 	}
-	opacity := float32(1)
-	if disabled {
-		opacity = s.step("alpha-5")
-	}
-	field.Padding(0, s.step("u-1"), 0, s.step("u-3")).FillWidth().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).Opacity(opacity).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
+	field.Padding(0, s.step("u-1"), 0, s.step("u-3")).FillWidth().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
 	if disabled {
 		field.Cursor(ui.CursorNotAllowed)
 	}

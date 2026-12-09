@@ -1226,7 +1226,7 @@ button.set-step:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 input.set-num{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1);width:var(--w-step-number);text-align:right;border:0;background:none;color:var(--fg)}
 input.set-num:focus{outline:none}
-input.set-num:disabled{opacity:var(--alpha-5);cursor:not-allowed}
+input.set-num:disabled{cursor:not-allowed}
 /* generated:end controlsStepValue */
 
 /* generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -1247,7 +1247,7 @@ input.set-num:disabled{opacity:var(--alpha-5);cursor:not-allowed}
 /* generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 input.set-num-box{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1) 0 var(--u-3);width:var(--fill);text-align:right;min-width:0;border:0;background:none;color:var(--fg)}
 input.set-num-box:focus{outline:none}
-input.set-num-box:disabled{opacity:var(--alpha-5);cursor:not-allowed}
+input.set-num-box:disabled{cursor:not-allowed}
 /* generated:end controlsSliderValue */
 
 /* generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */

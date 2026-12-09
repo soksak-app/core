@@ -3302,7 +3302,7 @@ impl RenderOnce for ControlsStepValue {
             .w(self.look.step("w-step-number"))
             .when(self.disabled, |field| {
                 field
-                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)
+                    .opacity(1. / crate::components::INPUT_DIM)
                     .cursor_not_allowed()
             })
             .child(
@@ -3596,7 +3596,7 @@ impl RenderOnce for ControlsSliderValue {
             .min_w_0()
             .when(self.disabled, |field| {
                 field
-                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)
+                    .opacity(1. / crate::components::INPUT_DIM)
                     .cursor_not_allowed()
             })
             .child(
