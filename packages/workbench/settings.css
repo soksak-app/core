@@ -112,12 +112,10 @@
   border-bottom: var(--bw) solid var(--rule);
 }
 
-.set-link {
-  color: var(--rail);
-  text-decoration: underline;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
+/* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
+.set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsLink */
 
 .set-back {
   display: flex;
