@@ -778,12 +778,11 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
-      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn input_dim(color: Rgba) -> Rgba {" },
     ],
     tests: [
       { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity of a state of a field at an alpha step" },
     ],
-    expected: "A disabled field shows its text, its background and its border at the opacity of its state in each host; gpuikit draws its frame colors at the half of its input and the frame at the opacity over the half, and the reader refuses a disabled field of no opacity or one above .5.",
+    expected: "A disabled field shows its text, its background and its border at the opacity of its state in each host; gpuikit switches the dim of its input off and draws its frame at that opacity, and the reader refuses a disabled field with a border or a background and no opacity.",
     levels: ["unit"],
   },
   {

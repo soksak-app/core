@@ -127,9 +127,6 @@ const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor",
 const RANGE_THUMB_KEYS = Object.freeze(["diameter", "ring", "color", "ringColor", "edge"]);
 /** The types of a field: the type of the input of the page. */
 const FIELD_TYPES = Object.freeze(["text", "number"]);
-// The alpha at which the input of gpuikit draws its text and its placeholder while it is disabled (gpui-base 0.12.0
-// src/input/base/element.rs:3792), INPUT_DIM of packages/workbench-gpuikit/src/components.rs.
-const INPUT_DIM = 0.5;
 // The look of a field over the look of a text: its height (the line of a text step and twice a space step), its border, its background
 // and its radius, the color of its placeholder, and the end of the line that its text keeps to, as the value box of a slider (F1987-6.12).
 const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder", "align"]);
@@ -301,8 +298,6 @@ export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
   const steps = stepNames(declaration.scale);
-  // The values of the alpha steps, which do not follow the text size or the radius.
-  const alphas = declaration.scale === undefined ? {} : scaleOf({ size: 13, radius: 10 }, declaration.scale);
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
   // not have, is refused.
   const metric = (name, key, value, where = "the look") => {
@@ -1106,14 +1101,13 @@ export function readSpec(spec, declaration) {
         if (cursor !== "not-allowed") refuse(name, `the state ${state.state} cursor ${cursor} is not not-allowed`);
         if (!["field", "range", "button"].includes(kind)) refuse(name, `the state ${state.state} draws a cursor only on a field, a range or a button part`);
       }
-      // The input of gpuikit draws its text and its placeholder at half their alpha while it is disabled (gpui-base 0.12.0
-      // src/input/base/element.rs:3792 and :4004), which no frame can raise, so a disabled field draws an opacity of at most that half, and
-      // its frame draws the rest of the opacity over the half (F1987-6.14).
-      // A bare field, which draws no border and no background in the row that holds it, may draw no opacity of its own: it shows at the
-      // opacity of its row, which dims once at the alpha of the design, and gpuikit raises its frame over the half of its input (F1987-7.85).
+      // A disabled field dims once: a field that draws a border or a background dims its frame and its text at the opacity of its disabled
+      // state, and the input of gpuikit draws no dim of its own (F1987-7.86). A bare field, which draws no border and no background in the
+      // row that holds it, may draw no opacity of its own: it shows at the opacity of its row, which dims once at the alpha of the design
+      // (F1987-7.85).
       const bareField = kind === "field" && component.look.border === undefined && component.look.background === undefined;
-      if (kind === "field" && state.state === "disabled" && !(opacity === undefined ? bareField : alphas[opacity] <= INPUT_DIM)) {
-        refuse(name, `the state disabled of a field draws an opacity of at most ${INPUT_DIM}, the alpha at which the input of gpuikit draws its disabled text, or none on a bare field`);
+      if (kind === "field" && state.state === "disabled" && opacity === undefined && !bareField) {
+        refuse(name, "the state disabled of a field that draws a border or a background draws an opacity, which dims its frame and its text once");
       }
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
@@ -3840,25 +3834,16 @@ function rustFieldComponent(component) {
   const aligned = look.align === "end" ? ["            state.set_text_align(gpui_kit::TextAlign::Right, cx);"] : [];
   if (disabled !== undefined) {
     lines.push(`        let disabled = self.${flagOf(component, "disabled").name};`, "        self.state.update(cx, |state, cx| {",
-      "            state.set_editor_style(editor);", "            state.set_disabled(disabled, cx);", ...aligned, "        });");
+      "            state.set_editor_style(editor);", "            state.set_disabled(disabled, cx);",
+      // The input draws its text, its placeholder and its background at half their alpha while it is disabled unless its caller switches
+      // the dim off (gpui-base of the fork, InputBaseState::set_disabled_dim): the frame of the field, or the row of a bare field, dims it
+      // once at the opacity of the design (F1987-7.86).
+      "            state.set_disabled_dim(false, cx);", ...aligned, "        });");
   } else lines.push(`        self.state.update(cx, |state, ${aligned.length > 0 ? "cx" : "_"}| {`, "            state.set_editor_style(editor);", ...aligned, "        });");
   // The stack of the font of a modifier, which its when draws, as a value that fits a call of the chain.
   for (const each of overs.filter((item) => item.state === undefined)) {
     const stack = rustStack(each.look);
     if (stack !== undefined) lines.push(`        let ${each.id}_stack = FontStack::declared(${stack});`);
-  }
-  // The input draws its text and its placeholder at half their alpha while it is disabled (gpui-base 0.12.0
-  // src/input/base/element.rs:3792), so a disabled frame draws its background and its border at that half and its opacity over the half,
-  // and the text, the background and the border show at the opacity of the state, as on the page (F1987-6.14). The background and the
-  // border of the frame are those of the look and of each modifier and state that the caller chooses; the hover draws under no state.
-  const dimmed = disabled?.look.opacity !== undefined;
-  const frameColors = [];
-  for (const [key, name] of [["background", "background"], ["border", "border"]]) {
-    const over = overs.filter((each) => each.look[key] !== undefined);
-    if (!dimmed || (look[key] === undefined && over.length === 0)) continue;
-    frameColors.push(key);
-    lines.push(`        let ${over.length > 0 ? "mut " : ""}${name} = ${look[key] === undefined ? "crate::components::transparent()" : paint(look[key])};`);
-    for (const each of over) lines.push(`        if ${each.rust} {`, `            ${name} = ${paint(each.look[key])};`, "        }");
   }
   lines.push("        let field = div()", ...(hover === undefined ? [] : ["            .id(gpui_kit::ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.key).into(),`, "            ))"]),
     "            .flex()", "            .items_center()");
@@ -3879,21 +3864,15 @@ function rustFieldComponent(component) {
   // The hover, then each modifier and each state of a flag, draws its background, its border and its weight over the look.
   for (const each of [...(hover === undefined ? [] : [{ rust: "hover", look: hover.look }]), ...overs]) {
     const calls = [];
-    // The disabled state draws the background and the border of the frame at the half of the input, after its opacity.
-    const dimming = dimmed && each.state === disabled;
-    if (each.look.background !== undefined && !dimming) calls.push(`.bg(${paint(each.look.background)})`);
-    if (each.look.border !== undefined && !dimming) calls.push(`.border_color(${paint(each.look.border)})`);
+    if (each.look.background !== undefined) calls.push(`.bg(${paint(each.look.background)})`);
+    if (each.look.border !== undefined) calls.push(`.border_color(${paint(each.look.border)})`);
     if (each.look.weight !== undefined) {
       calls.push(isStep(each.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(each.look.weight)}))` : `.font_weight(FontWeight(${each.look.weight}.))`);
     }
     // The input reads the font and the text size from the text style of the frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
     if (each.id !== undefined && rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
     if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)})${dimming ? " / crate::components::INPUT_DIM" : ""})`);
-    // A bare field of no opacity of its own raises its frame over the half of its input, so its text shows at the opacity of its row.
-    else if (each.state === disabled) calls.push(".opacity(1. / crate::components::INPUT_DIM)");
-    if (dimming && frameColors.includes("background")) calls.push(".bg(crate::components::input_dim(background))");
-    if (dimming && frameColors.includes("border")) calls.push(".border_color(crate::components::input_dim(border))");
+    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
     if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));

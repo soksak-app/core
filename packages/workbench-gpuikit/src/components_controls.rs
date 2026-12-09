@@ -2935,13 +2935,9 @@ impl RenderOnce for ControlsTextInput {
         self.state.update(cx, |state, cx| {
             state.set_editor_style(editor);
             state.set_disabled(disabled, cx);
+            state.set_disabled_dim(false, cx);
         });
         let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
-        let background = self.look.palette.bg;
-        let mut border = self.look.palette.edge;
-        if self.invalid {
-            border = self.look.palette.no;
-        }
         let field = div()
             .id(gpui_kit::ElementId::Name(
                 format!("{}/{}", self.name, self.key).into(),
@@ -2978,9 +2974,7 @@ impl RenderOnce for ControlsTextInput {
             })
             .when(self.disabled, |field| {
                 field
-                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)
-                    .bg(crate::components::input_dim(background))
-                    .border_color(crate::components::input_dim(border))
+                    .opacity(self.look.opacity("alpha-5"))
                     .cursor_not_allowed()
             })
             .when(focused, |field| field.shadow(ring))
@@ -3290,6 +3284,7 @@ impl RenderOnce for ControlsStepValue {
         self.state.update(cx, |state, cx| {
             state.set_editor_style(editor);
             state.set_disabled(disabled, cx);
+            state.set_disabled_dim(false, cx);
             state.set_text_align(gpui_kit::TextAlign::Right, cx);
         });
         let field = div()
@@ -3300,11 +3295,7 @@ impl RenderOnce for ControlsStepValue {
             .pr(self.look.step("u-1"))
             .pl(self.look.step("u-1"))
             .w(self.look.step("w-step-number"))
-            .when(self.disabled, |field| {
-                field
-                    .opacity(1. / crate::components::INPUT_DIM)
-                    .cursor_not_allowed()
-            })
+            .when(self.disabled, |field| field.cursor_not_allowed())
             .child(
                 gpui_kit::base::NumberInput::new(&self.state)
                     .stepper(false)
@@ -3583,6 +3574,7 @@ impl RenderOnce for ControlsSliderValue {
         self.state.update(cx, |state, cx| {
             state.set_editor_style(editor);
             state.set_disabled(disabled, cx);
+            state.set_disabled_dim(false, cx);
             state.set_text_align(gpui_kit::TextAlign::Right, cx);
         });
         let field = div()
@@ -3594,11 +3586,7 @@ impl RenderOnce for ControlsSliderValue {
             .pl(self.look.step("u-3"))
             .w_full()
             .min_w_0()
-            .when(self.disabled, |field| {
-                field
-                    .opacity(1. / crate::components::INPUT_DIM)
-                    .cursor_not_allowed()
-            })
+            .when(self.disabled, |field| field.cursor_not_allowed())
             .child(
                 gpui_kit::base::NumberInput::new(&self.state)
                     .stepper(false)
