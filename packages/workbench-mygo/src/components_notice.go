@@ -212,6 +212,21 @@ func (s *Shell) noticeClearButton(c *ui.Context, name, command, text, item strin
 
 // generated:end noticeClearButton
 
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardAction draws the action of the status line of a card, in brackets, which runs its command in one line, showing text in the
+// color focus. It presses the command command with params under the element name name.
+func (s *Shell) noticeCardAction(c *ui.Context, name, command, text, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textSmall())
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).TextColor(s.palette.Focus)
+	})
+	return button
+}
+
+// generated:end noticeCardAction
+
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeEmptyText draws the text of the empty state of the notice center in one line, showing text in the color muted. A nonempty name

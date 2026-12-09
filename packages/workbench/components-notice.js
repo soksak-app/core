@@ -414,6 +414,18 @@ export function noticeClearButtonElement(doc, { name, text } = {}) {
 }
 // generated:end noticeClearButton
 
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the action of the status line of a card, in brackets, which runs its command in one line in the document doc, showing text, exposed as the element name. */
+export function noticeCardActionElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-line__action";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardAction
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");

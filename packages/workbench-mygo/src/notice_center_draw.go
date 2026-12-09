@@ -339,7 +339,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 		noticeCardTitle(c, s, title)
 		if len(toast.actions) > 0 && s.binder.Declares(toast.actions[0].Command) {
 			action := toast.actions[0]
-			s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
+			s.noticeCardAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 		}
 		close := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
 		noticeCloseButton(close, m.noticeGlyph, func() {

@@ -136,38 +136,6 @@ pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
     })
 }
 
-/// NoticeButton is a text button of the center: the action of an entry or the action of the status line of a card.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum NoticeButton {
-    /// The action of the status line of a card, which keeps its look until the line moves to the page.
-    LineAction,
-}
-
-/// NoticeButtonLook is the look of a text button of the center: the size of its label, its weight or none for the regular weight, its
-/// color, and its color while the pointer is over it, if it changes.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct NoticeButtonLook {
-    pub size: Pixels,
-    pub weight: Option<f32>,
-    pub color: Rgba,
-    pub hover: Option<Rgba>,
-}
-
-/// notice_button_look returns the look of the text button button of the center in look, the text buttons of the page without a frame,
-/// a fill or a hover: an action in focus at the small size and weight 600 (`.toast__action`).
-pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {
-    let p = &look.palette;
-    let caption = look.text("text-caption-at-base");
-    match button {
-        NoticeButton::LineAction => NoticeButtonLook {
-            size: caption,
-            weight: None,
-            color: p.rail,
-            hover: None,
-        },
-    }
-}
-
 /// notice_scroll draws the scroll area of the center, which holds its parts: its head, filters, groups and foot.
 pub fn notice_scroll(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div()
@@ -1040,6 +1008,108 @@ impl RenderOnce for NoticeClearButton {
 
 // generated:end noticeClearButton
 
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardAction is the action of the status line of a card, in brackets, which runs its command in one line, showing text in the color
+/// focus. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeCardAction {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl NoticeCardAction {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl NoticeCardAction {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.focus)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for NoticeCardAction {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeCardAction
+
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
 #[derive(Clone)]
@@ -1233,38 +1303,6 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
                 .bg(look.palette.rail)
                 .rounded(radius),
         )
-}
-
-/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the look of
-/// `notice_button_look` for kind, `Action` in a toast and an entry (`.toast__action`), which runs press when a person or the binder presses it. id is the id of the notice and label the text
-/// of the action.
-pub fn notice_action(
-    binder: &Rc<Binder>,
-    look: &Look,
-    kind: NoticeButton,
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let (id, label): (SharedString, SharedString) = (id.into(), label.into());
-    let drawn = notice_button_look(look, kind);
-    let click = press.clone();
-    let button = Button::new(SharedString::from(format!(
-        "core.notices.action:{id}:{label}"
-    )))
-    .flex_none()
-    .whitespace_nowrap()
-    .cursor_pointer()
-    .text_size(drawn.size)
-    .when_some(drawn.weight, |button, weight| {
-        button.font_weight(FontWeight(weight))
-    })
-    .text_color(drawn.color)
-    .on_click(move |_, window, cx| click(window, cx))
-    .child(label);
-    Bound::new(binder.clone(), "core.notices.action", button)
-        .role("button")
-        .on_press(press)
 }
 
 /// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status`:

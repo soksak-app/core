@@ -1555,32 +1555,28 @@
       "name": "noticeCardAction",
       "family": "notice",
       "summary": "first action of a card notice line",
-      "spec": null,
+      "spec": "noticeCardAction",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-line__action"
+          "symbol": "button.notice-line__action"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeCardActionElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiButton"
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeCardAction"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_action"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_button_look"
+          "symbol": "NoticeCardAction"
         }
       ]
     },

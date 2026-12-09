@@ -32,8 +32,8 @@ use crate::{
     components_notice::{
         FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEntryText,
         NoticeEntryTitle, NoticeFootText, NoticeGroupName, NoticeHeading, NoticeProgressBar,
-        NoticeQuietLabel, NoticeSource, NoticeTime, NoticeUnreadDot, Section, notice_action,
-        notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
+        NoticeQuietLabel, NoticeSource, NoticeTime, NoticeUnreadDot, Section, notice_bar,
+        notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
         notice_head_button, notice_icon, notice_kind_color, notice_meta_row, notice_panel,
         notice_ring, notice_scroll, notice_spacer,
     },
