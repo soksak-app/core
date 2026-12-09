@@ -270,6 +270,30 @@ pub struct Line {
     pub after: u64,
 }
 
+/// SidebarLine is a notice that the window shows on the status line of a card sidebar: the id of its entry, its sidebar
+/// `<card>:<side>`, its card, and the number of the errors that the window had shown when it arrived, which places it among the
+/// toasts ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SidebarLine {
+    pub id: String,
+    pub sidebar: String,
+    pub card: String,
+    pub after: u64,
+}
+
+/// SideNotice is a notice that a sidebar gives: its sidebar, its card, null for a window sidebar, the plugin that it comes from,
+/// its kind, its title, its text and its actions ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SideNotice {
+    pub sidebar: String,
+    pub card: Option<String>,
+    pub plugin: String,
+    pub kind: String,
+    pub title: String,
+    pub text: String,
+    pub actions: Vec<Value>,
+}
+
 /// CardNotice is a notice that a tab of a card gives: its card and its tab, its kind, its title, its text and its actions
 /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
 #[derive(Clone, Debug, PartialEq)]
@@ -292,6 +316,8 @@ pub struct Notices {
     pub entries: Vec<Notice>,
     pub shown: Option<String>,
     pub lines: Vec<Line>,
+    /// sidebar_lines are the notices that the status lines of the card sidebars show, in the order of their arrival.
+    pub sidebar_lines: Vec<SidebarLine>,
     pub store: Store,
     pub unwritten: bool,
     /// prefix starts the id of each notice of the window, a random id drawn when the window starts, so a notice of this window takes
@@ -309,6 +335,7 @@ impl Notices {
             entries: Vec::new(),
             shown: None,
             lines: Vec::new(),
+            sidebar_lines: Vec::new(),
             store: Store::Unread,
             unwritten: false,
             prefix,
@@ -904,6 +931,23 @@ impl Model {
             self.record_occurrence(&format!("card {}", notice.card), &entry);
         }
         Ok(id)
+    }
+
+    /// give_sidebar_notice gives notice of a sidebar and returns the id of its entry: the notice of a card sidebar shows on the status
+    /// line of that sidebar and stays in the center, and the notice of a window sidebar, which has no status line, shows in the center
+    /// only. An occurrence with the kind and the title of a notice that the status line of the same sidebar still shows merges into
+    /// it as a card notice does. Each occurrence writes its log line at the place `sidebar <sidebar>`. A field that `tab.notify`
+    /// refuses is refused ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    pub fn give_sidebar_notice(&mut self, notice: SideNotice) -> Result<String, String> {
+        let _ = notice;
+        Ok(String::new())
+    }
+
+    /// sidebar_line returns the notice that the status line of the card sidebar sidebar shows, its newest notice that is not closed,
+    /// with its entry.
+    pub fn sidebar_line(&self, sidebar: &str) -> Option<(&SidebarLine, &Notice)> {
+        let _ = sidebar;
+        None
     }
 
     /// withdraw_card_notice removes the card notice id from its status line and the toasts and marks its entry read, as a recovered

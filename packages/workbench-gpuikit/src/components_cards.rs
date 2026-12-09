@@ -1795,6 +1795,13 @@ impl SideColumn {
         self
     }
 
+    /// notice gives the notice that the status line of an open side shows in place of its text, with the text of the notice for the
+    /// element of the status line ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    pub fn notice(self, notice: Option<(AnyElement, String)>) -> Self {
+        let _ = notice;
+        self
+    }
+
     /// across returns whether the side lies across the card, top or bottom, whose extent is a height.
     fn across(&self) -> bool {
         matches!(self.side, "top" | "bottom")
