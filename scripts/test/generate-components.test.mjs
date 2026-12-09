@@ -932,6 +932,27 @@ test("a column of scroll scrolls its items in the height of its container, and a
   assert.throws(() => readSpec({ components: [{ ...bareRow({ scroll: true }) }] }, DECLARATION), /the look scroll is true on a column only/);
 });
 
+test("a row of grow takes the room of its container, and a column of scroll keeps its position in a scroll parameter", () => {
+  const [main] = readSpec({ components: [bareRow({ direction: "column", grow: true, fillHeight: true })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(main), /\.sample-tools\{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var\(--fill\)\}/);
+  assert.match(writerOf("mygo")(main), /ui\.Column\(c\)\.Grow\(1\)\.Basis\(0\)\.MinWidth\(0\)\.MinHeight\(0\)\.FillHeight\(\)\.Children\(children\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(main)),
+    /div\(\)\.flex\(\)\.flex_col\(\)\.flex_grow\(1\.\)\.flex_basis\(gpui_kit::px\(0\.\)\)\.min_w_0\(\)\.min_h_0\(\)\.h_full\(\)/);
+  const pane = { ...bareRow({ direction: "column", grow: true, scroll: true, padding: ["u-8"] }),
+    params: [{ name: "children", kind: "children" }, { name: "position", kind: "scroll" }] };
+  const [scrolled] = readSpec({ components: [pane] }, DECLARATION);
+  const go = writerOf("mygo")(scrolled);
+  assert.match(go, /func \(s \*Shell\) sampleTools\(c \*ui\.Context, children func\(\), position \*ui\.ScrollState\) \{/);
+  assert.match(go, /ui\.Scroll\(c\)\.TrackScroll\(position\)\.Grow\(1\)/);
+  const rust = rustTokens(writerOf("gpuikit")(scrolled));
+  assert.match(rust, /position:gpui_kit::ScrollHandle,/);
+  // gpuikit scrolls the items in a div inside the box of the row and draws the bar of gpui_base over them, as the pane of the tab did.
+  assert.match(rust, /div\(\)\.relative\(\)\.flex_grow\(1\.\)\.flex_basis\(gpui_kit::px\(0\.\)\)\.min_w_0\(\)\.min_h_0\(\)\.child\(div\(\)\.id\("sampleTools"\)\.size_full\(\)\.overflow_y_scroll\(\)\.track_scroll\(&self\.position\)\.flex\(\)\.flex_col\(\)/);
+  assert.match(rust, /\.child\(gpui_kit::base::Scrollbar::vertical\(&self\.position\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...pane, look: { direction: "column" } }] }, DECLARATION), /a scroll parameter needs the look scroll/);
+  assert.throws(() => readSpec({ components: [bareRow({ grow: 1 })] }, DECLARATION), /the look grow is not true/);
+});
+
 test("a slot child holds a children parameter at the end, and a selected button draws its weight and no hover", () => {
   const [item] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsMenuItem")] }, DECLARATION);
   const page = writerOf("page", 1)(item);
