@@ -878,7 +878,7 @@ macOS 애플리케이션 bundle build target 네 개는 새 bundle을 대상 bun
 
 ## Workbench implementations
 
-각 row는 workbench의 구현 하나다. [workbench conformance](host-parity.ko.md#workbench-conformance)가 row들을 하나의 계약에 묶는 rule을 정하고, 그 check가 이 표를 읽는다. row는 구현의 package, 언어, 그것을 보여 주는 application을 이름한다. check가 package에서 읽는 위치(source, test, host-call table, component file, declaration 사본)는 그 언어의 package layout에서 나온다.
+각 row는 workbench의 구현 하나다. [workbench conformance](host-parity.ko.md#workbench-conformance)가 row들을 하나의 계약에 묶는 rule을 정하고, 그 check가 이 표를 읽는다. row는 구현의 package, 언어, 그것을 보여 주는 application을 이름한다. check가 package에서 읽는 위치(source, test, host-call table, view-call router, component file, declaration 사본)는 그 언어의 package layout에서 나온다. 각 언어의 router는 [view call 이름](native-surfaces.ko.md#view-call-이름)이 정한다.
 
 | Workbench | Packages | Language | Applications |
 | --- | --- | --- | --- |

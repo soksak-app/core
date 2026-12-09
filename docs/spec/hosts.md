@@ -877,7 +877,7 @@ All four macOS application bundle build targets assemble the new bundle beside t
 
 ## Workbench implementations
 
-Each row is one implementation of the workbench; [workbench conformance](host-parity.md#workbench-conformance) states the rules that hold the rows to one contract, and its checks read this table. A row names the packages of the implementation, its language and the applications that show it. The locations that a check reads in a package (sources, tests, the host-call table, the component files and the declaration copies) follow from the package layout of its language.
+Each row is one implementation of the workbench; [workbench conformance](host-parity.md#workbench-conformance) states the rules that hold the rows to one contract, and its checks read this table. A row names the packages of the implementation, its language and the applications that show it. The locations that a check reads in a package (sources, tests, the host-call table, the view-call router, the component files and the declaration copies) follow from the package layout of its language; [view call names](native-surfaces.md#view-call-names) states the router of each language.
 
 | Workbench | Packages | Language | Applications |
 | --- | --- | --- | --- |

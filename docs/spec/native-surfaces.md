@@ -145,7 +145,7 @@ The workbench derives each active surface descriptor from the tab before mountin
 - **Regions.** A view creates the composition of its declared regions and overlays with `composition.create({regions, overlays})` of the [view bridge](plugins.md#view-surfaces). The keys equal the declaration and the values are elements of the view document. The controller measures the insets of each element against the viewport of the view, which is the view frame, and submits complete snapshots ([surface composition](surface-composition.md#page-api)). It sends each operation as a view call on the route of view calls below, and the main page runs it with the page operations of the surface, the operations of the composition of a view:
   - `composition.declaration` returns the declared `{kind, regions, overlays}` of the surface, with empty arrays for absent `regions` and `overlays`.
   - `composition.place` with `{regions, overlays}` places one complete snapshot. The main page numbers it with the composition revision of its document, and it sends no placement while a place that leaves the surface out runs ([region lifetime](#region-lifetime)).
-  - `document.attach` with `{name}` attaches through the region record of the memory saver, so the region restores its stored interactionState once, and replies `{history}` ([memory saver](plugins.md#memory-saver)). `document.load` `{name, url}`, `document.zoom` `{name, zoom}`, `document.go` `{name, action, offset?}`, `document.post` `{name, message}`, `document.subscribe` `{name, stream}`, `document.unsubscribe` `{name, handle}` and `document.detach` `{name}` run the document operations of the surface.
+  - `document.attach` with `{name}` attaches through the region record of the memory saver, so the region restores its stored interactionState once, and replies `{history}` ([memory saver](plugins.md#memory-saver)). `document.load` `{name, url}`, `document.zoom` `{name, zoom}`, `document.go` `{name, action, offset?}`, `document.post` `{name, message}`, `document.subscribe` `{name, stream}`, `document.unsubscribe` `{name, handle}`, `document.capture` `{name, options}` ([region capture](#region-capture)), `document.boxes` `{name, selector, properties}` ([box query](#box-query)) and `document.detach` `{name}` run the document operations of the surface.
   - `image.attach` `{name, sidecar}`, `image.focus` `{name}`, `image.caret` `{name, x, y, width, height}`, `image.text` `{name, text}` and `image.detach` `{name}` run the image operations of the surface. A detach that a view asks keeps the seat of its surface in both workbenches: the surface stands in every placement while the detach runs, and only the image detaches that the start of a page names (`pendingSurfaces`, [page start](native-host.md#page-start)) keep a surface out of the placement.
   - `composition.report` with a text reports a failure of the composition through the `report` host call of the surface.
 
@@ -190,7 +190,7 @@ The view writer route `runtime.log` is excluded from the application-call relay 
      - `runtime.program.run` with `{name, args}` runs the program that the plugin declares as `name` ([programs](plugins.md#pluginjson)) with the argument texts `args`, and replies `{code, stdout, stderr, truncated}` when the program exits ([program runs](#program-runs)). An absent `args` is an empty array. A `name` that is not a non-empty text is refused with `view call runtime.program.run requires a non-empty name`, and an `args` that is present and is not an array of texts is refused with `view call runtime.program.run args must be an array of texts`.
      - `runtime.files.watch` with `{paths, recursive}` watches the absolute paths `paths` for the view document of the call and replies `{watch}` after the system holds every path, and `runtime.files.unwatch` with `{watch}` releases one reference of the watch and replies `null` ([file watches](#file-watches)). The host posts each change as the view event `files.changed` with `{watch}`.
      - `runtime.dialog.open` with `{name, params}` opens the dialog `name` of the view's plugin and replies with the result of its close, and `runtime.dialog.close` with `{result}` closes the dialog of the calling dialog view; both refuse and end as [dialogs](plugins.md#dialogs) states.
-     - `tab.title`, `tab.footer`, `tab.directory`, `tab.modified` and `tab.error` take the value as their params and run the tab report of the surface, as the surface context entry runs it, with the same refusal of an invalid value. `tab.notify` takes the notice fields `{kind, title, text, action, system}` ([plugin notices](notifications.md#plugin-notices)) and replies the notice `id`. `tab.progress` takes `{id, progress}` and `tab.done` takes `{id, kind, title}`. `tab.keep` takes `{reason, on}`. Each of `tab.progress`, `tab.done` and `tab.keep` replies `null`. The page calls `page.notify`, `page.progress` and `page.done` take the same fields and reply the same as `tab.notify`, `tab.progress` and `tab.done`; their notice has the plugin as its source and no card, and a `system` notice is kept for the surface that posted it.
+     - `tab.title`, `tab.footer`, `tab.directory`, `tab.modified` and `tab.error` take the value as their params and run the tab report of the surface, as the surface context entry runs it, with the same refusal of an invalid value. `tab.notify` takes the notice fields `{kind, title, text, action, system}` ([plugin notices](notifications.md#plugin-notices)) and replies the notice `id`. `tab.progress` takes `{id, progress}` and `tab.done` takes `{id, kind, title}`. `tab.keep` takes `{reason, on}`. `tab.focus` takes `{name, index}` of the focused exposed element of the view, or `null` when it has none, and records it for the surface ([keyboard focus](exposure.md#keyboard-focus)). Each of `tab.progress`, `tab.done`, `tab.keep` and `tab.focus` replies `null`. The page calls `page.notify`, `page.progress` and `page.done` take the same fields and reply the same as `tab.notify`, `tab.progress` and `tab.done`; their notice has the plugin as its source and no card, and a `system` notice is kept for the surface that posted it.
      - `tab.params` takes `{params}`, replaces the parameters of the tab of the view with the checks and refusals of [tab parameters](plugins.md#pluginjson), and replies `null`.
      - `surface.menu` takes `{x, y}`, the point of a right click in the view in the coordinates of the view, and runs `core.surface.menu {surface, x, y}` with that point moved by the applied frame of the surface into the window, when the plugin of the surface declares `surface.menu` ([plugin.json](plugins.md#pluginjson)); it replies `true` when it opened the menu and `false` for a surface whose plugin declares no menu or for a section surface. A point that is not two finite numbers is refused with `view call surface.menu requires x and y as finite numbers`, and a surface without an applied frame with `view call surface.menu surface <surface> has no applied frame`. The view bridge cancels the default context menu of each right click that the plugin did not cancel and sends this call, because the default menu of the web view holds operations, such as Reload, that no command declares.
      - `runtime.log` is not relayed to the main page. The host handles its clock/batch writer requests directly as [view record delivery](logging.md#view-record-delivery); the main page does not serve this call.
@@ -256,6 +256,89 @@ The Tauri host decodes one current view-message envelope once and dispatches it 
 - **Process start.** The host writes `host.trace.view.process-request {plugin, surface}` when it creates a view, and `host.trace.view.process-ready {plugin, surface}` at the first ready message of that view.
 - **Responsiveness.** When WebKit reports that the WebContent process of a view stopped answering its responsiveness check, the host writes `host.trace.view.unresponsive {plugin, surface}` and sends `view-responsiveness {surface, plugin, generation, responsive: false}` to the main page of the window. When the process answers again, the host writes `host.trace.view.responsive {plugin, surface}` and sends `responsive: true` with the same generation. The host captures the generation of the view that installed the callback, refuses a callback from a retired view, and sends the notice through the ordered main-page source event stream. The main page applies the notice only while that generation is current and records a stale notice as `workbench.view.event.cancel` with event `view-responsiveness`. The notice ends no call of the view. The main page keeps the state of each view surface in `core.plugin.views {plugin, surface, responsive}`, which it removes when the surface is disposed. A document region receives no notice. A `view-presentation-abandoned` notice records a completed presentation wait and contributes to the plugin's abandoned-presentation count; it does not change the live view state and remains on the presentation event path.
 - **Process end.** When the view process ends, the host ends each call that the view has open with the reason `process-ended`, writes `host.call.peer-lost` at `error`, and ends the presentation wait of the view. It closes the document and image regions of the surface and sends the event `view-process-ended {surface}` to the main page of the window, which forgets the regions of that surface until the new view attaches them again. The host then creates the view again, and the new view restores its state from its saved tab state. The restart limit is the one of [plugins](plugins.md#view-surfaces): four failures of the same surface within 300 seconds stop the restarts. At the fourth failure the host writes `error: view channel: <surface>: the view failed 4 times within 300 seconds and is created again when its tab is reopened` to the application log and sends the event `view-stopped {surface, plugin, reason}` to the main page of the window, with the reason `the view failed 4 times within 300 seconds and is created again when its tab is reopened`. The main page shows the reason on the card through the error display, and the card keeps it until the person reopens the tab.
+
+### View call names
+
+The view calls that a workbench answers are the rows of this table, so the table is the one list of them; each row names the call and the statement that defines it. [Workbench conformance](host-parity.md#workbench-conformance) rule 5 compares the view-call router of each workbench with the table: a row that a router does not route is a gap of that workbench, and a call that a router routes and the table lacks fails. `runtime.log` is no row, because the host answers it; `runtime.theme` and `runtime.log.levels` are no rows, because every workbench refuses them as not served; and a `core.*` command is no row, because it runs as a command of the exposure, whose names rule 2 of the exposure check judges.
+
+The router of a workbench follows from the package layout of its language, and a branch of it that only refuses the call does not route it:
+
+- JavaScript: the cases of the `switch (command)` of the function `run` of the module from which a source of a package of the workbench imports `answerViewCall`, as Node resolves the import from that package.
+- Go: the cases of each `switch call.Command` of `src/view_calls.go`.
+- Rust: the arms of the `match command` of the function `route` of `src/view_calls.rs`; an arm that returns `Route::Refused` does not route.
+
+| View call | Stated in |
+| --- | --- |
+| `tab.state.read` | [view surfaces](#view-surfaces), view call |
+| `tab.state.write` | [view surfaces](#view-surfaces), view call |
+| `overlay.state.read` | [view surfaces](#view-surfaces), view call |
+| `overlay.state.write` | [view surfaces](#view-surfaces), view call |
+| `runtime.native.call` | [view surfaces](#view-surfaces), view call |
+| `runtime.sidecar.send` | [view surfaces](#view-surfaces), view call |
+| `runtime.clipboard.read` | [view surfaces](#view-surfaces), view call |
+| `runtime.clipboard.persistPNG` | [view surfaces](#view-surfaces), view call |
+| `runtime.clipboard.writeText` | [view surfaces](#view-surfaces), view call |
+| `runtime.native.on` | [view surfaces](#view-surfaces), view call |
+| `runtime.sidecar.on` | [view surfaces](#view-surfaces), view call |
+| `runtime.sidecar.onFailure` | [view surfaces](#view-surfaces), view call |
+| `runtime.command.register` | [view surfaces](#view-surfaces), view call |
+| `runtime.status.watch` | [view surfaces](#view-surfaces), view call |
+| `runtime.status.unwatch` | [view surfaces](#view-surfaces), view call |
+| `runtime.session.watch` | [view surfaces](#view-surfaces), view call |
+| `runtime.session.unwatch` | [view surfaces](#view-surfaces), view call |
+| `runtime.files.watch` | [view surfaces](#view-surfaces), view call |
+| `runtime.files.unwatch` | [view surfaces](#view-surfaces), view call |
+| `runtime.command.run` | [view surfaces](#view-surfaces), view call |
+| `runtime.data.get` | [view surfaces](#view-surfaces), view call |
+| `runtime.data.set` | [view surfaces](#view-surfaces), view call |
+| `runtime.data.replace` | [view surfaces](#view-surfaces), view call |
+| `runtime.data.on` | [view surfaces](#view-surfaces), view call |
+| `runtime.links.open` | [view surfaces](#view-surfaces), view call |
+| `runtime.program.run` | [view surfaces](#view-surfaces), view call |
+| `runtime.dialog.open` | [view surfaces](#view-surfaces), view call |
+| `runtime.dialog.close` | [view surfaces](#view-surfaces), view call |
+| `tab.title` | [view surfaces](#view-surfaces), view call |
+| `tab.focus` | [keyboard focus](exposure.md#keyboard-focus) |
+| `tab.params` | [view surfaces](#view-surfaces), view call |
+| `tab.footer` | [view surfaces](#view-surfaces), view call |
+| `surface.menu` | [view surfaces](#view-surfaces), view call |
+| `tab.directory` | [view surfaces](#view-surfaces), view call |
+| `tab.modified` | [view surfaces](#view-surfaces), view call |
+| `tab.error` | [view surfaces](#view-surfaces), view call |
+| `tab.notify` | [view surfaces](#view-surfaces), view call |
+| `tab.progress` | [view surfaces](#view-surfaces), view call |
+| `tab.done` | [view surfaces](#view-surfaces), view call |
+| `page.notify` | [view surfaces](#view-surfaces), view call |
+| `page.progress` | [view surfaces](#view-surfaces), view call |
+| `page.done` | [view surfaces](#view-surfaces), view call |
+| `tab.keep` | [view surfaces](#view-surfaces), view call |
+| `runtime.error` | [view surfaces](#view-surfaces), view call |
+| `runtime.shortcuts.read` | [view surfaces](#view-surfaces), view call |
+| `runtime.contributions` | [view surfaces](#view-surfaces), view call |
+| `runtime.contributions.fail` | [view surfaces](#view-surfaces), view call |
+| `runtime.textSize.read` | [view surfaces](#view-surfaces), view call |
+| `runtime.textSize.on` | [view surfaces](#view-surfaces), view call |
+| `runtime.log.levels.on` | [view surfaces](#view-surfaces), view call |
+| `runtime.settings.read` | [view surfaces](#view-surfaces), view call |
+| `runtime.settings.on` | [view surfaces](#view-surfaces), view call |
+| `composition.declaration` | [view surfaces](#view-surfaces), regions |
+| `composition.place` | [view surfaces](#view-surfaces), regions |
+| `composition.report` | [view surfaces](#view-surfaces), regions |
+| `document.attach` | [view surfaces](#view-surfaces), regions |
+| `document.load` | [view surfaces](#view-surfaces), regions |
+| `document.zoom` | [view surfaces](#view-surfaces), regions |
+| `document.go` | [view surfaces](#view-surfaces), regions |
+| `document.capture` | [region capture](#region-capture) |
+| `document.boxes` | [box query](#box-query) |
+| `document.post` | [view surfaces](#view-surfaces), regions |
+| `document.subscribe` | [view surfaces](#view-surfaces), regions |
+| `document.unsubscribe` | [view surfaces](#view-surfaces), regions |
+| `document.detach` | [view surfaces](#view-surfaces), regions |
+| `image.attach` | [view surfaces](#view-surfaces), regions |
+| `image.focus` | [view surfaces](#view-surfaces), regions |
+| `image.caret` | [view surfaces](#view-surfaces), regions |
+| `image.text` | [view surfaces](#view-surfaces), regions |
+| `image.detach` | [view surfaces](#view-surfaces), regions |
 
 ### Section seats
 
