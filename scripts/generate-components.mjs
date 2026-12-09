@@ -472,6 +472,9 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, rest);
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
+      // The editor of the input of gpuikit draws the text of a field, which a hover of the frame does not change, so the hover of a field draws
+      // its box only.
+      if (kind === "field" && state.state === "hover" && Object.keys(rest).length > 0) refuse(name, "the hover of a field draws only background and border");
       if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field") {
         refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
       }
