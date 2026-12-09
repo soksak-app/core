@@ -537,7 +537,9 @@ export function readSpec(spec, declaration) {
       for (const key of Object.keys(modifier.look)) {
         if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key)) refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS].join(", ").replace(/, (\w+)$/, " and $1")}`);
       }
+      // The width fill is the width of the container, which a modifier takes beside the width steps.
       const { background, border, size, height, square, ...rest } = modifier.look;
+      if (rest.width === "fill") delete rest.width;
       look(where, rest);
       if (background !== undefined) color(`${where} background`, background);
       if (border !== undefined) color(`${where} border`, border);
@@ -552,10 +554,15 @@ export function readSpec(spec, declaration) {
         if (isStep(component.look.line)) refuse(name, `${where} size needs a line of the look that is a multiple of the size`);
       }
       if (height !== undefined) {
-        if (height === null || typeof height !== "object") refuse(name, `${where} height is no text step and space step of the scale`);
-        onlyKeys(name, `${where} height`, height, ["text", "space"]);
-        if (!steps.has(`line-${height.text}`)) refuse(name, `${where} height text ${height.text} is no text step of the scale`);
-        if (height.space !== "u-0" && !(steps.has(height.space) && height.space.startsWith("u-"))) refuse(name, `${where} height ${height.space} is no step u- of the scale`);
+        // A height is the line of a text step and twice a space step, or a chrome metric, the height that the design gives a placement.
+        if (typeof height === "string") {
+          if (!Object.hasOwn(chrome, height) || steps.has(height)) refuse(name, `${where} height ${height} is no chrome metric`);
+        } else {
+          if (height === null || typeof height !== "object") refuse(name, `${where} height is no text step and space step of the scale`);
+          onlyKeys(name, `${where} height`, height, ["text", "space"]);
+          if (!steps.has(`line-${height.text}`)) refuse(name, `${where} height text ${height.text} is no text step of the scale`);
+          if (height.space !== "u-0" && !(steps.has(height.space) && height.space.startsWith("u-"))) refuse(name, `${where} height ${height.space} is no step u- of the scale`);
+        }
       }
       if (square !== undefined && square !== true) refuse(name, `${where} square is not true`);
       if (modifier.hover !== undefined) {

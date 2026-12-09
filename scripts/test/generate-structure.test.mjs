@@ -526,7 +526,9 @@ test("the sizes of a modifier are steps of the scale, and a length that is no st
   assert.deepEqual(sized().modifiers.map((each) => each.modifier), ["sm", "icon", "variant"]);
   refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size 12px is no step size- of the scale/);
   refused({ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size set-text-sm is no step size- of the scale/);
-  refused(modified([{ modifier: "sm", look: { height: "button-sm-h" } }], [SMALL]), /the modifier sm height is no text step and space step of the scale/);
+  // A chrome metric is a height of a placement (the modifier of a placement below), so a length that is neither is refused.
+  refused(modified([{ modifier: "sm", look: { height: "24px" } }], [SMALL]), /the modifier sm height 24px is no chrome metric/);
+  refused(modified([{ modifier: "sm", look: { height: 24 } }], [SMALL]), /the modifier sm height is no text step and space step of the scale/);
   refused(modified([{ modifier: "sm", look: { padding: ["8px"] } }], [SMALL]), /the modifier sm padding 8px is no step u- of the scale/);
   refused(modified([{ modifier: "sm", look: { square: false } }], [SMALL]), /the modifier sm square is not true/);
   refused(modified([{ modifier: "sm", look: { size: "size-control" } }], [SMALL]), /the modifier sm size needs a size in the look/);
