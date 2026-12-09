@@ -282,7 +282,7 @@ struct PickerRelay {
 impl RenderOnce for PickerRelay {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focus = window
-            .use_keyed_state("core.picker.relay", cx, |_, cx| cx.focus_handle())
+            .use_keyed_state("picker relay focus", cx, |_, cx| cx.focus_handle())
             .read(cx)
             .clone();
         if !focus.is_focused(window) {
@@ -290,7 +290,7 @@ impl RenderOnce for PickerRelay {
         }
         let PickerRelay { close, keys, pick } = self;
         div()
-            .id("core.picker.outside")
+            .id("picker relay")
             .absolute()
             .size_0()
             .track_focus(&focus)
