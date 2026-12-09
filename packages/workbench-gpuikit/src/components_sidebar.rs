@@ -857,6 +857,15 @@ impl SidebarHeadLayout {
         self.named = Some((binder.clone(), name.into()));
         self
     }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl SidebarHeadLayout {
@@ -1037,6 +1046,12 @@ impl SidebarSectionName {
             text: text.into(),
             look: look.unframed(),
         }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
     }
 }
 

@@ -2242,6 +2242,12 @@ impl ControlsValue {
             look: look.unframed(),
         }
     }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl ControlsValue {

@@ -568,6 +568,15 @@ impl HomeNoResults {
         self.named = Some((binder.clone(), name.into()));
         self
     }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl HomeNoResults {
@@ -755,6 +764,15 @@ impl HomeCloneProgress {
     pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
         self.named = Some((binder.clone(), name.into()));
         self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
@@ -999,6 +1017,15 @@ impl HomeRowMissing {
         self.named = Some((binder.clone(), name.into()));
         self
     }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
 }
 
 impl HomeRowMissing {
@@ -1051,6 +1078,12 @@ impl HomeRowPath {
             text: text.into(),
             look: look.unframed(),
         }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
     }
 }
 

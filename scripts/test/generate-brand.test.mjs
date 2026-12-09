@@ -107,7 +107,14 @@ test("a button of an image icon of gpuikit draws ImageIcon in the color of the m
   const render = rust.slice(rust.indexOf("impl RenderOnce for SampleLogo {"));
   assert.equal(render, [
     "impl RenderOnce for SampleLogo {",
-    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    // A part without a press of its caller makes the press of its command (F2083).
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        if self.press.is_none() {",
+    "            self.press = self",
+    "                .command",
+    "                .as_ref()",
+    "                .and_then(|command| self.binder.press(command));",
+    "        }",
     "        let id = ElementId::Name(self.name.clone());",
     "        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);",
     "        let ring = crate::components::part_focus(&self.look);",

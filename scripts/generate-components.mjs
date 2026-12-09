@@ -5423,18 +5423,30 @@ function rustLetLines(name, value) {
  * an optional element name and no name lists no control. disabled is the flag that disables the part, or undefined.
  */
 function rustCommandMethods({ name, label, disabled, named }) {
-  // The formatter keeps the let on one line while it fits, else breaks it after the equals sign, else after the open parenthesis.
-  const controlLines = (value) => (`        let mut control = ${value};`.length <= 100 ? [`        let mut control = ${value};`]
-    : `            ${value};`.length <= 100 ? ["        let mut control =", `            ${value};`] : rustLetLines("mut control", value));
-  const off = `self.press.is_none() && self.command.is_none()`;
   return ["", "    /// command makes the part run command, whose press the part makes from the command when it draws.",
     "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {", "        self.command = Some(command);", "        self", "    }",
-    "", "    /// controls returns the control that the part shows for the status walk of the settings tab.",
+    ...rustControlLines({ name, label, disabled, named, press: true })];
+}
+
+/**
+ * The lines of controls of a named part of gpuikit (F2083): the control that it shows for the status walk of the settings tab, its element
+ * name and its label, and for a press part its command, disabled while it has neither a press nor a command; a part of a disabled flag is
+ * disabled while the flag is set. An item of an optional element name and no name lists no control.
+ */
+function rustControlLines({ name, label, disabled, named, press = false }) {
+  const changed = press || disabled !== undefined;
+  const local = changed ? "mut control" : "control";
+  const value = `crate::settings_controls::Control::new(${named ? "name" : `self.${name}`}.clone(), self.${label}.clone())`;
+  // The formatter keeps the let on one line while it fits, else breaks it after the equals sign, else after the open parenthesis.
+  const lets = `        let ${local} = ${value};`.length <= 100 ? [`        let ${local} = ${value};`]
+    : `            ${value};`.length <= 100 ? [`        let ${local} =`, `            ${value};`] : rustLetLines(local, value);
+  const off = `self.press.is_none() && self.command.is_none()`;
+  const states = press ? ["        control.command = self.command.clone();", `        control.disabled = ${disabled === undefined ? off : `self.${disabled} || (${off})`};`]
+    : disabled === undefined ? [] : [`        control.disabled = self.${disabled};`];
+  return ["", "    /// controls returns the control that the part shows for the status walk of the settings tab.",
     "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {",
     ...(named ? ["        let Some((_, name)) = &self.named else {", "            return Vec::new();", "        };"] : []),
-    ...controlLines(`crate::settings_controls::Control::new(${named ? "name" : `self.${name}`}.clone(), self.${label}.clone())`),
-    "        control.command = self.command.clone();",
-    `        control.disabled = ${disabled === undefined ? off : `self.${disabled} || (${off})`};`, "        vec![control]", "    }"];
+    ...lets, ...states, "        vec![control]", "    }"];
 }
 
 /**
@@ -5929,6 +5941,7 @@ function rustTextComponent(component) {
     lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
   }
   if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
+  else if (!bare) lines.push(...rustControlLines({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
   if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   lines.push("}", "", `impl RenderOnce for ${type} {`,
     commanded ? "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
