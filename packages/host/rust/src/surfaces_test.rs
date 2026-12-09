@@ -966,6 +966,60 @@ fn a_hybrid_composition_is_refused_with_the_plugin_and_the_field() {
     }
 }
 
+// A spec composition names a surface of the ui of its plugin and has no page, regions or overlays; another kind is refused.
+// contract: view.composition.spec
+#[test]
+fn a_spec_composition_names_its_ui_surface() {
+    use super::{SurfaceComposition, validate_composition};
+    let composition = |value: serde_json::Value| -> SurfaceComposition {
+        serde_json::from_value(value).expect("the fixture is valid")
+    };
+    assert_eq!(
+        validate_composition(
+            "probe",
+            &composition(serde_json::json!({"kind": "spec", "ui": "room"}))
+        ),
+        Ok(())
+    );
+    let region = serde_json::json!({"name": "page", "kind": "document", "input": "native"});
+    for (value, want) in [
+        (
+            serde_json::json!({"kind": "spec", "ui": "room", "page": "ui/page.html"}),
+            "spec composition must be {kind, ui}",
+        ),
+        (
+            serde_json::json!({"kind": "spec", "ui": "room", "regions": [region]}),
+            "spec composition must be {kind, ui}",
+        ),
+        (
+            serde_json::json!({"kind": "spec", "ui": "room", "overlays": []}),
+            "spec composition must be {kind, ui}",
+        ),
+        (
+            serde_json::json!({"kind": "spec"}),
+            "spec composition ui \"\" must match ^[a-z][a-z0-9-]{0,63}$",
+        ),
+        (
+            serde_json::json!({"kind": "spec", "ui": "Room"}),
+            "spec composition ui \"Room\" must match ^[a-z][a-z0-9-]{0,63}$",
+        ),
+        (
+            serde_json::json!({"kind": "spec", "ui": "9room"}),
+            "spec composition ui \"9room\" must match ^[a-z][a-z0-9-]{0,63}$",
+        ),
+        (
+            serde_json::json!({"kind": "native"}),
+            "surface composition must be view or spec",
+        ),
+    ] {
+        assert_eq!(
+            validate_composition("probe", &composition(value.clone())),
+            Err(want.to_string()),
+            "composition {value}"
+        );
+    }
+}
+
 // contract: view.composition.dom-removed
 #[test]
 fn a_dom_composition_is_refused_with_the_plugin_and_the_field() {

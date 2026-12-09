@@ -332,6 +332,11 @@ test("a retained dormant view is validated with the host superset and projected 
     [fullRequest[0], { ...dormant, surface: { composition: { kind: "dom" } } }],
     async () => ({ placements: [currentPlacement], deferred: ["tab-c2zkow"] }), ["placement-superset-probe"], retainedLifecycle),
   /surface placement cannot defer tab-c2zkow: composition kind is dom/);
+  // A spec surface has no view: core draws it, so a placement never defers it (docs/spec/native-surfaces.md#view-surfaces).
+  await assert.rejects(placeCompositorRecord(visibleRecord,
+    [fullRequest[0], { ...dormant, surface: { composition: { kind: "spec", ui: "room" } } }],
+    async () => ({ placements: [currentPlacement], deferred: ["tab-c2zkow"] }), ["placement-superset-probe"], retainedLifecycle),
+  /surface placement cannot defer tab-c2zkow: composition kind is spec/);
   // A drawn placement defers a view whose composition is not declared yet, as an undrawn one does (docs/spec/native-surfaces.md).
   assert.deepEqual(await placeCompositorRecord({ ...visibleRecord, drawn: true }, fullRequest,
     async () => ({ placements: [currentPlacement], deferred: ["tab-c2zkow"] }), ["placement-superset-probe"], retainedLifecycle),
