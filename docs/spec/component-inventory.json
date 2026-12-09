@@ -11320,24 +11320,28 @@
       "name": "debugBar",
       "family": "debug",
       "summary": "head of a shown file, a state file or the timeline: list button, other buttons, path, note; stays at the top of the pane",
-      "spec": null,
+      "spec": "debugBar",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__bar"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugBar"
+          "symbol": "debugBar"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_bar"
+          "symbol": "DebugBar"
         }
       ]
     },
@@ -11428,24 +11432,28 @@
       "name": "debugChoiceRow",
       "family": "debug",
       "summary": "row of the choice of the compared state file, as wide as the view, u-6 above the differences (the page rule .dbg-card__filters,.dbg-card__choice that the filter row shares)",
-      "spec": null,
+      "spec": "debugChoiceRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters"
+          "symbol": ".dbg-card__choice"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugChoiceRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugChoiceRow"
+          "symbol": "debugChoiceRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_choice_row"
+          "symbol": "DebugChoiceRow"
         }
       ]
     },

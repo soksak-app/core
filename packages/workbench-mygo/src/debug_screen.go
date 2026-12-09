@@ -185,7 +185,7 @@ func (s *Shell) drawDebugList(c *ui.Context, st DebugStyle, entries []DebugEntry
 }
 
 func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, textTail bool) {
-	s.drawDebugBar(c, st, func() {
+	s.debugBar(c, func() {
 		s.drawDebugButton(c, st, "core.debug.list", "core.debug.list", "", "목록", nil)
 		s.debugPath(c, file.Path+" · "+sizeText(file.Size))
 		if file.Truncated {
@@ -200,7 +200,7 @@ func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, tex
 }
 
 func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateView) {
-	s.drawDebugBar(c, st, func() {
+	s.debugBar(c, func() {
 		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", nil)
 		s.debugPath(c, state.Path)
 	})
@@ -210,7 +210,7 @@ func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateVie
 		options = append(options, RadioChoice{Value: file, Text: file})
 	}
 	with := state.With
-	s.drawDebugChoiceRow(c, st, func() {
+	s.debugChoiceRow(c, func() {
 		s.controlsSelect(c, "core.debug.state.with", "core.debug.option", "core.settings-tab.select-value", "비교할 상태 파일", "", options, &with, false,
 			"core.debug.state.compare", func(value string) map[string]any { return map[string]any{"with": value} }).FillWidth()
 	})
@@ -239,7 +239,7 @@ func differenceLine(difference DebugDifference) string {
 }
 
 func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTimeline) {
-	s.drawDebugBar(c, st, func() {
+	s.debugBar(c, func() {
 		s.drawDebugButton(c, st, "core.debug.timeline.list", "core.debug.list", "", "목록", nil)
 		label := "따라가기 다시 시작"
 		if timeline.Following {

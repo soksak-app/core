@@ -63,10 +63,15 @@ func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, ite
 	return button
 }
 
-// drawDebugBar draws the head of a shown file, the .dbg-card__bar of packages/workbench/app.css: it stays at the top of the pane.
-func (s *Shell) drawDebugBar(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Sticky().Top(0).Gap(st.BarGap).AlignItems(ui.Center).MinHeight(st.RowH).Padding(st.Space1, 0).Margin(0, 0, st.Space3, 0).Background(st.Card).Children(children)
+// generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugBar draws the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane: a row of no element
+// name, and items draws its items.
+func (s *Shell) debugBar(c *ui.Context, items func()) {
+	ui.Row(c).Padding(s.step("u-2"), 0, s.step("u-8"), 0).FillWidth().Sticky().Top(0).MinHeight(s.metrics.dbgRowH).AlignItems(ui.Center).Gap(s.metrics.dbgBarGap).Background(s.palette.Card).Children(items)
 }
+
+// generated:end debugBar
 
 // generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -163,10 +168,15 @@ func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
 }
 
-// drawDebugChoiceRow draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
-func (s *Shell) drawDebugChoiceRow(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Margin(0, 0, st.Space3, 0).Children(children)
+// generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugChoiceRow draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences: a row of no
+// element name, and items draws its items.
+func (s *Shell) debugChoiceRow(c *ui.Context, items func()) {
+	ui.Row(c).Padding(0, 0, s.step("u-6"), 0).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
 }
+
+// generated:end debugChoiceRow
 
 // drawDebugGroup draws a labelled group column of the view.
 func (s *Shell) drawDebugGroup(c *ui.Context, label string, children func()) {

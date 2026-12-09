@@ -179,7 +179,9 @@ const INTOS = Object.freeze(["href", "title"]);
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-const ROW_LOOK_KEYS = Object.freeze(["wrap", "height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", ...STRUCTURE_KEYS,
+// A row of sticky stays at the top of the scrolling pane that holds it, over the rows that scroll under it, and minHeight is the chrome
+// metric of its least height, as the bar of the debug view (F1987-7.16).
+const ROW_LOOK_KEYS = Object.freeze(["wrap", "sticky", "minHeight", "height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -827,7 +829,8 @@ export function readSpec(spec, declaration) {
       if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
         refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
       }
-      for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      for (const key of ["padX", "gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height !== undefined) textHeight(value.height);
@@ -2675,6 +2678,9 @@ function pageRulesOf(component) {
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
+    // A sticky row stays at the top of its scrolling pane, above the rows that scroll under it (F1987-7.16).
+    if (look.sticky === true) out.push("position:sticky", "top:0", "z-index:1");
+    if (look.minHeight !== undefined) out.push(`min-height:${pageLength(look.minHeight)}`);
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
@@ -3368,6 +3374,8 @@ function goRow(component) {
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true, depth);
   if (look.wrap !== undefined) chain += ".Wrap()";
+  if (look.sticky === true) chain += ".Sticky().Top(0)";
+  if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -5118,6 +5126,8 @@ function rustRow(component) {
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
+  // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
+  if (look.minHeight !== undefined) calls.push(`.min_h(${rowLength(look.minHeight)})`);
   calls.push(...rustStructure(look, undefined, depths[0]));
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);

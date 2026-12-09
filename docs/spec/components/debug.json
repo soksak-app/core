@@ -169,6 +169,79 @@
           "class": "dbg-card__filters"
         }
       }
+    },
+    {
+      "name": "debugBar",
+      "family": "debug",
+      "summary": "the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "sticky": true,
+        "minHeight": "dbg-row-h",
+        "align": "center",
+        "gap": "dbg-bar-gap",
+        "padding": [
+          "u-2",
+          "u-0",
+          "u-8",
+          "u-0"
+        ],
+        "width": "fill",
+        "background": "card"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__bar"
+        }
+      }
+    },
+    {
+      "name": "debugChoiceRow",
+      "family": "debug",
+      "summary": "the row of the choice of the compared state file, as wide as the view, u-6 above the differences",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-6",
+          "u-0"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__choice"
+        }
+      }
     }
   ]
 }

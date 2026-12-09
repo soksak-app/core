@@ -35,6 +35,8 @@ host 호출 `debugFiles()`는 `<config-dir>/logs/` 아래 모든 파일을 `path
 
 모든 파일은 모든 행의 같은 칸에 보기 단추와 저장 단추를 가진다. `core.debug.view {path}`는 host 호출 `debugRead({path})`를 실행하고, 이 호출은 글 파일에는 `{path, size, truncated, kind, text}`로, PNG 파일에는 `{path, size, truncated, kind, image}`로 답한다. `kind`는 `text`나 `image`다. 글 파일의 `text`는 파일의 내용이고, 파일이 더 크면 마지막 262144 byte(문자 경계에서 시작)이며 이때 `truncated`는 true다. PNG 파일의 `image`는 파일 전체의 `data:image/png;base64,` 주소이고 `truncated`는 false다. `logs/` 밖이거나 파일이 아니거나 16 MB보다 큰 PNG 파일이거나 이름이 `.png`인데 PNG signature로 시작하지 않거나 내용이 UTF-8 글이 아닌 다른 파일인 `path`는 그 경로를 밝히는 오류로 거부하고, 화면은 그 오류를 보인다. 화면은 글이나 이미지를 경로와 크기와 함께 보이고, `truncated`가 true이면 `앞부분 생략`을 밝히며, `core.debug.list`를 실행해 목록을 다시 보이는 목록 단추를 둔다. 글은 쓰인 순서(오래된 줄이 먼저)를 유지하고, 화면은 가장 새 줄이 있는 글의 끝으로 스크롤한 채 열린다.
 
+보이는 파일, 상태 파일, 타임라인의 bar는 `docs/spec/components/debug.json`의 `debugBar`다: 최소 `dbg-row-h` 높이의 sticky row로, 항목은 `dbg-bar-gap`만큼 떨어지고 card 색 위에 있으며 위로 `u-2`, 아래로 `u-8`의 padding을 가진다. 그래서 bar 아래의 `u-6` 간격도 card 색이고, 그 아래로 스크롤되는 본문이 비쳐 보이지 않는다. 비교할 상태 파일의 선택은 view만큼 넓고 아래에 `u-6`을 둔 row인 `debugChoiceRow`에 있다.
+
 ## 타임라인
 
 목록 위의 타임라인 단추는 `core.debug.timeline`을 실행하며, `logs/`의 event 파일의 event를 행의 목록 하나로 보인다. 화면은 event 파일을 읽지 않는다. host 호출 `logQuery(request)`([logging](logging.ko.md#질의))로 host에 page 하나를 요청하고, 그 요청과 답은 endpoint 메서드 `log.query`([endpoint](endpoint.ko.md#log-query))와 같으며, 답의 cursor로 파일을 page 단위로 넘긴다. page는 파일 전체를 불러오거나 그리지 않으며 event 1,000,000개의 로그도 page 하나로 열린다.

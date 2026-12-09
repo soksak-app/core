@@ -170,6 +170,8 @@ type metrics struct {
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, noticeBadgeOffset float32
+	// The least height and the gap of the bar of the debug view, which the generated debugBar reads (dbg-row-h and dbg-bar-gap).
+	dbgRowH, dbgBarGap float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -430,6 +432,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-badge-min", &m.noticeBadgeMin)
 	read("notice-badge-radius", &m.noticeBadgeRadius)
 	read("notice-badge-offset", &m.noticeBadgeOffset)
+	read("dbg-row-h", &m.dbgRowH)
+	read("dbg-bar-gap", &m.dbgBarGap)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
 	read("notice-shadow-alpha", &m.noticeShadowAlpha)

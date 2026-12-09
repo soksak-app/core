@@ -109,6 +109,8 @@ export function debugCard(name) {
   el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
   el.querySelector(".dbg-card__save").append(debugNoteElement(document, { name: "core.debug.timeline.warning", text: "" }));
   debugFilterRowElement(el.querySelector(".dbg-card__filters"));
+  for (const bar of el.querySelectorAll(".dbg-card__bar")) debugBarElement(bar);
+  debugChoiceRowElement(el.querySelector(".dbg-card__choice"));
   return el;
 }
 
@@ -142,6 +144,22 @@ export function debugPathElement(doc, { text } = {}) {
   return el;
 }
 // generated:end debugPath
+
+// generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane and returns root. */
+export function debugBarElement(root) {
+  root.className = "dbg-card__bar";
+  return root;
+}
+// generated:end debugBar
+
+// generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the row of the choice of the compared state file, as wide as the view, u-6 above the differences and returns root. */
+export function debugChoiceRowElement(root) {
+  root.className = "dbg-card__choice";
+  return root;
+}
+// generated:end debugChoiceRow
 
 // generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to the wrapping row of the controls of the timeline filter, whose items share its lines and returns root. */

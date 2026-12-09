@@ -361,7 +361,7 @@ impl DebugButton {
 
 /// debug_button draws a button of the view, the workbench button with the role button, which runs the press of button unless it is
 /// disabled. A width sets the width of the button, the width of an action of a file row.
-fn debug_button(
+pub fn debug_button(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     button: DebugButton,
@@ -531,39 +531,57 @@ impl RenderOnce for DebugTitle {
 
 // generated:end debugTitle
 
-/// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
-/// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
-/// u-6 above the body.
-pub fn debug_bar(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    buttons: Vec<DebugButton>,
-    path_text: Option<SharedString>,
-    bar_note: Option<DebugNote>,
-    field: Option<gpui_kit::AnyElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .gap(style.bar_gap)
-        .min_h(style.row_h)
-        .py(style.space1)
-        .mb(style.space3)
-        .bg(style.card)
-        .children(
-            buttons
-                .into_iter()
-                .map(|button| debug_button(binder, style, button, None)),
-        )
-        .when_some(path_text, |bar, text| {
-            bar.child(DebugPath::new(text, style.look.unframed()))
-        })
-        .children(bar_note)
-        // A field of the bar takes the rest of the bar after its buttons, as the text field of the timeline does.
-        .when_some(field, |bar, field| bar.child(div().flex_1().min_w_0().child(field)))
+// generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugBar is the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugBar {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl DebugBar {
+    /// new returns the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugBar {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("dbg-bar-gap"))
+            .min_h(d.length("dbg-row-h"))
+            .pt(self.look.step("u-2"))
+            .pb(self.look.step("u-8"))
+            .w_full()
+            .bg(p.card)
+            .children(self.children)
+    }
+}
+
+// generated:end debugBar
 
 /// debug_file_row draws a file of the list, the element core.debug.file with the role row: its path, its facts (size and modification
 /// time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and u-4 apart, in a row dbg-row-gap
@@ -703,15 +721,52 @@ pub fn debug_group(
     .role("group")
 }
 
-/// debug_choice_row draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
-pub fn debug_choice_row(style: &DebugStyle, choice: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .w_full()
-        .mb(style.space3)
-        .child(choice)
+// generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugChoiceRow is the row of the choice of the compared state file, as wide as the view, u-6 above the differences: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugChoiceRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl DebugChoiceRow {
+    /// new returns the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugChoiceRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugChoiceRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .pb(self.look.step("u-6"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end debugChoiceRow
 
 /// debug_filter_field draws a text field of the filter of the timeline, ControlsTextInput of docs/spec/components/controls.json of the
 /// element name over the state field, filling its line of the wrapping filter row; Enter and the loss of the focus run submit with its

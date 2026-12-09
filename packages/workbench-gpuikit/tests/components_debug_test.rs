@@ -13,9 +13,9 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_debug::{
-        DebugButton, DebugCaption, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
-        debug_file_row, debug_file_text, debug_head, debug_pane, debug_progress, debug_save_row,
-        debug_timeline_row, debug_view,
+        DebugBar, DebugButton, DebugCaption, DebugNote, DebugPath, DebugRow, DebugStyle,
+        debug_actions, debug_button, debug_file_row, debug_file_text, debug_head, debug_pane,
+        debug_progress, debug_save_row, debug_timeline_row, debug_view,
     },
     declarations::declarations,
 };
@@ -401,14 +401,18 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
         move |binder, _, _| {
             let style = style();
             let none: Press = Rc::new(|_, _| {});
-            let bar = debug_bar(
-                binder,
-                &style,
-                vec![DebugButton::new("core.debug.list", "list", none)],
-                Some("logs/app.log · 512 B".into()),
-                Some(DebugNote::new("start cut", style.look.unframed())),
-                None,
-            );
+            let bar = DebugBar::new(style.look.unframed())
+                .part(debug_button(
+                    binder,
+                    &style,
+                    DebugButton::new("core.debug.list", "list", none),
+                    None,
+                ))
+                .part(DebugPath::new(
+                    "logs/app.log · 512 B",
+                    style.look.unframed(),
+                ))
+                .part(DebugNote::new("start cut", style.look.unframed()));
             let body = div()
                 .child(debug_file_text(binder, &style, "first line"))
                 .child(Control {

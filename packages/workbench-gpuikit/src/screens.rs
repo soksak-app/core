@@ -4,7 +4,9 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{App, Bounds, IntoElement, Pixels, Point, SharedString, Size, Window, px};
+use gpui_kit::{
+    App, Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Window, px,
+};
 use jiff::ZonedDateTime;
 use serde_json::json;
 
@@ -12,10 +14,10 @@ use crate::{
     binder::Text,
     components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
-        DebugButton, DebugCaption, DebugFilterRow, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
-        debug_choice_row, debug_file_row, debug_file_text, debug_filter_field,
-        debug_group, debug_head, debug_image, debug_line, debug_pane, debug_progress, debug_rows,
-        debug_save_row, debug_timeline_row, debug_view,
+        DebugBar, DebugButton, DebugCaption, DebugChoiceRow, DebugFilterRow, DebugNote, DebugPath,
+        DebugRow, DebugStyle, debug_actions, debug_button, debug_file_row, debug_file_text,
+        debug_filter_field, debug_group, debug_head, debug_image, debug_line, debug_pane,
+        debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
         Align, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind, toast_line,
@@ -475,14 +477,9 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "목록",
                 draw.press("core.debug.list", json!({})),
             );
-            let bar = debug_bar(
-                binder,
-                &style,
-                vec![list],
-                Some(state.path.clone().into()),
-                None,
-                None,
-            );
+            let bar = DebugBar::new(style.look.unframed())
+                .part(debug_button(binder, &style, list, None))
+                .part(DebugPath::new(state.path.clone(), style.look.unframed()));
             // The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends
             // the comparison.
             let options = std::iter::once(SelectOption {
@@ -513,7 +510,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             .now(state.with.clone().unwrap_or_default())
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));
-            let compare = debug_choice_row(&style, select);
+            let compare = DebugChoiceRow::new(style.look.unframed()).part(select);
             let differences = debug_group(
                 binder,
                 "core.debug.state.differences",
@@ -551,7 +548,10 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 .truncated
                 .then(|| DebugNote::new("앞부분 생략", style.look.unframed()));
             let path = format!("{} · {}", viewing.path, size_text(viewing.size));
-            let bar = debug_bar(binder, &style, vec![list], Some(path.into()), cut, None);
+            let bar = DebugBar::new(style.look.unframed())
+                .part(debug_button(binder, &style, list, None))
+                .part(DebugPath::new(path, style.look.unframed()))
+                .children(cut);
             let body = match &viewing.content {
                 Content::Text(text) => {
                     debug_file_text(binder, &style, text.clone()).into_any_element()
@@ -724,7 +724,14 @@ fn timeline_pane(
     // The text field of the rows, the first of FIELDS, sits in the bar after its buttons and fills the rest of the bar; the other fields
     // and the selects share the lines of DebugFilterRow (docs/spec/debug.md).
     let text = fields.remove(0);
-    let bar = debug_bar(binder, style, buttons, None, omitted, Some(text));
+    let bar = DebugBar::new(style.look.unframed())
+        .children(
+            buttons
+                .into_iter()
+                .map(|button| debug_button(binder, style, button, None)),
+        )
+        .children(omitted)
+        .child(text);
     let filter = selects
         .chain(fields)
         .fold(DebugFilterRow::new(style.look.unframed()), |row, item| {

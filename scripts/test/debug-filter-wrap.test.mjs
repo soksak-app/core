@@ -48,7 +48,8 @@ test("gpuikit draws the filter row with DebugFilterRow and the text field in the
   assert.doesNotMatch(rust, /pub fn debug_filter_row\(/);
   const screens = read("packages/workbench-gpuikit/src/screens.rs");
   assert.match(screens, /DebugFilterRow::new\(/);
-  assert.match(screens, /debug_bar\(binder, style, buttons, None, omitted, Some\(/);
+  // The text field is the last item of the bar of the timeline, DebugBar of the spec since F1987-7.16.
+  assert.match(screens, /\.children\(omitted\)\s*\.child\(text\)/);
 });
 
 test("debug.md no longer gives each filter control a line of its own", () => {
