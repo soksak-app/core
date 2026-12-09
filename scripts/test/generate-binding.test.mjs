@@ -121,7 +121,7 @@ test("a text of no element name has an element with no press, and a color parame
 
 // A parameter becomes a property of the element, so a name that every element already has (a property of HTMLElement and of the
 // elements above it, or a member of the runtime of ui-elements.js) would change how the element acts without a word. The names of the
-// HTML element are read from the HTMLElement of jsdom, not written by hand.
+// HTML element are read, not written by hand.
 test("the plugin binding refuses a parameter whose name every element already has", () => {
   for (const name of ["title", "hidden", "id", "slot", "dir", "lang", "className", "draw", "render", "pressOn"]) {
     const [component] = readSpec({ components: [{ ...button, params: [button.params[0], { name, kind: "text" }], parts: { kind: "button", text: name } }] }, DECLARATION);
@@ -130,6 +130,15 @@ test("the plugin binding refuses a parameter whose name every element already ha
   }
   const [component] = readSpec({ components: [radio] }, DECLARATION);
   assert.doesNotThrow(() => plugin(0).write(component));
+});
+
+// The names come from the interfaces of the DOM of the TypeScript of the repository (lib.dom.d.ts: HTMLElement, Element, Node,
+// EventTarget and their mixins), which follow the standard further than jsdom: jsdom has no popover, inert, showPopover or part.
+test("the plugin binding refuses a parameter named as a member that the DOM of TypeScript declares and jsdom lacks", () => {
+  for (const name of ["popover", "inert", "showPopover", "part", "ariaLabel", "onclick", "addEventListener"]) {
+    const [component] = readSpec({ components: [{ ...button, params: [button.params[0], { name, kind: "text" }], parts: { kind: "button", text: name } }] }, DECLARATION);
+    assert.throws(() => plugin(0).write(component), new RegExp(`no parameter ${name}: every element has a member of that name`), name);
+  }
 });
 
 // The declarations type-check with the TypeScript of the repository (the tsc that builds packages/soksak), so a declaration that
