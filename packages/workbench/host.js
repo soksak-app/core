@@ -182,7 +182,8 @@ function topLayerOfPlacement() {
     drawings: partDrawings(topLayerParts(document)),
     layer: pageTopLayer,
     css: topLayerCss,
-    viewport: { w: innerWidth, h: innerHeight },
+    // The viewport is the window of the document whose parts the request draws.
+    viewport: { w: document.defaultView.innerWidth, h: document.defaultView.innerHeight },
   });
 }
 
