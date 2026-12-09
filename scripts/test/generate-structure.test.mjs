@@ -787,3 +787,18 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
   refused({ ...modified([], [{ name: "disabled", kind: "flag" }]), states: [{ state: "disabled", look: { opacity: "alpha-3" } }] },
     /the state disabled draws an opacity only on a field/);
 });
+
+// A disabled field of the design shows the cursor not-allowed (settings.css .set-input:disabled). mygo sets the cursor of the element,
+// which an editable element takes in place of the text cursor (mygo ui/element.go:1628, ui/runtime.go:1471), and the input of gpuikit sets
+// no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
+test("each host draws the cursor not-allowed of a state of a field", () => {
+  const blocked = read(field({ states: [field().states[0], { state: "disabled", look: { color: "muted", cursor: "not-allowed" } }] }));
+  assert.ok(css(blocked).split("\n").includes("input.sample-field:disabled{color:var(--muted);cursor:not-allowed}"), css(blocked));
+  const drawn = go(blocked);
+  assert.ok(drawn.includes("\tif disabled {\n\t\tfield.Cursor(ui.CursorNotAllowed)\n\t}\n\ts.partFocus("), drawn);
+  const rendered = rust(blocked).split("\n");
+  assert.ok(rendered.includes("            .when(self.disabled, |field| field.cursor_not_allowed())"), rendered.join("\n"));
+  refused(field({ states: [{ state: "disabled", look: { cursor: "wait" } }] }), /the state disabled cursor wait is not not-allowed/);
+  refused({ ...modified([], [{ name: "disabled", kind: "flag" }]), states: [{ state: "disabled", look: { cursor: "not-allowed" } }] },
+    /the state disabled draws a cursor only on a field/);
+});
