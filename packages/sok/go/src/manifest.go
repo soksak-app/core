@@ -51,7 +51,7 @@ const (
 // topLevelKeys are the members that plugin.json may hold (validateManifest).
 var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "service", "preview", "dependencies",
 	"background", "programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
-	"categories", "requires", "grants", "tabOverlays"}
+	"categories", "requires", "grants", "tabOverlays", "ui"}
 
 // pluginCategoryCases is the case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core.
 // The copy beside this file is made by make copy-sok-json.
@@ -779,6 +779,14 @@ func ValidateManifest(value any) error {
 		return fmt.Errorf("plugin.json: plugin id core is reserved for the core root")
 	}
 	where := "plugin " + id
+	// The spec surfaces of the plugin (docs/spec/plugin-ui.md#declaration), read before the compositions that name them.
+	var uiSurfaces map[string]any
+	if raw, ok := manifest["ui"]; ok {
+		if err := checkUi(where, raw); err != nil {
+			return err
+		}
+		uiSurfaces = raw.(map[string]any)["surfaces"].(map[string]any)
+	}
 	if !isText(manifest["name"]) {
 		return fmt.Errorf("%s: name is required", where)
 	}
@@ -885,12 +893,12 @@ func ValidateManifest(value any) error {
 		}
 	}
 	if raw, ok := manifest["surface"]; ok {
-		if err := checkSurface(where, manifest, raw, sidecars); err != nil {
+		if err := checkSurface(where, manifest, raw, sidecars, uiSurfaces); err != nil {
 			return err
 		}
 	}
 	if raw, ok := manifest["sections"]; ok {
-		if err := checkSections(where, id, sidecars, raw); err != nil {
+		if err := checkSections(where, id, sidecars, raw, uiSurfaces); err != nil {
 			return err
 		}
 	}
@@ -898,6 +906,9 @@ func ValidateManifest(value any) error {
 		if err := checkService(where, raw); err != nil {
 			return err
 		}
+	}
+	if err := checkUiNames(where, manifest); err != nil {
+		return err
 	}
 	if raw, ok := manifest["preview"]; ok {
 		if !hasSurface {
@@ -908,7 +919,7 @@ func ValidateManifest(value any) error {
 		}
 	}
 	if raw, ok := manifest["tabOverlays"]; ok {
-		if err := checkTabOverlays(where, raw, sidecars); err != nil {
+		if err := checkTabOverlays(where, raw, sidecars, uiSurfaces); err != nil {
 			return err
 		}
 	}
@@ -1064,7 +1075,7 @@ const (
 // composition}, each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as
 // different program names of 1 to 64 characters, a state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state),
 // and a view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
-func checkTabOverlays(where string, raw any, sidecars []string) error {
+func checkTabOverlays(where string, raw any, sidecars []string, uiSurfaces map[string]any) error {
 	overlays, ok := raw.([]any)
 	if !ok || len(overlays) == 0 || len(overlays) > tabOverlaysMax {
 		return fmt.Errorf("%s: tabOverlays must be a list of 1 to %d overlays", where, tabOverlaysMax)
@@ -1132,7 +1143,7 @@ func checkTabOverlays(where string, raw any, sidecars []string) error {
 		if !has {
 			return fmt.Errorf("%s requires a composition", at)
 		}
-		if err := checkComposition(where+" tab overlay "+id, composition, sidecars); err != nil {
+		if err := checkComposition(where+" tab overlay "+id, composition, sidecars, uiSurfaces); err != nil {
 			return err
 		}
 	}
@@ -1736,7 +1747,7 @@ func hasStringURL(raw any) bool {
 }
 
 // checkSurface checks the surface declaration (validateManifest of the reader).
-func checkSurface(where string, manifest map[string]any, raw any, sidecars []string) error {
+func checkSurface(where string, manifest map[string]any, raw any, sidecars []string, uiSurfaces map[string]any) error {
 	surface, ok := raw.(map[string]any)
 	if !ok {
 		return fmt.Errorf("%s: surface must be an object", where)
@@ -1791,7 +1802,7 @@ func checkSurface(where string, manifest map[string]any, raw any, sidecars []str
 	if !ok {
 		return fmt.Errorf("%s: surface requires a composition", where)
 	}
-	if err := checkComposition(where+" surface", composition, sidecars); err != nil {
+	if err := checkComposition(where+" surface", composition, sidecars, uiSurfaces); err != nil {
 		return err
 	}
 	if raw, ok := surface["unload"]; ok {
@@ -1901,7 +1912,7 @@ func checkOpens(where string, raw any, params any) error {
 
 // checkSections checks the sections of plugin.json (validateManifest of the reader). A section is a view with a composition and a
 // height.
-func checkSections(where, id string, sidecars []string, raw any) error {
+func checkSections(where, id string, sidecars []string, raw any, uiSurfaces map[string]any) error {
 	sections, ok := raw.([]any)
 	if !ok {
 		return fmt.Errorf("%s: sections must be an array", where)
@@ -1936,7 +1947,7 @@ func checkSections(where, id string, sidecars []string, raw any) error {
 		if !has {
 			return fmt.Errorf("%s: section %s requires composition", where, sectionID)
 		}
-		if err := checkComposition(where+" section "+sectionID, composition, sidecars); err != nil {
+		if err := checkComposition(where+" section "+sectionID, composition, sidecars, uiSurfaces); err != nil {
 			return err
 		}
 		height, has := section["height"]
@@ -2813,6 +2824,152 @@ func checkExposes(owner string, raw any) error {
 	return nil
 }
 
+// The UI_VOCABULARY and UI_CAPS of the plugin UI protocol (docs/spec/plugin-ui.json).
+const (
+	uiVocabularyMajor = 1
+	uiVocabularyMinor = 0
+	uiStateBytes      = 4194304
+)
+
+var (
+	uiSurfaceName    = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
+	uiVocabularyForm = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+)
+
+// isSpecFile reports whether the value is a spec file of ui: a path inside the release that ends in .json, with no empty,
+// `.`, `..` or `.binary` segment (isSpecFile of the reader).
+func isSpecFile(value any) bool {
+	path, ok := value.(string)
+	if !ok || path == "" || !strings.HasSuffix(path, ".json") {
+		return false
+	}
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "" || segment == "." || segment == ".." || segment == ".binary" {
+			return false
+		}
+	}
+	return true
+}
+
+// checkUi checks the ui of plugin.json (checkUi of the reader): {vocabulary, surfaces, components?}
+// (docs/spec/plugin-ui.md#declaration). The surface names are read in sorted order, as the other readers read them.
+func checkUi(where string, raw any) error {
+	ui, ok := raw.(map[string]any)
+	_, hasVocabulary := ui["vocabulary"]
+	_, hasSurfaces := ui["surfaces"]
+	valid := ok && hasVocabulary && hasSurfaces
+	for key := range ui {
+		valid = valid && (key == "vocabulary" || key == "surfaces" || key == "components")
+	}
+	if !valid {
+		return fmt.Errorf("%s: ui must be {vocabulary, surfaces, components?}", where)
+	}
+	vocabulary, isString := ui["vocabulary"].(string)
+	var version []string
+	if isString {
+		version = uiVocabularyForm.FindStringSubmatch(vocabulary)
+	}
+	if version == nil {
+		return fmt.Errorf("%s: ui vocabulary must be <major>.<minor>", where)
+	}
+	// The parts have no leading zeros, so compareVersion compares them as numbers of any length.
+	if compareVersion(version[1], strconv.Itoa(uiVocabularyMajor)) != 0 || compareVersion(version[2], strconv.Itoa(uiVocabularyMinor)) > 0 {
+		return fmt.Errorf("%s: ui vocabulary %s is not supported by core %d.%d", where, vocabulary, uiVocabularyMajor, uiVocabularyMinor)
+	}
+	if components, has := ui["components"]; has && !isSpecFile(components) {
+		return fmt.Errorf("%s: ui components must be a path inside the plugin release that ends in .json", where)
+	}
+	surfaces, ok := ui["surfaces"].(map[string]any)
+	if !ok || len(surfaces) == 0 {
+		return fmt.Errorf("%s: ui surfaces must be a non-empty object", where)
+	}
+	for _, name := range sortedKeys(surfaces) {
+		if !uiSurfaceName.MatchString(name) {
+			return fmt.Errorf("%s: ui surface name %s must match ^[a-z][a-z0-9-]{0,63}$", where, name)
+		}
+		surface, ok := surfaces[name].(map[string]any)
+		_, hasSpec := surface["spec"]
+		valid := ok && hasSpec
+		for key := range surface {
+			valid = valid && (key == "spec" || key == "state")
+		}
+		if !valid {
+			return fmt.Errorf("%s: ui surface %s must be {spec, state?}", where, name)
+		}
+		if !isSpecFile(surface["spec"]) {
+			return fmt.Errorf("%s: ui surface %s spec must be a path inside the plugin release that ends in .json", where, name)
+		}
+		rawState, has := surface["state"]
+		if !has {
+			continue
+		}
+		state, ok := rawState.(map[string]any)
+		valid = ok
+		for key := range state {
+			valid = valid && key == "maxBytes"
+		}
+		if !valid {
+			return fmt.Errorf("%s: ui surface %s state must be {maxBytes?}", where, name)
+		}
+		if rawMax, has := state["maxBytes"]; has {
+			if maxBytes, isInteger := integerValue(rawMax); !isInteger || maxBytes < 1 || maxBytes > uiStateBytes {
+				return fmt.Errorf("%s: ui surface %s state maxBytes must be a positive integer up to %d", where, name, uiStateBytes)
+			}
+		}
+	}
+	return nil
+}
+
+// specCompositions are the compositions of the plugin that name a spec surface: the surface, the sections and the tab overlays
+// (specCompositions of the reader).
+func specCompositions(manifest map[string]any) []map[string]any {
+	var compositions []map[string]any
+	add := func(owner any) {
+		if object, ok := owner.(map[string]any); ok {
+			if composition, ok := object["composition"].(map[string]any); ok && composition["kind"] == "spec" {
+				compositions = append(compositions, composition)
+			}
+		}
+	}
+	add(manifest["surface"])
+	for _, member := range []string{"sections", "tabOverlays"} {
+		if list, ok := manifest[member].([]any); ok {
+			for _, item := range list {
+				add(item)
+			}
+		}
+	}
+	return compositions
+}
+
+// checkUiNames runs the cross checks of ui (checkUiNames of the reader): a spec composition requires ui and a service, and every
+// spec surface is named by a composition.
+func checkUiNames(where string, manifest map[string]any) error {
+	specs := specCompositions(manifest)
+	rawUi, hasUi := manifest["ui"]
+	if len(specs) > 0 && !hasUi {
+		return fmt.Errorf("%s: a spec composition requires ui", where)
+	}
+	if _, hasService := manifest["service"]; len(specs) > 0 && !hasService {
+		return fmt.Errorf("%s: a spec composition requires a service", where)
+	}
+	if !hasUi {
+		return nil
+	}
+	named := map[string]bool{}
+	for _, composition := range specs {
+		if name, ok := composition["ui"].(string); ok {
+			named[name] = true
+		}
+	}
+	for _, name := range sortedKeys(rawUi.(map[string]any)["surfaces"].(map[string]any)) {
+		if !named[name] {
+			return fmt.Errorf("%s: ui surface %s is named by no composition", where, name)
+		}
+	}
+	return nil
+}
+
 // checkService checks the service of plugin.json (checkService of the reader): {page}, whose page is a path inside the
 // plugin release that ends in .html (docs/spec/plugins.md#services).
 func checkService(where string, raw any) error {
@@ -2880,13 +3037,26 @@ func isViewPage(value any) bool {
 	return true
 }
 
-// checkComposition checks the composition of a surface (checkComposition of the reader). sidecars are the dependency names.
-func checkComposition(where string, raw any, sidecars []string) error {
+// checkComposition checks the composition of a surface (checkComposition of the reader). sidecars are the dependency names;
+// uiSurfaces are the surfaces of ui, nil without ui.
+func checkComposition(where string, raw any, sidecars []string, uiSurfaces map[string]any) error {
 	composition, ok := raw.(map[string]any)
 	if !ok {
 		return fmt.Errorf("%s: composition must be an object", where)
 	}
 	switch composition["kind"] {
+	case "spec":
+		if _, has := composition["ui"]; !has || len(composition) != 2 {
+			return fmt.Errorf("%s composition: spec composition must be {kind, ui}", where)
+		}
+		// Without ui the cross check of ValidateManifest refuses the plugin with "a spec composition requires ui".
+		if uiSurfaces != nil {
+			name, isString := composition["ui"].(string)
+			if _, named := uiSurfaces[name]; !isString || !named {
+				return fmt.Errorf("%s composition: ui %s is not a surface of ui.surfaces", where, jsFieldText(composition, "ui"))
+			}
+		}
+		return nil
 	case "dom":
 		return fmt.Errorf("%s composition: kind dom is removed; the composition takes kind view", where)
 	case "view":
@@ -2894,7 +3064,7 @@ func checkComposition(where string, raw any, sidecars []string) error {
 	case "hybrid":
 		return fmt.Errorf("%s composition: kind hybrid is removed; the composition takes kind view", where)
 	}
-	return fmt.Errorf("%s composition: composition kind must be view", where)
+	return fmt.Errorf("%s composition: composition kind must be view or spec", where)
 }
 
 // checkView checks the view composition: its page, its regions and its overlays.
