@@ -11,8 +11,36 @@ use crate::binder::Element;
 /// NO_ELEMENT is the name of a target that the element tree does not hold.
 const NO_ELEMENT: &str = "unknown";
 
-/// Hit is an element of the tree of a frame: its element name and its index among the elements of that name.
-type Hit = (SharedString, usize);
+/// Hit is an element of the tree of a frame: its element name, its item and its index among the elements of that name. A row of a
+/// keyed list is the same row by its name and item whatever its index, as page and mygo key the row; an element of no row (empty
+/// item) is the same element by its name and index.
+#[derive(Clone, Debug, PartialEq)]
+struct Hit {
+    name: SharedString,
+    item: SharedString,
+    index: usize,
+}
+
+impl Hit {
+    /// of returns the hit of element.
+    fn of(element: &Element) -> Self {
+        Self {
+            name: element.name.clone(),
+            item: element.item.clone(),
+            index: element.index,
+        }
+    }
+
+    /// is tells whether other is the same element as self: by name and item for a row, else by name and index.
+    fn is(&self, other: &Self) -> bool {
+        self.name == other.name
+            && if self.item.is_empty() {
+                other.item.is_empty() && self.index == other.index
+            } else {
+                self.item == other.item
+            }
+    }
+}
 
 /// PointerSequence holds the last pointer sequence of a window: the number of presses, the names of the targets of the press, the
 /// release and the click, whether the pressed element was still in the tree at the release, and the path of the press.
@@ -48,9 +76,7 @@ impl PointerSequence {
         self.up = Some(path_name(&path));
         let mut lost = false;
         if let Some(pressed) = self.pressed.last() {
-            let connected = tree
-                .iter()
-                .any(|element| element.name == pressed.0 && element.index == pressed.1);
+            let connected = tree.iter().any(|element| pressed.is(&Hit::of(element)));
             self.pressed_connected = Some(connected);
             lost = !connected;
         }
@@ -61,7 +87,7 @@ impl PointerSequence {
             .pressed
             .iter()
             .zip(&path)
-            .take_while(|(pressed, released)| pressed == released)
+            .take_while(|(pressed, released)| pressed.is(released))
             .count();
         self.click = Some(path_name(&self.pressed[..shared]));
     }
@@ -91,7 +117,7 @@ fn path_at(tree: &[Element], at: Point<Pixels>) -> Vec<Hit> {
     };
     holding[..=target]
         .iter()
-        .map(|element| (element.name.clone(), element.index))
+        .map(|element| Hit::of(element))
         .collect()
 }
 
@@ -100,5 +126,5 @@ fn path_at(tree: &[Element], at: Point<Pixels>) -> Vec<Hit> {
 fn path_name(path: &[Hit]) -> String {
     // default: a place that no element of the tree holds is unknown, as on the mygo host.
     path.last()
-        .map_or_else(|| NO_ELEMENT.to_string(), |(name, _)| name.to_string())
+        .map_or_else(|| NO_ELEMENT.to_string(), |hit| hit.name.to_string())
 }
