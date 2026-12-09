@@ -22,10 +22,10 @@ use crate::{
         OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
         ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers, ThemeSwatch, account_list,
         account_new, browse_card, browse_head, browse_more, contribution_line, field_error,
-        find_card, foot, key_line, list_section, look_preview, main_column, menu, page_column,
-        page_head, pane, plugin_list, plugin_tool, result_row, scope_mark, secret_control, section,
-        set_editor, set_list, settings_row, settings_tab as tab, setup_status_rows, side_list,
-        theme_swatches, toast, value_chips, wide_row,
+        find_card, foot, key_line, list_section, look_preview, main_column, menu, order_row,
+        page_column, page_head, pane, plugin_list, plugin_tool, result_row, scope_mark,
+        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
+        setup_status_rows, side_list, theme_swatches, toast, value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -1434,6 +1434,23 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 .rows
                 .iter()
                 .filter_map(|row| {
+                    // An Order is its card as one row of the result, the side list without the line under its box
+                    // ([search](../../../docs/spec/settings.md#search)).
+                    if row.item["component"] == "Order" {
+                        let plugin = prefix.strip_suffix('.').map(str::to_string);
+                        let list = SideList::declared(&row.item, &prefix, plugin);
+                        let card = side_list(
+                            draw.binder,
+                            &draw.look,
+                            list.order.clone(),
+                            side_rows(draw, &list),
+                        );
+                        return Some((
+                            false,
+                            result_row(look, &row.group, order_row(card, None::<Caption>))
+                                .into_any_element(),
+                        ));
+                    }
                     let drawn = item_row(draw, look, &row.item, &prefix)?;
                     Some((
                         false,
