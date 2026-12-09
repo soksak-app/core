@@ -3331,7 +3331,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.line !== undefined) {
     // The line of a scale multiplies the text size of the shell at that step.
     const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : length(look.size));
-    chain += `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))`;
+    // A chrome line other than line-height is a line of whole points (the caption line of the design), rounded up (lineUp).
+    chain += look.line === "line-height" ? `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))` : `.FixedLineHeight(s.lineUp(${base}, s.metrics.${goName(look.line)}))`;
   }
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
@@ -4432,7 +4433,7 @@ function rustLook(component, look, indent) {
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
     // A chrome number of the line is that number times the size (line_of); the line-height of the page is line(), as before.
-    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : `.line_height(self.look.line_of(${size}, ${JSON.stringify(look.line)}))`);
+    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : `.line_height(self.look.line_up(${size}, ${JSON.stringify(look.line)}))`);
   }
   if (look.weight !== undefined) {
     calls.push(`.font_weight(${rustWeight(look.weight)})`);
