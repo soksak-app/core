@@ -386,6 +386,42 @@ int main(int argc, char **argv) {
     check(strcmp(g_ptr_array_index(messages[viewContext], before), "{\"error\":\"the view channel message is not JSON\"}") == 0,
           "a value that is not JSON arrives as an error", g_ptr_array_index(messages[viewContext], before));
 
+    // A message that holds a number that JSON writes as null is refused with the path of the number and the view, a refused call
+    // is answered in the page with -32602, and a refused reply is passed on as the error of the reply, so neither stays open
+    // (docs/spec/native-surfaces.md#view-surfaces, view channel item 8).
+    before = messageCount(viewContext);
+    evaluate(view, "addEventListener('message', (event) => { if (event.data?.sok === 1 && event.data.id === 7) "
+                   "document.title = 'answered ' + event.data.error?.code + ' ' + event.data.error?.message; });"
+                   "window.webkit.messageHandlers['sok-view'].postMessage({ event: 'probe', value: [1, { at: Infinity }] });"
+                   "window.webkit.messageHandlers['sok-view'].postMessage({ sok: 1, id: 7, command: 'probe.run', params: { v: NaN } });"
+                   "window.webkit.messageHandlers['sok-view'].postMessage({ sok: 1, reply: 9, result: { v: -Infinity } });");
+    countWait nonFinite = {viewContext, before + 3};
+    eventWait("the messages that hold numbers JSON writes as null arrive", messagesArrived, &nonFinite);
+    char *refused = member(g_ptr_array_index(messages[viewContext], before), "error");
+    check(g_str_has_prefix(refused, "\"view probe ") &&
+              strstr(refused, ": the view channel message is not JSON: message.value[1].at is Infinity\"") != NULL,
+          "a message with Infinity is refused with its path and its view", refused);
+    g_free(refused);
+    refused = member(g_ptr_array_index(messages[viewContext], before + 1), "error");
+    check(strstr(refused, ": the view channel message is not JSON: message.params.v is NaN\"") != NULL,
+          "a call with NaN is refused with its path", refused);
+    g_free(refused);
+    check(strcmp(g_ptr_array_index(messages[viewContext], before + 2),
+              "{\"message\":{\"sok\":1,\"reply\":9,\"error\":{\"code\":-32000,\"message\":\"the view channel message is not JSON: "
+              "message.result.v is -Infinity\"}}}") == 0,
+          "a reply with -Infinity is passed on as the error of the reply", g_ptr_array_index(messages[viewContext], before + 2));
+    check(errorText("view probe soksak://probe/ui/page.html: the view channel message is not JSON: message.result.v is -Infinity") != NULL,
+          "the refused reply writes its reason", NULL);
+    // The answer of the call is a window message posted before the next one, so the title is read at a later window message.
+    evaluate(view, "addEventListener('message', (event) => { if (event.data === 'probe.after') "
+                   "window.webkit.messageHandlers['sok-view'].postMessage({ event: 'probe.after', title: document.title }); });"
+                   "window.postMessage('probe.after', location.origin);");
+    countWait after = {viewContext, before + 4};
+    eventWait("the window message after the answer arrives", messagesArrived, &after);
+    const char *afterText = g_ptr_array_index(messages[viewContext], before + 3);
+    check(strstr(afterText, "answered -32602 view probe ") && strstr(afterText, "message.params.v is NaN"),
+          "the refused call is answered in the page", afterText);
+
     // A reload, which the page itself starts, would replace the document whose registrations the main page holds; the view keeps
     // its first document, and a move to a fragment keeps the document.
     guint readyMessages = messageCount(viewContext);
