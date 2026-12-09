@@ -23,6 +23,7 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
     plugin_state::Release,
+    program_state::page_text,
     registry::{
         Changed, FAILED, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED,
         answer,
@@ -30,6 +31,12 @@ use soksak_workbench_gpuikit::{
     shell::{Applied, Model, Project, Screen, Shell},
     surfaces::{FrameLayout, Slot},
 };
+
+/// written returns value as a client reads it from the text that the workbench writes, each number as JSON.stringify writes it
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+fn written(value: Value) -> Value {
+    serde_json::from_str(&page_text(&value)).expect("the page text reads as JSON")
+}
 
 /// project returns a project of two spaces whose first space holds the cards a, with the tabs a1 and a2, and b beside it.
 fn project(id: &str, pinned: bool) -> Project {
@@ -1675,7 +1682,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     let root = &layout["root"];
     assert_eq!(
         (&root["direction"], &root["size"]),
-        (&json!("row"), &json!(1.0))
+        (&json!("row"), &written(json!(1.0)))
     );
     let frame = |node: &Value| -> (f64, f64, f64, f64) {
         let number = |member: &str| node["frame"][member].as_f64().expect("a frame member");
@@ -1984,8 +1991,10 @@ fn the_surfaces_status_lists_the_views_and_an_element_rectangle_of_a_view_is_in_
     let (_, reply) = sent(&host).pop().expect("the reply of element.rect");
     assert_eq!(
         reply,
-        json!({"id": 3, "result": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5, "zoom": 1,
+        written(
+            json!({"id": 3, "result": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5, "zoom": 1,
             "role": null, "document": {"x": 0, "y": 0}}})
+        )
     );
 }
 
@@ -4121,7 +4130,10 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
     let value = grid(&shell, cx);
     assert_eq!(
         sent(&host),
-        vec![("exposureReply".into(), json!({"id": 1, "result": value}))]
+        vec![(
+            "exposureReply".into(),
+            written(json!({"id": 1, "result": value}))
+        )]
     );
     deliver(&shell, cx, request(2, "status.get", "core.nothing"));
     assert_eq!(
@@ -4137,7 +4149,7 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
         [
             (
                 "exposureChanged".into(),
-                json!({"name": "core.grid", "value": value})
+                written(json!({"name": "core.grid", "value": value}))
             ),
             ("exposureReply".into(), json!({"id": 3, "result": null})),
         ],
@@ -4149,7 +4161,7 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
     let changes = sent(&host);
     assert_eq!(changes.len(), 5, "the selected tab a2");
     assert_eq!(changes[4].0, "exposureChanged");
-    assert_eq!(changes[4].1["value"], grid(&shell, cx));
+    assert_eq!(changes[4].1["value"], written(grid(&shell, cx)));
     assert_eq!(changes[4].1["value"]["cards"][0]["active"], "a2");
     deliver(&shell, cx, request(4, "status.unwatch", "core.grid"));
     press(&binder, cx, "core.card.tab", 0);
@@ -4185,13 +4197,13 @@ fn the_shell_answers_the_element_requests_of_the_host_through_the_host_calls() {
     let result = &replies[0].1["result"];
     assert_eq!(replies[0].1["id"], 5);
     assert_eq!(
-        (
+        json!([
             &result["x"],
             &result["y"],
             &result["width"],
             &result["height"]
-        ),
-        (&json!(x), &json!(y), &json!(width), &json!(height))
+        ]),
+        written(json!([x, y, width, height]))
     );
     deliver(
         &shell,
