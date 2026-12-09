@@ -10931,7 +10931,7 @@ impl Render for Shell {
                     false => root,
                 };
                 let anchor = model.picker_anchor(&self.binder, self.plane);
-                match card_commands::layer(&draw, anchor, height) {
+                match card_commands::layer(&draw, anchor) {
                     Some(layer) => root.part(layer),
                     None => root,
                 }

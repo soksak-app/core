@@ -368,6 +368,19 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerLayer draws the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor as the
+// element name labelled by label: a row, and items draws its items.
+func (s *Shell) pickerLayer(c *ui.Context, name, label string, items func(), grouped bool) {
+	row := ui.Column(s.binder.Name(c, name, "")).MaxHeight(s.frameLength(float32(s.options.Declared.ChromeNumber("picker-max-h", "px")))).Padding(s.frameLength(s.step("u-2")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-2"))).MinWidth(s.frameLength(s.step("w-picker-min"))).MaxWidth(s.frameLength(s.step("w-picker"))).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.radiusRatio("r-sm-ratio")).Shadow(0, s.frameLength(s.step("u-6")), s.frameLength(s.step("u-16")), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("picker-shadow-alpha", "")))).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).Role(ui.RoleGroup).Label(label)
+	if grouped {
+		row.MaxWidth(s.frameLength(s.step("w-picker-grouped"))).MaxHeight(min(s.frameLength(float32(s.options.Declared.ChromeNumber("picker-grouped-max-h", "px"))), s.windowLess(c, s.frameLength(s.step("u-12")))))
+	}
+	row.Children(items)
+}
+
+// generated:end pickerLayer
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

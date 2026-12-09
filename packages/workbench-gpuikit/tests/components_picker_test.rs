@@ -14,7 +14,7 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_picker::{
         PickerEntry, PickerPlace, picker_group, picker_head, picker_item, picker_layer,
-        picker_lengths, picker_list, picker_size,
+        picker_lengths, picker_list,
     },
     declarations::declarations,
 };
@@ -59,15 +59,15 @@ impl Render for Picker {
         };
         let log = self.log.clone();
         let look = look();
-        let radius = px(10.);
         Root::new(binder.clone()).child(picker_layer(
+            binder,
             &look,
-            radius,
             PickerPlace::Below {
                 anchor: anchor(),
                 start: true,
             },
-            picker_size(&look, false, px(600.)),
+            "Move the tab to",
+            false,
             Rc::new(move |_, _| log.borrow_mut().push("close".to_string())),
             Vec::new(),
             div()
@@ -97,6 +97,10 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
     });
     cx.update(|window, cx| window.draw(cx).clear(cx));
     let tree = binder.tree();
+    // The card is the generated PickerLayer, named by its element and labelled by the question.
+    let card = named(&tree, "core.picker.layer");
+    assert_eq!(card.len(), 1);
+    assert_eq!(card[0].role, Some("group"));
     assert_eq!(named(&tree, "core.picker.group-icon").len(), 1);
     assert_eq!(named(&tree, "core.picker.group-name").len(), 1);
     assert_eq!(named(&tree, "core.picker.item-icon").len(), 2);

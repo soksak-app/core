@@ -1618,7 +1618,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -1633,6 +1633,9 @@ export function readSpec(spec, declaration) {
         if (value.dim !== "document") refuse(name, `the page dim ${value.dim} is not document`);
         if (component.look.dim === undefined) refuse(name, "the page dim needs a look dim");
       }
+      // A row of the page target scroll scrolls its items on the page, where they are its children, while mygo and gpuikit scroll an inner
+      // list of their own, as the picker layer (F1987-8.68).
+      if (value.scroll !== undefined && value.scroll !== true) refuse(name, "the page scroll is not true");
       // The page takes the frame factor of a container that it zooms already, so a part of the frame there writes no zoom of its own.
       for (const key of value.inherits ?? []) if (!(key === "font" || (key === "frame" && target === "page"))) refuse(name, `the target ${target} inherits ${key}`);
       if (value.inherits?.includes("frame") && component.look.frame !== true) refuse(name, `the target ${target} inherits frame of a part that is not of the frame`);
@@ -3576,7 +3579,9 @@ function carryFrame(rule) {
     const at = declaration.indexOf(":");
     const property = declaration.slice(0, at);
     if (!CARRIED_PROPERTIES.has(property)) return declaration;
-    const times = (value) => (value === "0" || value === "var(--fill)" || value.startsWith("rgb(") || value.startsWith("min(") ? value
+    const times = (value) => (value === "0" || value === "var(--fill)" || value.startsWith("rgb(") || value.startsWith("min(")
+      // The radius of a ratio is the theme radius, which no frame factor scales, as each host draws it (F1987-8.68).
+      || value.startsWith("round(") ? value
       : value.startsWith("calc(") ? `calc(${value.slice(4)} * var(--frame-text))` : `calc(${value} * var(--frame-text))`);
     return `${property}:${cssValues(declaration.slice(at + 1)).map(times).join(" ")}`;
   }).join(";")}}`);
@@ -3614,6 +3619,7 @@ function pageRulesOf(component) {
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push("flex:1 1 0", "min-width:0");
     if (look.clip === true) out.push("position:relative", "overflow:hidden");
+    if (component.targets.page.scroll === true) out.push("overflow-y:auto", "scrollbar-width:thin");
     // A sticky row stays at the top of its scrolling pane, above the rows that scroll under it (F1987-7.16).
     if (look.sticky === true) out.push("position:sticky", "top:0", "z-index:1");
     const padded = paddedHeight(look);

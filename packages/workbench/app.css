@@ -601,13 +601,14 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 
 /* The picker layer is a DOM element. Its z is lower than the surface and only the overlapping surface is hidden.
    A higher z would be hidden by the surface in the application. */
-.picker{position:absolute;z-index:41;min-width:calc(var(--w-picker-min) * var(--frame-text));max-width:calc(var(--w-picker) * var(--frame-text));max-height:calc(var(--picker-max-h) * var(--frame-text));
-  overflow-y:auto;scrollbar-width:thin;padding:calc(var(--u-2) * var(--frame-text));
-  background:var(--card);border-radius:var(--r-sm);
-  border:var(--bw) solid var(--edge);box-shadow:0 calc(var(--u-6) * var(--frame-text)) calc(var(--u-16) * var(--frame-text)) rgb(0 0 0 / var(--picker-shadow-alpha))}
+/* The plane places the picker card at its anchor over the cards; the card itself is pickerLayer of docs/spec/components/menu.json. */
+.plane > .picker{position:absolute;z-index:41}
+/* generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.picker{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;max-height:calc(var(--picker-max-h) * var(--frame-text));padding:calc(var(--u-2) * var(--frame-text));min-width:calc(var(--w-picker-min) * var(--frame-text));max-width:calc(var(--w-picker) * var(--frame-text));border:var(--bw) solid var(--edge);border-radius:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));background:var(--card);box-shadow:0 calc(var(--u-6) * var(--frame-text)) calc(var(--u-16) * var(--frame-text)) rgb(0 0 0 / var(--picker-shadow-alpha));line-height:var(--line-height)}
+.picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
+/* generated:end pickerLayer */
 .picker[hidden]{display:none}
 /* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
-.picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
 .picker--grouped .picker__group svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */

@@ -4995,7 +4995,7 @@
       "name": "pickerLayer",
       "family": "menu",
       "summary": "The popover menu of the workbench (card menus, add menu, tab list, space apps, tab context menu), anchored below its trigger or at the pointer.",
-      "spec": null,
+      "spec": "pickerLayer",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -5013,44 +5013,20 @@
           "symbol": ".picker--grouped"
         },
         {
-          "file": "packages/workbench/picker-layer.js",
-          "symbol": "fillPicker"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "plane"
+          "symbol": "pickerLayerElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerLayer"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/picker.go",
-          "symbol": "readPickerMetrics"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerLayer"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_layer"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_menu"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_size"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_list"
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "PickerLayer"
         }
       ]
     },

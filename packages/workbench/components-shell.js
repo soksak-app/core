@@ -141,6 +141,17 @@ export function pickerHead(ask, doc = document) {
   return pickerHeadElement(doc, { text: ask });
 }
 
+// generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor, the group of the element name and the label and returns root. */
+export function pickerLayerElement(root, { name, label, grouped = false } = {}) {
+  root.className = "picker";
+  root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  root.classList.toggle("picker--grouped", grouped);
+  return root;
+}
+// generated:end pickerLayer
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {

@@ -1212,6 +1212,98 @@ impl RenderOnce for ChromeBarAdd {
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerLayer is the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor: a row in
+/// card, recorded as the element of its name with the role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct PickerLayer {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    grouped: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl PickerLayer {
+    /// new returns the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        grouped: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            grouped,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for PickerLayer {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for PickerLayer {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .max_h(self.look.length("picker-max-h"))
+            .pt(self.look.step("u-2"))
+            .pr(self.look.step("u-2"))
+            .pb(self.look.step("u-2"))
+            .pl(self.look.step("u-2"))
+            .min_w(self.look.step("w-picker-min"))
+            .max_w(self.look.step("w-picker"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.radius_ratio("r-sm-ratio"))
+            .line_height(gpui_kit::relative(d.number("line-height")))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("picker-shadow-alpha")),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.step("u-6")),
+                blur_radius: self.look.step("u-16"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .when(self.grouped, |row| {
+                row.max_w(self.look.step("w-picker-grouped")).max_h(
+                    self.look
+                        .length("picker-grouped-max-h")
+                        .min(window.viewport_size().height - self.look.step("u-12")),
+                )
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end pickerLayer
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

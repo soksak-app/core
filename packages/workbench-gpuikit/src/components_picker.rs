@@ -3,24 +3,24 @@
 //! place from the `Positioner` of `gpui_base`, which anchors it below its trigger, flips it when no room is below and keeps it in the
 //! window; the open state and the dismissal belong to the picker model of the workbench, which runs `core.picker.close` for a press
 //! outside the layer and the commands of the keys of the shortcut table, which the layer takes while it holds the keyboard. Each
-//! component takes its measures from the chrome tokens of `workbench.json` and its colors from the look; the radius setting comes
-//! from the caller.
+//! component takes its measures from the chrome tokens of `workbench.json` and its colors from the look; the card of the layer is the
+//! generated `PickerLayer`.
 
 use std::{collections::HashMap, rc::Rc};
 
 use gpui_kit::{
-    Anchor, AnyElement, App, Bounds, BoxShadow, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, ParentElement, Pixels, Point, RenderOnce, SharedString, Size,
-    StatefulInteractiveElement, Styled, Window,
+    Anchor, AnyElement, App, Bounds, InteractiveElement, IntoElement, KeyDownEvent, Keystroke,
+    ParentElement, Pixels, Point, RenderOnce, SharedString, StatefulInteractiveElement, Styled,
+    Window,
     base::{Align, POPUP_PRIORITY, Placement, Positioner},
-    deferred, div, point, px, relative, rgba, svg,
+    deferred, div, px, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, mix, transparent},
+    components::FrameLook,
     components_binder::Bound,
-    components_chrome::{PickerGroup, PickerHead, PickerItem},
+    components_chrome::{PickerGroup, PickerHead, PickerItem, PickerLayer},
     declarations::declarations,
 };
 
@@ -100,11 +100,6 @@ impl Lengths {
     }
 }
 
-/// rounded returns the radius setting radius by the chrome ratio ratio, rounded to a point (`--r-sm`).
-fn rounded(radius: Pixels, ratio: &str) -> Pixels {
-    px((f32::from(radius) * declarations().number(ratio)).round())
-}
-
 /// PickerPlace is where the layer stands: below its anchor, the bounds of the element that opened it in the last frame, with its
 /// start or its end edge on the edge of the anchor, or at a position in the window when the anchor is not drawn.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -113,42 +108,22 @@ pub enum PickerPlace {
     At(Point<Pixels>),
 }
 
-/// picker_size returns the largest size of the layer at look, by the lengths of the case `docs/spec/cases/picker-lengths.json`, as each
-/// picker component names them: `maxW` by `maxH`, or, for a layer whose items stand in groups, `groupedMaxW` by the smaller of
-/// `groupedMaxH` and the window height less `groupedMargin`.
-pub fn picker_size(look: &FrameLook, grouped: bool, window_height: Pixels) -> Size<Pixels> {
-    let l = Lengths::of(look);
-    if grouped {
-        Size {
-            width: l.get("groupedMaxW"),
-            height: l
-                .get("groupedMaxH")
-                .min(window_height - l.get("groupedMargin")),
-        }
-    } else {
-        Size {
-            width: l.get("maxW"),
-            height: l.get("maxH"),
-        }
-    }
-}
-
-/// picker_layer draws the layer of the picker at place, at most max in size, above the other objects of the window, the `.picker` of
-/// the design: a column at least `minW` wide with the padding `outerPad` and the line height `line-height`, on the
-/// card fill with the edge line of the theme border width, the middle radius of the radius setting by `r-sm-ratio`, and the shadow
-/// `shadowY`, `shadowBlur` in black at `picker-shadow-alpha`. Below its anchor it stands `anchorGap` away.
-/// The panel takes the pointer over its bounds and runs close for a press outside it, and it holds the keyboard while it is open and
-/// runs the press of each key of keys, a keystroke of GPUI with its press ([LayerKeys]).
+/// picker_layer draws the layer of the picker at place, above the other objects of the window: the generated card [PickerLayer] of
+/// `docs/spec/components/menu.json`, named `core.picker.layer` and labelled by title, grouped when the items of the layer stand in
+/// groups, inside the `Positioner` of `gpui_base`, which stands `anchorGap` below its anchor. The panel takes the pointer over its
+/// bounds and runs close for a press outside it, and it holds the keyboard while it is open and runs the press of each key of keys, a
+/// keystroke of GPUI with its press ([LayerKeys]).
+#[allow(clippy::too_many_arguments)]
 pub fn picker_layer(
+    binder: &Rc<Binder>,
     look: &FrameLook,
-    radius: Pixels,
     place: PickerPlace,
-    max: Size<Pixels>,
+    title: impl Into<SharedString>,
+    grouped: bool,
     close: Press,
     keys: Vec<(String, Press)>,
     content: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declarations();
     let l = Lengths::of(look);
     let positioner = match place {
         PickerPlace::Below { anchor, start } => Positioner::side(anchor)
@@ -157,37 +132,16 @@ pub fn picker_layer(
             .offset(l.get("anchorGap")),
         PickerPlace::At(position) => Positioner::corner(Anchor::TopLeft, position),
     };
-    let shadow = mix(
-        rgba(0x000000ff),
-        declared.number("picker-shadow-alpha"),
-        transparent(),
-    );
     let panel = div()
         .id("core.picker")
         .occlude()
-        .flex()
-        .flex_col()
-        .min_w(l.get("minW"))
-        .max_w(max.width)
-        .max_h(max.height)
-        .p(l.get("outerPad"))
-        .line_height(relative(declared.number("line-height")))
-        .bg(look.palette.card)
-        .border(look.palette.bw)
-        .border_color(look.palette.edge)
-        .rounded(rounded(radius, "r-sm-ratio"))
-        .shadow(vec![BoxShadow {
-            color: shadow.into(),
-            offset: point(px(0.), l.get("shadowY")),
-            blur_radius: l.get("shadowBlur"),
-            spread_radius: px(0.),
-            inset: false,
-        }])
         .on_mouse_down_out(move |_, window, cx| close(window, cx))
-        .child(LayerKeys {
-            keys,
-            content: content.into_any_element(),
-        });
+        .child(
+            PickerLayer::new(binder, "core.picker.layer", title, grouped, *look).child(LayerKeys {
+                keys,
+                content: content.into_any_element(),
+            }),
+        );
     deferred(positioner.margin(px(0.)).occlude().child(panel)).with_priority(POPUP_PRIORITY)
 }
 
@@ -265,16 +219,15 @@ pub enum PickerRow {
     Item(PickerEntry, Press),
 }
 
-/// picker_menu draws the layer of the picker at place, at most max in size, with the question title over the list of rows, each
+/// picker_menu draws the layer of the picker at place, grouped when its items stand in groups, with the question title over the list of rows, each
 /// heading drawn by [picker_group] and each item by [picker_item]; a press outside the layer runs close, and each key of keys runs its
 /// press while the layer holds the keyboard.
 #[allow(clippy::too_many_arguments)]
 pub fn picker_menu(
     binder: &Rc<Binder>,
     look: &FrameLook,
-    radius: Pixels,
     place: PickerPlace,
-    max: Size<Pixels>,
+    grouped: bool,
     close: Press,
     keys: Vec<(String, Press)>,
     title: impl Into<SharedString>,
@@ -286,11 +239,13 @@ pub fn picker_menu(
         }
         PickerRow::Item(item, press) => picker_item(binder, look, item, press).into_any_element(),
     });
+    let title: SharedString = title.into();
     picker_layer(
+        binder,
         look,
-        radius,
         place,
-        max,
+        title.clone(),
+        grouped,
         close,
         keys,
         div()

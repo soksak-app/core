@@ -1413,7 +1413,8 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.68",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "const ROW_MODIFIER_KEYS" },
+      { file: "packages/workbench-mygo/src/components_picker.go", symbol: "func (s *Shell) drawPickerLayer(" },
+      { file: "packages/workbench-gpuikit/src/components_picker.rs", symbol: "pub fn picker_layer(" },
     ],
     tests: [
       { file: "scripts/test/generate-picker-layer.test.mjs", id: "the page scrolls a row of the page target scroll, which the other hosts scroll in an inner list, and keeps a ratio radius unscaled" },

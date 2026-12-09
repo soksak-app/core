@@ -190,6 +190,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["chromeBarAdd"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBarAdd(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"), specTextOr(n, "place", "project"))
 	}
+	kinds["pickerLayer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.pickerLayer(c, n.Expose, specText(n, "label"), children, specFlag(n, "grouped"))
+	}
 	kinds["pickerHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerHead(c, specText(n, "text"))
 	}
@@ -366,6 +369,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["chromeSettingsChipOpen"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSettingsChipClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["pickerLayer"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
 	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}

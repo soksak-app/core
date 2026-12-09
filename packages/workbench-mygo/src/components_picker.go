@@ -25,19 +25,16 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 		default:
 			panel.Absolute().Left(min(layer.x, max(0, width-metrics.maxW))).Top(min(layer.y, max(0, height-metrics.maxH)))
 		}
-		maxW, maxH := metrics.maxW, metrics.maxH
-		if len(layer.groups) > 0 {
-			maxW, maxH = metrics.groupedMaxW, min(metrics.groupedMaxH, height-metrics.groupedMargin)
-		}
-		lineHeight := s.options.Declared.ChromeNumber("line-height", "px")
-		panel.Margin(metrics.anchorGap, 0, 0, 0).KeepAll().MinWidth(metrics.minW).MaxWidth(maxW).MaxHeight(maxH).Column().Padding(metrics.outerPad).LineHeight(float32(lineHeight)).
-			Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusMiddle()).Label(layer.title).
-			Shadow(0, metrics.shadowY, metrics.shadowBlur, 0, ui.RGBA(0, 0, 0, metrics.shadowAlpha)).Children(func() {
-			// A layer without a question, such as the menu of a tab without a title, draws no head, so it opens with no empty first row.
-			if layer.title != "" {
-				s.pickerHead(c, layer.title)
-			}
-			s.drawPickerList(c, metrics)
+		// The panel places the card, the generated pickerLayer of docs/spec/components/menu.json, one anchor gap below its anchor; a layer
+		// whose items stand in groups is the grouped card.
+		panel.Margin(metrics.anchorGap, 0, 0, 0).KeepAll().Children(func() {
+			s.pickerLayer(c, "core.picker.layer", layer.title, func() {
+				// A layer without a question, such as the menu of a tab without a title, draws no head, so it opens with no empty first row.
+				if layer.title != "" {
+					s.pickerHead(c, layer.title)
+				}
+				s.drawPickerList(c, metrics)
+			}, len(layer.groups) > 0)
 		})
 		// The focus stands in the layer, so the panel takes each key of a row of core.picker.close ahead of the move of the focus by Tab.
 		for _, row := range s.keys.rowsOf("core.picker.close") {
