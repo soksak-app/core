@@ -32,10 +32,15 @@ void *sp_webview_window_composition(void *mainWebview);
 // The view that holds the surface hosts of window: the window composition of its registered main web view, or its native view. A
 // window with neither gives NULL.
 void *sp_window_composition(void *window);
-// The native view of window, which holds the surface hosts of a window without a main web view: an empty view that the framework
-// of the window puts in its content view (docs/spec/native-surfaces.md#surface-host-container). The first call makes it, and the
-// window keeps it until it closes.
+// The native view of window, which holds the surface hosts of a window without a main web view: a window composition without a main
+// web view, with the container of the surface hosts and the window overlays, that the framework of the window puts in its content
+// view, below its own view as mygo does or above it through sp_composition_view_open (docs/spec/native-surfaces.md#surface-host-container).
+// The first call makes it, and the window keeps it until it closes.
 void *sp_window_native_view(void *window);
+// Marks view, a native view that sp_window_native_view made, as lying above the view of the framework that draws the workbench
+// (composition_view.h): a point inside a window overlay or outside every shown surface host passes to the view below it. Returns
+// false and changes nothing for any other view. Call it on the main thread.
+bool sp_window_native_view_lies_above(void *view);
 // Receives files dropped on the window. event receives {"urls":[file URL...],"x":..,"y":..} (page coordinates).
 // When release is not NULL, it is called once on the main thread when the drop view no longer uses context (when the next
 // registration replaces the receiver, or when the view is released together with the window). When the function returns false, release is not called and context belongs to the caller.

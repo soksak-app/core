@@ -3,10 +3,43 @@
 #include <stdlib.h>
 #include <string.h>
 #import "composition_view.h"
+#import "webview_geometry.h"
+#import "window_facts.h"
 
-void *sp_composition_view_open(void *window, char **error) {
-    NSCAssert(NSThread.isMainThread, @"the window composition belongs to the UI thread");
-    (void)window;
-    if (error) *error = strdup("the window composition without a main web view is not implemented on darwin");
+// Writes the reason of a refusal to *error, which the caller frees with free.
+static void *refused(char **error, const char *reason) {
+    if (error) *error = strdup(reason);
     return NULL;
+}
+
+void *sp_composition_view_open(void *handle, char **error) {
+    NSCAssert(NSThread.isMainThread, @"the window composition belongs to the UI thread");
+    if (error) *error = NULL;
+    id object = (id)handle;
+    if (![object isKindOfClass:NSWindow.class]) return refused(error, "the window composition names no window");
+    NSWindow *window = (NSWindow *)object;
+    NSView *content = window.contentView;
+    if (!content) return refused(error, "the window has no content view for the window composition");
+    if (sp_window_main_webview(window)) {
+        return refused(error, "the window holds a main web view, whose composition already holds the surface hosts");
+    }
+    if (!content.acceptsFirstResponder) {
+        return refused(error, "the content view takes no first responder, so no view of the framework takes the keyboard of the "
+            "workbench below the window composition");
+    }
+    NSView *composition = (NSView *)sp_window_native_view(window);
+    if (!sp_window_native_view_lies_above(composition)) {
+        return refused(error, "the native view of the window is no window composition");
+    }
+    if (composition.superview != content || content.subviews.lastObject != composition) {
+        // The view stays alive while it moves: the window holds it (sp_window_native_view).
+        [composition removeFromSuperview];
+        [content addSubview:composition positioned:NSWindowAbove relativeTo:nil];
+    }
+    composition.frame = content.bounds;
+    composition.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    // The window moves only through its declared drag regions, as a window with a main web view does
+    // (sp_webview_window_composition of webview_geometry.m, docs/spec/native-surfaces.md#layout-transaction).
+    window.movableByWindowBackground = NO;
+    return composition;
 }

@@ -1,4 +1,7 @@
-//! The calls that the main page of macOS makes, routed by name to the functions of the library.
+//! The calls that the main page makes, routed by name to the functions of the library. Only the main page of Windows includes
+//! this file (`../windows/windows.rs`): a window on macOS and on Linux holds the window composition of the native library and no
+//! main page (docs/spec/hosts.md#gpuikit-decisions, K2), and the file holds no macOS code. It stays at this path, which the parity
+//! check of the host calls reads (scripts/check-hosts-same.mjs), until the main page of Windows ends (F2116).
 //!
 //! The bootstrap script of the adapter sends each call as `{epoch, id, method, args}` over the ipc entry of wry,
 //! and [`route`] answers it with `__soksak.receive({epoch, id, result | error})` in the calling web view. The
