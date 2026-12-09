@@ -251,6 +251,8 @@ type metrics struct {
 	setStatusR float32
 	// The height and the side padding of a badge, and the corner of a pill (set-badge-h, set-badge-pad and set-r-pill).
 	setBadgeH, setBadgePad, setRPill float32
+	// The height of an item of the settings menu (set-menu-item-h).
+	setMenuItemH float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
@@ -383,6 +385,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-badge-h", &m.setBadgeH)
 	read("set-badge-pad", &m.setBadgePad)
 	read("set-r-pill", &m.setRPill)
+	read("set-menu-item-h", &m.setMenuItemH)
 	read("set-actions-gap", &m.setActionsGap)
 	read("set-actions-margin", &m.setActionsMargin)
 	read("dbg-act-w", &m.dbgActW)
