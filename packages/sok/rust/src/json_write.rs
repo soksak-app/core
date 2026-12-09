@@ -88,6 +88,64 @@ pub fn json_number(path: &str, value: impl Into<f64>) -> Result<Value, String> {
     }
 }
 
+/// A number that JSON can carry: a finite `f64`, made only through [`Finite::at`] or `try_from`, which refuse NaN, Infinity and
+/// -Infinity with the path of the value. A length, a point or a scale enters the system as `Finite` where it is read, so a `json!`
+/// member holds it and writes its number, and a drawing path without an error channel never holds a number JSON cannot carry.
+#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd, Serialize)]
+#[serde(transparent)]
+pub struct Finite(f64);
+
+impl Finite {
+    /// The finite number of value, or the refusal of a number JSON cannot carry with path, the path of the value where it is read.
+    pub fn at(path: &str, value: impl Into<f64>) -> Result<Finite, String> {
+        let value = value.into();
+        match refusal_of(path, value) {
+            Some(reason) => Err(reason),
+            None => Ok(Finite(value)),
+        }
+    }
+
+    /// The number.
+    pub fn get(self) -> f64 {
+        self.0
+    }
+}
+
+impl TryFrom<f64> for Finite {
+    type Error = String;
+
+    fn try_from(value: f64) -> Result<Finite, String> {
+        Finite::at("the value", value)
+    }
+}
+
+impl TryFrom<f32> for Finite {
+    type Error = String;
+
+    fn try_from(value: f32) -> Result<Finite, String> {
+        Finite::at("the value", value)
+    }
+}
+
+impl From<Finite> for f64 {
+    fn from(value: Finite) -> f64 {
+        value.0
+    }
+}
+
+impl From<Finite> for Value {
+    fn from(value: Finite) -> Value {
+        Value::from(value.0)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Finite {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Finite, D::Error> {
+        let value = <f64 as serde::Deserialize>::deserialize(deserializer)?;
+        Finite::try_from(value).map_err(serde::de::Error::custom)
+    }
+}
+
 /// The refusal of value at path when JSON cannot carry it, or None for a finite number.
 fn refusal_of(path: &str, value: f64) -> Option<String> {
     let number = if value.is_nan() {
