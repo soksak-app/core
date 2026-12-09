@@ -239,6 +239,39 @@ mod regions {
         close_document(document).expect("the region was not closed");
     }
 
+    /// A box query is refused before any script for a closed region, an empty selector and a region that shows no page.
+    // contract: platform.windows.document.boxes-run-in-its-world
+    #[test]
+    fn a_box_query_is_refused_without_a_page() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (document, _) = region(&surface, "boxes");
+        let replies: std::sync::Arc<std::sync::Mutex<Vec<String>>> = Default::default();
+        let ask = |document, selector: &str| {
+            let replied = replies.clone();
+            super::super::box_document(
+                document,
+                selector,
+                "[]",
+                Box::new(move |reply| replied.lock().expect("the replies").push(reply)),
+            )
+            .expect("the box query was refused");
+        };
+        ask(document, "");
+        ask(document, "a");
+        close_document(document).expect("the region was not closed");
+        ask(document, "a");
+        assert_eq!(
+            *replies.lock().expect("the replies"),
+            [
+                r#"{"error":"selector must not be empty"}"#,
+                r#"{"error":"the document region shows no page"}"#,
+                r#"{"error":"the document region is closed"}"#,
+            ]
+        );
+    }
+
     /// A query of a closed region answers an error.
     // contract: platform.windows.document.query-answers-media-capture-and-form
     #[test]
@@ -674,8 +707,9 @@ mod channel {
 
     use super::super::DocumentState;
     use super::super::channel::{
-        BINDING, CAPTURE_SCRIPT, Call, Channel, Effect, SCRIPT, WORLD, WorldContext,
-        evaluated_text, evaluation, plugin_document, post_script, query_reply, world_calls,
+        BINDING, BOXES_SCRIPT, CAPTURE_SCRIPT, Call, Channel, Effect, SCRIPT, WORLD, WorldContext,
+        boxes_evaluation, evaluated_text, evaluation, plugin_document, post_script, query_reply,
+        world_calls,
     };
 
     /// The world of a session is made before its documents load: the binding exists only in the world, the script runs in it, and the
@@ -885,6 +919,34 @@ mod channel {
         assert!(CAPTURE_SCRIPT.contains("soksak-capture-on"));
         assert!(SCRIPT.contains("soksak-capture-on"));
         assert!(SCRIPT.contains("kind: 'capture'"));
+    }
+
+    /// The box query runs the box script of Linux in the world of the main frame with the selector and the properties as JSON literals,
+    /// and a region shows a page only after its main frame committed a document.
+    // contract: platform.windows.document.boxes-run-in-its-world
+    #[test]
+    fn the_box_query_runs_in_the_world_of_the_main_frame() {
+        let parameters: serde_json::Value =
+            serde_json::from_str(&boxes_evaluation("a[href=\"x\"]", r#"["color"]"#, 7))
+                .expect("the parameters are JSON");
+        assert_eq!(parameters["contextId"], json!(7));
+        assert_eq!(parameters["returnByValue"], json!(true));
+        let expression = parameters["expression"].as_str().expect("the expression");
+        assert!(
+            expression.contains(r#"const selector = "a[href=\"x\"]";"#),
+            "{expression}"
+        );
+        assert!(
+            expression.contains(r#"const properties = "[\"color\"]";"#),
+            "{expression}"
+        );
+        assert!(expression.contains(BOXES_SCRIPT));
+        assert!(BOXES_SCRIPT.contains("querySelectorAll(selector)"));
+        assert!(BOXES_SCRIPT.contains("unknown style property"));
+        let mut channel = Channel::default();
+        assert!(!channel.shown(), "a new region shows a page");
+        channel.committed();
+        assert!(channel.shown(), "a committed document shows no page");
     }
 
     /// A plugin document posts its plain JSON messages and the reasons of the others; the host posts only to a plugin document of the
