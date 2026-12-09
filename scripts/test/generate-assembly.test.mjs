@@ -118,3 +118,31 @@ test("a field draws the line of its focus as its border, and a modifier keeps it
   assert.ok(lines.includes('let ring = crate::components::edge_ring(ring, declarations().length("set-focus-ring"));'), rust(field));
   assert.ok(lines.includes(".when(focused, |field| field.border_color(self.look.palette.rail))") || rust(field).includes("border_color(self.look.palette.rail)"), rust(field));
 });
+
+// The field of the view component kit (formField of components-form.js): one line or several lines of rows, a secret that masks one line,
+// a maximum length and an accessible name, with no spell check and no autocomplete of the browser (F1987-6.39).
+const kitField = { ...input, name: "sampleKitField", targets: { page: { class: "sample-kit-field", kit: "sampleKit" } }, family: "controls",
+  params: [ELEMENT, { name: "now", kind: "text" }, { name: "secret", kind: "flag" }, { name: "rows", kind: "number", optional: true },
+    { name: "placeholder", kind: "text", optional: true }, { name: "maxLength", kind: "number", optional: true }, { name: "label", kind: "text", optional: true }],
+  parts: { kind: "field", value: "now", type: "text", placeholder: "placeholder", secret: "secret", lines: { rows: "rows", padding: "u-2" }, maxLength: "maxLength", label: "label" } };
+
+test("a field of the kit takes a secret, lines, a maximum length and a label in each host", () => {
+  const [field] = readSpec({ components: [kitField] }, DECLARATION);
+  const page = write("page", "js")(field);
+  for (const line of ['export function sampleKit(doc, { now = "", secret = false, rows = null, placeholder = null, maxLength = null, label = null } = {}) {',
+    '  const el = doc.createElement(rows === null ? "input" : "textarea");', "    el.rows = rows;", "    fitLines(doc, el);",
+    '  } else el.type = secret ? "password" : "text";', "  el.spellcheck = false;", '  el.autocomplete = "off";',
+    "  if (maxLength !== null) el.maxLength = maxLength;", '  if (label !== null) el.setAttribute("aria-label", label);']) {
+    assert.ok(page.split("\n").includes(line), `${line}\n${page}`);
+  }
+  assert.ok(!page.includes("dataset.expose"), page);
+  const rules = css(field);
+  assert.ok(rules.some((line) => line.startsWith(".sample-kit-field{")), rules.join("\n"));
+  assert.ok(rules.includes("textarea.sample-kit-field{display:block;height:auto;padding-top:var(--u-2);padding-bottom:var(--u-2);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}"), rules.join("\n"));
+  const drawn = go(field);
+  assert.ok(drawn.includes("secret bool, rows, maxLength int"), drawn);
+  assert.ok(drawn.includes("\tbase := ui.TextInputBase\n\tif rows >= 2 {\n\t\tbase = ui.TextAreaBase\n\t}\n\tfield := s.binder.Bound(base(c, now), name)"), drawn);
+  assert.ok(drawn.includes("\tif secret {\n\t\tfield.Password()\n\t}") && drawn.includes("\tif maxLength > 0 {\n\t\tfield.MaxLength(maxLength)\n\t}") && drawn.includes("\tif label != \"\" {\n\t\tfield.Label(label)\n\t}"), drawn);
+  const native = rust(field);
+  assert.ok(native.includes("state.set_masked(true, window, cx)") && native.includes("secret: bool,"), native);
+});
