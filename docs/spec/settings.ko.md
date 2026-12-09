@@ -22,7 +22,7 @@
 
 메뉴는 탭의 왼쪽에 있다. 메뉴의 위쪽에는 검색칸이 있다.
 
-메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 굵은 작은 muted 글자다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴는 design의 `.c-nav`가 쓰는 `bg2`인 `card` 표면 위에 서고 오른쪽에 `rule` 선이 있으며, 탭의 나머지는 design의 창(`.win`) 표면인 `bg1` 위에 선다. 메뉴의 어떤 두 element도 겹치지 않는다.
+메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 강한 굵기(`weight-strong`, 600)의 작은 muted 글자로 된 paragraph이며, components spec의 `settingsMenuLabel`이다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴는 design의 `.c-nav`가 쓰는 `bg2`인 `card` 표면 위에 서고 오른쪽에 `rule` 선이 있으며, 탭의 나머지는 design의 창(`.win`) 표면인 `bg1` 위에 선다. 메뉴의 어떤 두 element도 겹치지 않는다.
 
 | 요소 | 텍스트 | 명령 |
 | --- | --- | --- |
