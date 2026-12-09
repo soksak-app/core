@@ -8,8 +8,8 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Project},
     view_calls::{
         Call, Incoming, Native, Registration, Route, changed, changed_surface, directory,
-        menu_point, modified, native, native_on, not_served, read, registration, reply, route,
-        spec_tab_call, status_surface, title,
+        holds_view_entries, menu_point, modified, native, native_on, not_served, read,
+        registration, reply, route, spec_tab_call, status_surface, title,
     },
     view_exposure::forward_served,
 };
@@ -693,4 +693,30 @@ fn a_service_answers_the_statuses_of_its_spec_surfaces() {
         json!({"surface": "service/main/notes", "served": "tab-spec1", "method": "status.watch",
             "params": {"name": "notes.rows"}, "origin": 7})
     );
+}
+
+/// A window snapshot asks the document of a surface only for the entries of its own view: a spec surface whose registrations are
+/// the statuses of its service has no view to ask, and a view that registered an entry of its own is asked
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.records-spec-statuses-with-the-service
+#[test]
+fn a_snapshot_asks_no_document_of_a_spec_surface_with_only_served_statuses() {
+    let entry = |surface: &str, kind: &str, name: &str| Registration {
+        surface: surface.to_string(),
+        generation: 1,
+        kind: kind.to_string(),
+        name: name.to_string(),
+    };
+    let served = vec![(
+        "tab-spec1".to_string(),
+        "service/main/notes".to_string(),
+        "notes.rows".to_string(),
+    )];
+    let registrations = vec![
+        entry("tab-spec1", "status", "notes.rows"),
+        entry("tab-view1", "element", "notes.editor"),
+    ];
+    assert!(!holds_view_entries(&registrations, &served, "tab-spec1"));
+    assert!(holds_view_entries(&registrations, &served, "tab-view1"));
+    assert!(!holds_view_entries(&registrations, &served, "tab-other"));
 }

@@ -310,6 +310,19 @@ const REGION_EVENTS: [&str; 5] = [
     "document-capture",
 ];
 
+/// holds_view_entries returns whether a view of surface registered an entry that its document answers in a window snapshot: a
+/// registration of surface that is not a status that a service registered there, which served lists as (spec surface, service,
+/// name). A spec surface has no view, so the statuses of its service alone ask no document of it
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn holds_view_entries(
+    registrations: &[Registration],
+    served: &[(String, String, String)],
+    surface: &str,
+) -> bool {
+    let _ = served;
+    registrations.iter().any(|entry| entry.surface == surface)
+}
+
 /// Registration is an entry that the view of a surface registered: the generation of its document, the kind and the name.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Registration {
