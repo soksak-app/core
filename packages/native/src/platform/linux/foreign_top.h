@@ -125,6 +125,13 @@ bool sp_foreign_top_shape(uint32_t top, const sp_foreign_top_rect *rects, uint32
 // Sets *composited to whether a compositing manager runs on the screen of top: the selection _NET_WM_CM_S<screen> has an owner.
 bool sp_foreign_top_composited(uint32_t top, bool *composited, char **failure);
 
+// Names layer as the top layer of top, a window that the window above top shows over it, which a still or a recording that takes
+// top takes after it in the order of the stack; layer 0 names none. Any thread may call it.
+void sp_foreign_top_set_layer(uint32_t top, uint32_t layer);
+
+// The top layer of top that sp_foreign_top_set_layer named, or 0. Any thread may call it.
+uint32_t sp_foreign_top_layer(uint32_t top);
+
 // The functions above for the framework adapters, which run them on the thread of the default main context (main_thread_linux.h).
 bool main_sp_foreign_top_read(uint32_t top, sp_foreign_top_state *state, char **failure);
 bool main_sp_foreign_top_title(uint32_t top, char **title, char **failure);

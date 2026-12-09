@@ -16,6 +16,7 @@
 #include "capture.h"
 #include "application_log.h"
 #include "event_ring.h"
+#include "foreign_top.h"
 #include "observe_glib.h"
 #include "stall_watch.h"
 #include "ui_queue.h"
@@ -236,6 +237,9 @@ static bool numberTaken(stillRequest *request, uint32_t number) {
 static void collectWindows(stillRequest *request, uint32_t number, GList *toplevels) {
     if (number == 0 || numberTaken(request, number)) return;
     g_array_append_val(request->numbers, number);
+    // The top layer of a window lies above it and is no window of GTK, so its number follows the number of its window.
+    uint32_t layer = sp_foreign_top_layer(number);
+    if (layer != 0 && !numberTaken(request, layer)) g_array_append_val(request->numbers, layer);
     guint first = request->windows->len;
     for (GList *item = toplevels; item != NULL && request->failure == NULL; item = item->next) {
         if (gtk_widget_get_mapped(item->data) && windowNumberOf(item->data, &request->failure) == number)
@@ -287,6 +291,8 @@ static void collectDisplay(stillRequest *request, GtkWidget *window) {
         if (!gdk_rectangle_intersect(&frame, &area, NULL)) continue;
         g_ptr_array_add(request->windows, g_object_ref(item->data));
         if (!numberTaken(request, number)) g_array_append_val(request->numbers, number);
+        uint32_t layer = sp_foreign_top_layer(number);
+        if (layer != 0 && !numberTaken(request, layer)) g_array_append_val(request->numbers, layer);
     }
     g_list_free(toplevels);
 }

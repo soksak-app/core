@@ -286,6 +286,25 @@ bool sp_foreign_top_shape(uint32_t top, const sp_foreign_top_rect *rects, uint32
         "ShapeRectangles bounding", top, failure);
 }
 
+// The top layer of each window by its window id, which the captures read on their workers.
+static GMutex layerLock;
+static GHashTable *layers;
+
+void sp_foreign_top_set_layer(uint32_t top, uint32_t layer) {
+    g_mutex_lock(&layerLock);
+    if (layers == NULL) layers = g_hash_table_new(g_direct_hash, g_direct_equal);
+    if (layer == 0) g_hash_table_remove(layers, GUINT_TO_POINTER(top));
+    else g_hash_table_insert(layers, GUINT_TO_POINTER(top), GUINT_TO_POINTER(layer));
+    g_mutex_unlock(&layerLock);
+}
+
+uint32_t sp_foreign_top_layer(uint32_t top) {
+    g_mutex_lock(&layerLock);
+    uint32_t layer = layers == NULL ? 0 : GPOINTER_TO_UINT(g_hash_table_lookup(layers, GUINT_TO_POINTER(top)));
+    g_mutex_unlock(&layerLock);
+    return layer;
+}
+
 bool sp_foreign_top_composited(uint32_t top, bool *composited, char **failure) {
     *failure = NULL;
     *composited = false;
@@ -293,7 +312,9 @@ bool sp_foreign_top_composited(uint32_t top, bool *composited, char **failure) {
     xcb_connection_t *connection = gdkConnection(&display, failure);
     if (connection == NULL) return false;
     char name[32];
-    snprintf(name, sizeof name, "_NET_WM_CM_S%d", gdk_x11_screen_get_screen_number(gdk_display_get_default_screen(display)));
+    // The default screen of the Xlib display of GDK, which GDK opens on the one screen it uses (gdk_x11_screen_get_screen_number
+    // is deprecated since GTK 3.22).
+    snprintf(name, sizeof name, "_NET_WM_CM_S%d", XDefaultScreen(gdk_x11_display_get_xdisplay(display)));
     xcb_generic_error_t *error = NULL;
     xcb_get_selection_owner_reply_t *owner =
         xcb_get_selection_owner_reply(connection, xcb_get_selection_owner(connection, atom(display, name)), &error);

@@ -76,6 +76,7 @@ unsafe extern "C" {
         composited: *mut bool,
         failure: *mut *mut c_char,
     ) -> bool;
+    fn sp_foreign_top_set_layer(top: u32, layer: u32);
     fn free(pointer: *mut c_void);
 }
 
@@ -174,6 +175,13 @@ pub(super) fn shape(window: u32, rects: &[Rect], bounding: bool) -> Result<(), S
     let done =
         unsafe { main_sp_foreign_top_shape(window, rects.as_ptr(), count, bounding, &mut failure) };
     answered("window shape", done, failure)
+}
+
+/// Names layer as the top layer of window to the still and the recording of the native library, which take it above window; layer
+/// 0 names none.
+pub(super) fn set_layer(window: u32, layer: u32) {
+    // SAFETY: the library keeps the two window ids under its own lock.
+    unsafe { sp_foreign_top_set_layer(window, layer) }
 }
 
 /// Whether a compositing manager runs on the screen of window.

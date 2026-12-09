@@ -321,7 +321,14 @@ impl Platform for Linux {
         window: &gpui::Window,
         inset: Box<dyn Fn(f64)>,
     ) -> Result<*mut c_void, String> {
-        composition_window(&parent_window(window)?, inset)
+        let parent = parent_window(window)?;
+        // The top layer of the window covers the whole GPUI window, so it takes the top inset of the composition too.
+        let gpui = parent.0;
+        let inset = Box::new(move |top: f64| {
+            top_layer::set_inset(gpui, top);
+            inset(top);
+        });
+        composition_window(&parent, inset)
     }
 
     fn title(&self, window: *mut c_void) -> Result<String, String> {
