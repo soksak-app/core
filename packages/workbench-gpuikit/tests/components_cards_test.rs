@@ -26,8 +26,8 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_cards::{
         CardHead, CardStatusText, CardTab, Frame, GroupColors, GroupHead, GroupPresses,
-        HeadPresses, HeadTool, NativeView, OverlayToggle, card_body, card_frame, card_place,
-        card_status_row, group_focus_color, group_frame, stage,
+        HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneStage, card_body, card_frame,
+        card_place, card_status_row, group_focus_color, group_frame, stage,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
@@ -1203,20 +1203,16 @@ fn an_overlay_toggle_shows_what_a_press_shows_as_its_tooltip(app: &mut TestAppCo
     );
 }
 
-/// The stage draws its line around the plane: the border width of the theme in the token rule with the radius of its edge, as
-/// `.stage` of the page draws `--bw solid var(--rule)` with the radius `--r-rail`, along the outer edge of the stage, so the inset of
-/// the plane holds it. At the seam the stage starts its share above its place, on the bottom line of the bar above it
-/// ([values](../../../docs/spec/settings.md#values)).
+/// The stage draws its line around the plane, the generated PlaneStage: the border width of the theme in the token rule with the
+/// radius of the rail, r and half the gap, as `.stage` of the page draws `--bw solid var(--rule)` with the radius `--r-rail`, along
+/// the outer edge of the stage, so the inset of the plane holds it. At the seam, a gap of 0, the line is square and the stage starts
+/// its share above its place, on the bottom line of the bar above it ([values](../../../docs/spec/settings.md#values)).
 #[gpui_kit::test]
 fn the_stage_draws_its_border_in_the_rule_color(app: &mut TestAppContext) {
     const BAR: f32 = 10.;
     let p = look().palette;
-    for (radius, share) in [(px(14.), px(0.)), (px(0.), p.bw)] {
-        let edge = Frame {
-            border: p.bw,
-            radius,
-            color: p.rule,
-        };
+    for (gap, radius, share) in [(px(8.), p.r + px(4.), px(0.)), (px(0.), px(0.), p.bw)] {
+        let edge = PlaneStage::new(gap, look().unframed());
         let (_, _, cx) = draw_page(app, (0, 400.), move |_, _| {
             vec![
                 div().h(px(BAR)).into_any_element(),

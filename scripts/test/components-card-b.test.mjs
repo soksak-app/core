@@ -177,3 +177,38 @@ test("a divider needs the role separator, its axis and grip and the gestures pre
   refused({ parts: { kind: "divider", axis: "grip", grip: "grip", held: "held" } }, /the axis of a divider is a choice parameter of the values x and y/);
   refused({ look: { ...divider.look, thick: undefined } }, /the look of a divider needs thick, length, fill, active, transition/);
 });
+
+test("the edge of the stage is the generated planeStage border in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeStage");
+  // A border draws the edge of the box that holds it: the border width of the theme in rule with the radius of the rail, r and half the
+  // gap, and square at the seam (docs/spec/settings.md#values). The stage places the plane by hand: its padding and its margins at the seam.
+  assert.equal(component.parts.kind, "border");
+  assert.deepEqual(component.look, { edge: "rule", radius: "r-rail", seam: "square" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}"), "the page draws the edge of .stage");
+  assert.ok(css.includes(":root[data-seam=line] .stage{border-radius:0}"));
+  assert.equal(css.split("border-radius:var(--r-rail)").length, 2, "one rule rounds the stage");
+  assert.ok(css.includes(":root[data-seam=line] .stage{--stage-pad:0px}"), "the hand rule of the seam keeps only the padding");
+  assert.match(read("packages/workbench/components-shell.js"), /planeStageElement\(part\("main", null, null, \{\}, doc\)\)/);
+  // Every host rounds the stage by r and half the gap, as the page does.
+  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /s\.palette\.Radius \+ s\.palette\.HalfGap\(\)/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.planeStage\(c, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components.go"), /func \(s \*Shell\) drawStageEdge/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /self\.look\.palette\.r \+ self\.gap \/ 2\./);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneStage::new\(px\(gap\), head_dot_look\(draw\.look\)\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn stage\(\s*edge: PlaneStage,/);
+});
+
+test("a border has no element, no role and no parameter, and the look of its edge, the radius of a card or the rail and the square seam", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const stage = card.components.find((item) => item.name === "planeStage");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...stage, ...change }] }, declaration), pattern);
+  refused({ element: "name", params: [{ name: "name", kind: "element" }] }, /a border has no element name/);
+  refused({ role: "group" }, /a border has no role/);
+  refused({ params: [{ name: "held", kind: "flag" }] }, /a border takes no parameter: the caller places its box/);
+  refused({ look: { edge: "rule", radius: "r-rail" } }, /the look of a border needs edge, radius, seam/);
+  refused({ look: { ...stage.look, radius: "r-2" } }, /the look radius of a border is r or r-rail/);
+  refused({ look: { ...stage.look, seam: "round" } }, /the seam look of a border is square/);
+});
