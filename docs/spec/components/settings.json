@@ -909,6 +909,35 @@
       }
     },
     {
+      "name": "settingsMenuCount",
+      "family": "settings",
+      "summary": "the plain count at the end of a menu item (Installed, Browse) when no badge tone applies, muted at the help size in one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-count"
+        }
+      }
+    },
+    {
       "name": "settingsPluginTool",
       "family": "settings",
       "summary": "the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it",

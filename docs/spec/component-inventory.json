@@ -7092,7 +7092,7 @@
       "name": "settingsMenuCount",
       "family": "settings",
       "summary": "the plain count at the end of a menu item (Installed, Browse) when no badge tone applies",
-      "spec": null,
+      "spec": "settingsMenuCount",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7107,19 +7107,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "menuCount"
+          "symbol": "settingsMenuCountElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsNavItem"
+          "symbol": "settingsMenuCount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu_item"
+          "symbol": "SettingsMenuCount"
         }
       ]
     },

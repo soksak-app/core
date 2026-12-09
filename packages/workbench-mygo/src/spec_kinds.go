@@ -319,6 +319,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsHeadFolder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsHeadFolder(c, n.Expose, specText(n, "text"))
 	}
+	kinds["settingsMenuCount"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsMenuCount(c, specText(n, "text"))
+	}
 	kinds["settingsPluginTool"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginTool(c, children)
 	}
@@ -497,6 +500,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsHeadFolder"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsMenuCount"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsBrowseTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginWarnMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsPluginWarnText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

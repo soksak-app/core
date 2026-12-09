@@ -669,14 +669,7 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         })
         .children(item.badge)
         .when_some(item.count.clone(), |button, count| {
-            button.child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(pane.text_caption)
-                    .text_color(pane.muted)
-                    .child(count.clone())
-                    .test_text(count),
-            )
+            button.child(SettingsMenuCount::new(count, pane.parts))
         });
     Bound::new(binder.clone(), item.name, button)
         .role("menuitem")
@@ -1357,6 +1350,44 @@ impl RenderOnce for SettingsHeadFolder {
 }
 
 // generated:end settingsHeadFolder
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuCount is the plain count at the end of a menu item (Installed, Browse) when no badge tone applies, muted at the help size in
+/// one line, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsMenuCount {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsMenuCount {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsMenuCount {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsMenuCount {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuCount
 
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

@@ -117,6 +117,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsBrowseSub".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseSub::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsBrowseCount".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseCount::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsHeadFolder".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsHeadFolder::new(&binder, n.expose.clone(), spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("settingsMenuCount".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsMenuCount::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsPluginTool".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginTool::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsToolSearch".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsToolSearch::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("settingsToolFill".into(), { Rc::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsToolFill.into_any_element()) as SpecDrawer });
@@ -226,6 +227,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsFootSaved", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsSearchCrumb", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsHeadFolder", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsMenuCount", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsBrowseTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginWarnMark", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("settingsPluginWarnText", vec![SpecProp { name: "text", kind: "text", required: true }]);

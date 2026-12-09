@@ -934,6 +934,15 @@ export function settingsHeadFolderElement(doc, { name, text } = {}) {
   return el;
 }
 // generated:end settingsHeadFolder
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the plain count at the end of a menu item (Installed, Browse) when no badge tone applies, muted at the help size in one line in the document doc, showing text. */
+export function settingsMenuCountElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-count";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsMenuCount
 
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on one line that ends with an ellipsis in the document doc, showing text. */
@@ -1228,11 +1237,6 @@ export function navButton({ label, iconName, expose, command, params = {}, key, 
   mark(item, command, params);
   item.append(...trailing);
   return item;
-}
-
-/** The count at the end of a menu item. */
-export function menuCount(text) {
-  return element("span", "set-count", text);
 }
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */

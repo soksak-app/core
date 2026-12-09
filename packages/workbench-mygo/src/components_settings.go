@@ -802,6 +802,15 @@ func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
 }
 
 // generated:end settingsHeadFolder
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuCount draws the plain count at the end of a menu item (Installed, Browse) when no badge tone applies, muted at the help size
+// in one line, showing text in the color muted. It is no element.
+func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+}
+
+// generated:end settingsMenuCount
 
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1224,8 +1233,8 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 			}
 			s.drawBadge(c, box, control.Badge, control.tone, "", pane)
 		case control.Badge != "":
-			// A count without a tone is plain muted text (docs/spec/settings.md#menu).
-			ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+			// A count without a tone is the plain muted count of the spec (docs/spec/settings.md#menu).
+			s.settingsMenuCount(c, control.Badge)
 		}
 	})
 }
