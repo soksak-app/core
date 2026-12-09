@@ -3469,7 +3469,7 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
                     "installed".to_string(),
                     "설치됨".to_string(),
                     "settings-look",
-                    Command::new("core.test.noop", serde_json::json!({})),
+                    Command::new("core.settings-tab.nav", serde_json::json!({"page": "installed"})),
                 )
                 .count("3"),
             ],
@@ -3683,7 +3683,7 @@ fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
                     format!("page-{at}"),
                     format!("페이지 {at}"),
                     "chevron",
-                    Command::new("core.test.noop", serde_json::json!({})),
+                    Command::new("core.settings-tab.nav", serde_json::json!({"page": format!("page-{at}")})),
                 )
             })
             .collect();
@@ -3725,7 +3725,7 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
             "plugin:probe",
             "프로브",
             "chevron",
-            Command::new("core.test.noop", serde_json::json!({})),
+            Command::new("core.settings-tab.plugin", serde_json::json!({"plugin": "probe"})),
         )
         .selected(true)
         .dot();
