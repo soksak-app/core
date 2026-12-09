@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 import { createBinder } from "../binder.js";
 import { openView, turn } from "../testing.js";
 import { DESIGN_ICON_NAMES, ICON_NAMES, UI_STYLE, createUi, designIcon, icon, viewBinder } from "../ui.js";
+import { DESIGN_ICONS, ICON_STROKES } from "../ui-icons.js";
 
 /** A view document with a binder whose runs the test reads, and the kit of root (the document, or a shadow root when shadow is true). */
 function kit({ shadow = false } = {}) {
@@ -250,9 +251,21 @@ test("Caption, Toast, KeyLine, Path, Icon and DesignIcon draw their shapes", () 
     assert.equal(svg.getAttribute("viewBox"), "0 0 24 24");
     assert.ok(svg.classList.contains("set-icon"));
   }
-  for (const name of DESIGN_ICON_NAMES) assert.equal(ui.DesignIcon(name).getAttribute("viewBox"), "0 0 16 16");
+  // A design icon is drawn in the box of its declaration (F1987-6.9).
+  for (const name of DESIGN_ICON_NAMES) assert.equal(ui.DesignIcon(name).getAttribute("viewBox"), DESIGN_ICONS[name].box, name);
   assert.throws(() => ui.Icon("no-such-icon"), /unknown icon: no-such-icon/);
   assert.throws(() => icon("settings-close"), /unknown icon: settings-close/, "a design icon is no core icon");
+});
+
+// designIcon(name, stroke) names a stroke of iconStrokes since F1987-6.9; the width that it took before (a number or its text, such as
+// 1.6 or "1.6") is a stroke of another kind, which it refuses with the TypeError of the kit instead of drawing the icon at no stroke.
+test("designIcon refuses a stroke that is no name of iconStrokes, such as the width that it took before", () => {
+  const refused = /^TypeError: designIcon requires stroke as a name of iconStrokes$/;
+  for (const stroke of [1.6, "1.6", 2, null, "bold", ""]) {
+    assert.throws(() => designIcon("settings-plus", stroke), (error) => refused.test(String(error)), String(stroke));
+  }
+  for (const stroke of Object.keys(ICON_STROKES)) assert.match(designIcon("settings-plus", stroke), new RegExp(`stroke-width="${ICON_STROKES[stroke]}"`));
+  assert.equal(designIcon("settings-plus"), designIcon("settings-plus", "design"));
 });
 
 // A prop of a component is checked at the boundary: a value of another kind is refused with a TypeError that names the component and

@@ -129,9 +129,11 @@ export function installRowWidthRules(doc) {
 /** The sizes of the grip of a divider, for the stylesheet of the plane. */
 export const gripMetrics = () => ({ gripThickness: parseFloat(CHROME["sp-grip-thickness"]), gripLength: parseFloat(CHROME["sp-grip-length"]) });
 
-/** Sets every chrome metric and every step of the scale on root as the custom property --<name>. */
+/** Sets every chrome metric and every step of the scale on root as the custom property --<name>, and every named stroke of iconStrokes as
+ * --icon-stroke-<name>, which the rule of a place that draws an icon reads (F1987-6.9). */
 export function installChromeMetrics(root) {
   for (const [name, value] of Object.entries(CHROME)) root.style.setProperty(`--${name}`, value);
+  for (const [name, value] of Object.entries(declaration.iconStrokes)) root.style.setProperty(`--icon-stroke-${name}`, value);
   // The steps of the scale, which the generated rules of the components read (docs/spec/host-parity.md#the-scale).
   for (const [name, value] of Object.entries(scaleProperties())) root.style.setProperty(`--${name}`, value);
 }

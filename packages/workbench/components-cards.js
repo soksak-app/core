@@ -2,9 +2,7 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
-import { declaredIcons as icons } from "./icons.js";
-
-const svg = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
+import { iconMarkup } from "./icons.js";
 
 /** Whether the event e is a left press on no button, tool menu or field of the group card. */
 const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button, input, .chrome__acts, .chrome__more");
@@ -36,7 +34,7 @@ export function groupCardElement(id) {
   more.dataset.expose = "core.card.tools";
   more.title = "카드 도구";
   more.setAttribute("aria-label", more.title);
-  more.innerHTML = svg(icons["card-more"]);
+  more.innerHTML = iconMarkup("card-more");
   bind(more, "core.card.tools", { card: id });
   head.append(name, acts, more);
   el.append(head);
@@ -77,7 +75,7 @@ export function groupToolButton(tool) {
 
 /** Sets the icon of a head tool button of a group header to the declared icon named name. */
 export function setToolIcon(button, name) {
-  button.innerHTML = svg(icons[name]);
+  button.innerHTML = iconMarkup(name);
 }
 
 /** Creates the element of the native surface id, placed in the plane by its drawing module. */

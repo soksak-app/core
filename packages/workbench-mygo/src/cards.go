@@ -364,7 +364,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			return
 		}
 		s.drawKeptTools(c, id, kept)
-		s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more", true), true, false)
+		s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)
 	})
 }
 
@@ -413,7 +413,7 @@ func (s *Shell) keptWidth(kept []headTool) float32 {
 // drawKeptTools draws the kept tools of the header of id before its tool menu button, while the other tools stand in the menu.
 func (s *Shell) drawKeptTools(c *ui.Context, id string, kept []headTool) {
 	for _, tool := range kept {
-		s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon, false), tool.Enabled, tool.Pressed).Checked(tool.Pressed)
+		s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon), tool.Enabled, tool.Pressed).Checked(tool.Pressed)
 	}
 }
 
@@ -473,7 +473,7 @@ func (s *Shell) drawSpaceApps(c *ui.Context, id string) {
 	s.dressHeadButton(apps, "스페이스 앱", false)
 	color := s.headIconColor(apps)
 	apps.Label("스페이스 앱").Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs", false), color)
+		s.iconMark(c, s.headIcon("card-tabs"), color)
 	})
 }
 
@@ -484,7 +484,7 @@ func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
 	s.dressHeadButton(list, "탭 목록", false)
 	color := s.headIconColor(list)
 	list.Label(fmt.Sprintf("탭 %d개", len(tabs))).Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs", false), color)
+		s.iconMark(c, s.headIcon("card-tabs"), color)
 	})
 }
 
@@ -732,7 +732,7 @@ func (s *Shell) drawTools(c *ui.Context, id string) {
 // drawToolRow draws the head buttons tools of the card or group card id in their order, the two group split buttons inside one frame.
 func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 	draw := func(tool headTool) {
-		button := s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon, false), tool.Enabled, tool.Pressed)
+		button := s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon), tool.Enabled, tool.Pressed)
 		if tool.Do == "fullscreen" || tool.Do == "leader" {
 			button.Checked(tool.Pressed)
 		}
@@ -789,7 +789,7 @@ func (s *Shell) HeadToolIcon(id, status string) (string, error) {
 // headIconElements returns the SVG elements of the declared icon name. The half of a split icon is a filled part of its strokes.
 func (s *Shell) headIconElements(name string) string {
 	half := fmt.Sprintf(`fill="currentColor" stroke="none" opacity="%g"`, s.metrics.cardActHalfOpacity)
-	return strings.ReplaceAll(s.options.Declared.Icons[name], `class="half"`, half)
+	return strings.ReplaceAll(s.options.Declared.Icons[name].SVG, `class="half"`, half)
 }
 
 // drawSurfaceStatus draws the state of the surface of the active tab at the start of the status row of the card, as setSurfaceStatus of

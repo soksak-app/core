@@ -224,8 +224,8 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
         &press,
         badge,
         (
-            Icon::new(pin, size, p.fg3),
-            Icon::new("row-close", size, p.fg3),
+            Icon::new(pin, size, p.fg3).drawn("home"),
+            Icon::new("row-close", size, p.fg3).drawn("home"),
         ),
     )
     .into_any_element()

@@ -126,6 +126,8 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
   const modules = readdirSync(new URL("..", import.meta.url)).filter((name) => name.endsWith(".js")).map(read).join("\n");
   const declaredHere = new Set([...sheets.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
   const set = new Set(Object.keys(declaration.chrome).map((name) => `--${name}`));
+  // The root carries each named stroke of iconStrokes as --icon-stroke-<name> (installChromeMetrics, F1987-6.9).
+  for (const name of Object.keys(declaration.iconStrokes)) set.add(`--icon-stroke-${name}`);
   for (const [name, value] of Object.entries(declaration.chrome)) {
     assert.match(name, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, `chrome metric ${name} is not a custom property name`);
     assert.equal(typeof value, "string", `chrome metric ${name} is not a CSS value`);

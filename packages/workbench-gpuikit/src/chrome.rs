@@ -6,7 +6,9 @@ use serde_json::json;
 
 use crate::{
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
-    components_chrome::{Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, ToolSeparator},
+    components_chrome::{
+        BarAdd, Bell, Brand, ChromeAct, ChromeBar, ChromeSwitch, SettingsChip, ToolSeparator,
+    },
     components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
     declarations::declarations,
@@ -107,22 +109,32 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 panic!("the applied setting {side} of the {scope} scope is no boolean: {value}")
             };
             bar = bar.tool(
-                Act::new(draw.binder, name, format!("panel-{side}"), look)
-                    .title(format!("{title} 사이드바 보이기"))
-                    .on(on)
-                    .on_press(draw.press(
-                        "core.settings.change",
-                        json!({"key": side, "value": !on, "scope": scope}),
-                    )),
+                ChromeSwitch::new(
+                    draw.binder,
+                    name,
+                    format!("{title} 사이드바 보이기"),
+                    format!("panel-{side}"),
+                    on,
+                    look,
+                )
+                .on_press(draw.press(
+                    "core.settings.change",
+                    json!({"key": side, "value": !on, "scope": scope}),
+                )),
             );
         }
         bar = bar.tool(ToolSeparator::new(look));
     }
     if screen != Screen::Settings {
         bar = bar.tool(
-            Act::new(draw.binder, "core.chrome.settings", "settings", look)
-                .title("설정")
-                .on_press(draw.press("core.settings.open", json!({}))),
+            ChromeAct::new(
+                draw.binder,
+                "core.chrome.settings",
+                "설정",
+                "settings",
+                look,
+            )
+            .on_press(draw.press("core.settings.open", json!({}))),
         );
     }
     bar.tool(

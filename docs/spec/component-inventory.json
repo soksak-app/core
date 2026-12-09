@@ -4493,8 +4493,58 @@
     {
       "name": "chromeAct",
       "family": "menu",
-      "summary": "An icon switch of the title bar (the four side switches and the settings button); its text variant shows a word instead of an icon.",
-      "spec": null,
+      "summary": "The settings button of the title bar, an icon button that is no toggle (F1987-6.9).",
+      "spec": "chromeAct",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 180,
+          "selector": ".c-btn.ghost"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 181,
+          "selector": ".c-btn.ghost:hover:not(:disabled)"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 184,
+          "selector": ".c-btn.sm"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 185,
+          "selector": ".c-btn.icon"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": "button.chrome-act"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeActElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "chromeAct"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "ChromeAct"
+        }
+      ]
+    },
+    {
+      "name": "chromeSwitch",
+      "family": "menu",
+      "summary": "The four side switches of the title bar, pressed while their window sidebar shows (F1987-6.9).",
+      "spec": "chromeSwitch",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4525,59 +4575,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".act"
+          "symbol": "button.tb-tg"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".act--text"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".act.tb-tg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".act svg"
-        },
-        {
-          "file": "packages/workbench/index.html",
-          "symbol": "act"
-        },
-        {
-          "file": "packages/workbench/window-sidebars.js",
-          "symbol": "chromeSwitches"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSwitchElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawAct"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "chromeAct"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "chromeTextAct"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "actColor"
+          "symbol": "chromeSwitch"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Act"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "TextAct"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "act_color"
+          "symbol": "ChromeSwitch"
         }
       ]
     },

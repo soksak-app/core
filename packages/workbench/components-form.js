@@ -19,14 +19,23 @@ function part(doc, tag, className, text = null) {
   return el;
 }
 
-/** The markup of a context icon: the stroke paths of body on the 24 viewBox, with no style of its own (docs/spec/plugins.md#icons). */
-export function contextIconMarkup(body) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+/** The markup of a context icon: the elements body of a declared icon in box, the box of their coordinates, with no style of its own
+ * (docs/spec/plugins.md#icons). */
+export function contextIconMarkup(body, box) {
+  return `<svg viewBox="${box}" aria-hidden="true">${body}</svg>`;
 }
 
-/** The markup of a design icon: the stroke paths of body on the 16 viewBox, drawn with the stroke of the settings design. */
-export function designIconMarkup(body, stroke = "1.6") {
-  return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+/** The markup of a design icon: the elements body of a declared icon in box, the box of their coordinates, as large as the box and painted
+ * by shape, the shape of the icon: lines at the stroke width stroke, a figure filled in the current color, or an image of its own colors. */
+export function designIconMarkup(body, box, shape, stroke) {
+  const [, , width, height] = box.split(" ");
+  const paint = {
+    stroke: ` fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"`,
+    fill: ' fill="currentColor" stroke="none"',
+    image: "",
+  }[shape];
+  if (paint === undefined) throw new Error(`a design icon has no shape ${shape}`);
+  return `<svg width="${width}" height="${height}" viewBox="${box}"${paint} aria-hidden="true">${body}</svg>`;
 }
 
 /** The element of an icon markup, in doc, with the class of a standalone icon. */

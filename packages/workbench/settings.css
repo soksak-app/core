@@ -253,7 +253,7 @@
   height: var(--set-menu-icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
   color: var(--muted);
@@ -916,14 +916,18 @@
   word-break: keep-all;
 }
 
-/* A standalone icon: the context icon carries no style of its own, so it takes the stroke of the core icons. */
+/* A standalone icon: a context icon carries no style of its own, so it takes the stroke of the core icons; a design icon keeps the paint
+   and the named stroke that designIcon writes on it, as the settings draw it. */
 .set-icon {
   flex: none;
   width: var(--set-menu-icon);
   height: var(--set-menu-icon);
+}
+
+.set-icon:not([stroke-width]) {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
 }

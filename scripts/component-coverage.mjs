@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
-import { blocksOf } from "./generate-components.mjs";
+import { THEME_RADII, blocksOf } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const INVENTORY = "docs/spec/component-inventory.json";
@@ -147,7 +147,9 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
   // A named ratio of a step or a chrome metric is on the scale when the scale declares the ratio.
   const onScale = (field, value) => (value !== null && typeof value === "object"
     ? steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of)
-    : typeof value === "string" && (chrome.has(value) || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))));
+    : typeof value === "string" && (chrome.has(value) || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))
+      // The small radius of the theme, r times the chrome ratio r-xs-ratio, is a declared radius (F1987-6.9).
+      || (field === "radius" && THEME_RADII.includes(value))));
   const width = (value) => chrome.has(value) || (steps.has(value) && String(value).startsWith("w-"));
   const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
   const check = (component, place, look) => {
@@ -169,6 +171,13 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
     for (const field of ["width", "minWidth", "maxWidth"]) {
       if (look[field] !== undefined && !width(look[field])) {
         findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
+      }
+    }
+    // The icon of a button of an icon draws at a text step or a chrome metric, in a box of widths of the scale or chrome metrics.
+    if (look.icon !== undefined) {
+      if (!onScale("size", look.icon.size)) findings.push(`${component.family} ${component.name}: ${place} icon size ${words(look.icon.size)}`);
+      for (const field of ["width", "height"]) {
+        if (look.icon[field] !== undefined && !width(look.icon[field])) findings.push(`${component.family} ${component.name}: ${place} icon ${field} ${look.icon[field]}`);
       }
     }
     // scale names the chrome metric of a text size at the base size, which follows the size setting; a keyword is a finding.

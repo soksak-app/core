@@ -113,7 +113,6 @@ import { bind, run } from "./commands.js";
 import { createBell } from "./notice-view.js";
 import { titleTools } from "./title-tools.js";
 import { notificationStore } from "./tab-reports.js";
-import { icon } from "./icons.js";
 import { adopt, capture, clear, onDrag } from "./plane.js";
 import { checkStoredLayout } from "./stored-layout.js";
 import { mountPlacedSections, onChoicesChange, restoreSection, unloadedSections, unloadSections } from "./sidebar-sections.js";
@@ -123,7 +122,7 @@ import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
 import { createHomeStatusBar, createStatusBar } from "./statusbar.js";
 import { gripMetrics, installChromeMetrics, installRowWidthRules } from "./chrome-metrics.js";
-import { drawBrandLogo } from "./components-shell.js";
+import { chromeActElement, chromeSwitchElement, drawBrandLogo } from "./components-shell.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
    that stops the start read every length of the stylesheets (chrome-metrics.js). */
@@ -529,18 +528,6 @@ function presentedControls() {
   return committed && committed.row > 0 && committed.controls.w > 0 ? committed.controls : null;
 }
 
-/** Creates one icon button of the chrome row. When pressed, it runs command with params. */
-function act(name, title, on, command, params, expose) {
-  const b = document.createElement("button");
-  b.className = "act";
-  b.dataset.expose = expose;
-  b.type = "button";
-  b.title = title;
-  b.dataset.on = String(on);
-  b.innerHTML = icon(name);
-  bind(b, command, params);
-  return b;
-}
 
 const barTabs = createBarTabs({ projects, projectBar, projectRow: document.getElementById("projectRow"), spaceBar, workarea, bind, run, redraw: () => drawBars(), keyboardOwed, changed: () => coreChanged(),
   activities: activityState, groups: groupRenames });
@@ -567,7 +554,7 @@ function drawBars() {
   if (tools.length !== chromeActs.children.length || tools.some((button, index) => chromeActs.children[index] !== button)) {
     chromeActs.replaceChildren(...tools);
   }
-  for (const { side, button } of sidebarSwitches) button.dataset.on = String(value(side));
+  for (const { side, button } of sidebarSwitches) button.setAttribute("aria-pressed", String(value(side)));
   // The project home and the settings tab in front have no window sidebar, so they show no edge.
   sideEdges.draw(browsing || chip.front);
   // The status bar shows on the work screen and in the settings tab, not on the project home.
@@ -589,8 +576,9 @@ bind(document.querySelector(".brand"), "core.projects.browse", {});
 // The switch of each side shows or hides its window sidebar, in the order left, right, top, bottom. Its command is core.settings.change with the
 // key, the negated applied value and the scope that the applied value comes from (docs/spec/settings.md#scope-of-a-control).
 const sidebarSwitches = chromeSwitches().map(({ side, icon: name, title, expose }) => {
-  const button = act(name, title, value(side), "core.settings.change", () => ({ key: side, value: !value(side), scope: appliedPatch(side, !value(side)).scope }), expose);
-  button.classList.add("tb-tg"); // the design .tb-tg of the side switch: its colours come from app.css
+  // The side switch is chromeSwitch of docs/spec/components/menu.json, the design .tb-tg pressed while its sidebar shows.
+  const button = chromeSwitchElement(document, { name: expose, label: title, icon: name, pressed: value(side) });
+  bind(button, "core.settings.change", () => ({ key: side, value: !value(side), scope: appliedPatch(side, !value(side)).scope }));
   return { side, button };
 });
 // The edge of a hidden side that has a choice shows its + <side> button (docs/spec/external-sidebars.md#sidebar-head-and-edge).
@@ -598,7 +586,9 @@ const sideEdges = createSidebarEdges(document.getElementById("sidebarEdges"), { 
 const separator = document.createElement("span");
 separator.className = "chrome-sep";
 separator.setAttribute("aria-hidden", "true");
-const settingsButton = act("settings", "설정 열기", false, "core.settings.open", {}, "core.chrome.settings");
+// The settings button is chromeAct of docs/spec/components/menu.json, a plain button of the design that is no toggle.
+const settingsButton = chromeActElement(document, { name: "core.chrome.settings", label: "설정 열기", icon: "settings" });
+bind(settingsButton, "core.settings.open", {});
 // The bell is the last element of the title bar on every screen (docs/spec/external-sidebars.md#window-tools).
 const bell = createBell(document, notificationStore());
 
