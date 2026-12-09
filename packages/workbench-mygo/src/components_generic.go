@@ -244,13 +244,7 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	// Tab closes the list as the focus leaves the box.
 	focused := ui.Local(trigger, "focused", func() bool { return false })
-	if open && *focused && !trigger.Focused() {
-		selector.SetOpen(false)
-		open = false
-	}
-	*focused = trigger.Focused()
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
@@ -276,7 +270,7 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).Grow(1)
 		ui.Icon(c, s.declaredIcon("settings-down", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
-	selector.Popup(func(panel ui.Element) {
+	panel := selector.Popup(func(panel ui.Element) {
 		panel.Padding(s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).AttachEdgeMargin(s.metrics.setPopEdge).Margin(s.metrics.setPopGap, 0, 0, 0)
 		// The options past the most height of the list scroll.
 		ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
@@ -303,6 +297,16 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 			}
 		})
 	})
+	// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an
+	// option chooses it before the list closes.
+	// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.
+	pressing := ui.Local(trigger, "pressing", func() bool { return false })
+	*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())
+	within := trigger.Focused() || panel.FocusWithin() || *pressing
+	if selector.Open() && *focused && !within && !trigger.Changed() {
+		selector.SetOpen(false)
+	}
+	*focused = within
 	if trigger.Changed() && !off {
 		run(press(value))
 	}
