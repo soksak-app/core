@@ -86,3 +86,28 @@ declare global {
   }
 }
 // generated:end controlsSegmented
+
+// generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-select>: the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices under it. */
+export interface SokControlsSelectElement extends HTMLElement {
+  name: string | null;
+  option: string | null;
+  current: string | null;
+  label: string | null;
+  options: { value: string | number; text: string; hint?: string }[];
+  now: string | null;
+  disabled: boolean;
+  addEventListener<K extends keyof SokControlsSelectEventMap>(type: K, listener: (this: SokControlsSelectElement, event: SokControlsSelectEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-select>: choose, with the value of the option that the person chooses, and part-error, with an error text. */
+export interface SokControlsSelectEventMap extends HTMLElementEventMap {
+  choose: CustomEvent<string | number>;
+  "part-error": CustomEvent<string>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-select": SokControlsSelectElement;
+  }
+}
+// generated:end controlsSelect

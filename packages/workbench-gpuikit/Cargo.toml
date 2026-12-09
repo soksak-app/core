@@ -183,6 +183,11 @@ path = "tests/settings_plugin_values_cases_test.rs"
 harness = false
 
 [[test]]
+name = "settings_category_select_cases_test"
+path = "tests/settings_category_select_cases_test.rs"
+harness = false
+
+[[test]]
 name = "layout_writes_cases_test"
 path = "tests/layout_writes_cases_test.rs"
 harness = false

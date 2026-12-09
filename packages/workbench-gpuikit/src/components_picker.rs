@@ -9,19 +9,18 @@
 use std::{collections::HashMap, rc::Rc};
 
 use gpui_kit::{
-    Anchor, AnyElement, App, Bounds, BoxShadow, FocusHandle, InteractiveElement, IntoElement,
-    KeyDownEvent, Keystroke, ParentElement, Pixels, Point, RenderOnce, SharedString, Size,
+    Anchor, AnyElement, App, Bounds, BoxShadow, InteractiveElement, IntoElement, KeyDownEvent,
+    Keystroke, ParentElement, Pixels, Point, RenderOnce, SharedString, Size,
     StatefulInteractiveElement, Styled, Window,
-    base::{Align, Button, POPUP_PRIORITY, Placement, Positioner},
-    deferred, div, point,
-    prelude::FluentBuilder,
-    px, relative, rgba, svg,
+    base::{Align, POPUP_PRIORITY, Placement, Positioner},
+    deferred, div, point, px, relative, rgba, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, mix, scale_step, transparent},
+    components::{FrameLook, mix, transparent},
     components_binder::Bound,
+    components_chrome::{PickerGroup, PickerItem},
     declarations::declarations,
 };
 
@@ -272,7 +271,7 @@ pub enum PickerRow {
         map: SharedString,
         name: SharedString,
     },
-    Item(PickerItem, Press),
+    Item(PickerEntry, Press),
 }
 
 /// picker_menu draws the layer of the picker at place, at most max in size, with the question title over the list of rows, each
@@ -294,9 +293,7 @@ pub fn picker_menu(
         PickerRow::Group { depth, map, name } => {
             picker_group(binder, look, depth, map, name).into_any_element()
         }
-        PickerRow::Item(item, press) => {
-            picker_item(binder, look, radius, item, press).into_any_element()
-        }
+        PickerRow::Item(item, press) => picker_item(binder, look, item, press).into_any_element(),
     });
     picker_layer(
         look,
@@ -311,10 +308,10 @@ pub fn picker_menu(
     )
 }
 
-/// picker_group draws the heading of a group at depth, indented by `indent` for each level, with the padding
-/// `groupTop`, `pad` and `groupBottom` and the gap `gap`: the map of the plane of the group at
-/// the asset path map, `groupedIcon` by `iconH`, named `core.picker.group-icon`, and its name, named
-/// `core.picker.group-name`, in the caption size and the muted color. It takes no press.
+/// picker_group draws the heading of a group at depth, the row [PickerGroup] of the spec, which fills the layer and stands at the
+/// depth of the group: the map of the plane of the group at the asset path map, `groupedIcon` by `iconH`, named
+/// `core.picker.group-icon`, and its name, named `core.picker.group-name`, in the text of the heading, the step `size-small` in the
+/// muted color ([structure fields](../../../docs/spec/host-parity.md#structure-fields)). It takes no press.
 pub fn picker_group(
     binder: &Rc<Binder>,
     look: &FrameLook,
@@ -323,18 +320,9 @@ pub fn picker_group(
     name: impl Into<SharedString>,
 ) -> impl IntoElement {
     let l = Lengths::of(look);
-    let (icon, icon_h, pad) = (l.get("groupedIcon"), l.get("iconH"), l.get("pad"));
-    div()
-        .w_full()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(l.get("gap"))
-        .pt(l.get("groupTop"))
-        .pr(pad)
-        .pb(l.get("groupBottom"))
-        .pl(pad + l.get("indent") * depth as f32)
-        .child(Bound::new(
+    let (icon, icon_h) = (l.get("groupedIcon"), l.get("iconH"));
+    PickerGroup::new(depth as u32, *look)
+        .part(Bound::new(
             binder.clone(),
             "core.picker.group-icon",
             div()
@@ -352,7 +340,7 @@ pub fn picker_group(
                         .text_color(look.palette.muted),
                 ),
         ))
-        .child({
+        .part({
             let name: SharedString = name.into();
             Bound::new(
                 binder.clone(),
@@ -360,7 +348,7 @@ pub fn picker_group(
                 div()
                     .min_w_0()
                     .truncate()
-                    .text_size(l.get("caption"))
+                    .text_size(look.step("size-small"))
                     .text_color(look.palette.muted)
                     .child(name.clone()),
             )
@@ -368,12 +356,12 @@ pub fn picker_group(
         })
 }
 
-/// PickerItem is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names
+/// PickerEntry is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names
 /// its own, its key among the items, its name, the asset path of its icon, the mark at its end, its depth under its group, whether
 /// it stands in a layer of groups, whether it is the active item, whether a key gave it the keyboard focus of the layer and whether
 /// it holds the keyboard focus of the layer.
 #[derive(Clone)]
-pub struct PickerItem {
+pub struct PickerEntry {
     pub expose: SharedString,
     pub key: SharedString,
     pub name: SharedString,
@@ -386,28 +374,22 @@ pub struct PickerItem {
     pub keyboard: bool,
 }
 
-/// picker_item draws an item of the layer: a button of the role `button` named by the item, which runs press when a person or the
-/// binder presses it, a row with the padding `itemPadY` and `pad`, indented by `indent` for each level, the
-/// gap `gap` and the radius step `r-2` of the radius setting. It holds the icon slot, `icon` by
-/// `iconH`, or `groupedIcon` wide in a layer of groups so that the names of the items and of the headings start at
-/// one x, named `core.picker.item-icon`, whose icon takes fg as the name does, the name in the control size named `core.picker.item-name`, and the mark at the end
-/// of the row after `noteGap` in the caption size and the muted color. The row takes fg at the alpha step `alpha-2`
-/// under the pointer and for the item that a key gave the focus, as `.picker__item:focus-visible` of the page draws the look of a
-/// hovered item, and at the alpha step `alpha-2` for another active item. The item that holds the keyboard focus of the layer gives
-/// the focus of the window to its button, so Enter and Space press it, as the focused item button of the page and of the mygo
-/// workbench takes them and as the WAI-ARIA menu pattern activates the focused item
+/// picker_item draws an item of the layer, the item [PickerItem] of the spec, which runs press when a person or the binder presses
+/// it: its icon slot, as wide as the map of a heading in a layer of groups, its name and its mark at the depth of its group, `acc-soft`
+/// for the active item, which it keeps under the hover, and `bg4` under the pointer and for the item that holds the keyboard focus of
+/// the layer ([structure fields](../../../docs/spec/host-parity.md#structure-fields)). The item that holds the keyboard focus of the
+/// layer gives the focus of the window to its button, so Enter and Space press it, as the focused item button of the page and of the
+/// mygo workbench takes them and as the WAI-ARIA menu pattern activates the focused item
 /// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
 pub fn picker_item(
     binder: &Rc<Binder>,
     look: &FrameLook,
-    radius: Pixels,
-    item: PickerItem,
+    item: PickerEntry,
     press: Press,
 ) -> impl IntoElement {
     PickerItemButton {
         binder: binder.clone(),
         look: *look,
-        radius,
         item,
         press,
     }
@@ -420,8 +402,7 @@ pub fn picker_item(
 struct PickerItemButton {
     binder: Rc<Binder>,
     look: FrameLook,
-    radius: Pixels,
-    item: PickerItem,
+    item: PickerEntry,
     press: Press,
 }
 
@@ -430,99 +411,34 @@ impl RenderOnce for PickerItemButton {
         let PickerItemButton {
             binder,
             look,
-            radius,
             item,
             press,
         } = self;
-        let id = SharedString::from(format!("core.picker.item:{}", item.key));
         let focus = window
-            .use_keyed_state(SharedString::from(format!("{id}:focus")), cx, |_, cx| {
-                cx.focus_handle()
-            })
+            .use_keyed_state(
+                SharedString::from(format!("core.picker.item:{}:focus", item.key)),
+                cx,
+                |_, cx| cx.focus_handle(),
+            )
             .read(cx)
             .clone();
         if item.keyboard && !focus.is_focused(window) {
             window.focus(&focus, cx);
         }
-        item_row(&binder, &look, radius, item, press, id, &focus)
-    }
-}
-
-/// item_row draws the button id of item with the focus handle focus, as [picker_item] describes it.
-fn item_row(
-    binder: &Rc<Binder>,
-    look: &FrameLook,
-    radius: Pixels,
-    item: PickerItem,
-    press: Press,
-    id: SharedString,
-    focus: &FocusHandle,
-) -> impl IntoElement + use<> {
-    let declared = declarations();
-    let l = Lengths::of(look);
-    let icon = l.get(if item.grouped { "groupedIcon" } else { "icon" });
-    let (icon_h, pad) = (l.get("iconH"), l.get("pad"));
-    let fg = look.palette.fg;
-    let hover = mix(fg, declared.number("alpha-2"), transparent());
-    let active = mix(fg, declared.number("alpha-2"), transparent());
-    let click = press.clone();
-    let row = Button::new(id)
-        .track_focus(focus)
-        .w_full()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(l.get("gap"))
-        .py(l.get("itemPadY"))
-        .pr(pad)
-        .pl(pad + l.get("indent") * item.depth as f32)
-        .rounded(px(scale_step(look.size, f32::from(radius), "r-2")))
-        .cursor_pointer()
-        .when(item.focused, |row| row.bg(hover))
-        .when(item.active && !item.focused, |row| row.bg(active))
-        .hover(move |row| row.bg(hover))
-        .on_click(move |_, window, cx| click(window, cx))
-        .child(Bound::new(
-            binder.clone(),
-            "core.picker.item-icon",
-            div()
-                .w(icon)
-                .h(icon_h)
-                .flex_shrink_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .when_some(item.icon, |slot, path| {
-                    slot.child(svg().path(path).w(icon).h(icon_h).text_color(fg))
-                }),
-        ))
-        .child(
-            Bound::new(
-                binder.clone(),
-                "core.picker.item-name",
-                div()
-                    .whitespace_nowrap()
-                    .text_size(l.get("control"))
-                    .child(item.name.clone()),
-            )
-            .text(item.name.clone()),
+        PickerItem::new(
+            &binder,
+            item.expose,
+            item.key,
+            item.name,
+            item.mark,
+            item.icon,
+            item.active,
+            item.focused,
+            item.grouped,
+            item.depth as u32,
+            look,
         )
-        .child(
-            div()
-                .flex_1()
-                .flex()
-                .flex_row()
-                .justify_end()
-                .items_center()
-                .pl(l.get("noteGap"))
-                .text_size(l.get("caption"))
-                .text_color(look.palette.muted)
-                .child(item.mark),
-        );
-    Bound::new(binder.clone(), item.expose, row)
-        .role("button")
-        .focus(focus)
-        .text(item.name)
-        .disabled(false)
         .on_press(press)
+        .focus(focus)
+    }
 }

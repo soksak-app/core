@@ -35,3 +35,24 @@ func TestTheAddSectionSelectIsDisabledWhenTheSetHoldsEverySection(t *testing.T) 
 	}
 	t.Fatal("the select 섹션 추가… of the edited set is not drawn")
 }
+
+// TestTheAddSectionSelectIsNamedAddSectionAndShowsItsPrompt checks that the select of an edited set has the accessible name 섹션 추가 and
+// shows the prompt 섹션 추가… of the empty value while nothing is chosen (docs/spec/settings.md).
+func TestTheAddSectionSelectIsNamedAddSectionAndShowsItsPrompt(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
+	f.click("core.settings-tab.create", "")
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.add" && control.Key != nil && *control.Key == "add:set-2" {
+			if control.Label != "섹션 추가" {
+				t.Errorf("the select of the sections is named %q, want 섹션 추가", control.Label)
+			}
+			node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.select-value", "add:set-2")
+			if !ok || node.Text != "섹션 추가…" {
+				t.Errorf("the select of the sections shows %q (drawn %v), want the prompt 섹션 추가…", node.Text, ok)
+			}
+			return
+		}
+	}
+	t.Fatal("the select 섹션 추가… of the edited set is not drawn")
+}

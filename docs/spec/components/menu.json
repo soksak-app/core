@@ -86,7 +86,7 @@
           "state": "hover",
           "look": {
             "color": "fg",
-            "background": "inset"
+            "background": "bg4"
           },
           "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
         }
@@ -150,7 +150,7 @@
           "state": "hover",
           "look": {
             "color": "fg",
-            "background": "inset"
+            "background": "bg4"
           },
           "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
         }
@@ -191,6 +191,34 @@
       "targets": {
         "page": {
           "class": "chrome-bar__acts"
+        }
+      }
+    },
+    {
+      "name": "chromeToolSeparator",
+      "family": "menu",
+      "summary": "the thin line of the design .tb-sep between the side switches and the settings button of the title bar",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "rule"
+      },
+      "look": {
+        "length": "u-8",
+        "inset": "u-2",
+        "fill": "line2",
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-sep",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the separator zoom by --frame-text on the page"
         }
       }
     },
@@ -485,11 +513,9 @@
         {
           "state": "hover",
           "look": {
-            "background": {
-              "alpha": "alpha-2",
-              "of": "fg"
-            }
-          }
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
         }
       ],
       "modifiers": [
@@ -529,6 +555,197 @@
             "frame"
           ],
           "reason": "the strips .tabs--project and .tabs--space and the column .project-column that hold it zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "pickerGroup",
+      "family": "menu",
+      "summary": "the heading of a group of the picker, the map of its plane and its name at the depth of the group",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "depth",
+          "kind": "depth"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-3",
+          "u-4",
+          "u-2",
+          "u-4"
+        ],
+        "indent": "u-6",
+        "frame": true,
+        "width": "fill",
+        "text": {
+          "size": "size-small",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker__group",
+          "frame": "carried"
+        }
+      }
+    },
+    {
+      "name": "pickerItem",
+      "family": "menu",
+      "summary": "an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "svg"
+        },
+        {
+          "name": "bounds",
+          "kind": "text",
+          "default": "0 0 16 16"
+        },
+        {
+          "name": "mark",
+          "kind": "text"
+        },
+        {
+          "name": "depth",
+          "kind": "depth"
+        },
+        {
+          "name": "active",
+          "kind": "flag"
+        },
+        {
+          "name": "highlighted",
+          "kind": "flag"
+        },
+        {
+          "name": "grouped",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "svg",
+            "svg": "icon",
+            "box": "bounds",
+            "name": "core.picker.item-icon",
+            "look": {
+              "size": "size-lead",
+              "stroke": "icon"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "name": "core.picker.item-name",
+            "look": {
+              "scale": "text-control-at-base",
+              "wrap": "ellipsis"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "mark",
+            "place": "end",
+            "look": {
+              "scale": "text-caption-at-base",
+              "color": "muted",
+              "wrap": "none",
+              "padding": [
+                "u-0",
+                "u-0",
+                "u-0",
+                "u-4"
+              ]
+            }
+          }
+        ]
+      },
+      "look": {
+        "gap": "u-4",
+        "padding": [
+          "u-3",
+          "u-4"
+        ],
+        "indent": "u-6",
+        "radius": "r-2",
+        "color": "fg",
+        "width": "fill",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .br-row:hover and .vs-ext:hover"
+        },
+        {
+          "state": "highlighted",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .br-row:hover, the look of the hover for the focus of the keys"
+        },
+        {
+          "state": "active",
+          "look": {
+            "background": "acc-soft"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .vs-qp-i.hi, and .br-row.sel after .br-row:hover"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "grouped",
+          "look": {
+            "slot": "u-12"
+          },
+          "design": "the map of a heading of a group, u-12 wide, so the names of the items and the headings start at one x"
+        }
+      ],
+      "behaviors": [
+        "press",
+        "focus"
+      ],
+      "targets": {
+        "page": {
+          "class": "picker__item",
+          "frame": "carried"
         }
       }
     }

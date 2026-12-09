@@ -252,9 +252,9 @@ func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *S
 		}
 	}
 	// The select takes no press once the set holds every registered section (docs/spec/settings.md).
-	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가…", Options: options, Groups: groups,
+	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가", Options: options, Groups: groups,
 		Disabled: len(options) == 0, Command: settingCommand("core.settings.sets.row", map[string]any{"id": set.ID, "action": "add", "scope": scope}), kind: controlSelect, param: "section", labels: labels, hints: hints,
-		prompt: true})
+		prompt: "섹션 추가…"})
 }
 
 // emptyNameLine is the line under the name field of a set while its text is blank; the web Text draws the same line

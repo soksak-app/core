@@ -174,6 +174,8 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 이벤트 슬롯(`press`, `commit`, `select`)을 가진 노드는 그 슬롯이 가리키는 명령을 실행한다. 그 명령은 `exposes.commands`에 선언되고 서비스가 등록한 플러그인의 명령이며, 플러그인의 서비스에서 명령 레지스트리를 거쳐, 슬롯을 읽은 뒤의 params로 돈다. `caller`는 스펙 surface를 담은 `{kind: "surface", surface}`이고, 요청은 그려진 리비전 `ui: {surface, revision}`을 실어 보내며, 처리기는 그것을 컨텍스트의 `ui`로 받는다. 기록은 `workbench.command`다. 서비스가 등록하지 않은 명령은 다른 명령처럼 거부하고, 누르기는 그 거부와 함께 기록된다.
 
+`commit` 슬롯은 `{command, params?, valueName?, on?}`이고 다른 멤버는 없다. 필드의 초안은 params의 `valueName`(기본값 `"value"`) 아래로 들어가고, `on`은 커밋하는 키를 `"enter"`와 `"blur"`의 배열(기본값 `["enter", "blur"]`)로 정하므로, 커밋의 모양 전체를 슬롯이 선언하고 렌더러는 스스로 더하는 것이 없다.
+
 ### 스펙 surface의 요소와 상태
 
 코어가 스펙 surface의 요소를 직접 등록한다. 그려진 트리의 `expose` 이름으로, surface id와 그 플러그인의 소유자 아래에 등록한다. 에이전트는 스펙 surface마다 요소 그룹 하나를 본다. 서비스는 여전히 요소를 등록하지 않는다([표시 없음](plugins.ko.md#services)).

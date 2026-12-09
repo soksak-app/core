@@ -445,6 +445,17 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 	// A service presents nothing, so the calls that present are refused to it (docs/spec/plugins.md#services).
 	service := s.isService(call.Surface)
 	if service {
+		// A service reads and writes the tab state and the params of a spec surface of its plugin
+		// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+		spec, err := s.specTabCall(call)
+		if err != nil {
+			return err
+		}
+		if spec != nil {
+			call, service = *spec, false
+		}
+	}
+	if service {
 		if err := serviceRefusal(call.Command); err != nil {
 			return err
 		}
@@ -1486,8 +1497,18 @@ func (s *Shell) runNativeCall(call viewCallEvent, view *viewState, unit *install
 		if kind == "element" && s.isService(call.Surface) {
 			return fmt.Errorf("view call %s element %s is not served to a service", fields.Name, name)
 		}
+		// A service registers a status that its plugin keeps per spec surface on that surface; the host records it with the view of the
+		// service, which has the view (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+		registeredOn := call.Surface
+		if spec, named := payload["surface"]; named && kind == "status" && s.isService(call.Surface) {
+			surface, _ := spec.(string) // silent: a surface that is no text is refused below as no spec surface.
+			if !s.isSpecSurface(call.Plugin, surface) {
+				return fmt.Errorf("view call %s status %s surface %v is not a spec surface of %s", fields.Name, name, spec, call.Plugin)
+			}
+			registeredOn = surface
+		}
 		// The registry applies the registration, then the host records it, as the page does.
-		if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: kind, Name: name}); err != nil {
+		if err := s.registry.Registered(SurfaceRegistered{Surface: registeredOn, Kind: kind, Name: name}); err != nil {
 			return err
 		}
 		s.surfaceCall(call, "exposureRegister", map[string]any{"kind": kind, "name": name}, func(_ any, err error) { answer(nil, err) })

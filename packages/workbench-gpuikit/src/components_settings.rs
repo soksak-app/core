@@ -79,9 +79,9 @@ pub struct SettingsPane {
     pub menu_icon: Pixels,
     /// The corner of a menu item (set-r).
     pub menu_item_r: Pixels,
-    /// The look of the dot of an enabled plugin, SettingsMenuDot: the palette and the size setting at the frame factor 1, as the
-    /// settings tab draws its lengths without a factor.
-    pub dot: FrameLook,
+    /// The look of the parts of the spec that the settings tab draws, as SettingsMenuDot and SettingsPageTitle: the palette and the size
+    /// setting at the frame factor 1, as the settings tab draws its lengths without a factor.
+    pub parts: FrameLook,
     /// The spaces of the design (u-2, u-4, u-6).
     pub space1: Pixels,
     pub space2: Pixels,
@@ -198,7 +198,7 @@ impl SettingsPane {
             menu_item_pad_start: declared.length("set-menu-item-pad-start"),
             menu_icon: declared.length("set-menu-icon"),
             menu_item_r: declared.length("set-r"),
-            dot: FrameLook {
+            parts: FrameLook {
                 palette,
                 size,
                 frame: 1.,
@@ -625,7 +625,7 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
                 binder,
                 "core.settings-tab.dot",
                 "사용 중",
-                pane.dot,
+                pane.parts,
             ))
         })
         .children(item.badge)
@@ -654,7 +654,7 @@ pub struct MenuGroup {
 
 /// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w on the card color (.c-nav) with the
 /// rule line at its end, its
-/// search field on top, and each group with its label, bold at the small text size in the muted color, and its items
+/// search field on top, and each group with its label, settingsMenuLabel of the spec, and its items
 /// ([menu](../../../docs/spec/settings.md#menu)).
 pub fn menu(
     binder: &Rc<Binder>,
@@ -676,17 +676,7 @@ pub fn menu(
         .bg(pane.card)
         .child(search);
     for group in groups {
-        column = column.child(
-            div()
-                .pt(pane.space3)
-                .pb(pane.space1)
-                .px(pane.menu_item_pad_start)
-                .font_weight(FontWeight::BOLD)
-                .text_size(pane.text_small)
-                .text_color(pane.muted)
-                .child(group.label.clone())
-                .test_text(group.label),
-        );
+        column = column.child(SettingsMenuLabel::new(group.label, pane.parts));
         for item in group.items {
             column = column.child(menu_item(binder, pane, item));
         }
@@ -706,7 +696,7 @@ pub struct BackLink {
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub struct PageHead {
     title: SharedString,
-    description: Vec<SharedString>,
+    description: Option<SharedString>,
     back: Option<BackLink>,
     badge: Option<AnyElement>,
     scope: Option<AnyElement>,
@@ -716,14 +706,9 @@ pub struct PageHead {
 impl PageHead {
     /// page returns the head of a core page with its title and its description, empty when the page has none.
     pub fn page(title: impl Into<SharedString>, description: impl Into<SharedString>) -> Self {
-        let description: SharedString = description.into();
         Self {
             title: title.into(),
-            description: if description.is_empty() {
-                Vec::new()
-            } else {
-                vec![description]
-            },
+            description: Some(description.into()).filter(|text: &SharedString| !text.is_empty()),
             back: None,
             badge: None,
             scope: None,
@@ -731,12 +716,16 @@ impl PageHead {
         }
     }
 
-    /// plugin returns the head of a plugin page: its back link, the name of the plugin and its description lines, each the element
-    /// core.settings-tab.plugins.about.
-    pub fn plugin(back: BackLink, name: impl Into<SharedString>, about: Vec<SharedString>) -> Self {
+    /// plugin returns the head of a plugin page: its back link, the name of the plugin and its description, one paragraph, the element
+    /// core.settings-tab.plugins.about, whose line breaks stay inside it; empty when the plugin has none.
+    pub fn plugin(
+        back: BackLink,
+        name: impl Into<SharedString>,
+        about: impl Into<SharedString>,
+    ) -> Self {
         Self {
             title: name.into(),
-            description: about,
+            description: Some(about.into()).filter(|text: &SharedString| !text.is_empty()),
             back: Some(back),
             badge: None,
             scope: None,
@@ -803,33 +792,179 @@ fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl I
     )
 }
 
+// generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPageTitle is the title of the head of a settings page, the name of a plugin on its page, showing text in the color fg. It is the
+/// element of its name with the role heading.
+#[derive(IntoElement)]
+pub struct SettingsPageTitle {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPageTitle {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPageTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let text = crate::components::accessible(div().id(id), "heading", self.text.clone())
+            .aria_level(2)
+            .text_size(declarations().length("set-head-title"))
+            .font_weight(FontWeight(declarations().number("set-head-title-weight")))
+            .text_color(self.look.palette.fg)
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text)
+            .role("heading")
+            .level(2)
+            .text(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPageTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPageTitle
+
+// generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPageDescription is the description of the head of a settings page, one paragraph whose line breaks stay inside it, showing text
+/// in the color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct SettingsPageDescription {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPageDescription {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl SettingsPageDescription {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-sm"))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("set-head-desc-gap"))
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => {
+                let text = crate::components::accessible(
+                    text.id(ElementId::Name(name.clone())),
+                    "paragraph",
+                    self.text.clone(),
+                );
+                Bound::new(binder, name, text)
+                    .role("paragraph")
+                    .text(self.text)
+                    .into_any_element()
+            }
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsPageDescription {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPageDescription
+
+// generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct SettingsMenuLabel {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsMenuLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsMenuLabel {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.look.palette.muted)
+            .pt(self.look.step("u-6"))
+            .pr(declarations().length("set-menu-item-pad-start"))
+            .pb(self.look.step("u-2"))
+            .pl(declarations().length("set-menu-item-pad-start"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsMenuLabel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuLabel
+
 /// page_head draws the head of a page, the .set-head of the design: the title block and the side, set-head-side-gap apart, the side
 /// beside the title with its top at the top of the title and below it when the width is short; the head is padded by u-8 above,
 /// set-pad-x at each side and set-head-pad-b below, and ends with the rule line. The title is set-head-title at weight 650 in the text
-/// color and each description line set-text-sm in fg2, the first set-head-desc-gap under the title. The side stacks the badge, the
+/// color and the description one paragraph at set-text-sm in fg2, set-head-desc-gap under the title. The side stacks the badge, the
 /// scope control and the folder caption, the element core.settings-tab.folder in the UI mono font at set-text-xs in the muted color
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> impl IntoElement {
     let plugin = head.back.is_some();
-    let lines = head
-        .description
-        .into_iter()
-        .enumerate()
-        .map(|(index, line)| {
-            let text = div()
-                .when(index == 0, |text| text.mt(pane.head_desc_gap))
-                .text_size(pane.text_sm)
-                .text_color(pane.fg2)
-                .child(line.clone())
-                .test_text(line.clone());
-            if plugin {
-                Bound::new(binder.clone(), "core.settings-tab.plugins.about", text)
-                    .text(line)
-                    .into_any_element()
-            } else {
-                text.into_any_element()
-            }
-        });
+    // The description is one paragraph, settingsPageDescription of the spec; on a plugin page it is core.settings-tab.plugins.about.
+    let description = head.description.map(|description| {
+        let text = SettingsPageDescription::new(description, pane.parts);
+        if plugin {
+            text.named(binder, "core.settings-tab.plugins.about")
+        } else {
+            text
+        }
+    });
     let title = div()
         .flex()
         .flex_col()
@@ -837,15 +972,13 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
         .when_some(head.back, |column, back| {
             column.child(back_link(binder, pane, back))
         })
-        .child(
-            div()
-                .text_size(pane.head_title)
-                .font_weight(FontWeight(650.))
-                .text_color(pane.fg)
-                .child(head.title.clone())
-                .test_text(head.title),
-        )
-        .children(lines);
+        .child(SettingsPageTitle::new(
+            binder,
+            "core.settings-tab.title",
+            head.title,
+            pane.parts,
+        ))
+        .children(description);
     let side = div()
         .flex()
         .flex_col()
@@ -2325,21 +2458,25 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
     options.extend(editor.remaining);
     let add = editor.on_add;
     // The first option is the prompt of the select and names no section, so its choice adds none.
-    let adder = controls::Select::new(
+    let adder = controls::ControlsSelect::new(
         binder,
         "core.settings-tab.add",
+        "core.settings-tab.add",
+        "core.settings-tab.select-value",
         options,
-        SharedString::default(),
-        *look,
+        look.unframed(),
     )
-    .key(format!("add:{id}"))
+    .item(format!("add:{id}"))
+    .now(SharedString::default())
     .label("섹션 추가")
     .disabled(none)
-    .on_choose(Rc::new(move |section: SharedString, window, cx| {
-        if !section.is_empty() {
-            add(section, window, cx)
-        }
-    }));
+    .on_choose(controls::choosing(Rc::new(
+        move |section: SharedString, window: &mut Window, cx: &mut App| {
+            if !section.is_empty() {
+                add(section, window, cx)
+            }
+        },
+    )));
     let sections = div()
         .flex()
         .flex_col()
@@ -3231,20 +3368,22 @@ pub fn browse_head(
                         .w(d.length("set-browse-sort-w"))
                         .flex_shrink_0()
                         .child(
-                            controls::Select::new(
+                            controls::ControlsSelect::new(
                                 binder,
                                 "core.settings-tab.browse-sort",
+                                "core.settings-tab.browse-sort",
+                                "core.settings-tab.select-value",
                                 vec![
                                     option("installs", "설치 많은 순"),
                                     option("updated", "최근 업데이트 순"),
                                     option("name", "이름 순"),
                                 ],
-                                head.sort,
-                                *look,
+                                look.unframed(),
                             )
-                            .key("browse-sort")
+                            .item("browse-sort")
+                            .now(head.sort)
                             .label("정렬")
-                            .on_choose(head.on_sort),
+                            .on_choose(controls::choosing(head.on_sort)),
                         ),
                 ),
         )
@@ -3575,15 +3714,18 @@ pub fn account_new(
                         .flex_col()
                         .w(d.length("set-account-kind-w"))
                         .child(
-                            controls::Select::new(
+                            controls::ControlsSelect::new(
                                 binder,
                                 "core.settings-tab.account-kind",
+                                "core.settings-tab.account-kind",
+                                "core.settings-tab.select-value",
                                 form.kinds,
-                                form.kind,
-                                *look,
+                                look.unframed(),
                             )
+                            .item("account-kind")
+                            .now(form.kind)
                             .label("종류")
-                            .on_choose(form.on_kind),
+                            .on_choose(controls::choosing(form.on_kind)),
                         ),
                 )
                 .child(match form.add {

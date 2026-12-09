@@ -8,7 +8,7 @@ import { content, PLAIN, plane, reports, row, run, view } from "./support/group-
 const stripNames = (id) => [...document.querySelectorAll(`.card[data-card-id="${id}"] .tab[data-tab-id] .tab__name`)].map((name) => name.textContent);
 /** The name and the text beside it of each item of the open list, in order. */
 const listItems = () => [...document.querySelectorAll(".picker__item")].map((item) => ({
-  name: item.querySelector(".picker__name").textContent, beside: item.querySelector("small").textContent,
+  name: item.querySelector('[data-expose="core.picker.item-name"]').textContent, beside: item.querySelector(".picker__item__mark").textContent,
 }));
 
 // A tab shows one text in the tab strip, in the tab list and in the space apps list: the title that its surface reported, or the mark of

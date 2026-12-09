@@ -514,6 +514,30 @@ The runtime modules map these calls to framework bindings:
 
 The page interface for surface pages is `page.exposure`: `register(kind, name)`, `onRequest(fn)` where `fn({id, method, params})` is called for each forwarded request, and `reply(id, payload)`. The main page uses `host.on("exposure-request", fn)`, `host.on("exposure-registered", fn)`, and `host.call(...)` with the calls above. A reply without `surface` answers a request of the window's main document; a reply with `surface` answers a request of that surface document and names it with a nonempty string. A `surface` that is `null`, empty, or not a string is rejected as an error, not treated as a main-document reply.
 
+### Workbench requests
+
+The host relays each of these endpoint methods to the workbench of a window (`exposure-request`, or the call of the workbench of a host without a main page), and the workbench answers it; this table is the source of the requests of rule 5 of [workbench conformance](host-parity.md#workbench-conformance). The parity facts of each workbench ([parity facts](host-parity.md#parity-facts)) name the methods that it answers: an endpoint method that a workbench answers and the table lacks is a fact that the contract does not state, and a row that a workbench does not answer is a gap of that workbench (``Requests: `<method>` ``). A diagnostics method is a row only in a diagnostics build ([diagnostic builds](endpoint.md#diagnostic-builds)).
+
+| Method | Stated in |
+| --- | --- |
+| `command.run` | [methods](#methods) |
+| `element.act` | [methods](#methods) |
+| `element.rect` | [methods](#methods) |
+| `exposure.list` | [methods](#methods) |
+| `exposure.snapshot` | [window snapshot](#window-snapshot) |
+| `status.get` | [methods](#methods) |
+| `status.unwatch` | [methods](#methods) |
+| `status.watch` | [methods](#methods) |
+| `surface.window` | [methods](#methods) |
+| `diagnostics.drag` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+| `diagnostics.fixture` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+| `diagnostics.layout.fail` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+| `diagnostics.page.calls` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+| `diagnostics.page.request` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+| `diagnostics.surface.held` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+| `diagnostics.surface.hold` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+| `diagnostics.transcript` | [diagnostic builds](endpoint.md#diagnostic-builds) |
+
 ## Errors
 
 | Code | Meaning |

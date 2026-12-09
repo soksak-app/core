@@ -497,6 +497,19 @@ function collectNativeListeners(registrations) {
 
 /* The replacement of the params of a tab, which the plane registers: the view call tab.params of a tab view runs it
    (docs/spec/plugins.md#pluginjson). */
+/**
+ * The tab of the mounted spec surface id of plugin, its tab state when its plugin declares surface.unload and the replacement of its
+ * params, and null for any other surface (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+ */
+function specTabOf(plugin, id) {
+  const entry = mounted.get(id);
+  if (!entry || entry.disposed || entry.pluginId !== plugin || entry.descriptor?.composition?.kind !== "spec") return null;
+  return {
+    ...(entry.descriptor.unload ? { state: tabState(entry.descriptor, () => entry.disposed) } : {}),
+    replaceParams: (params) => tabParamsReplacer(id, params),
+  };
+}
+
 let tabParamsReplacer = () => { throw new Error("the params of a tab are replaced by the plane, which registered no replacement"); };
 export function onTabParams(replace) { tabParamsReplacer = replace; }
 
@@ -610,6 +623,8 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     // The focus of the view is recorded for its surface (view-focus.js), which validates the value of the call tab.focus.
     tab: { ...tab, focus: (value) => setViewFocus(surface.surfaceId, value),
       replaceParams: (params) => tabParamsReplacer(surface.surfaceId, params) },
+    // The tab of a spec surface of the plugin, which only its service is served (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+    specTab: (id) => specTabOf(surface.pluginId, id),
     // The overlay state of a tab overlay that declares state (docs/spec/plugins.md#overlay-state).
     overlay: surface.overlay?.state ? { state: overlayState(surface, () => closing.aborted) } : {},
     // Page notices belong to no card, so their source is the plugin (docs/spec/notifications.md#plugin-notices).
@@ -708,8 +723,10 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       exposure: {
         // A status or element registration of the view: the registry validates the declaration and applies it, then the host
         // records it, so a reloaded main page receives it again (docs/spec/exposure.md#relay).
-        registered: async ({ kind, name }) => {
-          registry.registered({ surface: surface.surfaceId, kind, name });
+        // A status of a spec surface that the service registers is registered on that surface; the host records it with the view
+        // of the service, which has the view (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        registered: async ({ kind, name, surface: specSurface }) => {
+          registry.registered({ surface: specSurface ?? surface.surfaceId, kind, name });
           await scoped.native.call("exposureRegister", { kind, name });
           return null;
         },

@@ -7664,6 +7664,10 @@
         "description": "The 목록 button of a plugin page, which returns to the plugin list."
       },
       {
+        "name": "core.settings-tab.title",
+        "description": "The title of the page head, a heading of level 2: the title of the shown page, or the name of the plugin on a plugin page. Its text is the title."
+      },
+      {
         "name": "core.settings-tab.dot",
         "description": "The dot at the end of the menu item of an enabled plugin, one for each enabled plugin in the order of the menu. A client finds a dot by its index; the key plugin:<id> with which the page and the mygo workbench tell the dots apart inside the host is not part of the protocol.",
         "many": true

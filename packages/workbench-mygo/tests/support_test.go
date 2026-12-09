@@ -126,13 +126,6 @@ func pressPositional(t *testing.T, tt *ui.Tester, name string, index int) {
 // noErrors returns the error display of a test that keeps no line.
 func noErrors() *workbench.ShownErrors { return workbench.NewShownErrors(func(string) {}) }
 
-// screenCommands are the commands that the debug view runs.
-var screenCommands = []string{"core.plugins.install", "core.plugins.update", "core.plugins.remove", "core.plugins.enable",
-	"core.plugins.disable", "core.plugins.apply", "core.plugins.update-all", "core.plugins.replace", "core.app.release", "core.app.update",
-	"core.debug.close", "core.debug.save-all", "core.debug.timeline", "core.debug.state", "core.debug.view", "core.debug.save", "core.debug.list",
-	"core.debug.state.compare", "core.debug.timeline.follow", "core.debug.timeline.older", "core.debug.timeline.save", "core.debug.timeline.select",
-	"core.debug.timeline.context", "core.debug.timeline.filter"}
-
 // platformKey is the key text that the workbench shows on the platform that runs the test (docs/spec/exposure.md#keyboard-shortcuts):
 // mac where the cmd of a shortcut is the Command key (ui.Super), as on macOS, and other on Linux and Windows, where it is the Control key.
 func platformKey(mac, other string) string {

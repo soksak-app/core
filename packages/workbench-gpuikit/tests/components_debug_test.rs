@@ -13,7 +13,7 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_debug::{
-        DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
+        DebugButton, DebugCaption, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
         debug_file_row, debug_file_text, debug_head, debug_pane, debug_progress, debug_save_row,
         debug_timeline_row, debug_view,
     },
@@ -348,7 +348,8 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
     assert_eq!(*viewed.borrow(), 1);
 }
 
-/// A disabled button has no press, and the actions stand set-actions-gap apart under the caption (docs/spec/debug.md#files).
+/// A disabled button has no press, and the actions stand set-actions-gap apart under the caption, whose gap u-6 is its own
+/// (docs/spec/debug.md#files).
 #[test]
 fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
     window(
@@ -357,7 +358,7 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
             let none: Press = Rc::new(|_, _| {});
             div()
                 .w(px(600.))
-                .child(debug_caption(&style, "the files"))
+                .child(DebugCaption::new("the files", style.look.unframed()))
                 .child(debug_actions(
                     binder,
                     &style,
@@ -381,11 +382,11 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
                 second.origin.x,
                 first.origin.x + first.size.width + metric("set-actions-gap")
             );
+            // The caption holds its gap u-6 as the padding below its text, inside the bounds that its text records.
             let caption = drawn.text("the files");
-            assert!(
-                first.origin.y
-                    >= caption.origin.y + caption.size.height + metric("set-caption-gap")
-            );
+            assert!(first.origin.y >= caption.origin.y + caption.size.height);
+            let style = style();
+            assert!(caption.size.height >= style.look.unframed().step("u-6") + style.text_small);
         },
     );
 }
@@ -405,10 +406,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 &style,
                 vec![DebugButton::new("core.debug.list", "list", none)],
                 Some("logs/app.log · 512 B".into()),
-                Some(DebugNote {
-                    name: None,
-                    text: "start cut".into(),
-                }),
+                Some(DebugNote::new("start cut", style.look.unframed())),
             );
             let body = div()
                 .child(debug_file_text(binder, &style, "first line"))
@@ -489,7 +487,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
         },
         |_, drawn| {
             let warning = drawn.element("core.debug.timeline.warning");
-            assert_eq!(warning.role, Some("note"));
+            assert_eq!(warning.role, None);
             assert_eq!(
                 warning.facts.text.as_deref(),
                 Some("the file can hold typed text")

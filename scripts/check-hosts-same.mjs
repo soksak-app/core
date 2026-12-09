@@ -10,14 +10,17 @@
 // application source or another counting call reaches that function, so a function that only tests call does not keep a
 // platform method called. Proposition 7 (framework port) checks that the Go and Rust framework ports have the same methods outside the
 // rows P of the language table. The comparison of the actual menu bar belongs to the window check layer, and propositions 4 and 5 are the next
-// extension.
+// extension. The view calls (docs/spec/host-parity.md#workbench-conformance, rule 5) are judged by scripts/check-parity.mjs from the
+// parity facts of each workbench; this module keeps the view call names table and the audit that it applies.
 import { FRAMEWORK_TABLE, LANGUAGE_TABLE, allowedDifferenceTables } from './check-host-files.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tableCells } from './markdown-table.mjs';
 import { globalKeysOf } from '../packages/workbench/settings-global.js';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditExemptions, repositoryExemptions } from './workbench-exemptions.mjs';
+import { nativeRouter } from './parity/facts.mjs';
 import { repositoryWorkbenches } from './workbench-implementations.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -159,6 +162,81 @@ export function auditWorkbenchHostCalls(workbenches, references, hostsSpec, exem
       if (method !== null && !reference.methods.has(snake(method))) failures.push(`${file}: ${application} host.call(${name}) has no Host method`);
       if (absent.has(name)) failures.push(`${file}: ${application} host.call(${name}) is listed as absent on ${application}`);
     }
+  }
+  return failures;
+}
+
+// The document that holds the view call names table, the one list of the view calls that a workbench answers.
+export const VIEW_CALLS_SPEC = 'docs/spec/native-surfaces.md';
+
+/**
+ * The view calls of the view call names table (docs/spec/native-surfaces.md#view-call-names). A document without the table, a row
+ * whose first cell is not one code span, a call that two rows name and a table without a row are errors that name the file.
+ */
+export function specViewCalls(markdown, file = VIEW_CALLS_SPEC) {
+  const lines = markdown.split('\n');
+  const heading = lines.indexOf('### View call names');
+  if (heading < 0) throw new Error(`${file} has no section View call names`);
+  const header = lines.findIndex((line, index) => index > heading && line.startsWith('|'));
+  if (header < 0 || lines[header] !== '| View call | Stated in |') {
+    throw new Error(`${file} has no view call names table with the columns View call and Stated in`);
+  }
+  const calls = new Set();
+  for (const line of lines.slice(header + 2)) {
+    if (!line.startsWith('|')) break;
+    const name = /^`([^`]+)`$/.exec(tableCells(line)[0] ?? '')?.[1];
+    if (!name) throw new Error(`${file}: the view call names row ${line} names no call in one code span`);
+    if (calls.has(name)) throw new Error(`${file}: the view call names table names ${name} twice`);
+    calls.add(name);
+  }
+  if (calls.size === 0) throw new Error(`${file}: the view call names table has no row`);
+  return calls;
+}
+
+/** The module specifier from which a JavaScript source imports answerViewCall, or null when it imports none. */
+export function answerViewCallImport(source) {
+  return /^import \{[^}]*\banswerViewCall\b[^}]*\} from "([^"]+)";$/m.exec(source)?.[1] ?? null;
+}
+
+/**
+ * The file of the view-call router of the package dir of the repository at root, relative to root, or null: the file of the language
+ * in the package, and for JavaScript the module that Node resolves from the package for the import of answerViewCall of a source of
+ * the package outside node_modules and the test folders.
+ */
+export function repositoryViewRouter(root, dir, language) {
+  if (language !== 'JavaScript') return nativeRouter(root, dir, language);
+  const resolve = createRequire(join(root, dir, 'package.json')).resolve;
+  const modules = new Set();
+  const visit = (folder) => {
+    for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+      const path = `${folder}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!['node_modules', 'test', 'tests'].includes(entry.name) && !entry.name.startsWith('.')) visit(path);
+      } else if (/\.m?js$/.test(entry.name) && !/\.test\.m?js$/.test(entry.name)) {
+        const specifier = answerViewCallImport(readFileSync(join(root, path), 'utf8'));
+        if (specifier) modules.add(relative(root, specifier.startsWith('.') ? join(root, folder, specifier) : resolve(specifier)).split(sep).join('/'));
+      }
+    }
+  };
+  visit(dir);
+  if (modules.size > 1) throw new Error(`${dir} imports answerViewCall from ${[...modules].join(', ')}, not one module`);
+  return [...modules][0] ?? null;
+}
+
+/**
+ * Judges the view-call router of each workbench against the view call names table (docs/spec/host-parity.md#workbench-conformance,
+ * rule 5): a call that a router routes and the table lacks fails, and each row that a router does not route is a gap that an open item
+ * of the workbench lists under View calls:. A core.* command runs as a command of the exposure and is no view call. Returns the
+ * failures, each with the file of the router or of the checklist.
+ */
+export function auditWorkbenchViewCalls(routers, calls, exemptions = []) {
+  const failures = [];
+  for (const { workbench, file, routes } of routers) {
+    for (const name of [...routes].filter((item) => !calls.has(item) && !item.startsWith('core.')).sort()) {
+      failures.push(`${file}: ${workbench} routes the view call ${name}, which the view call names table of ${VIEW_CALLS_SPEC} does not state`);
+    }
+    const gaps = new Map([...calls].filter((name) => !routes.has(name)).map((name) => [name, file]));
+    failures.push(...auditExemptions({ workbench, key: 'viewCalls', what: 'the view call', gaps, exemptions }));
   }
   return failures;
 }
@@ -734,7 +812,8 @@ export function auditWindowCheckApplications(appNames, workbenches) {
   return failures;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
+/** The failures of every proposition of this check on the repository at ROOT, with the exemptions of rule 5 that its checklists list. */
+export async function hostParityFailures() {
   const read = (path) => readFileSync(join(ROOT, path), 'utf8');
   // The sources of an application that links a host, by their path in the repository.
   const applicationSources = (directory, extension) => Object.fromEntries(
@@ -746,6 +825,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     }
   }
   const workbenchHostCalls = nativeWorkbenchHostCalls(read);
+  const exemptions = repositoryExemptions(ROOT, repositoryWorkbenches(ROOT));
   const failures = auditHostParity({
     tauriv2Runtime: read('apps/tauriv2/runtime/index.js'),
     tauriv2Bindings: read('packages/host/tauriv2/src/bindings.rs'),
@@ -754,7 +834,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     wailsv3Runtime: read('apps/wailsv3/runtime/index.js'),
     wailsv3HostSources: wailsv3Sources,
     workbenchHostCalls,
-    exemptions: repositoryExemptions(ROOT, repositoryWorkbenches(ROOT)),
+    exemptions,
     tauriv2EndpointSource: read('packages/host/rust/src/endpoint.rs'),
     wailsv3EndpointSource: read('packages/host/go/src/endpoint.go'),
     wailsv3DiagnosticsSource: read('packages/host/go/src/diagnostics.go'),
@@ -790,10 +870,15 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
   // The window checks run only locally, so this check reads their applications from the module that declares them.
   const { APP_NAMES } = await import('../packages/window-check/app.mjs');
   failures.push(...auditWindowCheckApplications(APP_NAMES, repositoryWorkbenches(ROOT)));
+  return failures;
+}
+
+if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
+  const failures = await hostParityFailures();
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   if (failures.length > 0) {
     console.error(`host parity: ${failures.length} difference(s)`);
     process.exit(1);
   }
-  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, every platform method has a caller, and the window checks cover every application of the workbench implementations table');
+  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, every platform method has a caller and the window checks cover every application of the workbench implementations table');
 }

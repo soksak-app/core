@@ -2,7 +2,11 @@
 // each component draws its object with the builder chain of the draw function that it replaced, so the look does not change.
 package workbench
 
-import "github.com/egoist/mygo/ui"
+import (
+	"strconv"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
@@ -10,6 +14,60 @@ import "github.com/egoist/mygo/ui"
 // has the width topLine, and children draws its items.
 func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
 	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+}
+
+// workStatusBarValues are the values that the status bar of the work screen shows.
+type workStatusBarValues struct {
+	project     string
+	cards       int
+	theme       string
+	mode        string
+	settingsKey string
+}
+
+// workStatusBar draws the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status bar
+// of a window of the size width by height whose top line has the width topLine.
+func (s *Shell) workStatusBar(c *ui.Context, width, height, topLine float32, values workStatusBarValues) {
+	s.statusBar(c, "core.statusbar", width, height, topLine, func() {
+		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", nil, s.palette.Fg2)
+		if values.project != "" {
+			s.statusText(c, "core.statusbar.project", values.project, s.palette.Fg3)
+		}
+		s.statusText(c, "core.statusbar.cards", "카드 "+strconv.Itoa(values.cards), s.palette.Fg3)
+		s.statusText(c, "core.statusbar.theme", values.theme+" · "+values.mode, s.palette.Fg3)
+		statusSpacer(c)
+		if values.settingsKey != "" {
+			s.statusText(c, "", values.settingsKey+" 설정", s.palette.Fg3)
+		}
+	})
+}
+
+// homeStatusBarValues are the values that the status line of the project home shows.
+type homeStatusBarValues struct {
+	projects    int
+	open        int
+	enabled     int
+	installed   int
+	pluginsRead bool
+	canReturn   bool
+}
+
+// homeStatusBar draws the status line of the project home as the element core.home.status, its slots in the order of the spec: the status
+// bar of a window of the size width by height whose top line has the width topLine.
+func (s *Shell) homeStatusBar(c *ui.Context, width, height, topLine float32, values homeStatusBarValues) {
+	s.statusBar(c, "core.home.status", width, height, topLine, func() {
+		s.statusText(c, "core.home.status.projects", "프로젝트 "+strconv.Itoa(values.projects), s.palette.Fg3)
+		s.statusText(c, "", "·", s.palette.Fg3)
+		s.statusText(c, "core.home.status.open", "열림 "+strconv.Itoa(values.open), s.palette.Fg3)
+		if values.pluginsRead {
+			s.statusText(c, "core.home.status.plugins", "플러그인 "+strconv.Itoa(values.enabled)+"/"+strconv.Itoa(values.installed), s.palette.Fg3)
+		}
+		if values.canReturn {
+			s.statusButton(c, "core.home.status.back", "core.home.back", "← 작업 화면으로", nil, s.palette.Fg2)
+		}
+		statusSpacer(c)
+		s.statusButton(c, "core.home.status.new", "core.window.new", "+ 새 창", nil, s.palette.Fg2)
+	})
 }
 
 // generated:end statusBar

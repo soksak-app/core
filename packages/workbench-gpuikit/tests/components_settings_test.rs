@@ -503,7 +503,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     let drawn_pane = pane.clone();
     let pressed = Rc::new(RefCell::new(0));
     let log = pressed.clone();
-    let (tree, texts) = drawn_and_pressed(
+    let (tree, _) = drawn_and_pressed(
         SHEET_WINDOW.0,
         SHEET_WINDOW.1,
         move |binder| {
@@ -519,7 +519,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
                 width: 160.,
                 height: 28.,
             };
-            let head = PageHead::plugin(back, "프로브", vec!["첫 줄".into(), "둘째 줄".into()])
+            let head = PageHead::plugin(back, "프로브", "첫 줄\n둘째 줄")
                 .scope(scope)
                 .folder("~/project");
             div()
@@ -551,25 +551,27 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         (back.origin.x, back.origin.y),
         (px(metric("set-pad-x")), px(metric("u-8")))
     );
-    let name = text(&texts, "프로브").bounds();
+    // The name of the plugin is the title, the heading core.settings-tab.title of settingsPageTitle (F1987-7.23).
+    let title = element(&tree, "core.settings-tab.title");
+    assert_eq!(
+        (title.role, title.facts.level, title.facts.text.as_deref()),
+        (Some("heading"), Some(2), Some("프로브"))
+    );
+    let name = bounds(&tree, "core.settings-tab.title");
     assert!(name.origin.y >= back.origin.y + back.size.height + px(metric("set-back-space")));
     let about: Vec<&Recorded> = tree
         .iter()
         .filter(|element| element.name == "core.settings-tab.plugins.about")
         .collect();
-    assert_eq!(about.len(), 2);
+    // The description is one paragraph whose line breaks stay inside it, settingsPageDescription of the spec (F1987-7.27); the
+    // gap under the title is its top padding.
+    assert_eq!(about.len(), 1);
     assert_eq!(
-        about
-            .iter()
-            .map(|line| line.facts.text.as_deref())
-            .collect::<Vec<_>>(),
-        [Some("첫 줄"), Some("둘째 줄")]
+        (about[0].role, about[0].facts.text.as_deref()),
+        (Some("paragraph"), Some("첫 줄\n둘째 줄"))
     );
-    let first = about[0].bounds.expect("a line in the layout");
-    assert_eq!(
-        first.origin.y,
-        name.origin.y + name.size.height + px(metric("set-head-desc-gap"))
-    );
+    let first = about[0].bounds.expect("the description in the layout");
+    assert_eq!(first.origin.y, name.origin.y + name.size.height);
     let scope = bounds(&tree, "scope");
     let folder = bounds(&tree, "core.settings-tab.folder");
     assert_eq!(
@@ -601,12 +603,19 @@ fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_tit
             .child(page_head(binder, &pane, head))
             .into_any_element()
     });
-    let title = text(&texts, "모양").bounds();
-    let description = text(&texts, "테마와 글자 크기").bounds();
+    let heading = element(&tree, "core.settings-tab.title");
     assert_eq!(
-        description.origin.y,
-        title.origin.y + title.size.height + px(metric("set-head-desc-gap"))
+        (
+            heading.role,
+            heading.facts.level,
+            heading.facts.text.as_deref()
+        ),
+        (Some("heading"), Some(2), Some("모양"))
     );
+    let title = bounds(&tree, "core.settings-tab.title");
+    // The gap under the title is the top padding of the description (F1987-7.27).
+    let description = text(&texts, "테마와 글자 크기").bounds();
+    assert_eq!(description.origin.y, title.origin.y + title.size.height);
     let badge = bounds(&tree, "badge");
     assert_eq!(
         badge.origin.y,
@@ -1975,7 +1984,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, ControlsSegmented, Select, Toggle,
+    Button, Chip, Choice, ControlsSegmented, ControlsSelect, Toggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2046,17 +2055,21 @@ fn sheet_drawn() -> SheetDrawn {
                 )
                 .now("turn"),
             )
-            .child(Select::new(
-                binder,
-                "core.settings-tab.choice",
-                vec![SelectOption {
-                    value: "open".into(),
-                    text: "열기".into(),
-                    hint: None,
-                }],
-                "open",
-                look,
-            ))
+            .child(
+                ControlsSelect::new(
+                    binder,
+                    "core.settings-tab.choice",
+                    "core.settings-tab.choice",
+                    "core.settings-tab.select-value",
+                    vec![SelectOption {
+                        value: "open".into(),
+                        text: "열기".into(),
+                        hint: None,
+                    }],
+                    look.unframed(),
+                )
+                .now("open"),
+            )
             .child(Chip::new(
                 binder,
                 "core.settings-tab.value-chip",

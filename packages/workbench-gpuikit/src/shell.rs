@@ -52,7 +52,7 @@ use crate::{
     modified_tabs::{Settle, Unsettled},
     notices::{self, Clock, Notices, system_clock},
     owned_sessions,
-    placement::{self, Held},
+    placement::{self, Held, SurfaceKind},
     plugin_apply::{self, PluginsApply, Restart},
     plugin_counts::PluginCounts,
     plugin_state::{self, Accepted, Left, Loaded, Release, StateRead},
@@ -4524,6 +4524,22 @@ impl Shell {
                 return;
             }
         };
+        // A service reads and writes the tab state and the params of a spec surface of its plugin
+        // ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+        let call = if self.model.surface_kind(&call.surface) == SurfaceKind::Service {
+            match view_calls::spec_tab_call(&call, |surface| {
+                self.model.is_spec_surface(&call.plugin, surface)
+            }) {
+                Ok(Some(spec)) => spec,
+                Ok(None) => call,
+                Err(refusal) => {
+                    self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
+                    return;
+                }
+            }
+        } else {
+            call
+        };
         if let Some(refusal) =
             view_calls::not_served(self.model.surface_kind(&call.surface), &call.command)
         {
@@ -4930,16 +4946,23 @@ impl Shell {
             .iter()
             .find(|plugin| plugin.id == call.plugin)
             .ok_or_else(|| format!("unknown plugin {}", call.plugin))?;
-        let registration = view_calls::registration(
-            call,
-            self.model.surface_kind(&call.surface),
-            &placement::declarations_of(plugin)?,
-        )?;
+        let kind_of_surface = self.model.surface_kind(&call.surface);
+        let mut registration =
+            view_calls::registration(call, kind_of_surface, &placement::declarations_of(plugin)?)?;
+        // A service registers a status that its plugin keeps per spec surface on that surface; the host records it with the view of
+        // the service, which has the view ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+        let host_surface = registration.surface.clone();
+        if let Some(spec) = view_calls::status_surface(call, kind_of_surface, |surface| {
+            self.model.is_spec_surface(&call.plugin, surface)
+        })? {
+            registration.surface = spec;
+        }
         if self.model.registrations.contains(&registration) {
             self.send_view_reply(call, &Ok(Value::Null), cx);
             return Ok(());
         }
-        let request = json!({"surface": registration.surface, "kind": registration.kind, "name": registration.name});
+        let request =
+            json!({"surface": host_surface, "kind": registration.kind, "name": registration.name});
         let call = call.clone();
         self.call_in_order(
             view_calls::ORDER,

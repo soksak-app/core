@@ -1068,7 +1068,7 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   // hidden DOM item, the first responder would return to the main WebView, and Escape would be lost before the native picker closes.
   if (!native) {
     // default: a picker with no chosen item focuses the first item.
-    (pickerEl.querySelector('.picker__item[data-active=true]') ??
+    (pickerEl.querySelector('.picker__item[data-active]') ??
      pickerEl.querySelector(".picker__item"))?.focus();
   }
 }

@@ -12,7 +12,7 @@ use crate::{
     binder::Text,
     components_controls::Toggle,
     components_debug::{
-        DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
+        DebugButton, DebugCaption, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
         debug_compare, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
         debug_filter_select, debug_group, debug_head, debug_image, debug_line, debug_pane,
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
@@ -526,10 +526,9 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "목록",
                 draw.press("core.debug.list", json!({})),
             );
-            let cut = viewing.truncated.then(|| DebugNote {
-                name: None,
-                text: "앞부분 생략".into(),
-            });
+            let cut = viewing
+                .truncated
+                .then(|| DebugNote::new("앞부분 생략", style.look.unframed()));
             let path = format!("{} · {}", viewing.path, size_text(viewing.size));
             let bar = debug_bar(binder, &style, vec![list], Some(path.into()), cut);
             let body = match &viewing.content {
@@ -591,9 +590,9 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 draw.press("core.debug.timeline", json!({})),
             );
             let head = [
-                debug_caption(
-                    &style,
+                DebugCaption::new(
                     "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.",
+                    style.look.unframed(),
                 )
                 .into_any_element(),
                 debug_actions(binder, &style, vec![save_all, timeline]).into_any_element(),
@@ -649,9 +648,12 @@ fn timeline_pane(
             draw.press("core.debug.timeline.older", json!({})),
         ));
     }
-    let omitted = (timeline.omitted > 0).then(|| DebugNote {
-        name: Some("core.debug.timeline.omitted".into()),
-        text: format!("앞쪽 {}행은 보관하지 않음", timeline.omitted).into(),
+    let omitted = (timeline.omitted > 0).then(|| {
+        DebugNote::new(
+            format!("앞쪽 {}행은 보관하지 않음", timeline.omitted),
+            style.look.unframed(),
+        )
+        .named(binder, "core.debug.timeline.omitted")
     });
     let bar = debug_bar(binder, style, buttons, None, omitted);
     let selects = CHOICES.iter().map(|(member, name, label, values)| {

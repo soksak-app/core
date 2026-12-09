@@ -239,8 +239,10 @@ export function createUi({ root, binder, report }) {
     requireParams("Select", params);
     const choose = (value, box) => box.dispatchEvent(new (box.ownerDocument.defaultView.CustomEvent)("ui-choose", { detail: value }));
     const option = (item) => { item.dataset.expose = expose; };
-    const { wrap, box } = formSelect(doc, { options, now, label, disabled, chevron: designIcon("settings-down"), check: designIcon("settings-check"),
-      gap: SELECT_METRICS["set-pop-gap"], edge: SELECT_METRICS["set-pop-edge"], choose, option });
+    // A choice of the select is {value, text, hint?} (docs/spec/host-parity.md).
+    const choices = options.map(([value, text, hint]) => ({ value, text, ...(hint === undefined ? {} : { hint }) }));
+    const { wrap, box } = formSelect(doc, { options: choices, now, label, disabled, report: (text) => report(new Error(text)), chevron: designIcon("settings-down"),
+      check: designIcon("settings-check"), gap: SELECT_METRICS["set-pop-gap"], edge: SELECT_METRICS["set-pop-edge"], choose, option });
     bind("Select", box, command, (e) => ({ ...params, [valueName]: e.detail }), expose, { event: "ui-choose" });
     return wrap;
   }
